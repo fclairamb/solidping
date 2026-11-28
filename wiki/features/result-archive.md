@@ -71,7 +71,78 @@ microseconds UTC. Rows are sorted by `period_start`, then `uid`. Written with
   (`ErrFileNotFound` means none), merges raw rows by `uid` (the new row wins,
   non-raw rows are dropped) and writes the union. An existing file that cannot be decoded is an error, not an
   overwrite.
-- **Write-only.** Nothing in SolidPing reads the files except that merge.
+- **Read back, server side** (spec `2026-11-28-02`). The files are read by
+  `archive.Reader` (`server/internal/archive/reader.go`), never by the frontend.
+  See "Read path" below.
+
+## Read path
+
+`archive.Reader` is built from the same file storage as the archiver and is nil
+when `archive.enabled` is false: every caller then behaves as before.
+
+- `Rows(org, check, from, until)`: for each UTC day the window touches, the day
+  file and the hour files of the hours inside it, read in parallel (8 at a
+  time), merged by `uid` (so a day file plus a late hour file has no
+  duplicate), filtered to `[from, until)`, sorted by `period_start`, `uid`. A
+  missing file is no rows; a corrupt file is an error.
+- `Row` / `Find(org, check, uid)`: the UUIDv7 timestamp of the uid gives the day
+  file and the hour file. `Find` also returns the rows read, for the
+  neighbours. The read is keyed by the resolved org and check, so a uid of
+  another check or org is never served.
+- `Row.Result` converts a row back to a raw `models.Result` (the inverse of
+  `RowFromResult`). The scan-only check info, the rollup counters and the
+  transient diagnostics are not archived.
+- No cache and no range read: a day of a 10 s check on 3 regions is 42 KB.
+
+`GetResult` (`handlers/results/service.go`): after the direct database lookup
+misses and before the covering-rollup walk, the uid is looked up in the archive.
+A hit is a normal raw response with `output` and `metrics`, no `fallback`;
+`previousUid` / `nextUid` are the neighbours inside the files read (region
+scope applied, omitted at the edge). A miss or a storage error (logged) falls
+through to the rollup fallback.
+
+Raw list (`handlers/results/archive.go`): a `periodType=raw` request is served
+from the archive instead of being clamped when the reader exists, exactly one
+check is given and `periodStartAfter` is older than the raw band. Limits, both
+checked before any storage access and defined next to the reader
+(`archive.MaxWindow`, `archive.MaxResults`):
+
+- span over 31 days: `400 VALIDATION_ERROR`;
+- more than 10,000 results: `400 TOO_MANY_RESULTS`. The count is the sum of
+  `total_checks` of the check's rollup rows in the window, one database query.
+
+The archive rows are merged by `uid` with the database raw rows of the window
+(it can straddle the retention edge), region and status filters apply in
+memory, same ordering and cursor as the database path. `window.source` is
+`"archive"` and `clamped` is false. Archive rows are only served to a raw
+request and never mixed with rollups, so the disjoint-tiers invariant of
+[results-aggregation.md](results-aggregation.md) holds for the database.
+
+### The `archived` flag
+
+`results.archived` (nullable boolean, migration 044) on rollup rows, exposed as
+`archived` on `ResultResponse` (omitted when null):
+
+| Value | Meaning | Reader does |
+|---|---|---|
+| `true` | detail was archived under this bucket | reads the files |
+| `false` | compacted with archiving off | no storage call |
+| `null` | compacted before the column existed | probes the storage |
+
+It is a hint ("there is archived detail under this bucket"), not "this row has
+a file": a row is per region, a file per check. A `true` row whose file is gone
+is handled as "no detail", never a 500. Set in the `CompactResults` closure
+(`archivedFlag`), so it commits with the rollup: raw to hour is true with an
+archiver and false without; hour to day and day to month are true if any source
+is true, else null if any is null, else false. `upsertAggregatedResultTx`
+never regresses a `true` when the bucket is compacted again.
+
+### dash0
+
+`chartRollupTier` skips its "hourly rollup for a past window" fallback when the
+rollup rows of the window are all `archived`. The check page shows, for a zoomed
+past window, `show-archived-results` (loads the raw list into the results
+table), `archived-results-too-many` (over 10,000) or `archived-results-none`.
 
 ## Known trade-offs
 
@@ -104,3 +175,13 @@ microseconds UTC. Rows are sorted by `period_start`, then `uid`. Written with
 - `server/internal/handlers/auth/org_delete_test.go`
   (`TestDeleteOrgReapsItsResultArchives`).
 - `localfs` / `s3fs` `DeletePrefix` tests.
+- `server/internal/archive/reader_test.go`: window in a day file, across two
+  days, hour files only, day file plus late hour file, no file, corrupt file,
+  `Row` found / not found / other check / other org.
+- `job_aggregation_archive_test.go`: the `archived` flag (raw to hour, hour to
+  day, propagation table, never regresses).
+- `db/{sqlite,postgres}/results_archived_migration*_test.go`: the column.
+- `handlers/results/service_archive_test.go`: `GetResult` from the archive,
+  fallback with archiving off or no file, other org, raw list pages, retention
+  edge, limits before storage, clamped negatives.
+- `web/dash0/src/lib/chart-window.test.ts`, `web/dash0/e2e/check-archived-results.spec.ts`.
