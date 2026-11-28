@@ -108,6 +108,15 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
     onChange({ url: entry.url, provider: entry.slug, components: [], format: "", pageSlug: "" });
   };
 
+  const [manualId, setManualId] = useState("");
+  const addManual = () => {
+    const id = manualId.trim();
+    if (id !== "" && !state.components.includes(id)) onChange({ ...state, components: [...state.components, id] });
+    setManualId("");
+  };
+  const listed = new Set((components.data?.components ?? []).map((c) => c.id));
+  const manualIds = state.components.filter((id) => !listed.has(id));
+
   const toggle = (id: string, on: boolean) => {
     const next = on ? [...state.components, id] : state.components.filter((c) => c !== id);
     onChange({ ...state, components: next });
@@ -207,7 +216,39 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
                 </Label>
               </li>
             ))}
+            {manualIds.map((id) => (
+              <li key={id} className="flex items-center gap-2">
+                <Checkbox
+                  id={`vendor-status-component-${id}`}
+                  checked
+                  onCheckedChange={(on) => toggle(id, on === true)}
+                  data-testid={`check-vendor-status-component-${id}`}
+                />
+                <Label htmlFor={`vendor-status-component-${id}`} className="font-normal">
+                  {id}
+                </Label>
+              </li>
+            ))}
           </ul>
+          <Label htmlFor="vendor-status-add-component">{t("vendorStatus.addComponent")}</Label>
+          <div className="flex gap-2">
+            <Input
+              id="vendor-status-add-component"
+              placeholder={t("vendorStatus.addComponentPlaceholder")}
+              value={manualId}
+              onChange={(e) => setManualId(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addManual();
+                }
+              }}
+              data-testid="check-vendor-status-add-component-input"
+            />
+            <Button type="button" variant="outline" onClick={addManual} data-testid="check-vendor-status-add-component-button">
+              {t("vendorStatus.addComponentButton")}
+            </Button>
+          </div>
         </div>
       )}
     </>

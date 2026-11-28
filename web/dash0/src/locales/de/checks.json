@@ -1777,6 +1777,9 @@
     "urlHelp": "Wurzel einer Statuspage-v2-Statusseite (nur https), zum Beispiel https://status.acme.com.",
     "components": "Komponenten",
     "componentsHelp": "Nichts auswählen, um die ganze Seite zu überwachen.",
+    "addComponent": "Komponenten-ID hinzufügen",
+    "addComponentPlaceholder": "Komponenten-ID, zum Beispiel ec2-us-east-1 oder compute-engine-europe-west1",
+    "addComponentButton": "Hinzufügen",
     "loading": "Komponenten werden geladen...",
     "componentsError": "Diese Statusseite konnte nicht gelesen werden (ist es eine Statuspage-v2-Seite?).",
     "detail": {

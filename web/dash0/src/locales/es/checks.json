@@ -1777,6 +1777,9 @@
     "urlHelp": "Raíz de una página de estado Statuspage v2 (solo https), por ejemplo https://status.acme.com.",
     "components": "Componentes",
     "componentsHelp": "Deja todo sin marcar para vigilar la página entera.",
+    "addComponent": "Añadir un id de componente",
+    "addComponentPlaceholder": "Id de componente, por ejemplo ec2-us-east-1 o compute-engine-europe-west1",
+    "addComponentButton": "Añadir",
     "loading": "Cargando componentes...",
     "componentsError": "No se pudo leer esta página de estado (¿es una página Statuspage v2?).",
     "detail": {

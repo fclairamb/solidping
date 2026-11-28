@@ -1777,6 +1777,9 @@
     "urlHelp": "Root of a Statuspage v2 status page (https only), for example https://status.acme.com.",
     "components": "Components",
     "componentsHelp": "Leave all unticked to watch the whole page.",
+    "addComponent": "Add a component id",
+    "addComponentPlaceholder": "Component id, for example ec2-us-east-1 or compute-engine-europe-west1",
+    "addComponentButton": "Add",
     "loading": "Loading components...",
     "componentsError": "Could not read this status page (is it a Statuspage v2 page?).",
     "detail": {
