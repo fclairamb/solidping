@@ -88,3 +88,8 @@ If several specs of this group add detection rules, keep `detect` a table of
   it to page can set the check's own escalation on warning.
 - The 24 h window for a feed entry with no resolution word. Recommended: 24 h,
   fixed, not configurable in this spec.
+
+## Resolved open questions
+
+- An open feed entry is a warning, never down; users who want it to page set the check escalation on warning. (autopilot: recommended answer)
+- A feed entry with no resolution word stays open for a fixed 24 h window, not configurable in this spec. (autopilot: recommended answer)

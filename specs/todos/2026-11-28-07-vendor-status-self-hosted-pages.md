@@ -84,3 +84,7 @@ If several specs of this group add detection rules, keep `detect` a table of
 ## Open questions
 
 - Uptime Kuma "pending" (2): warning or up? Recommended: warning.
+
+## Resolved open questions
+
+- Uptime Kuma "pending" (2) maps to warning. (autopilot: recommended answer)

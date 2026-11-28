@@ -109,3 +109,8 @@ If several specs of this group add detection rules, keep `detect` a table of
   (reading `products.json` at every run) doubles the requests for a rare rename.
 - Azure is not in this spec (RSS only, see the feed spec of this group). OK?
   Recommended: yes.
+
+## Resolved open questions
+
+- A watched product that no open incident mentions is reported up, without checking that the product id still exists (no products.json read per run). (autopilot: recommended answer)
+- Azure stays out of this spec; it is covered by the RSS/Atom feed spec of this group. (autopilot: recommended answer)

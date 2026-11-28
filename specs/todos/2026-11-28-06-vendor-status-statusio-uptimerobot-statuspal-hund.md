@@ -95,3 +95,7 @@ If several specs of this group add detection rules, keep `detect` a table of
 ## Open questions
 
 - Status.io code 600 "security event": down or warning? Recommended: down.
+
+## Resolved open questions
+
+- Status.io code 600 "security event" maps to down. (autopilot: recommended answer)
