@@ -13,7 +13,7 @@ import (
 const maxHTMLScan = 1 << 20
 
 const (
-	errUnsupported = "not a supported status page (Statuspage v2 or Uptime.com)"
+	errUnsupported = "not a supported status page (Statuspage v2, Uptime.com, Instatus or Better Stack)"
 	hintClear      = "; clear the check's `format` to detect it again"
 )
 
@@ -26,30 +26,66 @@ var htmlSlugPattern = regexp.MustCompile(`"public_url"\s*:\s*"/statuspage/([^"/]
 // errNoSlug is the failure of detecting an Uptime.com slug.
 var errNoSlug = errors.New("no Uptime.com slug in the page")
 
+// probeFunc reads a status page in one format: it returns a summary when the
+// page is in that format.
+type probeFunc func(ctx context.Context, client *checkhttp.HTTPChecker, root, slug string) (*fetchOutcome, error)
+
+// probeFor returns the reader of a format, or nil for an unknown one.
+func probeFor(format string) probeFunc {
+	switch format {
+	case config.FormatStatuspage:
+		return func(ctx context.Context, client *checkhttp.HTTPChecker, root, _ string) (*fetchOutcome, error) {
+			return fetch(ctx, client, root)
+		}
+	case config.FormatInstatus:
+		return func(ctx context.Context, client *checkhttp.HTTPChecker, root, _ string) (*fetchOutcome, error) {
+			return fetchInstatus(ctx, client, root)
+		}
+	case config.FormatBetterStack:
+		return func(ctx context.Context, client *checkhttp.HTTPChecker, root, _ string) (*fetchOutcome, error) {
+			return fetchBetterStack(ctx, client, root)
+		}
+	case config.FormatUptimeCom:
+		return readUptimeCom
+	default:
+		return nil
+	}
+}
+
+// readUptimeCom reads an Uptime.com page, finding its slug in the root HTML
+// when the config does not know it.
+func readUptimeCom(
+	ctx context.Context, client *checkhttp.HTTPChecker, root, knownSlug string,
+) (*fetchOutcome, error) {
+	slug := knownSlug
+
+	if slug == "" {
+		found, outcome, err := findSlug(ctx, client, root)
+		if err != nil || found == "" {
+			return outcome, err
+		}
+
+		slug = found
+	}
+
+	return fetchUptimeCom(ctx, client, root, slug)
+}
+
 // fetchPage reads a status page in the format the config names, or detects it
 // when the config has none. A detected format is returned with detected set so
 // the caller can store it.
 func fetchPage(
 	ctx context.Context, client *checkhttp.HTTPChecker, root string, cfg *VendorStatusConfig,
 ) (*fetchOutcome, error) {
-	switch cfg.Format {
-	case config.FormatStatuspage:
-		return withHint(fetch(ctx, client, root))
-	case config.FormatUptimeCom:
-		slug := cfg.Slug
-		if slug == "" {
-			found, outcome, err := findSlug(ctx, client, root)
-			if err != nil || found == "" {
-				return withHint(outcome, err)
-			}
-
-			slug = found
-		}
-
-		return withHint(fetchUptimeCom(ctx, client, root, slug))
-	default:
+	if cfg.Format == "" {
 		return detect(ctx, client, root, cfg.Slug)
 	}
+
+	if read := probeFor(cfg.Format); read != nil {
+		return withHint(read(ctx, client, root, cfg.Slug))
+	}
+
+	return detect(ctx, client, root, cfg.Slug)
 }
 
 // withHint tells the user how to recover from a saved format that no longer
@@ -63,50 +99,35 @@ func withHint(outcome *fetchOutcome, err error) (*fetchOutcome, error) {
 	return outcome, err
 }
 
-// detect tries the Statuspage summary, then the Uptime.com endpoint.
+// detect tries each format of config.Formats in turn, cheapest first, and stops at the first that
+// reads. A page that cannot be reached stops it too: that says nothing about
+// the format.
 func detect(ctx context.Context, client *checkhttp.HTTPChecker, root, knownSlug string) (*fetchOutcome, error) {
-	outcome, err := fetch(ctx, client, root)
-	if err != nil || outcome == nil || outcome.summary != nil {
-		if outcome != nil {
-			outcome.detected = outcome.summary != nil
+	var first *fetchOutcome
+
+	for _, format := range config.Formats() {
+		outcome, err := probeFor(format)(ctx, client, root, knownSlug)
+		if err != nil || outcome == nil {
+			return outcome, err
 		}
 
-		return outcome, err
-	}
+		if outcome.summary != nil {
+			outcome.detected = true
 
-	if !outcome.reached {
-		return outcome, nil
-	}
-
-	summaryProblem := errUnsupported + ": " + outcome.problem
-	slug := knownSlug
-
-	if slug == "" {
-		found, htmlOutcome, htmlErr := findSlug(ctx, client, root)
-		if htmlErr != nil || found == "" {
-			if htmlOutcome != nil && !htmlOutcome.reached {
-				return htmlOutcome, nil
-			}
-
-			outcome.problem = summaryProblem
-
-			return outcome, htmlErr
+			return outcome, nil
 		}
 
-		slug = found
+		if !outcome.reached {
+			return outcome, nil
+		}
+
+		if first == nil {
+			first = outcome
+			first.problem = errUnsupported + ": " + outcome.problem
+		}
 	}
 
-	uptime, err := fetchUptimeCom(ctx, client, root, slug)
-	if err != nil || uptime == nil {
-		return uptime, err
-	}
-
-	uptime.detected = uptime.summary != nil
-	if uptime.summary == nil && uptime.reached {
-		uptime.problem = summaryProblem
-	}
-
-	return uptime, nil
+	return first, nil
 }
 
 // findSlug GETs the root HTML and looks for the Uptime.com slug. A nil error

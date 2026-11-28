@@ -82,7 +82,7 @@ func TestRoundTrip(t *testing.T) {
 func TestFormatValues(t *testing.T) {
 	t.Parallel()
 
-	for _, format := range []string{"", "statuspage", "uptime-com"} {
+	for _, format := range []string{"", "statuspage", "uptime-com", "instatus", "better-stack"} {
 		_, err := validate(map[string]any{"url": "https://status.acme.com", "format": format})
 		require.NoError(t, err, format)
 	}

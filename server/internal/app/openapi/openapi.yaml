@@ -8903,7 +8903,7 @@ paths:
       summary: List the components of a vendor status page
       description: >-
         Detects the status page format (Atlassian Statuspage v2, or a page hosted by
-        Uptime.com) through the egress guard and returns its components (group
+        Uptime.com, Instatus or Better Stack) through the egress guard and returns its components (group
         headers left out), with the detected `format` and, for Uptime.com, the
         `pageSlug`. The check form stores both in the check config so a run does not
         detect them again. Used by the vendor-status check form.
@@ -8941,7 +8941,7 @@ paths:
                         group: {type: string}
                   format:
                     type: string
-                    enum: [statuspage, uptime-com]
+                    enum: [statuspage, uptime-com, instatus, better-stack]
                     description: The detected status page format.
                   pageSlug:
                     type: string
@@ -8949,7 +8949,7 @@ paths:
         "400":
           description: Invalid URL
         "502":
-          description: The status page is neither a Statuspage v2 summary nor an Uptime.com page
+          description: The status page is in no supported format (Statuspage v2, Uptime.com, Instatus, Better Stack)
 
   /api/v1/checks/schema:
     get:

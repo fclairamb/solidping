@@ -637,7 +637,7 @@ The output has `format`, `finished_at`, the `components` (at most 100, `componen
 
 ### Vendor status page {#vendor-status}
 
-Get alerted when a vendor you depend on (GitHub, Cloudflare, OpenAI...) declares an outage on its own status page, usually before your own checks notice. The check reads two page formats: the Atlassian Statuspage v2 summary (`<url>/api/v2/summary.json`, which incident.io status pages also serve) and the pages hosted by Uptime.com (the JSON endpoint `<url>/statuspage/<slug>/ajax`, the one the page's own front-end polls, not a documented API). Pages built on other products (Instatus for instance) are not supported.
+Get alerted when a vendor you depend on (GitHub, Cloudflare, OpenAI...) declares an outage on its own status page, usually before your own checks notice. The check reads four page formats: the Atlassian Statuspage v2 summary (`<url>/api/v2/summary.json`, which incident.io status pages also serve) and the pages hosted by Uptime.com (the JSON endpoint `<url>/statuspage/<slug>/ajax`, the one the page's own front-end polls, not a documented API), Instatus (`<url>/v2/components.json`, plus `<url>/summary.json` for the incident name when something is not up) and Better Stack (`<url>/index.json`). Pages built on other products are not supported.
 
 Pick the vendor from the catalog (about 40 providers) or enter a custom `https` URL, then optionally select the components you care about. With no component selected the whole page is judged.
 
@@ -646,22 +646,24 @@ Pick the vendor from the catalog (about 40 providers) or enter a custom `https` 
 | Whole page | `none`, `maintenance` | up |
 | Whole page | `minor` | warning |
 | Whole page | `major`, `critical` | down |
-| Selected components | `operational`, `under_maintenance` (`notification` on Uptime.com) | up |
+| Selected components | `operational`, `under_maintenance` (`notification` on Uptime.com, `OPERATIONAL` / `UNDERMAINTENANCE` on Instatus, `operational` / `maintenance` on Better Stack) | up |
 | Selected components | `degraded_performance` | warning |
 | Selected components | `partial_outage`, `major_outage` | down |
 
-With several components selected the worst status wins. On an Uptime.com page the whole page is the worst component (group headers are left out), never its `global_is_operational` flag, which is false during maintenance too.
+On Instatus, `DEGRADEDPERFORMANCE` is warning and `PARTIALOUTAGE` / `MAJOROUTAGE` are down. On Better Stack, `degraded` is warning and `downtime` is down. An unknown value is an error, never down.
+
+With several components selected the worst status wins. On an Uptime.com, Instatus or Better Stack page the whole page is the worst component (group headers are left out), never its `global_is_operational` flag, which is false during maintenance too.
 
 | Option | Description | Default |
 |--------|-------------|---------|
 | `url` | Root of the vendor status page, `https` only. A trailing `/api/v2/summary.json` or `/statuspage/<slug>` is removed | required |
 | `components` | Up to 100 component ids to judge instead of the whole page | whole page |
 | `provider` | Catalog slug, used for the default name. It does not select the page format (that is `format`); an unknown slug is rejected, so leave it out for a page that is not in the catalog | none |
-| `format` | `statuspage` or `uptime-com`. Empty detects it on the first run and stores it | detected |
+| `format` | `statuspage`, `uptime-com`, `instatus` or `better-stack`. Empty detects it on the first run and stores it | detected |
 | `pageSlug` | Uptime.com page slug, kept when the URL ends in `/statuspage/<slug>`, otherwise detected from the page | detected |
 
 - The default period is `5m`.
-- Format detection: with no `format`, the first run tries the Statuspage summary, then looks for `/statuspage/<slug>` in the page's HTML and reads the Uptime.com endpoint. The result is stored in the check config (`format`, `pageSlug`), so the next runs make one request. A page that is neither is an error: "not a supported status page (Statuspage v2 or Uptime.com)". The form shows it under the URL as soon as you enter the page; creating the check through the API stays possible, and the first run reports the same message.
+- Format detection: with no `format`, the first run tries the Statuspage summary, then looks for `/statuspage/<slug>` in the page's HTML and reads the Uptime.com endpoint, after trying the Instatus and Better Stack documents. The result is stored in the check config (`format`, `pageSlug`), so the next runs make one request. A page that is neither is an error: "not a supported status page (Statuspage v2, Uptime.com, Instatus or Better Stack)". The form shows it under the URL as soon as you enter the page; creating the check through the API stays possible, and the first run reports the same message.
 - If a page changes product, the saved `format` no longer matches and the check errors with a message asking you to clear `format`; clear it (or pick the vendor again in the form) to detect it again. There is no silent re-detection.
 - Unreachable is an error, never down: if the status page cannot be fetched, answers something other than HTTP 200, does not return a v2 summary, or a selected component no longer exists (the error names its id), the result is an error. A vendor whose status page is down says nothing about the vendor, and it never opens an incident.
 - The output `error` line names the active incident: `GitHub: "Incident with Actions" (major) https://stspg.io/xxxx`. The output also carries `components` (`id`, `name`, `status` of every component of the page) and `incidents` (`name`, `impact`, `status`, `shortlink`, `updatedAt`), shown on the check page. The `error` line is set for Warning results too, not only Down.

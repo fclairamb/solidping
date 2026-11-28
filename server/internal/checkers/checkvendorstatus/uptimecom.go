@@ -55,19 +55,7 @@ func parseUptimeCom(body []byte) (*summary, error) {
 		worst = max(worst, flatten(out, &(*doc.Data.Components)[i], ""))
 	}
 
-	switch worst {
-	case severityNone:
-		out.Status.Indicator = "none"
-		out.Status.Description = "All Systems Operational"
-	case severityWarning:
-		out.Status.Indicator = "minor"
-		out.Status.Description = "Degraded performance"
-	case severityDown:
-		out.Status.Indicator = "major"
-		out.Status.Description = "Service disruption"
-	default:
-		out.Status.Indicator = "unknown"
-	}
+	applyIndicator(out, worst)
 
 	for _, raw := range doc.Data.ActiveIncidents {
 		var entry map[string]any
@@ -81,7 +69,7 @@ func parseUptimeCom(body []byte) (*summary, error) {
 		}
 
 		if name = strings.TrimSpace(name); name != "" {
-			out.Incidents = append(out.Incidents, summaryIncident{Name: name, Status: "investigating"})
+			out.Incidents = append(out.Incidents, summaryIncident{Name: name, Status: incidentInvestigating})
 		}
 	}
 
@@ -153,4 +141,22 @@ func fetchUptimeCom(ctx context.Context, client *checkhttp.HTTPChecker, root, sl
 	}
 
 	return outcome, nil
+}
+
+// applyIndicator derives the page indicator from the worst component severity,
+// for the formats that do not serve a page-level one.
+func applyIndicator(out *summary, worst int) {
+	switch worst {
+	case severityNone:
+		out.Status.Indicator = indicatorNone
+		out.Status.Description = "All Systems Operational"
+	case severityWarning:
+		out.Status.Indicator = "minor"
+		out.Status.Description = "Degraded performance"
+	case severityDown:
+		out.Status.Indicator = "major"
+		out.Status.Description = "Service disruption"
+	default:
+		out.Status.Indicator = "unknown"
+	}
 }

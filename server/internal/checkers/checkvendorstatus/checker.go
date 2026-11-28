@@ -1,7 +1,8 @@
 // Package checkvendorstatus watches a vendor's public status page (GitHub,
 // Cloudflare, OpenAI...) and alerts when it reports a problem. Only the
 // Atlassian Statuspage v2 summary (also served by incident.io) and the pages
-// hosted by Uptime.com are supported; the format is detected on the first run.
+// hosted by Uptime.com, Instatus and Better Stack are supported; the format is
+// detected on the first run.
 package checkvendorstatus
 
 import (
@@ -161,7 +162,7 @@ func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
 // wholePageStatus maps the page's overall indicator.
 func wholePageStatus(indicator string) (checkerdef.Status, string) {
 	switch indicator {
-	case "none", "maintenance":
+	case indicatorNone, "maintenance":
 		return checkerdef.StatusUp, ""
 	case "minor":
 		return checkerdef.StatusWarning, ""
@@ -175,11 +176,11 @@ func wholePageStatus(indicator string) (checkerdef.Status, string) {
 // componentStatus maps one component's status.
 func componentStatus(status string) (checkerdef.Status, bool) {
 	switch status {
-	case "operational", "under_maintenance", "notification":
+	case statusOperational, statusMaintenance, "notification":
 		return checkerdef.StatusUp, true
-	case "degraded_performance":
+	case statusDegraded:
 		return checkerdef.StatusWarning, true
-	case "partial_outage", "major_outage":
+	case statusPartial, statusMajor:
 		return checkerdef.StatusDown, true
 	default:
 		return checkerdef.StatusError, false

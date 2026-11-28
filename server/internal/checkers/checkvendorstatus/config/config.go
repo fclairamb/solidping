@@ -26,7 +26,18 @@ const (
 	FormatStatuspage = "statuspage"
 	// FormatUptimeCom is the format of the pages hosted by Uptime.com.
 	FormatUptimeCom = "uptime-com"
+	// FormatInstatus is the format of the pages hosted by Instatus.
+	FormatInstatus = "instatus"
+	// FormatBetterStack is the format of the pages hosted by Better Stack.
+	FormatBetterStack = "better-stack"
 )
+
+// Formats lists the accepted values of `format`, in the order a first run tries
+// them: the cheapest first (one request each), Uptime.com last since it reads
+// the root HTML to find its slug.
+func Formats() []string {
+	return []string{FormatStatuspage, FormatInstatus, FormatBetterStack, FormatUptimeCom}
+}
 
 // slugPattern is a valid Uptime.com page slug: it ends up in a request path.
 var slugPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -40,7 +51,7 @@ type VendorStatusConfig struct {
 	Components []string `json:"components,omitempty"`
 	// Provider is the catalog slug the page was picked from. Informational only.
 	Provider string `json:"provider,omitempty"`
-	// Format is the status page format, FormatStatuspage or FormatUptimeCom.
+	// Format is the status page format, one of Formats().
 	// Empty means not detected yet: the first run detects it and stores it.
 	Format string `json:"format,omitempty"`
 	// Slug is the Uptime.com page slug (/statuspage/<slug>), kept next to the
@@ -127,8 +138,8 @@ func (c *VendorStatusConfig) Validate() error {
 		return checkerdef.NewConfigError(keyURL, "must start with https://")
 	}
 
-	if c.Format != "" && c.Format != FormatStatuspage && c.Format != FormatUptimeCom {
-		return checkerdef.NewConfigErrorf(keyFormat, "must be %q or %q", FormatStatuspage, FormatUptimeCom)
+	if c.Format != "" && !slices.Contains(Formats(), c.Format) {
+		return checkerdef.NewConfigErrorf(keyFormat, "must be one of %s", strings.Join(Formats(), ", "))
 	}
 
 	if c.Slug != "" && !slugPattern.MatchString(c.Slug) {
@@ -154,7 +165,8 @@ func (c *VendorStatusConfig) SchemaNotes() []string {
 		"url is the status page root (https only). A trailing slash, an /api/v2/... suffix and an " +
 			"Uptime.com /statuspage/<slug> suffix are stripped (the slug moves to pageSlug).",
 		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
-			"(Uptime.com hosted pages). Empty detects it on the first run and stores it. To detect again, clear it.",
+			"(Uptime.com hosted pages), instatus or better-stack (pages hosted by those products). " +
+			"Empty detects it on the first run and stores it. To detect again, clear it.",
 		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
 			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
 		"components lists component ids; empty watches the whole page. A listed id that the page no " +

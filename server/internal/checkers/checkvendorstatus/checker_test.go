@@ -415,7 +415,10 @@ func TestDetectionFindsNothing(t *testing.T) {
 	result := run(t, &VendorStatusConfig{URL: server.URL})
 
 	require.Equal(t, checkerdef.StatusError, result.Status)
-	require.Contains(t, outputError(result), "not a supported status page (Statuspage v2 or Uptime.com)")
+	require.Contains(t,
+		outputError(result),
+		"not a supported status page (Statuspage v2, Uptime.com, Instatus or Better Stack)",
+	)
 	require.Nil(t, result.ConfigPatch)
 }
 

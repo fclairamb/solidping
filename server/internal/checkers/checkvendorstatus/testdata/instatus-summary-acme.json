@@ -1,0 +1,2 @@
+{"page":{"name":"Acme","url":"https://status.acme.example","status":"HASISSUES"},
+ "activeIncidents":[{"id":"i1","name":"Elevated API errors","started":"2026-11-28T10:00:00Z","status":"INVESTIGATING","impact":"MAJOROUTAGE","url":"https://status.acme.example/i1"}]}

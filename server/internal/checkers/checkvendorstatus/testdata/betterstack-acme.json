@@ -1,0 +1,7 @@
+{"data":{"id":"1","type":"status_page","attributes":{"company_name":"Acme","aggregate_state":"operational"}},
+ "included":[
+  {"id":"10","type":"status_page_section","attributes":{"name":"Europe"}},
+  {"id":"20","type":"status_page_resource","attributes":{"public_name":"Acme Website","status":"operational","status_page_section_id":null}},
+  {"id":"21","type":"status_page_resource","attributes":{"public_name":"Acme API [EU]","status":"operational","status_page_section_id":10}},
+  {"id":"30","type":"status_report","attributes":{"title":"Old problem","report_type":"manual","starts_at":"2026-11-01T10:00:00Z","ends_at":"2026-11-01T11:00:00Z","affected_resources":[{"status_page_resource_id":"21","status":"resolved"}]}}
+ ]}

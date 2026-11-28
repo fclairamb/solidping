@@ -1,0 +1,4 @@
+{"components":[
+ {"id":"ck1","name":"Acme Website","status":"OPERATIONAL","group":null},
+ {"id":"ck2","name":"Acme API [EU]","status":"OPERATIONAL","group":{"id":"grp1","name":"Europe"}}
+]}
