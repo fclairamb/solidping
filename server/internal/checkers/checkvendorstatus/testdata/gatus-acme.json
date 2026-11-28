@@ -1,0 +1,4 @@
+[
+  {"name": "web", "group": "core", "key": "core_web", "results": [{"status": 200, "success": true, "timestamp": "2026-11-28T10:00:00Z"}]},
+  {"name": "api", "group": "core", "key": "core_api", "results": [{"status": 500, "success": false, "timestamp": "2026-11-28T09:59:00Z"}, {"status": 200, "success": true, "timestamp": "2026-11-28T10:00:00Z"}]}
+]

@@ -55,7 +55,7 @@ func TestVendorComponentsOnUptimeComPage(t *testing.T) {
 	require.Contains(t,
 		rec.Body.String(),
 		"not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, "+
-			"Status.io, UptimeRobot or Statuspal)",
+			"Status.io, UptimeRobot, Statuspal, Gatus, Cachet or Uptime Kuma)",
 	)
 
 	// An unreachable page stays a gateway error.

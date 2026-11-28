@@ -36,6 +36,12 @@ const (
 	FormatUptimeRobot = "uptimerobot"
 	// FormatStatuspal is the format of the pages hosted by Statuspal.
 	FormatStatuspal = "statuspal"
+	// FormatGatus is the format of a self-hosted Gatus page.
+	FormatGatus = "gatus"
+	// FormatCachet is the format of a self-hosted Cachet page.
+	FormatCachet = "cachet"
+	// FormatUptimeKuma is the format of a self-hosted Uptime Kuma status page.
+	FormatUptimeKuma = "uptime-kuma"
 )
 
 // Formats lists the accepted values of `format`, in the order a first run tries
@@ -45,6 +51,7 @@ func Formats() []string {
 	return []string{
 		FormatStatuspage, FormatInstatus, FormatBetterStack,
 		FormatUptimeCom, FormatStatusIO, FormatUptimeRobot, FormatStatuspal,
+		FormatGatus, FormatCachet, FormatUptimeKuma,
 	}
 }
 
@@ -88,7 +95,7 @@ type VendorStatusConfig struct {
 	Format string `json:"format,omitempty"`
 	// Slug is the page identifier of the formats that need one, kept next to the
 	// page root: the Uptime.com slug, the Status.io page id, the UptimeRobot key
-	// or the Statuspal <subdomain>@<region>.
+	// the Statuspal <subdomain>@<region> or the Uptime Kuma page slug.
 	Slug string `json:"pageSlug,omitempty"`
 }
 
@@ -204,10 +211,10 @@ func (c *VendorStatusConfig) Validate() error {
 func (c *VendorStatusConfig) SchemaNotes() []string {
 	return []string{
 		"url is the status page root (https only). A trailing slash, an /api/v2/... suffix and an " +
-			"Uptime.com /statuspage/<slug> suffix are stripped (the slug moves to pageSlug).",
+			"Uptime.com /statuspage/<slug> or Uptime Kuma /status/<slug> suffix are stripped (the slug moves to pageSlug).",
 		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
 			"(Uptime.com hosted pages), instatus, better-stack, status-io, uptimerobot or statuspal " +
-			"(pages hosted by those products). " +
+			"(pages hosted by those products) or the self-hosted gatus, cachet and uptime-kuma. " +
 			"Empty detects it on the first run and stores it. To detect again, clear it.",
 		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
 			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",

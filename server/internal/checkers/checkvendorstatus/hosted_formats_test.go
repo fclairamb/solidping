@@ -303,7 +303,7 @@ func TestDetectionRejectsBadIdentifiers(t *testing.T) { //nolint:paralleltest //
 	result := run(t, &VendorStatusConfig{URL: server.URL})
 	require.Equal(t, checkerdef.StatusError, result.Status)
 	require.Contains(t, outputError(result), "not a supported status page")
-	require.EqualValues(t, 4, count.Load(), "3 document misses and one HTML fetch for every format")
+	require.EqualValues(t, 7, count.Load(), "6 document misses and one HTML fetch for every format")
 }
 
 func TestFindStatuspalSlugFromHost(t *testing.T) {

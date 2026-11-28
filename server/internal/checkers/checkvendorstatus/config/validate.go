@@ -16,11 +16,12 @@ func NormalizeURL(raw string) string {
 	return root
 }
 
-// uptimeComPrefix is the path under which Uptime.com serves a page.
-const uptimeComPrefix = "/statuspage/"
+// slugPrefixes are the paths under which Uptime.com (/statuspage/<slug>) and
+// Uptime Kuma (/status/<slug>) serve a page.
+var slugPrefixes = []string{"/statuspage/", "/status/"} //nolint:gochecknoglobals // constants
 
 // SplitURL returns the page root of a status page URL and, when the URL ended
-// in an Uptime.com /statuspage/<slug>[/ajax] suffix, the slug.
+// in an Uptime.com /statuspage/<slug>[/ajax] or Uptime Kuma /status/<slug> suffix, the slug.
 func SplitURL(raw string) (string, string) {
 	trimmed := strings.TrimSpace(raw)
 	if index := strings.Index(trimmed, "/api/v2"); index >= 0 {
@@ -29,10 +30,17 @@ func SplitURL(raw string) (string, string) {
 
 	slug := ""
 
-	if index := strings.Index(trimmed, uptimeComPrefix); index >= 0 {
-		rest := strings.TrimRight(trimmed[index+len(uptimeComPrefix):], "/")
+	for _, prefix := range slugPrefixes {
+		index := strings.Index(trimmed, prefix)
+		if index < 0 {
+			continue
+		}
+
+		rest := strings.TrimRight(trimmed[index+len(prefix):], "/")
 		slug, _, _ = strings.Cut(rest, "/")
 		trimmed = trimmed[:index]
+
+		break
 	}
 
 	return strings.TrimRight(trimmed, "/"), slug

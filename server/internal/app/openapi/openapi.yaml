@@ -8903,7 +8903,7 @@ paths:
       summary: List the components of a vendor status page
       description: >-
         Detects the status page format (Atlassian Statuspage v2, or a page hosted by
-        Uptime.com, Instatus, Better Stack, Status.io, UptimeRobot or Statuspal) through the egress guard and returns its components (group
+        Uptime.com, Instatus, Better Stack, Status.io, UptimeRobot or Statuspal, or a self-hosted Gatus, Cachet or Uptime Kuma) through the egress guard and returns its components (group
         headers left out), with the detected `format` and, for the formats that need one, the
         `pageSlug`. The check form stores both in the check config so a run does not
         detect them again. Used by the vendor-status check form.

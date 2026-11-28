@@ -82,7 +82,9 @@ func TestRoundTrip(t *testing.T) {
 func TestFormatValues(t *testing.T) {
 	t.Parallel()
 
-	for _, format := range []string{"", "statuspage", "uptime-com", "instatus", "better-stack"} {
+	for _, format := range []string{
+		"", "statuspage", "uptime-com", "instatus", "better-stack", "gatus", "cachet", "uptime-kuma",
+	} {
 		_, err := validate(map[string]any{"url": "https://status.acme.com", "format": format})
 		require.NoError(t, err, format)
 	}
@@ -172,4 +174,20 @@ func TestPageSlugPatternPerFormat(t *testing.T) {
 		_, err := validate(map[string]any{"url": "https://status.acme.test", "format": format})
 		require.NoError(t, err, format)
 	}
+}
+
+func TestUptimeKumaSuffixIsStripped(t *testing.T) {
+	t.Parallel()
+
+	for _, raw := range []string{"https://status.acme.com/status/acme", "https://status.acme.com/status/acme/"} {
+		spec, err := validate(map[string]any{"url": raw})
+		require.NoError(t, err, raw)
+		require.Equal(t, "https://status.acme.com", spec.Config["url"], raw)
+		require.Equal(t, "acme", spec.Config["pageSlug"], raw)
+	}
+
+	spec, err := validate(map[string]any{"url": "https://status.acme.com"})
+	require.NoError(t, err)
+	require.NotContains(t, spec.Config, "pageSlug")
+	require.Equal(t, "https://status.acme.com", config.NormalizeURL("https://status.acme.com/status/acme"))
 }

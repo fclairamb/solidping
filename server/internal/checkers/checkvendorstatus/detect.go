@@ -14,7 +14,7 @@ const maxHTMLScan = 1 << 20
 
 const (
 	errUnsupported = "not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, " +
-		"Status.io, UptimeRobot or Statuspal)"
+		"Status.io, UptimeRobot, Statuspal, Gatus, Cachet or Uptime Kuma)"
 	hintClear = "; clear the check's `format` to detect it again"
 )
 
@@ -159,6 +159,12 @@ func probeFor(format string) probeFunc {
 		return readUptimeRobot
 	case config.FormatStatuspal:
 		return readStatuspal
+	case config.FormatGatus:
+		return rootOnly(fetchGatus)
+	case config.FormatCachet:
+		return rootOnly(fetchCachet)
+	case config.FormatUptimeKuma:
+		return readUptimeKuma
 	default:
 		return nil
 	}
@@ -266,9 +272,10 @@ func detect(ctx context.Context, client *checkhttp.HTTPChecker, root, knownSlug 
 	html := &htmlSource{}
 
 	for _, format := range config.Formats() {
-		// The slug of the URL is an Uptime.com one: no other format may use it.
+		// The slug of the URL is an Uptime.com or Uptime Kuma one: no other
+		// format may use it.
 		slug := ""
-		if format == config.FormatUptimeCom {
+		if format == config.FormatUptimeCom || format == config.FormatUptimeKuma {
 			slug = knownSlug
 		}
 
