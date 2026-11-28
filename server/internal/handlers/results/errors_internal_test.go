@@ -19,6 +19,8 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(ErrOrganizationNotFound, 404),
 		testsupport.Case(ErrInvalidCursor, 400),
 		testsupport.Case(regions.ErrForeignPrivateRegion, 400),
+		testsupport.Case(ErrWindowTooLong, 400),
+		testsupport.Case(&TooManyResultsError{Count: 6, Limit: 5}, 400),
 		testsupport.Case(http.ErrAbortHandler, http.StatusInternalServerError),
 	})
 }

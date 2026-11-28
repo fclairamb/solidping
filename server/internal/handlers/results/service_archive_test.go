@@ -1,7 +1,10 @@
 package results
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
+	"errors"
 	"io"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/archive"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
@@ -310,4 +314,282 @@ func TestConvertResultToResponse_ArchivedFlag(t *testing.T) {
 	r := require.New(t)
 	r.True(*svc.convertResultToResponse(&models.Result{Archived: &yes}, nil).Archived)
 	r.Nil(svc.convertResultToResponse(&models.Result{}, nil).Archived)
+}
+
+var (
+	errStorageDown = errors.New("storage down")
+	errDBDown      = errors.New("db down")
+)
+
+// brokenStorage fails every read with errStorageDown.
+type brokenStorage struct {
+	filestorage.FileStorage
+}
+
+func (brokenStorage) ReadFile(context.Context, uuid.UUID, filestorage.GroupType, string,
+) (io.ReadCloser, *filestorage.FileMetadata, error) {
+	return nil, nil, errStorageDown
+}
+
+// stubListDB overrides ListResults of a real database.
+type stubListDB struct {
+	db.Service
+
+	list func(*models.ListResultsFilter) (*models.ListResultsResponse, error)
+}
+
+func (s stubListDB) ListResults(
+	_ context.Context, filter *models.ListResultsFilter,
+) (*models.ListResultsResponse, error) {
+	return s.list(filter)
+}
+
+// archiveRows writes rows into the hour file of at for the env's check.
+func (e *archiveEnv) archiveRows(t *testing.T, at time.Time, rows ...archive.Row) {
+	t.Helper()
+
+	data, err := archive.Encode(rows)
+	require.NoError(t, err)
+
+	orgUID, err := uuid.Parse(e.org.UID)
+	require.NoError(t, err)
+
+	_, err = e.storage.WriteFile(t.Context(), orgUID, filestorage.GroupTypeArchives,
+		archive.HourFileID(e.check.UID, at.Truncate(time.Hour)), bytes.NewReader(data),
+		filestorage.FileMetadata{Size: int64(len(data))})
+	require.NoError(t, err)
+}
+
+func (e *archiveEnv) row(uid string, at time.Time, region string) archive.Row {
+	row := archive.Row{
+		UID: uid, CheckUID: e.check.UID, PeriodType: models.PeriodTypeRaw, PeriodStart: at, CreatedAt: at,
+		Status: sql.Null[int64]{V: int64(models.ResultStatusDown), Valid: true},
+	}
+	if region != "" {
+		row.Region = sql.Null[string]{V: region, Valid: true}
+	}
+
+	return row
+}
+
+func TestTooManyResultsError_Message(t *testing.T) {
+	t.Parallel()
+
+	err := &TooManyResultsError{Count: 6, Limit: 5}
+	require.Equal(t, "6 results in this window, the limit is 5: narrow the window", err.Error())
+}
+
+func TestCountWindowResults_PagesThroughRollups(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+
+	const pageSize = 2000
+
+	first := make([]*models.Result, pageSize)
+	for i := range first {
+		total := 1
+		first[i] = &models.Result{UID: uuid.NewString(), PeriodStart: hoursAgo(i + 1), TotalChecks: &total}
+	}
+
+	first[0].TotalChecks = nil // a rollup without a counter adds nothing
+
+	five := 5
+	calls := 0
+
+	svc := NewService(stubListDB{Service: env.db, list: func(
+		f *models.ListResultsFilter,
+	) (*models.ListResultsResponse, error) {
+		calls++
+		if calls == 1 {
+			r.Nil(f.CursorUID)
+
+			return &models.ListResultsResponse{Results: first}, nil
+		}
+
+		r.Equal(first[pageSize-1].UID, *f.CursorUID, "the second page starts after the last row of the first")
+
+		return &models.ListResultsResponse{Results: []*models.Result{{UID: uuid.NewString(), TotalChecks: &five}}}, nil
+	}}, nil)
+
+	total, err := svc.countWindowResults(t.Context(), env.org.UID, env.check.UID, hoursAgo(48), hoursAgo(0))
+	r.NoError(err)
+	r.Equal(pageSize-1+5, total)
+	r.Equal(2, calls)
+}
+
+func TestListResults_ArchiveDatabaseErrorsAreReturned(t *testing.T) {
+	t.Parallel()
+
+	at := hoursAgo(24 * 20)
+
+	for _, tc := range []struct {
+		name   string
+		failOn func(*models.ListResultsFilter) bool
+	}{
+		{"count", func(f *models.ListResultsFilter) bool { return f.SkipBlobs }},
+		{"merge", func(f *models.ListResultsFilter) bool { return !f.SkipBlobs && f.Limit == archive.MaxResults+1 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			env := newArchiveEnv(t)
+
+			svc := NewService(stubListDB{Service: env.db, list: func(
+				f *models.ListResultsFilter,
+			) (*models.ListResultsResponse, error) {
+				if tc.failOn(f) {
+					return nil, errDBDown
+				}
+
+				return &models.ListResultsResponse{}, nil
+			}}, nil)
+			svc.SetArchiveReader(archive.NewReader(env.storage))
+
+			// The window reaches into the raw band so the merge query runs.
+			opts := env.rawListOpts(at, time.Now().UTC().Add(-time.Hour), 10)
+			opts.PeriodStartAfter = ptrTo(time.Now().UTC().Add(-24 * 20 * time.Hour))
+
+			_, err := svc.ListResults(t.Context(), env.org.Slug, opts)
+			r.ErrorIs(err, errDBDown)
+		})
+	}
+}
+
+func ptrTo[T any](v T) *T { return &v }
+
+func TestListResults_ArchiveStorageErrorIsReturned(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	svc := NewService(env.db, nil)
+	svc.SetArchiveReader(archive.NewReader(brokenStorage{FileStorage: env.storage}))
+
+	at := hoursAgo(24 * 20)
+
+	_, err := svc.ListResults(t.Context(), env.org.Slug, env.rawListOpts(at, at.Add(time.Hour), 10))
+	r.ErrorIs(err, errStorageDown)
+	r.ErrorContains(err, "read archive")
+}
+
+func TestListResults_UndecodableArchivedRowIsAnError(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	at := hoursAgo(24 * 20)
+	bad := env.row(v7At(at), at, "")
+	bad.Metrics = sql.Null[string]{V: "{not json", Valid: true}
+	env.archiveRows(t, at, bad)
+
+	opts := env.rawListOpts(at.Add(-time.Hour), at.Add(time.Hour), 10)
+	_, err := env.service(true).ListResults(t.Context(), env.org.Slug, opts)
+	r.ErrorContains(err, "metrics of")
+
+	// A single result lookup treats the same row as a miss and falls back.
+	_, err = env.service(true).GetResult(t.Context(), env.org.Slug, env.check.UID, bad.UID, nil)
+	r.ErrorIs(err, ErrResultNotFound)
+}
+
+func TestGetResult_ArchiveStorageErrorFallsBack(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	at := hoursAgo(24 * 20)
+	env.addHourRollup(t, at.Truncate(time.Hour), 60)
+
+	svc := NewService(env.db, nil)
+	svc.SetArchiveReader(archive.NewReader(brokenStorage{FileStorage: env.storage}))
+
+	resp, err := svc.GetResult(t.Context(), env.org.Slug, env.check.UID, v7At(at.Add(time.Minute)), nil)
+	r.NoError(err, "a broken archive never fails a single result lookup")
+	r.NotNil(resp.Fallback)
+}
+
+func TestListResults_ArchiveFiltersOrderAndCheckInfo(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	at := hoursAgo(24 * 20)
+
+	// Same period start: ordered by uid, newest (highest uid) first.
+	lowUID, highUID, otherUID := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	if lowUID > highUID {
+		lowUID, highUID = highUID, lowUID
+	}
+
+	env.archiveRows(t, at,
+		env.row(lowUID, at, "eu"), env.row(highUID, at, "eu"), env.row(otherUID, at.Add(time.Minute), ""))
+
+	opts := env.rawListOpts(at.Add(-time.Hour), at.Add(time.Hour), 10)
+	opts.With = []string{"checkSlug", "checkName"}
+
+	resp, err := env.service(true).ListResults(t.Context(), env.org.Slug, opts)
+	r.NoError(err)
+	r.Len(resp.Data, 3)
+	r.Equal(otherUID, resp.Data[0].UID, "newest period first")
+	r.Equal([]string{highUID, lowUID}, []string{resp.Data[1].UID, resp.Data[2].UID})
+	r.Equal(env.check.Slug, resp.Data[0].CheckSlug)
+
+	// The region filter drops the rows without that region, then the ones of other regions.
+	filter := &models.ListResultsFilter{Regions: []string{"eu"}}
+	eu, none := "eu", ""
+	r.True(matchesFilter(&models.Result{Region: &eu}, filter))
+	r.False(matchesFilter(&models.Result{Region: &none}, filter))
+	r.False(matchesFilter(&models.Result{}, filter))
+}
+
+func TestGetResult_ArchiveNeighborsStayInRegionScope(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	at := hoursAgo(24 * 20)
+
+	prevEU := v7At(at)
+	mid := v7At(at.Add(time.Minute))
+	nextUS := v7At(at.Add(2 * time.Minute))
+	nextEU := v7At(at.Add(3 * time.Minute))
+
+	env.archiveRows(t, at,
+		env.row(prevEU, at, "eu"),
+		env.row(mid, at.Add(time.Minute), "eu"),
+		env.row(nextUS, at.Add(2*time.Minute), "us"),
+		env.row(nextEU, at.Add(3*time.Minute), "eu"),
+		env.row(v7At(at.Add(4*time.Minute)), at.Add(4*time.Minute), ""),
+	)
+
+	resp, err := env.service(true).GetResult(t.Context(), env.org.Slug, env.check.UID, mid, []string{"eu"})
+	r.NoError(err)
+	r.Equal(prevEU, resp.PreviousUID)
+	r.Equal(nextEU, resp.NextUID, "the row of another region and the one without region are skipped")
+}
+
+func TestNewService_ArchiveStorageErrorLeavesArchiveOff(t *testing.T) {
+	t.Parallel()
+
+	env := newArchiveEnv(t)
+	cfg := &config.Config{}
+	cfg.Archive.Enabled = true
+	cfg.FileStorage.Type = "no-such-backend"
+
+	require.Nil(t, NewService(env.db, cfg).archive)
+}
+
+func TestListResults_RecentRawWindowIsNotServedFromArchive(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+
+	opts := env.rawListOpts(hoursAgo(2), time.Now().UTC(), 10)
+
+	resp, err := env.service(true).ListResults(t.Context(), env.org.Slug, opts)
+	r.NoError(err)
+	r.NotEqual("archive", resp.Window.Source)
 }

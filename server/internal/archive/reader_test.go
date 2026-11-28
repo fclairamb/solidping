@@ -2,6 +2,7 @@ package archive_test
 
 import (
 	"bytes"
+	"database/sql"
 	"testing"
 	"time"
 
@@ -234,4 +235,90 @@ func TestReaderFromConfigDisabledIsNil(t *testing.T) {
 	reader, err := archive.ReaderFromConfig(&config.Config{})
 	require.NoError(t, err)
 	require.Nil(t, reader)
+}
+
+func TestReaderFromConfigEnabled(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	localfs.Register()
+
+	cfg := &config.Config{}
+	cfg.Archive.Enabled = true
+	cfg.FileStorage.Type = "local"
+	cfg.FileStorage.LocalRoot = t.TempDir()
+
+	reader, err := archive.ReaderFromConfig(cfg)
+	r.NoError(err)
+	r.NotNil(reader)
+
+	cfg.FileStorage.Type = "no-such-backend"
+
+	reader, err = archive.ReaderFromConfig(cfg)
+	r.Error(err)
+	r.Contains(err.Error(), "archive storage")
+	r.Nil(reader)
+
+	reader, err = archive.ReaderFromConfig(nil)
+	r.NoError(err)
+	r.Nil(reader)
+}
+
+func TestReaderInvalidInputs(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	reader := archive.NewReader(localfs.New(t.TempDir()))
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+
+	_, err := reader.Rows(t.Context(), "not-a-uuid", readerCheck, day, day.Add(time.Hour))
+	r.ErrorContains(err, "organization uid")
+
+	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day)
+	r.NoError(err)
+	r.Empty(rows, "an empty or inverted window has no rows")
+
+	_, _, err = reader.Find(t.Context(), "not-a-uuid", readerCheck, v7At(t, day))
+	r.ErrorContains(err, "organization uid")
+
+	row, rowsRead, err := reader.Find(t.Context(), uuid.NewString(), readerCheck, "not-a-uuid")
+	r.NoError(err)
+	r.Nil(row)
+	r.Nil(rowsRead)
+
+	row, _, err = reader.Find(t.Context(), uuid.NewString(), readerCheck, uuid.NewString())
+	r.NoError(err)
+	r.Nil(row, "a v4 uid is not a result uid")
+}
+
+func TestReaderFindCorruptFileIsAnError(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	hour := time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
+	junk := []byte("this is not a vortex file")
+
+	_, err := storage.WriteFile(t.Context(), org, filestorage.GroupTypeArchives,
+		archive.HourFileID(readerCheck, hour), bytes.NewReader(junk),
+		filestorage.FileMetadata{Size: int64(len(junk))})
+	r.NoError(err)
+
+	_, err = archive.NewReader(storage).Row(t.Context(), org.String(), readerCheck, v7At(t, hour.Add(time.Minute)))
+	r.Error(err)
+}
+
+func TestRowResultRejectsInvalidJSON(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	good := sql.Null[string]{V: `{"a":1}`, Valid: true}
+	bad := sql.Null[string]{V: `{not json`, Valid: true}
+
+	_, err := (&archive.Row{UID: "u1", Metrics: bad, Output: good}).Result("org")
+	r.ErrorContains(err, "metrics of u1")
+
+	_, err = (&archive.Row{UID: "u2", Metrics: good, Output: bad}).Result("org")
+	r.ErrorContains(err, "output of u2")
 }
