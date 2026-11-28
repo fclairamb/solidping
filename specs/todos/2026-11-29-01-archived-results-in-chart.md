@@ -87,3 +87,10 @@ after clicking the button the table shows 120 rows while the chart still shows 2
   1 hour case is already automatic and the fetch is small.
 - Between 1,500 and 10,000 results the chart shows them only after the click.
   Recommended: yes; drawing 10,000 points unasked makes zooming slow.
+
+## Resolved open questions
+
+- Under 1,500 results, the chart draws the archived individual results
+  automatically, without a click. (autopilot: recommended answer)
+- Between 1,500 and 10,000 results, the chart shows them only after the
+  "Show the N individual results" click. (autopilot: recommended answer)
