@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Acme Status</title>
+    <link>https://status.acme.test/</link>
+    <item>
+      <title>Acme API errors</title>
+      <link>https://status.acme.test/incidents/42</link>
+      <description>We are investigating elevated error rates.</description>
+      <pubDate>@DATE@</pubDate>
+    </item>
+  </channel>
+</rss>

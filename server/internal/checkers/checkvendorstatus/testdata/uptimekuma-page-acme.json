@@ -1,0 +1,7 @@
+{
+  "config": {"slug": "acme", "title": "Acme Status"},
+  "incident": null,
+  "publicGroupList": [
+    {"id": 1, "name": "Services", "monitorList": [{"id": 11, "name": "Website"}, {"id": 12, "name": "API"}]}
+  ]
+}

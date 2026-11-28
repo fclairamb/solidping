@@ -33,6 +33,12 @@ type summary struct {
 	} `json:"status"`
 	Components []summaryComponent `json:"components"`
 	Incidents  []summaryIncident  `json:"incidents"`
+	// ProblemList marks a page that lists open problems instead of components
+	// (Google Cloud, AWS): Problems is judged, Components is not.
+	ProblemList bool `json:"-"`
+	// NoComponents marks a page that has none (a feed): watching one is an error.
+	NoComponents bool          `json:"-"`
+	Problems     []openProblem `json:"-"`
 }
 
 type summaryComponent struct {
@@ -184,13 +190,35 @@ type Listing struct {
 	Slug       string
 }
 
+// fetchListing reads what the components lookup lists. Google Cloud lists its
+// products (a document the check itself never reads); AWS has no public service
+// catalog, so nothing is fetched and the form lets the user type the id.
+func fetchListing(
+	ctx context.Context, client *checkhttp.HTTPChecker, root, slug string,
+) (*fetchOutcome, error) {
+	switch config.HostFormat(root) {
+	case config.FormatGoogleCloud:
+		return fetchGoogleProducts(ctx, client, root)
+	case config.FormatSlack:
+		return &fetchOutcome{
+			httpResult: &checkerdef.Result{}, reached: true, format: config.FormatSlack, summary: slackServices(),
+		}, nil
+	case config.FormatAWS:
+		return &fetchOutcome{
+			httpResult: &checkerdef.Result{}, reached: true, format: config.FormatAWS, summary: &summary{},
+		}, nil
+	default:
+		return fetchPage(ctx, client, root, &VendorStatusConfig{URL: root, Slug: slug})
+	}
+}
+
 // ListComponents fetches a status page, detecting its format as a check run
 // does, and returns its components, leaving out the group headers. It goes
 // through the same egress-guarded fetch as the check, so ctx carries the guard.
 func ListComponents(ctx context.Context, raw string) (*Listing, error) {
-	root, slug := config.SplitURL(raw)
+	root, slug := config.SplitURLFor(raw, "")
 
-	outcome, err := fetchPage(ctx, &checkhttp.HTTPChecker{}, root, &VendorStatusConfig{URL: root, Slug: slug})
+	outcome, err := fetchListing(ctx, &checkhttp.HTTPChecker{}, root, slug)
 	if err != nil {
 		return nil, err
 	}

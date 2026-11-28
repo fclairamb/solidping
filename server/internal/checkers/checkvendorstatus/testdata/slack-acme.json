@@ -1,0 +1,17 @@
+{
+  "status": "active",
+  "date_created": "2026-11-28T07:24:01-08:00",
+  "date_updated": "2026-11-28T10:58:05-08:00",
+  "active_incidents": [
+    {
+      "id": 1001,
+      "date_created": "2026-11-28T09:00:00-08:00",
+      "date_updated": "2026-11-28T10:00:00-08:00",
+      "title": "Acme messages are delayed",
+      "type": "incident",
+      "status": "active",
+      "url": "https://slack-status.com/2026-11/abc123",
+      "services": ["Messaging", "Notifications"]
+    }
+  ]
+}

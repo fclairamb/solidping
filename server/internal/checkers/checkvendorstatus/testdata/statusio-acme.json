@@ -1,0 +1,16 @@
+{
+  "result": {
+    "status_overall": {"updated": "2026-11-28T21:00:08.812Z", "status": "Operational", "status_code": 100},
+    "status": [
+      {
+        "id": "aaaaaaaaaaaaaaaaaaaaaa01", "name": "Acme Website", "status": "Operational", "status_code": 100,
+        "containers": [
+          {"id": "c1", "name": "US-East", "status": "Operational", "status_code": 100},
+          {"id": "c2", "name": "Ireland", "status": "Operational", "status_code": 100}
+        ]
+      },
+      {"id": "aaaaaaaaaaaaaaaaaaaaaa02", "name": "Acme API", "status": "Operational", "status_code": 100, "containers": []}
+    ],
+    "incidents": []
+  }
+}

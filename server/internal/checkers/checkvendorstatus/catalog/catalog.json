@@ -262,5 +262,33 @@
     "name": "Perplexity",
     "url": "https://status.perplexity.com",
     "category": "ai"
+  },
+  {
+    "slug": "google-cloud",
+    "name": "Google Cloud",
+    "url": "https://status.cloud.google.com",
+    "category": "infrastructure",
+    "format": "google-cloud"
+  },
+  {
+    "slug": "aws",
+    "name": "AWS",
+    "url": "https://health.aws.amazon.com",
+    "category": "infrastructure",
+    "format": "aws"
+  },
+  {
+    "slug": "slack",
+    "name": "Slack",
+    "url": "https://slack-status.com",
+    "category": "communication",
+    "format": "slack"
+  },
+  {
+    "slug": "azure",
+    "name": "Azure",
+    "url": "https://azure.status.microsoft/en-us/status/feed",
+    "category": "infrastructure",
+    "format": "feed"
   }
 ]

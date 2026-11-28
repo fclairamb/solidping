@@ -1777,6 +1777,9 @@
     "urlHelp": "Statuspage v2 状态页的根地址（仅 https），例如 https://status.acme.com。",
     "components": "组件",
     "componentsHelp": "全部不勾选则监控整个页面。",
+    "addComponent": "添加组件 ID",
+    "addComponentPlaceholder": "组件 ID，例如 ec2-us-east-1 或 compute-engine-europe-west1",
+    "addComponentButton": "添加",
     "loading": "正在加载组件…",
     "componentsError": "无法读取这个状态页（它是 Statuspage v2 页面吗？）。",
     "detail": {

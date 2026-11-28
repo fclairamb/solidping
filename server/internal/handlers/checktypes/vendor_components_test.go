@@ -52,7 +52,11 @@ func TestVendorComponentsOnUptimeComPage(t *testing.T) {
 	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "VALIDATION_ERROR")
-	require.Contains(t, rec.Body.String(), "not a supported status page (Statuspage v2 or Uptime.com)")
+	require.Contains(t,
+		rec.Body.String(),
+		"not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, "+
+			"Status.io, UptimeRobot, Statuspal, Gatus, Cachet, Uptime Kuma, Google Cloud, AWS, Slack or an RSS/Atom feed)",
+	)
 
 	// An unreachable page stays a gateway error.
 	gone := httptest.NewServer(http.NotFoundHandler())
@@ -64,4 +68,48 @@ func TestVendorComponentsOnUptimeComPage(t *testing.T) {
 
 	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
 	require.Equal(t, http.StatusBadGateway, rec.Code)
+}
+
+// The components lookup detects Instatus and Better Stack pages.
+func TestVendorComponentsOnInstatusAndBetterStackPages(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct{ path, body, want string }{
+		"instatus": {
+			"/v2/components.json",
+			`{"components":[{"id":"c1","name":"Acme API","status":"OPERATIONAL","group":{"id":"g1","name":"Core"}}]}`,
+			`{"format":"instatus","data":[{"id":"c1","name":"Acme API","group":"Core"}]}`,
+		},
+		"better-stack": {
+			"/index.json",
+			`{"data":{"type":"status_page","attributes":{"company_name":"Acme"}},"included":[` +
+				`{"id":"7","type":"status_page_resource","attributes":{"public_name":"Acme API","status":"operational"}}]}`,
+			`{"format":"better-stack","data":[{"id":"7","name":"Acme API"}]}`,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != tt.path {
+					http.NotFound(w, r)
+
+					return
+				}
+
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(page.Close)
+
+			handler := NewHandler(nil, &config.Config{})
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(`{"url":"`+page.URL+`"}`))
+			rec := httptest.NewRecorder()
+
+			require.NoError(t, handler.ListVendorStatusComponents(rec, req))
+			require.Equal(t, http.StatusOK, rec.Code)
+			require.JSONEq(t, tt.want, rec.Body.String())
+		})
+	}
 }

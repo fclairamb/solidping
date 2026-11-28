@@ -1,7 +1,8 @@
 // Package checkvendorstatus watches a vendor's public status page (GitHub,
 // Cloudflare, OpenAI...) and alerts when it reports a problem. Only the
 // Atlassian Statuspage v2 summary (also served by incident.io) and the pages
-// hosted by Uptime.com are supported; the format is detected on the first run.
+// hosted by Uptime.com, Instatus and Better Stack are supported; the format is
+// detected on the first run.
 package checkvendorstatus
 
 import (
@@ -21,6 +22,8 @@ const (
 
 	outputKeyComponents = "components"
 	outputKeyIncidents  = "incidents"
+	keyName             = "name"
+	keyStatus           = "status"
 
 	incidentResolved   = "resolved"
 	incidentPostmortem = "postmortem"
@@ -52,7 +55,7 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 		return nil, err
 	}
 
-	root := config.NormalizeURL(cfg.URL)
+	root := config.NormalizeURLFor(cfg.URL, cfg.Format)
 
 	outcome, err := fetchPage(ctx, &c.http, root, cfg)
 	if err != nil || outcome == nil {
@@ -99,6 +102,19 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 
 // judge fills result's status and output from a valid summary.
 func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
+	if sum.NoComponents && len(cfg.Components) > 0 {
+		result.Status = checkerdef.StatusError
+		result.Output[checkerdef.OutputKeyError] = pageName(sum) + " has no components; clear the check's `components`"
+
+		return
+	}
+
+	if sum.ProblemList {
+		judgeProblemList(cfg, sum, result)
+
+		return
+	}
+
 	result.Output[outputKeyComponents] = outputComponents(sum)
 
 	var (
@@ -161,7 +177,7 @@ func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
 // wholePageStatus maps the page's overall indicator.
 func wholePageStatus(indicator string) (checkerdef.Status, string) {
 	switch indicator {
-	case "none", "maintenance":
+	case indicatorNone, "maintenance":
 		return checkerdef.StatusUp, ""
 	case "minor":
 		return checkerdef.StatusWarning, ""
@@ -175,11 +191,11 @@ func wholePageStatus(indicator string) (checkerdef.Status, string) {
 // componentStatus maps one component's status.
 func componentStatus(status string) (checkerdef.Status, bool) {
 	switch status {
-	case "operational", "under_maintenance", "notification":
+	case statusOperational, statusMaintenance, "notification":
 		return checkerdef.StatusUp, true
-	case "degraded_performance":
+	case statusDegraded:
 		return checkerdef.StatusWarning, true
-	case "partial_outage", "major_outage":
+	case statusPartial, statusMajor:
 		return checkerdef.StatusDown, true
 	default:
 		return checkerdef.StatusError, false
@@ -287,7 +303,7 @@ func outputComponents(sum *summary) []map[string]any {
 			break
 		}
 
-		out = append(out, map[string]any{"id": component.ID, "name": component.Name, "status": component.Status})
+		out = append(out, map[string]any{"id": component.ID, keyName: component.Name, keyStatus: component.Status})
 	}
 
 	return out
@@ -303,7 +319,7 @@ func outputIncidents(incidents []summaryIncident) []map[string]any {
 		}
 
 		out = append(out, map[string]any{
-			"name": incident.Name, "impact": incident.Impact, "status": incident.Status,
+			keyName: incident.Name, "impact": incident.Impact, keyStatus: incident.Status,
 			"shortlink": incident.Shortlink, "updatedAt": incident.UpdatedAt,
 		})
 	}

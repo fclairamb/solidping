@@ -1777,6 +1777,9 @@
     "urlHelp": "Racine d'une page de statut Statuspage v2 (https uniquement), par exemple https://status.acme.com.",
     "components": "Composants",
     "componentsHelp": "Ne rien cocher pour surveiller toute la page.",
+    "addComponent": "Ajouter un identifiant de composant",
+    "addComponentPlaceholder": "Identifiant de composant, par exemple ec2-us-east-1 ou compute-engine-europe-west1",
+    "addComponentButton": "Ajouter",
     "loading": "Chargement des composants...",
     "componentsError": "Impossible de lire cette page de statut (est-ce une page Statuspage v2 ?).",
     "detail": {
