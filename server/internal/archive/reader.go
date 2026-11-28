@@ -94,7 +94,7 @@ func (r *Reader) Find(ctx context.Context, orgUID, checkUID, uid string) (*Row, 
 
 	parsed, parseErr := uuid.Parse(uid)
 	if parseErr != nil || parsed.Version() != 7 {
-		return nil, nil, nil //nolint:nilnil,nilerr // not a result uid: not found, not an error
+		return nil, nil, nil //nolint:nilerr // not a result uid: not found, not an error
 	}
 
 	sec, nsec := parsed.Time().UnixTime()
