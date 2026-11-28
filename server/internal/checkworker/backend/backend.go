@@ -50,6 +50,8 @@ type SubmitResultRequest struct {
 	// Sched, when non-nil, releases the lease with the updated scheduling
 	// state; nil uses the plain release.
 	Sched *SchedulingState `json:"sched,omitempty"`
+	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
+	ConfigPatch map[string]any `json:"configPatch,omitempty"`
 }
 
 // PrivateLocationReader is the extra read the private-location liveness

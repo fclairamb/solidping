@@ -76,4 +76,32 @@ test.describe("Vendor status page check", () => {
     await page.getByTestId("check-submit-button").click();
     await expect(page.getByTestId("check-vendor-status-url-error")).toBeVisible();
   });
+
+  test("shows the unsupported-page message for a page of neither format", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const message = "not a supported status page (Statuspage v2 or Uptime.com)";
+    await page.route("**/checks/vendor-status/components", (route) => {
+      const url = JSON.parse(route.request().postData() ?? "{}").url as string;
+      if (url.includes("unsupported")) {
+        return route.fulfill({
+          status: 400,
+          json: { code: "VALIDATION_ERROR", title: message, detail: message },
+        });
+      }
+      return route.fulfill({ json: COMPONENTS });
+    });
+
+    await page.goto("orgs/test/checks/new?checkType=vendor-status");
+    await page.getByTestId("check-vendor-status-custom").click();
+
+    await page.getByTestId("check-vendor-status-url-input").fill("https://unsupported.acme.com");
+    await expect(page.getByTestId("check-vendor-status-unsupported-error")).toHaveText(message);
+    await expect(page.getByTestId("check-vendor-status-component-br0l2tvcx85d")).toHaveCount(0);
+
+    await page.getByTestId("check-vendor-status-url-input").fill("https://status.acme.com");
+    await expect(page.getByTestId("check-vendor-status-component-br0l2tvcx85d")).toBeVisible();
+    await expect(page.getByTestId("check-vendor-status-unsupported-error")).toHaveCount(0);
+  });
 });

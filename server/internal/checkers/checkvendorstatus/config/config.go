@@ -4,6 +4,7 @@
 package config
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -17,7 +18,18 @@ const (
 	keyURL        = "url"
 	keyComponents = "components"
 	keyProvider   = "provider"
+	keyFormat     = "format"
+	keyPageSlug   = "pageSlug"
+
+	// FormatStatuspage is the Atlassian Statuspage v2 summary format. An empty
+	// format means "not detected yet".
+	FormatStatuspage = "statuspage"
+	// FormatUptimeCom is the format of the pages hosted by Uptime.com.
+	FormatUptimeCom = "uptime-com"
 )
+
+// slugPattern is a valid Uptime.com page slug: it ends up in a request path.
+var slugPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 // VendorStatusConfig is the configuration of a vendor-status check.
 type VendorStatusConfig struct {
@@ -28,11 +40,19 @@ type VendorStatusConfig struct {
 	Components []string `json:"components,omitempty"`
 	// Provider is the catalog slug the page was picked from. Informational only.
 	Provider string `json:"provider,omitempty"`
+	// Format is the status page format, FormatStatuspage or FormatUptimeCom.
+	// Empty means not detected yet: the first run detects it and stores it.
+	Format string `json:"format,omitempty"`
+	// Slug is the Uptime.com page slug (/statuspage/<slug>), kept next to the
+	// page root. Only used by the uptime-com format.
+	Slug string `json:"pageSlug,omitempty"`
 }
 
 // FromMap populates the configuration from a map.
 func (c *VendorStatusConfig) FromMap(configMap map[string]any) error {
-	for key, target := range map[string]*string{keyURL: &c.URL, keyProvider: &c.Provider} {
+	for key, target := range map[string]*string{
+		keyURL: &c.URL, keyProvider: &c.Provider, keyFormat: &c.Format, keyPageSlug: &c.Slug,
+	} {
 		raw, ok := configMap[key]
 		if !ok || raw == nil {
 			continue
@@ -86,6 +106,14 @@ func (c *VendorStatusConfig) GetConfig() map[string]any {
 		cfg[keyProvider] = c.Provider
 	}
 
+	if c.Format != "" {
+		cfg[keyFormat] = c.Format
+	}
+
+	if c.Slug != "" {
+		cfg[keyPageSlug] = c.Slug
+	}
+
 	return cfg
 }
 
@@ -97,6 +125,14 @@ func (c *VendorStatusConfig) Validate() error {
 
 	if !strings.HasPrefix(c.URL, "https://") {
 		return checkerdef.NewConfigError(keyURL, "must start with https://")
+	}
+
+	if c.Format != "" && c.Format != FormatStatuspage && c.Format != FormatUptimeCom {
+		return checkerdef.NewConfigErrorf(keyFormat, "must be %q or %q", FormatStatuspage, FormatUptimeCom)
+	}
+
+	if c.Slug != "" && !slugPattern.MatchString(c.Slug) {
+		return checkerdef.NewConfigError(keyPageSlug, "must only hold letters, digits, '-' and '_'")
 	}
 
 	if len(c.Components) > MaxComponents {
@@ -115,8 +151,12 @@ func (c *VendorStatusConfig) Validate() error {
 // SchemaNotes implements checkerdef.SchemaNoter.
 func (c *VendorStatusConfig) SchemaNotes() []string {
 	return []string{
-		"url is the status page root (https only). A trailing slash and an /api/v2/... suffix are stripped. " +
-			"Only pages serving the Atlassian Statuspage v2 summary (/api/v2/summary.json) are supported.",
+		"url is the status page root (https only). A trailing slash, an /api/v2/... suffix and an " +
+			"Uptime.com /statuspage/<slug> suffix are stripped (the slug moves to pageSlug).",
+		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
+			"(Uptime.com hosted pages). Empty detects it on the first run and stores it. To detect again, clear it.",
+		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
+			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
 		"components lists component ids; empty watches the whole page. A listed id that the page no " +
 			"longer has makes the check error.",
 	}

@@ -8902,8 +8902,11 @@ paths:
       tags: [Checks]
       summary: List the components of a vendor status page
       description: >-
-        Fetches `<url>/api/v2/summary.json` through the egress guard and returns
-        its components (group headers left out). Used by the vendor-status check form.
+        Detects the status page format (Atlassian Statuspage v2, or a page hosted by
+        Uptime.com) through the egress guard and returns its components (group
+        headers left out), with the detected `format` and, for Uptime.com, the
+        `pageSlug`. The check form stores both in the check config so a run does not
+        detect them again. Used by the vendor-status check form.
       operationId: listVendorStatusComponents
       security:
         - bearerAuth: []
@@ -8925,7 +8928,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required: [data, format]
                 properties:
                   data:
                     type: array
@@ -8936,10 +8939,17 @@ paths:
                         id: {type: string}
                         name: {type: string}
                         group: {type: string}
+                  format:
+                    type: string
+                    enum: [statuspage, uptime-com]
+                    description: The detected status page format.
+                  pageSlug:
+                    type: string
+                    description: The Uptime.com page slug, set for the uptime-com format only.
         "400":
           description: Invalid URL
         "502":
-          description: The status page could not be read as a Statuspage v2 summary
+          description: The status page is neither a Statuspage v2 summary nor an Uptime.com page
 
   /api/v1/checks/schema:
     get:

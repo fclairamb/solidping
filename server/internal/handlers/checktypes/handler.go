@@ -109,8 +109,12 @@ func (h *Handler) ListVendorStatusComponents(writer http.ResponseWriter, req *ht
 		ctx = egress.WithGuard(ctx, h.guard())
 	}
 
-	components, err := checkvendorstatus.ListComponents(ctx, root)
+	listing, err := checkvendorstatus.ListComponents(ctx, root)
 	if err != nil {
+		if errors.Is(err, checkvendorstatus.ErrUnsupported) {
+			return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+		}
+
 		if errors.Is(err, checkvendorstatus.ErrFetch) {
 			return h.WriteError(writer, http.StatusBadGateway, base.ErrorCodeValidationError, err.Error())
 		}
@@ -118,5 +122,10 @@ func (h *Handler) ListVendorStatusComponents(writer http.ResponseWriter, req *ht
 		return err
 	}
 
-	return h.WriteJSON(writer, http.StatusOK, map[string]any{"data": components})
+	response := map[string]any{"data": listing.Components, "format": listing.Format}
+	if listing.Slug != "" {
+		response["pageSlug"] = listing.Slug
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, response)
 }

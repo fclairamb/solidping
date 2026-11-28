@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/baselinecapture"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/configpatch"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -293,6 +294,7 @@ func (b *DirectBackend) SubmitResult(
 	if saveErr == nil {
 		// A dns run asking for its region's first baseline (spec 2026-10-03-04).
 		baselinecapture.Capture(ctx, b.dbService, job, job.Check, result.Region, req.Output)
+		configpatch.Apply(ctx, b.dbService, job, req.ConfigPatch)
 
 		incStart := time.Now()
 		b.processIncidents(ctx, job, result)

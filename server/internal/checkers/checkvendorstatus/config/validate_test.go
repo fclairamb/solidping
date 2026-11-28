@@ -78,3 +78,66 @@ func TestRoundTrip(t *testing.T) {
 	require.NoError(t, again.FromMap(cfg.GetConfig()))
 	require.Equal(t, cfg, again)
 }
+
+func TestFormatValues(t *testing.T) {
+	t.Parallel()
+
+	for _, format := range []string{"", "statuspage", "uptime-com"} {
+		_, err := validate(map[string]any{"url": "https://status.acme.com", "format": format})
+		require.NoError(t, err, format)
+	}
+
+	_, err := validate(map[string]any{"url": "https://status.acme.com", "format": "rss"})
+	require.Error(t, err)
+
+	_, err = validate(map[string]any{"url": "https://status.acme.com", "format": 3})
+	require.Error(t, err)
+}
+
+func TestUptimeComSuffixIsStripped(t *testing.T) {
+	t.Parallel()
+
+	for _, raw := range []string{
+		"https://status.acme.com/statuspage/acme",
+		"https://status.acme.com/statuspage/acme/",
+		"https://status.acme.com/statuspage/acme/ajax",
+	} {
+		spec, err := validate(map[string]any{"url": raw})
+		require.NoError(t, err, raw)
+		require.Equal(t, "https://status.acme.com", spec.Config["url"], raw)
+		require.Equal(t, "acme", spec.Config["pageSlug"], raw)
+	}
+
+	spec, err := validate(map[string]any{"url": "https://uptime.com/statuspage/acme"})
+	require.NoError(t, err)
+	require.Equal(t, "https://uptime.com", spec.Config["url"])
+
+	spec, err = validate(map[string]any{"url": "https://status.acme.com/api/v2/summary.json"})
+	require.NoError(t, err)
+	require.Equal(t, "https://status.acme.com", spec.Config["url"])
+	require.NotContains(t, spec.Config, "pageSlug")
+}
+
+func TestBadSlugIsRejected(t *testing.T) {
+	t.Parallel()
+
+	_, err := validate(map[string]any{"url": "https://status.acme.com", "pageSlug": "../x"})
+	require.Error(t, err)
+}
+
+func TestProviderMustBeInCatalog(t *testing.T) {
+	t.Parallel()
+
+	_, err := validate(map[string]any{"url": "https://status.acme.com", "provider": "uptime.com"})
+	require.Error(t, err)
+
+	var cfgErr *checkerdef.ConfigError
+	require.ErrorAs(t, err, &cfgErr)
+	require.Equal(t, "provider", cfgErr.Parameter)
+
+	_, err = validate(map[string]any{"url": "https://www.githubstatus.com", "provider": "github"})
+	require.NoError(t, err)
+
+	_, err = validate(map[string]any{"url": "https://status.acme.com", "provider": ""})
+	require.NoError(t, err)
+}

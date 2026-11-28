@@ -1708,8 +1708,9 @@ func (h *Handler) handleResult(
 		// (spec 2026-07-27-01 item 4). ExecStart is the agent's wall-clock probe
 		// start; nil on an agent predating the field, which then contributes no
 		// delay sample.
-		ExecStart: frame.ExecStart,
-		FromProbe: true,
+		ExecStart:   frame.ExecStart,
+		FromProbe:   true,
+		ConfigPatch: frame.ConfigPatch,
 	})
 	if err != nil {
 		h.rejectResult(ctx, conn, state, frame, base.ErrorCodeInternalError, "result submission failed", err)
@@ -1826,7 +1827,7 @@ func validateResultFrame(frame *agentcrypto.ClientFrame) string {
 		return "duration must be non-negative"
 	}
 
-	if oversized(frame.Metrics) || oversized(frame.Output) {
+	if oversized(frame.Metrics) || oversized(frame.Output) || oversized(frame.ConfigPatch) {
 		return "metrics/output payload too large"
 	}
 

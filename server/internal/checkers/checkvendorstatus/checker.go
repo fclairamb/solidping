@@ -1,6 +1,7 @@
 // Package checkvendorstatus watches a vendor's public status page (GitHub,
 // Cloudflare, OpenAI...) and alerts when it reports a problem. Only the
-// Atlassian Statuspage v2 summary format is supported.
+// Atlassian Statuspage v2 summary (also served by incident.io) and the pages
+// hosted by Uptime.com are supported; the format is detected on the first run.
 package checkvendorstatus
 
 import (
@@ -51,7 +52,9 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 		return nil, err
 	}
 
-	outcome, err := fetch(ctx, &c.http, config.NormalizeURL(cfg.URL))
+	root := config.NormalizeURL(cfg.URL)
+
+	outcome, err := fetchPage(ctx, &c.http, root, cfg)
 	if err != nil || outcome == nil {
 		return nil, err
 	}
@@ -79,6 +82,13 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 	}
 
 	judge(cfg, outcome.summary, result)
+
+	if outcome.detected {
+		result.ConfigPatch = map[string]any{"url": root, "format": outcome.format}
+		if outcome.slug != "" {
+			result.ConfigPatch["pageSlug"] = outcome.slug
+		}
+	}
 
 	if result.Status == checkerdef.StatusUp || result.Status == checkerdef.StatusWarning {
 		result.Diagnostics = nil
@@ -131,8 +141,16 @@ func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
 
 	if len(incidents) > 0 {
 		first := incidents[0]
-		result.Output[checkerdef.OutputKeyError] = strings.TrimSpace(fmt.Sprintf(
-			"%s: %q (%s) %s", pageName(sum), first.Name, first.Impact, first.Shortlink))
+		parts := []string{fmt.Sprintf("%s: %q", pageName(sum), first.Name)}
+		if first.Impact != "" {
+			parts = append(parts, "("+first.Impact+")")
+		}
+
+		if first.Shortlink != "" {
+			parts = append(parts, first.Shortlink)
+		}
+
+		result.Output[checkerdef.OutputKeyError] = strings.Join(parts, " ")
 
 		return
 	}
@@ -157,7 +175,7 @@ func wholePageStatus(indicator string) (checkerdef.Status, string) {
 // componentStatus maps one component's status.
 func componentStatus(status string) (checkerdef.Status, bool) {
 	switch status {
-	case "operational", "under_maintenance":
+	case "operational", "under_maintenance", "notification":
 		return checkerdef.StatusUp, true
 	case "degraded_performance":
 		return checkerdef.StatusWarning, true

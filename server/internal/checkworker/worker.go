@@ -2015,6 +2015,7 @@ func (r *CheckWorker) buildSubmitRequest(
 		Metrics:         mask.MetricKeys(result.Metrics, mask.Values(checkJob.ResolvedRefValues)),
 		Output:          resultOutput(checkJob, result.Output),
 		Diagnostics:     mask.Diagnostics(result.Diagnostics, mask.Values(checkJob.ResolvedRefValues)),
+		ConfigPatch:     result.ConfigPatch,
 		Region:          r.resolveResultRegion(checkJob),
 		NextScheduledAt: nextScheduledAt,
 		ExecStart:       execStart,

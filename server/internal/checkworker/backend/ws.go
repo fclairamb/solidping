@@ -483,6 +483,7 @@ func (b *WSBackend) SubmitResult(
 		// bytes move into the agent's local cache and the frame carries only
 		// the `available`/`captureId` marker (spec 2026-08-21-05).
 		Diagnostics: b.stashCapture(req.Diagnostics),
+		ConfigPatch: req.ConfigPatch,
 	}
 
 	if !req.ExecStart.IsZero() {

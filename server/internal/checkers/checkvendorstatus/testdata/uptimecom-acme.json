@@ -1,0 +1,24 @@
+{
+  "error": null,
+  "fields": {},
+  "data": {
+    "name": "Acme Status",
+    "slug": "acme",
+    "public_url": "/statuspage/acme",
+    "global_is_operational": true,
+    "components": [
+      {
+        "id": 337693, "is_group": false, "name": "Acme Website", "group": null,
+        "status": "operational", "subcomponents": []
+      },
+      {
+        "id": 337694, "is_group": true, "name": "Europe", "status": "operational",
+        "subcomponents": [
+          {"id": 337727, "is_group": false, "name": "Acme API [EU]", "group": 337694, "status": "operational"}
+        ]
+      }
+    ],
+    "active_incidents": [],
+    "upcoming_maintenance": []
+  }
+}

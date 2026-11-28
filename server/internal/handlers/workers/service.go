@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/checkworker/scheduling"
+	"github.com/fclairamb/solidping/server/internal/configpatch"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
@@ -95,6 +96,8 @@ type SubmitResultRequest struct {
 	// false: they never ran the probe, so folding their zero duration into the
 	// cost EWMA would make an expensive check look cheap and flip its lane.
 	FromProbe bool `json:"fromProbe,omitempty"`
+	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
+	ConfigPatch map[string]any `json:"configPatch,omitempty"`
 }
 
 // SubmitResultResponse is the output for SubmitResult.
@@ -228,6 +231,7 @@ func (s *Service) RecordResult(ctx context.Context, job *models.CheckJob, req *S
 
 	// 4. Baseline capture and incidents (best-effort).
 	s.afterSave(ctx, job, result, req)
+	configpatch.Apply(ctx, s.db, job, req.ConfigPatch)
 
 	return nil
 }
