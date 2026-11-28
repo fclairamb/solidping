@@ -124,3 +124,20 @@ func TestBadSlugIsRejected(t *testing.T) {
 	_, err := validate(map[string]any{"url": "https://status.acme.com", "pageSlug": "../x"})
 	require.Error(t, err)
 }
+
+func TestProviderMustBeInCatalog(t *testing.T) {
+	t.Parallel()
+
+	_, err := validate(map[string]any{"url": "https://status.acme.com", "provider": "uptime.com"})
+	require.Error(t, err)
+
+	var cfgErr *checkerdef.ConfigError
+	require.ErrorAs(t, err, &cfgErr)
+	require.Equal(t, "provider", cfgErr.Parameter)
+
+	_, err = validate(map[string]any{"url": "https://www.githubstatus.com", "provider": "github"})
+	require.NoError(t, err)
+
+	_, err = validate(map[string]any{"url": "https://status.acme.com", "provider": ""})
+	require.NoError(t, err)
+}

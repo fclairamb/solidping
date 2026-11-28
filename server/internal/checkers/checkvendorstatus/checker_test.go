@@ -356,7 +356,7 @@ func TestListComponentsSkipsGroupHeaders(t *testing.T) {
 	require.Equal(t, []Component{{ID: "c1", Name: "API", Group: "Core"}, {ID: "c2", Name: "Web"}}, listing.Components)
 
 	_, err = ListComponents(context.Background(), serve(t, 500, "text/plain", "x").URL)
-	require.ErrorIs(t, err, ErrFetch)
+	require.ErrorIs(t, err, ErrUnsupported)
 }
 
 const rootHTML = `<html><script>window.page = {"public_url": "/statuspage/acme"}</script></html>`
@@ -497,5 +497,5 @@ func TestListComponentsOfEitherFormat(t *testing.T) {
 	require.Empty(t, listing.Slug)
 
 	_, err = ListComponents(context.Background(), server.URL+"/nothing")
-	require.ErrorIs(t, err, ErrFetch)
+	require.ErrorIs(t, err, ErrUnsupported)
 }

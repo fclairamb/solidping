@@ -111,6 +111,10 @@ func (h *Handler) ListVendorStatusComponents(writer http.ResponseWriter, req *ht
 
 	listing, err := checkvendorstatus.ListComponents(ctx, root)
 	if err != nil {
+		if errors.Is(err, checkvendorstatus.ErrUnsupported) {
+			return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+		}
+
 		if errors.Is(err, checkvendorstatus.ErrFetch) {
 			return h.WriteError(writer, http.StatusBadGateway, base.ErrorCodeValidationError, err.Error())
 		}

@@ -64,6 +64,13 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		return checkerdef.NewConfigError(keyURL, "invalid URL format")
 	}
 
+	if cfg.Provider != "" {
+		if _, ok := catalog.Find(cfg.Provider); !ok {
+			return checkerdef.NewConfigError(keyProvider, "unknown catalog vendor; omit it for a page that is not "+
+				"in the catalog (the page format is set with `format`)")
+		}
+	}
+
 	spec.Config[keyURL] = cfg.URL
 
 	host := parsed.Hostname()

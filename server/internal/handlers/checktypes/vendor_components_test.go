@@ -50,5 +50,18 @@ func TestVendorComponentsOnUptimeComPage(t *testing.T) {
 	req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", body)
 
 	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	require.Contains(t, rec.Body.String(), "VALIDATION_ERROR")
+	require.Contains(t, rec.Body.String(), "not a supported status page (Statuspage v2 or Uptime.com)")
+
+	// An unreachable page stays a gateway error.
+	gone := httptest.NewServer(http.NotFoundHandler())
+	goneURL := gone.URL
+	gone.Close()
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(`{"url":"`+goneURL+`"}`))
+
+	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
 	require.Equal(t, http.StatusBadGateway, rec.Code)
 }

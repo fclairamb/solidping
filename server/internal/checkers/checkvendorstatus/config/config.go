@@ -155,6 +155,8 @@ func (c *VendorStatusConfig) SchemaNotes() []string {
 			"Uptime.com /statuspage/<slug> suffix are stripped (the slug moves to pageSlug).",
 		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
 			"(Uptime.com hosted pages). Empty detects it on the first run and stores it. To detect again, clear it.",
+		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
+			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
 		"components lists component ids; empty watches the whole page. A listed id that the page no " +
 			"longer has makes the check error.",
 	}

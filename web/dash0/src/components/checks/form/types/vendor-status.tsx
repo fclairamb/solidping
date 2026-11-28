@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { getFieldError } from "@/hooks/use-check-validation";
-import { apiFetch } from "@/api/client";
+import { apiFetch, ApiError } from "@/api/client";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps } from "./common";
 import { getConfigField, validationMessage } from "./common";
@@ -94,6 +94,10 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detectedFormat, detectedSlug, state.format]);
 
+  // A page that answered but is in no supported format (HTTP 400): say so under the URL.
+  const unsupported =
+    components.error instanceof ApiError && components.error.status === 400 ? components.error.message : "";
+
   const needle = search.trim().toLowerCase();
   const entries = (catalog.data ?? []).filter(
     (entry) => needle === "" || entry.name.toLowerCase().includes(needle) || entry.slug.includes(needle),
@@ -173,7 +177,13 @@ function Fields({ state, onChange, errors }: CheckTypeFieldsProps<VendorStatusSt
         </p>
       )}
 
-      {state.url.trim() !== "" && (
+      {unsupported !== "" && (
+        <p className="text-xs text-destructive" data-testid="check-vendor-status-unsupported-error">
+          {unsupported}
+        </p>
+      )}
+
+      {state.url.trim() !== "" && unsupported === "" && (
         <div className="space-y-2" data-testid="check-vendor-status-components">
           <Label>{t("vendorStatus.components")}</Label>
           <p className="text-xs text-muted-foreground">{t("vendorStatus.componentsHelp")}</p>

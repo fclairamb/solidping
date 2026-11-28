@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkhttp"
@@ -172,6 +173,9 @@ type Component struct {
 // ErrFetch wraps the reason a status page's components could not be listed.
 var ErrFetch = errors.New("cannot read the status page")
 
+// ErrUnsupported reports a page that answered but is in no supported format.
+var ErrUnsupported = errors.New(errUnsupported)
+
 // Listing is what the components lookup returns: the leaf components of a
 // status page and the format and slug it detected, for the form to store.
 type Listing struct {
@@ -196,6 +200,10 @@ func ListComponents(ctx context.Context, raw string) (*Listing, error) {
 	}
 
 	if outcome.summary == nil {
+		if outcome.reached && strings.HasPrefix(outcome.problem, errUnsupported) {
+			return nil, ErrUnsupported
+		}
+
 		return nil, fmt.Errorf("%w: %s", ErrFetch, outcome.problem)
 	}
 
