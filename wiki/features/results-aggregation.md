@@ -144,6 +144,14 @@ the measurable source rows to a Vortex file before returning, and a failed
 write aborts the transaction (fail closed). See
 [result-archive.md](result-archive.md).
 
+**The `archived` column** (migration 044, nullable boolean, rollup rows only).
+The same closure sets it on the rollup it returns (`archivedFlag`), so it
+commits in the `CompactResults` transaction: raw to hour is `true` with an
+archiver and `false` without; hour to day and day to month are `true` if any
+source row is `true`, else `null` if any is `null`, else `false`. A bucket
+compacted again never regresses a `true` (`upsertAggregatedResultTx` keeps it,
+on both dialects). Raw rows leave it `null`.
+
 ## The aggregate math (pure Go)
 
 All computation lives in `job_aggregation.go` and runs inside the transaction

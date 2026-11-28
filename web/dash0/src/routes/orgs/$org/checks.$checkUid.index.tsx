@@ -68,6 +68,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import {
+  ARCHIVE_MAX_RESULTS,
+  archiveHintFor,
+  isPastRawWindow,
+} from "@/lib/chart-window";
 import { regionDisplayLabel, sortRegionSlugs } from "@/lib/region-label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { checkTargetOf } from "@/lib/check-target";
@@ -472,12 +477,13 @@ function CheckDetailPage() {
     const id = setInterval(() => setWindowNow(Date.now()), 60_000);
     return () => clearInterval(id);
   }, []);
-  const { data: chartWindowResults } = useChartWindowResults(
-    org,
-    checkUid,
-    { timeRange: graphTimeRange, periodMs, zoom: graphZoom, now: windowNow },
-    { rawRefetchInterval: refetchInterval },
-  );
+  const { data: chartWindowResults, rollupRows: windowRollupRows } =
+    useChartWindowResults(
+      org,
+      checkUid,
+      { timeRange: graphTimeRange, periodMs, zoom: graphZoom, now: windowNow },
+      { rawRefetchInterval: refetchInterval },
+    );
 
   const { data: regionsData } = useRegions(org);
 
@@ -669,6 +675,47 @@ function CheckDetailPage() {
     with: isPassiveCheck ? "durationMs,region,output" : "durationMs,region",
     refetchInterval,
   });
+
+  // Archived detail of a zoomed past window (spec 2026-11-28-02): the raw rows
+  // a compaction deleted are read back by the server from the result archive.
+  // The hint comes from the rollup rows the chart already loaded. The click is
+  // remembered per window, so zooming elsewhere shows the button again.
+  const archiveHint = useMemo(
+    () =>
+      isPastRawWindow(graphZoom, windowNow)
+        ? archiveHintFor(windowRollupRows)
+        : null,
+    [graphZoom, windowNow, windowRollupRows],
+  );
+  const archiveWindowKey = graphZoom ? `${graphZoom.from}-${graphZoom.to}` : "";
+  const [archivedShownFor, setArchivedShownFor] = useState("");
+  const showArchived =
+    archiveHint?.kind === "available" && archivedShownFor === archiveWindowKey;
+  const { data: archivedResults, isLoading: archivedLoading } = useResults(
+    org,
+    {
+      checkUid,
+      periodType: "raw",
+      periodStartAfter: graphZoom
+        ? new Date(graphZoom.from).toISOString()
+        : undefined,
+      periodEndBefore: graphZoom
+        ? new Date(graphZoom.to).toISOString()
+        : undefined,
+      region: effectiveRegion,
+      status: resultStatus,
+      size: 1000,
+      with: "durationMs,region",
+      enabled: showArchived,
+    },
+  );
+  const tableRows = showArchived ? archivedResults?.data : results?.data;
+  const archivedProbeEmpty =
+    showArchived &&
+    archiveHint?.kind === "available" &&
+    archiveHint.probe &&
+    !archivedLoading &&
+    (archivedResults?.data?.length ?? 0) === 0;
 
   // Always send the resolved UUID, never the raw route param — `checkUid`
   // may be a slug, and unlike /results and the other check-scoped queries on
@@ -1962,7 +2009,36 @@ function CheckDetailPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {results?.data && results.data.length > 0 ? (
+          {archiveHint?.kind === "available" && !showArchived && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setArchivedShownFor(archiveWindowKey)}
+              data-testid="show-archived-results"
+            >
+              {t("checks:detail.archivedShow", { total: archiveHint.total })}
+            </Button>
+          )}
+          {archiveHint?.kind === "tooMany" && (
+            <p
+              className="text-sm text-muted-foreground"
+              data-testid="archived-results-too-many"
+            >
+              {t("checks:detail.archivedTooMany", {
+                total: archiveHint.total,
+                limit: ARCHIVE_MAX_RESULTS,
+              })}
+            </p>
+          )}
+          {(archiveHint?.kind === "none" || archivedProbeEmpty) && (
+            <p
+              className="text-sm text-muted-foreground"
+              data-testid="archived-results-none"
+            >
+              {t("checks:detail.archivedNone")}
+            </p>
+          )}
+          {tableRows && tableRows.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -1973,7 +2049,7 @@ function CheckDetailPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {results.data.map((result) => {
+                {tableRows.map((result) => {
                   // `output` is only requested for passive checks, so this is
                   // always false elsewhere — no other type can be badged by
                   // accident (spec 2026-09-02-04).

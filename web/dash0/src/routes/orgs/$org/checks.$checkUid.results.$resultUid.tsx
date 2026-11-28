@@ -434,7 +434,7 @@ function ResultDetailPage() {
             <CardTitle className="text-base">{t("checks:resultDetail.output")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
+            <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs" data-testid="result-output">
               {JSON.stringify(rawDump, null, 2)}
             </pre>
           </CardContent>

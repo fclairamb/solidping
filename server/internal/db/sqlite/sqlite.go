@@ -2947,6 +2947,29 @@ func (s *Service) UpsertAggregatedResult(ctx context.Context, result *models.Res
 // UpsertAggregatedResult and CompactResults so both stay idempotent on the
 // bucket key even when region is NULL (spec 2026-07-11-16).
 func upsertAggregatedResultTx(ctx context.Context, tx bun.Tx, result *models.Result) error {
+	// Never regress an archived bucket (spec 2026-11-28-02): a bucket compacted
+	// again after a late row keeps archived = true even when archiving was
+	// switched off in between, since its earlier detail is still in the files.
+	if result.Archived == nil || !*result.Archived {
+		wasArchived, err := tx.NewSelect().
+			Model((*models.Result)(nil)).
+			Where("organization_uid = ?", result.OrganizationUID).
+			Where("check_uid = ?", result.CheckUID).
+			Where("period_type = ?", result.PeriodType).
+			Where("period_start = ?", result.PeriodStart).
+			Where("COALESCE(region, '') = COALESCE(?, '')", result.Region).
+			Where("archived = ?", true).
+			Exists(ctx)
+		if err != nil {
+			return err
+		}
+
+		if wasArchived {
+			archived := true
+			result.Archived = &archived
+		}
+	}
+
 	if _, err := tx.NewDelete().
 		Model((*models.Result)(nil)).
 		Where("organization_uid = ?", result.OrganizationUID).
