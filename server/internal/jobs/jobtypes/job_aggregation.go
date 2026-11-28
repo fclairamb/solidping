@@ -468,8 +468,46 @@ func (b *compactionBucket) aggregateFunc(
 		// (org, check, coalesce(region,''), period_type, period_start), so a
 		// re-aggregation yields exactly one row, never a NULL-region duplicate
 		// (spec 2026-07-11-16 §3).
-		return aggregateResults(sources, b.targetPeriod, b.start, b.end), sourceUIDs, nil
+		rollup := aggregateResults(sources, b.targetPeriod, b.start, b.end)
+		if rollup != nil {
+			rollup.Archived = archivedFlag(b.targetPeriod, archiver != nil, measurable)
+		}
+
+		return rollup, sourceUIDs, nil
 	}
+}
+
+// archivedFlag is the results.archived value of a rollup row (spec
+// 2026-11-28-02). The raw to hour step is the one that archives: true when an
+// archiver ran (it returned nil for the non-empty batch, or the closure would
+// have aborted), false when archiving is off. The hour to day and day to month
+// steps propagate: true if any source row is true, else null if any is null,
+// else false.
+func archivedFlag(targetPeriod string, archiving bool, measurable []*models.Result) *bool {
+	if targetPeriod == models.PeriodTypeHour {
+		return &archiving
+	}
+
+	anyNull := false
+
+	for _, src := range measurable {
+		switch {
+		case src.Archived == nil:
+			anyNull = true
+		case *src.Archived:
+			archived := true
+
+			return &archived
+		}
+	}
+
+	if anyNull {
+		return nil
+	}
+
+	archived := false
+
+	return &archived
 }
 
 // findAggregatableResults finds one check-region pair with data ready to aggregate.

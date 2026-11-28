@@ -5,12 +5,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/fclairamb/solidping/server/internal/archive"
 	"github.com/fclairamb/solidping/server/internal/checkfilter"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -58,13 +60,25 @@ type Service struct {
 	// like any other, so it accepts the legacy `@<org>/<slug>` spelling for this
 	// org and rejects a foreign one (spec 2026-08-13-01).
 	regions *regions.Service
+	// archive reads the result archive back (spec 2026-11-28-02); nil when
+	// archive.enabled is false or the storage could not be opened.
+	archive *archive.Reader
 }
 
 // NewService creates a new results service. cfg may be nil (the MCP surface and
 // isolated tests have none) — the raw-tier clamp then resolves retention from
 // the live performance.* parameters and, failing those, the documented defaults.
 func NewService(dbService db.Service, cfg *config.Config) *Service {
-	return &Service{db: dbService, cfg: cfg, regions: regions.NewService(dbService)}
+	svc := &Service{db: dbService, cfg: cfg, regions: regions.NewService(dbService)}
+
+	reader, err := archive.ReaderFromConfig(cfg)
+	if err != nil {
+		slog.Warn("Result archive reads are unavailable", "error", err)
+	}
+
+	svc.archive = reader
+
+	return svc
 }
 
 // normalizeRegionFilter canonicalizes a caller-supplied `?region=` list.
@@ -123,6 +137,10 @@ type ResultResponse struct {
 	AvailabilityPct  *float64       `json:"availabilityPct,omitempty"`
 	TotalChecks      *int           `json:"totalChecks,omitempty"`
 	SuccessfulChecks *int           `json:"successfulChecks,omitempty"`
+	// Archived is a base field of rollup rows (spec 2026-11-28-02): true when
+	// detail was archived under the bucket, false when compacted with archiving
+	// off. Omitted when unknown (raw rows, rows compacted before the column).
+	Archived *bool `json:"archived,omitempty"`
 }
 
 // PaginationResponse contains pagination metadata. Deliberately no `total`:
@@ -151,6 +169,9 @@ type WindowResponse struct {
 	// Clamped reports whether the server moved PeriodStartAfter forward from
 	// what the caller requested.
 	Clamped bool `json:"clamped"`
+	// Source is "archive" when the rows were read from the result archive;
+	// omitted when they come from the database.
+	Source string `json:"source,omitempty"`
 }
 
 // ListResultsResponse is the response for listing results.
@@ -283,6 +304,11 @@ func (s *Service) ListResults(
 	filter, err := s.buildListFilter(ctx, org.UID, opts)
 	if err != nil {
 		return nil, err
+	}
+
+	// A raw request on a window older than the raw band reads the archive.
+	if archived, served, archiveErr := s.listFromArchive(ctx, org.UID, opts, filter); served {
+		return archived, archiveErr
 	}
 
 	// Bound a raw-only request to the raw-retention band before the query is
@@ -436,6 +462,7 @@ func (s *Service) convertResultToResponse(result *models.Result, with []string) 
 		PeriodStart: result.PeriodStart,
 		PeriodEnd:   result.PeriodEnd,
 		Status:      s.statusIntToString(result.Status),
+		Archived:    result.Archived,
 	}
 
 	withSet := buildWithSet(with)
@@ -676,6 +703,13 @@ func (s *Service) GetResult(
 	parsed, parseErr := uuid.Parse(resultUID)
 	if parseErr != nil || parsed.Version() != 7 {
 		return nil, ErrResultNotFound
+	}
+
+	// The archive holds the raw row a compaction deleted (spec 2026-11-28-02).
+	if s.archive != nil {
+		if archived := s.archivedResult(ctx, org.UID, check.UID, resultUID, regionScope); archived != nil {
+			return archived, nil
+		}
 	}
 
 	sec, nsec := parsed.Time().UnixTime()

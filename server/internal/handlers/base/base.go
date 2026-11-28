@@ -60,6 +60,9 @@ const (
 	ErrorCodeInvitationExpired          ErrorCode = "INVITATION_EXPIRED"
 	ErrorCodeInvitationNotFound         ErrorCode = "INVITATION_NOT_FOUND"
 	ErrorCodeTooManyInvitations         ErrorCode = "TOO_MANY_INVITATIONS"
+	// ErrorCodeTooManyResults: a raw list read from the archive would hold more
+	// results than the limit (spec 2026-11-28-02).
+	ErrorCodeTooManyResults ErrorCode = "TOO_MANY_RESULTS"
 	// ErrorCodeInviteLoginRequired: the invitation targets an existing account,
 	// so it must be accepted by that account, signed in (spec 2026-10-16-06).
 	ErrorCodeInviteLoginRequired ErrorCode = "INVITE_LOGIN_REQUIRED"

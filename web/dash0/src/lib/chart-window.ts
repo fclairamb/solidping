@@ -66,12 +66,14 @@ const RAW_RETENTION_MS = 24 * 3_600_000;
 /** The rollup tier list for a window, or "" when raw IS the tier for it (an
  * hour view, or a day view of a check slow enough that raw is already sparse).
  * Exported so a caller can tell "pass 1 has nothing to fetch" from "pass 1
- * returned nothing", which are different situations for the seam. */
+ * returned nothing", which are different situations for the seam.
+ * `archived` is true when every rollup row of a past window is archived. */
 export function chartRollupTier(
   timeRange: TimeRange,
   periodMs: number | undefined,
   zoom?: ZoomWindow,
   nowMs: number = Date.now(),
+  archived = false,
 ): string {
   const effectiveRange = zoom ? rangeForSpan(zoom.to - zoom.from) : timeRange;
   const denseEnoughForHourly = (periodMs ?? 60_000) < 5 * 60_000;
@@ -82,7 +84,13 @@ export function chartRollupTier(
   // previous-window trend of a day view (24-48 h ago) would silently vanish.
   // Fall back to the hourly rollup there. Only a zoom/explicit window can start
   // that far back; a default range always ends at now.
+  //
+  // Not when the rollup rows of the window are `archived` (spec
+  // 2026-11-28-02): the server then serves the raw rows of the window from the
+  // archive, so the usual rule applies (raw for an hour, or for a day of a slow
+  // check).
   if (
+    !archived &&
     zoom &&
     zoom.from < nowMs - RAW_RETENTION_MS &&
     (effectiveRange === "hour" || effectiveRange === "day")
@@ -273,4 +281,44 @@ export function chartFetchParamsForWindow(
   });
 
   return tiers;
+}
+
+/** Most results the server reads from the archive for one raw list
+ * (archive.MaxResults on the server, spec 2026-11-28-02). */
+export const ARCHIVE_MAX_RESULTS = 10_000;
+
+/** What the rollup rows of a past window say about reading its raw rows back. */
+export type ArchiveHint =
+  | { kind: "none" }
+  | { kind: "tooMany"; total: number }
+  | { kind: "available"; total: number; probe: boolean };
+
+/** True for a zoom window that starts older than the raw retention: its raw
+ * rows only exist in the archive. */
+export function isPastRawWindow(
+  zoom: ZoomWindow | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  return zoom != null && zoom.from < nowMs - RAW_RETENTION_MS;
+}
+
+/** Summarises the rollup rows of a past window (their `archived` flag and the
+ * sum of `totalChecks`): no detail when every row says it was not archived,
+ * too many to list when the sum is over the limit, else readable. `probe` is
+ * true when no row is known to be archived (a `null` flag): the list may come
+ * back empty. Null for an empty window (nothing to say). */
+export function archiveHintFor(
+  rows: ReadonlyArray<{ archived?: boolean; totalChecks?: number }>,
+): ArchiveHint | null {
+  if (rows.length === 0) return null;
+  if (rows.every((row) => row.archived === false)) return { kind: "none" };
+
+  const total = rows.reduce((sum, row) => sum + (row.totalChecks ?? 0), 0);
+  if (total > ARCHIVE_MAX_RESULTS) return { kind: "tooMany", total };
+
+  return {
+    kind: "available",
+    total,
+    probe: !rows.some((row) => row.archived === true),
+  };
 }

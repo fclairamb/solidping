@@ -545,6 +545,9 @@ export interface OrgResult {
   region?: string;
   metrics?: Record<string, unknown>;
   output?: Record<string, unknown>;
+  /** Rollup rows only: detail of this bucket was archived (true) or compacted
+   * with archiving off (false). Absent when unknown. */
+  archived?: boolean;
 }
 
 export interface ResultFallbackInfo {
@@ -2137,9 +2140,10 @@ export function useResults(
     cursor?: string;
     size?: number;
     refetchInterval?: number;
+    enabled?: boolean;
   },
 ) {
-  const { refetchInterval, ...queryOptions } = options || {};
+  const { refetchInterval, enabled = true, ...queryOptions } = options || {};
   return useQuery({
     queryKey: ["results", org, queryOptions],
     queryFn: async () => {
@@ -2168,7 +2172,7 @@ export function useResults(
         cursor: response.pagination?.cursor,
       };
     },
-    enabled: !!org,
+    enabled: !!org && enabled,
     refetchInterval,
   });
 }
@@ -2644,18 +2648,31 @@ export function useChartWindowResults(
   });
 
   const rollupRows = rollup.data.data;
-  const seamStart = useMemo(() => seamStartFrom(rollupRows), [rollupRows]);
+  // A past window whose hourly rollups are all archived is read raw from the
+  // archive (spec 2026-11-28-02): the rollup fallback of chartRollupTier no
+  // longer applies, so the raw plan below spans the window.
+  const rollupArchived =
+    hasRollupTier &&
+    rollupRows.length > 0 &&
+    rollupRows.every((row) => row.archived === true);
+  const rawPlanTier = rollupArchived
+    ? chartRollupTier(timeRange, periodMs, zoom, undefined, true)
+    : rollupTier;
+  const seamStart = useMemo(
+    () => (rawPlanTier === "" ? undefined : seamStartFrom(rollupRows)),
+    [rollupRows, rawPlanTier],
+  );
 
   // Pass 2 — raw over the seam. Held back until pass 1 has settled, because a
   // raw query issued before the seam is known would span the full window; once
   // pass 1 has settled with NO rows (a check younger than one rollup bucket)
   // the seam is undefined and raw correctly covers everything again.
   const rawTiers = useMemo(() => {
-    const plan = chartFetchParamsForWindow(bounds, rollupTier, seamStart);
+    const plan = chartFetchParamsForWindow(bounds, rawPlanTier, seamStart);
 
     return [{ checkUid, ...withFields(plan[plan.length - 1]) }];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- withFields is derived from withMetrics
-  }, [checkUid, bounds, rollupTier, seamStart, withMetrics]);
+  }, [checkUid, bounds, rawPlanTier, seamStart, withMetrics]);
   const raw = useResultTiers(org, rawTiers, {
     refetchInterval: options?.rawRefetchInterval,
     enabled: !hasRollupTier || !rollup.isLoading,
@@ -2663,13 +2680,23 @@ export function useChartWindowResults(
 
   const rollupData = rollup.data.data;
   const rawData = raw.data.data;
+  const rawFromArchive = rollupArchived && rawPlanTier === "";
   const data = useMemo(
-    () => ({ data: mergeResultTiers<OrgResult>([rollupData, rawData]) }),
-    [rollupData, rawData],
+    () => ({
+      // Once the archive's raw rows are in, they replace the hourly rollups
+      // they were compacted into: both would draw the same period twice.
+      data:
+        rawFromArchive && rawData.length > 0
+          ? rawData
+          : mergeResultTiers<OrgResult>([rollupData, rawData]),
+    }),
+    [rollupData, rawData, rawFromArchive],
   );
 
   return {
     data,
+    /** The rollup rows of pass 1, with their `archived` flag and `totalChecks`. */
+    rollupRows,
     // Pass 1 only. When raw IS the tier there is no pass 1, so raw's own
     // loading state is the first render's.
     isLoading: hasRollupTier ? rollup.isLoading : raw.isLoading,

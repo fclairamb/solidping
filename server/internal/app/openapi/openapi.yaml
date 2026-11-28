@@ -3874,7 +3874,12 @@ paths:
             for one side per request. A raw-only request is additionally
             clamped server-side to the raw-retention band (see the `window`
             object on the response); rows older than that were deleted by the
-            aggregation job, so nothing is lost.
+            aggregation job. When the result archive is enabled and exactly
+            one check is requested, a raw request whose `periodStartAfter` is
+            older than the band is served from the archive instead of being
+            clamped (`window.source` is `archive`). It is limited to a 31 day
+            span (400 `VALIDATION_ERROR`) and 10,000 results (400
+            `TOO_MANY_RESULTS`), counted from the rollup rows of the window.
           schema:
             type: string
           example: "raw"
@@ -14448,6 +14453,13 @@ components:
           description: >-
             True when the server moved `periodStartAfter` forward from the
             requested value.
+        source:
+          type: string
+          enum: [archive]
+          description: >-
+            `archive` when the rows were read from the result archive (a raw
+            request on a window older than the raw-retention band). Absent
+            when the rows come from the database.
 
     CheckAvailabilityResponse:
       type: object
@@ -14711,6 +14723,15 @@ components:
           description: >
             Availability percentage for aggregated periods, derived from
             successfulChecks / totalChecks × 100 (with=availabilityPct).
+        archived:
+          type: boolean
+          description: >
+            Rollup rows only (hour, day, month), a base field omitted when
+            unknown. `true`: detail of this bucket was archived, so a raw list
+            of its window can be read back; `false`: the bucket was compacted
+            with archiving off. Absent on raw rows and on rows compacted before
+            the field existed. A hint: a `true` row whose file was deleted
+            simply has no detail.
 
     GetOrgResultResponse:
       description: >

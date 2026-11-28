@@ -5,9 +5,9 @@
 // go to <orgUID>/archives/<checkUID>/<YYYY-MM-DD>.vortex (UTC) and the hour
 // files are deleted. An archive only ever holds raw results, never a rollup:
 // an hour compacted before archiving was on is simply absent.
-// The files are write-only from SolidPing's side: they are for external tools
-// (DuckDB, Spark), nothing in the server reads them back except to merge a
-// late row into an existing file.
+// The files are also read back by the Reader (spec 2026-11-28-02): the result
+// detail and the raw result list of a window older than the raw retention are
+// served from them, server side. External tools (DuckDB, Spark) read them too.
 package archive
 
 import (
@@ -225,7 +225,15 @@ func (a *StorageArchiver) write(ctx context.Context, orgUID uuid.UUID, fileID st
 // read returns the rows of the existing archive file, none when it does not
 // exist yet.
 func (a *StorageArchiver) read(ctx context.Context, orgUID uuid.UUID, fileID string) ([]Row, error) {
-	reader, _, err := a.storage.ReadFile(ctx, orgUID, filestorage.GroupTypeArchives, fileID)
+	return readFile(ctx, a.storage, orgUID, fileID)
+}
+
+// readFile returns the rows of an archive file of storage, none when it does
+// not exist.
+func readFile(
+	ctx context.Context, storage filestorage.FileStorage, orgUID uuid.UUID, fileID string,
+) ([]Row, error) {
+	reader, _, err := storage.ReadFile(ctx, orgUID, filestorage.GroupTypeArchives, fileID)
 	if errors.Is(err, filestorage.ErrFileNotFound) {
 		return nil, nil
 	}

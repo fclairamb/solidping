@@ -407,3 +407,138 @@ func TestAggregatePeriod_DayArchiveAllOrNothing(t *testing.T) {
 		})
 	}
 }
+
+func (f *archiveFixture) rollups(t *testing.T, periodType string) []*models.Result {
+	t.Helper()
+
+	rows, err := f.db.ListResults(t.Context(), &models.ListResultsFilter{
+		OrganizationUID: f.org.UID, CheckUIDs: []string{f.check.UID},
+		PeriodTypes: []string{periodType}, Limit: 100,
+	})
+	require.NoError(t, err)
+
+	return rows.Results
+}
+
+// TestAggregatePeriod_ArchivedFlagRawToHour: the hour rollup is archived=true
+// with an archiver and archived=false without (spec 2026-11-28-02).
+func TestAggregatePeriod_ArchivedFlagRawToHour(t *testing.T) {
+	t.Parallel()
+
+	baseHour := time.Now().UTC().Add(-30 * time.Hour).Truncate(time.Hour)
+
+	for name, archiving := range map[string]bool{"archiver": true, "no archiver": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			fx := newArchiveFixture(t)
+			fx.addResult(t, models.PeriodTypeRaw, models.ResultStatusUp, baseHour.Add(time.Minute))
+
+			run := &AggregationJobRun{archiverSet: true}
+			if archiving {
+				run.archiver = archive.New(localfs.New(t.TempDir()))
+			}
+
+			aggregated, _, err := run.aggregatePeriod(t.Context(), fx.jctx, fx.org.UID, periodRaw, periodHour)
+			r.NoError(err)
+			r.True(aggregated)
+
+			hours := fx.rollups(t, periodHour)
+			r.Len(hours, 1)
+			r.NotNil(hours[0].Archived)
+			r.Equal(archiving, *hours[0].Archived)
+		})
+	}
+}
+
+// TestArchivedFlagPropagation: hour to day and day to month are true if any
+// source is true, else null if any is null, else false.
+func TestArchivedFlagPropagation(t *testing.T) {
+	t.Parallel()
+
+	yes, no := true, false
+
+	cases := []struct {
+		name    string
+		sources []*bool
+		want    *bool
+	}{
+		{"any true wins over null and false", []*bool{&no, nil, &yes}, &yes},
+		{"null without true", []*bool{&no, nil}, nil},
+		{"all false", []*bool{&no, &no}, &no},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			sources := make([]*models.Result, 0, len(tc.sources))
+			for _, flag := range tc.sources {
+				sources = append(sources, &models.Result{Archived: flag})
+			}
+
+			for _, target := range []string{models.PeriodTypeDay, models.PeriodTypeMonth} {
+				got := archivedFlag(target, false, sources)
+				require.Equal(t, tc.want, got)
+			}
+		})
+	}
+}
+
+// TestAggregatePeriod_ArchivedFlagHourToDay runs the propagation through the
+// real aggregation: an archived hour row makes the day row archived.
+func TestAggregatePeriod_ArchivedFlagHourToDay(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	fx := newArchiveFixture(t)
+	baseDay := time.Now().UTC().AddDate(0, 0, -10).Truncate(24 * time.Hour)
+
+	archived := true
+	hourRow := fx.addResult(t, models.PeriodTypeHour, models.ResultStatusUp, baseDay.Add(3*time.Hour))
+	hourRow.Archived = &archived
+	r.NoError(fx.db.UpsertAggregatedResult(t.Context(), hourRow))
+	fx.addResult(t, models.PeriodTypeHour, models.ResultStatusUp, baseDay.Add(4*time.Hour))
+
+	run := &AggregationJobRun{archiverSet: true}
+
+	aggregated, _, err := run.aggregatePeriod(t.Context(), fx.jctx, fx.org.UID, periodHour, periodDay)
+	r.NoError(err)
+	r.True(aggregated)
+
+	days := fx.rollups(t, periodDay)
+	r.Len(days, 1)
+	r.NotNil(days[0].Archived)
+	r.True(*days[0].Archived)
+}
+
+// TestAggregatePeriod_ArchivedFlagNeverRegresses: a bucket compacted again
+// after a late row, with archiving switched off, keeps archived=true.
+func TestAggregatePeriod_ArchivedFlagNeverRegresses(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	fx := newArchiveFixture(t)
+	baseHour := time.Now().UTC().Add(-30 * time.Hour).Truncate(time.Hour)
+
+	fx.addResult(t, models.PeriodTypeRaw, models.ResultStatusUp, baseHour.Add(time.Minute))
+
+	on := &AggregationJobRun{archiver: archive.New(localfs.New(t.TempDir())), archiverSet: true}
+	aggregated, _, err := on.aggregatePeriod(ctx, fx.jctx, fx.org.UID, periodRaw, periodHour)
+	r.NoError(err)
+	r.True(aggregated)
+
+	fx.addResult(t, models.PeriodTypeRaw, models.ResultStatusUp, baseHour.Add(2*time.Minute))
+
+	off := &AggregationJobRun{archiverSet: true}
+	aggregated, _, err = off.aggregatePeriod(ctx, fx.jctx, fx.org.UID, periodRaw, periodHour)
+	r.NoError(err)
+	r.True(aggregated)
+
+	hours := fx.rollups(t, periodHour)
+	r.Len(hours, 1)
+	r.NotNil(hours[0].Archived)
+	r.True(*hours[0].Archived)
+}

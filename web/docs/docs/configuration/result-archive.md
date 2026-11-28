@@ -10,8 +10,9 @@ summaries and deletes the finer rows (see [Data Retention](/configuration/data-r
 The result archive keeps those finer rows anyway: before a compaction deletes
 them, SolidPing writes them as [Vortex](https://vortex.dev) files in the
 [file storage](/configuration/file-storage). The files are meant for external
-tools (DuckDB, Spark, a notebook): SolidPing never reads them back, and they
-are not shown in the dashboard or the API.
+tools (DuckDB, Spark, a notebook), and SolidPing reads them back itself: the
+dashboard and the API show the individual results of a past period from them
+(see [Reading archived results](#reading-archived-results)).
 
 The archive is **off by default**. When it is off, nothing changes.
 
@@ -45,6 +46,31 @@ Dates and hours are in UTC. On S3 the keys start with `SP_FILESTORAGE_S3_PREFIX`
 when it is set. All the regions of a check share one file: the region is a
 column. A file that is written again after a late result keeps its first
 rows: it is read back and merged by `uid`.
+
+## Reading archived results
+
+With the archive on, results a compaction deleted stay readable:
+
+- A result page (`/results/<uid>`) of a compacted result shows the original
+  result, with its output, instead of the hourly summary that replaced it.
+- On a check page, zoom on a past period: the **Show the N individual
+  results** button loads them into the results table. The API does the same:
+  `GET /results?periodType=raw` with a `periodStartAfter` older than the raw
+  retention and exactly one `checkUid` reads the archive, and the response
+  window reports `"source": "archive"`.
+
+Two limits keep a request small, both checked before any file is read:
+
+- a window longer than **31 days** is refused (`400 VALIDATION_ERROR`);
+- a window holding more than **10,000 results** is refused
+  (`400 TOO_MANY_RESULTS`). The dashboard then says "N results in this range.
+  Zoom in to under 10,000 to see them one by one."
+
+Periods compacted while the archive was off, or whose files were deleted from
+the storage, have no detail: the dashboard says "No detail archived for this
+period." and a result page falls back to the summary, as before. Rollup rows
+carry an `archived` field in the API (`true`, `false`, or absent for rows
+compacted before it existed).
 
 ## Columns
 

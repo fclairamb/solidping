@@ -283,6 +283,12 @@ type Result struct {
 	DurationP50 *float32 `bun:"duration_p50"`
 	DurationAvg *float32 `bun:"duration_avg"`
 
+	// Archived is set on rollup rows only (spec 2026-11-28-02). true: detail was
+	// archived under this bucket; false: compacted with archiving off; nil:
+	// compacted before the column existed, or a raw row. A hint: it means
+	// "there is archived detail under this bucket", not "this row has a file".
+	Archived *bool `bun:"archived"`
+
 	CreatedAt time.Time `bun:"created_at,notnull,default:current_timestamp"`
 
 	// CheckSlug and CheckName are populated only when the query joined

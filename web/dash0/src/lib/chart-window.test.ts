@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   chartFetchParams,
+  archiveHintFor,
   chartRollupTier,
+  isPastRawWindow,
   getStartFor,
   seamStartFrom,
 } from "@/lib/chart-window";
@@ -143,5 +145,73 @@ describe("chartRollupTier raw retention fallback", () => {
     expect(
       chartRollupTier("day", 15 * 60_000, { from: now - 3_600_000, to: now }, now),
     ).toBe("");
+  });
+});
+
+describe("chartRollupTier archived past window", () => {
+  const now = Date.parse("2026-10-02T12:00:00Z");
+  const DAY = 24 * 3_600_000;
+  const previous = { from: now - 2 * DAY, to: now - DAY };
+
+  it("reads raw from the archive for a sparse past window whose rollups are archived", () => {
+    expect(chartRollupTier("day", 15 * 60_000, previous, now, true)).toBe("");
+    // Not archived: still the hourly fallback.
+    expect(chartRollupTier("day", 15 * 60_000, previous, now, false)).toBe("hour");
+  });
+
+  it("keeps the hourly rollup of a dense check over a day, archived or not", () => {
+    expect(chartRollupTier("day", 30_000, previous, now, true)).toBe("hour");
+  });
+
+  it("draws raw for a past hour window of a dense check when archived", () => {
+    const pastHour = { from: now - 3 * DAY, to: now - 3 * DAY + 3_600_000 };
+    expect(chartRollupTier("day", 30_000, pastHour, now, false)).toBe("hour");
+    expect(chartRollupTier("hour", 30_000, pastHour, now, true)).toBe("");
+  });
+});
+
+describe("archiveHintFor", () => {
+  it("is null for an empty window", () => {
+    expect(archiveHintFor([])).toBeNull();
+  });
+
+  it("offers the archived rows under the limit", () => {
+    expect(
+      archiveHintFor([
+        { archived: true, totalChecks: 60 },
+        { archived: true, totalChecks: 60 },
+      ]),
+    ).toEqual({ kind: "available", total: 120, probe: false });
+  });
+
+  it("says too many over 10,000 results", () => {
+    expect(archiveHintFor([{ archived: true, totalChecks: 10_001 }])).toEqual({
+      kind: "tooMany",
+      total: 10_001,
+    });
+  });
+
+  it("says none when every row was compacted with archiving off", () => {
+    expect(archiveHintFor([{ archived: false, totalChecks: 60 }])).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("probes when the flag is unknown", () => {
+    expect(archiveHintFor([{ totalChecks: 60 }])).toEqual({
+      kind: "available",
+      total: 60,
+      probe: true,
+    });
+  });
+});
+
+describe("isPastRawWindow", () => {
+  const now = Date.parse("2026-10-02T12:00:00Z");
+
+  it("is true for a window that starts before the raw retention", () => {
+    expect(isPastRawWindow({ from: now - 48 * 3_600_000, to: now }, now)).toBe(true);
+    expect(isPastRawWindow({ from: now - 3_600_000, to: now }, now)).toBe(false);
+    expect(isPastRawWindow(undefined, now)).toBe(false);
   });
 });
