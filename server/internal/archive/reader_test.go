@@ -1,0 +1,237 @@
+package archive_test
+
+import (
+	"bytes"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/archive"
+	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
+	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
+)
+
+const readerCheck = "check-1"
+
+// v7At returns a UUIDv7 whose embedded timestamp is at.
+func v7At(t *testing.T, at time.Time) string {
+	t.Helper()
+
+	var id uuid.UUID
+
+	ms := uint64(at.UnixMilli())
+	for i := range 6 {
+		id[i] = byte(ms >> (8 * (5 - i)))
+	}
+
+	id[6] = 0x70
+	id[8] = 0x80
+	id[7] = byte(ms) ^ 0x5a
+	id[9] = byte(ms >> 3)
+
+	return id.String()
+}
+
+func readerResult(t *testing.T, checkUID string, at time.Time) *models.Result {
+	t.Helper()
+
+	res := rawResult(v7At(t, at), at)
+	res.CheckUID = checkUID
+	res.Output = models.JSONMap{"error": "boom " + at.Format(time.TimeOnly)}
+
+	return res
+}
+
+func archiveHour(t *testing.T, a archive.Archiver, org uuid.UUID, hour time.Time, results ...*models.Result) {
+	t.Helper()
+	require.NoError(t, a.Archive(t.Context(), org.String(), readerCheck, models.PeriodTypeHour, hour, results))
+}
+
+func uids(rows []archive.Row) []string {
+	out := make([]string, 0, len(rows))
+	for i := range rows {
+		out = append(out, rows[i].UID)
+	}
+
+	return out
+}
+
+func TestReaderRowsInsideOneDayFile(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	a, b, c := readerResult(t, readerCheck, day.Add(3*time.Hour+time.Minute)),
+		readerResult(t, readerCheck, day.Add(3*time.Hour+2*time.Minute)),
+		readerResult(t, readerCheck, day.Add(5*time.Hour))
+
+	archiver := archive.New(storage)
+	archiveHour(t, archiver, org, day.Add(3*time.Hour), a, b)
+	archiveHour(t, archiver, org, day.Add(5*time.Hour), c)
+	r.NoError(archiver.Archive(t.Context(), org.String(), readerCheck, models.PeriodTypeDay, day,
+		[]*models.Result{{UID: "hour-rollup"}}))
+
+	reader := archive.NewReader(storage)
+
+	rows, err := reader.Rows(t.Context(), org.String(), readerCheck, day.Add(3*time.Hour), day.Add(4*time.Hour))
+	r.NoError(err)
+	r.Equal([]string{a.UID, b.UID}, uids(rows), "the window is [from, to), sorted")
+
+	rows, err = reader.Rows(t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour))
+	r.NoError(err)
+	r.Equal([]string{a.UID, b.UID, c.UID}, uids(rows))
+	r.JSONEq(`{"error":"boom 03:01:00"}`, rows[0].Output.V)
+}
+
+func TestReaderRowsAcrossTwoDays(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	day1 := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	day2 := day1.Add(24 * time.Hour)
+	late := readerResult(t, readerCheck, day1.Add(23*time.Hour+30*time.Minute))
+	early := readerResult(t, readerCheck, day2.Add(30*time.Minute))
+	outside := readerResult(t, readerCheck, day2.Add(2*time.Hour))
+
+	archiver := archive.New(storage)
+	archiveHour(t, archiver, org, day1.Add(23*time.Hour), late)
+	archiveHour(t, archiver, org, day2, early)
+	archiveHour(t, archiver, org, day2.Add(2*time.Hour), outside)
+	r.NoError(archiver.Archive(t.Context(), org.String(), readerCheck, models.PeriodTypeDay, day1,
+		[]*models.Result{{UID: "hour-rollup"}}))
+
+	rows, err := archive.NewReader(storage).Rows(
+		t.Context(), org.String(), readerCheck, day1.Add(23*time.Hour), day2.Add(time.Hour))
+	r.NoError(err)
+	r.Equal([]string{late.UID, early.UID}, uids(rows))
+}
+
+func TestReaderRowsMergesDayAndLateHourFile(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	first := readerResult(t, readerCheck, day.Add(time.Hour+time.Minute))
+	second := readerResult(t, readerCheck, day.Add(time.Hour+2*time.Minute))
+	lateRow := readerResult(t, readerCheck, day.Add(time.Hour+3*time.Minute))
+
+	archiver := archive.New(storage)
+	archiveHour(t, archiver, org, day.Add(time.Hour), first, second)
+	r.NoError(archiver.Archive(t.Context(), org.String(), readerCheck, models.PeriodTypeDay, day,
+		[]*models.Result{{UID: "hour-rollup"}}))
+	// A late row re-creates the hour file, which also repeats `second`.
+	archiveHour(t, archiver, org, day.Add(time.Hour), second, lateRow)
+
+	rows, err := archive.NewReader(storage).Rows(
+		t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour))
+	r.NoError(err)
+	r.Equal([]string{first.UID, second.UID, lateRow.UID}, uids(rows), "merged by uid, no duplicate")
+}
+
+func TestReaderHoursOnly(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	hour := time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
+	res := readerResult(t, readerCheck, hour.Add(time.Minute))
+	archiveHour(t, archive.New(storage), org, hour, res)
+
+	rows, err := archive.NewReader(storage).Rows(t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour))
+	r.NoError(err)
+	r.Equal([]string{res.UID}, uids(rows))
+}
+
+func TestReaderNoFileIsNoRows(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	reader := archive.NewReader(localfs.New(t.TempDir()))
+	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+
+	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day.Add(48*time.Hour))
+	r.NoError(err)
+	r.Empty(rows)
+
+	row, err := reader.Row(t.Context(), uuid.NewString(), readerCheck, v7At(t, day))
+	r.NoError(err)
+	r.Nil(row)
+}
+
+func TestReaderCorruptFileIsAnError(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	hour := time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
+	junk := []byte("this is not a vortex file")
+
+	_, err := storage.WriteFile(t.Context(), org, filestorage.GroupTypeArchives,
+		archive.HourFileID(readerCheck, hour), bytes.NewReader(junk),
+		filestorage.FileMetadata{Size: int64(len(junk))})
+	r.NoError(err)
+
+	_, err = archive.NewReader(storage).Rows(t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour))
+	r.Error(err)
+}
+
+func TestReaderRowByUID(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	hour := time.Date(2026, 11, 1, 8, 0, 0, 0, time.UTC)
+	res := readerResult(t, readerCheck, hour.Add(time.Minute))
+	other := readerResult(t, "check-2", hour.Add(2*time.Minute))
+	archiver := archive.New(storage)
+	archiveHour(t, archiver, org, hour, res)
+	r.NoError(archiver.Archive(t.Context(), org.String(), "check-2", models.PeriodTypeHour, hour,
+		[]*models.Result{other}))
+
+	reader := archive.NewReader(storage)
+
+	row, err := reader.Row(t.Context(), org.String(), readerCheck, res.UID)
+	r.NoError(err)
+	r.NotNil(row)
+
+	converted, err := row.Result(org.String())
+	r.NoError(err)
+	r.Equal(res.UID, converted.UID)
+	r.Equal(org.String(), converted.OrganizationUID)
+	r.Equal(models.PeriodTypeRaw, converted.PeriodType)
+	r.Equal("boom 08:01:00", converted.Output["error"])
+	r.Equal(int(models.ResultStatusUp), *converted.Status)
+
+	row, err = reader.Row(t.Context(), org.String(), readerCheck, v7At(t, hour.Add(5*time.Minute)))
+	r.NoError(err)
+	r.Nil(row, "unknown uid")
+
+	row, err = reader.Row(t.Context(), org.String(), readerCheck, other.UID)
+	r.NoError(err)
+	r.Nil(row, "a uid of another check is not found")
+
+	row, err = reader.Row(t.Context(), uuid.NewString(), readerCheck, res.UID)
+	r.NoError(err)
+	r.Nil(row, "a uid of another org is not found")
+}
+
+func TestReaderFromConfigDisabledIsNil(t *testing.T) {
+	t.Parallel()
+
+	reader, err := archive.ReaderFromConfig(&config.Config{})
+	require.NoError(t, err)
+	require.Nil(t, reader)
+}
