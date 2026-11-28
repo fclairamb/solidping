@@ -58,3 +58,7 @@ Source: discussion #953. Depends on `2026-11-28-03-vendor-status-uptime-com`.
 
 - Should an unknown `provider` be an error or only dropped silently? Recommended:
   an error, since silently accepting it is what misled the reporter.
+
+## Resolved open questions
+
+- An unknown `provider` is a validation error, not silently dropped: silently accepting it is what misled the reporter. (autopilot: recommended answer)
