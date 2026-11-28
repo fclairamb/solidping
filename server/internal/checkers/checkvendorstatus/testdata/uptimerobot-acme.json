@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "psp": {"name": "Acme Status"},
+  "data": [
+    {"monitorId": 1001, "name": "Acme Website", "statusClass": "success", "groupName": "Monitors"},
+    {"monitorId": 1002, "name": "Acme API", "statusClass": "success", "groupName": "Monitors"}
+  ]
+}

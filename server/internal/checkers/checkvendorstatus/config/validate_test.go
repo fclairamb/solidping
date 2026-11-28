@@ -141,3 +141,35 @@ func TestProviderMustBeInCatalog(t *testing.T) {
 	_, err = validate(map[string]any{"url": "https://status.acme.com", "provider": ""})
 	require.NoError(t, err)
 }
+
+func TestPageSlugPatternPerFormat(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		format, slug string
+		ok           bool
+	}{
+		{"status-io", "51f6f2088643809b7200000d", true},
+		{"status-io", "51F6F2088643809B7200000D", false},
+		{"status-io", "../x", false},
+		{"uptimerobot", "MQWpGhqM", true},
+		{"uptimerobot", "a/b", false},
+		{"statuspal", "acme@eu", true},
+		{"statuspal", "acme@io", true},
+		{"statuspal", "acme", false},
+		{"statuspal", "acme@us", false},
+		{"statuspal", "../x@eu", false},
+		{"uptime-com", "acme", true},
+		{"uptime-com", "a b", false},
+	}
+
+	for _, tt := range tests {
+		_, err := validate(map[string]any{"url": "https://status.acme.test", "format": tt.format, "pageSlug": tt.slug})
+		require.Equal(t, tt.ok, err == nil, tt.format+" "+tt.slug)
+	}
+
+	for _, format := range []string{"status-io", "uptimerobot", "statuspal"} {
+		_, err := validate(map[string]any{"url": "https://status.acme.test", "format": format})
+		require.NoError(t, err, format)
+	}
+}

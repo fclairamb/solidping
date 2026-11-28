@@ -1,0 +1,11 @@
+{
+  "services": [
+    {"id": 1, "name": "Acme Website", "description": null, "children": [], "current_incident_type": null},
+    {"id": 2, "name": "Europe", "children": [
+      {"id": 3, "name": "Acme API [EU]", "children": [], "current_incident_type": null}
+    ], "current_incident_type": null}
+  ],
+  "status_page": {"name": "Acme Status", "subdomain": "acme", "current_incident_type": null},
+  "incidents": [],
+  "current_status_type": null
+}

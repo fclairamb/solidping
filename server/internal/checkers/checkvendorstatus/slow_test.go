@@ -70,3 +70,43 @@ func TestBetterStackPageParses(t *testing.T) {
 	require.Equal(t, "better-stack", listing.Format)
 	require.NotEmpty(t, listing.Components)
 }
+
+// A Status.io-hosted page is read through api.status.io, its id found in the
+// root HTML.
+func TestStatusIOPageParses(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	listing, err := ListComponents(ctx, "https://status.status.io")
+	require.NoError(t, err)
+	require.Equal(t, "status-io", listing.Format)
+	require.NotEmpty(t, listing.Components)
+}
+
+// An UptimeRobot-hosted page is read through its getMonitorList endpoint.
+func TestUptimeRobotPageParses(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	listing, err := ListComponents(ctx, "https://status.uptimerobot.com")
+	require.NoError(t, err)
+	require.Equal(t, "uptimerobot", listing.Format)
+	require.NotEmpty(t, listing.Components)
+}
+
+// A Statuspal-hosted page is read through the summary of its subdomain.
+func TestStatuspalPageParses(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	listing, err := ListComponents(ctx, "https://statuspal.statuspal.io")
+	require.NoError(t, err)
+	require.Equal(t, "statuspal", listing.Format)
+	require.NotEmpty(t, listing.Components)
+}

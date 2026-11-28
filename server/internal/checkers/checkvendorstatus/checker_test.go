@@ -417,7 +417,8 @@ func TestDetectionFindsNothing(t *testing.T) {
 	require.Equal(t, checkerdef.StatusError, result.Status)
 	require.Contains(t,
 		outputError(result),
-		"not a supported status page (Statuspage v2, Uptime.com, Instatus or Better Stack)",
+		"not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, "+
+			"Status.io, UptimeRobot or Statuspal)",
 	)
 	require.Nil(t, result.ConfigPatch)
 }

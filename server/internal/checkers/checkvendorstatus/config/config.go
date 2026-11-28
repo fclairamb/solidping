@@ -30,17 +30,49 @@ const (
 	FormatInstatus = "instatus"
 	// FormatBetterStack is the format of the pages hosted by Better Stack.
 	FormatBetterStack = "better-stack"
+	// FormatStatusIO is the format of the pages hosted by Status.io.
+	FormatStatusIO = "status-io"
+	// FormatUptimeRobot is the format of the public pages hosted by UptimeRobot.
+	FormatUptimeRobot = "uptimerobot"
+	// FormatStatuspal is the format of the pages hosted by Statuspal.
+	FormatStatuspal = "statuspal"
 )
 
 // Formats lists the accepted values of `format`, in the order a first run tries
-// them: the cheapest first (one request each), Uptime.com last since it reads
-// the root HTML to find its slug.
+// them: the cheapest first (one request each), then the formats that read the
+// root HTML to find their page identifier (fetched once for all of them).
 func Formats() []string {
-	return []string{FormatStatuspage, FormatInstatus, FormatBetterStack, FormatUptimeCom}
+	return []string{
+		FormatStatuspage, FormatInstatus, FormatBetterStack,
+		FormatUptimeCom, FormatStatusIO, FormatUptimeRobot, FormatStatuspal,
+	}
 }
 
-// slugPattern is a valid Uptime.com page slug: it ends up in a request path.
-var slugPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+var (
+	// slugPattern is a valid Uptime.com page slug: it ends up in a request path.
+	slugPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+	// StatusIOIDPattern is a valid Status.io page id.
+	StatusIOIDPattern = regexp.MustCompile(`^[0-9a-f]{24}$`)
+	// UptimeRobotKeyPattern is a valid UptimeRobot page key.
+	UptimeRobotKeyPattern = regexp.MustCompile(`^[A-Za-z0-9]{6,32}$`)
+	// StatuspalSlugPattern is a valid Statuspal slug: <subdomain>@<region>, the
+	// region (eu or io) naming which of the two API hosts serves the page.
+	StatuspalSlugPattern = regexp.MustCompile(`^([a-z0-9][a-z0-9-]{0,62})@(eu|io)$`)
+)
+
+// slugPatternFor returns the pattern a pageSlug must match in a format.
+func slugPatternFor(format string) *regexp.Regexp {
+	switch format {
+	case FormatStatusIO:
+		return StatusIOIDPattern
+	case FormatUptimeRobot:
+		return UptimeRobotKeyPattern
+	case FormatStatuspal:
+		return StatuspalSlugPattern
+	default:
+		return slugPattern
+	}
+}
 
 // VendorStatusConfig is the configuration of a vendor-status check.
 type VendorStatusConfig struct {
@@ -54,8 +86,9 @@ type VendorStatusConfig struct {
 	// Format is the status page format, one of Formats().
 	// Empty means not detected yet: the first run detects it and stores it.
 	Format string `json:"format,omitempty"`
-	// Slug is the Uptime.com page slug (/statuspage/<slug>), kept next to the
-	// page root. Only used by the uptime-com format.
+	// Slug is the page identifier of the formats that need one, kept next to the
+	// page root: the Uptime.com slug, the Status.io page id, the UptimeRobot key
+	// or the Statuspal <subdomain>@<region>.
 	Slug string `json:"pageSlug,omitempty"`
 }
 
@@ -128,6 +161,14 @@ func (c *VendorStatusConfig) GetConfig() map[string]any {
 	return cfg
 }
 
+func (c *VendorStatusConfig) formatName() string {
+	if c.Format == "" {
+		return "Uptime.com"
+	}
+
+	return c.Format
+}
+
 // Validate applies the vendor-status rules.
 func (c *VendorStatusConfig) Validate() error {
 	if c.URL == "" {
@@ -142,8 +183,8 @@ func (c *VendorStatusConfig) Validate() error {
 		return checkerdef.NewConfigErrorf(keyFormat, "must be one of %s", strings.Join(Formats(), ", "))
 	}
 
-	if c.Slug != "" && !slugPattern.MatchString(c.Slug) {
-		return checkerdef.NewConfigError(keyPageSlug, "must only hold letters, digits, '-' and '_'")
+	if c.Slug != "" && !slugPatternFor(c.Format).MatchString(c.Slug) {
+		return checkerdef.NewConfigError(keyPageSlug, "is not a valid page identifier for the "+c.formatName()+" format")
 	}
 
 	if len(c.Components) > MaxComponents {
@@ -165,7 +206,8 @@ func (c *VendorStatusConfig) SchemaNotes() []string {
 		"url is the status page root (https only). A trailing slash, an /api/v2/... suffix and an " +
 			"Uptime.com /statuspage/<slug> suffix are stripped (the slug moves to pageSlug).",
 		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
-			"(Uptime.com hosted pages), instatus or better-stack (pages hosted by those products). " +
+			"(Uptime.com hosted pages), instatus, better-stack, status-io, uptimerobot or statuspal " +
+			"(pages hosted by those products). " +
 			"Empty detects it on the first run and stores it. To detect again, clear it.",
 		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
 			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
