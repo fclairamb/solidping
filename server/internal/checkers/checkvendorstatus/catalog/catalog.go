@@ -18,6 +18,8 @@ type Entry struct {
 	Name     string `json:"name"`
 	URL      string `json:"url"`
 	Category string `json:"category"`
+	// Format is set for a page that is not a Statuspage v2 one (known by host).
+	Format string `json:"format,omitempty"`
 }
 
 //nolint:gochecknoglobals // parse-once cache of an embedded file

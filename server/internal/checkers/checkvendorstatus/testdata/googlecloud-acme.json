@@ -1,0 +1,27 @@
+[
+  {
+    "id": "acme-open-1",
+    "begin": "2026-11-28T08:00:00+00:00",
+    "modified": "2026-11-28T09:00:00+00:00",
+    "external_desc": "Acme Run is failing deployments in europe-west1",
+    "severity": "high",
+    "status_impact": "SERVICE_OUTAGE",
+    "service_name": "Acme Run",
+    "affected_products": [{"title": "Acme Run", "id": "AcmeRun123456"}],
+    "currently_affected_locations": [{"title": "Belgium (europe-west1)", "id": "europe-west1"}],
+    "most_recent_update": {"text": "Investigating", "status": "AVAILABLE"},
+    "uri": "incidents/acme-open-1"
+  },
+  {
+    "id": "acme-closed-1",
+    "begin": "2026-11-20T08:00:00+00:00",
+    "end": "2026-11-20T09:00:00+00:00",
+    "external_desc": "Acme Store latency",
+    "severity": "medium",
+    "status_impact": "SERVICE_DISRUPTION",
+    "service_name": "Acme Store",
+    "affected_products": [{"title": "Acme Store", "id": "AcmeStore98765"}],
+    "currently_affected_locations": [],
+    "uri": "incidents/acme-closed-1"
+  }
+]

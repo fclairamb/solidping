@@ -4,6 +4,7 @@
 package config
 
 import (
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -42,6 +43,10 @@ const (
 	FormatCachet = "cachet"
 	// FormatUptimeKuma is the format of a self-hosted Uptime Kuma status page.
 	FormatUptimeKuma = "uptime-kuma"
+	// FormatGoogleCloud is the format of status.cloud.google.com, detected by host.
+	FormatGoogleCloud = "google-cloud"
+	// FormatAWS is the format of the AWS Health Dashboard, detected by host.
+	FormatAWS = "aws"
 )
 
 // Formats lists the accepted values of `format`, in the order a first run tries
@@ -52,7 +57,31 @@ func Formats() []string {
 		FormatStatuspage, FormatInstatus, FormatBetterStack,
 		FormatUptimeCom, FormatStatusIO, FormatUptimeRobot, FormatStatuspal,
 		FormatGatus, FormatCachet, FormatUptimeKuma,
+		FormatGoogleCloud, FormatAWS,
 	}
+}
+
+// HostFormat returns the format of a status page known by its host alone
+// (Google Cloud, AWS), or "" for any other: those pages are never probed.
+func HostFormat(rawURL string) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return ""
+	}
+
+	switch strings.ToLower(parsed.Hostname()) {
+	case "status.cloud.google.com":
+		return FormatGoogleCloud
+	case "health.aws.amazon.com", "status.aws.amazon.com":
+		return FormatAWS
+	default:
+		return ""
+	}
+}
+
+// IsHostFormat reports whether a format is only ever detected by host.
+func IsHostFormat(format string) bool {
+	return format == FormatGoogleCloud || format == FormatAWS
 }
 
 var (
@@ -65,6 +94,14 @@ var (
 	// StatuspalSlugPattern is a valid Statuspal slug: <subdomain>@<region>, the
 	// region (eu or io) naming which of the two API hosts serves the page.
 	StatuspalSlugPattern = regexp.MustCompile(`^([a-z0-9][a-z0-9-]{0,62})@(eu|io)$`)
+	// GoogleCloudComponentPattern is a Google Cloud component id: a product id,
+	// optionally followed by @<location id> (europe-west1, global...).
+	GoogleCloudComponentPattern = regexp.MustCompile(`^[A-Za-z0-9]{6,40}(@[a-z0-9][a-z0-9-]{1,40})?$`)
+	// AWSComponentPattern is an AWS component id: a service key (ec2-us-east-1)
+	// or a bare region (us-east-1).
+	AWSComponentPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,100}$`)
+	// AWSRegionPattern is a bare AWS region (us-east-1, us-gov-west-1).
+	AWSRegionPattern = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]$`)
 )
 
 // slugPatternFor returns the pattern a pageSlug must match in a format.
@@ -78,6 +115,19 @@ func slugPatternFor(format string) *regexp.Regexp {
 		return StatuspalSlugPattern
 	default:
 		return slugPattern
+	}
+}
+
+// componentPatternFor returns the pattern a component id must match in a
+// format, or nil when the page's own ids are free-form.
+func componentPatternFor(format string) *regexp.Regexp {
+	switch format {
+	case FormatGoogleCloud:
+		return GoogleCloudComponentPattern
+	case FormatAWS:
+		return AWSComponentPattern
+	default:
+		return nil
 	}
 }
 
@@ -198,9 +248,18 @@ func (c *VendorStatusConfig) Validate() error {
 		return checkerdef.NewConfigErrorf(keyComponents, "at most %d components can be watched", MaxComponents)
 	}
 
+	idPattern := componentPatternFor(c.Format)
+	if c.Format == "" {
+		idPattern = componentPatternFor(HostFormat(c.URL))
+	}
+
 	for _, id := range c.Components {
 		if id == "" {
 			return checkerdef.NewConfigError(keyComponents, "component ids must not be empty")
+		}
+
+		if idPattern != nil && !idPattern.MatchString(id) {
+			return checkerdef.NewConfigErrorf(keyComponents, "%q is not a valid component id for this status page", id)
 		}
 	}
 
@@ -215,7 +274,10 @@ func (c *VendorStatusConfig) SchemaNotes() []string {
 		"format is statuspage (Atlassian Statuspage v2 summary, also served by incident.io) or uptime-com " +
 			"(Uptime.com hosted pages), instatus, better-stack, status-io, uptimerobot or statuspal " +
 			"(pages hosted by those products) or the self-hosted gatus, cachet and uptime-kuma. " +
-			"Empty detects it on the first run and stores it. To detect again, clear it.",
+			"Empty detects it on the first run and stores it. To detect again, clear it. The Google Cloud " +
+			"(status.cloud.google.com) and AWS (health.aws.amazon.com) pages are known by host: google-cloud and aws. " +
+			"Their components are a product id (optionally <productId>@<location>) and an AWS service key " +
+			"(ec2-us-east-1) or bare region (us-east-1); one that no open incident mentions is up.",
 		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
 			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
 		"components lists component ids; empty watches the whole page. A listed id that the page no " +

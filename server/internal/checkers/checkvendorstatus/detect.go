@@ -14,7 +14,7 @@ const maxHTMLScan = 1 << 20
 
 const (
 	errUnsupported = "not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, " +
-		"Status.io, UptimeRobot, Statuspal, Gatus, Cachet or Uptime Kuma)"
+		"Status.io, UptimeRobot, Statuspal, Gatus, Cachet, Uptime Kuma, Google Cloud or AWS)"
 	hintClear = "; clear the check's `format` to detect it again"
 )
 
@@ -165,6 +165,10 @@ func probeFor(format string) probeFunc {
 		return rootOnly(fetchCachet)
 	case config.FormatUptimeKuma:
 		return readUptimeKuma
+	case config.FormatGoogleCloud:
+		return rootOnly(fetchGoogleCloud)
+	case config.FormatAWS:
+		return rootOnly(fetchAWS)
 	default:
 		return nil
 	}
@@ -267,11 +271,25 @@ func withHint(outcome *fetchOutcome, err error) (*fetchOutcome, error) {
 // reads. A page that cannot be reached stops it too: that says nothing about
 // the format.
 func detect(ctx context.Context, client *checkhttp.HTTPChecker, root, knownSlug string) (*fetchOutcome, error) {
+	// A page known by its host (Google Cloud, AWS) is read as such, never probed.
+	if format := config.HostFormat(root); format != "" {
+		outcome, err := probeFor(format)(ctx, client, root, "", &htmlSource{})
+		if outcome != nil && outcome.summary != nil {
+			outcome.detected = true
+		}
+
+		return outcome, err
+	}
+
 	var first *fetchOutcome
 
 	html := &htmlSource{}
 
 	for _, format := range config.Formats() {
+		if config.IsHostFormat(format) {
+			continue
+		}
+
 		// The slug of the URL is an Uptime.com or Uptime Kuma one: no other
 		// format may use it.
 		slug := ""

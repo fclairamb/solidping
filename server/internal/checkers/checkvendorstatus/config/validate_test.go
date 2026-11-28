@@ -191,3 +191,35 @@ func TestUptimeKumaSuffixIsStripped(t *testing.T) {
 	require.NotContains(t, spec.Config, "pageSlug")
 	require.Equal(t, "https://status.acme.com", config.NormalizeURL("https://status.acme.com/status/acme"))
 }
+
+func TestComponentIDShapePerHostFormat(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		url, format, id string
+		ok              bool
+	}{
+		{"https://status.cloud.google.com", "", "9CcrhHUcFevXPSVaSxkf", true},
+		{"https://status.cloud.google.com", "", "9CcrhHUcFevXPSVaSxkf@europe-west1", true},
+		{"https://status.cloud.google.com", "", "9CcrhHUcFevXPSVaSxkf@global", true},
+		{"https://status.cloud.google.com", "", "Cloud Run", false},
+		{"https://status.cloud.google.com", "", "9CcrhHUcFevXPSVaSxkf@", false},
+		{"https://status.cloud.google.com", "", "../x", false},
+		{"https://status.acme.test", "google-cloud", "Cloud Run", false},
+		{"https://health.aws.amazon.com", "", "ec2-us-east-1", true},
+		{"https://health.aws.amazon.com", "", "us-east-1", true},
+		{"https://status.aws.amazon.com", "", "EC2", false},
+		{"https://status.acme.test", "aws", "a b", false},
+		{"https://status.acme.test", "", "any id at all", true},
+	}
+
+	for _, tt := range tests {
+		cfg := map[string]any{"url": tt.url, "components": []any{tt.id}}
+		if tt.format != "" {
+			cfg["format"] = tt.format
+		}
+
+		_, err := validate(cfg)
+		require.Equal(t, tt.ok, err == nil, tt.url+" "+tt.id)
+	}
+}

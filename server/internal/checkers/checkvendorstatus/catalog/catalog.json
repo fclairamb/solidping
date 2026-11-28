@@ -262,5 +262,19 @@
     "name": "Perplexity",
     "url": "https://status.perplexity.com",
     "category": "ai"
+  },
+  {
+    "slug": "google-cloud",
+    "name": "Google Cloud",
+    "url": "https://status.cloud.google.com",
+    "category": "infrastructure",
+    "format": "google-cloud"
+  },
+  {
+    "slug": "aws",
+    "name": "AWS",
+    "url": "https://health.aws.amazon.com",
+    "category": "infrastructure",
+    "format": "aws"
   }
 ]

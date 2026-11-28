@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkvendorstatus/catalog"
 )
 
@@ -26,8 +27,30 @@ func TestCatalogURLsServeAV2Summary(t *testing.T) {
 
 			listing, err := ListComponents(ctx, entry.URL)
 			require.NoError(t, err)
-			require.NotEmpty(t, listing.Components)
+
+			// AWS has no public service catalog: the user types the id.
+			if entry.Format != "aws" {
+				require.NotEmpty(t, listing.Components)
+			}
 		})
+	}
+}
+
+// The live Google Cloud and AWS documents parse (the open incidents may be none).
+func TestGoogleCloudAndAWSDocumentsParse(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	for _, cfg := range []*VendorStatusConfig{
+		{URL: "https://status.cloud.google.com"},
+		{URL: "https://health.aws.amazon.com"},
+	} {
+		result, err := (&VendorStatusChecker{}).Execute(ctx, cfg)
+		require.NoError(t, err)
+		require.NotEqual(t, checkerdef.StatusError, result.Status, cfg.URL)
+		require.NotEmpty(t, result.ConfigPatch["format"], cfg.URL)
 	}
 }
 

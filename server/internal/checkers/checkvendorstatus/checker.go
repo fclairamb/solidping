@@ -22,6 +22,8 @@ const (
 
 	outputKeyComponents = "components"
 	outputKeyIncidents  = "incidents"
+	keyName             = "name"
+	keyStatus           = "status"
 
 	incidentResolved   = "resolved"
 	incidentPostmortem = "postmortem"
@@ -100,6 +102,12 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 
 // judge fills result's status and output from a valid summary.
 func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
+	if sum.ProblemList {
+		judgeProblemList(cfg, sum, result)
+
+		return
+	}
+
 	result.Output[outputKeyComponents] = outputComponents(sum)
 
 	var (
@@ -288,7 +296,7 @@ func outputComponents(sum *summary) []map[string]any {
 			break
 		}
 
-		out = append(out, map[string]any{"id": component.ID, "name": component.Name, "status": component.Status})
+		out = append(out, map[string]any{"id": component.ID, keyName: component.Name, keyStatus: component.Status})
 	}
 
 	return out
@@ -304,7 +312,7 @@ func outputIncidents(incidents []summaryIncident) []map[string]any {
 		}
 
 		out = append(out, map[string]any{
-			"name": incident.Name, "impact": incident.Impact, "status": incident.Status,
+			keyName: incident.Name, "impact": incident.Impact, keyStatus: incident.Status,
 			"shortlink": incident.Shortlink, "updatedAt": incident.UpdatedAt,
 		})
 	}
