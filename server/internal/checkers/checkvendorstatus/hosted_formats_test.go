@@ -313,3 +313,60 @@ func TestFindStatuspalSlugFromHost(t *testing.T) {
 	require.Equal(t, "acme@io", findStatuspalSlug("https://acme.statuspal.io", nil))
 	require.Empty(t, findStatuspalSlug("https://status.acme.test", nil))
 }
+
+func TestUptimeRobotMissingComponentIsAnError(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serveRoutes(t, map[string]route{
+		robotTestPath: {http.StatusOK, "application/json", readFixture(t, "uptimerobot-acme.json")},
+	})
+	cfg := &VendorStatusConfig{
+		URL: server.URL, Format: config.FormatUptimeRobot, Slug: robotTestKey, Components: []string{"9999"},
+	}
+
+	result := run(t, cfg)
+	require.Equal(t, checkerdef.StatusError, result.Status)
+	require.NotEmpty(t, outputError(result))
+}
+
+func TestUptimeRobotUnknownStatusClassIsAnError(t *testing.T) {
+	t.Parallel()
+
+	body := strings.Replace(readFixture(t, "uptimerobot-acme.json"),
+		`"monitorId": 1002, "name": "Acme API", "statusClass": "success"`,
+		`"monitorId": 1002, "name": "Acme API", "statusClass": "mystery"`, 1)
+	server, _ := serveRoutes(t, map[string]route{robotTestPath: {http.StatusOK, "application/json", body}})
+	cfg := &VendorStatusConfig{
+		URL: server.URL, Format: config.FormatUptimeRobot, Slug: robotTestKey, Components: []string{"1002"},
+	}
+
+	require.Equal(t, checkerdef.StatusError, run(t, cfg).Status)
+}
+
+func TestStatuspalMissingComponentIsAnError(t *testing.T) { //nolint:paralleltest // replaces an API host global
+	server, _ := serveRoutes(t, map[string]route{
+		statuspalPath: {http.StatusOK, "application/json", readFixture(t, "statuspal-acme.json")},
+	})
+	useStatuspalServer(t, server.URL)
+
+	cfg := &VendorStatusConfig{
+		URL: "https://status.acme.test", Format: config.FormatStatuspal, Slug: "acme@eu", Components: []string{"9999"},
+	}
+
+	result := run(t, cfg)
+	require.Equal(t, checkerdef.StatusError, result.Status)
+	require.NotEmpty(t, outputError(result))
+}
+
+func TestStatuspalUnknownIncidentTypeIsAnError(t *testing.T) { //nolint:paralleltest // replaces an API host global
+	server, _ := serveRoutes(t, map[string]route{
+		statuspalPath: {http.StatusOK, "application/json", statuspalWith(t, `"mystery"`)},
+	})
+	useStatuspalServer(t, server.URL)
+
+	cfg := &VendorStatusConfig{
+		URL: "https://status.acme.test", Format: config.FormatStatuspal, Slug: "acme@eu", Components: []string{"3"},
+	}
+
+	require.Equal(t, checkerdef.StatusError, run(t, cfg).Status)
+}
