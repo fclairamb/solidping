@@ -47,6 +47,11 @@ const (
 	FormatGoogleCloud = "google-cloud"
 	// FormatAWS is the format of the AWS Health Dashboard, detected by host.
 	FormatAWS = "aws"
+	// FormatSlack is the format of Slack's status API, detected by host.
+	FormatSlack = "slack"
+	// FormatFeed is a plain RSS 2.0 / Atom feed: a best-effort fallback, tried
+	// last. Its url is the feed URL itself.
+	FormatFeed = "feed"
 )
 
 // Formats lists the accepted values of `format`, in the order a first run tries
@@ -57,7 +62,8 @@ func Formats() []string {
 		FormatStatuspage, FormatInstatus, FormatBetterStack,
 		FormatUptimeCom, FormatStatusIO, FormatUptimeRobot, FormatStatuspal,
 		FormatGatus, FormatCachet, FormatUptimeKuma,
-		FormatGoogleCloud, FormatAWS,
+		FormatGoogleCloud, FormatAWS, FormatSlack,
+		FormatFeed,
 	}
 }
 
@@ -74,6 +80,8 @@ func HostFormat(rawURL string) string {
 		return FormatGoogleCloud
 	case "health.aws.amazon.com", "status.aws.amazon.com":
 		return FormatAWS
+	case "slack-status.com", "www.slack-status.com", "status.slack.com":
+		return FormatSlack
 	default:
 		return ""
 	}
@@ -81,7 +89,7 @@ func HostFormat(rawURL string) string {
 
 // IsHostFormat reports whether a format is only ever detected by host.
 func IsHostFormat(format string) bool {
-	return format == FormatGoogleCloud || format == FormatAWS
+	return format == FormatGoogleCloud || format == FormatAWS || format == FormatSlack
 }
 
 var (
@@ -100,6 +108,8 @@ var (
 	// AWSComponentPattern is an AWS component id: a service key (ec2-us-east-1)
 	// or a bare region (us-east-1).
 	AWSComponentPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,100}$`)
+	// SlackComponentPattern is a Slack service name (Messaging, Login/SSO...).
+	SlackComponentPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 /&.,_-]{0,60}$`)
 	// AWSRegionPattern is a bare AWS region (us-east-1, us-gov-west-1).
 	AWSRegionPattern = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-[0-9]$`)
 )
@@ -126,6 +136,8 @@ func componentPatternFor(format string) *regexp.Regexp {
 		return GoogleCloudComponentPattern
 	case FormatAWS:
 		return AWSComponentPattern
+	case FormatSlack:
+		return SlackComponentPattern
 	default:
 		return nil
 	}
@@ -248,6 +260,10 @@ func (c *VendorStatusConfig) Validate() error {
 		return checkerdef.NewConfigErrorf(keyComponents, "at most %d components can be watched", MaxComponents)
 	}
 
+	if c.Format == FormatFeed && len(c.Components) > 0 {
+		return checkerdef.NewConfigError(keyComponents, "a feed has no components; leave the list empty")
+	}
+
 	idPattern := componentPatternFor(c.Format)
 	if c.Format == "" {
 		idPattern = componentPatternFor(HostFormat(c.URL))
@@ -277,7 +293,10 @@ func (c *VendorStatusConfig) SchemaNotes() []string {
 			"Empty detects it on the first run and stores it. To detect again, clear it. The Google Cloud " +
 			"(status.cloud.google.com) and AWS (health.aws.amazon.com) pages are known by host: google-cloud and aws. " +
 			"Their components are a product id (optionally <productId>@<location>) and an AWS service key " +
-			"(ec2-us-east-1) or bare region (us-east-1); one that no open incident mentions is up.",
+			"(ec2-us-east-1) or bare region (us-east-1); one that no open incident mentions is up. Slack " +
+			"(slack-status.com) is known by host too: slack, its components are Slack's service names (Messaging...). " +
+			"feed is a best-effort fallback for a plain RSS 2.0 / Atom feed (url is the feed URL, no components): " +
+			"an entry newer than 24 h with no resolution word is a warning, never down.",
 		"provider is the slug of a built-in catalog vendor and only names the check; it does not select " +
 			"the page format (that is format). An unknown slug is rejected; omit it for a page that is not in the catalog.",
 		"components lists component ids; empty watches the whole page. A listed id that the page no " +

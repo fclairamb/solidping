@@ -14,7 +14,7 @@ const maxHTMLScan = 1 << 20
 
 const (
 	errUnsupported = "not a supported status page (Statuspage v2, Uptime.com, Instatus, Better Stack, " +
-		"Status.io, UptimeRobot, Statuspal, Gatus, Cachet, Uptime Kuma, Google Cloud or AWS)"
+		"Status.io, UptimeRobot, Statuspal, Gatus, Cachet, Uptime Kuma, Google Cloud, AWS, Slack or an RSS/Atom feed)"
 	hintClear = "; clear the check's `format` to detect it again"
 )
 
@@ -165,10 +165,22 @@ func probeFor(format string) probeFunc {
 		return rootOnly(fetchCachet)
 	case config.FormatUptimeKuma:
 		return readUptimeKuma
+	default:
+		return probeForKnown(format)
+	}
+}
+
+// probeForKnown returns the reader of a page known by its host, or of a feed.
+func probeForKnown(format string) probeFunc {
+	switch format {
 	case config.FormatGoogleCloud:
 		return rootOnly(fetchGoogleCloud)
 	case config.FormatAWS:
 		return rootOnly(fetchAWS)
+	case config.FormatSlack:
+		return rootOnly(fetchSlack)
+	case config.FormatFeed:
+		return rootOnly(fetchFeed)
 	default:
 		return nil
 	}
@@ -267,12 +279,26 @@ func withHint(outcome *fetchOutcome, err error) (*fetchOutcome, error) {
 	return outcome, err
 }
 
+// knownFormat returns the format of a page known by its host (Google Cloud,
+// AWS, Slack: read as such, never probed) or the feed of a catalog entry (whose
+// URL is the feed itself, nothing else to try).
+func knownFormat(root string) string {
+	if format := config.HostFormat(root); format != "" {
+		return format
+	}
+
+	if config.KeepsPath(root, "") {
+		return config.FormatFeed
+	}
+
+	return ""
+}
+
 // detect tries each format of config.Formats in turn, cheapest first, and stops at the first that
 // reads. A page that cannot be reached stops it too: that says nothing about
 // the format.
 func detect(ctx context.Context, client *checkhttp.HTTPChecker, root, knownSlug string) (*fetchOutcome, error) {
-	// A page known by its host (Google Cloud, AWS) is read as such, never probed.
-	if format := config.HostFormat(root); format != "" {
+	if format := knownFormat(root); format != "" {
 		outcome, err := probeFor(format)(ctx, client, root, "", &htmlSource{})
 		if outcome != nil && outcome.summary != nil {
 			outcome.detected = true

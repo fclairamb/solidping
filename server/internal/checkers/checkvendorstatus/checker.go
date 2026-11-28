@@ -55,7 +55,7 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 		return nil, err
 	}
 
-	root := config.NormalizeURL(cfg.URL)
+	root := config.NormalizeURLFor(cfg.URL, cfg.Format)
 
 	outcome, err := fetchPage(ctx, &c.http, root, cfg)
 	if err != nil || outcome == nil {
@@ -102,6 +102,13 @@ func (c *VendorStatusChecker) Execute(ctx context.Context, cfgIn checkerdef.Conf
 
 // judge fills result's status and output from a valid summary.
 func judge(cfg *VendorStatusConfig, sum *summary, result *checkerdef.Result) {
+	if sum.NoComponents && len(cfg.Components) > 0 {
+		result.Status = checkerdef.StatusError
+		result.Output[checkerdef.OutputKeyError] = pageName(sum) + " has no components; clear the check's `components`"
+
+		return
+	}
+
 	if sum.ProblemList {
 		judgeProblemList(cfg, sum, result)
 

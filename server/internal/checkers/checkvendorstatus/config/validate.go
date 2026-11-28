@@ -16,6 +16,46 @@ func NormalizeURL(raw string) string {
 	return root
 }
 
+// NormalizeURLFor is NormalizeURL in a format: the url of a feed is the feed
+// itself, so its path is kept (only the surrounding spaces go).
+func NormalizeURLFor(raw, format string) string {
+	if KeepsPath(raw, format) {
+		return strings.TrimSpace(raw)
+	}
+
+	return NormalizeURL(raw)
+}
+
+// KeepsPath reports whether the path of a URL is part of the page address: a
+// feed URL, set as such or, with no format yet, the URL of a catalog feed (the
+// picker offers it before the format is stored).
+func KeepsPath(raw, format string) bool {
+	if format != "" {
+		return format == FormatFeed
+	}
+
+	trimmed := strings.TrimRight(strings.TrimSpace(raw), "/")
+
+	entries := catalog.All()
+	for i := range entries {
+		entry := &entries[i]
+		if entry.Format == FormatFeed && strings.TrimRight(entry.URL, "/") == trimmed {
+			return true
+		}
+	}
+
+	return false
+}
+
+// SplitURLFor is SplitURL in a format: a feed URL is kept whole.
+func SplitURLFor(raw, format string) (string, string) {
+	if KeepsPath(raw, format) {
+		return strings.TrimSpace(raw), ""
+	}
+
+	return SplitURL(raw)
+}
+
 // slugPrefixes are the paths under which Uptime.com (/statuspage/<slug>) and
 // Uptime Kuma (/status/<slug>) serve a page.
 var slugPrefixes = []string{"/statuspage/", "/status/"} //nolint:gochecknoglobals // constants
@@ -56,7 +96,7 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 
 	var slug string
 
-	cfg.URL, slug = SplitURL(cfg.URL)
+	cfg.URL, slug = SplitURLFor(cfg.URL, cfg.Format)
 
 	if slug != "" {
 		cfg.Slug = slug

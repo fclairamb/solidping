@@ -35,8 +35,10 @@ type summary struct {
 	Incidents  []summaryIncident  `json:"incidents"`
 	// ProblemList marks a page that lists open problems instead of components
 	// (Google Cloud, AWS): Problems is judged, Components is not.
-	ProblemList bool          `json:"-"`
-	Problems    []openProblem `json:"-"`
+	ProblemList bool `json:"-"`
+	// NoComponents marks a page that has none (a feed): watching one is an error.
+	NoComponents bool          `json:"-"`
+	Problems     []openProblem `json:"-"`
 }
 
 type summaryComponent struct {
@@ -197,6 +199,10 @@ func fetchListing(
 	switch config.HostFormat(root) {
 	case config.FormatGoogleCloud:
 		return fetchGoogleProducts(ctx, client, root)
+	case config.FormatSlack:
+		return &fetchOutcome{
+			httpResult: &checkerdef.Result{}, reached: true, format: config.FormatSlack, summary: slackServices(),
+		}, nil
 	case config.FormatAWS:
 		return &fetchOutcome{
 			httpResult: &checkerdef.Result{}, reached: true, format: config.FormatAWS, summary: &summary{},
@@ -210,7 +216,7 @@ func fetchListing(
 // does, and returns its components, leaving out the group headers. It goes
 // through the same egress-guarded fetch as the check, so ctx carries the guard.
 func ListComponents(ctx context.Context, raw string) (*Listing, error) {
-	root, slug := config.SplitURL(raw)
+	root, slug := config.SplitURLFor(raw, "")
 
 	outcome, err := fetchListing(ctx, &checkhttp.HTTPChecker{}, root, slug)
 	if err != nil {

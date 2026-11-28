@@ -223,3 +223,36 @@ func TestComponentIDShapePerHostFormat(t *testing.T) {
 		require.Equal(t, tt.ok, err == nil, tt.url+" "+tt.id)
 	}
 }
+
+func TestNormalizeURLKeepsFeedPath(t *testing.T) {
+	t.Parallel()
+
+	feed := "https://azure.status.microsoft/en-us/status/feed/"
+	require.Equal(t, feed, config.NormalizeURLFor(feed, config.FormatFeed))
+	require.Equal(t, "https://acme.test/atom.xml",
+		config.NormalizeURLFor(" https://acme.test/atom.xml ", config.FormatFeed))
+	// A catalog feed keeps its path before the format is stored.
+	require.Equal(t, feed, config.NormalizeURLFor(feed, ""))
+	// Any other format still strips it.
+	require.Equal(t, "https://www.githubstatus.com",
+		config.NormalizeURLFor("https://www.githubstatus.com/api/v2/summary.json", ""))
+	require.Equal(t, "https://acme.test/feed", config.NormalizeURLFor("https://acme.test/feed/", ""))
+
+	spec, err := validate(map[string]any{"url": "https://acme.test/status/feed.xml", "format": "feed"})
+	require.NoError(t, err)
+	require.Equal(t, "https://acme.test/status/feed.xml", spec.Config["url"])
+	require.Empty(t, spec.Config["pageSlug"])
+
+	_, err = validate(map[string]any{"url": "https://acme.test/feed.xml", "format": "feed", "components": []any{"x"}})
+	require.Error(t, err)
+}
+
+func TestSlackComponents(t *testing.T) {
+	t.Parallel()
+
+	_, err := validate(map[string]any{"url": "https://slack-status.com", "components": []any{"Messaging", "Login/SSO"}})
+	require.NoError(t, err)
+
+	_, err = validate(map[string]any{"url": "https://slack-status.com", "components": []any{"../etc"}})
+	require.Error(t, err)
+}

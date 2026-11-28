@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Acme Status</title>
+  <entry>
+    <title>Acme API errors</title>
+    <link rel="alternate" href="https://status.acme.test/incidents/42"/>
+    <summary>We are investigating elevated error rates.</summary>
+    <updated>@DATE@</updated>
+  </entry>
+</feed>
