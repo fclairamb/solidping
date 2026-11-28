@@ -122,6 +122,8 @@ func parseRFC3339(value string) (*time.Time, error) {
 }
 
 func (h *Handler) handleListError(writer http.ResponseWriter, request *http.Request, err error) error {
+	var tooMany *TooManyResultsError
+
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
@@ -129,6 +131,12 @@ func (h *Handler) handleListError(writer http.ResponseWriter, request *http.Requ
 	case errors.Is(err, ErrInvalidCursor):
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid cursor", err)
+	case errors.Is(err, ErrWindowTooLong):
+		return h.WriteErrorErr(
+			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	case errors.As(err, &tooMany):
+		return h.WriteErrorErr(
+			writer, request, http.StatusBadRequest, base.ErrorCodeTooManyResults, tooMany.Error(), err)
 	case errors.Is(err, regions.ErrForeignPrivateRegion):
 		// A legacy `@<org>/<slug>` region naming somebody else's org. Answering
 		// 400 rather than an empty series is deliberate: an unexplained empty
