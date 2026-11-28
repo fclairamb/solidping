@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkhttp"
 	httpconfig "github.com/fclairamb/solidping/server/internal/checkers/checkhttp/config"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkvendorstatus/config"
 )
 
 // summaryPath is the Statuspage v2 summary, served under the page root.
@@ -79,42 +80,77 @@ func SummaryURL(root string) string {
 	return root + summaryPath
 }
 
-// fetchOutcome is what one fetch of a summary came to.
+// fetchOutcome is what one read of a status page came to.
 type fetchOutcome struct {
 	// httpResult is the http probe's result: duration, diagnostics, output.
 	httpResult *checkerdef.Result
-	// summary is set when the page answered with a valid v2 summary.
+	// summary is set when the page answered with a valid document.
 	summary *summary
 	// problem is a one-line reason when summary is nil.
 	problem string
+	// reached is true when the page answered over HTTP (so a missing summary is
+	// a format problem, not a network one).
+	reached bool
+	// format and slug are what the read used or detected.
+	format string
+	slug   string
+	// detected is true when this run detected the format (the config did not
+	// have it yet).
+	detected bool
 }
 
-// fetch GETs the summary of a status page root through the http checker, which
-// brings the egress guard, tunnels and timeouts with it.
-func fetch(ctx context.Context, client *checkhttp.HTTPChecker, root string) (*fetchOutcome, error) {
-	httpResult, resp, err := client.ExecuteCapturingBody(ctx, &httpconfig.HTTPConfig{URL: SummaryURL(root)})
+// probe is one GET of a status page URL through the http checker.
+type probe struct {
+	httpResult *checkerdef.Result
+	resp       *checkhttp.Response
+	// problem is set when the page was unreachable or did not answer 200.
+	problem string
+}
+
+// get GETs a URL through the http checker, which brings the egress guard,
+// tunnels and timeouts with it.
+func get(ctx context.Context, client *checkhttp.HTTPChecker, target, what string) (*probe, error) {
+	httpResult, resp, err := client.ExecuteCapturingBody(ctx, &httpconfig.HTTPConfig{URL: target})
 	if err != nil || httpResult == nil {
 		return nil, err
 	}
 
-	outcome := &fetchOutcome{httpResult: httpResult}
+	out := &probe{httpResult: httpResult, resp: resp}
 
 	switch {
 	case !resp.Reached:
 		// The http result carries the failure; the caller keeps its message.
-		outcome.problem = outputError(httpResult)
-		if outcome.problem == "" {
-			outcome.problem = "status page unreachable"
+		out.problem = outputError(httpResult)
+		if out.problem == "" {
+			out.problem = "status page unreachable"
 		}
 	case resp.StatusCode != http.StatusOK:
-		outcome.problem = fmt.Sprintf("status page answered HTTP %d: %s", resp.StatusCode, errNotSummary)
-	default:
-		parsed, parseErr := parseSummary(resp.Body)
-		if parseErr != nil {
-			outcome.problem = parseErr.Error()
-		} else {
-			outcome.summary = parsed
-		}
+		out.problem = fmt.Sprintf("status page answered HTTP %d: %s", resp.StatusCode, what)
+	}
+
+	return out, nil
+}
+
+// fetch GETs the Statuspage v2 summary of a status page root.
+func fetch(ctx context.Context, client *checkhttp.HTTPChecker, root string) (*fetchOutcome, error) {
+	page, err := get(ctx, client, SummaryURL(root), errNotSummary.Error())
+	if err != nil || page == nil {
+		return nil, err
+	}
+
+	outcome := &fetchOutcome{httpResult: page.httpResult, reached: page.resp.Reached, format: config.FormatStatuspage}
+
+	if page.problem != "" {
+		outcome.problem = page.problem
+
+		return outcome, nil
+	}
+
+	parsed, parseErr := parseSummary(page.resp.Body)
+	if parseErr != nil {
+		outcome.problem = parseErr.Error()
+	} else {
+		outcome.summary = parsed
 	}
 
 	return outcome, nil
@@ -136,13 +172,27 @@ type Component struct {
 // ErrFetch wraps the reason a status page's components could not be listed.
 var ErrFetch = errors.New("cannot read the status page")
 
-// ListComponents fetches a status page and returns its components, leaving out
-// the group headers. It goes through the same egress-guarded fetch as the
-// check, so ctx carries the guard.
-func ListComponents(ctx context.Context, root string) ([]Component, error) {
-	outcome, err := fetch(ctx, &checkhttp.HTTPChecker{}, root)
+// Listing is what the components lookup returns: the leaf components of a
+// status page and the format and slug it detected, for the form to store.
+type Listing struct {
+	Components []Component
+	Format     string
+	Slug       string
+}
+
+// ListComponents fetches a status page, detecting its format as a check run
+// does, and returns its components, leaving out the group headers. It goes
+// through the same egress-guarded fetch as the check, so ctx carries the guard.
+func ListComponents(ctx context.Context, raw string) (*Listing, error) {
+	root, slug := config.SplitURL(raw)
+
+	outcome, err := fetchPage(ctx, &checkhttp.HTTPChecker{}, root, &VendorStatusConfig{URL: root, Slug: slug})
 	if err != nil {
 		return nil, err
+	}
+
+	if outcome == nil {
+		return nil, fmt.Errorf("%w: no answer", ErrFetch)
 	}
 
 	if outcome.summary == nil {
@@ -171,5 +221,5 @@ func ListComponents(ctx context.Context, root string) ([]Component, error) {
 		})
 	}
 
-	return components, nil
+	return &Listing{Components: components, Format: outcome.format, Slug: outcome.slug}, nil
 }

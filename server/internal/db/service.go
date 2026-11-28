@@ -517,6 +517,13 @@ type Service interface {
 	// moment both end up stored, and a stored baseline is never overwritten.
 	// Reports whether it wrote anything.
 	CaptureCheckConfigBaseline(ctx context.Context, checkUID, key string, values []string) (bool, error)
+	// PatchCheckConfig adds the keys of a result's config patch that are still
+	// absent from the check's stored config, only when the stored config's url
+	// is the patch's "url" (see MergeConfigPatch), and copies the resulting
+	// config to the check's jobs so the next run sees it. It is applied under a
+	// row lock, so it cannot overwrite a concurrent edit. Reports whether it
+	// wrote anything.
+	PatchCheckConfig(ctx context.Context, checkUID string, patch map[string]any) (bool, error)
 
 	// Label operations
 	GetOrCreateLabel(ctx context.Context, orgUID, key, value string) (*models.Label, error)

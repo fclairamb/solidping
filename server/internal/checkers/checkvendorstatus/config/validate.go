@@ -11,12 +11,31 @@ import (
 // NormalizeURL strips a trailing slash and any /api/v2/... suffix from a status
 // page URL, leaving the page root.
 func NormalizeURL(raw string) string {
+	root, _ := SplitURL(raw)
+
+	return root
+}
+
+// uptimeComPrefix is the path under which Uptime.com serves a page.
+const uptimeComPrefix = "/statuspage/"
+
+// SplitURL returns the page root of a status page URL and, when the URL ended
+// in an Uptime.com /statuspage/<slug>[/ajax] suffix, the slug.
+func SplitURL(raw string) (string, string) {
 	trimmed := strings.TrimSpace(raw)
 	if index := strings.Index(trimmed, "/api/v2"); index >= 0 {
 		trimmed = trimmed[:index]
 	}
 
-	return strings.TrimRight(trimmed, "/")
+	slug := ""
+
+	if index := strings.Index(trimmed, uptimeComPrefix); index >= 0 {
+		rest := strings.TrimRight(trimmed[index+len(uptimeComPrefix):], "/")
+		slug, _, _ = strings.Cut(rest, "/")
+		trimmed = trimmed[:index]
+	}
+
+	return strings.TrimRight(trimmed, "/"), slug
 }
 
 // ValidateSpec validates a vendor-status check spec offline and fills in the
@@ -27,7 +46,14 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		return err
 	}
 
-	cfg.URL = NormalizeURL(cfg.URL)
+	var slug string
+
+	cfg.URL, slug = SplitURL(cfg.URL)
+
+	if slug != "" {
+		cfg.Slug = slug
+		spec.Config[keyPageSlug] = slug
+	}
 
 	if err := cfg.Validate(); err != nil {
 		return err

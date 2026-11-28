@@ -1,0 +1,54 @@
+package checktypes
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/config"
+)
+
+const uptimeAjax = `{"error":null,"data":{"name":"Acme Status","components":[
+ {"id":1,"is_group":false,"name":"Acme Website","status":"operational","subcomponents":[]},
+ {"id":2,"is_group":true,"name":"Europe","status":"operational","subcomponents":[
+  {"id":3,"is_group":false,"name":"Acme API [EU]","group":2,"status":"operational"}]}]}}`
+
+// The components lookup detects an Uptime.com page, lists its leaf components
+// and returns the format and slug for the form to store.
+func TestVendorComponentsOnUptimeComPage(t *testing.T) {
+	t.Parallel()
+
+	page := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			_, _ = w.Write([]byte(`<script>{"public_url": "/statuspage/acme"}</script>`))
+		case "/statuspage/acme/ajax":
+			_, _ = w.Write([]byte(uptimeAjax))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(page.Close)
+
+	handler := NewHandler(nil, &config.Config{})
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(`{"url":"`+page.URL+`"}`))
+	rec := httptest.NewRecorder()
+
+	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.JSONEq(t, `{"format":"uptime-com","pageSlug":"acme","data":[
+		{"id":"1","name":"Acme Website"},{"id":"3","name":"Acme API [EU]","group":"Europe"}]}`, rec.Body.String())
+
+	notAPage := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(notAPage.Close)
+
+	rec = httptest.NewRecorder()
+	body := strings.NewReader(`{"url":"` + notAPage.URL + `"}`)
+	req = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", body)
+
+	require.NoError(t, handler.ListVendorStatusComponents(rec, req))
+	require.Equal(t, http.StatusBadGateway, rec.Code)
+}

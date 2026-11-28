@@ -24,9 +24,23 @@ func TestCatalogURLsServeAV2Summary(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			components, err := ListComponents(ctx, entry.URL)
+			listing, err := ListComponents(ctx, entry.URL)
 			require.NoError(t, err)
-			require.NotEmpty(t, components)
+			require.NotEmpty(t, listing.Components)
 		})
 	}
+}
+
+// An Uptime.com-hosted page is read through its /statuspage/<slug>/ajax
+// endpoint. The page is the vendor's own, found through its root HTML.
+func TestUptimeComPageParses(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	listing, err := ListComponents(ctx, "https://status.uptime.com")
+	require.NoError(t, err)
+	require.Equal(t, "uptime-com", listing.Format)
+	require.NotEmpty(t, listing.Components)
 }

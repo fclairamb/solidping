@@ -2632,6 +2632,52 @@ func (s *Service) CaptureCheckConfigBaseline(
 	return written, err
 }
 
+// PatchCheckConfig adds the absent keys of a result's config patch to a check's
+// config. See the db.Service contract.
+func (s *Service) PatchCheckConfig(ctx context.Context, checkUID string, patch map[string]any) (bool, error) {
+	var written bool
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var check models.Check
+
+		query := tx.NewSelect().Model(&check).Column("uid", "config").
+			Where("uid = ?", checkUID).Where("deleted_at IS NULL")
+
+		if err := query.Scan(ctx); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+
+			return fmt.Errorf("read check config: %w", err)
+		}
+
+		merged, changed := db.MergeConfigPatch(check.Config, patch)
+		if !changed {
+			return nil
+		}
+
+		if _, err := tx.NewUpdate().Model((*models.Check)(nil)).
+			Set("config = ?", models.JSONMap(merged)).Set("updated_at = ?", time.Now()).
+			Where("uid = ?", checkUID).Exec(ctx); err != nil {
+			return fmt.Errorf("patch check config: %w", err)
+		}
+
+		if _, err := tx.NewRaw(
+			"UPDATE check_jobs SET config = (SELECT config FROM checks WHERE uid = ?), updated_at = ? "+
+				"WHERE check_uid = ?",
+			checkUID, time.Now(), checkUID,
+		).Exec(ctx); err != nil {
+			return fmt.Errorf("propagate config patch to check jobs: %w", err)
+		}
+
+		written = true
+
+		return nil
+	})
+
+	return written, err
+}
+
 func (s *Service) ListCheckJobsByCheckUID(ctx context.Context, checkUID string) ([]*models.CheckJob, error) {
 	var jobs []*models.CheckJob
 

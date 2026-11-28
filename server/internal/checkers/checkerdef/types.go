@@ -172,6 +172,14 @@ type Result struct {
 	// See the Diagnostics doc comment for the full rationale. Nil on every
 	// path that did not opt in — which is all of them by default.
 	Diagnostics *Diagnostics
+
+	// ConfigPatch asks the server to store values the run learned (today: the
+	// vendor-status page format) in the check's config. It must carry the
+	// "url" the run used: the patch only applies while the stored config still
+	// has it, and only sets keys that are still absent. Nil on every path that
+	// learned nothing. Applied server-side, so it also works for a result
+	// submitted by an agent without database access.
+	ConfigPatch map[string]any
 }
 
 // CheckType represents the type of a check.

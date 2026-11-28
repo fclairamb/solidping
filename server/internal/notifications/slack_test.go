@@ -1770,6 +1770,10 @@ func (m *mockDBService) RecordCheckCaptureFailure(_ context.Context, _ string, _
 	panic("not implemented")
 }
 
+func (m *mockDBService) PatchCheckConfig(_ context.Context, _ string, _ map[string]any) (bool, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CaptureCheckConfigBaseline(_ context.Context, _, _ string, _ []string) (bool, error) {
 	panic("not implemented")
 }

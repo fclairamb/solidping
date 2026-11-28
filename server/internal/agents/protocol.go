@@ -169,6 +169,9 @@ type ClientFrame struct {
 	// delay sample. Agent clock skew is harmless here — the delay EWMA is
 	// telemetry and never steers claim order or lanes.
 	ExecStart *time.Time `json:"execStart,omitempty"`
+	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
+	// The server applies it, restricted to what the check type may learn.
+	ConfigPatch map[string]any `json:"configPatch,omitempty"`
 }
 
 // AgentJob is the wire shape of one dispatched job: the public config plus the

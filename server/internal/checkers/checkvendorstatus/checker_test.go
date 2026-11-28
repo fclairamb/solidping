@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkvendorstatus/config"
 )
 
 const (
@@ -350,10 +351,151 @@ func TestListComponentsSkipsGroupHeaders(t *testing.T) {
 		`{"id":"c1","name":"API","status":"operational","group_id":"g1"},` +
 		`{"id":"c2","name":"Web","status":"operational"}]}`
 
-	components, err := ListComponents(context.Background(), serve(t, 200, "application/json", body).URL)
+	listing, err := ListComponents(context.Background(), serve(t, 200, "application/json", body).URL)
 	require.NoError(t, err)
-	require.Equal(t, []Component{{ID: "c1", Name: "API", Group: "Core"}, {ID: "c2", Name: "Web"}}, components)
+	require.Equal(t, []Component{{ID: "c1", Name: "API", Group: "Core"}, {ID: "c2", Name: "Web"}}, listing.Components)
 
 	_, err = ListComponents(context.Background(), serve(t, 500, "text/plain", "x").URL)
+	require.ErrorIs(t, err, ErrFetch)
+}
+
+const rootHTML = `<html><script>window.page = {"public_url": "/statuspage/acme"}</script></html>`
+
+func TestDetectsStatuspage(t *testing.T) {
+	t.Parallel()
+
+	server, count := serveRoutes(t, map[string]route{
+		summaryPath: {http.StatusOK, "application/json", summaryFixture(t, nil)},
+	})
+
+	result := run(t, &VendorStatusConfig{URL: server.URL})
+
+	require.Equal(t, checkerdef.StatusUp, result.Status, outputError(result))
+	require.Equal(t, map[string]any{"url": server.URL, "format": "statuspage"}, result.ConfigPatch)
+	require.EqualValues(t, 1, count.Load())
+}
+
+func TestDetectsUptimeCom(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serveRoutes(t, map[string]route{
+		"/":      {http.StatusOK, "text/html", rootHTML},
+		ajaxPath: {http.StatusOK, "application/json", uptimeFixture(t, nil)},
+	})
+
+	result := run(t, &VendorStatusConfig{URL: server.URL})
+
+	require.Equal(t, checkerdef.StatusUp, result.Status, outputError(result))
+	require.Equal(t, map[string]any{
+		"url": server.URL, "format": "uptime-com", "pageSlug": "acme",
+	}, result.ConfigPatch)
+}
+
+func TestDetectionUsesAPastedSlug(t *testing.T) {
+	t.Parallel()
+
+	// No root HTML is served: the slug the user pasted is enough.
+	server, _ := serveRoutes(t, map[string]route{
+		ajaxPath: {http.StatusOK, "application/json", uptimeFixture(t, nil)},
+	})
+
+	result := run(t, &VendorStatusConfig{URL: server.URL, Slug: "acme"})
+
+	require.Equal(t, checkerdef.StatusUp, result.Status, outputError(result))
+	require.Equal(t, "uptime-com", result.ConfigPatch["format"])
+}
+
+func TestDetectionFindsNothing(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serveRoutes(t, map[string]route{
+		"/": {http.StatusOK, "text/html", "<html>an ordinary page</html>"},
+	})
+
+	result := run(t, &VendorStatusConfig{URL: server.URL})
+
+	require.Equal(t, checkerdef.StatusError, result.Status)
+	require.Contains(t, outputError(result), "not a supported status page (Statuspage v2 or Uptime.com)")
+	require.Nil(t, result.ConfigPatch)
+}
+
+func TestExplicitFormatIsOneRequestAndNoPatch(t *testing.T) {
+	t.Parallel()
+
+	for name, cfg := range map[string]func(url string) *VendorStatusConfig{
+		"statuspage": func(url string) *VendorStatusConfig {
+			return &VendorStatusConfig{URL: url, Format: config.FormatStatuspage}
+		},
+		"uptime-com": func(url string) *VendorStatusConfig {
+			return &VendorStatusConfig{URL: url, Format: config.FormatUptimeCom, Slug: "acme"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := serveRoutes(t, map[string]route{
+				summaryPath: {http.StatusOK, "application/json", summaryFixture(t, nil)},
+				ajaxPath:    {http.StatusOK, "application/json", uptimeFixture(t, nil)},
+			})
+
+			result := run(t, cfg(server.URL))
+
+			require.Equal(t, checkerdef.StatusUp, result.Status, outputError(result))
+			require.Nil(t, result.ConfigPatch)
+			require.EqualValues(t, 1, count.Load())
+		})
+	}
+}
+
+func TestSavedFormatThatNoLongerMatches(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serveRoutes(t, map[string]route{
+		summaryPath: {http.StatusOK, "application/json", summaryFixture(t, nil)},
+	})
+
+	result := run(t, &VendorStatusConfig{URL: server.URL, Format: config.FormatUptimeCom, Slug: "acme"})
+
+	require.Equal(t, checkerdef.StatusError, result.Status)
+	require.Contains(t, outputError(result), "format")
+	require.Nil(t, result.ConfigPatch)
+
+	// The reverse: a saved statuspage format against a page that left it.
+	other, _ := serveRoutes(t, map[string]route{
+		ajaxPath: {http.StatusOK, "application/json", uptimeFixture(t, nil)},
+	})
+
+	result = run(t, &VendorStatusConfig{URL: other.URL, Format: config.FormatStatuspage})
+	require.Equal(t, checkerdef.StatusError, result.Status)
+	require.Contains(t, outputError(result), "format")
+}
+
+func TestListComponentsOfEitherFormat(t *testing.T) {
+	t.Parallel()
+
+	server, _ := serveRoutes(t, map[string]route{
+		"/":      {http.StatusOK, "text/html", rootHTML},
+		ajaxPath: {http.StatusOK, "application/json", uptimeFixture(t, nil)},
+	})
+
+	listing, err := ListComponents(context.Background(), server.URL)
+	require.NoError(t, err)
+	require.Equal(t, "uptime-com", listing.Format)
+	require.Equal(t, "acme", listing.Slug)
+	require.Equal(t, []Component{
+		{ID: idWebsite, Name: "Acme Website"},
+		{ID: idAPIEU, Name: "Acme API [EU]", Group: "Europe"},
+	}, listing.Components)
+
+	statuspage, _ := serveRoutes(t, map[string]route{
+		summaryPath: {http.StatusOK, "application/json", summaryFixture(t, nil)},
+	})
+
+	listing, err = ListComponents(context.Background(), statuspage.URL)
+	require.NoError(t, err)
+	require.Equal(t, "statuspage", listing.Format)
+	require.Empty(t, listing.Slug)
+
+	_, err = ListComponents(context.Background(), server.URL+"/nothing")
 	require.ErrorIs(t, err, ErrFetch)
 }
