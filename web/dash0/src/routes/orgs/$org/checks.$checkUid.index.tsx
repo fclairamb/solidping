@@ -7,10 +7,7 @@ import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
 import { canDemoEditCheck } from "@/lib/demo";
-import {
-  buildCurlCommand,
-  curlCommandHasPlaceholders,
-} from "@/lib/curl-command";
+import { buildCurlCommand, curlCommandHasPlaceholders } from "@/lib/curl-command";
 import {
   createFileRoute,
   Link,
@@ -1435,12 +1432,7 @@ function CheckDetailPage() {
           private location and its sealed credentials no longer match that
           location's active agents. An admin re-seals them on a peer agent
           that can open them (spec 2026-11-10-03), or re-saves them (Edit). */}
-      <NeedsResealAlert
-        needsReseal={check.needsReseal}
-        org={org}
-        checkUid={check.uid}
-        canRewrap={!!authUser?.isAdmin}
-      />
+      <NeedsResealAlert needsReseal={check.needsReseal} org={org} checkUid={check.uid} canRewrap={!!authUser?.isAdmin} />
       {check.secretsEncryption === "browser" && (
         <div>
           <Badge variant="secondary" data-testid="check-browser-sealed-badge">
@@ -2033,9 +2025,7 @@ function CheckDetailPage() {
                 data-testid="results-region-filter"
               >
                 <Button
-                  variant={
-                    effectiveRegion === undefined ? "default" : "outline"
-                  }
+                  variant={effectiveRegion === undefined ? "default" : "outline"}
                   size="sm"
                   onClick={() => setRegion(undefined)}
                   className="px-2 text-xs"

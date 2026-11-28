@@ -323,8 +323,10 @@ export function fullRangeHasEffect(
   );
 }
 
-/** Compute smart x-axis ticks based on data density */
-function computeTicks(
+/** Compute smart x-axis ticks based on data density. Every tick stays inside
+ * [domainMin, domainMax]: a point outside the window must not stretch the axis
+ * (a 2 hour window ending at 03:00 ran to 04:00). */
+export function computeTicks(
   domainMin: number,
   domainMax: number,
   data: ChartPoint[],
@@ -332,7 +334,9 @@ function computeTicks(
   const domainSpan = domainMax - domainMin;
   if (domainSpan <= 0) return [];
 
-  const realPoints = data.filter((p) => p.durationMs != null);
+  const realPoints = data.filter(
+    (p) => p.durationMs != null && p.ts >= domainMin && p.ts <= domainMax,
+  );
   if (realPoints.length === 0) return [domainMin, domainMax];
 
   const dataMin = realPoints[0].ts;
