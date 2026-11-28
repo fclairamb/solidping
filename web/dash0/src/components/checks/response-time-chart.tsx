@@ -17,6 +17,7 @@ import type { Locale } from "date-fns";
 import { useDateFnsLocale } from "@/lib/date-locale";
 import {
   useChartWindowResults,
+  type OrgResult,
   useCheckAvailabilityBuckets,
   useRegions,
 } from "@/api/hooks";
@@ -90,6 +91,11 @@ interface ResponseTimeChartProps {
   // Called on drag-release with the selected window, or with (undefined,
   // undefined) to reset the zoom.
   onZoomChange?: (from?: number, to?: number) => void;
+  /** The archived individual results of the zoomed window (spec
+   * 2026-11-29-01): when given they replace the rollup points. */
+  archivedRows?: OrgResult[];
+  /** True while those rows are still being loaded. */
+  archivedLoading?: boolean;
   // Currently-highlighted result (its pinned detail box), driven by the URL so
   // a shared link reproduces the selection. Controlled — no local fallback.
   selectedUid?: string;
@@ -445,6 +451,8 @@ export function ResponseTimeChart({
   zoomFrom,
   zoomTo,
   onZoomChange,
+  archivedRows,
+  archivedLoading,
   selectedUid,
   onSelectChange,
   footer,
@@ -548,8 +556,8 @@ export function ResponseTimeChart({
   // (spec 2026-08-22-04). The results route calls this hook with the same
   // arguments, so its region set and duration stats are cache hits.
   const {
-    data: results,
-    isLoading,
+    data: windowResults,
+    isLoading: windowLoading,
     rawError,
     isEmptyPending,
   } = useChartWindowResults(
@@ -558,6 +566,13 @@ export function ResponseTimeChart({
     { timeRange, periodMs, zoom },
     { rawRefetchInterval: chartRefetchInterval },
   );
+  // The archived individual rows of a zoomed past window replace the rollup
+  // points once loaded (spec 2026-11-29-01).
+  const results = useMemo(
+    () => (archivedRows ? { data: archivedRows } : windowResults),
+    [archivedRows, windowResults],
+  );
+  const isLoading = windowLoading || !!archivedLoading;
 
   const {
     chartData,

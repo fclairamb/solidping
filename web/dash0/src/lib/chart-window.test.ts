@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   chartFetchParams,
   archiveHintFor,
+  ARCHIVE_CHART_AUTO_MAX,
+  showArchivedDetail,
+  type ArchiveHint,
   chartRollupTier,
   isPastRawWindow,
   getStartFor,
@@ -213,5 +216,29 @@ describe("isPastRawWindow", () => {
     expect(isPastRawWindow({ from: now - 48 * 3_600_000, to: now }, now)).toBe(true);
     expect(isPastRawWindow({ from: now - 3_600_000, to: now }, now)).toBe(false);
     expect(isPastRawWindow(undefined, now)).toBe(false);
+  });
+});
+
+describe("showArchivedDetail", () => {
+  const available = (total: number): ArchiveHint => ({
+    kind: "available",
+    total,
+    probe: false,
+  });
+
+  it("draws individual rows under the auto limit", () => {
+    expect(showArchivedDetail(available(120), false)).toBe(true);
+    expect(showArchivedDetail(available(ARCHIVE_CHART_AUTO_MAX), false)).toBe(true);
+  });
+
+  it("keeps rollups over the auto limit until clicked", () => {
+    expect(showArchivedDetail(available(ARCHIVE_CHART_AUTO_MAX + 1), false)).toBe(false);
+    expect(showArchivedDetail(available(ARCHIVE_CHART_AUTO_MAX + 1), true)).toBe(true);
+  });
+
+  it("keeps rollups when not archived or over 10,000", () => {
+    expect(showArchivedDetail({ kind: "none" }, true)).toBe(false);
+    expect(showArchivedDetail({ kind: "tooMany", total: 10_001 }, true)).toBe(false);
+    expect(showArchivedDetail(null, true)).toBe(false);
   });
 });
