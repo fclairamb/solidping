@@ -148,6 +148,12 @@ fan-out and, when the incident is published to a status page, appends a publicat
    `handlers/incidents/ai_repair.go`) can come later behind the org's AI budget. Trade-off:
    the template draft leaves root cause and impact for humans to write.
 
+## Resolved open questions
+
+1. Make `incidents.check_uid` nullable and add an `incidents.source` column (`check` | `declared`); every reader of `incident.CheckUID` handles the empty case. (autopilot: recommended answer)
+2. Store the post-mortem as a `postmortem` markdown text column on `incidents`, one per incident. (autopilot: recommended answer)
+3. Draft the post-mortem from a deterministic template built from the timeline; no AI narrative in this spec. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1120. The implementing PR body **must** carry a `Closes #1120` line so the
