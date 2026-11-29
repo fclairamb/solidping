@@ -79,6 +79,8 @@ func (h *Handler) handleShortcut(ctx context.Context, interaction *Interaction) 
 	switch interaction.CallbackID {
 	case ActionAddCheck:
 		return h.openAddCheckModal(ctx, interaction)
+	case ActionDeclareIncident:
+		return h.handleDeclareShortcut(ctx, interaction)
 	default:
 		slog.DebugContext(ctx, "Unhandled shortcut", "callback_id", interaction.CallbackID)
 
@@ -102,6 +104,10 @@ func (h *Handler) handleBlockActions(ctx context.Context, interaction *Interacti
 			return h.handleUnavailableIncident(ctx, interaction, action)
 		case "escalate_incident":
 			return h.handleEscalateIncident(ctx, interaction, action)
+		case ActionResolveIncident:
+			return h.handleResolveButton(ctx, interaction, action)
+		case ActionPostUpdate:
+			return h.handlePostUpdateButton(ctx, interaction, action)
 		default:
 			slog.DebugContext(ctx, "Unhandled block action", "action_id", action.ActionID)
 		}
@@ -119,6 +125,12 @@ func (h *Handler) handleViewSubmission(ctx context.Context, interaction *Interac
 	switch interaction.View.CallbackID {
 	case "add_check_modal":
 		return h.handleAddCheckSubmission(ctx, interaction)
+	case callbackResolveModal:
+		return h.handleResolveSubmission(ctx, interaction)
+	case callbackUpdateModal:
+		return h.handleUpdateSubmission(ctx, interaction)
+	case callbackDeclareModal:
+		return h.handleDeclareSubmission(ctx, interaction)
 	default:
 		slog.DebugContext(ctx, "Unhandled view submission", "callback_id", interaction.View.CallbackID)
 
@@ -503,6 +515,8 @@ func buildAcknowledgedMessage(
 				),
 			},
 		},
+		// Once acknowledged, the next steps: resolve, or post an update.
+		IncidentActionButtons(incident.UID, true),
 		// Context: status tags - show acknowledged
 		{
 			Type: BlockTypeContext,

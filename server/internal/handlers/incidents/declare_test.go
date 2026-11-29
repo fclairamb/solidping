@@ -249,9 +249,9 @@ type fakePublications struct {
 	appended []string
 }
 
-func (f *fakePublications) OnIncidentOpened(context.Context, *models.Incident)      {}
-func (f *fakePublications) OnIncidentResolved(context.Context, *models.Incident)    {}
-func (f *fakePublications) OnIncidentReopened(context.Context, *models.Incident)    {}
+func (f *fakePublications) OnIncidentOpened(context.Context, *models.Incident)       {}
+func (f *fakePublications) OnIncidentResolved(context.Context, *models.Incident)     {}
+func (f *fakePublications) OnIncidentReopened(context.Context, *models.Incident)     {}
 func (f *fakePublications) OnIncidentCheckDeleted(context.Context, *models.Incident) {}
 
 func (f *fakePublications) AppendIncidentUpdate(
@@ -277,22 +277,22 @@ func TestPostIncidentUpdateFromSlack(t *testing.T) {
 	userUID := memberWithRole(t, s.dbSvc, s.org.UID, "updater@acme.com", models.MemberRoleUser)
 	viewerUID := memberWithRole(t, s.dbSvc, s.org.UID, "viewer@acme.com", models.MemberRoleViewer)
 
-	result, err := s.svc.PostIncidentUpdateFromSlack(
+	comment, pages, err := s.svc.PostIncidentUpdateFromSlack(
 		ctx, s.org.UID, s.incident.UID, slackActor(userUID), "identified", "bad deploy, rolling back")
 	r.NoError(err)
-	r.Equal([]string{"Acme status"}, result.StatusPages)
+	r.Equal([]string{"Acme status"}, pages)
 	r.Equal([]string{"identified:bad deploy, rolling back"}, pubs.appended)
-	r.Equal("Update (identified): bad deploy, rolling back", result.Comment.Payload["text"])
-	r.Equal(userUID, *result.Comment.ActorUID)
-	r.Equal("U-ALICE", result.Comment.Payload["slackUserId"])
+	r.Equal("Update (identified): bad deploy, rolling back", comment.Payload["text"])
+	r.Equal(userUID, *comment.ActorUID)
+	r.Equal("U-ALICE", comment.Payload["slackUserId"])
 
-	_, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(userUID), "panicking", "x")
+	_, _, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(userUID), "panicking", "x")
 	r.ErrorIs(err, incidents.ErrInvalidUpdateStatus)
 
-	_, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(viewerUID), "", "x")
+	_, _, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(viewerUID), "", "x")
 	r.ErrorIs(err, incidents.ErrRoleReadOnly)
 
-	_, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(""), "", "x")
+	_, _, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(""), "", "x")
 	r.ErrorIs(err, incidents.ErrNotOrgMember)
 
 	r.Len(pubs.appended, 1, "refused updates reach no status page")

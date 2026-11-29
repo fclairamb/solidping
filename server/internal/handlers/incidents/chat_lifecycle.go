@@ -41,14 +41,8 @@ type PublicationUpdater interface {
 	) ([]string, error)
 }
 
-// ChatActor identifies who acted from a chat: the linked SolidPing user and
-// the chat-side author.
-type ChatActor struct {
-	UserUID       string
-	SlackUserID   string
-	SlackUsername string
-	SlackTeamID   string
-}
+// ChatActor is models.ChatActor, aliased for the callers of this package.
+type ChatActor = models.ChatActor
 
 // ResolveIncidentFromSlack resolves an incident from a Slack button, modal or
 // `/solidping resolve`. Idempotent, like the dashboard path.
@@ -69,14 +63,6 @@ func (s *Service) ResolveIncidentFromSlack(
 	})
 }
 
-// IncidentUpdateResult says where a status update went.
-type IncidentUpdateResult struct {
-	Comment *models.Event
-	// StatusPages names the status pages the update was appended to. Empty
-	// when the incident is not published.
-	StatusPages []string
-}
-
 // NormalizeUpdateStatus maps an empty status to investigating and validates
 // the rest.
 func NormalizeUpdateStatus(status string) (string, error) {
@@ -94,22 +80,23 @@ func NormalizeUpdateStatus(status string) (string, error) {
 
 // PostIncidentUpdateFromSlack records a status update: an incident comment
 // through the usual comment fan-out, plus a narrative update on every status
-// page the incident is published to.
+// page the incident is published to. Returns the comment event and the names
+// of the status pages the update reached (empty when it is not published).
 func (s *Service) PostIncidentUpdateFromSlack(
 	ctx context.Context, orgUID, incidentUID string, actor ChatActor, status, text string,
-) (*IncidentUpdateResult, error) {
+) (*models.Event, []string, error) {
 	if err := s.requireChatWriter(ctx, orgUID, actor.UserUID); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	status, err := NormalizeUpdateStatus(status)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return nil, ErrCommentEmpty
+		return nil, nil, ErrCommentEmpty
 	}
 
 	comment, err := s.addCommentByOrgUID(ctx, orgUID, &AddCommentRequest{
@@ -122,19 +109,17 @@ func (s *Service) PostIncidentUpdateFromSlack(
 		SlackTeamID:   actor.SlackTeamID,
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-
-	result := &IncidentUpdateResult{Comment: comment}
 
 	updater, ok := s.publications.(PublicationUpdater)
 	if !ok || updater == nil {
-		return result, nil
+		return comment, nil, nil
 	}
 
 	incident, err := s.db.GetIncident(ctx, orgUID, incidentUID)
 	if err != nil {
-		return result, nil //nolint:nilerr // the comment is recorded; the publication half is best-effort
+		return comment, nil, nil //nolint:nilerr // the comment is recorded; the publication half is best-effort
 	}
 
 	pages, err := updater.AppendIncidentUpdate(ctx, incident, actor.UserUID, models.StatusUpdateKind(status), text)
@@ -143,7 +128,26 @@ func (s *Service) PostIncidentUpdateFromSlack(
 			"incident_uid", incidentUID, "error", err)
 	}
 
-	result.StatusPages = pages
+	return comment, pages, nil
+}
 
-	return result, nil
+// DeclareIncidentFromSlack declares an incident from the Slack modal. The
+// actor must be linked to a member at role `user` or above. beforeNotify runs
+// once the row exists and before any notification is queued (see
+// DeclareIncidentRequest.BeforeNotify).
+func (s *Service) DeclareIncidentFromSlack(
+	ctx context.Context, orgUID string, actor ChatActor, title, severity, description, check string,
+	beforeNotify func(ctx context.Context, incident *models.Incident),
+) (*models.Incident, error) {
+	return s.DeclareIncidentFromChat(ctx, orgUID, &DeclareIncidentRequest{
+		Title:         title,
+		Severity:      severity,
+		Description:   description,
+		Check:         check,
+		ActorUID:      actor.UserUID,
+		Via:           CommentSourceSlack,
+		SlackUserID:   actor.SlackUserID,
+		SlackUsername: actor.SlackUsername,
+		BeforeNotify:  beforeNotify,
+	})
 }

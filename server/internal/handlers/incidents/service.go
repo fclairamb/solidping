@@ -2392,14 +2392,14 @@ type IncidentResponse struct {
 	Postmortem          *string    `json:"postmortem,omitempty"`
 	PostmortemUpdatedAt *time.Time `json:"postmortemUpdatedAt,omitempty"`
 	PostmortemUpdatedBy *string    `json:"postmortemUpdatedBy,omitempty"`
-	State          string     `json:"state"`
-	StartedAt      time.Time  `json:"startedAt"`
-	ResolvedAt     *time.Time `json:"resolvedAt,omitempty"`
-	ResolvedBy     *string    `json:"resolvedBy,omitempty"`
-	ResolutionType *string    `json:"resolutionType,omitempty"`
-	EscalatedAt    *time.Time `json:"escalatedAt,omitempty"`
-	AcknowledgedAt *time.Time `json:"acknowledgedAt,omitempty"`
-	AcknowledgedBy *string    `json:"acknowledgedBy,omitempty"`
+	State               string     `json:"state"`
+	StartedAt           time.Time  `json:"startedAt"`
+	ResolvedAt          *time.Time `json:"resolvedAt,omitempty"`
+	ResolvedBy          *string    `json:"resolvedBy,omitempty"`
+	ResolutionType      *string    `json:"resolutionType,omitempty"`
+	EscalatedAt         *time.Time `json:"escalatedAt,omitempty"`
+	AcknowledgedAt      *time.Time `json:"acknowledgedAt,omitempty"`
+	AcknowledgedBy      *string    `json:"acknowledgedBy,omitempty"`
 	// AcknowledgedByActor is the RESOLVED identity of the acker — a name to
 	// render plus the channel it came from. Populated by the DETAIL endpoint
 	// only: resolving it costs a user lookup and an event lookup per incident,

@@ -48,6 +48,13 @@ func (s *SlackSender) Send(ctx context.Context, jctx *jobdef.JobContext, payload
 		return nil
 	}
 
+	// A declared incident's message was already posted by the Slack declare
+	// path in this very channel (spec 2026-11-29-04): posting the opening
+	// alert again would duplicate it, and threading it under itself is noise.
+	if payload.EventType == eventTypeIncidentCreated && threadInChannel(threadEntry, channel) {
+		return nil
+	}
+
 	client := slack.NewClient(settings.AccessToken)
 
 	// Handle incident resolution - update the original message AND post a thread reply
@@ -604,7 +611,7 @@ func (s *SlackSender) buildIncidentCreatedBlocks(
 			Type: slack.BlockTypeSection,
 			Text: &slack.Text{Type: slack.BlockTypeMrkdwn, Text: "Please acknowledge the incident."},
 		},
-		s.buildIncidentActionButtons(payload.Incident.UID),
+		s.buildIncidentActionButtons(payload.Incident),
 		{
 			Type: slack.BlockTypeContext,
 			Elements: []any{
@@ -626,26 +633,11 @@ func (s *SlackSender) buildIncidentCreatedBlocks(
 	}
 }
 
-// buildIncidentActionButtons builds the action buttons block for incident messages.
-func (s *SlackSender) buildIncidentActionButtons(incidentUID string) slack.Block {
-	return slack.Block{
-		Type:    "actions",
-		BlockID: "incident_actions",
-		Elements: []any{
-			slack.Element{
-				Type: slack.BlockTypeButton, ActionID: "acknowledge_incident", Value: incidentUID, Style: "primary",
-				Text: &slack.Text{Type: slack.BlockTypePlainText, Text: "Acknowledge", Emoji: true},
-			},
-			slack.Element{
-				Type: slack.BlockTypeButton, ActionID: "unavailable_incident", Value: incidentUID,
-				Text: &slack.Text{Type: slack.BlockTypePlainText, Text: "I'm unavailable", Emoji: true},
-			},
-			slack.Element{
-				Type: slack.BlockTypeButton, ActionID: "escalate_incident", Value: incidentUID, Style: "danger",
-				Text: &slack.Text{Type: slack.BlockTypePlainText, Text: "Escalate", Emoji: true},
-			},
-		},
-	}
+// buildIncidentActionButtons builds the action buttons block for incident
+// messages: acknowledge / unavailable / escalate until someone acknowledges,
+// then resolve; "Post update" always (spec 2026-11-29-04).
+func (s *SlackSender) buildIncidentActionButtons(incident *models.Incident) slack.Block {
+	return slack.IncidentActionButtons(incident.UID, incident.AcknowledgedAt != nil)
 }
 
 // buildAckThreadReply builds the acknowledgment notice posted under the
@@ -692,7 +684,7 @@ func (s *SlackSender) buildReminderThreadReply(payload *Payload) *slack.MessageR
 		Text: text,
 		Blocks: []slack.Block{
 			{Type: slack.BlockTypeSection, Text: &slack.Text{Type: slack.BlockTypeMrkdwn, Text: text}},
-			s.buildIncidentActionButtons(payload.Incident.UID),
+			s.buildIncidentActionButtons(payload.Incident),
 		},
 	}
 }
@@ -787,7 +779,7 @@ func (s *SlackSender) buildUnackUpdateMessage(payload *Payload) *slack.MessageRe
 				Text: ":warning: " + escapeSlackText(unackHeadline(payload)) + ". " + unackCallToAction,
 			},
 		},
-		s.buildIncidentActionButtons(payload.Incident.UID),
+		s.buildIncidentActionButtons(payload.Incident),
 		{
 			Type: slack.BlockTypeContext,
 			Elements: []any{
@@ -1274,7 +1266,7 @@ func (s *SlackSender) buildReopenedUpdateMessage(payload *Payload) *slack.Messag
 			Type: slack.BlockTypeSection,
 			Text: &slack.Text{Type: slack.BlockTypeMrkdwn, Text: "Please acknowledge the incident."},
 		},
-		s.buildIncidentActionButtons(payload.Incident.UID),
+		s.buildIncidentActionButtons(payload.Incident),
 		{
 			Type: slack.BlockTypeContext,
 			Elements: []any{
@@ -1305,4 +1297,15 @@ func (s *SlackSender) buildReopenedUpdateMessage(payload *Payload) *slack.Messag
 			},
 		},
 	}
+}
+
+// threadInChannel reports whether the stored incident thread lives in channel.
+func threadInChannel(threadEntry *models.StateEntry, channel string) bool {
+	if threadEntry == nil || threadEntry.Value == nil {
+		return false
+	}
+
+	stored, _ := (*threadEntry.Value)[slackKeyChannelID].(string)
+
+	return stored != "" && stored == channel
 }

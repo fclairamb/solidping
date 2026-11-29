@@ -193,3 +193,55 @@ func orgHasSingleSlackIntegration(ctx context.Context, dbSvc db.Service, orgUID 
 
 	return live == 1
 }
+
+// SlackUserToMember resolves the SolidPing member a Slack user id belongs to in
+// the workspace `integration` posts into, or "" when nobody claims it.
+//
+// This is the reverse of DeclaredSlackIdentity, used by the chat-ops writes
+// (declare, resolve, update, post-mortem — spec 2026-11-29-04) that must act as
+// a real SolidPing user with that user's role, never as the bot. The admin's
+// mapping (`user_integration_identities` on this very integration) wins, then
+// each live member's declared identity, with the same workspace scoping. Two
+// members claiming the same Slack id is ambiguous and resolves to nobody: an
+// action attributed to the wrong person is worse than a refusal.
+func SlackUserToMember(
+	ctx context.Context, dbSvc db.Service, integration *models.Integration, slackUserID string,
+) string {
+	if dbSvc == nil || integration == nil || slackUserID == "" || integration.Type != models.ConnectionTypeSlack {
+		return ""
+	}
+
+	if mapped, err := dbSvc.ListUserIntegrationIdentities(ctx, integration.UID); err == nil {
+		for _, identity := range mapped {
+			if identity != nil && identity.ExternalID == slackUserID && identity.UserUID != "" {
+				return identity.UserUID
+			}
+		}
+	}
+
+	members, err := dbSvc.ListMembersByOrg(ctx, integration.OrganizationUID)
+	if err != nil {
+		return ""
+	}
+
+	found := ""
+
+	for _, member := range members {
+		if member == nil || member.UserUID == "" || member.UserUID == found {
+			continue
+		}
+
+		identity := DeclaredSlackIdentity(ctx, dbSvc, integration, member.UserUID)
+		if identity == nil || identity.ExternalID != slackUserID {
+			continue
+		}
+
+		if found != "" {
+			return ""
+		}
+
+		found = member.UserUID
+	}
+
+	return found
+}

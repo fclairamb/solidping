@@ -84,26 +84,26 @@ type Incident struct {
 	// into a chat on a phone, so every human-facing surface addresses an
 	// incident by this instead. Assigned once at creation and never reused —
 	// soft-deleted incidents keep theirs.
-	Number          int64         `bun:"number,notnull"`
-	OrganizationUID string        `bun:"organization_uid,notnull"`
+	Number          int64  `bun:"number,notnull"`
+	OrganizationUID string `bun:"organization_uid,notnull"`
 	// CheckUID is the failing check. Empty (NULL in the database) only on a
 	// declared incident that names no check (spec 2026-11-29-04): every reader
 	// that loads the check must handle "".
-	CheckUID        string        `bun:"check_uid,nullzero"`
-	Region          *string       `bun:"region"`
-	State           IncidentState `bun:"state,notnull"`
-	StartedAt       time.Time     `bun:"started_at,notnull"`
-	ResolvedAt      *time.Time    `bun:"resolved_at"`
-	ResolvedBy      *string       `bun:"resolved_by"`
-	ResolutionType  *string       `bun:"resolution_type"`
-	EscalatedAt     *time.Time    `bun:"escalated_at"`
-	AcknowledgedAt  *time.Time    `bun:"acknowledged_at"`
-	AcknowledgedBy  *string       `bun:"acknowledged_by"`
-	SnoozedUntil    *time.Time    `bun:"snoozed_until"`
-	SnoozedBy       *string       `bun:"snoozed_by"`
-	SnoozeReason    *string       `bun:"snooze_reason"`
-	FailureCount    int           `bun:"failure_count,notnull"`
-	RelapseCount    int           `bun:"relapse_count,notnull"`
+	CheckUID       string        `bun:"check_uid,nullzero"`
+	Region         *string       `bun:"region"`
+	State          IncidentState `bun:"state,notnull"`
+	StartedAt      time.Time     `bun:"started_at,notnull"`
+	ResolvedAt     *time.Time    `bun:"resolved_at"`
+	ResolvedBy     *string       `bun:"resolved_by"`
+	ResolutionType *string       `bun:"resolution_type"`
+	EscalatedAt    *time.Time    `bun:"escalated_at"`
+	AcknowledgedAt *time.Time    `bun:"acknowledged_at"`
+	AcknowledgedBy *string       `bun:"acknowledged_by"`
+	SnoozedUntil   *time.Time    `bun:"snoozed_until"`
+	SnoozedBy      *string       `bun:"snoozed_by"`
+	SnoozeReason   *string       `bun:"snooze_reason"`
+	FailureCount   int           `bun:"failure_count,notnull"`
+	RelapseCount   int           `bun:"relapse_count,notnull"`
 	// FlapLevel is the check's FlapCount at the moment this incident opened
 	// or last reopened (spec 2026-08-24-05) — the "at what flap level did
 	// this page fire" record. 0 = not flapping (first outage in the rolling
@@ -135,8 +135,8 @@ type Incident struct {
 	// SLOUID / SLOAlertPolicyUID bind a burn incident to what produced it.
 	// Both are NULL on a check incident. Both are `on delete set null`: losing
 	// the SLO must not erase the record of the pages it sent.
-	SLOUID            *string    `bun:"slo_uid"`
-	SLOAlertPolicyUID *string    `bun:"slo_alert_policy_uid"`
+	SLOUID            *string `bun:"slo_uid"`
+	SLOAlertPolicyUID *string `bun:"slo_alert_policy_uid"`
 	// Source is IncidentSourceCheck (opened by the check pipeline) or
 	// IncidentSourceDeclared (declared by a human from Slack or the API). The
 	// check pipeline never matches, bumps or auto-resolves a declared incident.

@@ -3,6 +3,8 @@
 //nolint:tagliatelle // Slack API uses snake_case JSON field names
 package slack
 
+import "encoding/json"
+
 // Slack Block Kit element types.
 const (
 	BlockTypeMrkdwn    = "mrkdwn"
@@ -277,6 +279,39 @@ type Block struct {
 	Elements  []any    `json:"elements,omitempty"` // Can be Element or ContextElement
 	Fields    []Text   `json:"fields,omitempty"`
 	Accessory *Element `json:"accessory,omitempty"`
+	// Optional marks an `input` block the user may leave empty.
+	Optional bool `json:"-"`
+}
+
+// inputBlockJSON is the wire shape of an `input` block: Slack wants its label
+// under "label" and its single element under "element", not the "text" and
+// "elements" every other block uses.
+type inputBlockJSON struct {
+	Type     string `json:"type"`
+	BlockID  string `json:"block_id,omitempty"`
+	Label    *Text  `json:"label,omitempty"`
+	Element  any    `json:"element,omitempty"`
+	Optional bool   `json:"optional,omitempty"`
+}
+
+// MarshalJSON writes an `input` block (a modal field) in the shape Slack
+// requires, and every other block as is. Input blocks are built as a Block
+// with the label in Text and the element in Elements[0].
+func (b Block) MarshalJSON() ([]byte, error) {
+	type plainBlock Block
+
+	if b.Type != "input" {
+		return json.Marshal(plainBlock(b)) //nolint:wrapcheck // a marshal error has nothing to add
+	}
+
+	var element any
+	if len(b.Elements) > 0 {
+		element = b.Elements[0]
+	}
+
+	return json.Marshal(inputBlockJSON{ //nolint:wrapcheck // as above
+		Type: b.Type, BlockID: b.BlockID, Label: b.Text, Element: element, Optional: b.Optional,
+	})
 }
 
 // Element represents a block element.
