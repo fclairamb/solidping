@@ -212,6 +212,33 @@ the channel instead:
 3. Otherwise you get an ephemeral error listing the candidates — SolidPing never
    guesses which incident a note belongs to.
 
+### Running an incident from Slack
+
+A team that lives in Slack can declare, update, resolve and write up an
+incident without opening the dashboard:
+
+| Command | What it does |
+|---|---|
+| `/solidping declare [title]` | Opens a form (title, severity, optional check or group, description) and declares an incident. Its message, with the action buttons, is posted in the channel. |
+| `/solidping update [#42] [investigating\|identified\|monitoring] <text>` | Posts a status update: an incident comment, plus an update on every status page the incident is published to. |
+| `/solidping resolve [#42] [note]` | Resolves the incident. |
+| `/solidping postmortem [#42]` | Drafts the post-mortem of a resolved incident from its timeline and posts a link to it. |
+
+Incident messages also carry a **Post update** button and, once someone has
+acknowledged, a **Resolve** button. The **Declare an incident** shortcut opens
+the same form from anywhere in Slack.
+
+Every one of these acts as **your SolidPing user**, with your role: link your
+Slack account first (Account → Notifications, add your Slack user, or ask an
+admin to map you on the Slack channel). An unlinked or read-only user gets a
+private refusal and nothing changes. The timeline records both your SolidPing
+user and your Slack name, `via slack`.
+
+A declared incident is never resolved automatically by a check recovering:
+only a person resolves it. When it names no check it pages the organization's
+default channels. The post-mortem draft leaves Root cause, Impact and Action
+items for you to write; edit it in the **Post-mortem** tab of the incident page.
+
 ### Link previews
 
 When someone pastes a dashboard link to a check or an incident in a workspace
