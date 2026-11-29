@@ -337,7 +337,7 @@ func TestStatusPageToolsTheme(t *testing.T) {
 	got := decodeResult(t, h.toolGetStatusPage(ctx, org, map[string]any{propIdentifier: "themed"}))
 	theme, ok := themeOf(got).(map[string]any)
 	r.True(ok, "get echoes the theme")
-	r.Equal(float64(4), theme["radius"])
+	r.InDelta(4.0, theme["radius"], 0.001)
 
 	// The object replaces the theme as a whole.
 	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{

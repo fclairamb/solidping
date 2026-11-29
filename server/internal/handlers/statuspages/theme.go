@@ -28,7 +28,7 @@ func (e *ThemeValidationError) Error() string {
 	return fmt.Sprintf("invalid %s: %s", e.Field, e.Message)
 }
 
-// validateThemeSettings checks every colour is #rrggbb (rewriting it
+// validateThemeSettings checks every color is #rrggbb (rewriting it
 // lowercased in place) and the radius is within bounds. nil is valid.
 func validateThemeSettings(theme *models.ThemeSettings) error {
 	if theme == nil {
@@ -78,7 +78,7 @@ func validateThemeTokens(mode string, tokens *models.ThemeTokens) error {
 		if !themeColorRegex.MatchString(**field.value) {
 			return &ThemeValidationError{
 				Field:   "settings.theme." + mode + "." + field.name,
-				Message: "must be a #rrggbb colour",
+				Message: "must be a #rrggbb color",
 			}
 		}
 

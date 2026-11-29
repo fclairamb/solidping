@@ -218,7 +218,7 @@ func customCSSFlag(cmd *cli.Command) (*string, error) {
 // themeFlag resolves --theme-file / --reset-theme into the raw JSON of
 // settings.theme: the file's content (stdin for "-"), or "null" to reset it.
 // set=false when neither flag is given, so settings is left out of the request.
-func themeFlag(cmd *cli.Command, stdin io.Reader) (raw json.RawMessage, set bool, err error) {
+func themeFlag(cmd *cli.Command, stdin io.Reader) (json.RawMessage, bool, error) {
 	hasFile := cmd.IsSet(flagThemeFile)
 	reset := cmd.IsSet(flagResetTheme) && cmd.Bool(flagResetTheme)
 
@@ -231,7 +231,10 @@ func themeFlag(cmd *cli.Command, stdin io.Reader) (raw json.RawMessage, set bool
 		return nil, false, nil
 	}
 
-	var data []byte
+	var (
+		data []byte
+		err  error
+	)
 
 	path := cmd.String(flagThemeFile)
 	if path == "-" {

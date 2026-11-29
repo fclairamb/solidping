@@ -57,7 +57,8 @@ func TestValidateThemeSettings(t *testing.T) {
 
 	require.NoError(t, validateThemeSettings(nil))
 	require.NoError(t, validateThemeSettings(&models.ThemeSettings{}))
-	require.NoError(t, validateThemeSettings(&models.ThemeSettings{Light: &models.ThemeTokens{}, Dark: &models.ThemeTokens{}}))
+	require.NoError(t, validateThemeSettings(
+		&models.ThemeSettings{Light: &models.ThemeTokens{}, Dark: &models.ThemeTokens{}}))
 	require.NoError(t, validateThemeSettings(&models.ThemeSettings{Radius: themeInt(0)}))
 	require.NoError(t, validateThemeSettings(&models.ThemeSettings{Radius: themeInt(24)}))
 
@@ -66,9 +67,15 @@ func TestValidateThemeSettings(t *testing.T) {
 		theme *models.ThemeSettings
 		field string
 	}{
-		{"short hex", &models.ThemeSettings{Light: &models.ThemeTokens{Brand: themeStr("#fff")}}, "settings.theme.light.brand"},
+		{
+			"short hex", &models.ThemeSettings{Light: &models.ThemeTokens{Brand: themeStr("#fff")}},
+			"settings.theme.light.brand",
+		},
 		{"named color", &models.ThemeSettings{Dark: &models.ThemeTokens{Card: themeStr("red")}}, "settings.theme.dark.card"},
-		{"bad digit", &models.ThemeSettings{Dark: &models.ThemeTokens{StatusError: themeStr("#12345g")}}, "settings.theme.dark.statusError"},
+		{
+			"bad digit", &models.ThemeSettings{Dark: &models.ThemeTokens{StatusError: themeStr("#12345g")}},
+			"settings.theme.dark.statusError",
+		},
 		{"radius -1", &models.ThemeSettings{Radius: themeInt(-1)}, "settings.theme.radius"},
 		{"radius 25", &models.ThemeSettings{Radius: themeInt(25)}, "settings.theme.radius"},
 	}
@@ -194,7 +201,7 @@ func TestMapThemeError_ValidationFieldName(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	handled, _ := handler.mapAvailabilityThresholdsError(rec,
-		&ThemeValidationError{Field: "settings.theme.light.brand", Message: "must be a #rrggbb colour"})
+		&ThemeValidationError{Field: "settings.theme.light.brand", Message: "must be a #rrggbb color"})
 	require.True(t, handled)
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code)
 	require.Contains(t, rec.Body.String(), "settings.theme.light.brand")
