@@ -142,7 +142,8 @@
     "footer_other": "Alle {{count}} Checks anzeigen →",
     "since": "seit {{time}}",
     "description": "Zustand der Flotte auf einen Blick und Live-Antwortzeiten",
-    "viewAll": "Alle anzeigen ({{count}})"
+    "viewAll": "Alle anzeigen ({{count}})",
+    "rows": "Angezeigte Zeilen"
   },
   "activeIncidents": {
     "title": "Aktive Vorfälle",

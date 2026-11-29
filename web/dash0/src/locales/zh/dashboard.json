@@ -142,7 +142,8 @@
     "footer_other": "查看全部 {{count}} 个监控项 →",
     "since": "已持续 {{time}}",
     "description": "整体健康状况预览与实时响应遥测",
-    "viewAll": "查看全部（{{count}}）"
+    "viewAll": "查看全部（{{count}}）",
+    "rows": "显示行数"
   },
   "activeIncidents": {
     "title": "未解决的故障",

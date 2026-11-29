@@ -555,6 +555,77 @@ test.describe("Dashboard", () => {
     await expect.poll(() => savedWindows).toEqual(["7d", "30d"]);
   });
 
+  // --- Glance rows selector (spec 2026-11-29-03) ---------------------------
+  test("the glance card shows 10 rows by default, 25 when chosen, and keeps the choice after a reload", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: Array.from({ length: 30 }, (_, i) => ({
+        uid: `7${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
+        name: `Glance Check ${String(i).padStart(2, "0")}`,
+        status: "up",
+      })),
+      incidents: [],
+    });
+
+    // Plays the server's part for the preferences: the PATCH stores glanceRows,
+    // /auth/me hands it back, so the choice survives the reload.
+    let savedRows: number | undefined;
+    await page.route("**/api/v1/auth/me", async (route) => {
+      if (route.request().method() === "PATCH") {
+        const body = route.request().postDataJSON() as {
+          preferences?: { glanceRows?: number };
+        };
+        savedRows = body.preferences?.glanceRows;
+        return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+      }
+      const response = await route.fetch();
+      const json = await response.json();
+      if (json.user) {
+        json.user.preferences = { ...json.user.preferences, glanceRows: savedRows };
+      }
+      return route.fulfill({ response, json });
+    });
+
+    await page.goto("orgs/test");
+    const rows = page.getByTestId("glance-row");
+    await expect(rows).toHaveCount(10, { timeout: 10000 });
+
+    await page.getByTestId("glance-rows-25").click();
+    await expect(rows).toHaveCount(25);
+    await expect.poll(() => savedRows).toBe(25);
+    await expect(page.getByTestId("checks-glance-footer")).toBeVisible();
+
+    await page.reload();
+    await expect(rows).toHaveCount(25, { timeout: 10000 });
+    await expect(page.getByTestId("glance-rows-25")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("with 100 rows on a phone the card scrolls with the page and the footer link is reachable", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await page.setViewportSize({ width: 375, height: 667 });
+    await mockDashboard(page, {
+      checks: Array.from({ length: 100 }, (_, i) => ({
+        uid: `8${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
+        name: `Phone Check ${String(i).padStart(3, "0")}`,
+        status: "up",
+      })),
+      incidents: [],
+    });
+
+    await page.goto("orgs/test");
+    await expect(page.getByTestId("glance-row")).toHaveCount(10, { timeout: 10000 });
+    await page.getByTestId("glance-rows-100").click();
+    await expect(page.getByTestId("glance-row")).toHaveCount(100);
+
+    const footer = page.getByTestId("checks-glance-footer");
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeInViewport();
+  });
+
   test("a down check sorts first with a destructive badge and a since timestamp", async ({
     authenticatedPage,
   }) => {

@@ -61,6 +61,18 @@ func TestMergePreferences(t *testing.T) {
 			PreferencesRequest{DashboardWindow: ptr("")},
 			&models.UserPreferences{Locale: "fr"}, nil,
 		},
+		{
+			"glance rows keeps the rest", stored,
+			PreferencesRequest{GlanceRows: ptr(25)},
+			&models.UserPreferences{Locale: "fr", Timezone: "Europe/Paris", GlanceRows: 25}, nil,
+		},
+		{
+			"glance rows cleared", &models.UserPreferences{Locale: "fr", GlanceRows: 50},
+			PreferencesRequest{GlanceRows: ptr(0)},
+			&models.UserPreferences{Locale: "fr"}, nil,
+		},
+		{"glance rows 7", stored, PreferencesRequest{GlanceRows: ptr(7)}, nil, ErrInvalidGlanceRows},
+		{"glance rows 1000", stored, PreferencesRequest{GlanceRows: ptr(1000)}, nil, ErrInvalidGlanceRows},
 		{"unknown dashboard window", stored, PreferencesRequest{DashboardWindow: ptr("90d")}, nil, ErrInvalidWindow},
 	}
 

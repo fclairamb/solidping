@@ -21,6 +21,8 @@ export interface UserPreferences {
   locale?: string;
   timezone?: string;
   dashboardWindow?: DashboardWindow;
+  /** Rows of the dashboard's "Checks at a glance" card: 10, 25, 50 or 100. */
+  glanceRows?: number;
 }
 
 /** The body of `PATCH /auth/me {preferences}`: each field optional. */
