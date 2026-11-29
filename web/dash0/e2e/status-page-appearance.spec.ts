@@ -771,4 +771,159 @@ test.describe("Status page appearance editor", () => {
     await expect(previewLabel).toHaveText(hostile, { timeout: 30000 });
     expect(await previewFrame.locator("img").count()).toBe(0);
   });
+
+  // ---------------------------------------------------------------------
+  // Structured theme (spec 2026-11-29-02): preset gallery, light/dark tabs.
+  // The probe is --background, read where the theme's <style> lands: the
+  // document element. The Forest preset is used throughout.
+  // ---------------------------------------------------------------------
+
+  const FOREST_LIGHT = "#f1f7f2";
+  const FOREST_DARK = "#0b1a12";
+
+  type Locator = ReturnType<Page["locator"]>;
+
+  async function backgroundOf(locator: Locator): Promise<string> {
+    return locator.evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--background").trim().toLowerCase(),
+    );
+  }
+
+  const previewRoot = (page: Page) =>
+    page.frameLocator('[data-testid="custom-css-preview"]').locator("html");
+
+  test("a preset previews live in the light and dark tabs without saving", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const suffix = Date.now().toString().slice(-9);
+    await createStatusPage(page, suffix);
+    await openAppearance(page);
+    await expect(page.getByTestId("theme-editor")).toBeVisible();
+
+    await expect(previewRoot(page)).toBeAttached({ timeout: 30000 });
+    const before = await backgroundOf(previewRoot(page));
+    expect(before).not.toBe(FOREST_LIGHT);
+
+    // Light tab: the preset's light background reaches the iframe.
+    await page.getByTestId("theme-preset-forest").click();
+    await expect
+      .poll(() => backgroundOf(previewRoot(page)), { timeout: 15000 })
+      .toBe(FOREST_LIGHT);
+    await expect(page.getByTestId("color-field-light-background-hex")).toHaveValue(FOREST_LIGHT);
+
+    // Dark tab: the iframe switches to the dark variant, with no stored choice.
+    await page.getByTestId("theme-mode-dark").click();
+    await expect(page.getByTestId("theme-dark-note")).toBeVisible();
+    await expect(page.getByTestId("color-field-dark-background-hex")).toHaveValue(FOREST_DARK);
+    await expect
+      .poll(() => backgroundOf(previewRoot(page)), { timeout: 15000 })
+      .toBe(FOREST_DARK);
+    await expect(previewRoot(page)).toHaveClass(/\bdark\b/);
+
+    // Editing one token of the dark tab reaches the iframe too.
+    await page.getByTestId("color-field-dark-background-hex").fill("#112233");
+    await expect
+      .poll(() => backgroundOf(previewRoot(page)), { timeout: 15000 })
+      .toBe("#112233");
+
+    // Nothing was saved: after a reload the preview is back to the old value.
+    await page.reload();
+    await expect(page.getByTestId("theme-editor")).toBeVisible({ timeout: 30000 });
+    await expect(previewRoot(page)).toBeAttached({ timeout: 30000 });
+    await expect
+      .poll(() => backgroundOf(previewRoot(page)), { timeout: 15000 })
+      .not.toBe(FOREST_LIGHT);
+  });
+
+  test("an invalid hex is flagged and not applied", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    await createStatusPage(page, Date.now().toString().slice(-9));
+    await openAppearance(page);
+
+    await page.getByTestId("color-field-light-brand-hex").fill("#12zz");
+    await expect(page.getByTestId("color-field-light-brand-invalid")).toBeVisible();
+    await expect(page.getByTestId("theme-save")).toBeDisabled();
+  });
+
+  test("saving a theme themes the public page in light and dark, under the CSP, and custom CSS still wins", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const suffix = Date.now().toString().slice(-9);
+    const slug = await createStatusPage(page, suffix);
+    await openAppearance(page);
+
+    await page.getByTestId("theme-preset-forest").click();
+    await page.getByTestId("theme-save").click();
+    await expect(page.getByTestId("theme-save")).toBeDisabled({ timeout: 15000 });
+
+    const publicPage = await page.context().newPage();
+    await disableHttpCache(publicPage);
+    const violations: string[] = [];
+    await publicPage.addInitScript(() => {
+      const store: string[] = [];
+      (window as unknown as { __cspViolations: string[] }).__cspViolations = store;
+      document.addEventListener("securitypolicyviolation", (event) => {
+        store.push(`${event.effectiveDirective} ${event.blockedURI}`);
+      });
+    });
+    const url = `${API_BASE}${STATUS_BASE}/test/${slug}`;
+
+    // Light (the default for a visitor with no stored choice).
+    await publicPage.emulateMedia({ colorScheme: "light" });
+    await expect
+      .poll(
+        async () => {
+          await publicPage.goto(url);
+          return backgroundOf(publicPage.locator("html"));
+        },
+        { timeout: 30000 },
+      )
+      .toBe(FOREST_LIGHT);
+
+    // Dark, once the visitor picked it.
+    await publicPage.evaluate(() => localStorage.setItem("theme", "dark"));
+    await publicPage.goto(url);
+    await expect
+      .poll(() => backgroundOf(publicPage.locator("html")), { timeout: 15000 })
+      .toBe(FOREST_DARK);
+
+    violations.push(
+      ...(await publicPage.evaluate(
+        () => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? [],
+      )),
+    );
+    expect(violations).toEqual([]);
+
+    // Custom CSS is rendered after the theme and overrides it.
+    await publicPage.evaluate(() => localStorage.removeItem("theme"));
+    await page.getByTestId("custom-css-input").fill(":root { --background: #010203; }");
+    await page.getByTestId("custom-css-save").click();
+    await expect
+      .poll(
+        async () => {
+          await publicPage.goto(url);
+          return backgroundOf(publicPage.locator("html"));
+        },
+        { timeout: 30000 },
+      )
+      .toBe("#010203");
+
+    // Reset theme removes it (the custom CSS stays).
+    await page.getByTestId("custom-css-input").fill("");
+    await page.getByTestId("custom-css-save").click();
+    await page.getByTestId("theme-reset").click();
+    await expect
+      .poll(
+        async () => {
+          await publicPage.goto(url);
+          return backgroundOf(publicPage.locator("html"));
+        },
+        { timeout: 30000 },
+      )
+      .not.toBe(FOREST_LIGHT);
+
+    await publicPage.close();
+  });
 });
