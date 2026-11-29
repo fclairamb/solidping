@@ -13,11 +13,15 @@ import {
   YAxis,
   type MouseHandlerDataParam,
 } from "recharts";
-import { format } from "date-fns";
+import { format, startOfMinute } from "date-fns";
 import { useDateFnsLocale } from "@/lib/date-locale";
 
 import { useChartWindowResults } from "@/api/hooks";
-import type { TimeRange, ZoomWindow } from "@/lib/chart-window";
+import {
+  chartWindowBounds,
+  type TimeRange,
+  type ZoomWindow,
+} from "@/lib/chart-window";
 import { HTTP_TIMING_PHASES } from "@/lib/http-timing";
 import { buildTimingSeries } from "@/lib/http-timing-series";
 import { Button } from "@/components/ui/button";
@@ -25,6 +29,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartRangeControl } from "@/components/checks/chart-range-control";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip as UiTooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const PHASE_COLORS: Record<string, string> = {
   redirect: "var(--chart-5, #a855f7)",
@@ -46,6 +56,9 @@ interface TimingChartProps {
   // Zoom window shared with the response time chart (graphFrom/graphTo).
   zoomFrom?: number;
   zoomTo?: number;
+  // Stretch the x-axis over the whole window (graphFull), as on the response
+  // time chart, instead of fitting it to the data.
+  fullRange?: boolean;
   // Called on drag-release with the selected window, or with no window to reset.
   onZoomChange?: (from?: number, to?: number) => void;
 }
@@ -67,6 +80,7 @@ export function TimingChart({
   timeRange,
   zoomFrom,
   zoomTo,
+  fullRange = false,
   onZoomChange,
 }: TimingChartProps) {
   const { t } = useTranslation("checks");
@@ -87,6 +101,19 @@ export function TimingChart({
 
   const series = useMemo(() => buildTimingSeries(data.data), [data.data]);
 
+  // Full range (or a zoom) pins the x-domain to the requested window, like
+  // the response time chart; otherwise the axis fits the data.
+  const windowDomain = useMemo((): [number, number] | null => {
+    if (zoom) return [zoom.from, zoom.to];
+    if (!fullRange) return null;
+    const { periodStartAfter } = chartWindowBounds(timeRange);
+    return [
+      new Date(periodStartAfter).getTime(),
+      startOfMinute(new Date()).getTime(),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- zoom is derived from zoomFrom/zoomTo
+  }, [fullRange, timeRange, zoomFrom, zoomTo, data.data]);
+
   if (isLoading || isEmptyPending) {
     return (
       <Skeleton className="h-64 w-full" data-testid="timing-chart-loading" />
@@ -104,7 +131,9 @@ export function TimingChart({
     );
   }
 
-  const spanMs = series[series.length - 1].ts - series[0].ts;
+  const spanMs = windowDomain
+    ? windowDomain[1] - windowDomain[0]
+    : series[series.length - 1].ts - series[0].ts;
   const fmt = spanMs > 36 * 3600_000 ? "MMM d" : "HH:mm";
 
   const activeTs = (state: MouseHandlerDataParam): number | null => {
@@ -145,6 +174,7 @@ export function TimingChart({
     <div
       className="h-64 w-full select-none"
       data-testid="timing-chart"
+      data-full-range={windowDomain ? "true" : "false"}
       // Double-click anywhere on the chart resets an active zoom.
       onDoubleClick={() => {
         if (zoom) onZoomChange?.(undefined, undefined);
@@ -165,7 +195,8 @@ export function TimingChart({
           <XAxis
             dataKey="ts"
             type="number"
-            domain={["dataMin", "dataMax"]}
+            domain={windowDomain ?? ["dataMin", "dataMax"]}
+            allowDataOverflow={windowDomain != null}
             tickFormatter={(v: number) => format(new Date(v), fmt, { locale: dateLocale })}
             className="text-xs"
             tick={{ fill: "var(--muted-foreground)" }}
@@ -265,6 +296,7 @@ export function ChartViewSwitch({ value, onChange }: ChartViewSwitchProps) {
 
 interface TimingChartCardProps extends TimingChartProps {
   onTimeRangeChange: (range: TimeRange) => void;
+  onFullRangeChange?: (fullRange: boolean) => void;
 }
 
 /**
@@ -273,6 +305,7 @@ interface TimingChartCardProps extends TimingChartProps {
  */
 export function TimingChartCard({
   onTimeRangeChange,
+  onFullRangeChange,
   ...chart
 }: TimingChartCardProps) {
   const { t } = useTranslation("checks");
@@ -295,6 +328,25 @@ export function TimingChartCard({
               </span>
             </Button>
           )}
+          <UiTooltip>
+            <TooltipTrigger asChild>
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                <Switch
+                  checked={chart.fullRange ?? false}
+                  onCheckedChange={(full) => onFullRangeChange?.(full)}
+                  className="scale-75"
+                  aria-label={t("detail.chart.fullRange")}
+                  data-testid="timing-chart-full-range-toggle"
+                />
+                <span className="hidden sm:inline">
+                  {t("detail.chart.fullRange")}
+                </span>
+              </label>
+            </TooltipTrigger>
+            <TooltipContent data-testid="timing-chart-full-range-tooltip">
+              <p>{t("detail.chart.fullRangeHint")}</p>
+            </TooltipContent>
+          </UiTooltip>
           <ChartRangeControl
             value={chart.timeRange}
             onChange={onTimeRangeChange}
