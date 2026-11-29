@@ -159,6 +159,7 @@ Market analysis of uptime monitoring services.
 - [competitors/criteria.md](competitors/criteria.md) — Evaluation framework: pricing, features, protocols, deployment, support
 - [competitors/full-list.md](competitors/full-list.md) — Comprehensive directory of all monitoring services
 - [competitors/indie-watch.md](competitors/indie-watch.md) — Indie/OSS/emerging entrants surfaced by the marketing-listening pipeline (Peekaping, OneUptime, OpenStatus, failover.io, Status Harbor, exit1, and ~24 more), tracked vs. background
+- [competitors/indie-watch-log.md](competitors/indie-watch-log.md) — Dated refresh log of the indie/OSS watch: what was re-checked and what changed (latest 2026-11-29: Uptime Kuma at 34 monitor types, OpenStatus, Gatus, Kuvasz, Maintenant corrections)
 - [competitors/positioning.md](competitors/positioning.md) — Competitive positioning & messaging: buyer-profile win/lose, counter-angles, positioning-convergence watch, messaging hooks
 
 ### Per-competitor analyses
@@ -191,7 +192,7 @@ Market analysis of uptime monitoring services.
   - [gatus/sources.md](competitors/gatus/sources.md) — Source URLs
 - [competitors/healthchecks-io.md](competitors/healthchecks-io.md) — Healthchecks.io analysis (passive/heartbeat monitoring)
 - [competitors/kener.md](competitors/kener.md) — Kener analysis (MIT, SvelteKit + Node + required Redis; status-page-first, 12 monitor types, 4 alert channels)
-- [competitors/maintenant.md](competitors/maintenant.md) — Maintenant analysis (self-hosted Go, container observability, MCP, AGPL open-core)
+- [competitors/maintenant.md](competitors/maintenant.md) — Maintenant analysis (self-hosted Go, container observability, MCP, Apache-2.0 core + commercial code)
 - [competitors/oneuptime.md](competitors/oneuptime.md) — OneUptime analysis (Apache-2.0 + `ee/`; full observability platform on PostgreSQL + ClickHouse + Valkey, per-user cloud pricing, 1-minute self-hosted floor)
 - Pingdom — [pingdom/](competitors/pingdom/)
   - [pingdom/README.md](competitors/pingdom/README.md) — Index, at-a-glance, key features
