@@ -82,3 +82,8 @@ Causes, in `web/dash0/src/components/checks/timing-chart.tsx`:
 - A failed result usually has no complete phases. Should its slot be a gap, or a
   marked point? Recommended: a gap; the response time view already shows the
   failure.
+
+## Resolved open questions
+
+- A failed result without complete phases is drawn as a gap, not a marked point:
+  the response time view already shows the failure. (autopilot: recommended answer)
