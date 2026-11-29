@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -162,6 +164,7 @@ func TestDialLocalSocket_ErrnoMessages(t *testing.T) {
 	_, err = checkerdef.DialLocalSocket(socketCtx(dir+"/"), stale, 0)
 	r.ErrorIs(err, syscall.ECONNREFUSED)
 	r.ErrorContains(err, "ECONNREFUSED")
+	r.ErrorContains(err, "mount its directory instead")
 
 	if os.Geteuid() == 0 {
 		t.Log("running as root: the EACCES case cannot be observed")
@@ -259,4 +262,71 @@ func TestNoLocalSocketDialer(t *testing.T) {
 	_, err := dialer.DialContext(t.Context(), "tcp", "127.0.0.1:5432")
 	require.ErrorIs(t, err, errBaseDialed)
 	require.Equal(t, int32(1), calls.Load())
+}
+
+// TestLocalSocketDialer_ReconnectsAfterServiceRestart guards issue #1128: a
+// service that restarts unlinks its socket and listens on a new one at the
+// same path. The same dialer and the same HTTP transport must reach the new
+// listener on the next dial: nothing (connection, resolved path, file
+// descriptor) may be cached across dials.
+func TestLocalSocketDialer_ReconnectsAfterServiceRestart(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	dir := socketDir(t)
+	path := filepath.Join(dir, "svc.sock")
+	ctx := socketCtx(dir + "/")
+
+	serve := func() *http.Server {
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", path)
+		r.NoError(err)
+
+		srv := &http.Server{
+			Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			}),
+			ReadHeaderTimeout: time.Second,
+		}
+
+		go func() { _ = srv.Serve(listener) }()
+
+		return srv
+	}
+
+	dialer := checkerdef.LocalSocketDialer(ctx, path, time.Second)
+	client := &http.Client{Transport: checkerdef.SocketHTTPTransport(ctx, path), Timeout: 2 * time.Second}
+
+	probe := func() error {
+		conn, err := dialer.DialContext(t.Context(), "tcp", "ignored:0")
+		if err != nil {
+			return err
+		}
+
+		_ = conn.Close()
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://socket/health", nil)
+		if err != nil {
+			return err
+		}
+
+		resp, err := client.Do(req)
+		if err != nil {
+			return err
+		}
+
+		return resp.Body.Close()
+	}
+
+	first := serve()
+	r.NoError(probe(), "before the restart")
+
+	// The service stops: Go's listener unlinks the socket file on close.
+	r.NoError(first.Close())
+	r.Error(probe(), "while the service is down")
+
+	// The service comes back on a new socket file at the same path.
+	second := serve()
+	t.Cleanup(func() { _ = second.Close() })
+
+	r.NoError(probe(), "after the restart, with the same dialer and transport")
 }

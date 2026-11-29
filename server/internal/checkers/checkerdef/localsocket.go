@@ -204,12 +204,20 @@ type LocalSocketDialError struct {
 	Err  error
 }
 
+// staleSocketHint closes the ECONNREFUSED message. SolidPing dials every
+// check afresh (no connection, dialer or resolved path outlives a run), so a
+// refusal that only a restart of SolidPing clears is the bind mount, not the
+// dial: a service that restarts unlinks and recreates its socket, and a
+// container that mounted the socket file itself keeps the old, dead inode.
+const staleSocketHint = "if SolidPing runs in a container and the socket file itself is bind-mounted, " +
+	"mount its directory instead: a restarted service recreates the socket and a file mount keeps the old one"
+
 func (e *LocalSocketDialError) Error() string {
 	switch {
 	case errors.Is(e.Err, syscall.ENOENT):
 		return fmt.Sprintf("unix socket %s: socket file missing (ENOENT)", e.Path)
 	case errors.Is(e.Err, syscall.ECONNREFUSED):
-		return fmt.Sprintf("unix socket %s: nobody is listening (ECONNREFUSED)", e.Path)
+		return fmt.Sprintf("unix socket %s: nobody is listening (ECONNREFUSED); %s", e.Path, staleSocketHint)
 	case errors.Is(e.Err, syscall.EACCES), errors.Is(e.Err, syscall.EPERM):
 		return fmt.Sprintf("unix socket %s: SolidPing lacks permission on the socket file (EACCES)", e.Path)
 	default:
