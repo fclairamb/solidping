@@ -3,6 +3,9 @@ package slack
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -393,6 +396,7 @@ func TestDeclareFlow(t *testing.T) {
 	env := newLifecycleEnv(t)
 
 	r.Contains(env.command(t, "U-STRANGER", "declare payments are slow").Text, "not linked")
+	r.Contains(env.command(t, "U-VIEWER", "declare payments are slow").Text, "read-only")
 	r.Zero(env.calls["/views.open"])
 
 	env.command(t, "U-ADMIN", "declare payments are slow")
@@ -442,6 +446,64 @@ func TestDeclareFlow(t *testing.T) {
 	r.NoError(err)
 	r.NotContains(resp.Text, "No active")
 	r.Equal(declared.UID, env.fake.calls[1].incidentUID)
+}
+
+// TestDeclareShortcutRefusesUnlinkedAndReadOnly: the global declare shortcut
+// opens nothing for a read-only member or an unlinked Slack user, and tells
+// them why in an ephemeral message.
+func TestDeclareShortcutRefusesUnlinkedAndReadOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ user, want string }{
+		{"U-VIEWER", "read-only"},
+		{"U-STRANGER", "not linked"},
+	} {
+		t.Run(tc.user, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+			env := newLifecycleEnv(t)
+
+			var (
+				mu         sync.Mutex
+				opened     int
+				ephemerals []map[string]any
+			)
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+
+				switch req.URL.Path {
+				case "/views.open":
+					opened++
+				case "/chat.postEphemeral":
+					payload := map[string]any{}
+					_ = json.NewDecoder(req.Body).Decode(&payload)
+					ephemerals = append(ephemerals, payload)
+				}
+
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"ok":true}`))
+			}))
+			t.Cleanup(srv.Close)
+			env.svc.newAPIClient = func(token string) *Client { return NewClientWithBaseURL(token, srv.URL) }
+
+			_, err := DispatchInteraction(t.Context(), env.svc, &Interaction{
+				Type: "shortcut", CallbackID: ActionDeclareIncident, TriggerID: "trig",
+				Team: Team{ID: msgTeamID}, User: User{ID: tc.user, Username: tc.user},
+			})
+			r.NoError(err)
+
+			mu.Lock()
+			defer mu.Unlock()
+
+			r.Zero(opened, "no modal opens")
+			r.Len(ephemerals, 1, "the refusal is told to the user")
+			r.Equal(tc.user, ephemerals[0]["user"])
+			r.Equal(tc.user, ephemerals[0]["channel"], "no channel: the refusal goes to the user's DM")
+			r.Contains(ephemerals[0]["text"], tc.want)
+		})
+	}
 }
 
 // TestIncidentActionButtons pins the buttons before and after acknowledgment.
