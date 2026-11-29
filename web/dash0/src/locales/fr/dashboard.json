@@ -142,7 +142,8 @@
     "footer_other": "Voir les {{count}} sondes →",
     "since": "depuis {{time}}",
     "description": "Aperçu de la santé de la flotte et télémétrie des temps de réponse en direct",
-    "viewAll": "Tout voir ({{count}})"
+    "viewAll": "Tout voir ({{count}})",
+    "rows": "Lignes affichées"
   },
   "activeIncidents": {
     "title": "Incidents actifs",

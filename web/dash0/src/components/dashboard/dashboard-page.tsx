@@ -34,7 +34,10 @@ import {
 import {
   effectiveStatus,
   isAttentionStatus,
+  GLANCE_ROW_OPTIONS,
+  glanceRowsOrDefault,
   orderChecksForGlance,
+  type GlanceRows,
 } from "@/components/dashboard/glance-order";
 import { glanceStripWindow } from "@/components/dashboard/glance-strip-window";
 import {
@@ -189,6 +192,13 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     // next page load starts from the previous one.
     updatePreferences({ dashboardWindow: next }).catch(() => {});
   };
+  // Rows of the glance card: the user's saved choice, 10 by default. A session
+  // that may not write preferences keeps the choice in memory (AuthContext
+  // updates the local user either way).
+  const glanceRows = glanceRowsOrDefault(user?.preferences?.glanceRows);
+  const changeGlanceRows = (next: GlanceRows) => {
+    updatePreferences({ glanceRows: next }).catch(() => {});
+  };
   // Assume the checklist is up until it says otherwise, so the star prompt
   // never flashes in before the checklist has decided.
   const [onboardingVisible, setOnboardingVisible] = useState(true);
@@ -252,7 +262,10 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // cells, 30d: daily cells), ending with the current cell, so the server
   // returns exactly that many aligned cells.
   const tickNow = useTick(1000);
-  const glanceChecks = useMemo(() => orderChecksForGlance(checks), [checks]);
+  const glanceChecks = useMemo(
+    () => orderChecksForGlance(checks, glanceRows),
+    [checks, glanceRows],
+  );
   const glanceUids = useMemo(
     () => glanceChecks.map((c) => c.uid),
     [glanceChecks],
@@ -523,6 +536,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
           <ChecksGlanceList
             org={org}
             checks={glanceChecks}
+            glanceRows={glanceRows}
+            onGlanceRowsChange={changeGlanceRows}
             totalCount={totalChecksCount}
             uptimeByCheck={uptimeByCheck}
             bucketSeconds={stripWindow.bucketSeconds}
@@ -757,6 +772,8 @@ function SectionError({ onRetry }: SectionErrorProps) {
 interface ChecksGlanceListProps {
   org: string;
   checks: Check[];
+  glanceRows: GlanceRows;
+  onGlanceRowsChange: (rows: GlanceRows) => void;
   totalCount: number;
   uptimeByCheck: Record<string, CheckUptime>;
   /** Width of one strip cell, for the cells' tooltip labels. */
@@ -769,6 +786,8 @@ interface ChecksGlanceListProps {
 function ChecksGlanceList({
   org,
   checks,
+  glanceRows,
+  onGlanceRowsChange,
   totalCount,
   uptimeByCheck,
   bucketSeconds,
@@ -789,16 +808,29 @@ function ChecksGlanceList({
             {t("glance.description")}
           </CardDescription>
         </div>
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="text-xs font-medium gap-1 text-primary"
-        >
-          <Link to="/orgs/$org/checks" params={{ org }}>
-            {t("glance.viewAll", { count: totalCount })} <ArrowRight className="h-3 w-3" />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <SegmentedControl<`${GlanceRows}`>
+            value={`${glanceRows}`}
+            onValueChange={(value) => onGlanceRowsChange(Number(value) as GlanceRows)}
+            aria-label={t("glance.rows")}
+            data-testid="glance-rows-select"
+            options={GLANCE_ROW_OPTIONS.map((value) => ({
+              value: `${value}` as `${GlanceRows}`,
+              label: `${value}`,
+              testId: `glance-rows-${value}`,
+            }))}
+          />
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="text-xs font-medium gap-1 text-primary"
+          >
+            <Link to="/orgs/$org/checks" params={{ org }}>
+              {t("glance.viewAll", { count: totalCount })} <ArrowRight className="h-3 w-3" />
+            </Link>
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         {isError ? (
