@@ -61,6 +61,7 @@ export const ALL_EVENT_TYPES = [
   "incident.snoozed",
   "incident.unsnoozed",
   "incident.comment",
+  "incident.postmortem_updated",
 
   "statuspage.incident.published",
   "statuspage.incident.updated",

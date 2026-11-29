@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -19,7 +20,8 @@ import (
 const releasedV0384Migration027 = "testdata/027_v0_39_0.v0_38_4.up.sql"
 
 // migrationsAsReleased returns the embedded migrations as a release shipped
-// them: without 028, and for v0.38.4 with its edited 027.
+// them: without 028 (nor anything after it), and for v0.38.4 with its edited
+// 027.
 func migrationsAsReleased(t *testing.T, release string) fstest.MapFS {
 	t.Helper()
 
@@ -29,7 +31,10 @@ func migrationsAsReleased(t *testing.T, release string) fstest.MapFS {
 	require.NoError(t, err)
 
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), "028_") {
+		// A v0.38.x release shipped nothing from 028 on. Later files may read
+		// columns 028 adds (045 rebuilds incidents with reminder_count), so
+		// they are left out too.
+		if seq, convErr := strconv.Atoi(strings.SplitN(entry.Name(), "_", 2)[0]); convErr == nil && seq >= 28 {
 			continue
 		}
 

@@ -50,6 +50,31 @@ type IncidentService interface {
 	AddCommentFromSlackCommand(
 		ctx context.Context, orgUID, incidentUID, text, slackUserID, slackUserName, slackTeamID string,
 	) (*models.Event, error)
+
+	// The lifecycle writes below (spec 2026-11-29-04) all act as actor.UserUID,
+	// the SolidPing user the Slack account is linked to, and refuse a user
+	// below the `user` role.
+
+	// DeclareIncidentFromSlack declares an incident. beforeNotify runs once
+	// the row exists and before any notification is queued.
+	DeclareIncidentFromSlack(
+		ctx context.Context, orgUID string, actor models.ChatActor, title, severity, description, check string,
+		beforeNotify func(ctx context.Context, incident *models.Incident),
+	) (*models.Incident, error)
+	// ResolveIncidentFromSlack resolves an incident with an optional note.
+	ResolveIncidentFromSlack(
+		ctx context.Context, orgUID, incidentUID string, actor models.ChatActor, note string,
+	) (*models.Incident, error)
+	// PostIncidentUpdateFromSlack posts a status update and returns the
+	// comment event and the names of the status pages it reached.
+	PostIncidentUpdateFromSlack(
+		ctx context.Context, orgUID, incidentUID string, actor models.ChatActor, status, text string,
+	) (*models.Event, []string, error)
+	// DraftPostmortemFromSlack drafts a resolved incident's post-mortem;
+	// created is false when one already existed (it is left untouched).
+	DraftPostmortemFromSlack(
+		ctx context.Context, orgUID, incidentUID string, actor models.ChatActor,
+	) (*models.Incident, bool, error)
 }
 
 var (

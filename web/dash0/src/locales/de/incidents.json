@@ -182,6 +182,13 @@
       "lossValue": "{{pct}} %",
       "msValue": "{{ms}} ms",
       "caption": "Aufgenommen um {{startedAt}}, in {{durationMs}} ms — nachdem der fehlgeschlagene Check bereits gemeldet war, hat die Aufnahme den Vorfall also nie verzögert."
+    },
+    "sourceLabel": "Quelle",
+    "declared": "Von einer Person gemeldet",
+    "severity": {
+      "critical": "Kritisch",
+      "major": "Schwer",
+      "minor": "Gering"
     }
   },
   "timeline": {
@@ -399,5 +406,22 @@
       "removedGenericTitle": "Der betroffene Dienst wird nicht mehr überwacht",
       "removedBody": "Die überwachte Ressource wurde entfernt. Die Störung ist behoben."
     }
+  },
+  "tabs": {
+    "overview": "Übersicht",
+    "postmortem": "Nachbetrachtung"
+  },
+  "postmortem": {
+    "title": "Nachbetrachtung",
+    "updatedAt": "Zuletzt gespeichert {{date}}",
+    "none": "Noch kein Post-mortem.",
+    "draft": "Aus der Zeitleiste entwerfen",
+    "openHint": "Der Vorfall ist noch offen: Entwerfen Sie das Post-mortem nach der Behebung oder beginnen Sie jetzt.",
+    "placeholder": "Schreiben Sie das Post-mortem in Markdown: Zusammenfassung, Zeitleiste, Ursache, Auswirkung, Maßnahmen.",
+    "save": "Speichern",
+    "saved": "Post-mortem gespeichert",
+    "saveFailed": "Post-mortem konnte nicht gespeichert werden",
+    "drafted": "Post-mortem aus der Zeitleiste entworfen",
+    "draftFailed": "Post-mortem konnte nicht entworfen werden"
   }
 }

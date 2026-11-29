@@ -80,6 +80,7 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   "incident.unacknowledged": { emoji: "↩️", tone: TONE_AMBER },
   "incident.snoozed": { emoji: "💤", tone: TONE_SLATE },
   "incident.comment": { emoji: "💬", tone: TONE_PRIMARY },
+  "incident.postmortem_updated": { emoji: "🗒️", tone: TONE_SLATE },
   // Status-page publication lifecycle (spec 2026-08-19-08). These are
   // CUSTOMER-VISIBLE facts and are deliberately distinct from the internal
   // incident.* pair above: an operational incident opening and a public
@@ -386,6 +387,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "incident.unacknowledged": { icon: Undo2, tone: MARK_WARNING },
   "incident.snoozed": { icon: AlarmClockOff, tone: MARK_QUIET },
   "incident.comment": { icon: MessageSquare, tone: MARK_QUIET },
+  "incident.postmortem_updated": { icon: Pencil, tone: MARK_QUIET },
   "statuspage.incident.published": { icon: Megaphone, tone: MARK_DANGER },
   "statuspage.incident.updated": { icon: Pencil, tone: MARK_QUIET },
   "statuspage.incident.resolved": { icon: CircleCheck, tone: MARK_SUCCESS },

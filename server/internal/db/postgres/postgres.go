@@ -1908,6 +1908,12 @@ func createCheckJobs(ctx context.Context, tx bun.Tx, check *models.Check) error 
 }
 
 func (s *Service) GetCheck(ctx context.Context, orgUID, checkUID string) (*models.Check, error) {
+	// A declared incident may carry no check (spec 2026-11-29-04): answer
+	// "not found" without a query that PostgreSQL would reject as a bad uuid.
+	if checkUID == "" {
+		return nil, sql.ErrNoRows
+	}
+
 	check := new(models.Check)
 
 	err := s.db.NewSelect().
@@ -1949,6 +1955,7 @@ const checksByUIDsChunkSize = 500
 func (s *Service) GetChecksByUIDs(
 	ctx context.Context, orgUID string, checkUIDs []string,
 ) (map[string]*models.Check, error) {
+	checkUIDs = slices.DeleteFunc(slices.Clone(checkUIDs), func(uid string) bool { return uid == "" })
 	if len(checkUIDs) == 0 {
 		return make(map[string]*models.Check), nil
 	}
@@ -2530,6 +2537,12 @@ func (s *Service) DeleteCheck(ctx context.Context, uid string) error {
 // it was deleted: the "check deleted" resolved notification and the guard that
 // stops an in-flight result opening an incident on a deleted check.
 func (s *Service) GetCheckIncludingDeleted(ctx context.Context, orgUID, checkUID string) (*models.Check, error) {
+	// A declared incident may carry no check (spec 2026-11-29-04): answer
+	// "not found" without a query that PostgreSQL would reject as a bad uuid.
+	if checkUID == "" {
+		return nil, sql.ErrNoRows
+	}
+
 	check := new(models.Check)
 
 	err := s.db.NewSelect().
@@ -3974,6 +3987,9 @@ func applyIncidentSetFields(query *bun.UpdateQuery, update *models.IncidentUpdat
 		{"details", update.Details},
 		{"caused_by_incident_uid", update.CausedByIncidentUID},
 		{"paging_suppressed", update.PagingSuppressed},
+		{"postmortem", update.Postmortem},
+		{"postmortem_updated_at", update.PostmortemUpdatedAt},
+		{"postmortem_updated_by", update.PostmortemUpdatedBy},
 	}
 
 	for i := range setters {
@@ -4126,6 +4142,9 @@ func (s *Service) FindActiveIncidentByCheckUID(ctx context.Context, checkUID str
 	err := s.db.NewSelect().
 		Model(incident).
 		Where("kind = ?", models.IncidentKindCheck).
+		// A declared incident (spec 2026-11-29-04) is a human's: the check pipeline
+		// never matches, bumps, reopens or auto-resolves it.
+		Where("source = ?", models.IncidentSourceCheck).
 		Where("state = ?", models.IncidentStateActive).
 		Where("deleted_at IS NULL").
 		Where("check_uid = ?", checkUID).
@@ -4147,6 +4166,9 @@ func (s *Service) FindRecentlyResolvedIncidentByCheckUID(
 		Model(incident).
 		// Check incidents only — see FindActiveIncidentByCheckUID.
 		Where("kind = ?", models.IncidentKindCheck).
+		// A declared incident (spec 2026-11-29-04) is a human's: the check pipeline
+		// never matches, bumps, reopens or auto-resolves it.
+		Where("source = ?", models.IncidentSourceCheck).
 		Where("check_uid = ?", checkUID).
 		Where("check_group_uid IS NULL").
 		Where("state = ?", models.IncidentStateResolved).

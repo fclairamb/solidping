@@ -1614,6 +1614,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	incidentsHandler := incidents.NewHandler(incidentsService, s.config)
 	orgIncidents := orgGroup("/orgs/:org/incidents")
 	orgIncidents.GET("", incidentsHandler.ListIncidents)
+	orgIncidents.POST("", incidentsHandler.DeclareIncident)
 	// Registered before "/:uid" so "insights" is not read as an incident uid.
 	orgIncidents.GET("/insights", incidentsHandler.GetInsights)
 	orgIncidents.GET("/:uid", incidentsHandler.GetIncident)
@@ -1623,6 +1624,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgIncidents.POST("/:uid/unsnooze", incidentsHandler.UnsnoozeIncident)
 	orgIncidents.POST("/:uid/resolve", incidentsHandler.ResolveIncident)
 	orgIncidents.POST("/:uid/comments", incidentsHandler.AddComment)
+	orgIncidents.PUT("/:uid/postmortem", incidentsHandler.UpdatePostmortem)
+	orgIncidents.POST("/:uid/postmortem/draft", incidentsHandler.DraftPostmortem)
 
 	// Magic-link ack — public route (the signed token authenticates).
 	// Returns text/html so it renders in a browser opened from a mail client.

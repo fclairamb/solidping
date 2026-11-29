@@ -44,6 +44,7 @@
     "incident.monitoring_resumed": "Monitoreo reanudado",
     "incident.components_changed": "Componentes del incidente modificados",
     "incident.comment": "Comentario",
+    "incident.postmortem_updated": "Post-mortem actualizado",
     "statuspage.incident.published": "Publicado en la página de estado",
     "statuspage.incident.updated": "Incidente de la página de estado actualizado",
     "statuspage.incident.resolved": "Resuelto en la página de estado",

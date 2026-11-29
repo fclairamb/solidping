@@ -89,7 +89,7 @@ func TestScheduleEscalationPolicy_OrgDefault(t *testing.T) {
 	}
 
 	// 1. No org default → nothing is scheduled (today's behavior, unchanged).
-	svc.scheduleEscalationPolicy(ctx, org.UID, check.UID, newIncident())
+	svc.scheduleEscalationPolicy(ctx, org.UID, newIncident())
 	require.Equal(t, 0, countEscalationJobs(ctx, t, dbSvc, org.UID),
 		"with no org default and no check/group policy, nothing is scheduled")
 
@@ -98,7 +98,7 @@ func TestScheduleEscalationPolicy_OrgDefault(t *testing.T) {
 	require.NoError(t, dbSvc.UpdateOrganization(ctx, org.UID, models.OrganizationUpdate{
 		DefaultEscalationPolicyUID: &paging.UID,
 	}))
-	svc.scheduleEscalationPolicy(ctx, org.UID, check.UID, newIncident())
+	svc.scheduleEscalationPolicy(ctx, org.UID, newIncident())
 	require.Equal(t, 1, countEscalationJobs(ctx, t, dbSvc, org.UID),
 		"a paging org default must schedule its (single) step at incident open")
 
@@ -108,7 +108,7 @@ func TestScheduleEscalationPolicy_OrgDefault(t *testing.T) {
 	require.NoError(t, dbSvc.UpdateOrganization(ctx, org.UID, models.OrganizationUpdate{
 		DefaultEscalationPolicyUID: &silent.UID,
 	}))
-	svc.scheduleEscalationPolicy(ctx, org.UID, check.UID, newIncident())
+	svc.scheduleEscalationPolicy(ctx, org.UID, newIncident())
 	require.Equal(t, 1, countEscalationJobs(ctx, t, dbSvc, org.UID),
 		"a zero-step (silent) org default pages nobody (no new job)")
 }
