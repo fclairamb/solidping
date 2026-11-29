@@ -1760,6 +1760,7 @@
     "viewTiming": "Zeitaufschlüsselung",
     "viewLabel": "Diagrammansicht",
     "noData": "Keine Zeitdaten in diesem Zeitraum.",
+    "coverage": "Zeitdaten für {{count}} von {{total}} Zeiträumen",
     "phase": {
       "redirect": "Weiterleitungen",
       "dns": "DNS-Auflösung",

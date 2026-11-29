@@ -181,4 +181,60 @@ test.describe("HTTP timing breakdown", () => {
     expect(page.url()).not.toMatch(/graphFrom=/);
     expect(page.url()).toMatch(/graphView=timing/);
   });
+
+  for (const withTiming of [[1, 4, 7], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]) {
+    test(`timing chart over a zoomed window with ${withTiming.length} of 10 buckets carrying metrics`, async ({
+      authenticatedPage,
+    }) => {
+      const page = authenticatedPage;
+      const checkUid = await createHttpCheck(page);
+      await mockSloCoverage(page);
+
+      const hour = 3_600_000;
+      const from = Math.floor((Date.now() - 20 * hour) / hour) * hour;
+      const to = from + 10 * hour;
+      await page.route("**/api/v1/orgs/*/results*", (route) => {
+        const data = Array.from({ length: 10 }, (_, i) => ({
+          uid: `ffffffff-0000-7000-8000-${String(i).padStart(12, "0")}`,
+          status: "up",
+          durationMs: 250,
+          periodStart: new Date(from + i * hour).toISOString(),
+          periodType: "hour",
+          metrics: withTiming.includes(i) ? METRICS : null,
+        }));
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ data, pagination: { total: 10, size: 10 } }),
+        });
+      });
+
+      const tickLabels = async () =>
+        page
+          .locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value")
+          .allTextContents();
+      const url = `orgs/test/checks/${checkUid}?graphFrom=${from}&graphTo=${to}`;
+
+      await page.goto(url);
+      await expect(page.getByTestId("response-time-chart-title")).toBeVisible();
+      await expect.poll(async () => (await tickLabels()).length).toBeGreaterThan(1);
+      const responseTicks = await tickLabels();
+
+      await page.goto(`${url}&graphView=timing`);
+      await expect(page.getByTestId("timing-chart")).toBeVisible();
+      await expect.poll(async () => (await tickLabels()).length).toBeGreaterThan(1);
+      const timingTicks = await tickLabels();
+      expect(timingTicks[0]).toBe(responseTicks[0]);
+      expect(timingTicks[timingTicks.length - 1]).toBe(
+        responseTicks[responseTicks.length - 1],
+      );
+
+      if (withTiming.length === 10) {
+        await expect(page.getByTestId("timing-coverage")).toHaveCount(0);
+      } else {
+        await expect(page.getByTestId("timing-coverage")).toContainText("3 of 10");
+        await expect(page.getByTestId("timing-dot")).toHaveCount(3);
+      }
+    });
+  }
 });

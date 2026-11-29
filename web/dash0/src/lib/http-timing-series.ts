@@ -6,38 +6,52 @@ export interface TimingSeriesRow {
 }
 
 export type TimingPoint = { ts: number } & Partial<
-  Record<HttpTimingPhaseId, number>
+  Record<HttpTimingPhaseId, number | null>
 >;
 
+/** True when the point carries at least one phase value. */
+export function hasTimingData(point: TimingPoint): boolean {
+  return HTTP_TIMING_PHASES.some(({ id }) => typeof point[id] === "number");
+}
+
 /**
- * Per-bucket phase averages, raw and rollup rows alike. Rows sharing a
- * timestamp (one per region) are averaged per phase over the rows that carry
- * it; a phase no row carries stays undefined (drawn as 0 in a stacked area).
+ * One entry per bucket of the window (every row with a period start), sorted
+ * by time. Rows sharing a timestamp (one per region) are averaged per phase
+ * over the rows that carry it; a phase no row carries stays undefined (drawn
+ * as 0 in a stacked area). A bucket with no phase metrics at all gets `null`
+ * phases: a hole in the data is a hole in the chart. When no bucket has any
+ * timing data the result is empty (the empty state).
  */
 export function buildTimingSeries(rows: TimingSeriesRow[]): TimingPoint[] {
   const buckets = new Map<number, Map<HttpTimingPhaseId, number[]>>();
   for (const row of rows) {
-    if (!row.periodStart || !row.metrics) continue;
+    if (!row.periodStart) continue;
     const ts = new Date(row.periodStart).getTime();
     if (!Number.isFinite(ts)) continue;
+    let phases = buckets.get(ts);
+    if (!phases) {
+      phases = new Map();
+      buckets.set(ts, phases);
+    }
+    if (!row.metrics) continue;
     for (const { id, key } of HTTP_TIMING_PHASES) {
       const value = row.metrics[key];
       if (typeof value !== "number" || !Number.isFinite(value)) continue;
-      let phases = buckets.get(ts);
-      if (!phases) {
-        phases = new Map();
-        buckets.set(ts, phases);
-      }
       phases.set(id, [...(phases.get(id) ?? []), value]);
     }
   }
-  return [...buckets.entries()]
+  const series = [...buckets.entries()]
     .sort(([a], [b]) => a - b)
     .map(([ts, phases]) => {
       const point: TimingPoint = { ts };
+      if (phases.size === 0) {
+        for (const { id } of HTTP_TIMING_PHASES) point[id] = null;
+        return point;
+      }
       for (const [id, values] of phases) {
         point[id] = values.reduce((sum, v) => sum + v, 0) / values.length;
       }
       return point;
     });
+  return series.some(hasTimingData) ? series : [];
 }

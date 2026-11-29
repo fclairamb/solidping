@@ -1760,6 +1760,7 @@
     "viewTiming": "耗时",
     "viewLabel": "图表视图",
     "noData": "此时间段没有耗时数据。",
+    "coverage": "{{total}} 个时间段中有 {{count}} 个包含耗时数据",
     "phase": {
       "redirect": "重定向",
       "dns": "DNS 解析",
