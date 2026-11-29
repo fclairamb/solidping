@@ -1,3 +1,4 @@
+import { Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   DropdownMenu,
@@ -6,12 +7,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// A language is shown by its code ("EN"), never by a flag: a flag is a country,
+// and a language is spoken in many (issue #1113).
 const LANGUAGES = [
-  { code: "en", flag: "\u{1F1FA}\u{1F1F8}", label: "English" },
-  { code: "fr", flag: "\u{1F1EB}\u{1F1F7}", label: "Français" },
-  { code: "de", flag: "\u{1F1E9}\u{1F1EA}", label: "Deutsch" },
-  { code: "es", flag: "\u{1F1EA}\u{1F1F8}", label: "Español" },
-  { code: "zh", flag: "\u{1F1E8}\u{1F1F3}", label: "简体中文" },
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
+  { code: "de", label: "Deutsch" },
+  { code: "es", label: "Español" },
+  { code: "zh", label: "简体中文" },
 ] as const;
 
 type LanguageCode = (typeof LANGUAGES)[number]["code"];
@@ -25,7 +28,6 @@ function resolveLang(lang: string | undefined): LanguageCode {
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
   const currentLang = resolveLang(i18n.language);
-  const currentFlag = LANGUAGES.find((l) => l.code === currentLang)?.flag;
 
   const switchLanguage = (code: string) => {
     i18n.changeLanguage(code);
@@ -38,20 +40,23 @@ export function LanguageSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="text-xl leading-none p-1 rounded transition-colors hover:bg-accent"
+          className="inline-flex items-center gap-1 text-xs font-semibold leading-none p-2 rounded transition-colors hover:bg-accent"
           title={currentLang.toUpperCase()}
           aria-label={currentLang.toUpperCase()}
+          data-testid="language-switcher"
         >
-          <span>{currentFlag}</span>
+          <Languages className="h-4 w-4" aria-hidden="true" />
+          <span data-testid="language-switcher-code">{currentLang.toUpperCase()}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {LANGUAGES.map(({ code, flag, label }) => (
+        {LANGUAGES.map(({ code, label }) => (
           <DropdownMenuItem
             key={code}
             onClick={() => switchLanguage(code)}
+            data-testid={`language-switcher-option-${code}`}
           >
-            <span className="text-base">{flag}</span>
+            <span className="w-6 font-mono text-xs text-muted-foreground">{code.toUpperCase()}</span>
             <span>{label}</span>
             {currentLang === code && <span className="ml-auto">&#10003;</span>}
           </DropdownMenuItem>

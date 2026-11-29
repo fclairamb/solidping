@@ -1,14 +1,16 @@
 /**
  * The languages dash0 ships, which are also the languages the server writes
  * emails in (spec 2026-10-21-01). Labels are endonyms: each language is named
- * in itself, so they are never translated.
+ * in itself, so they are never translated. A language is shown by its code
+ * ("EN"), never by a flag: a flag is a country, and a language is spoken in
+ * many (issue #1113). Flags stay for regions.
  */
 export const LANGUAGES = [
-  { code: "en", flag: "\u{1F1FA}\u{1F1F8}", label: "English" },
-  { code: "fr", flag: "\u{1F1EB}\u{1F1F7}", label: "Français" },
-  { code: "de", flag: "\u{1F1E9}\u{1F1EA}", label: "Deutsch" },
-  { code: "es", flag: "\u{1F1EA}\u{1F1F8}", label: "Español" },
-  { code: "zh", flag: "\u{1F1E8}\u{1F1F3}", label: "简体中文" },
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
+  { code: "de", label: "Deutsch" },
+  { code: "es", label: "Español" },
+  { code: "zh", label: "简体中文" },
 ] as const;
 
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
