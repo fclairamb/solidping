@@ -1,5 +1,6 @@
 ---
-sidebar_position: 9
+sidebar_position: 2
+slug: /typescript
 title: TypeScript
 ---
 
