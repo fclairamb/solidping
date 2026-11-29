@@ -1951,18 +1951,8 @@ func (s *Service) queueLifecycleNotifications(
 		// deliberately: prod and nonprod deserve distinct paging, and the
 		// merged group incident silently inherited the escalation state of
 		// whichever member happened to fail first.
-		checkUID, _ := payload["check_uid"].(string)
-		switch {
-		case incident.IsDeclared() && checkUID == "":
-			// A declared incident without a check (spec 2026-11-29-04) pages
-			// the org's default channels: there is no check to route it by.
-			s.queueDeclaredNotifications(ctx, orgUID, incident, eventType)
-		case checkUID == "":
-			slog.WarnContext(ctx, "Missing check_uid in event payload", "eventType", eventType)
-
+		if !s.routeLifecycleNotifications(ctx, orgUID, eventType, incident, payload) {
 			return nil
-		default:
-			s.queueNotifications(ctx, orgUID, checkUID, incident.UID, eventType)
 		}
 
 		// A degraded incident notifies but never PAGES (spec 2026-09-22-03,
@@ -2091,6 +2081,31 @@ func (s *Service) queueLifecycleNotifications(
 	}
 
 	return nil
+}
+
+// routeLifecycleNotifications queues the channel fan-out of a lifecycle event:
+// the check's channels, or the org's default channels for a declared incident
+// without a check (spec 2026-11-29-04). It reports false when there is nowhere
+// to route it (a check event without check_uid), which also skips the
+// follow-ups.
+func (s *Service) routeLifecycleNotifications(
+	ctx context.Context, orgUID string, eventType models.EventType,
+	incident *models.Incident, payload models.JSONMap,
+) bool {
+	checkUID, _ := payload["check_uid"].(string)
+
+	switch {
+	case incident.IsDeclared() && checkUID == "":
+		s.queueDeclaredNotifications(ctx, orgUID, incident, eventType)
+	case checkUID == "":
+		slog.WarnContext(ctx, "Missing check_uid in event payload", "eventType", eventType)
+
+		return false
+	default:
+		s.queueNotifications(ctx, orgUID, checkUID, incident.UID, eventType)
+	}
+
+	return true
 }
 
 // queueResolutionNotice enqueues the job that closes the loop with the person

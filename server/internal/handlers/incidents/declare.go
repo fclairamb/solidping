@@ -162,8 +162,31 @@ func (s *Service) declareIncident(
 		req.BeforeNotify(ctx, incident)
 	}
 
+	payload := declaredCreatedPayload(req, incident, check, severity)
+	if err := s.emitEvent(ctx, orgUID, models.EventTypeIncidentCreated, incident, payload); err != nil {
+		slog.WarnContext(ctx, "Failed to emit declared incident event",
+			"incident_uid", incident.UID, "error", err)
+	}
+
+	// A declared incident on a check follows that check's auto-publish policy.
+	// One without a check has no status-page resource to match: it is
+	// published by hand from the dashboard, if at all.
+	if check != nil {
+		s.publishOpened(ctx, incident)
+	}
+
+	slog.InfoContext(ctx, "Incident declared",
+		"incident_uid", incident.UID, "via", req.Via, "check_uid", checkUID)
+
+	return incident, nil
+}
+
+// declaredCreatedPayload is the incident.created payload of a declaration.
+func declaredCreatedPayload(
+	req *DeclareIncidentRequest, incident *models.Incident, check *models.Check, severity string,
+) models.JSONMap {
 	payload := models.JSONMap{
-		keyCheckUID:        checkUID,
+		keyCheckUID:        incident.CheckUID,
 		keyStartedAt:       incident.StartedAt,
 		payloadKeyVia:      req.Via,
 		payloadKeySource:   models.IncidentSourceDeclared,
@@ -184,22 +207,7 @@ func (s *Service) declareIncident(
 		payload[payloadKeyAckSlackUsername] = req.SlackUsername
 	}
 
-	if err := s.emitEvent(ctx, orgUID, models.EventTypeIncidentCreated, incident, payload); err != nil {
-		slog.WarnContext(ctx, "Failed to emit declared incident event",
-			"incident_uid", incident.UID, "error", err)
-	}
-
-	// A declared incident on a check follows that check's auto-publish policy.
-	// One without a check has no status-page resource to match: it is
-	// published by hand from the dashboard, if at all.
-	if check != nil {
-		s.publishOpened(ctx, incident)
-	}
-
-	slog.InfoContext(ctx, "Incident declared",
-		"incident_uid", incident.UID, "via", req.Via, "check_uid", checkUID)
-
-	return incident, nil
+	return payload
 }
 
 func validateDeclaration(req *DeclareIncidentRequest) (string, string, string, error) {

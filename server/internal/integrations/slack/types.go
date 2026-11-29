@@ -10,9 +10,19 @@ const (
 	BlockTypeMrkdwn    = "mrkdwn"
 	BlockTypePlainText = "plain_text"
 	BlockTypeHeader    = "header"
-	BlockTypeSection   = "section"
-	BlockTypeContext   = "context"
-	BlockTypeButton    = "button"
+	// BlockTypeInput is a modal field: see Block.MarshalJSON.
+	BlockTypeInput = "input"
+	// ElementPlainTextInput is a free-text modal input.
+	ElementPlainTextInput = "plain_text_input"
+	// ViewTypeModal is the view type of a modal.
+	ViewTypeModal = "modal"
+	// ButtonStylePrimary is the green button style.
+	ButtonStylePrimary = "primary"
+	// textCancel labels a modal's close button.
+	textCancel       = "Cancel"
+	BlockTypeSection = "section"
+	BlockTypeContext = "context"
+	BlockTypeButton  = "button"
 
 	// ResponseTypeEphemeral is the Slack ephemeral response type — visible
 	// only to the invoking user.
@@ -297,10 +307,12 @@ type inputBlockJSON struct {
 // MarshalJSON writes an `input` block (a modal field) in the shape Slack
 // requires, and every other block as is. Input blocks are built as a Block
 // with the label in Text and the element in Elements[0].
+//
+//nolint:gocritic // a json.Marshaler must take a value receiver to apply to values
 func (b Block) MarshalJSON() ([]byte, error) {
 	type plainBlock Block
 
-	if b.Type != "input" {
+	if b.Type != BlockTypeInput {
 		return json.Marshal(plainBlock(b)) //nolint:wrapcheck // a marshal error has nothing to add
 	}
 

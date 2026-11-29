@@ -51,8 +51,8 @@ type PostmortemDraftInput struct {
 }
 
 // RenderPostmortemDraft builds the markdown draft.
-func RenderPostmortemDraft(in *PostmortemDraftInput) string {
-	inc := in.Incident
+func RenderPostmortemDraft(input *PostmortemDraftInput) string {
+	inc := input.Incident
 
 	var out strings.Builder
 
@@ -79,7 +79,7 @@ func RenderPostmortemDraft(in *PostmortemDraftInput) string {
 		fmt.Fprintf(&out, "- **Duration:** %s\n", formatPostmortemDuration(inc.ResolvedAt.Sub(inc.StartedAt)))
 	}
 
-	fmt.Fprintf(&out, "- **Affected:** %s\n", affectedLine(in))
+	fmt.Fprintf(&out, "- **Affected:** %s\n", affectedLine(input))
 
 	out.WriteString("\n## Summary\n\n")
 
@@ -93,8 +93,8 @@ func RenderPostmortemDraft(in *PostmortemDraftInput) string {
 
 	lines := 0
 
-	for _, event := range in.Events {
-		line := describePostmortemEvent(event, in.UserNames)
+	for _, event := range input.Events {
+		line := describePostmortemEvent(event, input.UserNames)
 		if line == "" {
 			continue
 		}
@@ -115,14 +115,14 @@ func RenderPostmortemDraft(in *PostmortemDraftInput) string {
 	return out.String()
 }
 
-func affectedLine(in *PostmortemDraftInput) string {
+func affectedLine(input *PostmortemDraftInput) string {
 	parts := make([]string, 0, 2)
-	if in.CheckName != "" {
-		parts = append(parts, "check "+in.CheckName)
+	if input.CheckName != "" {
+		parts = append(parts, "check "+input.CheckName)
 	}
 
-	if in.GroupName != "" {
-		parts = append(parts, "group "+in.GroupName)
+	if input.GroupName != "" {
+		parts = append(parts, "group "+input.GroupName)
 	}
 
 	if len(parts) == 0 {
@@ -133,15 +133,15 @@ func affectedLine(in *PostmortemDraftInput) string {
 }
 
 // formatPostmortemDuration renders "1h 30m", "45m", "30s".
-func formatPostmortemDuration(d time.Duration) string {
-	if d < 0 {
-		d = 0
+func formatPostmortemDuration(elapsed time.Duration) string {
+	if elapsed < 0 {
+		elapsed = 0
 	}
 
-	d = d.Round(time.Second)
-	hours := int(d / time.Hour)
-	minutes := int((d % time.Hour) / time.Minute)
-	seconds := int((d % time.Minute) / time.Second)
+	elapsed = elapsed.Round(time.Second)
+	hours := int(elapsed / time.Hour)
+	minutes := int((elapsed % time.Hour) / time.Minute)
+	seconds := int((elapsed % time.Minute) / time.Second)
 
 	switch {
 	case hours > 0:
@@ -153,57 +153,73 @@ func formatPostmortemDuration(d time.Duration) string {
 	}
 }
 
+// postmortemFixedLines are the timeline lines that need nothing but the
+// actor: "Acknowledged" + " by @alice" + " (via slack)".
+var postmortemFixedLines = map[models.EventType]struct { //nolint:gochecknoglobals // read-only lookup table
+	text    string
+	withWho bool
+	withVia bool
+}{
+	models.EventTypeIncidentAcknowledged:        {"Acknowledged", true, true},
+	models.EventTypeIncidentUnacknowledged:      {"Acknowledgment withdrawn", true, false},
+	models.EventTypeIncidentEscalated:           {"Escalated", false, false},
+	models.EventTypeIncidentReopened:            {"Reopened: the check failed again", false, false},
+	models.EventTypeIncidentSnoozed:             {"Snoozed", true, false},
+	models.EventTypeIncidentUnsnoozed:           {"Snooze ended", false, false},
+	models.EventTypeStatusPageIncidentPublished: {"Published to a status page", false, false},
+	models.EventTypeStatusPageIncidentUpdated:   {"Status page updated", false, false},
+}
+
 // describePostmortemEvent renders one timeline line, or "" for an event the
 // post-mortem leaves out (bookkeeping, earlier post-mortem edits).
 func describePostmortemEvent(event *models.Event, names map[string]string) string {
-	who := postmortemActor(event, names)
 	byWho := ""
-
-	if who != "" {
+	if who := postmortemActor(event, names); who != "" {
 		byWho = " by " + who
 	}
 
-	switch event.EventType {
+	if fixed, ok := postmortemFixedLines[event.EventType]; ok {
+		line := fixed.text
+		if fixed.withWho {
+			line += byWho
+		}
+
+		if fixed.withVia {
+			line += viaSuffix(event)
+		}
+
+		return line
+	}
+
+	switch event.EventType { //nolint:exhaustive // every other type is left out of the post-mortem
 	case models.EventTypeIncidentCreated:
 		if source, _ := event.Payload[payloadKeySource].(string); source == models.IncidentSourceDeclared {
 			return "Incident declared" + byWho + viaSuffix(event)
 		}
 
 		return "Incident opened: the check started failing"
-	case models.EventTypeIncidentAcknowledged:
-		return "Acknowledged" + byWho + viaSuffix(event)
-	case models.EventTypeIncidentUnacknowledged:
-		return "Acknowledgment withdrawn" + byWho
-	case models.EventTypeIncidentEscalated:
-		return "Escalated"
-	case models.EventTypeIncidentReopened:
-		return "Reopened: the check failed again"
-	case models.EventTypeIncidentSnoozed:
-		return "Snoozed" + byWho
-	case models.EventTypeIncidentUnsnoozed:
-		return "Snooze ended"
 	case models.EventTypeIncidentComment:
 		text, _ := event.Payload[payloadKeyCommentText].(string)
 
 		return "Comment" + byWho + ": " + oneLine(text)
-	case models.EventTypeStatusPageIncidentPublished:
-		return "Published to a status page"
-	case models.EventTypeStatusPageIncidentUpdated:
-		return "Status page updated"
 	case models.EventTypeIncidentResolved:
-		line := "Resolved" + byWho + viaSuffix(event)
-		if kind, _ := event.Payload[keyResolutionType].(string); kind == models.ResolutionTypeAuto {
-			line = "Resolved automatically: the check recovered"
-		}
-
-		if note, _ := event.Payload["note"].(string); strings.TrimSpace(note) != "" {
-			line += ": " + oneLine(note)
-		}
-
-		return line
+		return resolvedLine(event, byWho)
 	default:
 		return ""
 	}
+}
+
+func resolvedLine(event *models.Event, byWho string) string {
+	line := "Resolved" + byWho + viaSuffix(event)
+	if kind, _ := event.Payload[keyResolutionType].(string); kind == models.ResolutionTypeAuto {
+		line = "Resolved automatically: the check recovered"
+	}
+
+	if note, _ := event.Payload["note"].(string); strings.TrimSpace(note) != "" {
+		line += ": " + oneLine(note)
+	}
+
+	return line
 }
 
 // postmortemActor names who did it: the Slack author when the action came

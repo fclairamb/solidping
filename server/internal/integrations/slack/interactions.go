@@ -146,7 +146,7 @@ func (h *Handler) openAddCheckModal(ctx context.Context, interaction *Interactio
 	}
 
 	modal := &ModalView{
-		Type: "modal",
+		Type: ViewTypeModal,
 		Title: Text{
 			Type: BlockTypePlainText,
 			Text: "Add a Check",
@@ -157,12 +157,12 @@ func (h *Handler) openAddCheckModal(ctx context.Context, interaction *Interactio
 		},
 		Close: &Text{
 			Type: BlockTypePlainText,
-			Text: "Cancel",
+			Text: textCancel,
 		},
 		CallbackID: "add_check_modal",
 		Blocks: []Block{
 			{
-				Type:    "input",
+				Type:    BlockTypeInput,
 				BlockID: "url_block",
 				Text: &Text{
 					Type: BlockTypePlainText,
@@ -170,13 +170,13 @@ func (h *Handler) openAddCheckModal(ctx context.Context, interaction *Interactio
 				},
 				Elements: []any{
 					Element{
-						Type:     "plain_text_input",
+						Type:     ElementPlainTextInput,
 						ActionID: "url_input",
 					},
 				},
 			},
 			{
-				Type:    "input",
+				Type:    BlockTypeInput,
 				BlockID: "name_block",
 				Text: &Text{
 					Type: BlockTypePlainText,
@@ -184,7 +184,7 @@ func (h *Handler) openAddCheckModal(ctx context.Context, interaction *Interactio
 				},
 				Elements: []any{
 					Element{
-						Type:     "plain_text_input",
+						Type:     ElementPlainTextInput,
 						ActionID: "name_input",
 					},
 				},
@@ -492,7 +492,7 @@ func buildAcknowledgedMessage(
 	blocks := []Block{
 		// Header
 		{
-			Type: "header",
+			Type: BlockTypeHeader,
 			Text: &Text{
 				Type:  BlockTypePlainText,
 				Text:  "Incident for " + checkName,

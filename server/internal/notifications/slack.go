@@ -44,14 +44,7 @@ func (s *SlackSender) Send(ctx context.Context, jctx *jobdef.JobContext, payload
 		return fmt.Errorf("getting thread state entry: %w", err)
 	}
 
-	if requiresExistingThread(payload.EventType) && (threadEntry == nil || threadEntry.Value == nil) {
-		return nil
-	}
-
-	// A declared incident's message was already posted by the Slack declare
-	// path in this very channel (spec 2026-11-29-04): posting the opening
-	// alert again would duplicate it, and threading it under itself is noise.
-	if payload.EventType == eventTypeIncidentCreated && threadInChannel(threadEntry, channel) {
+	if skipSlackSend(payload.EventType, threadEntry, channel) {
 		return nil
 	}
 
@@ -1297,6 +1290,18 @@ func (s *SlackSender) buildReopenedUpdateMessage(payload *Payload) *slack.Messag
 			},
 		},
 	}
+}
+
+// skipSlackSend reports whether an event has nothing to post: a thread-only
+// event with no thread yet, or the opening alert of an incident whose message
+// is already in this channel — posted by the Slack declare path (spec
+// 2026-11-29-04), where a second copy would duplicate it.
+func skipSlackSend(eventType string, threadEntry *models.StateEntry, channel string) bool {
+	if requiresExistingThread(eventType) && (threadEntry == nil || threadEntry.Value == nil) {
+		return true
+	}
+
+	return eventType == eventTypeIncidentCreated && threadInChannel(threadEntry, channel)
 }
 
 // threadInChannel reports whether the stored incident thread lives in channel.

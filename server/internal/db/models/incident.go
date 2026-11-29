@@ -140,7 +140,7 @@ type Incident struct {
 	// Source is IncidentSourceCheck (opened by the check pipeline) or
 	// IncidentSourceDeclared (declared by a human from Slack or the API). The
 	// check pipeline never matches, bumps or auto-resolves a declared incident.
-	Source string `bun:"source,notnull,default:'check'"`
+	Source string `bun:"source,notnull"`
 	// Postmortem is the markdown post-mortem, one per incident. Nil: none yet.
 	Postmortem          *string    `bun:"postmortem"`
 	PostmortemUpdatedAt *time.Time `bun:"postmortem_updated_at"`

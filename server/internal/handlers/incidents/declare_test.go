@@ -55,7 +55,7 @@ func TestDeclareIncidentFromChat_NoCheck(t *testing.T) {
 		ActorUID: userUID, Via: incidents.CommentSourceSlack, SlackUserID: "U-ALICE", SlackUsername: "alice",
 		BeforeNotify: func(_ context.Context, inc *models.Incident) {
 			r.NotEmpty(inc.UID)
-			jobsBeforeNotify = pendingNotificationJobs(t, s.dbSvc, s.org.UID)
+			jobsBeforeNotify = pendingNotificationJobs(t, s.dbSvc, s.org.UID) //nolint:contextcheck // reads with t's context
 		},
 	})
 	r.NoError(err)

@@ -3,7 +3,6 @@ package slack
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -63,9 +62,6 @@ const (
 	updateUsage     = "*Usage:* `/solidping update [#N] [investigating|identified|monitoring] <text>`"
 	postmortemUsage = "*Usage:* `/solidping postmortem [#N]`"
 )
-
-// errRefused marks a refusal already rendered for the user.
-var errRefused = errors.New("refused")
 
 // lifecycleMeta is the private_metadata a lifecycle modal carries from the
 // click that opened it to its submission.
@@ -163,13 +159,13 @@ func IncidentActionButtons(incidentUID string, acknowledged bool) Block {
 
 	if acknowledged {
 		elements = append(elements, Element{
-			Type: BlockTypeButton, ActionID: ActionResolveIncident, Value: incidentUID, Style: "primary",
+			Type: BlockTypeButton, ActionID: ActionResolveIncident, Value: incidentUID, Style: ButtonStylePrimary,
 			Text: &Text{Type: BlockTypePlainText, Text: "Resolve", Emoji: true},
 		})
 	} else {
 		elements = append(elements,
 			Element{
-				Type: BlockTypeButton, ActionID: "acknowledge_incident", Value: incidentUID, Style: "primary",
+				Type: BlockTypeButton, ActionID: "acknowledge_incident", Value: incidentUID, Style: ButtonStylePrimary,
 				Text: &Text{Type: BlockTypePlainText, Text: "Acknowledge", Emoji: true},
 			},
 			Element{
@@ -220,10 +216,10 @@ func (h *Handler) handleResolveButton(
 	meta := lifecycleMeta{IncidentUID: action.Value, ChannelID: channel, MessageTs: ts}
 
 	return h.openModal(ctx, interaction, &ModalView{
-		Type:            "modal",
+		Type:            ViewTypeModal,
 		Title:           Text{Type: BlockTypePlainText, Text: "Resolve incident"},
 		Submit:          &Text{Type: BlockTypePlainText, Text: "Resolve"},
-		Close:           &Text{Type: BlockTypePlainText, Text: "Cancel"},
+		Close:           &Text{Type: BlockTypePlainText, Text: textCancel},
 		CallbackID:      callbackResolveModal,
 		PrivateMetadata: meta.encode(),
 		Blocks: []Block{
@@ -463,10 +459,10 @@ func (h *Handler) handlePostUpdateButton(
 	meta := lifecycleMeta{IncidentUID: action.Value, ChannelID: channel, MessageTs: ts}
 
 	return h.openModal(ctx, interaction, &ModalView{
-		Type:            "modal",
+		Type:            ViewTypeModal,
 		Title:           Text{Type: BlockTypePlainText, Text: "Post an update"},
 		Submit:          &Text{Type: BlockTypePlainText, Text: "Post"},
-		Close:           &Text{Type: BlockTypePlainText, Text: "Cancel"},
+		Close:           &Text{Type: BlockTypePlainText, Text: textCancel},
 		CallbackID:      callbackUpdateModal,
 		PrivateMetadata: meta.encode(),
 		Blocks: []Block{
@@ -580,7 +576,7 @@ func (h *Handler) handlePostmortemCommand(ctx context.Context, cmd *Command) (*M
 	drafted, created, err := h.svc.incidentsService.DraftPostmortemFromSlack(
 		ctx, conn.OrganizationUID, incident.UID, actor)
 	if err != nil {
-		return ephemeral("Could not draft the post-mortem: " + err.Error()), nil
+		return ephemeral("Could not draft the post-mortem: " + err.Error()), nil //nolint:nilerr // the failure is the reply
 	}
 
 	link := h.dashLink(ctx, conn.OrganizationUID, incidentPath(drafted)+"?tab=postmortem", "open it in SolidPing")
@@ -613,7 +609,8 @@ func (h *Handler) handleDeclareCommand(ctx context.Context, cmd *Command) (*Mess
 
 	client, err := h.svc.GetClient(ctx, cmd.TeamID)
 	if err != nil {
-		return ephemeral("This Slack workspace is not connected to SolidPing. Please reconnect the app."), nil
+		return ephemeral( //nolint:nilerr // the failure is the reply
+			"This Slack workspace is not connected to SolidPing. Please reconnect the app."), nil
 	}
 
 	if err := client.OpenModal(ctx, cmd.TriggerID, declareModal(cmd.ChannelID, cmd.Text)); err != nil {
@@ -645,10 +642,10 @@ func declareModal(channelID, title string) *ModalView {
 	}
 
 	return &ModalView{
-		Type:            "modal",
+		Type:            ViewTypeModal,
 		Title:           Text{Type: BlockTypePlainText, Text: "Declare an incident"},
 		Submit:          &Text{Type: BlockTypePlainText, Text: "Declare"},
-		Close:           &Text{Type: BlockTypePlainText, Text: "Cancel"},
+		Close:           &Text{Type: BlockTypePlainText, Text: textCancel},
 		CallbackID:      callbackDeclareModal,
 		PrivateMetadata: lifecycleMeta{ChannelID: channelID}.encode(),
 		Blocks: []Block{
@@ -693,7 +690,7 @@ func (h *Handler) handleDeclareSubmission(ctx context.Context, interaction *Inte
 		h.tellUser(ctx, interaction.Team.ID, meta.ChannelID, interaction.User.ID,
 			ephemeral("Could not declare the incident: "+err.Error()))
 
-		return &MessageResponse{}, nil
+		return &MessageResponse{}, nil //nolint:nilerr // the user was told; Slack wants an empty ack
 	}
 
 	slog.InfoContext(ctx, "Incident declared from Slack",
@@ -775,7 +772,7 @@ func BuildDeclaredIncidentMessage(incident *models.Incident, declarerSlackID, da
 	}
 
 	blocks := []Block{
-		{Type: "header", Text: &Text{Type: BlockTypePlainText, Text: ":rotating_light: " + ref + title, Emoji: true}},
+		{Type: BlockTypeHeader, Text: &Text{Type: BlockTypePlainText, Text: ":rotating_light: " + ref + title, Emoji: true}},
 		{Type: BlockTypeSection, Fields: fields},
 	}
 
@@ -814,8 +811,8 @@ type inputWithInitial struct {
 // Block.MarshalJSON for how an input block is serialized).
 func optionalTextInput(blockID, actionID, label string, optional bool) Block {
 	return Block{
-		Type: "input", BlockID: blockID, Text: &Text{Type: BlockTypePlainText, Text: label},
-		Elements: []any{Element{Type: "plain_text_input", ActionID: actionID}},
+		Type: BlockTypeInput, BlockID: blockID, Text: &Text{Type: BlockTypePlainText, Text: label},
+		Elements: []any{Element{Type: ElementPlainTextInput, ActionID: actionID}},
 		Optional: optional,
 	}
 }
@@ -829,7 +826,7 @@ func staticSelect(blockID, actionID, label string, values []string) Block {
 	}
 
 	return Block{
-		Type: "input", BlockID: blockID, Text: &Text{Type: BlockTypePlainText, Text: label},
+		Type: BlockTypeInput, BlockID: blockID, Text: &Text{Type: BlockTypePlainText, Text: label},
 		Elements: []any{selectElement{
 			Type: "static_select", ActionID: actionID, Options: options, InitialOption: &options[0],
 		}},
@@ -839,7 +836,7 @@ func staticSelect(blockID, actionID, label string, values []string) Block {
 // selectElement is a static_select element.
 type selectElement struct {
 	Type          string   `json:"type"`
-	ActionID      string   `json:"action_id"`
+	ActionID      string   `json:"action_id"` //nolint:tagliatelle // Slack's field name
 	Options       []Option `json:"options"`
 	InitialOption *Option  `json:"initial_option,omitempty"` //nolint:tagliatelle // Slack's field name
 }

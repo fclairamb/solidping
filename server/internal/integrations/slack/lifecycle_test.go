@@ -87,7 +87,9 @@ func (f *lifecycleSvc) DeclareIncidentFromSlack(
 	ctx context.Context, orgUID string, actor models.ChatActor, title, severity, description, check string,
 	beforeNotify func(context.Context, *models.Incident),
 ) (*models.Incident, error) {
-	f.calls = append(f.calls, lifecycleCall{op: "declare", actor: actor, args: []string{title, severity, description, check}})
+	f.calls = append(f.calls, lifecycleCall{
+		op: "declare", actor: actor, args: []string{title, severity, description, check},
+	})
 
 	incident := models.NewIncident(orgUID, "", time.Now(), title)
 	incident.Source = models.IncidentSourceDeclared
@@ -445,7 +447,7 @@ func TestIncidentActionButtons(t *testing.T) {
 	r := require.New(t)
 
 	ids := func(block Block) []string {
-		out := []string{}
+		out := make([]string, 0, len(block.Elements))
 		for _, el := range block.Elements {
 			out = append(out, el.(Element).ActionID) //nolint:forcetypeassert // built just above
 		}

@@ -211,14 +211,36 @@ func SlackUserToMember(
 		return ""
 	}
 
-	if mapped, err := dbSvc.ListUserIntegrationIdentities(ctx, integration.UID); err == nil {
-		for _, identity := range mapped {
-			if identity != nil && identity.ExternalID == slackUserID && identity.UserUID != "" {
-				return identity.UserUID
-			}
+	if mapped := adminMappedMember(ctx, dbSvc, integration, slackUserID); mapped != "" {
+		return mapped
+	}
+
+	return declaredMember(ctx, dbSvc, integration, slackUserID)
+}
+
+// adminMappedMember is the admin's answer for this Slack id, or "".
+func adminMappedMember(
+	ctx context.Context, dbSvc db.Service, integration *models.Integration, slackUserID string,
+) string {
+	mapped, err := dbSvc.ListUserIntegrationIdentities(ctx, integration.UID)
+	if err != nil {
+		return ""
+	}
+
+	for _, identity := range mapped {
+		if identity != nil && identity.ExternalID == slackUserID && identity.UserUID != "" {
+			return identity.UserUID
 		}
 	}
 
+	return ""
+}
+
+// declaredMember is the one live member who declared this Slack id, or ""
+// when none or several did.
+func declaredMember(
+	ctx context.Context, dbSvc db.Service, integration *models.Integration, slackUserID string,
+) string {
 	members, err := dbSvc.ListMembersByOrg(ctx, integration.OrganizationUID)
 	if err != nil {
 		return ""
