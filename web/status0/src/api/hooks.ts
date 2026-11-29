@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, NetworkError, apiFetch } from "./client";
+import type { ThemeSettings } from "../lib/theme-css";
 // Relative, not the "@/" alias: that alias is a Vite resolve.alias
 // (vite.config.ts), which `bun test` never sees — every existing test that
 // reaches this file does so through an `import type` (erased before
@@ -220,6 +221,8 @@ export interface StatusPage {
    * endpoint — this page is its only consumer.
    */
   customCss?: string;
+  /** Per-page display settings; only `theme` is read by status0. */
+  settings?: { theme?: ThemeSettings };
   /**
    * Stable public path of the page's uploaded logo, e.g.
    * `/pub/status-page-assets/<file uid>`. Absent when the operator uploaded

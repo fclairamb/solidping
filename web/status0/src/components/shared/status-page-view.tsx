@@ -37,7 +37,8 @@ import {
   severityStyle,
   statusStyle,
 } from "@/lib/status-style";
-import { usePreviewCss } from "@/lib/preview-css";
+import { usePreviewCss, usePreviewTheme } from "@/lib/preview-css";
+import { themeToCss } from "@/lib/theme-css";
 import { displayLocale } from "@/lib/display-locale";
 
 function getStatusColor(status: string) {
@@ -469,6 +470,9 @@ export function StatusPageView({
   // Outside preview mode this is just page.customCss; with ?preview=1 the
   // dash0 appearance editor can drive it live over postMessage.
   const customCss = usePreviewCss(page.customCss);
+  // Structured theme (settings.theme) as CSS variables; rendered before the
+  // custom CSS so the operator's stylesheet still wins over it.
+  const themeCss = themeToCss(usePreviewTheme(page.settings?.theme));
 
   // Favicon: written from here rather than from index.html so it also applies
   // on a custom domain, where the served document is the same SPA shell for
@@ -505,6 +509,7 @@ export function StatusPageView({
           the element — never dangerouslySetInnerHTML here. It sits first in
           the tree and arrives in the same payload as the content, so the page
           paints already themed (no flash of default styling). */}
+      {themeCss ? <style data-testid="status-theme-css">{themeCss}</style> : null}
       {customCss ? <style data-testid="status-custom-css">{customCss}</style> : null}
       {/* Brand bar — white surface with a brand-pink logo. The brand
           color is confined to the logo so the page reads as one
