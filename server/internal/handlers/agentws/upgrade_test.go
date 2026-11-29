@@ -257,8 +257,7 @@ func TestUpgradesOneAgentPerRegionAtATime(t *testing.T) {
 }
 
 // TestUpgradeTimeoutMovesOn: an agent that does not come back within the
-// timeout is logged at WARN and the next agent is asked — and when it
-// reconnects still drifted, it is not asked again before the others.
+// timeout is logged at WARN and the next agent is asked.
 //
 //nolint:paralleltest // mutates version.Version and slog.Default()
 func TestUpgradeTimeoutMovesOn(t *testing.T) {
@@ -270,31 +269,21 @@ func TestUpgradeTimeoutMovesOn(t *testing.T) {
 	e := newEnvConfigured(t, nil, fastUpgrades(timeout))
 	drainOnCleanup(t, e)
 
-	connA, keysA, enrolledA := connectReporting(t, e, "dc1-a", upgradeDrifted)
+	connA, _, enrolledA := connectReporting(t, e, "dc1-a", upgradeDrifted)
 
 	_, ok := watchFrames(t, connA).gotUpgrade(frameWait)
 	r.True(ok, "A is asked first")
 
-	// A restarts on the SAME old image (a restart policy that reuses the local
-	// image), then B connects. B was never asked: B goes next.
+	// A goes away and does not come back; B connects and waits for A's timeout.
 	_ = connA.Close(websocket.StatusNormalClosure, "restarting")
-	connA2 := reconnectReporting(t, e, keysA, enrolledA.AgentUID, "nonce-a-again", upgradeDrifted)
 	connB, _, _ := connectReporting(t, e, "dc1-b", upgradeDrifted)
 
-	watchA2, watchB := watchFrames(t, connA2), watchFrames(t, connB)
-
-	_, ok = watchB.gotUpgrade(frameWait)
+	_, ok = watchFrames(t, connB).gotUpgrade(frameWait)
 	r.True(ok, "after A's timeout, B is asked")
-
-	_, ok = watchA2.gotUpgrade(timeout / 2)
-	r.False(ok, "A is not retried while B holds the slot")
-
-	out := logs.String()
-	r.Contains(out, "within the upgrade timeout")
 
 	timeoutLine := ""
 
-	for line := range strings.SplitSeq(out, "\n") {
+	for line := range strings.SplitSeq(logs.String(), "\n") {
 		if strings.Contains(line, "within the upgrade timeout") {
 			timeoutLine = line
 		}
@@ -306,18 +295,20 @@ func TestUpgradeTimeoutMovesOn(t *testing.T) {
 	r.Contains(timeoutLine, "next_agent=")
 }
 
-// TestUpgradeTimeoutAsksTheOnlyAgentAgain: in a single-agent region, the
-// agent that timed out is the next candidate too: the WARN says it is asked
-// again, with the attempt number, rather than "moving on to the next agent".
+// TestRestartOnOldVersionIsNotAskedAgain: an agent that restarts for its
+// upgrade and comes back on its old version (a pinned image tag) frees the
+// slot at once, so the next agent is asked without waiting for the timeout,
+// and it is never asked again for this version (issue #1110).
 //
 //nolint:paralleltest // mutates version.Version and slog.Default()
-func TestUpgradeTimeoutAsksTheOnlyAgentAgain(t *testing.T) {
+func TestRestartOnOldVersionIsNotAskedAgain(t *testing.T) {
 	withServerVersion(t, upgradeServer)
 	logs := captureLogs(t)
 
 	r := require.New(t)
-	timeout := 300 * time.Millisecond
-	e := newEnvConfigured(t, nil, fastUpgrades(timeout))
+	// A timeout far longer than the test: B can only be asked through the
+	// early release.
+	e := newEnvConfigured(t, nil, fastUpgrades(time.Hour))
 	drainOnCleanup(t, e)
 
 	connA, keysA, enrolledA := connectReporting(t, e, "dc1-a", upgradeDrifted)
@@ -325,24 +316,25 @@ func TestUpgradeTimeoutAsksTheOnlyAgentAgain(t *testing.T) {
 	_, ok := watchFrames(t, connA).gotUpgrade(frameWait)
 	r.True(ok, "A is asked first")
 
+	connB, _, _ := connectReporting(t, e, "dc1-b", upgradeDrifted)
+	watchB := watchFrames(t, connB)
+
+	_, ok = watchB.gotUpgrade(quietWindow)
+	r.False(ok, "B waits while A upgrades")
+
 	_ = connA.Close(websocket.StatusNormalClosure, "restarting")
 	connA2 := reconnectReporting(t, e, keysA, enrolledA.AgentUID, "nonce-a-again", upgradeDrifted)
+	watchA2 := watchFrames(t, connA2)
 
-	_, ok = watchFrames(t, connA2).gotUpgrade(frameWait)
-	r.True(ok, "after its timeout, the only agent of the region is asked again")
+	_, ok = watchB.gotUpgrade(frameWait)
+	r.True(ok, "A came back on its old version: B is asked right away")
 
-	timeoutLine := ""
+	// B comes back upgraded: the slot is free, and A must still not be asked.
+	_ = connB.Close(websocket.StatusNormalClosure, "upgrading")
 
-	for line := range strings.SplitSeq(logs.String(), "\n") {
-		if strings.Contains(line, "within the upgrade timeout") {
-			timeoutLine = line
-		}
-	}
-
-	r.Contains(timeoutLine, "asking it again")
-	r.NotContains(timeoutLine, "moving on to the next agent")
-	r.Contains(timeoutLine, enrolledA.AgentUID)
-	r.Contains(timeoutLine, "attempt=2")
+	_, ok = watchA2.gotUpgrade(quietWindow)
+	r.False(ok, "A already used its attempt for this version")
+	r.Contains(logs.String(), "came back on its old version; not asking it again")
 }
 
 // TestHelloAnnouncesServerVersion: both hellos of an enrollment carry the

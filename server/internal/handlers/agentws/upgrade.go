@@ -45,10 +45,11 @@ const (
 	// back on the server's version before the next agent is asked.
 	defaultUpgradeTimeout = 10 * time.Minute
 	// maxUpgradeAttempts caps how many times one agent is asked to upgrade to
-	// one version. An agent whose supervisor restarts it on the same image
-	// (a Docker restart policy, imagePullPolicy: IfNotPresent) would
-	// otherwise restart every timeout, forever.
-	maxUpgradeAttempts = 3
+	// one version. An agent that comes back on its old version after a
+	// request (a pinned image tag, a restart policy that reuses the local
+	// image, imagePullPolicy: IfNotPresent) will do so again: asking it more
+	// would only restart it for nothing (issue #1110).
+	maxUpgradeAttempts = 1
 	// candidateStaleAfter (in check intervals) drops a candidate whose
 	// connection stopped refreshing it.
 	candidateStaleIntervals = 3
@@ -197,6 +198,8 @@ func (h *Handler) noteAgentVersion(ctx context.Context, state *connState, report
 	}
 
 	if target, ok := h.upgradeTarget(reported); ok {
+		h.releaseFailedUpgrade(ctx, state, target)
+
 		if _, err := h.touchCandidate(ctx, state.agent, target, time.Now()); err != nil {
 			h.logger.WarnContext(ctx, "could not register the agent for an upgrade",
 				"agent", state.agent.UID, "error", err)
@@ -292,6 +295,40 @@ func (h *Handler) completeUpgrade(ctx context.Context, agent *models.Agent, repo
 	}
 }
 
+// releaseFailedUpgrade frees the region's slot when the agent holding it
+// reconnects still drifted: it restarted for the upgrade and came back on its
+// old version, so its image does not follow the server. The next agent of
+// the region is asked right away instead of after the timeout, and this one
+// is not asked again for this version (maxUpgradeAttempts).
+func (h *Handler) releaseFailedUpgrade(ctx context.Context, state *connState, target string) {
+	agent := state.agent
+
+	res, err := h.dbService.DB().NewUpdate().Model((*upgradeSlotRow)(nil)).
+		Set("released = ?", true).
+		Set("generation = generation + 1").
+		Set("updated_at = ?", time.Now().UTC()).
+		Where("region_key = ?", upgradeRegionKey(agent)).
+		Where("agent_uid = ?", agent.UID).
+		Where("released = ?", false).
+		Exec(ctx)
+	if err != nil {
+		h.logger.WarnContext(ctx, "could not release the agent's upgrade slot", logKeyAgent, agent.UID, "error", err)
+
+		return
+	}
+
+	if n, _ := res.RowsAffected(); n == 0 {
+		return
+	}
+
+	state.upgrade.gaveUpLogged = true
+	h.logger.WarnContext(ctx,
+		"agent restarted for its upgrade but came back on its old version; not asking it again "+
+			"(its image does not follow the server: use <server-host>/solidping:current and pull it on restart)",
+		logKeyAgent, agent.UID, "region", agent.Region,
+		"agent_version", state.upgrade.agentVersion, "server_version", target)
+}
+
 // touchCandidate upserts the agent's candidate row (resetting its attempts
 // when the target version changed) and returns it.
 func (h *Handler) touchCandidate(
@@ -376,8 +413,9 @@ func (h *Handler) tryAcquireUpgradeSlot(ctx context.Context, state *connState, t
 		if !state.upgrade.gaveUpLogged {
 			state.upgrade.gaveUpLogged = true
 			h.logger.WarnContext(ctx,
-				"agent did not come back on the server version after repeated upgrade requests; giving up "+
-					"(check that its supervisor pulls the image again, e.g. imagePullPolicy: Always)",
+				"agent did not come back on the server version after an upgrade request; not asking it again "+
+					"(check that it runs <server-host>/solidping:current and that its supervisor pulls it again, "+
+					"e.g. imagePullPolicy: Always)",
 				"agent", agent.UID, "region", agent.Region, "agent_version", state.upgrade.agentVersion,
 				"server_version", target, "attempts", mine.Attempts)
 		}
@@ -425,7 +463,7 @@ func (h *Handler) tryAcquireUpgradeSlot(ctx context.Context, state *connState, t
 	}
 
 	if timedOut != "" {
-		h.logUpgradeTimeout(ctx, agent, timedOut, timedOutAt, mine.Attempts+1)
+		h.logUpgradeTimeout(ctx, agent, timedOut, timedOutAt)
 	}
 
 	h.logUpgradeStart(ctx, state, target, live)
@@ -436,24 +474,13 @@ func (h *Handler) tryAcquireUpgradeSlot(ctx context.Context, state *connState, t
 // logUpgradeTimeout logs, at WARN, the agent that held the region's slot past
 // its deadline. The slot is only seen expired when an agent of the region
 // next contends for it, possibly long after: deadline says when it expired.
-// When the agent taking the slot is the one that timed out (a single-agent
-// region), it is asked again rather than "moving on".
-func (h *Handler) logUpgradeTimeout(
-	ctx context.Context, agent *models.Agent, timedOut string, deadline time.Time, attempt int,
-) {
-	attrs := []any{
-		logKeyAgent, timedOut, "region", agent.Region, "timeout", h.upgradeTimeout, "deadline", deadline,
-	}
-
-	if timedOut == agent.UID {
-		h.logger.WarnContext(ctx, "agent did not come back on the server version within the upgrade timeout; "+
-			"asking it again", append(attrs, "attempt", attempt)...)
-
-		return
-	}
-
+// The agent that timed out is never the one taking the slot: it already used
+// its attempt (maxUpgradeAttempts).
+func (h *Handler) logUpgradeTimeout(ctx context.Context, agent *models.Agent, timedOut string, deadline time.Time) {
 	h.logger.WarnContext(ctx, "agent did not come back on the server version within the upgrade timeout; "+
-		"moving on to the next agent", append(attrs, "next_agent", agent.UID)...)
+		"moving on to the next agent",
+		logKeyAgent, timedOut, "region", agent.Region, "timeout", h.upgradeTimeout, "deadline", deadline,
+		"next_agent", agent.UID)
 }
 
 // logUpgradeStart logs the upgrade request; a region with a single agent is
@@ -490,8 +517,8 @@ func (h *Handler) loadUpgradeSlot(ctx context.Context, regionKey string) (*upgra
 	return slot, nil
 }
 
-// nextUpgradeCandidate returns the live candidate to upgrade next (fewest
-// attempts, then longest waiting) and how many live candidates there are.
+// nextUpgradeCandidate returns the live candidate to upgrade next (the longest
+// waiting) and how many live candidates there are.
 // Stale rows (their connection stopped refreshing them) are dropped.
 func (h *Handler) nextUpgradeCandidate(
 	ctx context.Context, regionKey, target string, now time.Time,
@@ -530,10 +557,6 @@ func (h *Handler) nextUpgradeCandidate(
 	}
 
 	sort.Slice(live, func(i, j int) bool {
-		if live[i].Attempts != live[j].Attempts {
-			return live[i].Attempts < live[j].Attempts
-		}
-
 		if !live[i].CreatedAt.Equal(live[j].CreatedAt) {
 			return live[i].CreatedAt.Before(live[j].CreatedAt)
 		}

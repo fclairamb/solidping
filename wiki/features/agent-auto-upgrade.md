@@ -33,16 +33,19 @@ that predates it drops it in its read pump's default case.
   claim) releases its slot and drops its candidate row, logged at INFO. Timeout
   10 min: the next contender logs a WARN naming the agent that did not come
   back (with the slot's `deadline`, since the expiry is only seen when an agent
-  next contends, and `next_agent`), then takes the slot; when that contender is
-  the same agent (single-agent region) the WARN says "asking it again" with the
-  `attempt` number. A region whose only agent is upgraded is logged at
-  INFO. After 3 requests for one version the server stops asking that agent
-  (WARN once per connection): a supervisor that restarts on the same image (a
-  Docker restart policy, a fly machine) would otherwise restart it every
-  10 min forever.
+  next contends, and `next_agent`), then takes the slot. A region whose only
+  agent is upgraded is logged at INFO.
+- **One request per version** (`maxUpgradeAttempts = 1`, issue #1110): an
+  agent that reconnects still drifted while it holds the slot restarted on its
+  old image (a pinned tag, a restart policy that reuses the local image,
+  `imagePullPolicy: IfNotPresent`). `releaseFailedUpgrade` frees the slot at
+  once (WARN `came back on its old version`), so the next agent is asked
+  without waiting for the timeout, and that agent is not asked again for this
+  server version. The container cannot see the image reference it was started
+  from, so this is how the server tells `:current` from a pinned tag.
 - **Newer agents** (issue #1110): an agent ahead of its server is never asked.
   It used to be, on a plain `!=`: a restart cannot take it back, so it exited
-  up to three times per server version, and for good under a supervisor that
+  for nothing on every request, and for good under a supervisor that
   does not restart a clean exit. `noteAgentVersion` withdraws it from the
   rollout (`withdrawFromUpgrade`, INFO `agent is newer than this server`). The
   agent side checks too (`handleUpgradeRequest`): it drains only for a

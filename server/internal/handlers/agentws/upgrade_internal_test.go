@@ -164,7 +164,7 @@ func TestHandleUpgradeTickSkipsWhenThereIsNothingToDo(t *testing.T) {
 }
 
 //nolint:paralleltest // mutates version.Version
-func TestGivesUpAfterRepeatedUpgradeRequests(t *testing.T) {
+func TestGivesUpAfterAnUpgradeRequest(t *testing.T) {
 	withTargetVersion(t)
 
 	r := require.New(t)
@@ -186,7 +186,7 @@ func TestGivesUpAfterRepeatedUpgradeRequests(t *testing.T) {
 		r.False(acquired)
 	}
 
-	r.Equal(1, bytes.Count(h.logs.Bytes(), []byte("giving up")), "the WARN is logged once per connection")
+	r.Equal(1, bytes.Count(h.logs.Bytes(), []byte("not asking it again")), "the WARN is logged once per connection")
 }
 
 //nolint:paralleltest // mutates version.Version
@@ -279,24 +279,23 @@ func TestNextUpgradeCandidateOrderingAndPruning(t *testing.T) {
 	insert("stale", upgradeTestTarget, 0, now.Add(-time.Hour), now.Add(-5*time.Hour))
 	insert("old-target", "1.0.0", 0, now, now.Add(-5*time.Hour))
 	insert("exhausted", upgradeTestTarget, maxUpgradeAttempts, now, now.Add(-5*time.Hour))
-	insert("asked-once", upgradeTestTarget, 1, now, now.Add(-4*time.Hour))
 	insert("waiting-longer", upgradeTestTarget, 0, now, now.Add(-3*time.Hour))
 	insert("waiting-less", upgradeTestTarget, 0, now, now.Add(-2*time.Hour))
 	insert("b-tie", upgradeTestTarget, 0, now, now.Add(-2*time.Hour))
 
 	next, live, err := h.handler.nextUpgradeCandidate(ctx, "region", upgradeTestTarget, now)
 	r.NoError(err)
-	r.Equal("waiting-longer", next, "fewest attempts first, then the longest waiting")
-	r.Equal(4, live)
+	r.Equal("waiting-longer", next, "the longest waiting first")
+	r.Equal(3, live)
 
 	var remaining []upgradeCandidateRow
 
 	r.NoError(h.svc.DB().NewSelect().Model(&remaining).Where("agent_uid = ?", "stale").Scan(ctx))
 	r.Empty(remaining, "a candidate that stopped refreshing is dropped")
 
-	// Equal attempts and creation time: the agent UID breaks the tie.
+	// Equal creation time: the agent UID breaks the tie.
 	_, err = h.svc.DB().NewDelete().Model((*upgradeCandidateRow)(nil)).
-		Where("agent_uid IN (?, ?, ?, ?)", "asked-once", "waiting-longer", "old-target", "exhausted").Exec(ctx)
+		Where("agent_uid IN (?, ?, ?)", "waiting-longer", "old-target", "exhausted").Exec(ctx)
 	r.NoError(err)
 
 	next, _, err = h.handler.nextUpgradeCandidate(ctx, "region", upgradeTestTarget, now)

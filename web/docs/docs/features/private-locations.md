@@ -219,9 +219,12 @@ below it comes back on the server's version.
   reconnect on its version (up to 10 minutes) before asking the next one, so a
   location with several agents keeps running checks throughout. A location with
   a single agent is upgraded too, with a short gap while it restarts. An agent
-  that does not come back in time is logged at WARN and the next one is asked;
-  after three requests for the same version, the server stops asking that
-  agent.
+  that does not come back in time is logged at WARN and the next one is asked.
+- **One request per server version.** An agent that restarts and comes back on
+  its old version (a pinned tag such as `:0.59.0`, or a restart that reuses
+  the image already on the machine) is not asked again until the server's
+  version changes, and the next agent is asked right away. It restarts once
+  for nothing, at most, per server upgrade.
 - **Agents older than v0.54** do not know the upgrade request: the server never
   sends them one and skips them in the rollout. Upgrade them by hand once (pull
   the image again and restart them); from then on they follow the server.
