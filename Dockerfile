@@ -154,9 +154,15 @@ COPY --from=backend-builder --chown=65532:65532 /data /data
 # under /data, so `docker run -v solidping-data:/data ...` is enough. Every
 # value can still be overridden with -e (SP_DB_TYPE=postgres + SP_DB_URL for
 # Postgres, for example).
+#
+# SP_RUNS_IN_IMAGE tells an agent that a restart can bring it onto a new
+# version (its supervisor starts the image again), so it may follow the
+# server's upgrade requests. A binary agent has no such marker and ignores
+# them: restarting it runs the same binary (issue #1110).
 ENV SP_DB_TYPE=sqlite \
     SP_DB_DIR=/data \
-    SP_FILESTORAGE_LOCAL_ROOT=/data/files
+    SP_FILESTORAGE_LOCAL_ROOT=/data/files \
+    SP_RUNS_IN_IMAGE=true
 VOLUME /data
 
 # Expose default port

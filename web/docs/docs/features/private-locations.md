@@ -180,7 +180,7 @@ drain.
 | `SP_AGENT_DISCOVERY_ENABLED` | `false` | Lets this agent run [network discovery](#scan-the-locations-network) scans. Never set it on a system agent |
 | `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes discovery may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
-| `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` | Pins this agent to the image it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
+| `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
 | `SP_AGENT_PRINT_KEYS` | `false` | Prints the agent's **private key material** to stdout — opt-in bootstrap only (honoured on every start); unset it again afterwards |
 | `SP_SERVER_LISTEN` | `:4000` | Only its port is used: the agent answers its [container healthcheck](#container-healthcheck) on `127.0.0.1` at that port |
 
@@ -251,11 +251,13 @@ server's own registry is for:
   there instead. It stores nothing: manifests are fetched from `ghcr.io` and
   layers are downloaded straight from GitHub's CDN.
 - **Not a container (a binary, a systemd service)**: restarting runs the same
-  binary again, so an upgrade request cannot succeed and only stops the agent
-  for a moment, up to three times per server version. Prefer running the agent
-  from `<server-host>/solidping:current` as above, so it follows the server on
-  its own. If it has to stay a binary, set `SP_AGENT_IGNORE_VERSION_DRIFT=true`
-  on it and upgrade it by hand together with the server.
+  binary again, so an upgrade cannot work, and a supervisor that only restarts
+  on failure (systemd's `Restart=on-failure`) would leave the agent stopped. A
+  binary agent is therefore pinned by default: it ignores upgrade requests and
+  keeps running. Upgrade it by hand together with the server, or run it from
+  `<server-host>/solidping:current` as above so it follows the server on its
+  own. The image sets `SP_RUNS_IN_IMAGE=true`, which is how the agent tells
+  the two apart.
 - **Kubernetes**: use `imagePullPolicy: Always` (as in the manifests below).
   The kubelet pulls `current` again on every container restart, so exiting is
   enough.

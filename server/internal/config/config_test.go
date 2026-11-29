@@ -2220,14 +2220,17 @@ func TestApplyAgentsEnvAutoUpgrade(t *testing.T) {
 	r.True(cfg.AutoUpgrade())
 }
 
-// TestApplyAgentEnvIgnoreVersionDrift: an agent follows the server's version by
-// default and SP_AGENT_IGNORE_VERSION_DRIFT=true pins it (spec 2026-11-22-04).
+// TestApplyAgentEnvIgnoreVersionDrift: an agent in the image follows the
+// server's version by default and SP_AGENT_IGNORE_VERSION_DRIFT=true pins it
+// (spec 2026-11-22-04).
 func TestApplyAgentEnvIgnoreVersionDrift(t *testing.T) {
 	r := require.New(t)
 
+	t.Setenv("SP_RUNS_IN_IMAGE", "true")
+
 	cfg := AgentConfig{}
 	applyAgentSecurityEnv(&cfg)
-	r.False(cfg.IgnoreVersionDrift, "not pinned by default")
+	r.False(cfg.IgnoreVersionDrift, "not pinned by default in the image")
 
 	t.Setenv("SP_AGENT_IGNORE_VERSION_DRIFT", "true")
 	applyAgentSecurityEnv(&cfg)
@@ -2236,4 +2239,20 @@ func TestApplyAgentEnvIgnoreVersionDrift(t *testing.T) {
 	t.Setenv("SP_AGENT_IGNORE_VERSION_DRIFT", "false")
 	applyAgentSecurityEnv(&cfg)
 	r.False(cfg.IgnoreVersionDrift)
+}
+
+// TestApplyAgentEnvPinnedOutsideImage: a binary agent cannot upgrade by
+// restarting, so it is pinned unless the operator opts in (issue #1110).
+func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {
+	r := require.New(t)
+
+	t.Setenv("SP_RUNS_IN_IMAGE", "")
+
+	cfg := AgentConfig{}
+	applyAgentSecurityEnv(&cfg)
+	r.True(cfg.IgnoreVersionDrift, "pinned outside the image")
+
+	t.Setenv("SP_AGENT_IGNORE_VERSION_DRIFT", "false")
+	applyAgentSecurityEnv(&cfg)
+	r.False(cfg.IgnoreVersionDrift, "the operator can opt a binary in")
 }

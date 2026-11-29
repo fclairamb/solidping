@@ -50,7 +50,10 @@ that predates it drops it in its read pump's default case.
   the frame on any difference.
 - **Opt-out**: `SP_AGENTS_AUTO_UPGRADE=false` (server config only, no per-org
   setting; system agents follow the same path).
-- **Agent-side pin**: `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the agent
+- **Agent-side pin**: `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the agent, the
+  default when `SP_RUNS_IN_IMAGE` (set by the `Dockerfile`) is absent: a binary
+  cannot upgrade by restarting, and exit 0 under `Restart=on-failure` stops it
+  for good (issue #1110)
   (`config.AgentConfig.IgnoreVersionDrift`). The agent sends `autoUpgrade: false`
   on its enroll and claim frames (`ClientFrame.AutoUpgrade`, a `*bool`;
   `ClientFrame.VersionPinned()`), and ignores any `upgrade` frame

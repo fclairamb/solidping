@@ -267,7 +267,10 @@ type AgentConfig struct {
 	// 2026-11-22-04) — SP_AGENT_IGNORE_VERSION_DRIFT. The agent announces
 	// `autoUpgrade: false` on its enroll and claim frames and ignores any
 	// `upgrade` frame; it still reports its version, so the drift stays
-	// visible. Read by hand in applyAgentSecurityEnv.
+	// visible. Unset, it defaults to true outside the SolidPing image
+	// (SP_RUNS_IN_IMAGE): restarting a binary runs the same version, so
+	// exiting for an upgrade would only stop it (issue #1110). Read by hand
+	// in applyAgentSecurityEnv.
 	IgnoreVersionDrift bool `koanf:"-"`
 }
 
@@ -3108,6 +3111,11 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 			cfg.AllowInsecureServer = b
 		}
 	}
+
+	// Outside the image, a restart cannot change the version: pinned unless
+	// the operator says otherwise (issue #1110).
+	inImage, _ := strconv.ParseBool(os.Getenv("SP_RUNS_IN_IMAGE"))
+	cfg.IgnoreVersionDrift = !inImage
 
 	if v := os.Getenv("SP_AGENT_IGNORE_VERSION_DRIFT"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {

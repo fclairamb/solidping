@@ -27,12 +27,13 @@ func (b *WSBackend) autoUpgrade() *bool {
 }
 
 // handleUpgradeRequest records the server's request, once. A pinned agent
-// (SP_AGENT_IGNORE_VERSION_DRIFT=true) ignores it: an older server may still
-// send one.
+// (SP_AGENT_IGNORE_VERSION_DRIFT=true, the default outside the image) ignores
+// it: an older server may still send one.
 func (b *WSBackend) handleUpgradeRequest(ctx context.Context, frame *agents.ServerFrame) {
 	if b.ignoreVersionDrift {
 		b.ignoredUpgradeOnce.Do(func() {
-			b.logger.InfoContext(ctx, "server asked this agent to upgrade; ignoring it (SP_AGENT_IGNORE_VERSION_DRIFT=true)",
+			b.logger.InfoContext(ctx, "server asked this agent to upgrade; ignoring it: the agent is pinned "+
+				"(SP_AGENT_IGNORE_VERSION_DRIFT=true, the default outside the SolidPing image); upgrade it by hand",
 				"agent_version", version.Get().Version, "server_version", frame.TargetVersion)
 		})
 

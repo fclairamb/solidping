@@ -159,7 +159,7 @@
     "pinned": "Pinned",
     "unsupported": "Unsupported",
     "unsupportedHint": "This agent version is no longer supported. Upgrade it.",
-    "pinnedHint": "This agent ignores upgrade requests (SP_AGENT_IGNORE_VERSION_DRIFT=true): it stays on its version.",
+    "pinnedHint": "This agent ignores upgrade requests (it runs as a binary, or with SP_AGENT_IGNORE_VERSION_DRIFT=true): upgrade it by hand.",
     "unsupportedTitle": "Some of your agents are no longer supported",
     "unsupportedBody": "{{names}} run a version the server no longer supports: upgrade them now, they may stop working at any time.",
     "outdatedTitle": "Some of your agents are out of date",
