@@ -1,3 +1,4 @@
+import { Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -10,7 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { LANGUAGES, resolveLang, type LanguageCode } from "@/lib/languages";
 
 /**
- * Flag menu that switches the dashboard language. Signed in, the choice is
+ * Menu that switches the dashboard language. Signed in, the choice is
  * also saved as the user's language, the one their emails are written in
  * (spec 2026-10-21-01); signed out it stays in this browser.
  */
@@ -18,7 +19,6 @@ export function LanguageSwitcher() {
   const { i18n, t } = useTranslation("common");
   const { changeLanguage } = useAuth();
   const currentLang = resolveLang(i18n.language);
-  const currentFlag = LANGUAGES.find((l) => l.code === currentLang)?.flag;
 
   const pick = (code: LanguageCode) => {
     changeLanguage(code).catch(() => {
@@ -30,21 +30,23 @@ export function LanguageSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="inline-flex items-center justify-center rounded-md text-xl leading-none ring-offset-background transition-colors hover:bg-accent h-9 w-9"
-          title={currentLang.toUpperCase()}
+          className="inline-flex items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold leading-none ring-offset-background transition-colors hover:bg-accent h-9"
+          title={t("language")}
+          aria-label={t("language")}
           data-testid="language-switcher"
         >
-          {currentFlag}
+          <Languages className="h-4 w-4" aria-hidden="true" />
+          <span data-testid="language-switcher-code">{currentLang.toUpperCase()}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {LANGUAGES.map(({ code, flag, label }) => (
+        {LANGUAGES.map(({ code, label }) => (
           <DropdownMenuItem
             key={code}
             onClick={() => pick(code)}
             data-testid={`language-switcher-option-${code}`}
           >
-            <span className="text-base">{flag}</span>
+            <span className="w-6 font-mono text-xs text-muted-foreground">{code.toUpperCase()}</span>
             {label}
             {currentLang === code && <span className="ml-auto">&#10003;</span>}
           </DropdownMenuItem>

@@ -80,8 +80,12 @@ test.describe("Lazy locales", () => {
     await page.evaluate(() => {
       (window as unknown as { __noReload: boolean }).__noReload = true;
     });
+    // The switcher names a language by its code, never by a flag (issue #1113).
+    await expect(page.getByTestId("language-switcher-code")).toHaveText("EN");
     await page.getByTestId("language-switcher").click();
+    await expect(page.getByTestId("language-switcher-option-de")).toHaveText(/^DE\s*Deutsch$/);
     await page.getByTestId("language-switcher-option-de").click();
+    await expect(page.getByTestId("language-switcher-code")).toHaveText("DE");
 
     await expect(button).toHaveText("Mit Passkey anmelden");
     expect(chunks).toContain("de");

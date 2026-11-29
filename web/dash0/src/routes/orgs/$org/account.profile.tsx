@@ -388,13 +388,16 @@ function EmailLanguageCard() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {LANGUAGES.map(({ code, flag, label }) => (
+              {LANGUAGES.map(({ code, label }) => (
                 <SelectItem
                   key={code}
                   value={code}
                   data-testid={`profile-email-language-option-${code}`}
                 >
-                  <span className="text-base">{flag}</span> {label}
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {code.toUpperCase()}
+                  </span>{" "}
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
