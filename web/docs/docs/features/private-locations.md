@@ -180,7 +180,7 @@ drain.
 | `SP_AGENT_DISCOVERY_ENABLED` | `false` | Lets this agent run [network discovery](#scan-the-locations-network) scans. Never set it on a system agent |
 | `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes discovery may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
-| `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` | Pins this agent to the image it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
+| `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
 | `SP_AGENT_PRINT_KEYS` | `false` | Prints the agent's **private key material** to stdout — opt-in bootstrap only (honoured on every start); unset it again afterwards |
 | `SP_SERVER_LISTEN` | `:4000` | Only its port is used: the agent answers its [container healthcheck](#container-healthcheck) on `127.0.0.1` at that port |
 
@@ -209,25 +209,33 @@ agent logs `Agent health listener not started` and keeps running: set
 
 ### Keeping agents on the server's version
 
-When an agent reports a version different from the server's, the server asks
-it to upgrade: the agent stops claiming checks, finishes the ones it is
+When an agent reports a version older than the server's, the server asks it
+to upgrade: the agent stops claiming checks, finishes the ones it is
 running, closes its connection and **exits with status 0**. Whatever supervises
 it (kubelet, Docker, systemd) starts it again, and with the image reference
-below it comes back on the server's version — after a server upgrade as well as
-after a rollback.
+below it comes back on the server's version.
 
 - **One agent per location at a time.** The server waits for that agent to
   reconnect on its version (up to 10 minutes) before asking the next one, so a
   location with several agents keeps running checks throughout. A location with
   a single agent is upgraded too, with a short gap while it restarts. An agent
-  that does not come back in time is logged at WARN and the next one is asked;
-  after three requests for the same version, the server stops asking that
-  agent.
+  that does not come back in time is logged at WARN and the next one is asked.
+- **One request per server version.** An agent that restarts and comes back on
+  its old version (a pinned tag such as `:0.59.0`, or a restart that reuses
+  the image already on the machine) is not asked again until the server's
+  version changes, and the next agent is asked right away. It restarts once
+  for nothing, at most, per server upgrade.
 - **Agents older than v0.54** do not know the upgrade request: the server never
   sends them one and skips them in the rollout. Upgrade them by hand once (pull
   the image again and restart them); from then on they follow the server.
+- **Agents newer than the server are left alone**: restarting cannot take an
+  agent back to an older version, so the server does not ask. An
+  up-to-date agent also ignores a request to a version that is not newer than
+  its own (an older server may still send one). Such an agent keeps the "Drifted" badge
+  until the server catches up. To roll agents back with the server, recreate
+  them on its image.
 - **Development builds are left alone**: nothing happens when the server or the
-  agent is an untagged (`dev`) build.
+  agent is an untagged (`dev`) build, or one whose version cannot be compared.
 - **Turning it off**: set `SP_AGENTS_AUTO_UPGRADE=false` on the **server**. It
   applies to every agent, private locations and platform-operated agents alike.
 - **Pinning one agent**: set `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the
@@ -245,6 +253,14 @@ server's own registry is for:
   path prefix cannot serve it, so pin `ghcr.io/fclairamb/solidping:<version>`
   there instead. It stores nothing: manifests are fetched from `ghcr.io` and
   layers are downloaded straight from GitHub's CDN.
+- **Not a container (a binary, a systemd service)**: restarting runs the same
+  binary again, so an upgrade cannot work, and a supervisor that only restarts
+  on failure (systemd's `Restart=on-failure`) would leave the agent stopped. A
+  binary agent is therefore pinned by default: it ignores upgrade requests and
+  keeps running. Upgrade it by hand together with the server, or run it from
+  `<server-host>/solidping:current` as above so it follows the server on its
+  own. The image sets `SP_RUNS_IN_IMAGE=true`, which is how the agent tells
+  the two apart.
 - **Kubernetes**: use `imagePullPolicy: Always` (as in the manifests below).
   The kubelet pulls `current` again on every container restart, so exiting is
   enough.

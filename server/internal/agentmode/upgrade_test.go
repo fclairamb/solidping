@@ -16,6 +16,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // upgradeServer is a fake master: it accepts the agent's signed reconnect,
@@ -119,6 +120,13 @@ func (s *upgradeServer) claim(id, targetURL string) agents.ServerFrame {
 func TestAgentDrainsAndExitsOnUpgrade(t *testing.T) {
 	t.Chdir(t.TempDir())
 	r := require.New(t)
+
+	// The agent only follows a server newer than itself (issue #1110): a dev
+	// build would ignore the frame.
+	saved := version.Version
+	version.Version = "1.2.0"
+
+	t.Cleanup(func() { version.Version = saved })
 
 	jobStarted := make(chan struct{})
 

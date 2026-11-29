@@ -159,7 +159,7 @@
     "pinned": "Épinglée",
     "unsupported": "Non supportée",
     "unsupportedHint": "Cette version de l'agent n'est plus supportée. Mettez-la à jour.",
-    "pinnedHint": "Cet agent ignore les demandes de mise à jour (SP_AGENT_IGNORE_VERSION_DRIFT=true) : il reste sur sa version.",
+    "pinnedHint": "Cet agent ignore les demandes de mise à jour (il tourne en binaire, ou avec SP_AGENT_IGNORE_VERSION_DRIFT=true) : mettez-le à jour à la main.",
     "unsupportedTitle": "Certains de vos agents ne sont plus pris en charge",
     "unsupportedBody": "{{names}} exécutent une version que le serveur ne prend plus en charge : mettez-les à jour dès maintenant, ils peuvent cesser de fonctionner à tout moment.",
     "outdatedTitle": "Certains de vos agents sont obsolètes",

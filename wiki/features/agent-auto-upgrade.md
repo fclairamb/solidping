@@ -8,8 +8,9 @@ resolves to the server's version. Version reporting and the drift badge are in
 
 ## Rolling upgrade
 
-A connected agent whose reported version differs from the server's (neither
-side a `dev` build) gets an `upgrade` frame (`MsgTypeUpgrade`, carries
+A connected agent whose reported version is older than the server's
+(`agents.VersionOlder`, a semver compare; neither side a `dev` or unparsable
+build) gets an `upgrade` frame (`MsgTypeUpgrade`, carries
 `targetVersion`). Unsolicited and uncorrelated like `upload-request`: an agent
 that predates it drops it in its read pump's default case.
 
@@ -32,16 +33,30 @@ that predates it drops it in its read pump's default case.
   claim) releases its slot and drops its candidate row, logged at INFO. Timeout
   10 min: the next contender logs a WARN naming the agent that did not come
   back (with the slot's `deadline`, since the expiry is only seen when an agent
-  next contends, and `next_agent`), then takes the slot; when that contender is
-  the same agent (single-agent region) the WARN says "asking it again" with the
-  `attempt` number. A region whose only agent is upgraded is logged at
-  INFO. After 3 requests for one version the server stops asking that agent
-  (WARN once per connection): a supervisor that restarts on the same image (a
-  Docker restart policy, a fly machine) would otherwise restart it every
-  10 min forever.
+  next contends, and `next_agent`), then takes the slot. A region whose only
+  agent is upgraded is logged at INFO.
+- **One request per version** (`maxUpgradeAttempts = 1`, issue #1110): an
+  agent that reconnects still drifted while it holds the slot restarted on its
+  old image (a pinned tag, a restart policy that reuses the local image,
+  `imagePullPolicy: IfNotPresent`). `releaseFailedUpgrade` frees the slot at
+  once (WARN `came back on its old version`), so the next agent is asked
+  without waiting for the timeout, and that agent is not asked again for this
+  server version. The container cannot see the image reference it was started
+  from, so this is how the server tells `:current` from a pinned tag.
+- **Newer agents** (issue #1110): an agent ahead of its server is never asked.
+  It used to be, on a plain `!=`: a restart cannot take it back, so it exited
+  for nothing on every request, and for good under a supervisor that
+  does not restart a clean exit. `noteAgentVersion` withdraws it from the
+  rollout (`withdrawFromUpgrade`, INFO `agent is newer than this server`). The
+  agent side checks too (`handleUpgradeRequest`): it drains only for a
+  `targetVersion` strictly newer than its own, since older servers still send
+  the frame on any difference.
 - **Opt-out**: `SP_AGENTS_AUTO_UPGRADE=false` (server config only, no per-org
   setting; system agents follow the same path).
-- **Agent-side pin**: `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the agent
+- **Agent-side pin**: `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the agent, the
+  default when `SP_RUNS_IN_IMAGE` (set by the `Dockerfile`) is absent: a binary
+  cannot upgrade by restarting, and exit 0 under `Restart=on-failure` stops it
+  for good (issue #1110)
   (`config.AgentConfig.IgnoreVersionDrift`). The agent sends `autoUpgrade: false`
   on its enroll and claim frames (`ClientFrame.AutoUpgrade`, a `*bool`;
   `ClientFrame.VersionPinned()`), and ignores any `upgrade` frame

@@ -10,7 +10,7 @@ import (
 )
 
 // The agent's side of the rolling upgrade (spec 2026-11-22-04). The server
-// sends an `upgrade` frame when this agent's version differs from its own; the
+// sends an `upgrade` frame when this agent's version is older than its own; the
 // agent stops claiming, finishes its in-flight jobs, closes the socket and
 // exits 0, and its supervisor starts it again on the server's image.
 
@@ -27,12 +27,25 @@ func (b *WSBackend) autoUpgrade() *bool {
 }
 
 // handleUpgradeRequest records the server's request, once. A pinned agent
-// (SP_AGENT_IGNORE_VERSION_DRIFT=true) ignores it: an older server may still
-// send one.
+// (SP_AGENT_IGNORE_VERSION_DRIFT=true, the default outside the image) ignores
+// it: an older server may still send one.
 func (b *WSBackend) handleUpgradeRequest(ctx context.Context, frame *agents.ServerFrame) {
 	if b.ignoreVersionDrift {
 		b.ignoredUpgradeOnce.Do(func() {
-			b.logger.InfoContext(ctx, "server asked this agent to upgrade; ignoring it (SP_AGENT_IGNORE_VERSION_DRIFT=true)",
+			b.logger.InfoContext(ctx, "server asked this agent to upgrade; ignoring it: the agent is pinned "+
+				"(SP_AGENT_IGNORE_VERSION_DRIFT=true, the default outside the SolidPing image); upgrade it by hand",
+				"agent_version", version.Get().Version, "server_version", frame.TargetVersion)
+		})
+
+		return
+	}
+
+	if !agents.VersionOlder(version.Get().Version, frame.TargetVersion) {
+		// Only a newer server is followed. An older one cannot be reached by
+		// restarting, so exiting would only stop the agent (issue #1110);
+		// servers from before that fix send the frame on any difference.
+		b.ignoredUpgradeOnce.Do(func() {
+			b.logger.InfoContext(ctx, "server asked this agent to upgrade to a version that is not newer; ignoring it",
 				"agent_version", version.Get().Version, "server_version", frame.TargetVersion)
 		})
 

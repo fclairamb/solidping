@@ -112,7 +112,7 @@ func TestUnixSocketDSN_Postgres(t *testing.T) {
 	r.Len(children, 1)
 
 	dsn := fmt.Sprintf("postgres://postgres:postgres@/solidping_test?host=%s&port=%d&sslmode=disable",
-		children[0], port)
+		children[0], inst.Port())
 
 	svc, err := New(t.Context(), &Config{DSN: dsn, RunMode: runModeTest})
 	r.NoError(err)

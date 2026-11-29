@@ -12,10 +12,13 @@
 package embeddedpg
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -78,6 +81,7 @@ type Instance struct {
 	// must not live inside dataDir.
 	runtimeDir string
 	dsn        string
+	port       uint32
 	pg         *embeddedpostgres.EmbeddedPostgres
 	watchdog   *watchdogHandle
 }
@@ -85,6 +89,12 @@ type Instance struct {
 // DSN returns the PostgreSQL connection string for this instance.
 func (i *Instance) DSN() string {
 	return i.dsn
+}
+
+// Port returns the TCP port postgres listens on. It can differ from
+// Options.Port when Start retried after losing the port to another process.
+func (i *Instance) Port() uint32 {
+	return i.port
 }
 
 // DataDir returns the data directory owned by this instance.
@@ -213,13 +223,76 @@ func embeddedConfig(opts *Options, dataDir, runtimeDir string) embeddedpostgres.
 	return cfg
 }
 
+// startAttempts bounds how many times Start retries after losing the race for
+// its TCP port.
+const startAttempts = 4
+
+// isPortInUse reports whether err is postgres failing to bind its port.
+func isPortInUse(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	msg := strings.ToLower(err.Error())
+
+	return strings.Contains(msg, "address already in use") ||
+		strings.Contains(msg, "could not bind")
+}
+
+// reassignPort returns a kernel-assigned free port, or the old one if the
+// kernel offers none.
+func reassignPort(old uint32) uint32 {
+	var listenConfig net.ListenConfig
+
+	listener, err := listenConfig.Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		return old
+	}
+
+	defer func() { _ = listener.Close() }()
+
+	if addr, ok := listener.Addr().(*net.TCPAddr); ok && addr.Port > 0 {
+		return uint32(addr.Port)
+	}
+
+	return old
+}
+
 // Start creates a fresh, self-owned data directory, runs the startup sweep
 // (once per process), starts a new embedded-PostgreSQL instance in it, and
 // spawns a parent-death watchdog. Callers must call Stop on the returned
 // Instance when done (normally via t.Cleanup).
+//
+// A free port picked by a test just before Start is only a hint: another test
+// binary running in parallel (go test runs packages concurrently) can grab it,
+// or the kernel can hand it to an outgoing connection, in the window before
+// postgres binds it. When postgres fails to bind, Start retries with a fresh
+// kernel-assigned port (the Instance DSN reports the port actually used). A
+// start failure is still returned as an error, never swallowed.
 func Start(opts *Options) (*Instance, error) {
 	sweepOnce.Do(func() { sweepOrphans(os.TempDir()) })
 
+	attempt := *opts
+
+	var err error
+
+	for try := 1; ; try++ {
+		var inst *Instance
+
+		inst, err = startOnce(&attempt)
+		if err == nil {
+			return inst, nil
+		}
+
+		if try >= startAttempts || !isPortInUse(err) {
+			return nil, err
+		}
+
+		attempt.Port = reassignPort(resolveOptions(&attempt).port)
+	}
+}
+
+func startOnce(opts *Options) (*Instance, error) {
 	suite := opts.Suite
 	if suite == "" {
 		suite = "default"
@@ -280,6 +353,7 @@ func Start(opts *Options) (*Instance, error) {
 		dataDir:    dataDir,
 		runtimeDir: runtimeDir,
 		dsn:        dsn,
+		port:       res.port,
 		pg:         embeddedPG,
 	}
 
