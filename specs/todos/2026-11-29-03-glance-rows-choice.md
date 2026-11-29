@@ -59,3 +59,8 @@ release. Nothing in the product lets them choose.
   their checks by host. Recommended: no, keep this spec to the row count; grouping is a separate change.
 - Is 100 the right maximum? Recommended: yes, it is what the page already fetches; a larger fleet uses the
   full list.
+
+## Resolved open questions
+
+- Do not group the card's rows by check group: this spec only changes the row count; grouping is a separate change. (autopilot: recommended answer)
+- The maximum is 100, what the page already fetches; a larger fleet uses the full list. (autopilot: recommended answer)
