@@ -584,14 +584,36 @@ func (h *Handler) handlePostmortemCommand(ctx context.Context, cmd *Command) (*M
 		return ephemeral(fmt.Sprintf(":memo: %s already has a post-mortem: %s.", incidentLabel(drafted), link)), nil
 	}
 
-	// A new draft is news for the channel: say so in public, with the link.
+	// A new draft is news for the channel: say so in public, with a summary
+	// and the link.
 	return &MessageResponse{
 		ResponseType: ResponseTypeInChannel,
 		Text: fmt.Sprintf(
-			":memo: <@%s> drafted the post-mortem of %s from its timeline. "+
+			":memo: <@%s> drafted the post-mortem of %s%s from its timeline. "+
 				"Root cause, impact and action items are still to be written: %s.",
-			cmd.UserID, incidentLabel(drafted), link),
+			cmd.UserID, incidentLabel(drafted), openFor(drafted), link),
 	}, nil
+}
+
+// openFor renders " (open for 1h 32m)" for a resolved incident, "" otherwise.
+func openFor(incident *models.Incident) string {
+	if incident.ResolvedAt == nil {
+		return ""
+	}
+
+	elapsed := incident.ResolvedAt.Sub(incident.StartedAt).Round(time.Minute)
+	if elapsed < time.Minute {
+		return " (open for less than a minute)"
+	}
+
+	hours := int(elapsed / time.Hour)
+	minutes := int((elapsed % time.Hour) / time.Minute)
+
+	if hours > 0 {
+		return fmt.Sprintf(" (open for %dh %dm)", hours, minutes)
+	}
+
+	return fmt.Sprintf(" (open for %dm)", minutes)
 }
 
 // --- Declare -----------------------------------------------------------------

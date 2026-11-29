@@ -3668,6 +3668,7 @@ func applyCommentAttribution(event *models.Event, payload models.JSONMap, req *A
 		// user (status updates, spec 2026-11-29-04); a thread reply has none.
 		if req.ActorUID != "" {
 			event.ActorUID = &req.ActorUID
+			payload[payloadKeyVia] = CommentSourceSlack
 		}
 
 		payload[payloadKeySlackUserID] = req.SlackUserID

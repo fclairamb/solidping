@@ -285,6 +285,7 @@ func TestPostIncidentUpdateFromSlack(t *testing.T) {
 	r.Equal("Update (identified): bad deploy, rolling back", comment.Payload["text"])
 	r.Equal(userUID, *comment.ActorUID)
 	r.Equal("U-ALICE", comment.Payload["slackUserId"])
+	r.Equal("slack", comment.Payload["via"])
 
 	_, _, err = s.svc.PostIncidentUpdateFromSlack(ctx, s.org.UID, s.incident.UID, slackActor(userUID), "panicking", "x")
 	r.ErrorIs(err, incidents.ErrInvalidUpdateStatus)
@@ -356,4 +357,55 @@ func TestDraftPostmortem(t *testing.T) {
 	r.Equal("drafted", updates[1].Payload["action"])
 	r.Equal("slack", updates[1].Payload["via"])
 	r.Equal(userUID, *updates[1].ActorUID)
+}
+
+// TestDeclareIncidentFromSlack_CheckOrGroupField: the Slack form's single
+// "check or check group" field names a check when one matches, else a group.
+func TestDeclareIncidentFromSlack_CheckOrGroupField(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+	s := newResolveSetup(t)
+
+	group := models.NewCheckGroup(s.org.UID, "Payments", "payments")
+	r.NoError(s.dbSvc.CreateCheckGroup(ctx, group))
+
+	userUID := memberWithRole(t, s.dbSvc, s.org.UID, "admin@acme.com", models.MemberRoleAdmin)
+	noop := func(context.Context, *models.Incident) {}
+
+	onCheck, err := s.svc.DeclareIncidentFromSlack(ctx, s.org.UID, slackActor(userUID), "api slow", "", "", "api", noop)
+	r.NoError(err)
+	r.Equal(s.check.UID, onCheck.CheckUID)
+	r.Nil(onCheck.CheckGroupUID)
+
+	onGroup, err := s.svc.DeclareIncidentFromSlack(
+		ctx, s.org.UID, slackActor(userUID), "payments slow", "", "", "payments", noop)
+	r.NoError(err)
+	r.Empty(onGroup.CheckUID)
+	r.Equal(group.UID, *onGroup.CheckGroupUID)
+
+	_, err = s.svc.DeclareIncidentFromSlack(ctx, s.org.UID, slackActor(userUID), "x", "", "", "nothing", noop)
+	r.ErrorIs(err, incidents.ErrDeclareCheckNotFound)
+}
+
+// TestCheckDisableLeavesDeclaredIncidentsOpen: disabling a check resolves its
+// own incidents but not a declared incident that names it.
+func TestCheckDisableLeavesDeclaredIncidentsOpen(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+	s := newResolveSetup(t)
+
+	declared, err := s.svc.DeclareIncident(ctx, s.org.Slug, &incidents.DeclareIncidentRequest{
+		Title: "api feels slow", Check: "api", Via: "web",
+	})
+	r.NoError(err)
+
+	resolved, err := s.svc.ResolveOnCheckDisable(ctx, s.org.UID, s.check.UID)
+	r.NoError(err)
+	r.Equal([]string{s.incident.UID}, resolved)
+
+	got, err := s.dbSvc.GetIncident(ctx, s.org.UID, declared.UID)
+	r.NoError(err)
+	r.Equal(models.IncidentStateActive, got.State)
 }

@@ -131,7 +131,8 @@ func (s *Service) PostIncidentUpdateFromSlack(
 	return comment, pages, nil
 }
 
-// DeclareIncidentFromSlack declares an incident from the Slack modal. The
+// DeclareIncidentFromSlack declares an incident from the Slack modal. check is
+// the form's "check or check group" field. The
 // actor must be linked to a member at role `user` or above. beforeNotify runs
 // once the row exists and before any notification is queued (see
 // DeclareIncidentRequest.BeforeNotify).
@@ -139,11 +140,23 @@ func (s *Service) DeclareIncidentFromSlack(
 	ctx context.Context, orgUID string, actor ChatActor, title, severity, description, check string,
 	beforeNotify func(ctx context.Context, incident *models.Incident),
 ) (*models.Incident, error) {
+	// The Slack form has one "check or check group" field: a slug that names
+	// no check but names a group is the group.
+	checkRef, groupRef := strings.TrimSpace(check), ""
+	if checkRef != "" {
+		if found, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, checkRef); err != nil || found == nil {
+			if group, grpErr := s.db.GetCheckGroupByUidOrSlug(ctx, orgUID, checkRef); grpErr == nil && group != nil {
+				checkRef, groupRef = "", checkRef
+			}
+		}
+	}
+
 	return s.DeclareIncidentFromChat(ctx, orgUID, &DeclareIncidentRequest{
 		Title:         title,
 		Severity:      severity,
 		Description:   description,
-		Check:         check,
+		Check:         checkRef,
+		CheckGroup:    groupRef,
 		ActorUID:      actor.UserUID,
 		Via:           CommentSourceSlack,
 		SlackUserID:   actor.SlackUserID,

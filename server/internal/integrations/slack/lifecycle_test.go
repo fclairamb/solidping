@@ -277,7 +277,10 @@ func TestPostmortemCommandDraftOrLink(t *testing.T) {
 		&models.IncidentUpdate{State: &resolved, ResolvedAt: &resolvedAt}))
 
 	env.fake.created = true
+	env.fake.incident.ResolvedAt = &resolvedAt
+	env.fake.incident.StartedAt = resolvedAt.Add(-92 * time.Minute)
 	resp := env.command(t, "U-ADMIN", "postmortem")
+	r.Contains(resp.Text, "(open for 1h 32m)")
 	r.Equal(ResponseTypeInChannel, resp.ResponseType)
 	r.Contains(resp.Text, "drafted the post-mortem")
 	r.Contains(resp.Text, "/d/orgs/"+env.org.Slug+"/incidents/"+env.incident.UID+"?tab=postmortem")
@@ -489,5 +492,38 @@ func TestParseUpdateStatus(t *testing.T) {
 	} {
 		status, text := parseUpdateStatus(raw)
 		r.Equal(want, [2]string{status, text}, raw)
+	}
+}
+
+// TestModalSubmissionsRefuseUnlinkedAndReadOnly: every lifecycle modal
+// submission from a read-only member or an unlinked Slack user writes nothing
+// and tells the user why.
+func TestModalSubmissionsRefuseUnlinkedAndReadOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, callback := range []string{callbackResolveModal, callbackUpdateModal, callbackDeclareModal} {
+		for _, user := range []string{"U-VIEWER", "U-STRANGER"} {
+			t.Run(callback+"/"+user, func(t *testing.T) {
+				t.Parallel()
+				r := require.New(t)
+				env := newLifecycleEnv(t)
+
+				_, err := DispatchInteraction(t.Context(), env.svc, &Interaction{
+					Type: "view_submission", Team: Team{ID: msgTeamID}, User: User{ID: user, Username: user},
+					View: &View{
+						CallbackID:      callback,
+						PrivateMetadata: lifecycleMeta{IncidentUID: env.incident.UID, ChannelID: msgChannel}.encode(),
+						State: &ViewState{Values: map[string]map[string]InputValue{
+							blockTitle:      {actionTitle: {Value: "Payments are slow"}},
+							blockUpdateText: {actionUpdateText: {Value: "looking"}},
+						}},
+					},
+				})
+				r.NoError(err)
+				r.Empty(env.fake.calls, "a refused submission writes nothing")
+				r.Equal(1, env.calls["/chat.postEphemeral"], "the refusal is told to the user")
+				r.Zero(env.calls["/chat.postMessage"])
+			})
+		}
 	}
 }
