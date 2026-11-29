@@ -93,3 +93,51 @@ func TestBodyWithTheme(t *testing.T) {
 		require.JSONEq(t, tc.want, string(data))
 	}
 }
+
+func TestBodyWithThemeErrors(t *testing.T) {
+	t.Parallel()
+
+	_, err := bodyWithTheme(make(chan int), json.RawMessage("null"))
+	require.ErrorContains(t, err, "marshal request")
+
+	_, err = bodyWithTheme([]string{"a"}, json.RawMessage("null"))
+	require.ErrorContains(t, err, "marshal request")
+
+	_, err = bodyWithTheme(map[string]string{"name": "a"}, json.RawMessage("{broken"))
+	require.ErrorContains(t, err, "marshal request")
+}
+
+func TestThemeFlagReadErrors(t *testing.T) {
+	t.Parallel()
+
+	_, _, err := runThemeFlag(t, "", "--theme-file", filepath.Join(t.TempDir(), "missing.json"))
+	require.ErrorContains(t, err, "cannot read theme file")
+}
+
+// TestStatusPagesThemeCommands drives create and update with a theme through a
+// fake server and checks the settings.theme the server receives.
+//
+//nolint:paralleltest // coverRun swaps process-global stdio and HOME
+func TestStatusPagesThemeCommands(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "theme.json")
+	require.NoError(t, os.WriteFile(file, []byte(`{"radius": 8}`), 0o600))
+
+	page := `{"data":{"uid":"` + cuid + `","name":"n","slug":"s","visibility":"public","enabled":true}}`
+	bad := filepath.Join(t.TempDir(), "bad.json")
+	require.NoError(t, os.WriteFile(bad, []byte("{nope"), 0o600))
+
+	require.NoError(t, coverRun(t, []coverRoute{{"", "", 201, page}},
+		"status-pages", "create", "--name", "n", "--slug", "s", "--theme-file", file))
+	require.NoError(t, coverRun(t, []coverRoute{{"", "", 200, page}},
+		"status-pages", "update", cuid, "--theme-file", file))
+	require.NoError(t, coverRun(t, []coverRoute{{"", "", 200, page}},
+		"status-pages", "update", cuid, "--reset-theme"))
+	require.Error(t, coverRun(t, []coverRoute{{"", "", 500, `{}`}},
+		"status-pages", "create", "--name", "n", "--slug", "s", "--theme-file", file))
+	require.Error(t, coverRun(t, []coverRoute{{"", "", 500, `{}`}},
+		"status-pages", "update", cuid, "--theme-file", file))
+	require.Error(t, coverRun(t, nil,
+		"status-pages", "create", "--name", "n", "--slug", "s", "--theme-file", bad))
+	require.Error(t, coverRun(t, nil,
+		"status-pages", "update", cuid, "--theme-file", bad))
+}

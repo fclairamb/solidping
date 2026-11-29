@@ -65,11 +65,6 @@ type ThemeTokens struct {
 	StatusError    *string `json:"statusError,omitempty"`
 }
 
-// ThemeSettings returns the page's theme, nil when unset.
-func (s StatusPageSettings) ThemeSettings() *ThemeSettings {
-	return s.Theme
-}
-
 // BrandingSettings is the page's brand identity. File UIDs, not URLs — the
 // public URL is derived (statuspageassets.PublicURL), so the stored value stays
 // valid when the route changes.

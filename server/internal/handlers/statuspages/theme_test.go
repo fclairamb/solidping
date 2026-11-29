@@ -207,3 +207,22 @@ func TestMapThemeError_ValidationFieldName(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "settings.theme.light.brand")
 	require.Contains(t, rec.Body.String(), "VALIDATION_ERROR")
 }
+
+func TestMapSettingsErrors(t *testing.T) {
+	t.Parallel()
+
+	handler := &Handler{}
+
+	rec := httptest.NewRecorder()
+	handled, _ := handler.mapAvailabilityThresholdsError(rec, ErrInvalidAvailabilityThresholds)
+	require.True(t, handled)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	rec = httptest.NewRecorder()
+	handled, _ = handler.mapAvailabilityThresholdsError(rec, ErrSettingsUnknownField)
+	require.True(t, handled)
+	require.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+
+	handled, _ = handler.mapAvailabilityThresholdsError(httptest.NewRecorder(), http.ErrAbortHandler)
+	require.False(t, handled)
+}

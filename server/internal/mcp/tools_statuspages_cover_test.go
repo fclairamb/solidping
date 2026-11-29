@@ -363,3 +363,62 @@ func TestStatusPageToolsTheme(t *testing.T) {
 	}))
 	r.Nil(themeOf(reset))
 }
+
+func TestStatusPageToolsThemeRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newCoverEnv(t)
+	ctx := t.Context()
+	h := env.handler
+	org := env.org.Slug
+
+	created := decodeResult(t, h.toolCreateStatusPage(ctx, org, map[string]any{
+		"name": "Themed", "slug": "themed",
+		propTheme: map[string]any{"radius": float64(6), "light": map[string]any{"brand": "#112233"}},
+	}))
+	settings, ok := created["settings"].(map[string]any)
+	r.True(ok)
+	theme, ok := settings["theme"].(map[string]any)
+	r.True(ok)
+	r.InDelta(6, theme["radius"], 0)
+
+	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: map[string]any{"radius": float64(2)},
+	}))
+	updSettings, ok := upd["settings"].(map[string]any)
+	r.True(ok)
+	updTheme, ok := updSettings["theme"].(map[string]any)
+	r.True(ok)
+	r.InDelta(2, updTheme["radius"], 0)
+
+	// null resets the theme.
+	reset := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: nil,
+	}))
+	if resetSettings, isMap := reset["settings"].(map[string]any); isMap {
+		r.Nil(resetSettings["theme"])
+	}
+
+	// Invalid inputs are reported as tool errors.
+	unknownKey := map[string]any{propTheme: map[string]any{"bogus": 1}}
+	res := h.toolCreateStatusPage(ctx, org, map[string]any{"name": "X", "slug": "x", propTheme: unknownKey[propTheme]})
+	r.True(res.IsError)
+	r.Contains(res.Content[0].Text, "invalid theme")
+
+	res = h.toolUpdateStatusPage(ctx, org, map[string]any{propIdentifier: "themed", propTheme: unknownKey[propTheme]})
+	r.True(res.IsError)
+	r.Contains(res.Content[0].Text, "invalid theme")
+
+	_, err := applyThemeArg(map[string]any{propTheme: make(chan int)})
+	r.ErrorContains(err, "invalid theme")
+
+	absent, err := applyThemeArg(map[string]any{})
+	r.NoError(err)
+	r.Nil(absent)
+
+	// A color the service rejects surfaces as a tool error too.
+	res = h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: map[string]any{"light": map[string]any{"brand": "red"}},
+	})
+	r.True(res.IsError)
+}
