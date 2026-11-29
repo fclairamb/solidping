@@ -28,10 +28,10 @@
 | **Game server** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ (A2S + Minecraft) |
 | **Email inbox (passive, JMAP)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **Custom JS check** | ❌ | ❌ | ❌ | ❌ | ✅ (Playwright) | ❌ | ❌ | ❌ | ❌ | ✅ (sandboxed JS) |
-| **External script** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ⚠️ (via JS check) |
-| **Cron exit codes** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Pushed result from your own script (success / failure)** | ✅ (`/fail`) | ❓ | ❌ | ❓ | ❓ | ✅ (`/fail`) | ✅ (`?status=down`) | ✅ (`success=false`) | ❓ | ✅ (heartbeat `?status=down`) |
+| **Cron exit codes** | ✅ (exit code in the path) | ❌ | ❌ | ❌ | ❌ | ✅ (`/<uuid>/<exit-code>`) | ❌ | ❌ | ❌ | ⚠️ start / success / fail via `?status=`, no numeric exit code |
 | **Real User Monitoring (RUM)** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (CWV + JS errors) | ❌ |
-| **Third-party status page (dependency)** | ⚠️ ~40 + custom | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ **4,300+ providers** | ❌ |
+| **Third-party status page (dependency)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ **4,300+ providers** | ✅ ~40 in catalog + custom URL (14 formats) |
 
 **Most Comprehensive**: SolidPing (46 check types). Uptime Kuma is second with 34 selector entries (see [uptime-kuma.md](../uptime-kuma.md)), not the 14 this wiki carried until 2026-11-29: its column above was corrected the same day (SMTP, SFTP, browser, databases, message queues, SNMP). Gatus heartbeats (external endpoints with `heartbeat.interval`) were corrected too.
 
@@ -51,13 +51,24 @@
 > not covered by the test, so re-derive it at publish time rather than quoting
 > this page from memory.
 
+> **Rows corrected 2026-11-29.**
+> - *Third-party status page*: the `vendor-status` value had been written in the
+>   BetterStack column (commit `1a392ec73`). It is SolidPing's.
+> - *Pushed result from your own script* was "External script", with Gatus alone
+>   at ✅. Gatus does not run scripts: its external endpoints are pushed
+>   (`POST /api/v1/endpoints/{key}/external?success=`). Any heartbeat that takes
+>   a failure signal does the same. ❓ = not checked that day. The BetterStack
+>   cells come from [betterstack/platform.md](../betterstack/platform.md).
+> - *Cron exit codes*: the SolidPing heartbeat takes `?status=running|up|down|error`
+>   (`server/internal/handlers/heartbeat/service.go`), not a numeric exit code.
+
 **Best Free**: UptimeRobot (8 types, 50 free monitors) for SaaS; SolidPing for self-hosted (unlimited)
 
-**Most Flexible Conditions**: Gatus (JSONPath, conditions, external scripts), Checkly (full Playwright assertions), SolidPing (sandboxed JS)
+**Most Flexible Conditions**: Gatus (JSONPath, conditions, pushed external endpoints), Checkly (full Playwright assertions), SolidPing (sandboxed JS)
 
 **Enterprise Features**: Pingdom (Transaction monitoring, RUM)
 
-**The column SolidPing only half covers**: dependency monitoring (`vendor-status`: ~40 providers or a custom Statuspage v2 URL) — [Pulsetic](../pulsetic.md)
+**The column SolidPing covers with a smaller catalog**: dependency monitoring (`vendor-status`: about 40 providers in the catalog, or a custom URL in one of fourteen page formats, with component selection) — [Pulsetic](../pulsetic.md)
 subscribes to 4,300+ third-party providers' own status pages and raises an alert when
 *they* declare an incident. It is not a probe, which is exactly why no amount of protocol
 breadth covers it: it answers "is it us or is it them?" before anyone opens a terminal.
