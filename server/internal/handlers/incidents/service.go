@@ -2373,7 +2373,7 @@ type IncidentResponse struct {
 	// Number is the short per-org reference rendered as `#42`. Every human-facing
 	// surface (dashboard, Slack, Telegram) addresses the incident by this.
 	Number    int64   `json:"number"`
-	CheckUID  string  `json:"checkUid"`
+	CheckUID  string  `json:"checkUid,omitempty"`
 	CheckSlug *string `json:"checkSlug,omitempty"`
 	CheckName *string `json:"checkName,omitempty"`
 	// Kind discriminates what the incident is ABOUT: `check` (an outage),

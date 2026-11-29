@@ -1526,6 +1526,27 @@ func (e CreateStatusPageRequestVisibility) Valid() bool {
 	}
 }
 
+// Defines values for DeclareIncidentRequestSeverity.
+const (
+	DeclareIncidentRequestSeverityCritical DeclareIncidentRequestSeverity = "critical"
+	DeclareIncidentRequestSeverityMajor    DeclareIncidentRequestSeverity = "major"
+	DeclareIncidentRequestSeverityMinor    DeclareIncidentRequestSeverity = "minor"
+)
+
+// Valid indicates whether the value is a known member of the DeclareIncidentRequestSeverity enum.
+func (e DeclareIncidentRequestSeverity) Valid() bool {
+	switch e {
+	case DeclareIncidentRequestSeverityCritical:
+		return true
+	case DeclareIncidentRequestSeverityMajor:
+		return true
+	case DeclareIncidentRequestSeverityMinor:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DependencyKind.
 const (
 	DependencyKindHard DependencyKind = "hard"
@@ -2066,6 +2087,45 @@ func (e IncidentDetailKind) Valid() bool {
 	case IncidentDetailKindDegraded:
 		return true
 	case IncidentDetailKindSloBurn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IncidentDetailSeverity.
+const (
+	IncidentDetailSeverityCritical IncidentDetailSeverity = "critical"
+	IncidentDetailSeverityMajor    IncidentDetailSeverity = "major"
+	IncidentDetailSeverityMinor    IncidentDetailSeverity = "minor"
+)
+
+// Valid indicates whether the value is a known member of the IncidentDetailSeverity enum.
+func (e IncidentDetailSeverity) Valid() bool {
+	switch e {
+	case IncidentDetailSeverityCritical:
+		return true
+	case IncidentDetailSeverityMajor:
+		return true
+	case IncidentDetailSeverityMinor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IncidentDetailSource.
+const (
+	IncidentDetailSourceCheck    IncidentDetailSource = "check"
+	IncidentDetailSourceDeclared IncidentDetailSource = "declared"
+)
+
+// Valid indicates whether the value is a known member of the IncidentDetailSource enum.
+func (e IncidentDetailSource) Valid() bool {
+	switch e {
+	case IncidentDetailSourceCheck:
+		return true
+	case IncidentDetailSourceDeclared:
 		return true
 	default:
 		return false
@@ -6273,6 +6333,21 @@ type CursorPagination struct {
 	Total  *int    `json:"total,omitempty"`
 }
 
+// DeclareIncidentRequest defines model for DeclareIncidentRequest.
+type DeclareIncidentRequest struct {
+	// Check Optional check UID or slug the incident is about.
+	Check *string `json:"check,omitempty"`
+
+	// CheckGroup Optional check group UID or slug.
+	CheckGroup  *string                         `json:"checkGroup,omitempty"`
+	Description *string                         `json:"description,omitempty"`
+	Severity    *DeclareIncidentRequestSeverity `json:"severity,omitempty"`
+	Title       string                          `json:"title"`
+}
+
+// DeclareIncidentRequestSeverity defines model for DeclareIncidentRequest.Severity.
+type DeclareIncidentRequestSeverity string
+
 // DeleteOrgRequest defines model for DeleteOrgRequest.
 type DeleteOrgRequest struct {
 	// Slug The organization's own slug, retyped as confirmation. Must match the `org` path parameter exactly.
@@ -7127,9 +7202,11 @@ type IncidentDetail struct {
 	Attachments *[]IncidentAttachment `json:"attachments,omitempty"`
 
 	// Check Embedded check details for incidents
-	Check       *IncidentCheck      `json:"check,omitempty"`
-	CheckName   *string             `json:"checkName,omitempty"`
-	CheckSlug   *string             `json:"checkSlug,omitempty"`
+	Check     *IncidentCheck `json:"check,omitempty"`
+	CheckName *string        `json:"checkName,omitempty"`
+	CheckSlug *string        `json:"checkSlug,omitempty"`
+
+	// CheckUid The incident's check. Absent on a declared incident that names no check (`source: declared`).
 	CheckUid    *openapi_types.UUID `json:"checkUid,omitempty"`
 	Description *string             `json:"description,omitempty"`
 
@@ -7147,11 +7224,22 @@ type IncidentDetail struct {
 	Kind *IncidentDetailKind `json:"kind,omitempty"`
 
 	// Number Short per-organization incident reference, rendered as `#42` in the dashboard, Slack and Telegram. Assigned at creation, never reused.
-	Number     *int64               `json:"number,omitempty"`
-	ResolvedAt *time.Time           `json:"resolvedAt,omitempty"`
-	StartedAt  *time.Time           `json:"startedAt,omitempty"`
-	State      *IncidentDetailState `json:"state,omitempty"`
-	Title      *string              `json:"title,omitempty"`
+	Number *int64 `json:"number,omitempty"`
+
+	// Postmortem Markdown post-mortem. Returned by the detail endpoint and the post-mortem endpoints only.
+	Postmortem          *string             `json:"postmortem,omitempty"`
+	PostmortemUpdatedAt *time.Time          `json:"postmortemUpdatedAt,omitempty"`
+	PostmortemUpdatedBy *openapi_types.UUID `json:"postmortemUpdatedBy,omitempty"`
+	ResolvedAt          *time.Time          `json:"resolvedAt,omitempty"`
+
+	// Severity Declared incidents only.
+	Severity *IncidentDetailSeverity `json:"severity,omitempty"`
+
+	// Source Who opened the incident: `check` (the check pipeline, auto-resolved on recovery) or `declared` (a human, from Slack or the API; only a human resolves it).
+	Source    *IncidentDetailSource `json:"source,omitempty"`
+	StartedAt *time.Time            `json:"startedAt,omitempty"`
+	State     *IncidentDetailState  `json:"state,omitempty"`
+	Title     *string               `json:"title,omitempty"`
 
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText      `json:"titleI18n,omitempty"`
@@ -7160,6 +7248,12 @@ type IncidentDetail struct {
 
 // IncidentDetailKind What the incident is ABOUT: `check` (an outage), `slo_burn` (an error-budget burn-rate alert) or `degraded` (a check that fails intermittently or answers far slower than usual — the target may well be up right now).
 type IncidentDetailKind string
+
+// IncidentDetailSeverity Declared incidents only.
+type IncidentDetailSeverity string
+
+// IncidentDetailSource Who opened the incident: `check` (the check pipeline, auto-resolved on recovery) or `declared` (a human, from Slack or the API; only a human resolves it).
+type IncidentDetailSource string
 
 // IncidentDetailState defines model for IncidentDetail.State.
 type IncidentDetailState string
@@ -7182,6 +7276,12 @@ type IncidentInsightsResolution struct {
 type IncidentListResponse struct {
 	Data       *[]IncidentDetail `json:"data,omitempty"`
 	Pagination *CursorPagination `json:"pagination,omitempty"`
+}
+
+// IncidentPostmortemRequest defines model for IncidentPostmortemRequest.
+type IncidentPostmortemRequest struct {
+	// Postmortem Markdown post-mortem.
+	Postmortem string `json:"postmortem"`
 }
 
 // IncidentPublication The operator-facing view of a publication.
@@ -11503,6 +11603,9 @@ type UpdateEscalationPolicyJSONRequestBody = UpdateEscalationPolicyRequest
 // CreateEventFeedJSONRequestBody defines body for CreateEventFeed for application/json ContentType.
 type CreateEventFeedJSONRequestBody = EventFeedCreateRequest
 
+// DeclareIncidentJSONRequestBody defines body for DeclareIncident for application/json ContentType.
+type DeclareIncidentJSONRequestBody = DeclareIncidentRequest
+
 // PublishIncidentJSONRequestBody defines body for PublishIncident for application/json ContentType.
 type PublishIncidentJSONRequestBody = PublishIncidentRequest
 
@@ -11511,6 +11614,9 @@ type AcknowledgeIncidentJSONRequestBody = IncidentAckRequest
 
 // AddIncidentCommentJSONRequestBody defines body for AddIncidentComment for application/json ContentType.
 type AddIncidentCommentJSONRequestBody = IncidentCommentRequest
+
+// UpdateIncidentPostmortemJSONRequestBody defines body for UpdateIncidentPostmortem for application/json ContentType.
+type UpdateIncidentPostmortemJSONRequestBody = IncidentPostmortemRequest
 
 // ResolveIncidentJSONRequestBody defines body for ResolveIncident for application/json ContentType.
 type ResolveIncidentJSONRequestBody = IncidentAckRequest
@@ -13537,6 +13643,24 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/incidents (the `ListIncidents` operationId).
 	ListIncidents(ctx context.Context, org OrgPath, params *ListIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeclareIncidentWithBody Declare an incident
+	//
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+	DeclareIncidentWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeclareIncident Declare an incident
+	//
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+	DeclareIncident(ctx context.Context, org OrgPath, body DeclareIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetIncidentInsights Incident insights
 	//
 	// Aggregates the check outages active during a trailing period (started before its end, still open or resolved inside it; downtime is clipped to the period): the checks that fail the most, the time to acknowledge, the time to resolve and how incidents were resolved. Medians and nearest-rank p90, never means. Rolled-up (paging-suppressed) incidents count in the checks table and the resolve time but not in the acknowledge sample or rate. SLO burn and degraded incidents are not counted. At most 5000 incidents are read, then `truncated` is true.
@@ -13619,6 +13743,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/notifications/{notifUid} (the `GetIncidentNotification` operationId).
 	GetIncidentNotification(ctx context.Context, org OrgPath, uid IncidentUidPath, notifUid NotificationUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateIncidentPostmortemWithBody Save an incident's post-mortem
+	//
+	// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+	UpdateIncidentPostmortemWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateIncidentPostmortem Save an incident's post-mortem
+	//
+	// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+	UpdateIncidentPostmortem(ctx context.Context, org OrgPath, uid IncidentUidPath, body UpdateIncidentPostmortemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DraftIncidentPostmortem Draft an incident's post-mortem from its timeline
+	//
+	// Drafts the post-mortem of a resolved incident from its event timeline (start, acknowledgment, escalations, comments, updates, resolution, duration, affected check), with empty Root cause, Impact and Action items sections, and saves it. When a post-mortem already exists it is returned untouched with 200; a new draft answers 201.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/postmortem/draft (the `DraftIncidentPostmortem` operationId).
+	DraftIncidentPostmortem(ctx context.Context, org OrgPath, uid IncidentUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ResolveIncidentWithBody Resolve an incident
 	//
@@ -18869,6 +19018,44 @@ func (c *Client) ListIncidents(ctx context.Context, org OrgPath, params *ListInc
 	return c.Client.Do(req)
 }
 
+// DeclareIncidentWithBody Declare an incident
+//
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+func (c *Client) DeclareIncidentWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeclareIncidentRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeclareIncident Declare an incident
+//
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+func (c *Client) DeclareIncident(ctx context.Context, org OrgPath, body DeclareIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeclareIncidentRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetIncidentInsights Incident insights
 //
 // Aggregates the check outages active during a trailing period (started before its end, still open or resolved inside it; downtime is clipped to the period): the checks that fail the most, the time to acknowledge, the time to resolve and how incidents were resolved. Medians and nearest-rank p90, never means. Rolled-up (paging-suppressed) incidents count in the checks table and the resolve time but not in the acknowledge sample or rate. SLO burn and degraded incidents are not counted. At most 5000 incidents are read, then `truncated` is true.
@@ -19072,6 +19259,61 @@ func (c *Client) ListIncidentNotifications(ctx context.Context, org OrgPath, uid
 // Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/notifications/{notifUid} (the `GetIncidentNotification` operationId).
 func (c *Client) GetIncidentNotification(ctx context.Context, org OrgPath, uid IncidentUidPath, notifUid NotificationUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetIncidentNotificationRequest(c.Server, org, uid, notifUid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateIncidentPostmortemWithBody Save an incident's post-mortem
+//
+// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+func (c *Client) UpdateIncidentPostmortemWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateIncidentPostmortemRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateIncidentPostmortem Save an incident's post-mortem
+//
+// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+func (c *Client) UpdateIncidentPostmortem(ctx context.Context, org OrgPath, uid IncidentUidPath, body UpdateIncidentPostmortemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateIncidentPostmortemRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DraftIncidentPostmortem Draft an incident's post-mortem from its timeline
+//
+// Drafts the post-mortem of a resolved incident from its event timeline (start, acknowledgment, escalations, comments, updates, resolution, duration, affected check), with empty Root cause, Impact and Action items sections, and saves it. When a post-mortem already exists it is returned untouched with 200; a new draft answers 201.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/postmortem/draft (the `DraftIncidentPostmortem` operationId).
+func (c *Client) DraftIncidentPostmortem(ctx context.Context, org OrgPath, uid IncidentUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDraftIncidentPostmortemRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -30131,6 +30373,53 @@ func NewListIncidentsRequest(server string, org OrgPath, params *ListIncidentsPa
 	return req, nil
 }
 
+// NewDeclareIncidentRequest calls the generic DeclareIncident builder with application/json body
+func NewDeclareIncidentRequest(server string, org OrgPath, body DeclareIncidentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeclareIncidentRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewDeclareIncidentRequestWithBody constructs an http.Request for the DeclareIncident method, with any body, and a specified content type
+func NewDeclareIncidentRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetIncidentInsightsRequest constructs an http.Request for the GetIncidentInsights method
 func NewGetIncidentInsightsRequest(server string, org OrgPath, params *GetIncidentInsightsParams) (*http.Request, error) {
 	var err error
@@ -30760,6 +31049,101 @@ func NewGetIncidentNotificationRequest(server string, org OrgPath, uid IncidentU
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateIncidentPostmortemRequest calls the generic UpdateIncidentPostmortem builder with application/json body
+func NewUpdateIncidentPostmortemRequest(server string, org OrgPath, uid IncidentUidPath, body UpdateIncidentPostmortemJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateIncidentPostmortemRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewUpdateIncidentPostmortemRequestWithBody constructs an http.Request for the UpdateIncidentPostmortem method, with any body, and a specified content type
+func NewUpdateIncidentPostmortemRequestWithBody(server string, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/postmortem"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDraftIncidentPostmortemRequest constructs an http.Request for the DraftIncidentPostmortem method
+func NewDraftIncidentPostmortemRequest(server string, org OrgPath, uid IncidentUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/postmortem/draft"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -41254,6 +41638,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/incidents (the `ListIncidents` operationId).
 	ListIncidentsWithResponse(ctx context.Context, org OrgPath, params *ListIncidentsParams, reqEditors ...RequestEditorFn) (*ListIncidentsResult, error)
 
+	// DeclareIncidentWithBodyWithResponse Declare an incident
+	//
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+	DeclareIncidentWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeclareIncidentResult, error)
+
+	// DeclareIncidentWithResponse Declare an incident
+	//
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+	DeclareIncidentWithResponse(ctx context.Context, org OrgPath, body DeclareIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*DeclareIncidentResult, error)
+
 	// GetIncidentInsightsWithResponse Incident insights
 	//
 	// Aggregates the check outages active during a trailing period (started before its end, still open or resolved inside it; downtime is clipped to the period): the checks that fail the most, the time to acknowledge, the time to resolve and how incidents were resolved. Medians and nearest-rank p90, never means. Rolled-up (paging-suppressed) incidents count in the checks table and the resolve time but not in the acknowledge sample or rate. SLO burn and degraded incidents are not counted. At most 5000 incidents are read, then `truncated` is true.
@@ -41350,6 +41752,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/incidents/{uid}/notifications/{notifUid} (the `GetIncidentNotification` operationId).
 	GetIncidentNotificationWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, notifUid NotificationUidPath, reqEditors ...RequestEditorFn) (*GetIncidentNotificationResult, error)
+
+	// UpdateIncidentPostmortemWithBodyWithResponse Save an incident's post-mortem
+	//
+	// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+	UpdateIncidentPostmortemWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateIncidentPostmortemResult, error)
+
+	// UpdateIncidentPostmortemWithResponse Save an incident's post-mortem
+	//
+	// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+	UpdateIncidentPostmortemWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body UpdateIncidentPostmortemJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateIncidentPostmortemResult, error)
+
+	// DraftIncidentPostmortemWithResponse Draft an incident's post-mortem from its timeline
+	//
+	// Drafts the post-mortem of a resolved incident from its event timeline (start, acknowledgment, escalations, comments, updates, resolution, duration, affected check), with empty Root cause, Impact and Action items sections, and saves it. When a post-mortem already exists it is returned untouched with 200; a new draft answers 201.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/postmortem/draft (the `DraftIncidentPostmortem` operationId).
+	DraftIncidentPostmortemWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, reqEditors ...RequestEditorFn) (*DraftIncidentPostmortemResult, error)
 
 	// ResolveIncidentWithBodyWithResponse Resolve an incident
 	//
@@ -51283,6 +51712,75 @@ func (r ListIncidentsResult) ContentType() string {
 	return ""
 }
 
+type DeclareIncidentResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r DeclareIncidentResult) GetJSON201() *IncidentDetail {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeclareIncidentResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeclareIncidentResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeclareIncidentResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeclareIncidentResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DeclareIncidentResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeclareIncidentResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeclareIncidentResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeclareIncidentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetIncidentInsightsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -51896,6 +52394,137 @@ func (r GetIncidentNotificationResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetIncidentNotificationResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateIncidentPostmortemResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateIncidentPostmortemResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdateIncidentPostmortemResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdateIncidentPostmortemResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateIncidentPostmortemResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateIncidentPostmortemResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateIncidentPostmortemResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateIncidentPostmortemResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateIncidentPostmortemResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DraftIncidentPostmortemResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *IncidentDetail
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DraftIncidentPostmortemResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r DraftIncidentPostmortemResult) GetJSON201() *IncidentDetail {
+	return r.JSON201
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DraftIncidentPostmortemResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DraftIncidentPostmortemResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DraftIncidentPostmortemResult) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r DraftIncidentPostmortemResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DraftIncidentPostmortemResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DraftIncidentPostmortemResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DraftIncidentPostmortemResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -64838,6 +65467,36 @@ func (c *ClientWithResponses) ListIncidentsWithResponse(ctx context.Context, org
 	return ParseListIncidentsResult(rsp)
 }
 
+// DeclareIncidentWithBodyWithResponse Declare an incident
+//
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+func (c *ClientWithResponses) DeclareIncidentWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeclareIncidentResult, error) {
+	rsp, err := c.DeclareIncidentWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeclareIncidentResult(rsp)
+}
+
+// DeclareIncidentWithResponse Declare an incident
+//
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents (the `DeclareIncident` operationId).
+func (c *ClientWithResponses) DeclareIncidentWithResponse(ctx context.Context, org OrgPath, body DeclareIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*DeclareIncidentResult, error) {
+	rsp, err := c.DeclareIncident(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeclareIncidentResult(rsp)
+}
+
 // GetIncidentInsightsWithResponse Incident insights
 //
 // Aggregates the check outages active during a trailing period (started before its end, still open or resolved inside it; downtime is clipped to the period): the checks that fail the most, the time to acknowledge, the time to resolve and how incidents were resolved. Medians and nearest-rank p90, never means. Rolled-up (paging-suppressed) incidents count in the checks table and the resolve time but not in the acknowledge sample or rate. SLO burn and degraded incidents are not counted. At most 5000 incidents are read, then `truncated` is true.
@@ -65011,6 +65670,51 @@ func (c *ClientWithResponses) GetIncidentNotificationWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseGetIncidentNotificationResult(rsp)
+}
+
+// UpdateIncidentPostmortemWithBodyWithResponse Save an incident's post-mortem
+//
+// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+func (c *ClientWithResponses) UpdateIncidentPostmortemWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateIncidentPostmortemResult, error) {
+	rsp, err := c.UpdateIncidentPostmortemWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateIncidentPostmortemResult(rsp)
+}
+
+// UpdateIncidentPostmortemWithResponse Save an incident's post-mortem
+//
+// Replaces the incident's markdown post-mortem (one per incident) and records an `incident.postmortem_updated` event authored by the caller.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/incidents/{uid}/postmortem (the `UpdateIncidentPostmortem` operationId).
+func (c *ClientWithResponses) UpdateIncidentPostmortemWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body UpdateIncidentPostmortemJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateIncidentPostmortemResult, error) {
+	rsp, err := c.UpdateIncidentPostmortem(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateIncidentPostmortemResult(rsp)
+}
+
+// DraftIncidentPostmortemWithResponse Draft an incident's post-mortem from its timeline
+//
+// Drafts the post-mortem of a resolved incident from its event timeline (start, acknowledgment, escalations, comments, updates, resolution, duration, affected check), with empty Root cause, Impact and Action items sections, and saves it. When a post-mortem already exists it is returned untouched with 200; a new draft answers 201.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/postmortem/draft (the `DraftIncidentPostmortem` operationId).
+func (c *ClientWithResponses) DraftIncidentPostmortemWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, reqEditors ...RequestEditorFn) (*DraftIncidentPostmortemResult, error) {
+	rsp, err := c.DraftIncidentPostmortem(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDraftIncidentPostmortemResult(rsp)
 }
 
 // ResolveIncidentWithBodyWithResponse Resolve an incident
@@ -74236,6 +74940,60 @@ func ParseListIncidentsResult(rsp *http.Response) (*ListIncidentsResult, error) 
 	return response, nil
 }
 
+// ParseDeclareIncidentResult parses an HTTP response from a DeclareIncidentWithResponse call
+func ParseDeclareIncidentResult(rsp *http.Response) (*DeclareIncidentResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeclareIncidentResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetIncidentInsightsResult parses an HTTP response from a GetIncidentInsightsWithResponse call
 func ParseGetIncidentInsightsResult(rsp *http.Response) (*GetIncidentInsightsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -74671,6 +75429,107 @@ func ParseGetIncidentNotificationResult(rsp *http.Response) (*GetIncidentNotific
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateIncidentPostmortemResult parses an HTTP response from a UpdateIncidentPostmortemWithResponse call
+func ParseUpdateIncidentPostmortemResult(rsp *http.Response) (*UpdateIncidentPostmortemResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateIncidentPostmortemResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDraftIncidentPostmortemResult parses an HTTP response from a DraftIncidentPostmortemWithResponse call
+func ParseDraftIncidentPostmortemResult(rsp *http.Response) (*DraftIncidentPostmortemResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DraftIncidentPostmortemResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

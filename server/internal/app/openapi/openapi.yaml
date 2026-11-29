@@ -4317,6 +4317,47 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Incidents]
+      summary: Declare an incident
+      description: >-
+        Opens an incident that no check failure produced ("payments are slow,
+        customers complain"), with `source: declared`. It may name a check or
+        a check group, or nothing. The check pipeline never matches, bumps or
+        auto-resolves a declared incident: only a human resolves it. It emits
+        `incident.created` with the caller as actor and runs the normal
+        notification and escalation fan-out (the check's channels, or the
+        org's default channels when it names no check).
+      operationId: declareIncident
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeclareIncidentRequest"
+      responses:
+        "201":
+          description: Incident declared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The named check group already has an open incident.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/orgs/{org}/incidents/insights:
     get:
@@ -4666,6 +4707,79 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/incidents/{uid}/postmortem:
+    put:
+      tags: [Incidents]
+      summary: Save an incident's post-mortem
+      description: >-
+        Replaces the incident's markdown post-mortem (one per incident) and
+        records an `incident.postmortem_updated` event authored by the caller.
+      operationId: updateIncidentPostmortem
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/IncidentUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentPostmortemRequest"
+      responses:
+        "200":
+          description: Post-mortem saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/incidents/{uid}/postmortem/draft:
+    post:
+      tags: [Incidents]
+      summary: Draft an incident's post-mortem from its timeline
+      description: >-
+        Drafts the post-mortem of a resolved incident from its event timeline
+        (start, acknowledgment, escalations, comments, updates, resolution,
+        duration, affected check), with empty Root cause, Impact and Action
+        items sections, and saves it. When a post-mortem already exists it is
+        returned untouched with 200; a new draft answers 201.
+      operationId: draftIncidentPostmortem
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/IncidentUidPath"
+      responses:
+        "200":
+          description: A post-mortem already existed; returned untouched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "201":
+          description: Post-mortem drafted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The incident is not resolved yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   # Notification delivery audit (read) APIs
   /api/v1/orgs/{org}/notifications:
@@ -14848,10 +14962,35 @@ components:
         checkUid:
           type: string
           format: uuid
+          description: >-
+            The incident's check. Absent on a declared incident that names no
+            check (`source: declared`).
         checkSlug:
           type: string
         checkName:
           type: string
+        source:
+          type: string
+          enum: [check, declared]
+          description: >-
+            Who opened the incident: `check` (the check pipeline, auto-resolved
+            on recovery) or `declared` (a human, from Slack or the API; only a
+            human resolves it).
+        severity:
+          type: string
+          enum: [critical, major, minor]
+          description: Declared incidents only.
+        postmortem:
+          type: string
+          description: >-
+            Markdown post-mortem. Returned by the detail endpoint and the
+            post-mortem endpoints only.
+        postmortemUpdatedAt:
+          type: string
+          format: date-time
+        postmortemUpdatedBy:
+          type: string
+          format: uuid
         kind:
           type: string
           enum: [check, slo_burn, degraded]
@@ -15258,6 +15397,36 @@ components:
           description: Go duration string, e.g. "1h", "30m"
         reason:
           type: string
+
+    DeclareIncidentRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        severity:
+          type: string
+          enum: [critical, major, minor]
+          default: major
+        description:
+          type: string
+          maxLength: 3000
+        check:
+          type: string
+          description: Optional check UID or slug the incident is about.
+        checkGroup:
+          type: string
+          description: Optional check group UID or slug.
+
+    IncidentPostmortemRequest:
+      type: object
+      required: [postmortem]
+      properties:
+        postmortem:
+          type: string
+          maxLength: 100000
+          description: Markdown post-mortem.
 
     IncidentCommentRequest:
       type: object

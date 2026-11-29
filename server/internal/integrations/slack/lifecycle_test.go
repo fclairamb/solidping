@@ -489,4 +489,3 @@ func TestParseUpdateStatus(t *testing.T) {
 		r.Equal(want, [2]string{status, text}, raw)
 	}
 }
-
