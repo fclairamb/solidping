@@ -48,7 +48,7 @@
 8. **No Docker monitoring**: Cannot monitor containers
 9. **No database monitoring**: No direct DB connections
 10. **Limited historical UI**: Basic uptime display
-11. **No push monitoring**: No heartbeat/cron (must use external)
+11. **Push monitoring is config-only**: heartbeats exist as external endpoints (`external-endpoints[].heartbeat.interval`, pushed with a bearer token), declared in YAML (corrected 2026-11-29, this line said "no push monitoring")
 12. **No multi-language**: English only
 
 ### Access & Management
@@ -97,7 +97,7 @@ Both are:
 
 1. **UI configuration**: Web-based setup via dash0 frontend
 2. **PostgreSQL-native**: Designed for Postgres from start
-3. **Heartbeat monitoring**: Built-in cron/push monitoring
+3. **Heartbeat monitoring from the UI and API**: Gatus has heartbeats too, but only through YAML (corrected 2026-11-29)
 4. **REST API**: Full CRUD via documented REST API
 5. **Multi-tenancy**: Organization-scoped data isolation with RBAC
 6. **RBAC**: User roles (admin/user/viewer)
@@ -132,7 +132,7 @@ Areas where SolidPing should match Gatus:
 
 **Nice to Have**:
 1. Helm charts for Kubernetes
-2. External endpoint type (script execution)
+2. ~~External endpoint type (script execution)~~: wrong, an external endpoint is a pushed status (their heartbeat), which SolidPing has
 3. STARTTLS monitoring
 4. SSH connectivity checks
 
@@ -158,7 +158,6 @@ Areas where SolidPing should match Gatus:
 - Projects requiring Docker monitoring
 - Teams needing database connection monitoring
 - Users wanting click-to-configure
-- Projects needing heartbeat/cron monitoring built-in
 - Multi-language requirements
 
 ## Competitors
@@ -240,7 +239,8 @@ pg_dump -h localhost -U gatus gatus > backup/gatus-$(date +%Y%m%d).sql
 - **GitHub Issues**: Active issue tracker
 - **Discussions**: GitHub Discussions for Q&A
 - **Pull Requests**: Community contributions welcome
-- **Stars**: 6,500+ (growing)
+- **Stars**: 12,974 (2026-11-29)
+- **Hosted**: [Gatus.io](https://gatus.io), a managed offer (so "self-hosted only" no longer describes Gatus)
 
 ### Support Model
 

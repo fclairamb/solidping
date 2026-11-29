@@ -246,7 +246,7 @@ POST /v1/maintenance-windows
 ## Use Cases
 
 ### Best For
-- **Small businesses**: Good free tier with SMS, broad monitoring
+- **Small businesses**: Good free tier (no SMS credits, verified 2026-11-29), broad monitoring
 - **Agencies**: Multi-site monitoring at reasonable cost
 - **DevOps teams**: Multi-protocol monitoring with API
 - **Budget-conscious**: More features than UptimeRobot for similar price
@@ -272,7 +272,7 @@ POST /v1/maintenance-windows
 | Domain monitoring | ✅ Built-in | ✅ |
 | Page speed | ✅ | ❌ |
 | Server monitoring | ✅ | ❌ |
-| Free SMS | 75/month | Limited |
+| SMS credits | None on Free; 75/month on Superior, 400 on Business (verified 2026-11-29) | Limited |
 
 **StatusCake wins on**: Feature breadth (more monitor types, page speed, server monitoring)
 **UptimeRobot wins on**: Free tier size (50 vs 10), simpler UI

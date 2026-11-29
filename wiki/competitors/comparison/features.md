@@ -103,7 +103,7 @@ Input formats differ, and it matters:
 | Feature | BetterStack | UptimeRobot | Pingdom | StatusCake | Checkly | Healthchecks.io | Uptime Kuma | Gatus | Pulsetic | SolidPing |
 |---------|-------------|-------------|---------|------------|---------|-----------------|-------------|-------|----------|-----------|
 | **Email** | ✅ Unlimited | ✅ Unlimited | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (SMTP) | ✅ Unlimited | ✅ |
-| **SMS** | ✅ Unlimited | ✅ Limited | ✅ Quota | ✅ 75 free/mo | ✅ (via int.) | ✅ (Twilio) | ✅ (Twilio) | ✅ (Twilio) | ✅ Quota (30/100/200) | ✅ self-hosted (own Twilio) · ❌ **not on any hosted plan** |
+| **SMS** | ✅ Unlimited | ✅ Limited | ✅ Quota | ✅ 75/mo on Superior, 400 on Business, none on Free | ✅ (via int.) | ✅ (Twilio) | ✅ (Twilio) | ✅ (Twilio) | ✅ Quota (30/100/200) | ✅ self-hosted (own Twilio) · ❌ **not on any hosted plan** |
 | **Voice Calls** | ✅ Unlimited | ❌ | ✅ Limited | ✅ | ✅ (via int.) | ✅ (Twilio) | ❌ | ❌ | ✅ Same quota | ✅ self-hosted (own Twilio) · ❌ **not on any hosted plan** |
 | **Slack** | ✅ Native | ✅ Native | ✅ Webhook | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (OAuth + threads) |
 | **Discord** | ✅ Native | ✅ Native | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (OAuth + webhook) |

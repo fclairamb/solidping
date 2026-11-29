@@ -14,7 +14,7 @@
 
 > **Also analyzed**: [Site24x7](../site24x7.md) (Zoho/ManageEngine) — all-in-one mid-market alternative with 100+ monitor types, 130+ probe locations, 50-monitor free tier, and built-in APM/RUM. Not included in tables below to keep them focused on uptime-first competitors.
 
-> **Closest self-hosted analogue**: [Maintenant](../maintenant.md) (kOlapsis) — self-hosted Go single-binary like SolidPing, with deep Docker/Kubernetes container observability, HTTP/TCP/SSL/heartbeat checks, an MCP server for AI assistants, and an AGPL-3.0 open-core (Community/Pro/Enterprise) model. SQLite-only, ~17 MB RAM, four core probe types, and no built-in auth (reverse-proxy gated). Not in the tables below (kept SaaS-first), but its container monitoring and Docker-label config are the standout features worth studying.
+> **Closest self-hosted analogue**: [Maintenant](../maintenant.md) (kOlapsis) — self-hosted Go single-binary like SolidPing, with deep Docker/Kubernetes container observability, HTTP/TCP/SSL/heartbeat checks, an MCP server for AI assistants, and an open-core model (Apache-2.0 core since 2026-09-29, Community/Personal/Pro). SQLite-only, ~17 MB RAM, four core probe types, and no built-in auth (reverse-proxy gated). Not in the tables below (kept SaaS-first), but its container monitoring and Docker-label config are the standout features worth studying.
 
 > **Where SolidPing stands today (counts refreshed 2026-10-12)**: 43 check types (45 registered, 2 not counted: sleep and the private-location monitor — broadest of any tool surveyed either way), 10 native notification channels, multi-region distributed workers with per-region check periods, private locations (deported agents the server cannot decrypt secrets for), status pages with availability, subscriber notifications, and maintenance windows, **adaptive incident resolution + group-incident correlation + ack/snooze/manual-resolve**, **on-call schedules + multi-step escalation policies**, **credentials encryption at rest** (envelope encryption with out-of-band master key), configuration as code (YAML export/import/apply via API + CLI), labels with autocomplete + filtering, 2FA, MCP/AI integration, browser monitoring (chromedp), Prometheus metrics, dual PostgreSQL/SQLite backend, single-binary self-hosting. See [solidping-position.md](solidping-position.md) for the full ✅/❌ inventory.
 
@@ -24,7 +24,7 @@
 
 Re-verified against live sources on **2026-07-12**. The detailed tables below are
 the May-2026 baseline; this block records what changed since. Indie/OSS long-tail
-deltas live in [indie-watch.md](../indie-watch.md).
+deltas live in [indie-watch.md](../indie-watch.md) and its [refresh log](../indie-watch-log.md).
 
 **Market moves**
 - **Freshping (Freshworks) shut down on 2026-03-06** (data deleted 90 days after).

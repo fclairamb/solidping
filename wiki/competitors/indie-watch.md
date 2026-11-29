@@ -22,109 +22,9 @@ community demand.
 
 ## Refresh log
 
-### 2026-10-15 — competition scan (52 sources since=41d, GitHub, pricing pages)
-
-First full scan since 2026-09-05. New entrants are logged above (Uptimy under
-"Tracked closely", the rest at the bottom). SaaS pricing changes are in
-[comparison/pricing.md](comparison/pricing.md). Open-source release deltas:
-
-| Project | Then → now | What matters |
-|---|---|---|
-| Uptime Kuma | 2.5.3, 90.5k★ → 2.5.6, 92.5k★ | **SFTP** monitor (2.5.4): 13 → 14 types |
-| Gatus | v5.34 → v5.37.0, 11.7k★ → 12.3k★ | DNS TXT, Zulip topics. Three releases in nine months |
-| Kuvasz | 4.2.0, 571★ → 4.5.0, 639★ | Docker monitors, outbound proxy, self-connectivity check |
-| Peekaping | 0.0.46, 1,165★ → same, 1,200★ | no commit since 2026-05-24 |
-| Checkmate | v3.10 → v3.12.0, ~10k★ → 10.9k★ | outbound proxy, domain expiry, Docker monitor with logs |
-| Kener | v4.1.6 → v4.1.7 | fixes only |
-| Tianji | → v1.33.9, 3.1k★ | 32 releases, one about monitoring; drifting to AI gateway + analytics |
-| OneUptime | 14.0.14 → 14.0.59 (45 releases in 11 days), 7.7k★ | **importers** for 6 monitoring tools + 5 on-call tools; NTP, VMware, Wi-Fi; still 1-min floor (#2937 open) |
-| OpenStatus | 8k+★ → 9.2k★ | ICMP + gRPC, OAuth MCP, **Helm chart**, incident management with a Slack agent drafting postmortems |
-| Beszel | → v0.21.0, 26.2k★ | agents run ICMP/TCP/HTTP/DNS probes (v0.20.0) |
-| Healthchecks | v4.1 → v4.4 | nothing on our axes |
-| Temps | 563★ → 845★ | rebuilt as an MCP server, Temps Cloud hosted offer |
-
-What it changes for SolidPing:
-
-- **Importers are no longer ours to claim.** OneUptime imports from six tools,
-  OpenStatus from four. Our Gatus importer is the only unique one. See
-  [comparison/features.md](comparison/features.md#migration-importers-added-2026-08-01).
-- **MCP is table stakes on both sides**: five SaaS pricing pages, plus
-  OpenStatus (OAuth, incident tools), Kuvasz and Temps. Feature list, not pitch.
-- **AI incident work is the new pricing-page item** (Better Stack, Hyperping,
-  Checkly, Pulsetic, OpenStatus's postmortem drafts). SolidPing has
-  AI-authored checks but no answer on incident analysis.
-- **The 10 s floor still holds, the gap narrowed**: UptimeRobot 15 s (Scale,
-  €77), Checkly 10 s (Team, $64). OneUptime still 1 min, OpenStatus 30 s.
-- **Every new check type this window already exists in SolidPing** (SFTP,
-  Docker, NTP, gRPC, ICMP). Breadth is 43 vs Kuma's 14.
-- **Slowing down**: Peekaping (dead), Gatus (slow), Tianji (leaving uptime).
-
-### 2026-08-23 — routine poll (52 sources, since=11d)
-
-Thin on entrants, useful on facts. No net-new competitor: everything the scorer
-flagged was a re-detection (URLGuardian, PostHog/marketing#69) or dev.to SEO
-filler, and every name in the hand-scanned `low` pile — Vigilmon, Watchpost,
-LitePing, Crontinel — was already registered.
-
-Facts recorded this round:
-
-- **Uptime Kuma 2.5.1 → 2.5.3** (latest 2026-08-22). Three releases, **no new
-  monitor types**: notification providers, a broken bare-metal install in 2.5.1,
-  and two patch releases to fix it. Kuma holds at **13**. Stars 90,490, forks
-  8,276 (GitHub API, 2026-08-23). Details in `uptime-kuma.md`.
-- **SolidPing's own count re-derived from source: 40**, not the 38 this wiki and
-  the marketing drafts were carrying. So the breadth ratio moved 38:13 → 40:13
-  purely on our side. Derivation command is now pinned in
-  `comparison/monitor-types.md`.
-- **Two open, unanswered Kuma requests for things SolidPing ships** — UDP
-  monitoring (#5777) and a first-party status-page monitor (#7688). Tabled in
-  `uptime-kuma.md`. Recorded as evidence of gaps, not as an outreach list.
-
-Method note worth keeping: for the third consecutive poll the scorer's flags
-produced nothing and every real find came out of the hand-scanned `low` pile.
-The flags are not wrong so much as tuned for buying intent, which this market
-does not emit; the finds are release notes and issue trackers. Worth considering
-whether release/issue sources deserve their own scoring path rather than being
-graded on intent they will never show.
-
-### 2026-07-12 — web re-verification of the tracked set
-
-Facts re-checked against live pricing/product pages (sources inline in each
-entry). Deltas since the 2026-05/06 capture:
-
-- **Status Harbor — prices ~doubled.** Starter $5 → **$10/mo**, Pro $12 → **$24/mo**
-  (Pro now 25 monitors / 3 Lighthouse agents / 6 seats). Free tier is 5-min and
-  HTTP/TCP/UDP only (SSL/DNS gated behind Starter+).
-- **exit1.dev now advertises an MCP server** (AI-assistant access — the same
-  category as SolidPing's MCP surface) plus WebSocket + ICMP checks; free tier is
-  10 monitors, paid scales to 1,000 monitors @15s. Exact cheap-tier € figure
-  unverified on the current site.
-- **OpenStatus added a Scale tier at $500/mo** above Pro, and raised monitor
-  allotments ("same pricing, more monitors"). Starter $30 / Pro $100 headline
-  unchanged; free interval 10-min, Starter 1-min, Pro 30-sec.
-- **failover.io** added an **ntfy** channel (now 10 channels) and **blockchain /
-  RPC node monitoring with stall detection**; Free/$19 Pro/$79 Team prices
-  unchanged.
-- **HarborScale pivoted** from "monitor everything" uptime toward a telemetry /
-  observability platform (Linux + Docker + ESP32/IoT metrics, managed Grafana
-  built-in) — lower direct-uptime overlap now.
-- **Peekaping** stable at v0.0.46 (2026-04-10), ~1.1k★, MIT, ~14 monitor types /
-  20+ alert channels — momentum roughly flat. *(2026-07-26: still v0.0.46 — the
-  flat momentum is now a ~3.5-month release gap; see the per-vendor entry.)*
-- **OneUptime** pricing captured: Free / **Growth $22/mo** / **Scale $99/mo**
-  (SSO) / Enterprise, plus PAYG **$1/active-monitor/mo**.
-- **Updu** confirmed live (single Go binary, ~19 monitor types, GitOps config).
-- **SolidUptime — no live product found; presumed inactive/parked.** The
-  name-collision concern with "solidping" is therefore lower priority for now.
-- **StatusDrift** still Cloudflare-blocks its pricing page (paid tiers
-  unverified); positioning has shifted toward DevOps/SRE (Terraform provider,
-  SLO/error-budget/burn-rate, on-call) rather than ITSM.
-- **PulsorUp** live (blog active); pricing unverified.
-- New self-hosted entrants worth watching added below: **EasyMonitor**,
-  **Tianji**, **Kener** (see the new-entrants block at the end of the tracked
-  section). Context: Uptime Kuma is now ~89k★ and the top features pushing its
-  users to alternatives — REST API, distributed multi-location probing,
-  multi-user/SSO, PostgreSQL — are exactly SolidPing's differentiators.
+Dated refreshes (what was re-checked, what changed) live in
+[indie-watch-log.md](indie-watch-log.md). Latest: **2026-11-29**, corrections to
+Uptime Kuma (34 monitor types, not 14), OpenStatus, Gatus, Kuvasz and Maintenant.
 
 ---
 
@@ -244,6 +144,13 @@ proxy (SolidPing only honours a process-wide `HTTP_PROXY` via
 `http.ProxyFromEnvironment` in `checkerdef/httptransport.go`) and
 self-connectivity suppression.
 
+**2026-11-29: 4.5.0 → 4.9.0 (released that day), 752★.** Still **7 check types**
+(HTTP, SSL, heartbeat, ICMP, TCP, DNS, Docker: the README feature list) against
+SolidPing's 46. **Minimum interval is 5 seconds** (README comparison table), below
+SolidPing's 10 s floor: do not use check frequency against Kuvasz. 4.6.0 to 4.9.0
+are UI and operations work (pagination and filters, display names, several email
+recipients, PostgreSQL 19 in the Helm chart). Still one vantage point.
+
 ### URLGuardian — https://urlguardian.app
 Native **macOS desktop app** for uptime monitoring: "Real-time uptime monitoring,
 detailed DNS analysis, and instant outage alerts right from your native Mac app."
@@ -316,12 +223,37 @@ attack copy (§9 — no trashing competitors); it is a self-hosted-parity gap in
 peer OSS project, and the honest use is our own verified number.
 
 ### OpenStatus — https://www.openstatus.dev
-Open-source status page + uptime monitoring (OSS + paid SaaS), 8k+★, SOC2-ready
-angle, trusted by Cal.com / Documenso. Paid hosted $30/mo (Starter, 20 monitors,
-1-min, 28 regions) → $100/mo (Pro, 50 monitors, 30-sec, OTel exporter, private
-locations) → **$500/mo (Scale, added 2026, 10 status pages)** → Enterprise (SOC2,
-SAML/SSO). Same OSS+SaaS shape as SolidPing but status-page-first vs
-monitoring-first. Their "X vs OpenStatus" comparison-page template (Atlassian,
+Open-source status page + uptime monitoring (AGPL-3.0 + paid SaaS), **9.3k★**
+(9,287 on 2026-11-29), SOC2-ready angle. Same OSS+SaaS shape as SolidPing but
+status-page-first vs monitoring-first. Facts below verified 2026-11-29 on
+[pricing](https://www.openstatus.dev/pricing), the
+[docs reference](https://www.openstatus.dev/docs/reference), the
+[self-hosting guide](https://www.openstatus.dev/docs/guides/self-hosting-openstatus)
+and the [changelog](https://www.openstatus.dev/changelog).
+
+- **Plans**: Hobby (free, 1 monitor, 10-min, 1 status page) · Starter $30/mo
+  (20 monitors, 1-min, 6 regions per monitor) · Pro $100/mo (50 monitors, 30-sec)
+  · Scale $500/mo (50 monitors, 30-sec). Extra monitors are **packs of 10 at
+  $15/mo** (Monitor Pack, 2026-09-06). **Unlimited team members** on the three
+  paid plans. 10 notification channels on Starter, 20 on Pro and Scale.
+- **Six monitor types**: HTTP, TCP, DNS, ICMP (2026-08-26), gRPC (2026-08-27)
+  and heartbeat (2026-11-06, every workspace). SolidPing has 46.
+- **12 notification channels**: Slack, Email, Discord, Grafana OnCall, Google
+  Chat, Microsoft Teams, WhatsApp, Telegram, Webhook, OpsGenie, PagerDuty, Ntfy.
+- **Incident management in all plans** since 2026-10-15 (incident API
+  2026-10-02), **playbooks** since 2026-11-28 (a markdown document the agent
+  follows during an incident), maintenance windows 2026-11-21.
+- **MCP server** since 2026-05-05, OAuth 2026-09-08, per-resource scopes
+  2026-11-05.
+- **Regions**: 28, on three providers (Fly.io, Koyeb and Railway). **Private
+  locations on Pro and Scale only.**
+- **Self-hosting**: Docker Compose, or the Helm chart on Kubernetes. **No
+  built-in probe**: the self-hosted version only checks through private
+  locations, a probe you deploy yourself that is not part of
+  `docker-compose.yaml`. SolidPing's single binary checks out of the box.
+- Minimum interval stays 30 s (SolidPing: 10 s).
+
+ Their "X vs OpenStatus" comparison-page template (Atlassian,
 Better Stack, Checkly, Incident.io, Instatus, Status.io) is worth studying.
 *Update 2026-07-12:* added the $500 Scale tier and raised monitor allotments
 ("same pricing, more monitors"); Starter/Pro headline prices unchanged.
