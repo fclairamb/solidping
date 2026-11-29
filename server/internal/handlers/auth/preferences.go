@@ -18,6 +18,7 @@ var (
 	ErrUnsupportedLocale = errors.New("locale must be one of en, fr, de, es, zh")
 	ErrInvalidTimezone   = errors.New("timezone must be an IANA zone name, e.g. Europe/Paris")
 	ErrInvalidWindow     = errors.New("dashboardWindow must be one of 24h, 7d, 30d")
+	ErrInvalidGlanceRows = errors.New("glanceRows must be one of 10, 25, 50, 100")
 )
 
 // PreferencesRequest is the partial preferences update of PATCH /auth/me.
@@ -26,6 +27,7 @@ type PreferencesRequest struct {
 	Locale          *string `json:"locale,omitempty"`
 	Timezone        *string `json:"timezone,omitempty"`
 	DashboardWindow *string `json:"dashboardWindow,omitempty"`
+	GlanceRows      *int    `json:"glanceRows,omitempty"`
 }
 
 // mergePreferences applies a partial update to the stored preferences. A
@@ -68,6 +70,15 @@ func mergePreferences(current *models.UserPreferences, req *PreferencesRequest) 
 		}
 
 		merged.DashboardWindow = window
+	}
+
+	if req.GlanceRows != nil {
+		// Zero clears the preference (back to the default of 10).
+		if *req.GlanceRows != 0 && !models.IsGlanceRows(*req.GlanceRows) {
+			return nil, ErrInvalidGlanceRows
+		}
+
+		merged.GlanceRows = *req.GlanceRows
 	}
 
 	return &merged, nil

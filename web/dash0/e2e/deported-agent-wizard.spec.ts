@@ -99,6 +99,9 @@ test.describe.serial("Register an agent wizard", () => {
     const dockerRun = page.getByTestId("wizard-snippet-docker-run");
     await expect(dockerRun).toContainText(mintedToken);
     await expect(dockerRun).toContainText(serverOrigin);
+    // The agent exits 0 on an upgrade request: without a restart policy the
+    // private location stays down after the first server upgrade.
+    await expect(dockerRun).toContainText("--restart unless-stopped");
 
     await page.getByTestId("wizard-tab-docker-compose").click();
     const dockerCompose = page.getByTestId("wizard-snippet-docker-compose");

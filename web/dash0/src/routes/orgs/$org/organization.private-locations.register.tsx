@@ -550,7 +550,10 @@ function StepRunAgent({
   // kubelet re-pulls `current` on every container restart only with Always.
   const pullPolicy = followsServer ? "\n          imagePullPolicy: Always" : "";
 
+  // The agent exits 0 when the server asks it to upgrade: without a restart
+  // policy that request stops the private location for good.
   const dockerRun = `docker run -d --name solidping-agent \\
+  --restart unless-stopped \\
   -v agent-data:/data \\
   -e SP_NODE_ROLE=agent \\
   -e SP_AGENT_SERVER_URL=${serverUrl} \\

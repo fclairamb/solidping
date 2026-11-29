@@ -484,7 +484,9 @@ function RegionsCard({ org }: { org: string }) {
 // The enrollment command shown once a token is minted: a shell command the
 // operator copies verbatim, not UI copy.
 function dockerRunCommand(serverUrl: string, token: string, image: string): string {
-  return `docker run -v agent-data:/data \\
+  return `docker run -d --name solidping-agent \\
+  --restart unless-stopped \\
+  -v agent-data:/data \\
   -e SP_NODE_ROLE=agent \\
   -e SP_AGENT_SERVER_URL=${serverUrl} \\
   -e SP_AGENT_ENROLLMENT_TOKEN=${token} \\

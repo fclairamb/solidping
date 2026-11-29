@@ -12312,6 +12312,13 @@ components:
             Trailing window of the dashboard's availability figures. Omitted
             when not set, which means 24h.
           example: 7d
+        glanceRows:
+          type: integer
+          enum: [10, 25, 50, 100]
+          description: >-
+            Number of checks the dashboard's "Checks at a glance" card shows.
+            Omitted when not set, which means 10.
+          example: 25
 
     UpdatePreferencesRequest:
       type: object
@@ -12329,6 +12336,10 @@ components:
           type: string
           description: 24h, 7d or 30d. Any other value is refused with 400 VALIDATION_ERROR.
           example: 7d
+        glanceRows:
+          type: integer
+          description: 10, 25, 50 or 100; 0 resets to the default. Any other value is refused with 400 VALIDATION_ERROR.
+          example: 25
 
     CreateTokenRequest:
       type: object

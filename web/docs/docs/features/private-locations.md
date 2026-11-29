@@ -55,6 +55,7 @@ binary, no database:
 
 ```bash
 docker run -d --name solidping-agent \
+  --restart unless-stopped \
   -v agent-data:/data \
   -e SP_NODE_ROLE=agent \
   -e SP_AGENT_SERVER_URL=https://solidping.example.com \
@@ -96,6 +97,7 @@ daemon, mount its socket and add the socket's group: the image runs as uid
 
 ```bash
 docker run -d --name solidping-agent \
+  --restart unless-stopped \
   -v agent-data:/data \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   --group-add "$(stat -c %g /var/run/docker.sock)" \
@@ -249,7 +251,8 @@ server's own registry is for:
 - **Docker / Docker Compose**: a restart policy (`unless-stopped`, `always`)
   restarts the container **on the image already on the machine** — it never
   pulls. Use `restart: unless-stopped` or `always` (not `on-failure`: the agent
-  exits 0) and add an updater that pulls the new image, for example a systemd
+  exits 0; with no policy at all, as in a bare `docker run`, the first upgrade
+  request stops the agent for good) and add an updater that pulls the new image, for example a systemd
   timer next to your `docker-compose.yml`:
 
   ```ini

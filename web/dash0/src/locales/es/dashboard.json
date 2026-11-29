@@ -142,7 +142,8 @@
     "footer_other": "Ver las {{count}} comprobaciones →",
     "since": "desde hace {{time}}",
     "description": "Vista previa del estado de la flota y telemetría de respuesta en directo",
-    "viewAll": "Ver todo ({{count}})"
+    "viewAll": "Ver todo ({{count}})",
+    "rows": "Filas mostradas"
   },
   "activeIncidents": {
     "title": "Incidentes activos",

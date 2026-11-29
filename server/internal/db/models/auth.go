@@ -165,6 +165,9 @@ type UserPreferences struct {
 	// figures: one of the DashboardWindow* values. Empty means the default,
 	// DashboardWindow24h.
 	DashboardWindow string `json:"dashboardWindow,omitempty"`
+	// GlanceRows is how many checks the dashboard's "Checks at a glance" card
+	// shows: one of 10, 25, 50 or 100. Zero means the default, 10.
+	GlanceRows int `json:"glanceRows,omitempty"`
 }
 
 // The windows the dashboard's availability selector offers (spec
@@ -186,10 +189,21 @@ func IsDashboardWindow(value string) bool {
 	}
 }
 
+// IsGlanceRows reports whether value is a row count the glance card's selector
+// offers (10, 25, 50 or 100).
+func IsGlanceRows(value int) bool {
+	switch value {
+	case 10, 25, 50, 100:
+		return true
+	default:
+		return false
+	}
+}
+
 // IsEmpty reports whether no preference is set, so callers store NULL rather
 // than an empty object.
 func (p *UserPreferences) IsEmpty() bool {
-	return p == nil || (p.Locale == "" && p.Timezone == "" && p.DashboardWindow == "")
+	return p == nil || (p.Locale == "" && p.Timezone == "" && p.DashboardWindow == "" && p.GlanceRows == 0)
 }
 
 // IsEmpty reports whether nothing at all was captured, so callers can store a

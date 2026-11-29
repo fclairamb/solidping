@@ -142,7 +142,8 @@
     "footer_other": "View all {{count}} checks →",
     "since": "since {{time}}",
     "description": "Fleet health preview and live response telemetry",
-    "viewAll": "View all ({{count}})"
+    "viewAll": "View all ({{count}})",
+    "rows": "Rows shown"
   },
   "activeIncidents": {
     "title": "Active incidents",
