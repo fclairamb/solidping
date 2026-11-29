@@ -29,6 +29,7 @@
 | **Email inbox (passive, JMAP)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **Custom JS check** | ❌ | ❌ | ❌ | ❌ | ✅ (Playwright) | ❌ | ❌ | ❌ | ❌ | ✅ (sandboxed JS) |
 | **Pushed result from your own script (success / failure)** | ✅ (`/fail`) | ❓ | ❌ | ❓ | ❓ | ✅ (`/fail`) | ✅ (`?status=down`) | ✅ (`success=false`) | ❓ | ✅ (heartbeat `?status=down`) |
+| **Runs your own script or executable** | ⚠️ Playwright script only | ❓ | ❓ | ❓ | ✅ (JS / Playwright) | ❌ (push only) | ❌ (no such type) | ⚠️ remote command over SSH | ❓ | ✅ check plugins (`exec`, Nagios `check_*`, JS), operator-installed |
 | **Cron exit codes** | ✅ (exit code in the path) | ❌ | ❌ | ❌ | ❌ | ✅ (`/<uuid>/<exit-code>`) | ❌ | ❌ | ❌ | ⚠️ start / success / fail via `?status=`, no numeric exit code |
 | **Real User Monitoring (RUM)** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (CWV + JS errors) | ❌ |
 | **Third-party status page (dependency)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ **4,300+ providers** | ✅ ~40 in catalog + custom URL (14 formats) |
@@ -54,13 +55,25 @@
 > **Rows corrected 2026-11-29.**
 > - *Third-party status page*: the `vendor-status` value had been written in the
 >   BetterStack column (commit `1a392ec73`). It is SolidPing's.
-> - *Pushed result from your own script* was "External script", with Gatus alone
->   at ✅. Gatus does not run scripts: its external endpoints are pushed
->   (`POST /api/v1/endpoints/{key}/external?success=`). Any heartbeat that takes
->   a failure signal does the same. ❓ = not checked that day. The BetterStack
->   cells come from [betterstack/platform.md](../betterstack/platform.md).
+> - *External script* (Gatus alone at ✅) mixed two things, now two rows.
+>   *Pushed result from your own script*: Gatus external endpoints are pushed
+>   (`POST /api/v1/endpoints/{key}/external?success=`), and any heartbeat that
+>   takes a failure signal does the same.
+>   *Runs your own script or executable*: SolidPing has check plugins since
+>   v0.39.0 (`web/docs/docs/features/plugins.md`). The operator installs a plugin
+>   folder under `SP_PLUGINS_DIR`, on the server or on a private-location agent.
+>   Protocols: `js` (sandboxed), `exec` (long-lived process, JSON-RPC over
+>   stdin/stdout), `nagios` (a `check_*` script, exit code 0 / 1 / 2 / 3 mapped to
+>   up / warning / down / error, perfdata to metrics) and `http`. A check config
+>   can never name a command. Gatus only runs a command on a remote host through
+>   an `ssh://` endpoint (`[STATUS]` is its exit code). Uptime Kuma has no such
+>   entry in its 2.5.12 selector.
+>   ❓ = not checked that day. The BetterStack cells come from
+>   [betterstack/platform.md](../betterstack/platform.md).
 > - *Cron exit codes*: the SolidPing heartbeat takes `?status=running|up|down|error`
 >   (`server/internal/handlers/heartbeat/service.go`), not a numeric exit code.
+>   The Nagios plugin exit code is a pull-side check, not a cron ping, so it is
+>   not counted here.
 
 **Best Free**: UptimeRobot (8 types, 50 free monitors) for SaaS; SolidPing for self-hosted (unlimited)
 
