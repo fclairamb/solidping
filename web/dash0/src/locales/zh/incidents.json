@@ -182,6 +182,13 @@
       "lossValue": "{{pct}}%",
       "msValue": "{{ms}} ms",
       "caption": "于 {{startedAt}} 捕获，耗时 {{durationMs}} ms；此时失败探测已经上报，因此没有拖延故障的处理。"
+    },
+    "sourceLabel": "来源",
+    "declared": "由人员声明",
+    "severity": {
+      "critical": "严重",
+      "major": "重大",
+      "minor": "轻微"
     }
   },
   "timeline": {
@@ -399,5 +406,22 @@
       "removedGenericTitle": "受影响的服务已不再被监控",
       "removedBody": "被监控的服务已被移除。本次故障已解决。"
     }
+  },
+  "tabs": {
+    "overview": "概览",
+    "postmortem": "事后复盘"
+  },
+  "postmortem": {
+    "title": "事后复盘",
+    "updatedAt": "最后保存于 {{date}}",
+    "none": "尚无事后复盘。",
+    "draft": "根据时间线起草",
+    "openHint": "事件仍未解决：解决后起草事后复盘，或现在开始撰写。",
+    "placeholder": "用 Markdown 撰写事后复盘：摘要、时间线、根本原因、影响、行动项。",
+    "save": "保存",
+    "saved": "事后复盘已保存",
+    "saveFailed": "无法保存事后复盘",
+    "drafted": "已根据时间线起草事后复盘",
+    "draftFailed": "无法起草事后复盘"
   }
 }

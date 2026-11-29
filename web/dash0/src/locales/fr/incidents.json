@@ -182,6 +182,13 @@
       "lossValue": "{{pct}} %",
       "msValue": "{{ms}} ms",
       "caption": "Capturé à {{startedAt}}, en {{durationMs}} ms — après que la sonde en échec ait déjà été rapportée, donc sans jamais retarder l'incident."
+    },
+    "sourceLabel": "Origine",
+    "declared": "Déclaré par une personne",
+    "severity": {
+      "critical": "Critique",
+      "major": "Majeur",
+      "minor": "Mineur"
     }
   },
   "timeline": {
@@ -399,5 +406,22 @@
       "removedGenericTitle": "Le service affecté n'est plus surveillé",
       "removedBody": "La ressource surveillée a été retirée. L'incident est résolu."
     }
+  },
+  "tabs": {
+    "overview": "Vue d'ensemble",
+    "postmortem": "Analyse post-incident"
+  },
+  "postmortem": {
+    "title": "Analyse post-incident",
+    "updatedAt": "Enregistré le {{date}}",
+    "none": "Pas encore de post-mortem.",
+    "draft": "Rédiger depuis la chronologie",
+    "openHint": "L'incident est encore ouvert : rédigez le post-mortem une fois résolu, ou commencez dès maintenant.",
+    "placeholder": "Rédigez le post-mortem en markdown : résumé, chronologie, cause, impact, actions.",
+    "save": "Enregistrer",
+    "saved": "Post-mortem enregistré",
+    "saveFailed": "Impossible d'enregistrer le post-mortem",
+    "drafted": "Post-mortem rédigé depuis la chronologie",
+    "draftFailed": "Impossible de rédiger le post-mortem"
   }
 }

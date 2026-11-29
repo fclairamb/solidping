@@ -20,6 +20,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PostmortemPanel } from "@/components/incidents/postmortem-panel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useIncident,
   useCheck,
@@ -789,6 +791,12 @@ function IncidentDetailPage() {
   const unsnoozeIncident = useUnsnoozeIncident(org);
   const resolveIncident = useResolveIncident(org);
   const [snoozeOpen, setSnoozeOpen] = useState(false);
+  // `?tab=postmortem` is the link `/solidping postmortem` posts in Slack.
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(window.location.search).get("tab") === "postmortem"
+      ? "postmortem"
+      : "overview",
+  );
 
   const handleAcknowledge = async () => {
     try {
@@ -1083,6 +1091,23 @@ function IncidentDetailPage() {
         </div>
       </div>
 
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="overview" data-testid="incident-tab-overview">
+            {t("tabs.overview")}
+          </TabsTrigger>
+          <TabsTrigger value="postmortem" data-testid="incident-tab-postmortem">
+            {t("tabs.postmortem")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="postmortem">
+          <PostmortemPanel
+            key={incident.postmortemUpdatedAt ?? "none"}
+            org={org}
+            incident={incident}
+          />
+        </TabsContent>
+        <TabsContent value="overview" className="space-y-6">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -1100,24 +1125,41 @@ function IncidentDetailPage() {
                 <div>{incident.description}</div>
               </div>
             )}
-            <div>
-              <div className="text-sm font-medium text-muted-foreground">
-                {t("detail.checkLabel")}
+            {incident.source === "declared" && (
+              <div data-testid="incident-declared-info">
+                <div className="text-sm font-medium text-muted-foreground">
+                  {t("detail.sourceLabel")}
+                </div>
+                <div>
+                  {t("detail.declared")}
+                  {incident.severity && (
+                    <Badge variant="outline" className="ml-2" data-testid="incident-severity-badge">
+                      {t(`detail.severity.${incident.severity}`)}
+                    </Badge>
+                  )}
+                </div>
               </div>
-              <Link
-                to="/orgs/$org/checks/$checkUid"
-                params={{ org, checkUid: incident.checkUid! }}
-                search={{
-                  graphPeriod: undefined,
-                  graphFull: undefined,
-                  region: undefined,
-                }}
-                className="text-primary hover:underline inline-flex items-center gap-1"
-              >
-                {incident.checkName || incident.checkSlug || incident.checkUid}
-                <ExternalLink className="h-3 w-3" />
-              </Link>
-            </div>
+            )}
+            {incident.checkUid && (
+              <div>
+                <div className="text-sm font-medium text-muted-foreground">
+                  {t("detail.checkLabel")}
+                </div>
+                <Link
+                  to="/orgs/$org/checks/$checkUid"
+                  params={{ org, checkUid: incident.checkUid }}
+                  search={{
+                    graphPeriod: undefined,
+                    graphFull: undefined,
+                    region: undefined,
+                  }}
+                  className="text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  {incident.checkName || incident.checkSlug || incident.checkUid}
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
+              </div>
+            )}
             {incident.check?.type && (
               <div>
                 <div className="text-sm font-medium text-muted-foreground">
@@ -1340,6 +1382,9 @@ function IncidentDetailPage() {
             </CardContent>
           </Card>
         )}
+
+        </TabsContent>
+      </Tabs>
 
       <SnoozeDialog
         open={snoozeOpen}

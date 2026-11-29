@@ -182,6 +182,13 @@
       "lossValue": "{{pct}}%",
       "msValue": "{{ms}} ms",
       "caption": "Captured at {{startedAt}}, in {{durationMs}} ms — after the failing probe was already reported, so it never delayed the incident."
+    },
+    "sourceLabel": "Source",
+    "declared": "Declared by a person",
+    "severity": {
+      "critical": "Critical",
+      "major": "Major",
+      "minor": "Minor"
     }
   },
   "timeline": {
@@ -399,5 +406,22 @@
       "removedGenericTitle": "The affected service is no longer monitored",
       "removedBody": "The monitored resource was removed. This incident is resolved."
     }
+  },
+  "tabs": {
+    "overview": "Overview",
+    "postmortem": "Post-mortem"
+  },
+  "postmortem": {
+    "title": "Post-mortem",
+    "updatedAt": "Last saved {{date}}",
+    "none": "No post-mortem yet.",
+    "draft": "Draft from timeline",
+    "openHint": "The incident is still open: draft the post-mortem once it is resolved, or start writing now.",
+    "placeholder": "Write the post-mortem in markdown: summary, timeline, root cause, impact, action items.",
+    "save": "Save",
+    "saved": "Post-mortem saved",
+    "saveFailed": "Could not save the post-mortem",
+    "drafted": "Post-mortem drafted from the timeline",
+    "draftFailed": "Could not draft the post-mortem"
   }
 }

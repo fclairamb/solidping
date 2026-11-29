@@ -730,9 +730,18 @@ export interface IncidentDetail {
   uid?: string;
   /** Short per-org reference, rendered as `#42`. Assigned at creation, never reused. */
   number?: number;
+  /** Absent on a declared incident that names no check. */
   checkUid?: string;
   checkName?: string;
   checkSlug?: string;
+  /** "check" (opened by the check pipeline) or "declared" (by a human). */
+  source?: "check" | "declared";
+  /** Declared incidents only. */
+  severity?: "critical" | "major" | "minor";
+  /** Markdown post-mortem. Returned by the detail endpoint only. */
+  postmortem?: string;
+  postmortemUpdatedAt?: string;
+  postmortemUpdatedBy?: string;
   check?: {
     slug?: string;
     type?: string;
@@ -2950,6 +2959,34 @@ export function useResolveIncident(org: string) {
   return useIncidentAction<{ uid: string; body?: { note?: string } }>(
     org,
     (uid) => `/api/v1/orgs/${org}/incidents/${uid}/resolve`,
+  );
+}
+
+// useSavePostmortem replaces an incident's markdown post-mortem
+// (spec 2026-11-29-04).
+export function useSavePostmortem(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (vars: { uid: string; postmortem: string }) =>
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents/${vars.uid}/postmortem`, {
+        method: "PUT",
+        body: JSON.stringify({ postmortem: vars.postmortem }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["incident", org, vars.uid] });
+      queryClient.invalidateQueries({ queryKey: ["events", org] });
+    },
+  });
+}
+
+// useDraftPostmortem drafts a resolved incident's post-mortem from its
+// timeline; an existing one is returned untouched.
+export function useDraftPostmortem(org: string) {
+  return useIncidentAction<{ uid: string }>(
+    org,
+    (uid) => `/api/v1/orgs/${org}/incidents/${uid}/postmortem/draft`,
   );
 }
 
