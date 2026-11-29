@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.58.0](https://github.com/fclairamb/solidping/compare/v0.57.1...v0.58.0) (2026-11-29)
+
+
+### Features
+
+* **results:** archived result details are read back: the API and the dashboard show the individual results a compaction moved to the result archive, and the chart of a zoomed past window draws them ([#1098](https://github.com/fclairamb/solidping/issues/1098)) ([5e05e64](https://github.com/fclairamb/solidping/commit/5e05e64ade3cfbdc913bbb16e8cbaaa98e453f6c)) ([#1102](https://github.com/fclairamb/solidping/issues/1102)) ([75dd6cc](https://github.com/fclairamb/solidping/commit/75dd6cc7a5f2e061d4f04cb59d20e8e72e86ad05))
+* **vendor-status:** the vendor status check reads many more status page formats: Uptime.com (format detected on the first run), requested by [@d4rk22](https://github.com/d4rk22) ([#1099](https://github.com/fclairamb/solidping/issues/1099)) ([d10f412](https://github.com/fclairamb/solidping/commit/d10f41293177657a749dde5f87d989b96f2e653b)); Instatus, Better Stack, Status.io, UptimeRobot and Statuspal; self-hosted Gatus, Cachet and Uptime Kuma; the Google Cloud and AWS status pages; Slack's status API and plain RSS/Atom feeds ([#1101](https://github.com/fclairamb/solidping/issues/1101)) ([2939b72](https://github.com/fclairamb/solidping/commit/2939b7244acbc943e5d949fc578bff7fb191ef97))
+* **dash0:** the Timing chart follows the shown window (zoom or selected range, same axis as the response time chart), shows missing data, and has the same Full range switch ([#1105](https://github.com/fclairamb/solidping/issues/1105)) ([2b11f5c](https://github.com/fclairamb/solidping/commit/2b11f5c962de891c006033f44ad0839bab10a2ea)) ([#1104](https://github.com/fclairamb/solidping/issues/1104)) ([89fa217](https://github.com/fclairamb/solidping/commit/89fa21797f46745d9944c8012d5f37ab720dc8d2))
+
+
+### Bug Fixes
+
+* **deps:** vortex-go updated to v0.2.1 ([#1103](https://github.com/fclairamb/solidping/issues/1103)) ([20477df](https://github.com/fclairamb/solidping/commit/20477df3c6b35d18bd3c4d79b1a4c4d26c68ca9e))
+
 ## [0.57.1](https://github.com/fclairamb/solidping/compare/v0.57.0...v0.57.1) (2026-11-28)
 
 
