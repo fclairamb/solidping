@@ -43,4 +43,34 @@ describe("buildTimingSeries", () => {
       ]),
     ).toEqual([]);
   });
+
+  it("draws a failed result with partial phases as a gap", () => {
+    const series = buildTimingSeries([
+      { periodStart: "2026-10-12T10:00:00Z", status: "up", metrics: { dns_time_ms: 3, ttfb_time_ms: 5, download_time_ms: 1 } },
+      { periodStart: "2026-10-12T10:01:00Z", status: "down", metrics: { dns_time_ms: 3 } },
+      { periodStart: "2026-10-12T10:02:00Z", status: "down", metrics: { dns_time_ms: 3, ttfb_time_ms: 5, download_time_ms: 2 } },
+    ]);
+    expect(series.map((p) => p.dns)).toEqual([3, null, 3]);
+  });
+
+  it("handles rollups: all failed or mixed incomplete is a gap, mixed complete is kept", () => {
+    const series = buildTimingSeries([
+      { periodStart: "2026-10-12T10:00:00Z", totalChecks: 4, successfulChecks: 0, metrics: { dns_time_ms: 3 } },
+      { periodStart: "2026-10-12T10:01:00Z", totalChecks: 4, successfulChecks: 2, metrics: { dns_time_ms: 4 } },
+      { periodStart: "2026-10-12T10:02:00Z", totalChecks: 4, successfulChecks: 2, metrics: { dns_time_ms: 6, ttfb_time_ms: 5, download_time_ms: 1 } },
+      { periodStart: "2026-10-12T10:03:00Z", totalChecks: 4, successfulChecks: 4, metrics: { dns_time_ms: 7 } },
+    ]);
+    expect(series.map((p) => p.dns)).toEqual([null, null, 6, 7]);
+  });
+
+  it("turns raw-style rows (no periodType, null metrics) into null slots", () => {
+    const series = buildTimingSeries([
+      { periodStart: "2026-10-12T10:00:00Z", status: "up", metrics: { ttfb_time_ms: 5, download_time_ms: 1 } },
+      { periodStart: "2026-10-12T10:01:00Z", status: "down", metrics: null },
+      { periodStart: "2026-10-12T10:02:00Z", status: "up", metrics: null },
+    ]);
+    expect(series).toHaveLength(3);
+    expect(series[1].ttfb).toBeNull();
+    expect(series[2].dns).toBeNull();
+  });
 });
