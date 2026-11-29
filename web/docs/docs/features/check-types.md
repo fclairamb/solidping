@@ -2249,7 +2249,12 @@ check is saved and again when it runs. Paths must be absolute and clean (no
   a local socket goes through `socket` plus the allowlist. No check opens a
   socket from its host field, even for a row saved before this rule.
 - **Containers**: a SolidPing running in a container only sees the sockets
-  mounted into it (for instance `-v /run/app:/run/app`).
+  mounted into it. Mount the socket's **directory** (`-v /run/app:/run/app`),
+  not the socket file (`-v /run/app/app.sock:/run/app/app.sock`): a service
+  that restarts deletes its socket and creates a new one, and a single-file
+  bind mount keeps pointing at the old, dead one. The check then reports
+  `ECONNREFUSED` until the container restarts, even though the service is
+  back. SolidPing itself opens a fresh connection on every run.
 - The dashboard only offers the socket target once the allowlist is set, or on a
   check pinned to private locations only.
 
