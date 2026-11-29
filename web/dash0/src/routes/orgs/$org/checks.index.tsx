@@ -919,7 +919,13 @@ function CheckGroupSection({
               e.stopPropagation();
               onFilterGroup(group.slug);
             }}
-            onKeyDown={(e) => e.stopPropagation()}
+            // Keep Enter/Space from also toggling the header's collapse, but
+            // let every other key bubble: Escape must still reach the page's
+            // reset-filters shortcut once this button has focus (it keeps
+            // focus after a click, solidping-business#124).
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+            }}
           >
             <span data-testid="group-name" data-group-name={group.name}>{group.name}</span>
           </button>
