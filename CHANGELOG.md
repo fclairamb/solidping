@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.59.0](https://github.com/fclairamb/solidping/compare/v0.58.0...v0.59.0) (2026-11-29)
+
+
+### Features
+
+* **dashboard:** choose how many checks the glance card shows ([#1111](https://github.com/fclairamb/solidping/issues/1111)) ([261bbf0](https://github.com/fclairamb/solidping/commit/261bbf0334047526924dca13761f77eff33b52c8))
+
+
+### Bug Fixes
+
+* **docs:** give the suggested docker run a restart policy ([#1112](https://github.com/fclairamb/solidping/issues/1112)) ([94663cc](https://github.com/fclairamb/solidping/commit/94663cc545477c66b0835784ae0a302849de0aa2))
+* **i18n:** show language codes instead of country flags ([#1114](https://github.com/fclairamb/solidping/issues/1114)) ([ba167c3](https://github.com/fclairamb/solidping/commit/ba167c3b8f22c0c02abaebe3b038be4db7097a1c))
+* **vendor-status:** nightly catalog test skips feeds ([#1106](https://github.com/fclairamb/solidping/issues/1106)) ([92748ad](https://github.com/fclairamb/solidping/commit/92748ad3282ae4bd3e032d5029b6fea83fff86ce))
+
 ## [0.58.0](https://github.com/fclairamb/solidping/compare/v0.57.1...v0.58.0) (2026-11-29)
 
 
