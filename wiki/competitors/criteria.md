@@ -457,12 +457,12 @@ Each category weighted by importance:
 
 | Budget | Recommended | Alternative |
 |--------|-------------|-------------|
-| $0 | UptimeRobot (50 free) | StatusCake (10 free + SMS) |
+| $0 | UptimeRobot (50 free) | StatusCake (10 free, no SMS credits) |
 | <$10/mo | UptimeRobot ($7) | Healthchecks.io ($5, cron) |
 | $10-50/mo | StatusCake (€17-70) | Checkly ($24-64) |
 | $50-100/mo | BetterStack (modular) | Site24x7 |
 | $100+/mo | Datadog, New Relic | Pingdom, Dynatrace |
-| Self-hosted (broadest protocol set) | SolidPing (30 types) | Uptime Kuma, Gatus |
+| Self-hosted (broadest protocol set) | SolidPing (46 types) | Uptime Kuma (34), Gatus |
 | Self-hosted (lightweight) | Uptime Kuma, Gatus | Healthchecks.io |
 
 ### By Use Case
@@ -476,7 +476,7 @@ Each category weighted by importance:
 | API monitoring | Checkly, Assertible | Monitoring as code |
 | Browser testing | Checkly | Playwright-native |
 | Self-hosted | SolidPing, Uptime Kuma | Privacy, control |
-| Multi-protocol | SolidPing (30 types), StatusCake | HTTP/TCP/DNS/SSH/SSL/DBs/MQs/etc |
+| Multi-protocol | SolidPing (46 types), Uptime Kuma (34), StatusCake | HTTP/TCP/DNS/SSH/SSL/DBs/MQs/etc |
 | Status pages | Statuspage, Instatus | Dedicated solution |
 | Performance | Datadog, SpeedCurve | RUM, page speed |
 

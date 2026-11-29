@@ -27,27 +27,28 @@ corrects several claims from the earlier single-source writeup — see
 
 - **Website**: https://maintenant.dev · **Docs**: https://docs.maintenant.dev
 - **Repository**: https://github.com/kOlapsis/maintenant
-- **License**: AGPL-3.0 (or a separate commercial license)
+- **License**: core **Apache-2.0** since 2026-09-29 (it was AGPL-3.0 before); paid code is source-available under a commercial license. Verified 2026-11-29.
 
 ## At a Glance
 
 | Attribute | Value |
 |-----------|-------|
 | **Developer** | Benjamin Touchard (kOlapsis), independent — Bordeaux, France; bootstrapped, no VC |
-| **License** | AGPL-3.0 **or** commercial; Community/Pro open-core |
+| **License** | Apache-2.0 core + source-available commercial code (`internal/commercial/`); Community/Personal/Pro open-core |
 | **Deployment** | Single Docker container; also Kubernetes, systemd, or standalone (`amd64` + `arm64`) |
 | **Language / DB** | Go (binary) + embedded Vue 3 frontend / SQLite (WAL, single-writer) |
 | **Resource usage** | **~17 MB RAM** (project's own figure; the IT-Connect article rounds to "< 30 MB") |
 | **Auth** | **No built-in authentication** — designed to run behind a reverse proxy (e.g. Traefik + Authelia) |
-| **Pricing** | Community (free) · Pro (€29/mo or €290/yr, 14-day trial) · Enterprise (custom) |
+| **Pricing** | Community (free) · Personal (€149 once) · Pro (€29/mo or €290/yr, 14-day trial) |
 | **Philosophy** | Read-only — *"observe, never act"*; Docker socket mounted read-only |
 | **Standout features** | Deep container observability · MCP server (OAuth2) · network-security insights |
-| **Maturity** | v1.3.2 (2026-06-17), 24 releases, ~367★ — young but shipping fast |
+| **Maturity** | v1.13.1 (2026-11-22), 556★ on 2026-11-29 (v1.3.2 and ~367★ in June) — young but shipping fast |
 
 ## Project maturity & cadence
 
-Maintenant is a **young, single-maintainer, fast-moving** project. As of June
-2026: **~367 GitHub stars**, ~16 forks, ~24 tagged releases, ~334 commits on
+Maintenant is a **young, single-maintainer, fast-moving** project: ten minor
+versions between June and November 2026 (v1.3.2 → **v1.13.1**, 556★ on
+2026-11-29). As of June 2026: **~367 GitHub stars**, ~16 forks, ~24 tagged releases, ~334 commits on
 `main`, and a latest release (**v1.3.2**, "Endpoint monitors detail panel") cut
 on **2026-06-17** — five days before this analysis. The codebase is **Go ~67% /
 Vue ~24% / TypeScript ~9%**. Treat feature details as a fast-moving target:
@@ -236,32 +237,35 @@ probing. It does, however, mean Maintenant can monitor a fleet from one pane.
 
 ## Editions & Pricing
 
-| Capability | Community (free, AGPL) | Pro (€29/mo · €290/yr) | Enterprise |
-|------------|------------------------|------------------------|------------|
-| Endpoints (HTTP/TCP) | 10 | Unlimited | Unlimited |
-| Heartbeats | 5 | Unlimited | Unlimited |
-| Certificates | 5 | Unlimited | Unlimited |
-| Status-page components | 3 (1 page) | Unlimited + incidents + subscribers | + |
-| Container/resource/security/update monitoring | ✅ | ✅ (+ CVE enrichment, risk scoring) | ✅ |
-| Alert channels | Webhook, Discord | + Slack, Teams, Email | + |
-| Escalation / maintenance windows | ❌ | ✅ | ✅ |
-| Multi-host (agents) | ❌ | ✅ | ✅ |
-| Incident mgmt + subscriber notifications | ❌ | ✅ | ✅ |
-| Metric retention | short | up to 30 days | + |
-| SSO / audit logs / on-prem contract | ❌ | ❌ | ✅ (custom) |
-| REST API + SSE + MCP | ✅ | ✅ | ✅ |
-| Support | community | priority email | dedicated |
+From the README at v1.13.1 (verified 2026-11-29). The June 2026 table had
+Community / Pro / Enterprise: Personal is new, and Enterprise is no longer a
+listed edition (volume pricing and custom agreements on request).
+
+| | Community | Personal | Pro |
+|---|---|---|---|
+| Price | Free, Apache-2.0 | **€149** once (1 year of updates, then €59/yr) | **€29**/mo or €290/yr, 14-day trial |
+| Hosts | 1 | up to 20 remote machines | unlimited |
+| Endpoints | 10 | unlimited | unlimited |
+| Heartbeats | 5 | unlimited | unlimited |
+| Certificates | 5 | unlimited | unlimited |
+| Resource history | 7 days | 30 days | 90 days |
+| Alert channels | Discord, webhooks | + email, Telegram, advanced filters | + Slack, Teams, escalation, maintenance windows |
+| Security | network insights | + CVE enrichment, risk scoring, OCSP | same |
+| Status page | 3 components | unlimited, incident timelines | + subscriber notifications, branding |
+| Use | anything | your own infrastructure | + running it for others, email support |
 
 Notes:
 
-- **14-day Pro trial**; billing via **Mollie or Stripe**.
 - **Pricing has moved**: a community comment (May 2026) notes Pro rose from an
-  originally advertised **€9/mo to €29/mo** — a >3× increase, worth flagging for
-  any pricing comparison that cites older figures.
-- **Licensing posture**: AGPL-3.0 *or* a commercial license. Edition limits are
-  **hard-coded in the source** (e.g. heartbeat caps), so the "open-core" model
-  gates features in-code rather than via closed modules — see
-  [Community reception](#community-reception).
+  originally advertised **€9/mo to €29/mo**.
+- **Licensing posture (changed 2026-09-29, PR #128)**: the core was relicensed
+  from AGPL-3.0 to **Apache-2.0**. The code that Personal and Pro keys unlock
+  (`internal/commercial/`, `frontend/src/commercial/`) is source-available under
+  the "Maintenant Commercial Source License": readable, production use needs a
+  key. Paid editions are the same binary; the key is checked against a license
+  server (60 days of offline grace). So the "AGPL" in the
+  [Community reception](#community-reception) critique below describes the
+  pre-September state. SolidPing is the AGPL one of the two now.
 
 ## Comparison with SolidPing
 

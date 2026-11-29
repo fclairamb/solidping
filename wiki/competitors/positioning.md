@@ -22,10 +22,10 @@ and pre-empt.
 | Buyer profile | SolidPing wins on | SolidPing loses on |
 |---|---|---|
 | Small team, hates SaaS subscriptions | self-host, AGPL, no per-monitor fees, on-call included | "I have to host it myself" — DIY effort, infra cost |
-| Homelabber, currently on Uptime Kuma | protocol breadth (32 vs ~13), multi-tenant, distributed workers, on-call | familiar Kuma UI, smaller learning curve to stay |
+| Homelabber, currently on Uptime Kuma | multi-tenant, distributed workers, on-call; protocol breadth is a small lead (46 vs 34, verified 2026-11-29, this row said 32 vs ~13) | familiar Kuma UI, smaller learning curve to stay, 95k★ community |
 | Indie SaaS founder eyeing Pulsetic / Hyperping / Better Stack | sub-minute free, no per-monitor pricing, status pages bundled | zero-infra onboarding ("set it up in 30 seconds") |
 | EU buyer worried about data residency | self-host in any region, AGPL | Oh Dear's "Belgium-hosted SaaS" is also a credible answer |
-| Compliance / SOC2-leaning | AGPL audit, on-prem control of audit log | OpenStatus and Atlassian Statuspage target this lane |
+| Compliance / SOC2-leaning | AGPL audit, on-prem control of audit log | OpenStatus and Atlassian Statuspage target this lane; OpenStatus bundles incident management in all plans since 2026-10-15 |
 | Cron-only buyer | one tool that also does active checks | Healthchecks / Cronitor are *purpose-built* for crons |
 | End-to-end testing buyer | JavaScript-scripted checks | Velprove's recorder UX, Checkly's Playwright-native, exit1's price |
 | Status-page-only buyer | bundled at no extra cost | Atlassian Statuspage / Instatus are dedicated products |
@@ -37,8 +37,10 @@ and pre-empt.
 Objections competitors or skeptics raise in comparisons — pre-think the answer:
 
 - **"Uptime Kuma is enough."** — Until you need on-call, multi-tenant, multiple
-  regions, or the DB/MQ/JMAP/browser checks Kuma lacks. Don't argue with happy
-  Kuma users; position for the *next step*.
+  regions. Do not argue protocols: Kuma has database, message
+  queue, SNMP, gRPC and real-browser monitors (34 types, corrected 2026-11-29).
+  What it lacks is narrower: UDP, SSH, FTP, IMAP/POP3, JMAP, Kubernetes, JS
+  checks. Don't argue with happy Kuma users; position for the *next step*.
 - **"But you have to host it."** — The free SaaS is also "trust someone else with
   your data." Know your buyer.
 - **"AGPL is restrictive."** — For SaaS resellers, not end users. Homelabbers/SMBs
@@ -181,8 +183,9 @@ from writing the same sentence next week.**
   line. Consensus, bundling and MCP were all in this category — each is a
   sentence on a landing page, and each was duplicated within weeks.
 - If the answer is an implementation cost or an architectural property, it can
-  carry positioning. Protocol breadth (43 check types vs Kuvasz's 6) means
-  building 32 checkers. In-customer-network probing is an architecture. A check
+  carry positioning. Protocol breadth (46 check types vs Kuvasz's 7, verified
+  2026-11-29) means building 39 checkers. Against Uptime Kuma (34) the same axis
+  is only a 12-type lead: it carries positioning against Kuvasz, not against Kuma. In-customer-network probing is an architecture. A check
   interval floor is a property of the results/aggregation model.
   *Watch the erosion rate, though: Kuvasz went 4 → 6 in three weeks (TCP and DNS,
   v4.2.0, 2026-08-10). Protocol breadth is the slowest axis to copy, not an
@@ -252,8 +255,9 @@ targets:
 2. **"Sub-minute checks, free. No paid tier required."**
    → anyone evaluating Hyperping Essentials or Better Stack's "30-second checks."
 3. **"Uptime Kuma's big sibling — same single binary, plus distributed workers,
-   on-call rotations, status pages, 43 check types."**
-   → Kuma users feeling the limits (one node, no on-call, fewer protocols).
+   on-call rotations, status pages, 46 check types."**
+   → Kuma users feeling the limits (one node, no on-call). Kuma has
+   34 types (corrected 2026-11-29): do not sell this hook on protocol count.
 4. **"Heartbeat + active checks in one tool."**
    → anyone running Healthchecks.io alongside a separate active-check tool.
 5. **"Own your monitoring — AGPL, your infra, your data."**

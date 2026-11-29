@@ -9,22 +9,22 @@
 | **TCP port** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | **UDP port** | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **DNS** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| **SMTP** | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ (STARTTLS) | ❌ | ✅ |
+| **SMTP** | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ (STARTTLS) | ❌ | ✅ |
 | **SSH** | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ |
 | **POP3/IMAP** | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ (STARTTLS) | ❌ | ✅ |
 | **WebSocket** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| **Heartbeat/Cron** | ✅ | ✅ (Pro) | ❌ | ✅ (all plans) | ✅ | ✅ (core) | ✅ | ❌ | ✅ | ✅ |
+| **Heartbeat/Cron** | ✅ | ✅ (Pro) | ❌ | ✅ (all plans) | ✅ | ✅ (core) | ✅ | ✅ (external endpoints) | ✅ | ✅ |
 | **SSL certificate** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | **Domain expiration** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ (v2.1) | ❌ | ✅ | ✅ (RDAP, WHOIS fallback) |
-| **FTP / SFTP** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| **FTP / SFTP** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (SFTP only) | ❌ | ❌ | ✅ |
 | **gRPC** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| **Playwright/Browser** | ✅ | ❌ | ✅ (Transaction) | ❌ | ✅ (core) | ❌ | ❌ | ❌ | ❌ (screenshots only) | ✅ (chromedp) |
+| **Playwright/Browser** | ✅ | ❌ | ✅ (Transaction) | ❌ | ✅ (core) | ❌ | ✅ (real-browser, Chromium) | ❌ | ❌ (screenshots only) | ✅ (chromedp) |
 | **Page speed** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ⚠️ (RUM, not synthetic) | ❌ |
 | **Server monitoring** | ❌ | ❌ | ❌ | ✅ (Linux) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Docker container** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ |
-| **Database (Postgres/MySQL/MSSQL/Oracle/Mongo/Redis)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (partial) | ❌ | ❌ | ✅ (6 engines) |
-| **Message queues (Kafka/RabbitMQ/MQTT)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| **SNMP** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| **Database (Postgres/MySQL/MSSQL/Oracle/Mongo/Redis)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (6 engines + RADIUS) | ❌ | ❌ | ✅ (6 engines) |
+| **Message queues (Kafka/RabbitMQ/MQTT)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ |
+| **SNMP** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ |
 | **Game server** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ (A2S + Minecraft) |
 | **Email inbox (passive, JMAP)** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **Custom JS check** | ❌ | ❌ | ❌ | ❌ | ✅ (Playwright) | ❌ | ❌ | ❌ | ❌ | ✅ (sandboxed JS) |
@@ -33,9 +33,9 @@
 | **Real User Monitoring (RUM)** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (CWV + JS errors) | ❌ |
 | **Third-party status page (dependency)** | ⚠️ ~40 + custom | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ **4,300+ providers** | ❌ |
 
-**Most Comprehensive**: SolidPing (43 check types — broadest protocol coverage of any tool surveyed)
+**Most Comprehensive**: SolidPing (46 check types). Uptime Kuma is second with 34 selector entries (see [uptime-kuma.md](../uptime-kuma.md)), not the 14 this wiki carried until 2026-11-29: its column above was corrected the same day (SMTP, SFTP, browser, databases, message queues, SNMP). Gatus heartbeats (external endpoints with `heartbeat.interval`) were corrected too.
 
-> **How the SolidPing number is derived (updated 2026-10-15).** Since batch
+> **How the SolidPing number is derived (updated 2026-11-29).** Since batch
 > 2026-10-12 the count is registry-driven: `checkerdef.AdvertisedCheckTypeCount()`
 > counts the registered types minus those flagged `ExcludedFromTally` (`sleep`,
 > a testing type, and `private-location`, which is system-created).
@@ -44,10 +44,10 @@
 >
 > ```bash
 > grep -rhoE 'CheckType = "[a-z0-9_-]+"' \
->   server/internal/checkers/checkerdef/*.go | wc -l   # -> 45, minus 2 = 43
+>   server/internal/checkers/checkerdef/*.go | wc -l   # -> 48, minus 2 = 46
 > ```
 >
-> The number has been 32, 38, 40 and now 43 within five months. This wiki is
+> The number has been 32, 38, 40, 43 and now 46 (`systemd` and `host` among the additions) within seven months. This wiki is
 > not covered by the test, so re-derive it at publish time rather than quoting
 > this page from memory.
 

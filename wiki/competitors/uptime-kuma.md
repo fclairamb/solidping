@@ -2,7 +2,7 @@
 
 ## Overview
 
-Uptime Kuma is a fancy, self-hosted monitoring tool created by Louis Lam in 2021. It has become the most popular open-source uptime monitoring solution with **~90,500 GitHub stars** (verified 2026-08-23; latest release **v2.5.3**, 2026-08-22), making it the clear community favorite for self-hosted monitoring.
+Uptime Kuma is a fancy, self-hosted monitoring tool created by Louis Lam in 2021. It has become the most popular open-source uptime monitoring solution with **~95,000 GitHub stars** (verified 2026-11-29; latest stable release **v2.5.12**, 2026-11-17; 3.0.0-beta.3 on 2026-11-26), making it the clear community favorite for self-hosted monitoring.
 
 **GitHub**: https://github.com/louislam/uptime-kuma
 
@@ -12,12 +12,9 @@ Uptime Kuma is a fancy, self-hosted monitoring tool created by Louis Lam in 2021
 
 **Database**: SQLite (primary), with official MariaDB support (v2.0+)
 
-**Current Version**: 2.5.3 (2026-08-22)
-
 ## Key Statistics
 
-- **GitHub Stars**: 90,490 (verified 2026-08-23 via the GitHub API)
-- **Forks**: 8,276 (2026-08-23)
+- **GitHub Stars**: 95,035, forks 8,908 (GitHub API, 2026-11-29; 90,490 stars on 2026-08-23)
 - **Releases**: 120+ versions
 - **Contributors**: 300+ community members
 - **Language Support**: 20+ languages
@@ -27,56 +24,63 @@ Uptime Kuma is a fancy, self-hosted monitoring tool created by Louis Lam in 2021
 
 ### Core Monitoring Capabilities
 
-**Monitor Types Supported**:
-1. **HTTP/HTTPS** - Website and API monitoring
-2. **TCP Port** - Port connectivity checks
-3. **Keyword** - HTTP(S) keyword presence/absence
-4. **JSON Query** - HTTP(S) JSON response validation
-5. **WebSocket** - WebSocket connection monitoring
-6. **Ping (ICMP)** - Network ping monitoring
-7. **DNS Record** - DNS resolution validation
-8. **Push** - Reverse monitoring (heartbeat)
-9. **Steam Game Server** - Gaming server monitoring
-10. **Docker Container** - Container health checks
-11. **Database** - Direct database connection monitoring
-12. **Domain Expiration** - WHOIS-based domain expiry monitoring (v2.1+)
-13. **NTP** - Network Time Protocol monitoring (v2.5.0+, PR #7214)
-14. **SFTP** - password or private-key auth (v2.5.4, 2026-09-11, PR #7034)
+**Monitor Types Supported**: **34** (verified 2026-11-29 on v2.5.12). The list is
+the `<option value>` entries of the type selector in `src/pages/EditMonitor.vue`,
+by selector group:
 
-**Notable**: 14 monitor types (13 until 2.5.4) covering web, network, protocol, and specialized monitoring
+- **General (11)**: `http`, `keyword`, `port` (TCP), `ping`, `dns`, `docker`,
+  `system-service`, `pm2`, `real-browser` (Chromium), `websocket-upgrade`, `sftp`
+- **Special (1)**: `group`. **Passive (2)**: `push` (heartbeat), `manual`.
+  **Game server (2)**: `gamedig`, `steam`
+- **Specific (11)**: `globalping`, `grpc-keyword`, `json-query`, `kafka-producer`,
+  `mqtt`, `ntp`, `rabbitmq`, `sip-options`, `smtp`, `snmp`, `tailscale-ping`
+- **Database (7)**: `sqlserver`, `mongodb`, `mysql` (MySQL/MariaDB), `oracledb`,
+  `postgres`, `radius`, `redis`
+
+```bash
+gh api 'repos/louislam/uptime-kuma/contents/src/pages/EditMonitor.vue?ref=2.5.12' \
+  -H 'Accept: application/vnd.github.raw' | sed -n 36,120p | grep -oE 'value="[a-z0-9-]+"' | sort -u | wc -l
+```
+
+How to read the 34 (`websocket-upgrade` is in two groups, counted once):
+
+- `system-service` (Linux and Windows only), `sip-options` and `tailscale-ping`
+  are hidden in a container install (`!$root.info.isContainer`): the Docker image
+  offers 31. A one-line `<option value=` grep misses `system-service` (its tag
+  spans several lines) and gives 33, the number the website used on 2026-11-29.
+- `keyword`, `json-query` and `grpc-keyword` are separate entries for what
+  SolidPing does inside its `http` and `grpc` checks. `group` and `manual` probe
+  nothing. Domain and certificate expiry are HTTP monitor options, not types.
+- Against SolidPing's 46: Kuma has no entry for UDP, SSH, FTP, POP3/IMAP, JMAP
+  inbox, RDP, VNC, Kubernetes, Prometheus, ClickHouse, DNSBL, host resources, JS
+  checks or third-party status pages. SolidPing has no PM2, Tailscale ping,
+  RADIUS, Globalping or GameDig equivalent.
+
+> **Correction (2026-11-29): this page said 14, and 11 to 13 before that.** Those
+> numbers counted the bullets of an older write-up (one "Database" line for seven
+> engines, no MQTT, Kafka, RabbitMQ, SNMP, SMTP, gRPC, browser), not the selector,
+> which already had at least 20 entries in v1.23.16. Every "38:13", "40:13" and
+> "43:14" ratio built on them was wrong. The ratio is **46:34**: a lead of 12
+> types, not a 3x gap. Do not headline it.
 
 ### Recent Additions (v2.0-v2.5)
 - **v2.0** (Oct 2025): MariaDB support, rootless Docker images, refreshed UI
-- **v2.1** (Feb 2026): Globalping support for worldwide probes, domain expiry monitoring, SSL/STARTTLS options for TCP monitors, multi-number notification support
+- **v2.1** (Feb 2026): Globalping probes, domain expiry, SSL/STARTTLS options for TCP monitors
 - **v2.5.0** (2026-08-01): **NTP monitor type** (#7214), unlimited check interval
-  rather than a 24-day cap (#7607), `next-rootless` Docker tag (#7645), PM2
-  picker for the system-service monitor (#7114), new notification providers
-  (Plivo SMS + voice, Ooredoo Maldives, WxPusher, Flowtriq DDoS), extra SMTP
-  headers, rybbit analytics on status pages
-- **v2.5.1** (2026-08-19): 7 further notification providers (SMS Gateway,
-  ClickUp, TurboSMTP among them) plus bug fixes. **Broke the non-Docker
-  install.**
-- **v2.5.2** (2026-08-20): fixes the bare-metal installation that 2.5.1 broke
-- **v2.5.3** (2026-08-22): version-numbering fix
-- **v2.5.4** (2026-09-11): **SFTP monitor type** (#7034), notification providers
-  (Signalgrid, Notify!, Amoot SMS), two security fixes (jsonata CVE, a DoS advisory)
-- **v2.5.5**: TCP monitor memory leak fix. **v2.5.6** (2026-10-09, current): badge
-  fix, dependency updates. 92,481★ on 2026-10-15 (90,490 on 2026-08-23).
-  Count is now **14**; the ratio is 43:14.
+  (#7607), PM2 picker for the system-service monitor (#7114), notification providers
+- **v2.5.1 to v2.5.3** (2026-08-19 to 08-22): 7 notification providers, a broken
+  bare-metal install in 2.5.1 and its two fixes
+- **v2.5.4** (2026-09-11): **SFTP monitor type** (#7034), notification providers,
+  two security fixes (jsonata CVE, a DoS advisory)
+- **v2.5.5 to v2.5.12** (to 2026-11-17, current): fixes and security releases
+  (2.5.8 drops TLS from the TCP Port monitor, #8028; 2.5.11 an admin-only RCE
+  advisory). The selector is identical in 2.5.4 and 2.5.12.
+- **3.0.0-beta.1** (2026-11-17): initial admin user from environment variables
+  (#8056), a new auth layer (better-auth), more notification providers.
 
-> **Cadence note (2026-08-05, extended 2026-08-23):** the monitor-type count
-> moved 12 → 13 on 2026-08-01. Any comparison asset that hard-codes this number
-> must be re-verified at publish time, not at authoring time — marketing drafts
-> carried "12" for three months and would have shipped it.
->
-> **The 2026-08-23 check is the counter-example that makes the rule usable.**
-> Three releases landed in the window (2.5.1 → 2.5.3) and the count did **not**
-> move: all three are notification providers, a packaging regression, and its
-> fix. Kuma holds at **13**. Re-verify every time; do not assume that release
-> activity implies capability change, in either direction. Over the same period
-> solidping's own count was re-derived from source at **40** (41 `CheckType`
-> constants minus the synthetic `sleep`), so the ratio widened from 38:13 to
-> 40:13 entirely on our side of the fraction.
+> **Cadence note:** release activity does not imply a new type, and a number
+> copied from a draft goes stale. Re-run the command above at publish time.
+> SolidPing's count: [comparison/monitor-types.md](comparison/monitor-types.md).
 
 ### Monitoring Features
 
@@ -388,14 +392,14 @@ curl https://your-kuma.com/api/push/your_push_key?status=up&msg=OK&ping=100
 
 ### Features
 7. ✅ **90+ notifications**: Extensive notification support via Apprise
-8. ✅ **13 monitor types**: Comprehensive protocol coverage (corrected 2026-08-23; this line read "11", stale since v2.5.0)
+8. ✅ **34 monitor types**: databases, message queues, SNMP, gRPC, real browser (corrected 2026-11-29; this line read "13")
 9. ✅ **20-second intervals**: Fast check frequency
 10. ✅ **Status pages**: Multiple public status pages
 11. ✅ **Certificate monitoring**: SSL expiration tracking
 12. ✅ **Docker monitoring**: Container health checks
 
 ### Community
-13. ✅ **80k+ stars**: Largest open-source monitoring community
+13. ✅ **95k stars**: Largest open-source monitoring community
 14. ✅ **Very active**: Frequent updates and bug fixes
 15. ✅ **300+ contributors**: Strong community support
 16. ✅ **MIT license**: Permissive open source
@@ -452,11 +456,11 @@ Both are:
 
 ### Uptime Kuma Advantages
 
-1. **80k+ stars**: Massive community and maturity
+1. **95k stars**: Massive community and maturity
 2. **Beautiful UI**: Modern Vue 3 reactive interface
 3. **90+ notifications**: Extensive Apprise integration
 4. **20-second intervals**: Faster than typical 1-minute
-5. **13 monitor types**: Docker, Steam, WebSocket, NTP support (corrected 2026-08-23)
+5. **34 monitor types**: PM2, Tailscale ping, RADIUS, Globalping and GameDig have no SolidPing equivalent (corrected 2026-11-29)
 6. **Multi-language**: 20+ language translations
 7. **Status pages**: Multiple public status pages
 8. **Easy setup**: One-line Docker deployment
@@ -483,14 +487,11 @@ Areas where SolidPing should match/exceed Uptime Kuma:
 **Must Have** (Uptime Kuma has):
 1. Beautiful reactive UI (SolidPing has dash0 frontend)
 2. Real-time updates (WebSocket/SSE)
-3. Docker container monitoring
-4. WebSocket protocol monitoring
-5. Steam game server monitoring (optional)
-6. ✅ Push/heartbeat monitoring (done)
-7. ✅ Multiple status pages (done)
-8. 🔄 Certificate expiration alerts (type defined, not yet implemented)
-9. Ping charts and historical graphs (SolidPing has response time metrics)
-10. ✅ Check groups for organization (done)
+3. ✅ Docker, WebSocket, game server (`a2s`, `minecraft`) and `ssl` checks (done, in the registry on 2026-11-29)
+4. ✅ Push/heartbeat monitoring (done)
+5. ✅ Multiple status pages (done)
+6. Ping charts and historical graphs (SolidPing has response time metrics)
+7. ✅ Check groups for organization (done)
 
 **Should Have**:
 1. 90+ notification integrations (via Apprise-like approach)
@@ -538,7 +539,7 @@ Areas where SolidPing should match/exceed Uptime Kuma:
 - **Healthchecks.io**: Cron monitoring focus
 
 ### Why Users Choose Uptime Kuma
-1. Largest community (80k stars)
+1. Largest community (95k stars)
 2. Easiest setup (Docker one-liner)
 3. Best-looking UI
 4. Most notification options (90+)
@@ -702,7 +703,7 @@ docker start uptime-kuma
 
 ## Conclusion
 
-Uptime Kuma is the **most popular self-hosted monitoring solution** (80k+ stars) for good reason: it's beautiful, easy to use, feature-rich, and actively maintained. However, it's designed for simplicity and ease-of-use rather than enterprise features, scalability, or API-first workflows.
+Uptime Kuma is the **most popular self-hosted monitoring solution** (95k stars) for good reason: it's beautiful, easy to use, feature-rich, and actively maintained. However, it's designed for simplicity and ease-of-use rather than enterprise features, scalability, or API-first workflows.
 
 ### When to Choose Uptime Kuma
 
@@ -728,7 +729,7 @@ Uptime Kuma is the **most popular self-hosted monitoring solution** (80k+ stars)
 
 ### For SolidPing
 
-Uptime Kuma demonstrates that **user experience matters enormously**—its 80k stars prove that a beautiful UI and ease of use can dominate the market despite architectural limitations. SolidPing should:
+Uptime Kuma demonstrates that **user experience matters enormously**—its 95k stars prove that a beautiful UI and ease of use can dominate the market despite architectural limitations. SolidPing should:
 
 **Learn from Uptime Kuma**:
 1. Prioritize UI/UX (reactive, real-time, beautiful)
@@ -786,7 +787,7 @@ competitor's tracker to advertise is out of bounds.
 | [#5777](https://github.com/louislam/uptime-kuma/issues/5777) | UDP port monitoring | `checkudp` (`udp` check type) |
 | [#7688](https://github.com/louislam/uptime-kuma/issues/7688) | first-party status-page monitor | status-page monitoring in the same registry |
 
-Why record them: the protocol-breadth *number* has moved three times in four
-months and needs re-deriving before every use, whereas a dated, linkable,
+Why record them: the protocol-breadth *number* needs re-deriving before every
+use (and was wrong on Kuma's side until 2026-11-29), whereas a dated, linkable,
 unanswered request on the market-leading OSS tool stays true. It is the more
 durable form of the same claim.

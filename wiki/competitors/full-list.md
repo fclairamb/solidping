@@ -567,7 +567,7 @@ These services have full analysis documents in this directory:
 ## Market Trends (2025-2026)
 
 1. **Consolidation**: Many tools being acquired (Pingdom→SolarWinds, VictorOps→Splunk)
-2. **Open Source Growth**: Uptime Kuma (83k+ stars), Gatus (10k+ stars) surging in popularity
+2. **Open Source Growth**: Uptime Kuma (95k stars), Gatus (13k stars, 2026-11-29) surging in popularity
 3. **Privacy Focus**: Self-hosted solutions becoming more popular
 4. **All-in-One**: Platforms combining uptime + incident + status (BetterStack)
 5. **Developer-First**: Monitoring-as-code (Checkly), API-first design
