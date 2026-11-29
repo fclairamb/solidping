@@ -272,7 +272,44 @@
     "previewDescription": "Die echte Statusseite, live umgestaltet während des Tippens. Nichts wird veröffentlicht, bis Sie speichern.",
     "savedToast": "Erscheinungsbild gespeichert",
     "saveFailed": "Erscheinungsbild konnte nicht gespeichert werden",
-    "rejected": "Das Stylesheet wurde abgelehnt: höchstens 64 KB, und der Text @import ist nicht erlaubt, auch nicht in einem Kommentar."
+    "rejected": "Das Stylesheet wurde abgelehnt: höchstens 64 KB, und der Text @import ist nicht erlaubt, auch nicht in einem Kommentar.",
+    "theme": {
+      "title": "Design",
+      "description": "Wählen Sie eine Vorlage oder legen Sie Ihre Markenfarben fest, ganz ohne CSS. Leere Felder behalten die Standardfarbe. Das benutzerdefinierte CSS unten hat Vorrang vor dem Design.",
+      "presets": "Vorlagen",
+      "presetNames": {
+        "default": "Standard",
+        "ocean": "Ozean",
+        "forest": "Wald",
+        "sunset": "Sonnenuntergang",
+        "graphite": "Graphit",
+        "highContrast": "Hoher Kontrast"
+      },
+      "modeLight": "Hell",
+      "modeDark": "Dunkel",
+      "darkNote": "Akzentfarben (Marke, Primär, Status), die im dunklen Modus leer bleiben, übernehmen die des hellen Modus.",
+      "tokens": {
+        "brand": "Marke",
+        "primary": "Primär",
+        "background": "Hintergrund",
+        "foreground": "Textfarbe",
+        "card": "Karte",
+        "cardForeground": "Kartentext",
+        "border": "Rahmen",
+        "statusOk": "Status: in Betrieb",
+        "statusWarning": "Status: Warnung",
+        "statusError": "Status: Fehler"
+      },
+      "resetToken": "Diese Farbe löschen",
+      "invalidColor": "Verwenden Sie eine Farbe wie #0077b6",
+      "radius": "Eckenradius: {{value}} px",
+      "save": "Design speichern",
+      "resetTheme": "Design zurücksetzen",
+      "savedToast": "Design gespeichert",
+      "resetToast": "Design zurückgesetzt",
+      "saveFailed": "Design konnte nicht gespeichert werden",
+      "rejected": "Das Design wurde abgelehnt: Farben müssen das Format #rrggbb haben und der Radius zwischen 0 und 24 liegen."
+    }
   },
   "badge": {
     "title": "Badge",

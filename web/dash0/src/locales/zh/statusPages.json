@@ -272,7 +272,44 @@
     "previewDescription": "真实的状态页，随你输入实时重新设计。保存前不会发布任何内容。",
     "savedToast": "外观已保存",
     "saveFailed": "保存外观失败",
-    "rejected": "样式表被拒绝：最大 64 KB，且不能包含 @import 文本，即使出现在注释中也不行。"
+    "rejected": "样式表被拒绝：最大 64 KB，且不能包含 @import 文本，即使出现在注释中也不行。",
+    "theme": {
+      "title": "主题",
+      "description": "选择预设或设置品牌颜色，无需编写 CSS。留空的字段保留内置颜色。下方的自定义 CSS 优先于主题。",
+      "presets": "预设",
+      "presetNames": {
+        "default": "默认",
+        "ocean": "海洋",
+        "forest": "森林",
+        "sunset": "日落",
+        "graphite": "石墨",
+        "highContrast": "高对比度"
+      },
+      "modeLight": "浅色",
+      "modeDark": "深色",
+      "darkNote": "深色模式下留空的强调色（品牌、主色、状态）沿用浅色模式的颜色。",
+      "tokens": {
+        "brand": "品牌色",
+        "primary": "主色",
+        "background": "背景",
+        "foreground": "文字",
+        "card": "卡片",
+        "cardForeground": "卡片文字",
+        "border": "边框",
+        "statusOk": "状态：正常",
+        "statusWarning": "状态：警告",
+        "statusError": "状态：错误"
+      },
+      "resetToken": "清除此颜色",
+      "invalidColor": "请使用类似 #0077b6 的颜色",
+      "radius": "圆角半径：{{value}}px",
+      "save": "保存主题",
+      "resetTheme": "重置主题",
+      "savedToast": "主题已保存",
+      "resetToast": "主题已重置",
+      "saveFailed": "保存主题失败",
+      "rejected": "主题被拒绝：颜色必须为 #rrggbb，圆角半径需在 0 到 24 之间。"
+    }
   },
   "badge": {
     "title": "徽章",

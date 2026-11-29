@@ -36,6 +36,33 @@ type StatusPageSettings struct {
 	// filters, joins or uniquely constrains on it, which is the rule written
 	// down in wiki/conventions/database.md.
 	Branding *BrandingSettings `json:"branding,omitempty"`
+	// Theme is the page's color/radius overrides, rendered by status0 as CSS
+	// variables (spec 2026-11-29-01). Read only while rendering, like Branding.
+	Theme *ThemeSettings `json:"theme,omitempty"`
+}
+
+// ThemeSettings is the structured theme of a status page: a radius shared by
+// both modes and per-mode color tokens. Nil fields fall back to status0's
+// built-in values.
+type ThemeSettings struct {
+	// Radius in px, 0..24, both modes.
+	Radius *int         `json:"radius,omitempty"`
+	Light  *ThemeTokens `json:"light,omitempty"`
+	Dark   *ThemeTokens `json:"dark,omitempty"`
+}
+
+// ThemeTokens are the overridable colors of one mode, as #rrggbb.
+type ThemeTokens struct {
+	Brand          *string `json:"brand,omitempty"`
+	Primary        *string `json:"primary,omitempty"`
+	Background     *string `json:"background,omitempty"`
+	Foreground     *string `json:"foreground,omitempty"`
+	Card           *string `json:"card,omitempty"`
+	CardForeground *string `json:"cardForeground,omitempty"`
+	Border         *string `json:"border,omitempty"`
+	StatusOk       *string `json:"statusOk,omitempty"`
+	StatusWarning  *string `json:"statusWarning,omitempty"`
+	StatusError    *string `json:"statusError,omitempty"`
 }
 
 // BrandingSettings is the page's brand identity. File UIDs, not URLs — the

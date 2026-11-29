@@ -1,8 +1,12 @@
 package mcp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 )
 
@@ -24,7 +28,51 @@ const (
 	propAutoPublish       = "autoPublish"
 	propAutoPublishDelay  = "autoPublishDelaySeconds"
 	propAutoResolve       = "autoResolve"
+	propTheme             = "theme"
 )
+
+// themeProp is the `theme` input shared by create_status_page and
+// update_status_page (spec 2026-11-29-01).
+func themeProp() map[string]any {
+	return objectProp(
+		"Structured theme of the public page: {radius: 0..24 (px), light: {...}, dark: {...}}, where each " +
+			"mode holds #rrggbb colors for brand, primary, background, foreground, card, cardForeground, " +
+			"border, statusOk, statusWarning, statusError. Unset tokens keep the built-in value. On update " +
+			"the object replaces the whole theme; pass null to reset it. Unknown keys are rejected.",
+	)
+}
+
+// applyThemeArg decodes the presence-based `theme` argument (strictly: unknown
+// keys are errors) into a SettingsInput, or returns nil when absent.
+func applyThemeArg(args map[string]any) (*statuspages.SettingsInput, error) {
+	raw, ok := args[propTheme]
+	if !ok {
+		return nil, nil //nolint:nilnil // absent theme: nothing to apply
+	}
+
+	input := &statuspages.SettingsInput{ThemeSet: true}
+	if raw == nil {
+		return input, nil
+	}
+
+	data, err := json.Marshal(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid theme: %w", err)
+	}
+
+	var theme models.ThemeSettings
+
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+
+	if dErr := dec.Decode(&theme); dErr != nil {
+		return nil, fmt.Errorf("invalid theme: %w", dErr)
+	}
+
+	input.Theme = &theme
+
+	return input, nil
+}
 
 // autoPublishProps are the incident auto-publication settings (spec
 // 2026-08-19-08), shared verbatim by create_status_page and update_status_page
@@ -197,6 +245,7 @@ func createStatusPageDef() ToolDefinition {
 					"custom properties (--brand, --background, --foreground, --card, --border, the status "+
 					"colors, and the .dark variant). Max 64 KB; @import is rejected.",
 			), maxLongStringLength),
+			propTheme: themeProp(),
 		}), []string{schemaKeyName, schemaKeySlug}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  createAnnotations("Create status page"),
@@ -243,6 +292,11 @@ func (h *Handler) toolCreateStatusPage(ctx context.Context, orgSlug string, args
 	if v := getStringArg(args, propAutoResolve); v != "" {
 		req.AutoResolve = &v
 	}
+	settings, tErr := applyThemeArg(args)
+	if tErr != nil {
+		return errorResult(tErr.Error())
+	}
+	req.Settings = settings
 	page, err := h.statusPagesSvc.CreateStatusPage(ctx, orgSlug, req)
 	if err != nil {
 		return errorResult(err.Error())
@@ -278,6 +332,7 @@ func updateStatusPageDef() ToolDefinition {
 				"Custom CSS injected into the public page as a <style> element (see create_status_page). "+
 					"Max 64 KB; @import is rejected. Pass an empty string to clear it.",
 			), maxLongStringLength),
+			propTheme: themeProp(),
 		}), []string{propIdentifier}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  updateAnnotations("Update status page"),
@@ -290,6 +345,14 @@ func (h *Handler) toolUpdateStatusPage(ctx context.Context, orgSlug string, args
 		return errorResult("identifier is required")
 	}
 	req := buildUpdateStatusPageRequest(args)
+	settings, tErr := applyThemeArg(args)
+	if tErr != nil {
+		return errorResult(tErr.Error())
+	}
+	if settings != nil {
+		req.Settings = settings
+		req.SettingsPresent = true
+	}
 	page, err := h.statusPagesSvc.UpdateStatusPage(ctx, orgSlug, identifier, req)
 	if err != nil {
 		return errorResult(err.Error())
@@ -742,6 +805,8 @@ func statusPageResponseOutputProps() map[string]any {
 		schemaKeyEnabled:   boolProp("Whether the public page is served."),
 		"historyPeriod":    stringProp("History window: \"24h\", \"7d\", \"30d\" or \"90d\"."),
 		schemaKeyCreatedAt: stringProp("RFC3339 creation timestamp."),
+		"settings": objectProp("Per-page settings: availability thresholds and the structured theme " +
+			"(settings.theme, see create_status_page's theme input)."),
 	}
 }
 

@@ -236,3 +236,33 @@ describe("no old-palette literals", () => {
     }
   });
 });
+
+// Spec 2026-11-29-01: the structured theme is a <style> between the built-in
+// tokens (index.css) and the operator's custom CSS.
+describe("settings.theme cascade", () => {
+  // Specificity of the selectors in play, as (ids, classes+pseudo-classes, types).
+  // :where() contributes nothing; :not(.dark) contributes its argument.
+  const specificity = (selector: string): [number, number, number] => {
+    if (selector === ":root") return [0, 1, 0];
+    if (selector === ".dark") return [0, 1, 0];
+    if (selector === ":root:where(:not(.dark))") return [0, 1, 0];
+    throw new Error(`unknown selector ${selector}`);
+  };
+
+  test("the theme blocks have the specificity of the built-in blocks", async () => {
+    const { themeToCss } = await import("./lib/theme-css");
+    const css = themeToCss({ radius: 4, light: { brand: "#112233" }, dark: { brand: "#445566" } });
+    const selectors = [...css.matchAll(/^(\S.*) \{$/gm)].map((m) => m[1]);
+    expect(selectors).toEqual([":root:where(:not(.dark))", ".dark"]);
+    expect(specificity(selectors[0])).toEqual(specificity(":root"));
+    expect(specificity(selectors[1])).toEqual(specificity(".dark"));
+  });
+
+  test("the theme <style> is rendered after index.css and before the custom CSS", () => {
+    const view = read(status0, "src", "components", "shared", "status-page-view.tsx");
+    const theme = view.indexOf('data-testid="status-theme-css"');
+    const custom = view.indexOf('data-testid="status-custom-css"');
+    expect(theme).toBeGreaterThan(-1);
+    expect(custom).toBeGreaterThan(theme);
+  });
+});

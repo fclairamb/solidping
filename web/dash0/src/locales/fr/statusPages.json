@@ -272,7 +272,44 @@
     "previewDescription": "La vraie page de statut, restylée au fil de la frappe. Rien n'est publié tant que vous n'enregistrez pas.",
     "savedToast": "Apparence enregistrée",
     "saveFailed": "Échec de l'enregistrement de l'apparence",
-    "rejected": "Feuille de style refusée : 64 Ko maximum, et le texte @import est interdit, même dans un commentaire."
+    "rejected": "Feuille de style refusée : 64 Ko maximum, et le texte @import est interdit, même dans un commentaire.",
+    "theme": {
+      "title": "Thème",
+      "description": "Choisissez un préréglage ou définissez les couleurs de votre marque, sans écrire de CSS. Un champ vide garde la couleur d'origine. Le CSS personnalisé ci-dessous l'emporte sur le thème.",
+      "presets": "Préréglages",
+      "presetNames": {
+        "default": "Par défaut",
+        "ocean": "Océan",
+        "forest": "Forêt",
+        "sunset": "Coucher de soleil",
+        "graphite": "Graphite",
+        "highContrast": "Contraste élevé"
+      },
+      "modeLight": "Clair",
+      "modeDark": "Sombre",
+      "darkNote": "Les couleurs d'accent (marque, principale, statuts) laissées vides en mode sombre reprennent celles du mode clair.",
+      "tokens": {
+        "brand": "Marque",
+        "primary": "Principale",
+        "background": "Arrière-plan",
+        "foreground": "Texte",
+        "card": "Carte",
+        "cardForeground": "Texte de la carte",
+        "border": "Bordure",
+        "statusOk": "Statut : opérationnel",
+        "statusWarning": "Statut : alerte",
+        "statusError": "Statut : erreur"
+      },
+      "resetToken": "Effacer cette couleur",
+      "invalidColor": "Utilisez une couleur comme #0077b6",
+      "radius": "Arrondi des coins : {{value}} px",
+      "save": "Enregistrer le thème",
+      "resetTheme": "Réinitialiser le thème",
+      "savedToast": "Thème enregistré",
+      "resetToast": "Thème réinitialisé",
+      "saveFailed": "Échec de l'enregistrement du thème",
+      "rejected": "Le thème a été refusé : les couleurs doivent être au format #rrggbb et l'arrondi compris entre 0 et 24."
+    }
   },
   "badge": {
     "title": "Badge",

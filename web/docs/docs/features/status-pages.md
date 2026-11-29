@@ -657,6 +657,103 @@ Each public incident may trigger at most **4 subscriber email waves per hour**
 still posted to the page and the feed — only the mail stops. A flapping group
 incident must not fill anyone's inbox.
 
+## Themes
+
+A theme re-brands the public status page from the dashboard, with **no CSS to
+write**. It is a free feature, like [Custom CSS](#custom-css), and works on the
+default `/s/{org}/{slug}` URL and on a [custom domain](./custom-domains.md).
+
+### Editing it
+
+Open the page in the dashboard, choose **Appearance**, and use the **Theme**
+card above the CSS editor:
+
+- Pick a **preset** (Default, Ocean, Forest, Sunset, Graphite, High contrast).
+  Picking one copies its colors into the form; no preset name is stored, so a
+  saved page never changes behind your back.
+- Switch between the **Light** and **Dark** tabs and set one color per token.
+  Each field has a color picker and a `#rrggbb` text box; the clear button
+  removes the override and the built-in color applies again.
+- Drag the **corner radius** slider (0 to 24 px).
+- **Save theme** publishes it, **Reset theme** removes it. Both are independent
+  from the CSS **Save** button.
+
+The live preview on the right follows the draft as you edit (the Dark tab shows
+the dark variant) without touching your own light/dark preference. Nothing is
+published until you save.
+
+### Tokens
+
+Every color is a `#rrggbb` hex value, set separately for `light` and `dark`.
+
+| Token | What it controls |
+|-------|------------------|
+| `brand` | Logo tint and outbound links |
+| `primary` | Buttons, links, maintenance state, response-time chart |
+| `background` | Page background |
+| `foreground` | Default text color |
+| `card` | Section card background |
+| `cardForeground` | Text inside section cards |
+| `border` | Hairlines, separators and card outlines |
+| `statusOk` | "Operational" color |
+| `statusWarning` | "Degraded" color |
+| `statusError` | "Down" color |
+
+`radius` is a number of pixels between 0 and 24.
+
+Text drawn on top of `brand` and `primary` (button labels, badges) is picked
+automatically, black or white, whichever reads better. The tinted text of the
+status badges is derived from the status color by mixing it with the page text
+color.
+
+### Light and dark fallback rules
+
+- A token you leave empty keeps the **built-in** color of that mode.
+- In dark mode, the **accent** tokens (`brand`, `primary`, `statusOk`,
+  `statusWarning`, `statusError`) left empty reuse the **light** value, so one
+  brand color is enough to brand both modes.
+- The neutral tokens (`background`, `foreground`, `card`, `cardForeground`,
+  `border`) never carry over: a light background on a dark page would be
+  unreadable, so dark falls back to the built-in dark color instead.
+- Check the contrast yourself when you pick colors: text should keep at least a
+  4.5:1 ratio against its background (WCAG AA). The presets all do.
+
+### Cascade
+
+The page is styled in this order, each layer overriding the previous one:
+
+1. the **built-in** SolidPing styles;
+2. the **theme** (`settings.theme`);
+3. your [Custom CSS](#custom-css).
+
+So a custom stylesheet that sets `--background` still wins over the theme's
+`background`, and you can mix both.
+
+### API and CLI
+
+The theme is the `settings.theme` field of the status page. It is replaced as a
+whole on update; `null` removes it:
+
+```json
+{
+  "settings": {
+    "theme": {
+      "radius": 12,
+      "light": { "brand": "#0077b6", "primary": "#0369a1", "background": "#eef6fb" },
+      "dark": { "background": "#08202e", "foreground": "#e6f3fa" }
+    }
+  }
+}
+```
+
+```bash
+sp status-pages update <uid> --theme-file theme.json   # "-" reads stdin
+sp status-pages update <uid> --reset-theme
+```
+
+An invalid color or a radius outside 0 to 24 is rejected with a `422` naming the
+offending field (for instance `settings.theme.light.brand`).
+
 ## Custom CSS
 
 Every status page can carry its own stylesheet, so the page matches your brand

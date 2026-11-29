@@ -272,7 +272,44 @@
     "previewDescription": "La página de estado real, con tu estilo mientras escribes. No se publica nada hasta que guardes.",
     "savedToast": "Apariencia guardada",
     "saveFailed": "No se pudo guardar la apariencia",
-    "rejected": "La hoja de estilos fue rechazada: como máximo 64 KB, y el texto @import no está permitido, ni siquiera en un comentario."
+    "rejected": "La hoja de estilos fue rechazada: como máximo 64 KB, y el texto @import no está permitido, ni siquiera en un comentario.",
+    "theme": {
+      "title": "Tema",
+      "description": "Elija un ajuste preestablecido o defina los colores de su marca, sin escribir CSS. Un campo vacío conserva el color integrado. El CSS personalizado de abajo prevalece sobre el tema.",
+      "presets": "Preajustes",
+      "presetNames": {
+        "default": "Predeterminado",
+        "ocean": "Océano",
+        "forest": "Bosque",
+        "sunset": "Atardecer",
+        "graphite": "Grafito",
+        "highContrast": "Alto contraste"
+      },
+      "modeLight": "Claro",
+      "modeDark": "Oscuro",
+      "darkNote": "Los colores de acento (marca, principal, estado) que queden vacíos en oscuro reutilizan los del modo claro.",
+      "tokens": {
+        "brand": "Marca",
+        "primary": "Principal",
+        "background": "Fondo",
+        "foreground": "Texto",
+        "card": "Tarjeta",
+        "cardForeground": "Texto de la tarjeta",
+        "border": "Borde",
+        "statusOk": "Estado: operativo",
+        "statusWarning": "Estado: aviso",
+        "statusError": "Estado: error"
+      },
+      "resetToken": "Borrar este color",
+      "invalidColor": "Use un color como #0077b6",
+      "radius": "Radio de las esquinas: {{value}} px",
+      "save": "Guardar tema",
+      "resetTheme": "Restablecer tema",
+      "savedToast": "Tema guardado",
+      "resetToast": "Tema restablecido",
+      "saveFailed": "No se pudo guardar el tema",
+      "rejected": "Se rechazó el tema: los colores deben ser #rrggbb y el radio estar entre 0 y 24."
+    }
   },
   "badge": {
     "title": "Insignia",

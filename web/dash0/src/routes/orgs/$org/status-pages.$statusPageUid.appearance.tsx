@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ExternalLink, Loader2, Palette } from "lucide-react";
 import { toast } from "sonner";
-import { useStatusPage, useUpdateStatusPage } from "@/api/hooks";
+import { useStatusPage, useUpdateStatusPage, type StatusPageTheme } from "@/api/hooks";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  normalizeTheme,
+  StatusPageThemeEditor,
+  type ThemeMode,
+} from "@/components/shared/status-page-theme-editor";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { StatusPageBadgeCard } from "@/components/shared/status-page-badge-card";
 import { StatusPageWidgetCard } from "@/components/shared/status-page-widget-card";
@@ -36,6 +41,9 @@ export const Route = createFileRoute(
  */
 const PREVIEW_CSS_MESSAGE_TYPE = "sp:preview-css";
 
+/** Same contract for the structured theme: `{theme, mode}`, see preview-css.ts. */
+const PREVIEW_THEME_MESSAGE_TYPE = "sp:preview-theme";
+
 const MAX_CUSTOM_CSS_BYTES = 64 * 1024;
 
 function StatusPageAppearancePage() {
@@ -55,6 +63,10 @@ function StatusPageAppearancePage() {
   // overwrite — seeding via an effect would fight the typist (and cascade
   // renders).
   const [css, setCss] = useState<string | null>(null);
+  // Same idea for the structured theme draft, and the light/dark tab that the
+  // preview is forced to follow.
+  const [themeDraft, setThemeDraft] = useState<StatusPageTheme | null>(null);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [iframeReady, setIframeReady] = useState(false);
 
@@ -74,6 +86,21 @@ function StatusPageAppearancePage() {
       window.location.origin,
     );
   }, [debounced, iframeReady]);
+
+  const effectiveTheme = themeDraft ?? page?.settings?.theme ?? null;
+  const debouncedTheme = useDebounce(effectiveTheme, 300);
+  const debouncedMode = useDebounce(themeMode, 300);
+  useEffect(() => {
+    if (!iframeReady) return;
+    iframeRef.current?.contentWindow?.postMessage(
+      {
+        type: PREVIEW_THEME_MESSAGE_TYPE,
+        theme: normalizeTheme(debouncedTheme),
+        mode: debouncedMode,
+      },
+      window.location.origin,
+    );
+  }, [debouncedTheme, debouncedMode, iframeReady]);
 
   const tooLarge = new Blob([value]).size > MAX_CUSTOM_CSS_BYTES;
   const hasImport = customCssHasImport(value);
@@ -159,6 +186,25 @@ function StatusPageAppearancePage() {
 
       {/* Editor + preview: side by side from lg up, stacked on mobile. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
+        <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("appearance.theme.title")}</CardTitle>
+            <CardDescription>{t("appearance.theme.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatusPageThemeEditor
+              org={org}
+              statusPageUid={statusPageUid}
+              saved={page.settings?.theme}
+              draft={themeDraft}
+              mode={themeMode}
+              onDraftChange={setThemeDraft}
+              onModeChange={setThemeMode}
+            />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>{t("appearance.editorTitle")}</CardTitle>
@@ -233,6 +279,7 @@ function StatusPageAppearancePage() {
             </div>
           </CardContent>
         </Card>
+        </div>
 
         <Card>
           <CardHeader>
