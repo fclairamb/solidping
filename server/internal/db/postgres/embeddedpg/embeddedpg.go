@@ -81,6 +81,7 @@ type Instance struct {
 	// must not live inside dataDir.
 	runtimeDir string
 	dsn        string
+	port       uint32
 	pg         *embeddedpostgres.EmbeddedPostgres
 	watchdog   *watchdogHandle
 }
@@ -88,6 +89,12 @@ type Instance struct {
 // DSN returns the PostgreSQL connection string for this instance.
 func (i *Instance) DSN() string {
 	return i.dsn
+}
+
+// Port returns the TCP port postgres listens on. It can differ from
+// Options.Port when Start retried after losing the port to another process.
+func (i *Instance) Port() uint32 {
+	return i.port
 }
 
 // DataDir returns the data directory owned by this instance.
@@ -346,6 +353,7 @@ func startOnce(opts *Options) (*Instance, error) {
 		dataDir:    dataDir,
 		runtimeDir: runtimeDir,
 		dsn:        dsn,
+		port:       res.port,
 		pg:         embeddedPG,
 	}
 
