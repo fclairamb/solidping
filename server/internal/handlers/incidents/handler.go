@@ -222,8 +222,18 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		errors.Is(err, ErrSnoozeMissingDur),
 		errors.Is(err, ErrSnoozeInvalidDur),
 		errors.Is(err, ErrCommentEmpty),
-		errors.Is(err, ErrCommentTooLong):
+		errors.Is(err, ErrCommentTooLong),
+		errors.Is(err, ErrDeclareTitleRequired),
+		errors.Is(err, ErrDeclareTitleTooLong),
+		errors.Is(err, ErrDeclareDescriptionTooLong),
+		errors.Is(err, ErrDeclareInvalidSeverity),
+		errors.Is(err, ErrPostmortemTooLong),
+		errors.Is(err, ErrInvalidUpdateStatus):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
+	case errors.Is(err, ErrDeclareCheckNotFound), errors.Is(err, ErrDeclareGroupNotFound):
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, err.Error())
+	case errors.Is(err, ErrDeclareGroupBusy), errors.Is(err, ErrPostmortemNotResolved):
+		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
@@ -470,4 +480,81 @@ func (h *Handler) AddComment(writer http.ResponseWriter, req *http.Request) erro
 		Payload:     event.Payload,
 		CreatedAt:   event.CreatedAt,
 	})
+}
+
+// DeclareIncidentBody is the body of POST /api/v1/orgs/:org/incidents.
+type DeclareIncidentBody struct {
+	Title       string `json:"title"`
+	Severity    string `json:"severity,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Check and CheckGroup are optional UIDs or slugs.
+	Check      string `json:"check,omitempty"`
+	CheckGroup string `json:"checkGroup,omitempty"`
+}
+
+// DeclareIncident handles POST /api/v1/orgs/:org/incidents — a human declares
+// an incident no check failure produced (spec 2026-11-29-04).
+func (h *Handler) DeclareIncident(writer http.ResponseWriter, req *http.Request) error {
+	var body DeclareIncidentBody
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid JSON body")
+	}
+
+	incident, err := h.svc.DeclareIncident(req.Context(), httpx.Param(req, "org"), &DeclareIncidentRequest{
+		Title:       body.Title,
+		Severity:    body.Severity,
+		Description: body.Description,
+		Check:       body.Check,
+		CheckGroup:  body.CheckGroup,
+		ActorUID:    h.actorUID(req),
+		Via:         viaWeb,
+	})
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusCreated, incidentToResponse(incident))
+}
+
+// UpdatePostmortem handles PUT /api/v1/orgs/:org/incidents/:uid/postmortem.
+func (h *Handler) UpdatePostmortem(writer http.ResponseWriter, req *http.Request) error {
+	var body struct {
+		Postmortem string `json:"postmortem"`
+	}
+
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid JSON body")
+	}
+
+	incident, err := h.svc.UpdatePostmortem(
+		req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"), h.actorUID(req), body.Postmortem)
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	response := incidentToResponse(incident)
+	response.Postmortem = incident.Postmortem
+
+	return h.WriteJSON(writer, http.StatusOK, response)
+}
+
+// DraftPostmortem handles POST /api/v1/orgs/:org/incidents/:uid/postmortem/draft:
+// drafts the post-mortem of a resolved incident from its timeline. 201 when a
+// draft was written, 200 with the existing one untouched otherwise.
+func (h *Handler) DraftPostmortem(writer http.ResponseWriter, req *http.Request) error {
+	incident, created, err := h.svc.DraftPostmortem(
+		req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"), h.actorUID(req))
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	response := incidentToResponse(incident)
+	response.Postmortem = incident.Postmortem
+
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+
+	return h.WriteJSON(writer, status, response)
 }

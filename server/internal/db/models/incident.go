@@ -86,7 +86,10 @@ type Incident struct {
 	// soft-deleted incidents keep theirs.
 	Number          int64         `bun:"number,notnull"`
 	OrganizationUID string        `bun:"organization_uid,notnull"`
-	CheckUID        string        `bun:"check_uid,notnull"`
+	// CheckUID is the failing check. Empty (NULL in the database) only on a
+	// declared incident that names no check (spec 2026-11-29-04): every reader
+	// that loads the check must handle "".
+	CheckUID        string        `bun:"check_uid,nullzero"`
 	Region          *string       `bun:"region"`
 	State           IncidentState `bun:"state,notnull"`
 	StartedAt       time.Time     `bun:"started_at,notnull"`
@@ -134,9 +137,63 @@ type Incident struct {
 	// the SLO must not erase the record of the pages it sent.
 	SLOUID            *string    `bun:"slo_uid"`
 	SLOAlertPolicyUID *string    `bun:"slo_alert_policy_uid"`
-	CreatedAt         time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt         time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt         *time.Time `bun:"deleted_at"`
+	// Source is IncidentSourceCheck (opened by the check pipeline) or
+	// IncidentSourceDeclared (declared by a human from Slack or the API). The
+	// check pipeline never matches, bumps or auto-resolves a declared incident.
+	Source string `bun:"source,notnull,default:'check'"`
+	// Postmortem is the markdown post-mortem, one per incident. Nil: none yet.
+	Postmortem          *string    `bun:"postmortem"`
+	PostmortemUpdatedAt *time.Time `bun:"postmortem_updated_at"`
+	PostmortemUpdatedBy *string    `bun:"postmortem_updated_by"`
+	CreatedAt           time.Time  `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt           time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt           *time.Time `bun:"deleted_at"`
+}
+
+// Incident sources (spec 2026-11-29-04).
+const (
+	// IncidentSourceCheck is an incident the check pipeline opened.
+	IncidentSourceCheck = "check"
+	// IncidentSourceDeclared is an incident a human declared. Only a human
+	// resolves it.
+	IncidentSourceDeclared = "declared"
+)
+
+// IsDeclared reports whether a human declared this incident.
+func (i *Incident) IsDeclared() bool {
+	return i != nil && i.Source == IncidentSourceDeclared
+}
+
+// OptionalCheckUID returns a pointer to the incident's check UID, or nil for
+// a declared incident without a check: event and notification rows carry a
+// nullable check reference, and an empty string is not a valid one.
+func (i *Incident) OptionalCheckUID() *string {
+	if i == nil || i.CheckUID == "" {
+		return nil
+	}
+
+	uid := i.CheckUID
+
+	return &uid
+}
+
+// DeclaredIncidentCheck is the stand-in check a declared incident without a
+// check hands to code that needs one (notification senders, escalation
+// resolution): it carries the incident's title as its name and no UID, slug
+// or policy, so the declared group's and then the org's defaults apply.
+func DeclaredIncidentCheck(incident *Incident) *Check {
+	name := "Declared incident"
+	if incident != nil && incident.Title != nil && *incident.Title != "" {
+		name = *incident.Title
+	}
+
+	check := &Check{Name: &name, Type: IncidentSourceDeclared, Config: JSONMap{}}
+	if incident != nil {
+		check.OrganizationUID = incident.OrganizationUID
+		check.CheckGroupUID = incident.CheckGroupUID
+	}
+
+	return check
 }
 
 // NewIncident creates a new incident with generated UID.
@@ -148,6 +205,7 @@ func NewIncident(orgUID, checkUID string, startedAt time.Time, title string) *In
 		OrganizationUID: orgUID,
 		CheckUID:        checkUID,
 		Kind:            IncidentKindCheck,
+		Source:          IncidentSourceCheck,
 		State:           IncidentStateActive,
 		StartedAt:       startedAt,
 		FailureCount:    1,
@@ -180,6 +238,9 @@ type IncidentUpdate struct {
 	Details             *JSONMap
 	CausedByIncidentUID *string
 	PagingSuppressed    *bool
+	Postmortem          *string
+	PostmortemUpdatedAt *time.Time
+	PostmortemUpdatedBy *string
 
 	// Clear* fields set columns to NULL on reopen
 	ClearResolvedAt          bool

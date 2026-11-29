@@ -1900,7 +1900,7 @@ func (s *Service) emitEvent(
 
 	event := models.NewEvent(orgUID, eventType, actorType)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.ActorUID = actorUID
 	event.Payload = payload
 
@@ -1952,12 +1952,18 @@ func (s *Service) queueLifecycleNotifications(
 		// merged group incident silently inherited the escalation state of
 		// whichever member happened to fail first.
 		checkUID, _ := payload["check_uid"].(string)
-		if checkUID == "" {
+		switch {
+		case incident.IsDeclared() && checkUID == "":
+			// A declared incident without a check (spec 2026-11-29-04) pages
+			// the org's default channels: there is no check to route it by.
+			s.queueDeclaredNotifications(ctx, orgUID, incident, eventType)
+		case checkUID == "":
 			slog.WarnContext(ctx, "Missing check_uid in event payload", "eventType", eventType)
 
 			return nil
+		default:
+			s.queueNotifications(ctx, orgUID, checkUID, incident.UID, eventType)
 		}
-		s.queueNotifications(ctx, orgUID, checkUID, incident.UID, eventType)
 
 		// A degraded incident notifies but never PAGES (spec 2026-09-22-03,
 		// resolved open question 2). Its wording is required to read differently
@@ -1969,7 +1975,7 @@ func (s *Service) queueLifecycleNotifications(
 			return nil
 		}
 
-		s.scheduleFollowUps(ctx, orgUID, checkUID, eventType, incident)
+		s.scheduleFollowUps(ctx, orgUID, eventType, incident)
 	case models.EventTypeCheckCreated, models.EventTypeCheckUpdated,
 		models.EventTypeCheckDeleted,
 		// An automatic re-placement (spec 2026-09-25-06) is the platform
@@ -1997,6 +2003,9 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeIncidentAcknowledged, models.EventTypeIncidentUnacknowledged,
 		models.EventTypeIncidentSnoozed, models.EventTypeIncidentUnsnoozed,
 		models.EventTypeIncidentEscalationFailed,
+		// A post-mortem edit (spec 2026-11-29-04) is bookkeeping after the
+		// fact: on the timeline, never paged.
+		models.EventTypeIncidentPostmortemUpdated,
 		// A retroactive rollup is recorded on the child's timeline and never
 		// paged — the whole point of the attachment is that the child stops
 		// paging. See rollup.go.
@@ -2221,11 +2230,11 @@ func (s *Service) queueNotifications(
 // `incidentUid` in job config will drop these jobs on ack/snooze/resolve
 // with no extra wiring.
 func (s *Service) scheduleEscalationPolicy(
-	ctx context.Context, orgUID, checkUID string, incident *models.Incident,
+	ctx context.Context, orgUID string, incident *models.Incident,
 ) {
-	check, err := s.db.GetCheck(ctx, orgUID, checkUID)
+	check, err := jobtypes.LoadIncidentCheck(ctx, s.db, incident, false)
 	if err != nil {
-		slog.WarnContext(ctx, "escalation: failed to load check", "checkUid", checkUID, "error", err)
+		slog.WarnContext(ctx, "escalation: failed to load check", "checkUid", incident.CheckUID, "error", err)
 
 		return
 	}
@@ -2266,14 +2275,14 @@ func (s *Service) scheduleEscalationPolicy(
 // scheduleFollowUps schedules what follows an incident's first page: the
 // escalation policy and the reminders.
 func (s *Service) scheduleFollowUps(
-	ctx context.Context, orgUID, checkUID string, eventType models.EventType, incident *models.Incident,
+	ctx context.Context, orgUID string, eventType models.EventType, incident *models.Incident,
 ) {
 	// Escalation policy fan-out: only on initial open. Resolved /
 	// reopened don't start a new paging cycle (resolved is final;
 	// reopened is a relapse and the original cycle's pending steps
 	// were either fired or canceled).
 	if eventType == models.EventTypeIncidentCreated {
-		s.scheduleEscalationPolicy(ctx, orgUID, checkUID, incident)
+		s.scheduleEscalationPolicy(ctx, orgUID, incident)
 	}
 
 	// Reminders re-notify the check's channels while the incident stays
@@ -2297,7 +2306,7 @@ func (s *Service) scheduleReminder(ctx context.Context, orgUID, incidentUID stri
 		return
 	}
 
-	check, err := s.db.GetCheck(ctx, orgUID, incident.CheckUID)
+	check, err := jobtypes.LoadIncidentCheck(ctx, s.db, incident, false)
 	if err != nil {
 		slog.WarnContext(ctx, "reminder: failed to load check", "checkUid", incident.CheckUID, "error", err)
 
@@ -2372,7 +2381,17 @@ type IncidentResponse struct {
 	// latency, spec 2026-09-22-03). Always emitted — the dashboard cannot render
 	// an amber band for a degraded episode, or keep it out of an outage count,
 	// without being told which it is looking at.
-	Kind           string     `json:"kind"`
+	Kind string `json:"kind"`
+	// Source says who opened it: `check` (the check pipeline) or `declared`
+	// (a human, spec 2026-11-29-04). A declared incident may have no checkUid.
+	Source string `json:"source"`
+	// Severity is set on declared incidents only: critical | major | minor.
+	Severity string `json:"severity,omitempty"`
+	// Postmortem is the markdown post-mortem. Only the detail endpoint
+	// carries it; lists carry postmortemUpdatedAt so they can flag one.
+	Postmortem          *string    `json:"postmortem,omitempty"`
+	PostmortemUpdatedAt *time.Time `json:"postmortemUpdatedAt,omitempty"`
+	PostmortemUpdatedBy *string    `json:"postmortemUpdatedBy,omitempty"`
 	State          string     `json:"state"`
 	StartedAt      time.Time  `json:"startedAt"`
 	ResolvedAt     *time.Time `json:"resolvedAt,omitempty"`
@@ -2452,6 +2471,16 @@ type PaginationResponse struct {
 	Size   int    `json:"size"`
 }
 
+// incidentSource reads the incident's source, defaulting rows written before
+// the column existed (or built in tests) to `check`.
+func incidentSource(inc *models.Incident) string {
+	if inc.Source == "" {
+		return models.IncidentSourceCheck
+	}
+
+	return inc.Source
+}
+
 // stateToString converts an incident state to a string.
 func stateToString(state models.IncidentState) string {
 	switch state {
@@ -2471,6 +2500,10 @@ func incidentToResponse(inc *models.Incident) IncidentResponse {
 		Number:              inc.Number,
 		CheckUID:            inc.CheckUID,
 		Kind:                inc.Kind,
+		Source:              incidentSource(inc),
+		Severity:            IncidentSeverity(inc),
+		PostmortemUpdatedAt: inc.PostmortemUpdatedAt,
+		PostmortemUpdatedBy: inc.PostmortemUpdatedBy,
 		State:               stateToString(inc.State),
 		StartedAt:           inc.StartedAt,
 		ResolvedAt:          inc.ResolvedAt,
@@ -2907,6 +2940,7 @@ func (s *Service) GetIncident(
 	}
 
 	response := incidentToResponse(incident)
+	response.Postmortem = incident.Postmortem
 
 	// Always fetch check to populate name and slug
 	check, err := s.db.GetCheck(ctx, org.UID, incident.CheckUID)
@@ -3145,7 +3179,7 @@ func (s *Service) buildAcknowledgmentEvent(
 ) *models.Event {
 	event := models.NewEvent(orgUID, models.EventTypeIncidentAcknowledged, models.ActorTypeUser)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{
 		payloadKeyVia:              req.Via,
 		payloadKeyAckSlackUserID:   req.SlackUserID,
@@ -3563,7 +3597,7 @@ func (s *Service) addCommentByOrgUID(
 
 	event := models.NewEvent(orgUID, models.EventTypeIncidentComment, models.ActorTypeUser)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 
 	payload := models.JSONMap{
 		payloadKeyCommentText:   text,
@@ -3615,6 +3649,12 @@ func applyCommentAttribution(event *models.Event, payload models.JSONMap, req *A
 			event.ActorUID = &req.ActorUID
 		}
 	case CommentSourceSlack:
+		// Set by the paths that resolved the Slack author to a SolidPing
+		// user (status updates, spec 2026-11-29-04); a thread reply has none.
+		if req.ActorUID != "" {
+			event.ActorUID = &req.ActorUID
+		}
+
 		payload[payloadKeySlackUserID] = req.SlackUserID
 		payload[payloadKeySlackUserName] = req.SlackUserName
 		payload[payloadKeySlackTeamID] = req.SlackTeamID
@@ -3739,7 +3779,11 @@ func (s *Service) queueCommentNotifications(
 func (s *Service) commentFanoutConnections(
 	ctx context.Context, incident *models.Incident,
 ) []*models.Integration {
-	if incident.CheckGroupUID == nil {
+	if incident.IsDeclared() && incident.CheckUID == "" {
+		return s.declaredChannels(ctx, incident)
+	}
+
+	if incident.CheckGroupUID == nil || incident.IsDeclared() {
 		conns, err := s.db.ListChannelsForCheck(ctx, incident.CheckUID)
 		if err != nil {
 			slog.WarnContext(ctx, "Failed to load connections for comment fan-out",
@@ -3888,7 +3932,7 @@ func (s *Service) unacknowledgeIncidentByOrgUID(
 
 	event := models.NewEvent(orgUID, models.EventTypeIncidentUnacknowledged, models.ActorTypeUser)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{payloadKeyVia: via, keyCheckUID: incident.CheckUID}
 	// Best-effort: the check may have been deleted since the incident opened;
 	// don't fail the unacknowledge over a missing slug/name.
@@ -4005,7 +4049,7 @@ func (s *Service) buildSnoozeEvent(
 ) *models.Event {
 	event := models.NewEvent(orgUID, models.EventTypeIncidentSnoozed, models.ActorTypeUser)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{
 		"until":       until.Format(time.RFC3339),
 		"reason":      req.Reason,
@@ -4106,7 +4150,7 @@ func (s *Service) unsnoozeIncidentByOrgUID(
 	}
 
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{payloadKeyVia: via, keyCheckUID: incident.CheckUID}
 	// Best-effort: the check may have been deleted since the incident opened;
 	// don't fail the unsnooze over a missing slug/name.
@@ -4135,6 +4179,10 @@ type ResolveIncidentRequest struct {
 	ActorUID    string
 	Note        string
 	Via         string // "web" | "slack" | "email"
+	// SlackUserID / SlackUsername attribute a Slack resolve (button, modal or
+	// `/solidping resolve`), exactly like the Slack acknowledgment pair.
+	SlackUserID   string
+	SlackUsername string
 }
 
 // ResolveIncident closes an incident manually. Idempotent: returns the
@@ -4212,6 +4260,10 @@ func (s *Service) resolveIncidentByOrgUID(
 	}
 	if req.ActorUID != "" {
 		payload[payloadKeyActorUID] = req.ActorUID
+	}
+	if req.SlackUserID != "" {
+		payload[payloadKeyAckSlackUserID] = req.SlackUserID
+		payload[payloadKeyAckSlackUsername] = req.SlackUsername
 	}
 
 	if err := s.emitEvent(ctx, orgUID, models.EventTypeIncidentResolved, incident, payload); err != nil {

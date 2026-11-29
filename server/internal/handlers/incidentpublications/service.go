@@ -901,6 +901,14 @@ func (s *Service) AppendUpdate(
 		return PublicationUpdateResponse{}, err
 	}
 
+	return s.appendUpdate(ctx, org.UID, page, pub, actorUID, req)
+}
+
+// appendUpdate is AppendUpdate once the org, page and publication are known.
+func (s *Service) appendUpdate(
+	ctx context.Context, orgUID string, page *models.StatusPage, pub *models.IncidentPublication,
+	actorUID string, req *AppendUpdateRequest,
+) (PublicationUpdateResponse, error) {
 	kind := models.StatusUpdateKind(req.Kind)
 	if !kind.IsValid() {
 		return PublicationUpdateResponse{}, ErrInvalidKind
@@ -950,8 +958,8 @@ func (s *Service) AppendUpdate(
 		eventType = models.EventTypeStatusPageIncidentResolved
 	}
 
-	s.emit(ctx, org.UID, eventType, pub, actorUID)
-	s.publishHint(ctx, org.UID)
+	s.emit(ctx, orgUID, eventType, pub, actorUID)
+	s.publishHint(ctx, orgUID)
 
 	return PublicationUpdateResponse{
 		UID:          written.UID,
@@ -1736,4 +1744,47 @@ func (s *Service) ViewPublicIncidents(
 	}
 
 	return PublicIncidentsView{Incidents: incidents, Visibility: page.Visibility}, nil
+}
+
+// AppendIncidentUpdate appends a narrative update to every unresolved
+// publication of an incident (the Slack `update` path, spec 2026-11-29-04)
+// and returns the names of the status pages it reached. A page that fails is
+// logged and skipped: the others still get the update.
+func (s *Service) AppendIncidentUpdate(
+	ctx context.Context, incident *models.Incident, actorUID string, kind models.StatusUpdateKind, body string,
+) ([]string, error) {
+	pubs, err := s.db.ListIncidentPublications(ctx, &models.ListIncidentPublicationsFilter{
+		OrganizationUID: incident.OrganizationUID,
+		IncidentUID:     incident.UID,
+		ActiveOnly:      true,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	pages := make([]string, 0, len(pubs))
+
+	for _, pub := range pubs {
+		page, pageErr := s.db.GetStatusPage(ctx, incident.OrganizationUID, pub.StatusPageUID)
+		if pageErr != nil || page == nil {
+			s.logger.WarnContext(ctx, "incident update: status page not found",
+				"statusPageUid", pub.StatusPageUID, "error", pageErr)
+
+			continue
+		}
+
+		if _, appendErr := s.appendUpdate(ctx, incident.OrganizationUID, page, pub, actorUID, &AppendUpdateRequest{
+			Kind:         string(kind),
+			BodyMarkdown: body,
+		}); appendErr != nil {
+			s.logger.WarnContext(ctx, "incident update: append failed",
+				"statusPageUid", page.UID, "publicationUid", pub.UID, "error", appendErr)
+
+			continue
+		}
+
+		pages = append(pages, page.Name)
+	}
+
+	return pages, nil
 }
