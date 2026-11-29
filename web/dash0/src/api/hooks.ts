@@ -2177,6 +2177,55 @@ export function useResults(
   });
 }
 
+/**
+ * Every raw result of a window, page after page, up to `maxResults` (spec
+ * 2026-11-29-01): the archived individual rows feed the chart, which needs all
+ * of them, and the results table. One query, one cache entry.
+ */
+export function useArchivedWindowResults(
+  org: string,
+  options: {
+    checkUid: string;
+    periodStartAfter?: string;
+    periodEndBefore?: string;
+    with?: string;
+    pageSize: number;
+    maxResults: number;
+    enabled?: boolean;
+  },
+) {
+  const { enabled = true, ...queryOptions } = options;
+  return useQuery({
+    queryKey: ["results-all", org, queryOptions],
+    queryFn: async () => {
+      const rows: OrgResult[] = [];
+      let cursor: string | undefined;
+      do {
+        const params = new URLSearchParams();
+        params.set("checkUid", options.checkUid);
+        params.set("periodType", "raw");
+        if (options.periodStartAfter)
+          params.set("periodStartAfter", options.periodStartAfter);
+        if (options.periodEndBefore)
+          params.set("periodEndBefore", options.periodEndBefore);
+        if (options.with) params.set("with", options.with);
+        if (cursor) params.set("cursor", cursor);
+        params.set("limit", options.pageSize.toString());
+        const response = await apiFetch<{
+          data?: OrgResult[];
+          pagination?: { cursor?: string };
+        }>(`/api/v1/orgs/${org}/results?${params.toString()}`);
+        rows.push(...(response.data ?? []));
+        cursor = response.pagination?.cursor;
+        if (!response.data?.length) break;
+      } while (cursor && rows.length < options.maxResults);
+
+      return rows.slice(0, options.maxResults);
+    },
+    enabled: !!org && enabled,
+  });
+}
+
 export function useResult(
   org: string,
   checkUid: string,

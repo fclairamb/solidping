@@ -22,6 +22,10 @@ const ARCHIVED_ERROR = "connection refused by archived probe";
 interface Scenario {
   totalChecks: number;
   archived: boolean;
+  /** Archived raw rows the stub holds (default 1), served in pages by `limit`. */
+  rawCount?: number;
+  /** Window length in hours (default 1). */
+  hours?: number;
 }
 
 // Stubs the results API: rollup tiers answer with one hourly row per hour of
@@ -50,7 +54,7 @@ async function stubArchive(page: Page, windowFrom: number, scenario: Scenario) {
           periodType: "hour",
           periodStart: new Date(windowFrom).toISOString(),
           periodEnd: new Date(windowFrom + HOUR - 1).toISOString(),
-          status: "up",
+          status: "down",
           totalChecks: scenario.totalChecks,
           archived: scenario.archived,
         },
@@ -59,16 +63,31 @@ async function stubArchive(page: Page, windowFrom: number, scenario: Scenario) {
 
     const before = url.searchParams.get("periodEndBefore");
     if (periodType === "raw" && before && Date.parse(before) < Date.now() - 24 * HOUR) {
-      return respond([
-        {
-          uid: ARCHIVED_UID,
-          periodType: "raw",
-          periodStart: new Date(windowFrom + 5 * 60_000).toISOString(),
-          status: "down",
-          durationMs: 1234,
-          region: "eu-west",
-        },
-      ]);
+      const count = scenario.archived ? (scenario.rawCount ?? 1) : 0;
+      const after = Date.parse(url.searchParams.get("periodStartAfter") ?? "") || 0;
+      const limit = Number(url.searchParams.get("limit") ?? "100");
+      const offset = Number(url.searchParams.get("cursor") ?? "0");
+      const rows = Array.from({ length: count }, (_, i) => ({
+        uid: i === 0 ? ARCHIVED_UID : `archived-${i}`,
+        periodType: "raw",
+        periodStart: new Date(windowFrom + 5 * 60_000 + i * 1000).toISOString(),
+        status: "down",
+        durationMs: 1234,
+        region: "eu-west",
+      }))
+        .filter((row) => Date.parse(row.periodStart) > after)
+        .slice(offset, offset + limit);
+      const next = offset + limit < count ? String(offset + limit) : undefined;
+
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: rows,
+          pagination: { size: rows.length, cursor: next },
+          window: { clamped: false, source: "archive" },
+        }),
+      });
     }
 
     return respond([]);
@@ -117,7 +136,8 @@ async function gotoPastWindow(page: Page, scenario: Scenario): Promise<string> {
   await stubArchive(page, windowFrom, scenario);
 
   const base = await createCheck(page);
-  await page.goto(`${base}?graphFrom=${windowFrom}&graphTo=${windowFrom + HOUR}`);
+  const to = windowFrom + (scenario.hours ?? 1) * HOUR;
+  await page.goto(`${base}?graphFrom=${windowFrom}&graphTo=${to}`);
   await expect(page.getByTestId("response-time-chart-reset-zoom")).toBeVisible({
     timeout: 15000,
   });
@@ -130,11 +150,11 @@ test.describe("Archived results", () => {
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await gotoPastWindow(page, { totalChecks: 360, archived: true });
+    await gotoPastWindow(page, { totalChecks: 2000, archived: true });
 
     const button = page.getByTestId("show-archived-results");
     await expect(button).toBeVisible({ timeout: 10000 });
-    await expect(button).toContainText("360");
+    await expect(button).toContainText("2000");
     await expect(page.getByTestId("archived-results-too-many")).toHaveCount(0);
 
     await button.click();
@@ -168,5 +188,47 @@ test.describe("Archived results", () => {
 
     await expect(page.getByTestId("archived-results-none")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("show-archived-results")).toHaveCount(0);
+  });
+
+  const dots = (page: Page) => page.locator(".recharts-wrapper circle:has(title)");
+
+  test("a 2 hour archived window draws every individual point, not the rollups", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, { totalChecks: 120, archived: true, rawCount: 120, hours: 2 });
+
+    await expect(dots(page)).toHaveCount(120, { timeout: 15000 });
+    await expect(page.getByTestId("show-archived-results")).toHaveCount(0);
+  });
+
+  test("a window answered in two pages draws the points of both", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, { totalChecks: 1200, archived: true, rawCount: 1200, hours: 2 });
+
+    await expect(dots(page)).toHaveCount(1200, { timeout: 20000 });
+  });
+
+  test("a window over the auto limit draws rollups until the button is clicked", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, { totalChecks: 2000, archived: true, rawCount: 50, hours: 2 });
+
+    await expect(page.getByTestId("show-archived-results")).toBeVisible({ timeout: 10000 });
+    expect(await dots(page).count()).toBeLessThanOrEqual(2);
+
+    await page.getByTestId("show-archived-results").click();
+    await expect(dots(page)).toHaveCount(50, { timeout: 15000 });
+  });
+
+  test("a window not archived keeps drawing rollups", async ({ authenticatedPage }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, { totalChecks: 120, archived: false, rawCount: 120, hours: 2 });
+
+    await expect(page.getByTestId("archived-results-none")).toBeVisible({ timeout: 10000 });
+    expect(await dots(page).count()).toBeLessThanOrEqual(2);
   });
 });

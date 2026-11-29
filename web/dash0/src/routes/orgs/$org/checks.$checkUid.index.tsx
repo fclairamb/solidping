@@ -50,6 +50,7 @@ import {
   useUpdateCheck,
   useResults,
   useChartWindowResults,
+  useArchivedWindowResults,
   useIncidents,
   useRegions,
 } from "@/api/hooks";
@@ -70,6 +71,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ARCHIVE_MAX_RESULTS,
+  showArchivedDetail,
   archiveHintFor,
   isPastRawWindow,
 } from "@/lib/chart-window";
@@ -121,7 +123,10 @@ import {
   CheckTypeIcon,
   translatedCheckTypeLabel,
 } from "@/components/shared/check-type-identity";
-import { EmailEndpoint, HeartbeatEndpoint } from "@/components/checks/check-endpoints";
+import {
+  EmailEndpoint,
+  HeartbeatEndpoint,
+} from "@/components/checks/check-endpoints";
 import { formatDurationCoarse } from "@/components/shared/relative-time";
 import { TimeAgo } from "@/components/ui/time-ago";
 import {
@@ -390,7 +395,11 @@ function CheckDetailPage() {
   const ipFallbackRaw = check?.lastResult?.output?.[IP_FALLBACK_OUTPUT_KEY];
   const ipFallback =
     ipFallbackRaw && typeof ipFallbackRaw === "object"
-      ? (ipFallbackRaw as { failed?: string; reason?: string; after_ms?: number })
+      ? (ipFallbackRaw as {
+          failed?: string;
+          reason?: string;
+          after_ms?: number;
+        })
       : null;
   const pinnedIpVersionRaw = check?.config?.[IP_VERSION_CONFIG_KEY];
   const pinnedIpVersion =
@@ -502,6 +511,62 @@ function CheckDetailPage() {
   const effectiveRegion =
     region && observedRegions.includes(region) ? region : undefined;
 
+  // Archived detail of a zoomed past window (spec 2026-11-28-02): the raw rows
+  // a compaction deleted are read back by the server from the result archive.
+  // The hint comes from the rollup rows the chart already loaded. The click is
+  // remembered per window, so zooming elsewhere shows the button again. Under
+  // ARCHIVE_CHART_AUTO_MAX results the page acts as if it had been clicked, and
+  // the chart draws the same rows (spec 2026-11-29-01): one fetch, all pages.
+  const archiveHint = useMemo(
+    () =>
+      isPastRawWindow(graphZoom, windowNow)
+        ? archiveHintFor(windowRollupRows)
+        : null,
+    [graphZoom, windowNow, windowRollupRows],
+  );
+  const archiveWindowKey = graphZoom ? `${graphZoom.from}-${graphZoom.to}` : "";
+  const [archivedShownFor, setArchivedShownFor] = useState("");
+  const showArchived = showArchivedDetail(
+    archiveHint,
+    archivedShownFor === archiveWindowKey,
+  );
+  const { data: archivedAll, isLoading: archivedLoading } =
+    useArchivedWindowResults(org, {
+      checkUid,
+      periodStartAfter: graphZoom
+        ? new Date(graphZoom.from).toISOString()
+        : undefined,
+      periodEndBefore: graphZoom
+        ? new Date(graphZoom.to).toISOString()
+        : undefined,
+      with: "durationMs,region",
+      pageSize: 1000,
+      maxResults: ARCHIVE_MAX_RESULTS,
+      enabled: showArchived,
+    });
+  // The chart draws the rows as soon as there are some; an empty answer (a
+  // probe that found nothing) leaves the rollups.
+  const archivedChartRows =
+    showArchived && archivedAll && archivedAll.length > 0
+      ? archivedAll
+      : undefined;
+  const archivedTableRows = useMemo(
+    () =>
+      archivedAll?.filter(
+        (r) =>
+          (!effectiveRegion || r.region === effectiveRegion) &&
+          (resultStatus !== "down" ||
+            ["down", "timeout", "error"].includes(r.status ?? "")),
+      ),
+    [archivedAll, effectiveRegion, resultStatus],
+  );
+  const archivedProbeEmpty =
+    showArchived &&
+    archiveHint?.kind === "available" &&
+    archiveHint.probe &&
+    !archivedLoading &&
+    (archivedAll?.length ?? 0) === 0;
+
   // Single navigate shared by the chart's region chips/controlled prop, the
   // Recent Results filter chips, and the region badge in each result row —
   // selecting a region anywhere scopes chart + Recent Results + stats
@@ -542,8 +607,12 @@ function CheckDetailPage() {
   };
 
   const durationStats = useMemo(
-    () => computeDurationStats(chartWindowResults?.data ?? [], effectiveRegion),
-    [chartWindowResults, effectiveRegion],
+    () =>
+      computeDurationStats(
+        archivedChartRows ?? chartWindowResults?.data ?? [],
+        effectiveRegion,
+      ),
+    [archivedChartRows, chartWindowResults, effectiveRegion],
   );
 
   // The immediately preceding window of equal length, fetched through the same
@@ -676,46 +745,9 @@ function CheckDetailPage() {
     refetchInterval,
   });
 
-  // Archived detail of a zoomed past window (spec 2026-11-28-02): the raw rows
-  // a compaction deleted are read back by the server from the result archive.
-  // The hint comes from the rollup rows the chart already loaded. The click is
-  // remembered per window, so zooming elsewhere shows the button again.
-  const archiveHint = useMemo(
-    () =>
-      isPastRawWindow(graphZoom, windowNow)
-        ? archiveHintFor(windowRollupRows)
-        : null,
-    [graphZoom, windowNow, windowRollupRows],
-  );
-  const archiveWindowKey = graphZoom ? `${graphZoom.from}-${graphZoom.to}` : "";
-  const [archivedShownFor, setArchivedShownFor] = useState("");
-  const showArchived =
-    archiveHint?.kind === "available" && archivedShownFor === archiveWindowKey;
-  const { data: archivedResults, isLoading: archivedLoading } = useResults(
-    org,
-    {
-      checkUid,
-      periodType: "raw",
-      periodStartAfter: graphZoom
-        ? new Date(graphZoom.from).toISOString()
-        : undefined,
-      periodEndBefore: graphZoom
-        ? new Date(graphZoom.to).toISOString()
-        : undefined,
-      region: effectiveRegion,
-      status: resultStatus,
-      size: 1000,
-      with: "durationMs,region",
-      enabled: showArchived,
-    },
-  );
-  const tableRows = showArchived ? archivedResults?.data : results?.data;
-  const archivedProbeEmpty =
-    showArchived &&
-    archiveHint?.kind === "available" &&
-    archiveHint.probe &&
-    !archivedLoading &&
-    (archivedResults?.data?.length ?? 0) === 0;
+  const tableRows = showArchived
+    ? (archivedTableRows ?? undefined)
+    : results?.data;
 
   // Always send the resolved UUID, never the raw route param — `checkUid`
   // may be a slug, and unlike /results and the other check-scoped queries on
@@ -838,7 +870,9 @@ function CheckDetailPage() {
     const config = check.config ?? {};
     const privateKeys = check.configPrivateKeys ?? [];
     try {
-      await navigator.clipboard.writeText(buildCurlCommand(config, privateKeys));
+      await navigator.clipboard.writeText(
+        buildCurlCommand(config, privateKeys),
+      );
       toast.success(
         curlCommandHasPlaceholders(config, privateKeys)
           ? t("checks:detail.curlCopiedPlaceholders")
@@ -1529,6 +1563,8 @@ function CheckDetailPage() {
           footer={durationStatsStrip}
           zoomFrom={graphFrom}
           zoomTo={graphTo}
+          archivedRows={archivedChartRows}
+          archivedLoading={showArchived && archivedLoading}
           selectedUid={graphSelected}
           degradedSpans={degradedSpans}
           onSettingsChange={(period, full) =>
@@ -1607,7 +1643,9 @@ function CheckDetailPage() {
                 <div className="text-sm font-medium text-muted-foreground">
                   {t("checks:detail.descriptionLabel")}
                 </div>
-                <div data-testid="check-detail-description">{check.description}</div>
+                <div data-testid="check-detail-description">
+                  {check.description}
+                </div>
               </div>
             )}
             <div>
@@ -1628,7 +1666,9 @@ function CheckDetailPage() {
                     HH:MM:SS wire format. */}
                 <div>
                   {headerPeriodMs != null
-                    ? t("checks:detail.every", { period: formatDurationCoarse(headerPeriodMs) })
+                    ? t("checks:detail.every", {
+                        period: formatDurationCoarse(headerPeriodMs),
+                      })
                     : check.period}
                 </div>
               </div>
