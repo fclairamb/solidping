@@ -120,6 +120,12 @@ func CreateIncidentWithNumber(
 	nextNumber func(ctx context.Context, orgUID string) (int64, error),
 	insert func(ctx context.Context) error,
 ) error {
+	// A row built without NewIncident is a check incident: the column has no
+	// bun default (it would shadow the zero value), and '' fails its check.
+	if incident.Source == "" {
+		incident.Source = models.IncidentSourceCheck
+	}
+
 	if incident.Number > 0 {
 		return insert(ctx)
 	}

@@ -16,6 +16,12 @@
         "type": "global",
         "callback_id": "add_check",
         "description": "Endpoint check"
+      },
+      {
+        "name": "Declare an incident",
+        "type": "global",
+        "callback_id": "declare_incident",
+        "description": "Open a SolidPing incident"
       }
     ],
     "slash_commands": [
@@ -23,7 +29,7 @@
         "command": "/solidping",
         "url": "https://solidping.io/api/v1/integrations/slack/command",
         "description": "Manage your SolidPing monitoring",
-        "usage_hint": "[check|comment|create|list|config|incidents|help]",
+        "usage_hint": "[declare|resolve|update|postmortem|comment|check|create|list|config|incidents|help]",
         "should_escape": false
       }
     ],

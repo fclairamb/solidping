@@ -162,13 +162,13 @@ func TestReminder_DegradedAndBurnIncidentsNeverSchedule(t *testing.T) {
 	burn := models.NewIncident(s.org.UID, s.check.UID, time.Now(), "budget burning")
 	burn.Kind = models.IncidentKindSLOBurn
 	r.NoError(s.db.CreateIncident(ctx, burn))
-	s.svc.scheduleFollowUps(ctx, s.org.UID, s.check.UID, models.EventTypeIncidentCreated, burn)
+	s.svc.scheduleFollowUps(ctx, s.org.UID, models.EventTypeIncidentCreated, burn)
 	r.Empty(s.reminders(t), "an SLO burn incident never reminds")
 
 	// Positive control: a check outage on the same check does.
 	outage := models.NewIncident(s.org.UID, s.check.UID, time.Now(), "api is down")
 	r.NoError(s.db.CreateIncident(ctx, outage))
-	s.svc.scheduleFollowUps(ctx, s.org.UID, s.check.UID, models.EventTypeIncidentCreated, outage)
+	s.svc.scheduleFollowUps(ctx, s.org.UID, models.EventTypeIncidentCreated, outage)
 	r.Len(s.reminders(t), 1)
 }
 

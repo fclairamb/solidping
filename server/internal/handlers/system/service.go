@@ -224,6 +224,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeIncidentAcknowledged, models.EventTypeIncidentUnacknowledged,
 		models.EventTypeIncidentSnoozed, models.EventTypeIncidentUnsnoozed,
 		models.EventTypeIncidentEscalationFailed, models.EventTypeIncidentComment,
+		models.EventTypeIncidentPostmortemUpdated,
 		models.EventTypeIncidentRolledUp, models.EventTypeIncidentRollupDetached,
 		models.EventTypeIncidentMonitoringInterrupted, models.EventTypeIncidentMonitoringResumed,
 		models.EventTypeIncidentComponentsChanged,

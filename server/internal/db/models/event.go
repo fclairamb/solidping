@@ -107,6 +107,10 @@ const (
 	// comments, the Slack author attribution (slackUserId, slackUserName,
 	// slackTeamId, slackTs). Append-only, like every other event row.
 	EventTypeIncidentComment EventType = "incident.comment"
+	// EventTypeIncidentPostmortemUpdated records that an incident's markdown
+	// post-mortem was drafted or edited (spec 2026-11-29-04). The payload
+	// carries `via` and, from Slack, the Slack author. Never pages.
+	EventTypeIncidentPostmortemUpdated EventType = "incident.postmortem_updated"
 
 	// EventTypeStatusPageIncidentPublished indicates an incident became visible
 	// on a status page (spec 2026-08-19-08). It is deliberately DISTINCT from

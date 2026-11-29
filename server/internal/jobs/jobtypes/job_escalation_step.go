@@ -1759,7 +1759,7 @@ func (r *EscalationStepJobRun) emitEscalationFailed(
 ) {
 	event := models.NewEvent(incident.OrganizationUID, models.EventTypeIncidentEscalationFailed, models.ActorTypeSystem)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{
 		"reason":    reason,
 		"detail":    detail,
@@ -1813,7 +1813,7 @@ func (r *EscalationStepJobRun) emitEscalatedEvent(
 ) {
 	event := models.NewEvent(incident.OrganizationUID, models.EventTypeIncidentEscalated, models.ActorTypeSystem)
 	event.IncidentUID = &incident.UID
-	event.CheckUID = &incident.CheckUID
+	event.CheckUID = incident.OptionalCheckUID()
 	event.Payload = models.JSONMap{
 		"step_uid":          step.UID,
 		"step_position":     step.Position,

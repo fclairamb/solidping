@@ -40,6 +40,12 @@ func (s *Service) ResolveOnCheckDisable(ctx context.Context, orgUID, checkUID st
 	resolved := make([]string, 0, len(active))
 
 	for _, incident := range active {
+		// A declared incident names the check, but the check did not open
+		// it: only a human resolves it (spec 2026-11-29-04).
+		if incident.IsDeclared() {
+			continue
+		}
+
 		if err := s.resolveForCheckDisable(ctx, orgUID, incident, check, actorUID); err != nil {
 			return resolved, err
 		}
