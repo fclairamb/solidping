@@ -1,5 +1,6 @@
 ---
-sidebar_position: 10
+sidebar_position: 3
+slug: /php
 title: PHP
 ---
 
