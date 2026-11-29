@@ -1760,6 +1760,7 @@
     "viewTiming": "Desglose de tiempos",
     "viewLabel": "Vista del gráfico",
     "noData": "Sin datos de tiempos en este período.",
+    "coverage": "Datos de tiempos de {{count}} de {{total}} períodos",
     "phase": {
       "redirect": "Redirecciones",
       "dns": "Resolución DNS",

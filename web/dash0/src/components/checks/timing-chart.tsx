@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ZoomOut } from "lucide-react";
 import {
   Area,
-  AreaChart,
+  ComposedChart,
+  Line,
   CartesianGrid,
   Legend,
   ReferenceArea,
@@ -23,7 +24,8 @@ import {
   type ZoomWindow,
 } from "@/lib/chart-window";
 import { HTTP_TIMING_PHASES } from "@/lib/http-timing";
-import { buildTimingSeries } from "@/lib/http-timing-series";
+import { buildTimingSeries, hasTimingData } from "@/lib/http-timing-series";
+import { adaptiveFormat, computeTicks } from "@/components/checks/response-time-chart";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartRangeControl } from "@/components/checks/chart-range-control";
@@ -101,18 +103,39 @@ export function TimingChart({
 
   const series = useMemo(() => buildTimingSeries(data.data), [data.data]);
 
-  // Full range (or a zoom) pins the x-domain to the requested window, like
-  // the response time chart; otherwise the axis fits the data.
-  const windowDomain = useMemo((): [number, number] | null => {
+  // The x-domain is always the window being shown (the zoom, else the range),
+  // exactly like the response time chart, so both views of one window line up.
+  const domain = useMemo((): [number, number] => {
     if (zoom) return [zoom.from, zoom.to];
-    if (!fullRange) return null;
     const { periodStartAfter } = chartWindowBounds(timeRange);
     return [
       new Date(periodStartAfter).getTime(),
       startOfMinute(new Date()).getTime(),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- zoom is derived from zoomFrom/zoomTo
-  }, [fullRange, timeRange, zoomFrom, zoomTo, data.data]);
+  }, [timeRange, zoomFrom, zoomTo, data.data]);
+
+  // Stacked phases plus their sum: the sum carries the dots (null in a hole).
+  const chartSeries = useMemo(
+    () =>
+      series.map((p) => {
+        const total = hasTimingData(p)
+          ? HTTP_TIMING_PHASES.reduce((sum, { id }) => sum + (p[id] ?? 0), 0)
+          : null;
+        return { ...p, total };
+      }),
+    [series],
+  );
+  const coveredCount = chartSeries.filter((p) => p.total != null).length;
+  const ticks = useMemo(
+    () =>
+      computeTicks(
+        domain[0],
+        domain[1],
+        chartSeries.map((p) => ({ ts: p.ts, durationMs: p.total, status: "up" })),
+      ),
+    [domain, chartSeries],
+  );
 
   if (isLoading || isEmptyPending) {
     return (
@@ -131,10 +154,17 @@ export function TimingChart({
     );
   }
 
-  const spanMs = windowDomain
-    ? windowDomain[1] - windowDomain[0]
-    : series[series.length - 1].ts - series[0].ts;
-  const fmt = spanMs > 36 * 3600_000 ? "MMM d" : "HH:mm";
+  const spanMs = domain[1] - domain[0];
+  const dotsEnabled = coveredCount <= 150;
+  const totalSlots = chartSeries.length;
+  const isolated = (ts: number): boolean => {
+    const i = chartSeries.findIndex((p) => p.ts === ts);
+    return (
+      i >= 0 &&
+      chartSeries[i - 1]?.total == null &&
+      chartSeries[i + 1]?.total == null
+    );
+  };
 
   const activeTs = (state: MouseHandlerDataParam): number | null => {
     const ts = Number(state?.activeLabel);
@@ -171,18 +201,19 @@ export function TimingChart({
   };
 
   return (
+    <div>
     <div
       className="h-64 w-full select-none"
       data-testid="timing-chart"
-      data-full-range={windowDomain ? "true" : "false"}
+      data-full-range={zoom || fullRange ? "true" : "false"}
       // Double-click anywhere on the chart resets an active zoom.
       onDoubleClick={() => {
         if (zoom) onZoomChange?.(undefined, undefined);
       }}
     >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
-          data={series}
+        <ComposedChart
+          data={chartSeries}
           onMouseDown={handleSelectStart}
           onMouseMove={handleSelectMove}
           onMouseUp={handleSelectEnd}
@@ -195,9 +226,12 @@ export function TimingChart({
           <XAxis
             dataKey="ts"
             type="number"
-            domain={windowDomain ?? ["dataMin", "dataMax"]}
-            allowDataOverflow={windowDomain != null}
-            tickFormatter={(v: number) => format(new Date(v), fmt, { locale: dateLocale })}
+            scale="time"
+            domain={domain}
+            allowDataOverflow
+            ticks={ticks}
+            tickFormatter={(v: number) => adaptiveFormat(v, spanMs, dateLocale)}
+            minTickGap={50}
             className="text-xs"
             tick={{ fill: "var(--muted-foreground)" }}
           />
@@ -244,9 +278,40 @@ export function TimingChart({
               fill={PHASE_COLORS[id]}
               fillOpacity={0.5}
               isAnimationActive={false}
-              connectNulls
             />
           ))}
+          <Line
+            dataKey="total"
+            stroke="none"
+            legendType="none"
+            tooltipType="none"
+            isAnimationActive={false}
+            connectNulls={false}
+            activeDot={false}
+            dot={(props) => {
+              const { cx, cy, payload, key } = props as {
+                cx?: number;
+                cy?: number;
+                payload?: { ts: number; total: number | null };
+                key?: React.Key | null;
+              };
+              const reactKey = key == null ? undefined : (key as React.Key);
+              if (cx == null || cy == null || payload?.total == null) {
+                return <g key={reactKey} />;
+              }
+              if (!dotsEnabled && !isolated(payload.ts)) return <g key={reactKey} />;
+              return (
+                <circle
+                  key={reactKey}
+                  cx={cx}
+                  cy={cy}
+                  r={3}
+                  fill={PHASE_COLORS.ttfb}
+                  data-testid="timing-dot"
+                />
+              );
+            }}
+          />
           {dragLeft != null && dragRight != null && (
             <ReferenceArea
               x1={Math.min(dragLeft, dragRight)}
@@ -257,8 +322,17 @@ export function TimingChart({
               strokeOpacity={0.4}
             />
           )}
-        </AreaChart>
+        </ComposedChart>
       </ResponsiveContainer>
+    </div>
+    {coveredCount < totalSlots && (
+      <p
+        className="mt-1 text-xs text-muted-foreground"
+        data-testid="timing-coverage"
+      >
+        {t("timing.coverage", { count: coveredCount, total: totalSlots })}
+      </p>
+    )}
     </div>
   );
 }

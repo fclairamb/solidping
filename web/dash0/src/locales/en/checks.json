@@ -1760,6 +1760,7 @@
     "viewTiming": "Timing",
     "viewLabel": "Chart view",
     "noData": "No timing data in this period.",
+    "coverage": "Timing data for {{count}} of {{total}} periods",
     "phase": {
       "redirect": "Redirects",
       "dns": "DNS lookup",

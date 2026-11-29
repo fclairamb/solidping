@@ -150,7 +150,7 @@ interface GapRegion {
 }
 
 /** Choose x-axis format based on the actual time span */
-function adaptiveFormat(tsMs: number, spanMs: number, locale: Locale): string {
+export function adaptiveFormat(tsMs: number, spanMs: number, locale: Locale): string {
   const date = new Date(tsMs);
   const ONE_HOUR = 3_600_000;
   const ONE_DAY = 24 * ONE_HOUR;
