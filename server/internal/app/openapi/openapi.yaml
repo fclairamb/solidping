@@ -16781,6 +16781,58 @@ components:
             below it renders "down", subject to the small-bucket calibration
             guard (a single failed sample never renders down). Default 99.0.
 
+    ThemeTokens:
+      type: object
+      additionalProperties: false
+      description: Colour overrides of one mode, each a #rrggbb string. Unset tokens keep the built-in value.
+      properties:
+        brand:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        primary:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        background:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        foreground:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        card:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        cardForeground:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        border:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        statusOk:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        statusWarning:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        statusError:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+
+    ThemeSettings:
+      type: object
+      additionalProperties: false
+      description: >-
+        Structured theme of a status page, rendered by status0 as CSS variables.
+      properties:
+        radius:
+          type: integer
+          minimum: 0
+          maximum: 24
+          description: Corner radius in px, both modes.
+        light:
+          $ref: "#/components/schemas/ThemeTokens"
+        dark:
+          $ref: "#/components/schemas/ThemeTokens"
+
     StatusPageSettings:
       type: object
       description: >-
@@ -16789,6 +16841,9 @@ components:
       properties:
         availability:
           $ref: "#/components/schemas/AvailabilitySettings"
+          nullable: true
+        theme:
+          $ref: "#/components/schemas/ThemeSettings"
           nullable: true
 
     AvailabilityThresholds:

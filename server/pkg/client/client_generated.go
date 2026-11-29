@@ -9416,6 +9416,9 @@ type StatusPageSectionSelector struct {
 type StatusPageSettings struct {
 	// Availability Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 	Availability *AvailabilitySettings `json:"availability,omitempty"`
+
+	// Theme Structured theme of a status page, rendered by status0 as CSS variables.
+	Theme *ThemeSettings `json:"theme,omitempty"`
 }
 
 // StatusPageSubscribeRequest defines model for StatusPageSubscribeRequest.
@@ -9702,6 +9705,32 @@ type TestEmailResponse struct {
 
 	// Sent Whether the test email was sent.
 	Sent bool `json:"sent"`
+}
+
+// ThemeSettings Structured theme of a status page, rendered by status0 as CSS variables.
+type ThemeSettings struct {
+	// Dark Colour overrides of one mode, each a
+	Dark *ThemeTokens `json:"dark,omitempty"`
+
+	// Light Colour overrides of one mode, each a
+	Light *ThemeTokens `json:"light,omitempty"`
+
+	// Radius Corner radius in px, both modes.
+	Radius *int `json:"radius,omitempty"`
+}
+
+// ThemeTokens Colour overrides of one mode, each a
+type ThemeTokens struct {
+	Background     *string `json:"background,omitempty"`
+	Border         *string `json:"border,omitempty"`
+	Brand          *string `json:"brand,omitempty"`
+	Card           *string `json:"card,omitempty"`
+	CardForeground *string `json:"cardForeground,omitempty"`
+	Foreground     *string `json:"foreground,omitempty"`
+	Primary        *string `json:"primary,omitempty"`
+	StatusError    *string `json:"statusError,omitempty"`
+	StatusOk       *string `json:"statusOk,omitempty"`
+	StatusWarning  *string `json:"statusWarning,omitempty"`
 }
 
 // Token defines model for Token.

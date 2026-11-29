@@ -1,7 +1,11 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
+	"io"
 	"os"
 	"strconv"
 
@@ -27,6 +31,8 @@ const (
 	flagLanguage         = "language"
 	flagCustomCSS        = "custom-css"
 	flagCustomCSSFile    = "custom-css-file"
+	flagThemeFile        = "theme-file"
+	flagResetTheme       = "reset-theme"
 	flagHistoryPeriod    = "history-period"
 	flagHistoryDays      = "history-days"
 	flagShowAvailability = "show-availability"
@@ -209,6 +215,70 @@ func customCSSFlag(cmd *cli.Command) (*string, error) {
 	return optString(cmd, flagCustomCSS), nil
 }
 
+// themeFlag resolves --theme-file / --reset-theme into the raw JSON of
+// settings.theme: the file's content (stdin for "-"), or "null" to reset it.
+// set=false when neither flag is given, so settings is left out of the request.
+func themeFlag(cmd *cli.Command, stdin io.Reader) (raw json.RawMessage, set bool, err error) {
+	hasFile := cmd.IsSet(flagThemeFile)
+	reset := cmd.IsSet(flagResetTheme) && cmd.Bool(flagResetTheme)
+
+	switch {
+	case hasFile && reset:
+		return nil, false, cli.Exit("Error: --theme-file and --reset-theme are mutually exclusive", 5)
+	case reset:
+		return json.RawMessage("null"), true, nil
+	case !hasFile:
+		return nil, false, nil
+	}
+
+	var data []byte
+
+	path := cmd.String(flagThemeFile)
+	if path == "-" {
+		data, err = io.ReadAll(stdin)
+	} else {
+		data, err = os.ReadFile(path)
+	}
+
+	if err != nil {
+		return nil, false, cli.Exit("Error: cannot read theme file: "+err.Error(), 5)
+	}
+
+	if !json.Valid(data) {
+		return nil, false, cli.Exit("Error: the theme file is not valid JSON", 5)
+	}
+
+	return json.RawMessage(bytes.TrimSpace(data)), true, nil
+}
+
+// bodyWithTheme marshals a typed create/update body and adds settings.theme to
+// it, since the generated struct cannot express an explicit null.
+func bodyWithTheme(body any, theme json.RawMessage) (io.Reader, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	var generic map[string]json.RawMessage
+	if uErr := json.Unmarshal(data, &generic); uErr != nil {
+		return nil, fmt.Errorf("marshal request: %w", uErr)
+	}
+
+	settings, err := json.Marshal(map[string]json.RawMessage{"theme": theme})
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	generic["settings"] = settings
+
+	out, err := json.Marshal(generic)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	return bytes.NewReader(out), nil
+}
+
 // --- Status page CRUD ---
 
 // statusPagesListAction lists all status pages for the org.
@@ -280,6 +350,11 @@ func statusPagesCreateAction(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	theme, themeSet, err := themeFlag(cmd, os.Stdin)
+	if err != nil {
+		return err
+	}
+
 	body := client.CreateStatusPageJSONRequestBody{
 		Name:             name,
 		Slug:             &slug,
@@ -303,7 +378,19 @@ func statusPagesCreateAction(ctx context.Context, cmd *cli.Command) error {
 		return cliCtx.HandleAuthError(err)
 	}
 
-	resp, err := apiClient.CreateStatusPageWithResponse(ctx, cliCtx.GetOrg(), body)
+	var resp *client.CreateStatusPageResult
+	if themeSet {
+		reader, bErr := bodyWithTheme(body, theme)
+		if bErr != nil {
+			return cliCtx.HandleError("Failed to create status page", bErr)
+		}
+
+		resp, err = apiClient.CreateStatusPageWithBodyWithResponse(
+			ctx, cliCtx.GetOrg(), "application/json", reader)
+	} else {
+		resp, err = apiClient.CreateStatusPageWithResponse(ctx, cliCtx.GetOrg(), body)
+	}
+
 	if err != nil {
 		return cliCtx.HandleError("Failed to create status page", err)
 	}
@@ -376,6 +463,11 @@ func statusPagesUpdateAction(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	theme, themeSet, err := themeFlag(cmd, os.Stdin)
+	if err != nil {
+		return err
+	}
+
 	body := client.UpdateStatusPageJSONRequestBody{
 		Name:             optString(cmd, flagName),
 		Slug:             optString(cmd, keySlug),
@@ -396,7 +488,19 @@ func statusPagesUpdateAction(ctx context.Context, cmd *cli.Command) error {
 		return cliCtx.HandleAuthError(err)
 	}
 
-	resp, err := apiClient.UpdateStatusPageWithResponse(ctx, cliCtx.GetOrg(), page, body)
+	var resp *client.UpdateStatusPageResult
+	if themeSet {
+		reader, bErr := bodyWithTheme(body, theme)
+		if bErr != nil {
+			return cliCtx.HandleError("Failed to update status page", bErr)
+		}
+
+		resp, err = apiClient.UpdateStatusPageWithBodyWithResponse(
+			ctx, cliCtx.GetOrg(), page, "application/json", reader)
+	} else {
+		resp, err = apiClient.UpdateStatusPageWithResponse(ctx, cliCtx.GetOrg(), page, body)
+	}
+
 	if err != nil {
 		return cliCtx.HandleError("Failed to update status page", err)
 	}

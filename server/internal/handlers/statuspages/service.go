@@ -325,7 +325,15 @@ func resolveSettingsUpdate(
 		}
 	}
 
+	if req.Settings != nil && req.Settings.ThemeSet {
+		next.Theme = req.Settings.Theme
+	}
+
 	if err := validateAvailabilitySettings(next.Availability); err != nil {
+		return nil, err
+	}
+
+	if err := validateThemeSettings(next.Theme); err != nil {
 		return nil, err
 	}
 
@@ -789,6 +797,7 @@ type AvailabilitySettingsResponse struct {
 // SettingsResponse mirrors models.StatusPageSettings on the wire.
 type SettingsResponse struct {
 	Availability *AvailabilitySettingsResponse `json:"availability,omitempty"`
+	Theme        *models.ThemeSettings         `json:"theme,omitempty"`
 }
 
 // AvailabilityThresholdsResponse carries the resolved (never-nil) effective
@@ -1000,6 +1009,10 @@ type AvailabilitySettingsInput struct {
 type SettingsInput struct {
 	Availability    *AvailabilitySettingsInput `json:"availability,omitempty"`
 	AvailabilitySet bool                       `json:"-"`
+	// Theme mirrors the "theme" section (spec 2026-11-29-01); ThemeSet has the
+	// same present/absent/null meaning as AvailabilitySet.
+	Theme    *models.ThemeSettings `json:"theme,omitempty"`
+	ThemeSet bool                  `json:"-"`
 }
 
 // CreateStatusPageRequest represents a request to create a status page.
@@ -1278,6 +1291,10 @@ func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
 	if avail := createRequestAvailability(req); avail != nil {
 		page.Settings.Availability = avail
 	}
+
+	if req.Settings != nil && req.Settings.Theme != nil {
+		page.Settings.Theme = req.Settings.Theme
+	}
 }
 
 // createRequestAvailability copies the create request's availability section
@@ -1340,6 +1357,12 @@ func validateCreateStatusPage(req *CreateStatusPageRequest) (*string, error) {
 
 	if err := validateAvailabilitySettings(createRequestAvailability(req)); err != nil {
 		return nil, err
+	}
+
+	if req.Settings != nil {
+		if err := validateThemeSettings(req.Settings.Theme); err != nil {
+			return nil, err
+		}
 	}
 
 	// nil `current` — there is no page yet, so "password visibility needs a
@@ -4761,16 +4784,16 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 // (nil) round-trips as nil, not as zero-valued numbers, so the admin UI can
 // tell "no override" from "override set to 0".
 func convertSettingsToResponse(settings models.StatusPageSettings) *SettingsResponse {
-	if settings.Availability == nil {
-		return &SettingsResponse{}
-	}
+	resp := &SettingsResponse{Theme: settings.Theme}
 
-	return &SettingsResponse{
-		Availability: &AvailabilitySettingsResponse{
+	if settings.Availability != nil {
+		resp.Availability = &AvailabilitySettingsResponse{
 			ThresholdUp:       settings.Availability.ThresholdUp,
 			ThresholdDegraded: settings.Availability.ThresholdDegraded,
-		},
+		}
 	}
+
+	return resp
 }
 
 // convertSectionToResponse renders a section for a PUBLIC payload: the

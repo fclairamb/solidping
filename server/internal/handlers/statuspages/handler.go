@@ -94,6 +94,7 @@ func parseSettingsField(body []byte) (*SettingsInput, bool, error) {
 	}
 
 	_, settingsInput.AvailabilitySet = sectionPresence["availability"]
+	_, settingsInput.ThemeSet = sectionPresence["theme"]
 
 	return &settingsInput, true, nil
 }
@@ -102,10 +103,18 @@ func parseSettingsField(body []byte) (*SettingsInput, bool, error) {
 // and settings-decode errors to a VALIDATION_ERROR response. Returns
 // handled=false when err is neither, so the caller can fall through.
 func (h *Handler) mapAvailabilityThresholdsError(writer http.ResponseWriter, err error) (bool, error) {
+	var themeErr *ThemeValidationError
+
 	switch {
 	case errors.Is(err, ErrInvalidAvailabilityThresholds):
 		result := h.WriteValidationError(writer, "Invalid availability thresholds", []base.ValidationErrorField{
 			{Name: fieldSettings, Message: availabilityThresholdsMsg},
+		})
+
+		return true, result
+	case errors.As(err, &themeErr):
+		result := h.WriteValidationError(writer, "Invalid theme", []base.ValidationErrorField{
+			{Name: themeErr.Field, Message: themeErr.Message},
 		})
 
 		return true, result

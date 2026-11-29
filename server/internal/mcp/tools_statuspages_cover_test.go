@@ -312,3 +312,54 @@ func TestIncidentPublicationToolsErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestStatusPageToolsTheme(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newCoverEnv(t)
+	ctx := t.Context()
+	h := env.handler
+	org := env.org.Slug
+
+	themeOf := func(page map[string]any) any {
+		settings, ok := page["settings"].(map[string]any)
+		r.True(ok)
+
+		return settings["theme"]
+	}
+
+	created := decodeResult(t, h.toolCreateStatusPage(ctx, org, map[string]any{
+		"name": "Themed", "slug": "themed",
+		propTheme: map[string]any{"radius": float64(4), "light": map[string]any{"brand": "#ABCDEF"}},
+	}))
+	r.NotNil(themeOf(created))
+
+	got := decodeResult(t, h.toolGetStatusPage(ctx, org, map[string]any{propIdentifier: "themed"}))
+	theme, ok := themeOf(got).(map[string]any)
+	r.True(ok, "get echoes the theme")
+	r.Equal(float64(4), theme["radius"])
+
+	// The object replaces the theme as a whole.
+	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed",
+		propTheme:      map[string]any{"dark": map[string]any{"card": "#000000"}},
+	}))
+	theme, ok = themeOf(upd).(map[string]any)
+	r.True(ok)
+	r.NotContains(theme, "radius")
+	r.Contains(theme, "dark")
+
+	// Unknown keys and bad colors are rejected.
+	r.True(h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: map[string]any{"bogus": 1},
+	}).IsError)
+	r.True(h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: map[string]any{"light": map[string]any{"brand": "red"}},
+	}).IsError)
+
+	// null resets.
+	reset := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "themed", propTheme: nil,
+	}))
+	r.Nil(themeOf(reset))
+}
