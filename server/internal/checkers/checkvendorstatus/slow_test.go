@@ -28,8 +28,9 @@ func TestCatalogURLsServeAV2Summary(t *testing.T) {
 			listing, err := ListComponents(ctx, entry.URL)
 			require.NoError(t, err)
 
-			// AWS has no public service catalog: the user types the id.
-			if entry.Format != "aws" {
+			// AWS has no public service catalog: the user types the id. A feed
+			// (RSS/Atom, e.g. Azure) lists incidents, never components.
+			if entry.Format != "aws" && entry.Format != "feed" {
 				require.NotEmpty(t, listing.Components)
 			}
 		})
