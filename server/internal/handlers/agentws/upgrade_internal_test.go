@@ -368,3 +368,56 @@ func withTargetVersion(t *testing.T) {
 
 	t.Cleanup(func() { version.Version = previous })
 }
+
+//nolint:paralleltest // mutates version.Version
+func TestReleaseFailedUpgradeFreesTheSlotOfAnAgentThatCameBackOld(t *testing.T) {
+	withTargetVersion(t)
+
+	r := require.New(t)
+	h := newUpgradeHarness(t)
+	ctx := t.Context()
+	agent := newOrgAgent()
+	state := newUpgradeState(agent)
+	now := time.Now().UTC()
+
+	// No slot held by this agent: nothing is released, nothing is logged.
+	h.handler.releaseFailedUpgrade(ctx, state, upgradeTestTarget)
+	r.NotContains(h.logs.String(), "came back on its old version")
+	r.False(state.upgrade.gaveUpLogged)
+
+	_, err := h.svc.DB().NewInsert().Model(&upgradeSlotRow{
+		RegionKey: upgradeRegionKey(agent), AgentUID: agent.UID, TargetVersion: upgradeTestTarget,
+		Deadline: now.Add(time.Hour), Generation: 1, UpdatedAt: now,
+	}).Exec(ctx)
+	r.NoError(err)
+
+	h.handler.releaseFailedUpgrade(ctx, state, upgradeTestTarget)
+	r.Contains(h.logs.String(), "came back on its old version")
+	r.True(state.upgrade.gaveUpLogged)
+
+	var slot upgradeSlotRow
+
+	r.NoError(h.svc.DB().NewSelect().Model(&slot).Where("region_key = ?", upgradeRegionKey(agent)).Scan(ctx))
+	r.True(slot.Released)
+	r.Equal(int64(2), slot.Generation)
+}
+
+//nolint:paralleltest // mutates version.Version
+func TestNoteAgentVersionReportsDatabaseFailuresWhenRegistering(t *testing.T) {
+	withTargetVersion(t)
+
+	r := require.New(t)
+	h := newUpgradeHarness(t)
+	ctx := t.Context()
+	agent := newOrgAgent()
+	state := newUpgradeState(agent)
+
+	require.NoError(t, h.svc.Close())
+
+	h.handler.releaseFailedUpgrade(ctx, state, upgradeTestTarget)
+	r.Contains(h.logs.String(), "could not release the agent's upgrade slot")
+
+	h.logs.Reset()
+	h.handler.noteAgentVersion(ctx, state, versionReport{version: "1.0.0"})
+	r.Contains(h.logs.String(), "could not register the agent for an upgrade")
+}
