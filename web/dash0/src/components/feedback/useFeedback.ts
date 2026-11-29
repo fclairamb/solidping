@@ -26,6 +26,14 @@ interface UseFeedbackReturn {
 
 const FEEDBACK_OPEN_EVENT = "feedback:open";
 
+// html-to-image inlines every <img> by fetching it. The dashboard CSP keeps
+// connect-src first-party, so a cross-origin image (the avatar a Google
+// sign-in returns, an external organization logo) cannot be fetched: without a
+// placeholder the clone gets src="", its error event rejects the whole capture
+// and the report opens with no screenshot. Such an image is drawn blank instead.
+const IMAGE_PLACEHOLDER =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 // useFeedback owns the feedback state and side effects (screenshot capture,
 // keyboard shortcut, shake on mobile, submit). When `enabled` is false the hook is fully
 // inert: no listeners, no fetches, no DOM access.
@@ -55,6 +63,9 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
         // where the user sees them.
         blob = await toBlob(document.documentElement, {
           cacheBust: true,
+          imagePlaceholder: IMAGE_PLACEHOLDER,
+          // Any other image that still fails to load is skipped, never fatal.
+          onImageErrorHandler: () => undefined,
           // A canvas that could not be swapped (tainted) is skipped, it
           // would not serialize anyway.
           filter: (node) =>
@@ -72,7 +83,8 @@ export function useFeedback({ enabled, org }: UseFeedbackOptions): UseFeedbackRe
         restoreCanvases();
       }
       setScreenshot(blob);
-    } catch {
+    } catch (error) {
+      console.warn("bug report: screenshot capture failed", error);
       setScreenshot(null);
     } finally {
       setIsCapturing(false);
