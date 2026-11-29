@@ -19,7 +19,7 @@ import (
 
 // The rolling agent upgrade (spec 2026-11-22-04).
 //
-// A connected agent whose build version differs from the server's (neither
+// A connected agent whose build version is older than the server's (neither
 // side a dev build) is asked, with an `upgrade` frame, to restart: it drains
 // and exits 0, and its supervisor starts it again on the image the server's
 // registry resolves `current` to. At most ONE agent per region is upgrading at
@@ -124,15 +124,17 @@ func upgradeRegionKey(agent *models.Agent) string {
 }
 
 // upgradeTarget returns the server's version when an agent on reported must
-// upgrade to it: auto-upgrade on, both versions known and tagged, and
-// different.
+// upgrade to it: auto-upgrade on, both versions known and tagged, and the
+// agent's older. An agent newer than its server is never asked: restarting
+// cannot bring it back to an older version, so it would only exit, again and
+// again (issue #1110).
 func (h *Handler) upgradeTarget(reported string) (string, bool) {
 	if !h.autoUpgrade || reported == "" {
 		return "", false
 	}
 
 	serverVersion := version.Get().Version
-	if isDevBuild(serverVersion) || isDevBuild(reported) || reported == serverVersion {
+	if isDevBuild(serverVersion) || isDevBuild(reported) || !agentcrypto.VersionOlder(reported, serverVersion) {
 		return "", false
 	}
 
@@ -178,6 +180,14 @@ func (h *Handler) noteAgentVersion(ctx context.Context, state *connState, report
 		return
 	}
 
+	if agentcrypto.VersionOlder(version.Get().Version, reported) {
+		// Newer than this server: nothing to upgrade to. Withdraw it in case
+		// it was asked while it was still older (a server rolled back).
+		h.withdrawFromUpgrade(ctx, state)
+
+		return
+	}
+
 	if legacy {
 		if _, drifted := h.upgradeTarget(reported); drifted {
 			h.withdrawFromUpgrade(ctx, state)
@@ -214,7 +224,7 @@ func (h *Handler) recordVersionPin(ctx context.Context, state *connState, pinned
 	state.upgrade.pinReported = true
 }
 
-// withdrawFromUpgrade takes a pinned agent out of the rollout: it frees its
+// withdrawFromUpgrade takes a pinned, legacy or newer agent out of the rollout: it frees its
 // region's slot if it held it (asked before it was pinned) and drops its
 // candidate row, so the next agent is asked right away, without waiting for
 // the timeout.
@@ -223,8 +233,13 @@ func (h *Handler) withdrawFromUpgrade(ctx context.Context, state *connState) {
 	db := h.dbService.DB()
 
 	msg := "agent is pinned to its version (SP_AGENT_IGNORE_VERSION_DRIFT): not asking it to upgrade"
-	if state.upgrade.legacy {
+
+	switch {
+	case state.upgrade.pinned:
+	case state.upgrade.legacy:
 		msg = "agent predates auto-upgrade: upgrade it by hand"
+	case agentcrypto.VersionOlder(version.Get().Version, state.upgrade.agentVersion):
+		msg = "agent is newer than this server: not asking it to upgrade"
 	}
 
 	h.logger.InfoContext(ctx, msg,

@@ -190,6 +190,10 @@ func TestNoUpgradeWithoutDrift(t *testing.T) {
 		disabled      bool
 	}{
 		{name: "same version", serverVersion: upgradeServer, agentVersion: upgradeServer},
+		// Issue #1110: an agent upgraded before its server cannot go back by
+		// restarting; asking it would only make it exit.
+		{name: "agent newer than server", serverVersion: upgradeDrifted, agentVersion: upgradeServer},
+		{name: "unparsable agent version", serverVersion: upgradeServer, agentVersion: "custom-build"},
 		{name: "dev server", serverVersion: "dev", agentVersion: upgradeDrifted},
 		{name: "dev agent", serverVersion: upgradeServer, agentVersion: "dev"},
 		{name: "unreported", serverVersion: upgradeServer, agentVersion: ""},

@@ -209,12 +209,11 @@ agent logs `Agent health listener not started` and keeps running: set
 
 ### Keeping agents on the server's version
 
-When an agent reports a version different from the server's, the server asks
-it to upgrade: the agent stops claiming checks, finishes the ones it is
+When an agent reports a version older than the server's, the server asks it
+to upgrade: the agent stops claiming checks, finishes the ones it is
 running, closes its connection and **exits with status 0**. Whatever supervises
 it (kubelet, Docker, systemd) starts it again, and with the image reference
-below it comes back on the server's version — after a server upgrade as well as
-after a rollback.
+below it comes back on the server's version.
 
 - **One agent per location at a time.** The server waits for that agent to
   reconnect on its version (up to 10 minutes) before asking the next one, so a
@@ -226,8 +225,14 @@ after a rollback.
 - **Agents older than v0.54** do not know the upgrade request: the server never
   sends them one and skips them in the rollout. Upgrade them by hand once (pull
   the image again and restart them); from then on they follow the server.
+- **Agents newer than the server are left alone**: restarting cannot take an
+  agent back to an older version, so the server does not ask. An
+  up-to-date agent also ignores a request to a version that is not newer than
+  its own (an older server may still send one). Such an agent keeps the "Drifted" badge
+  until the server catches up. To roll agents back with the server, recreate
+  them on its image.
 - **Development builds are left alone**: nothing happens when the server or the
-  agent is an untagged (`dev`) build.
+  agent is an untagged (`dev`) build, or one whose version cannot be compared.
 - **Turning it off**: set `SP_AGENTS_AUTO_UPGRADE=false` on the **server**. It
   applies to every agent, private locations and platform-operated agents alike.
 - **Pinning one agent**: set `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the
@@ -245,6 +250,12 @@ server's own registry is for:
   path prefix cannot serve it, so pin `ghcr.io/fclairamb/solidping:<version>`
   there instead. It stores nothing: manifests are fetched from `ghcr.io` and
   layers are downloaded straight from GitHub's CDN.
+- **Not a container (a binary, a systemd service)**: restarting runs the same
+  binary again, so an upgrade request cannot succeed and only stops the agent
+  for a moment, up to three times per server version. Prefer running the agent
+  from `<server-host>/solidping:current` as above, so it follows the server on
+  its own. If it has to stay a binary, set `SP_AGENT_IGNORE_VERSION_DRIFT=true`
+  on it and upgrade it by hand together with the server.
 - **Kubernetes**: use `imagePullPolicy: Always` (as in the manifests below).
   The kubelet pulls `current` again on every container restart, so exiting is
   enough.

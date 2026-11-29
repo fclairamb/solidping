@@ -8,8 +8,9 @@ resolves to the server's version. Version reporting and the drift badge are in
 
 ## Rolling upgrade
 
-A connected agent whose reported version differs from the server's (neither
-side a `dev` build) gets an `upgrade` frame (`MsgTypeUpgrade`, carries
+A connected agent whose reported version is older than the server's
+(`agents.VersionOlder`, a semver compare; neither side a `dev` or unparsable
+build) gets an `upgrade` frame (`MsgTypeUpgrade`, carries
 `targetVersion`). Unsolicited and uncorrelated like `upload-request`: an agent
 that predates it drops it in its read pump's default case.
 
@@ -39,6 +40,14 @@ that predates it drops it in its read pump's default case.
   (WARN once per connection): a supervisor that restarts on the same image (a
   Docker restart policy, a fly machine) would otherwise restart it every
   10 min forever.
+- **Newer agents** (issue #1110): an agent ahead of its server is never asked.
+  It used to be, on a plain `!=`: a restart cannot take it back, so it exited
+  up to three times per server version, and for good under a supervisor that
+  does not restart a clean exit. `noteAgentVersion` withdraws it from the
+  rollout (`withdrawFromUpgrade`, INFO `agent is newer than this server`). The
+  agent side checks too (`handleUpgradeRequest`): it drains only for a
+  `targetVersion` strictly newer than its own, since older servers still send
+  the frame on any difference.
 - **Opt-out**: `SP_AGENTS_AUTO_UPGRADE=false` (server config only, no per-org
   setting; system agents follow the same path).
 - **Agent-side pin**: `SP_AGENT_IGNORE_VERSION_DRIFT=true` on the agent

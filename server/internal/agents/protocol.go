@@ -408,6 +408,20 @@ func VersionSupported(agentVersion string) bool {
 	return versionAtLeast(agentVersion, MinSupportedAgentVersion)
 }
 
+// VersionOlder reports whether version a is strictly older than version b.
+// Both must be release versions ("0.57.0", "v0.57.0", "0.58.0-rc.1"): when
+// either is empty, "dev" or unparsable, the order is unknown and the answer
+// is false. The rolling upgrade only ever moves an agent forward on that
+// answer (issue #1110): a newer agent, or one we cannot place, is left alone.
+func VersionOlder(a, b string) bool {
+	ca, cb := "v"+strings.TrimPrefix(a, "v"), "v"+strings.TrimPrefix(b, "v")
+	if !semver.IsValid(ca) || !semver.IsValid(cb) {
+		return false
+	}
+
+	return semver.Compare(ca, cb) < 0
+}
+
 func versionAtLeast(agentVersion, minimum string) bool {
 	canonical := "v" + strings.TrimPrefix(agentVersion, "v")
 	if !semver.IsValid(canonical) {
