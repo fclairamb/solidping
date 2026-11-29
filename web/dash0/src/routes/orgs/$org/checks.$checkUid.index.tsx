@@ -1510,6 +1510,18 @@ function CheckDetailPage() {
           timeRange={graphPeriod ?? "day"}
           zoomFrom={graphFrom}
           zoomTo={graphTo}
+          fullRange={graphFull ?? false}
+          onFullRangeChange={(full) =>
+            navigate({
+              to: ".",
+              search: (prev) => ({
+                ...prev,
+                graphFull: full ? true : undefined,
+              }),
+              replace: true,
+              resetScroll: false,
+            })
+          }
           onTimeRangeChange={(range) =>
             navigate({
               to: ".",
