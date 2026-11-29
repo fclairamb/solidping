@@ -232,6 +232,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { ColorField } from "@/components/ui/color-field";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
@@ -3299,6 +3300,23 @@ function ButtonsBadgesSection() {
   );
 }
 
+function ColorFieldExample() {
+  const [value, setValue] = useState<string | undefined>("#0077b6");
+  return (
+    <div className="w-full max-w-sm">
+      <ColorField
+        name="design-reference"
+        label="Brand color"
+        value={value}
+        onChange={setValue}
+        inherited="#da1d69"
+        resetLabel="Reset to the inherited color"
+        invalidLabel="Use a color like #0077b6"
+      />
+    </div>
+  );
+}
+
 function FormsSection() {
   return (
     <Section
@@ -3329,6 +3347,11 @@ function FormsSection() {
             </div>
           }
           importLine={`import { Textarea } from "@/components/ui/textarea";`}
+        />
+
+        <ExampleRow
+          preview={<ColorFieldExample />}
+          importLine={`import { ColorField } from "@/components/ui/color-field";\n\n<ColorField\n  name="brand"\n  label="Brand"\n  value={color}            // "#rrggbb" or undefined (inherit)\n  onChange={setColor}      // valid hex, or undefined when cleared\n  inherited="#da1d69"      // placeholder + picker while unset\n  resetLabel={t("reset")}\n  invalidLabel={t("invalid")}\n/>\n\n{/* A native picker and a hex input kept in sync; invalid hex is flagged and never emitted. */}`}
         />
 
         <ExampleRow

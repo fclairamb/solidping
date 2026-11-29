@@ -272,7 +272,44 @@
     "previewDescription": "The real status page, restyled as you type. Nothing is published until you save.",
     "savedToast": "Appearance saved",
     "saveFailed": "Failed to save the appearance",
-    "rejected": "The stylesheet was rejected: it must be at most 64 KB and must not contain the text @import, not even in a comment."
+    "rejected": "The stylesheet was rejected: it must be at most 64 KB and must not contain the text @import, not even in a comment.",
+    "theme": {
+      "title": "Theme",
+      "description": "Pick a preset or set your brand colors, without writing CSS. Empty fields keep the built-in color. Custom CSS below still wins over the theme.",
+      "presets": "Presets",
+      "presetNames": {
+        "default": "Default",
+        "ocean": "Ocean",
+        "forest": "Forest",
+        "sunset": "Sunset",
+        "graphite": "Graphite",
+        "highContrast": "High contrast"
+      },
+      "modeLight": "Light",
+      "modeDark": "Dark",
+      "darkNote": "Accent colors (brand, primary, status) left empty in dark reuse the light ones.",
+      "tokens": {
+        "brand": "Brand",
+        "primary": "Primary",
+        "background": "Background",
+        "foreground": "Text",
+        "card": "Card",
+        "cardForeground": "Card text",
+        "border": "Border",
+        "statusOk": "Status: operational",
+        "statusWarning": "Status: warning",
+        "statusError": "Status: error"
+      },
+      "resetToken": "Clear this color",
+      "invalidColor": "Use a color like #0077b6",
+      "radius": "Corner radius: {{value}}px",
+      "save": "Save theme",
+      "resetTheme": "Reset theme",
+      "savedToast": "Theme saved",
+      "resetToast": "Theme reset",
+      "saveFailed": "Failed to save the theme",
+      "rejected": "The theme was rejected: colors must be #rrggbb and the radius between 0 and 24."
+    }
   },
   "badge": {
     "title": "Badge",

@@ -3561,6 +3561,31 @@ export interface AvailabilitySettings {
 // means "using the defaults".
 export interface StatusPageSettings {
   availability?: AvailabilitySettings;
+  theme?: StatusPageTheme;
+}
+
+/**
+ * One mode's color overrides of `settings.theme` (spec 2026-11-29-01). Every
+ * value is `#rrggbb`; an unset token keeps the built-in color.
+ */
+export interface StatusPageThemeTokens {
+  brand?: string;
+  primary?: string;
+  background?: string;
+  foreground?: string;
+  card?: string;
+  cardForeground?: string;
+  border?: string;
+  statusOk?: string;
+  statusWarning?: string;
+  statusError?: string;
+}
+
+/** Structured brand theme of a status page; `radius` is 0 to 24 px. */
+export interface StatusPageTheme {
+  radius?: number;
+  light?: StatusPageThemeTokens;
+  dark?: StatusPageThemeTokens;
 }
 
 // AvailabilityThresholds carries the RESOLVED effective thresholds (never
@@ -3790,7 +3815,11 @@ export interface UpdateStatusPageRequest {
   // No deep merge: omit to leave settings untouched; when present, each
   // section provided (e.g. availability) replaces that section wholly, and
   // an explicit `{ availability: null }` resets it to defaults.
-  settings?: { availability?: AvailabilitySettings | null } | null;
+  // `theme: null` resets the theme.
+  settings?: {
+    availability?: AvailabilitySettings | null;
+    theme?: StatusPageTheme | null;
+  } | null;
 }
 
 export interface CreateSectionRequest {
