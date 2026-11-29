@@ -1,4 +1,4 @@
 # Wrapper for Fly.io: the published image runs as uid 65532, so run as root
 # to be able to write the volume mounted at /data.
-FROM ghcr.io/fclairamb/solidping:0.57
+FROM ghcr.io/fclairamb/solidping:0.58
 USER 0
