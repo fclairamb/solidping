@@ -83,7 +83,7 @@ func (r *IncidentReminderJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 		return nil
 	}
 
-	check, err := jctx.DBService.GetCheck(ctx, incident.OrganizationUID, incident.CheckUID)
+	check, err := LoadIncidentCheck(ctx, jctx.DBService, incident, false)
 	if err != nil || check == nil {
 		log.InfoContext(ctx, "Reminder stopped: check gone", "error", err)
 

@@ -207,11 +207,13 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 func loadNotificationCheck(
 	ctx context.Context, jctx *jobdef.JobContext, orgUID string, incident *models.Incident,
 ) (*models.Check, error) {
-	if incident.ResolutionType != nil && *incident.ResolutionType == models.ResolutionTypeCheckDeleted {
-		return jctx.DBService.GetCheckIncludingDeleted(ctx, orgUID, incident.CheckUID)
+	if incident.OrganizationUID == "" {
+		incident.OrganizationUID = orgUID
 	}
 
-	return jctx.DBService.GetCheck(ctx, orgUID, incident.CheckUID)
+	deleted := incident.ResolutionType != nil && *incident.ResolutionType == models.ResolutionTypeCheckDeleted
+
+	return LoadIncidentCheck(ctx, jctx.DBService, incident, deleted)
 }
 
 // buildPayload assembles everything a sender needs for one delivery.

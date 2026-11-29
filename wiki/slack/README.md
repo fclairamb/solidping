@@ -29,6 +29,8 @@ Socket Mode behave identically. `handleSolidpingCommand`
   `checks add`.
 - `/solidping config`, `/solidping incidents`, `/solidping help` — same
   subcommands `@solidping` already supported.
+- `/solidping declare`, `resolve`, `update`, `postmortem` — the incident
+  lifecycle, see below.
 
 **`/check` and `/comment` as standalone commands are retired.** `DispatchCommand`
 keeps a `case "/check"` / `case "/comment"` arm that answers with an ephemeral
@@ -44,6 +46,50 @@ the candidates) rather than from the thread it was typed in. Comment creation
 itself does NOT suppress the origin workspace on fan-out: the command's
 ephemeral reply is invisible to the rest of the channel, so the channel that
 asked for the comment must still receive the resulting notification.
+
+## Incident lifecycle from Slack (spec 2026-11-29-04)
+
+A team can run a whole incident from Slack, with the same audit trail as the
+dashboard (`server/internal/integrations/slack/lifecycle.go`):
+
+| Action | Command | Button / shortcut |
+|---|---|---|
+| Declare | `/solidping declare [title]` opens a form (title, severity, optional check or group slug, description) | **Declare an incident** global shortcut (`declare_incident`) |
+| Acknowledge | — | **Acknowledge** on the alert |
+| Status update | `/solidping update [#N] [investigating\|identified\|monitoring] <text>` | **Post update** on every incident message (status select + text) |
+| Resolve | `/solidping resolve [#N] [note]` | **Resolve**, shown once the incident is acknowledged (optional note) |
+| Post-mortem | `/solidping postmortem [#N]` on a resolved incident | — |
+
+- **Identity.** Every one of these acts as the SolidPing user the Slack
+  account is linked to, with that user's org role: the admin's member mapping
+  on the integration first, then the member's own `slack_user` contact or Slack
+  sign-in in that workspace (`identitylink.SlackUserToMember`). An unlinked
+  Slack user, or a member below the `user` role, gets an ephemeral refusal
+  with a link to Account → Notifications; nothing is written. Events carry the
+  SolidPing actor, `slack_user_id` / `slack_username` and `via: slack`.
+- **Declared incidents** have `source = declared` and may name no check. The
+  check pipeline never matches, bumps or auto-resolves them: only a human
+  resolves one. Without a check they page the org's default channels. The
+  incident message is posted in the channel the declaration came from (the
+  workspace's default channel for the shortcut) before any notification runs,
+  so the Slack sender threads under it instead of posting it twice.
+- **Updates** become an incident comment (`Update (<status>): <text>`) through
+  the comment fan-out, and a narrative update on every status page the incident
+  is published to. The reply says where it went.
+- **Post-mortems** are drafted from the timeline (started, acknowledged,
+  escalations, comments, updates, resolution, duration, affected check) with
+  empty Root cause, Impact and Action items sections, then posted to the
+  channel with a dashboard link. A second call links the existing one instead
+  of overwriting it. The dashboard's incident page has a **Post-mortem** tab to
+  read and edit it.
+
+Without `#N`, resolve and update pick the single active incident tracked in the
+channel, as `comment` does; postmortem picks the most recently resolved one.
+
+**Scopes.** No new scope: modals use `views.open` with the interaction's
+trigger id, which needs none beyond the existing `commands` and `chat:write`.
+The new global shortcut is a manifest change, so an existing workspace sees it
+after it re-installs the app from the updated manifest.
 
 ## Inbound thread replies → incident comments
 

@@ -182,6 +182,13 @@
       "lossValue": "{{pct}} %",
       "msValue": "{{ms}} ms",
       "caption": "Capturado a las {{startedAt}}, en {{durationMs}} ms; después de que la sonda fallida ya se hubiera reportado, así que nunca retrasó la incidencia."
+    },
+    "sourceLabel": "Origen",
+    "declared": "Declarado por una persona",
+    "severity": {
+      "critical": "Crítico",
+      "major": "Mayor",
+      "minor": "Menor"
     }
   },
   "timeline": {
@@ -399,5 +406,22 @@
       "removedGenericTitle": "El servicio afectado ya no se supervisa",
       "removedBody": "El recurso supervisado se ha eliminado. La incidencia está resuelta."
     }
+  },
+  "tabs": {
+    "overview": "Resumen",
+    "postmortem": "Análisis post-incidente"
+  },
+  "postmortem": {
+    "title": "Análisis post-incidente",
+    "updatedAt": "Guardado {{date}}",
+    "none": "Aún no hay post-mortem.",
+    "draft": "Redactar desde la cronología",
+    "openHint": "El incidente sigue abierto: redacte el post-mortem cuando se resuelva, o empiece ahora.",
+    "placeholder": "Escriba el post-mortem en markdown: resumen, cronología, causa, impacto, acciones.",
+    "save": "Guardar",
+    "saved": "Post-mortem guardado",
+    "saveFailed": "No se pudo guardar el post-mortem",
+    "drafted": "Post-mortem redactado desde la cronología",
+    "draftFailed": "No se pudo redactar el post-mortem"
   }
 }

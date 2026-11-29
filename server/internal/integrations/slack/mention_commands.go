@@ -542,6 +542,13 @@ func (h *Handler) handleHelpCommand(ctx context.Context, event *Event) error {
 		"*Incidents*\n" +
 		"- `incidents list` - List recent incidents\n" +
 		"- `incidents list -check <slug>` - List incidents for a specific check\n\n" +
+		"*Incident lifecycle* (`/solidping` only)\n" +
+		"- `declare [title]` - Declare an incident (opens a form)\n" +
+		"- `update [#N] [investigating|identified|monitoring] <text>` - Post a status update\n" +
+		"- `resolve [#N] [note]` - Resolve an incident\n" +
+		"- `postmortem [#N]` - Draft the post-mortem of a resolved incident\n" +
+		"- `comment [#N] <text>` - Comment on an incident\n" +
+		"Without `#N`, the incident tracked in this channel. Your Slack account must be linked to a SolidPing user.\n\n" +
 		"*Configuration*\n" +
 		"- `config default-channel [#channel]` - Set default notification channel (uses current channel if omitted)\n\n" +
 		"*Examples:*\n" +

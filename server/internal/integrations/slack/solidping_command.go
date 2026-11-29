@@ -23,16 +23,20 @@ import (
 //
 //nolint:gochecknoglobals // single source of truth shared between dispatch and the manifest-drift test
 var solidpingKnownSubcommands = map[string]bool{
-	"":           true,
-	cmdHelp:      true,
-	cmdConfig:    true,
-	cmdIncidents: true,
-	cmdChecks:    true,
-	"results":    true,
-	"list":       true,
-	"create":     true,
-	"check":      true,
-	"comment":    true,
+	"":            true,
+	cmdHelp:       true,
+	cmdConfig:     true,
+	cmdIncidents:  true,
+	cmdChecks:     true,
+	"results":     true,
+	"list":        true,
+	"create":      true,
+	"check":       true,
+	"comment":     true,
+	cmdDeclare:    true,
+	cmdResolve:    true,
+	cmdUpdate:     true,
+	cmdPostmortem: true,
 }
 
 // handleSolidpingCommand implements `/solidping <subcommand>`, the single
@@ -72,6 +76,16 @@ func (h *Handler) handleSolidpingCommand(ctx context.Context, cmd *Command) (*Me
 			UserID:    cmd.UserID,
 			UserName:  cmd.UserName,
 			Text:      rest,
+		})
+	case cmdDeclare, cmdResolve, cmdUpdate, cmdPostmortem:
+		return h.dispatchLifecycleCommand(ctx, lower, &Command{
+			TeamID:      cmd.TeamID,
+			ChannelID:   cmd.ChannelID,
+			UserID:      cmd.UserID,
+			UserName:    cmd.UserName,
+			TriggerID:   cmd.TriggerID,
+			ResponseURL: cmd.ResponseURL,
+			Text:        rest,
 		})
 	default:
 		return h.dispatchSolidpingViaMentionRouter(ctx, cmd)
@@ -170,4 +184,19 @@ func legacyMovedNotice(oldCommand, newUsage string) *MessageResponse {
 		"`%s` has moved to `%s` — the standalone `%s` command is going away.",
 		oldCommand, newUsage, oldCommand,
 	))
+}
+
+// dispatchLifecycleCommand routes the incident lifecycle subcommands (spec
+// 2026-11-29-04), whose handlers live in lifecycle.go.
+func (h *Handler) dispatchLifecycleCommand(ctx context.Context, word string, cmd *Command) (*MessageResponse, error) {
+	switch word {
+	case cmdDeclare:
+		return h.handleDeclareCommand(ctx, cmd)
+	case cmdResolve:
+		return h.handleResolveCommand(ctx, cmd)
+	case cmdUpdate:
+		return h.handleUpdateCommand(ctx, cmd)
+	default:
+		return h.handlePostmortemCommand(ctx, cmd)
+	}
 }

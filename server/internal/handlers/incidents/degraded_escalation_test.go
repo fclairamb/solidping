@@ -65,7 +65,7 @@ func TestDegradedIncidentSchedulesNoEscalation(t *testing.T) {
 
 	// Positive control: the very same policy on the very same check DOES page for
 	// a real outage.
-	svc.scheduleEscalationPolicy(ctx, org.UID, check.UID,
+	svc.scheduleEscalationPolicy(ctx, org.UID,
 		models.NewIncident(org.UID, check.UID, time.Now(), "acme is down"))
 
 	r.Equal(1, countEscalationJobs(ctx, t, dbSvc, org.UID),

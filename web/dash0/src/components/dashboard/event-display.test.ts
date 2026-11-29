@@ -208,6 +208,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["incident.unacknowledged", "↩️"],
     ["incident.snoozed", "💤"],
     ["incident.comment", "💬"],
+    // Dashboard-only, like the status-page set below (spec 2026-11-29-04).
+    ["incident.postmortem_updated", "🗒️"],
     // Status-page publication lifecycle (spec 2026-08-19-08). Unlike the
     // incident.* pairs above these have NO backend chat-integration
     // counterpart to stay aligned with — publication events fan out to
