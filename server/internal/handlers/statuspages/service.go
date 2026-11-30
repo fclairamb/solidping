@@ -182,6 +182,10 @@ var (
 	// not found in the addressed section. A resource of another section, page
 	// or org answers this too: resource UIDs are public on the status page.
 	ErrStatusPageResourceNotFound = errors.New("status page resource not found")
+	// ErrBulkResourcesInvalid is returned when a bulk create has no check.
+	ErrBulkResourcesInvalid = errors.New("checkUids must list at least one check")
+	// ErrBulkResourcesTooMany is returned when a bulk create exceeds MaxBulkResources.
+	ErrBulkResourcesTooMany = errors.New("too many checks in one request")
 	// ErrCheckNotFound is returned when a check is not found.
 	ErrCheckNotFound = errors.New("check not found")
 	// ErrCheckUIDInvalid is returned when an entry in a create-status-page
@@ -2266,6 +2270,154 @@ func (s *Service) CreateResource(
 	s.reconcilePageBestEffort(ctx, org.UID, page.UID)
 
 	return convertResourceToResponse(resource), nil
+}
+
+// MaxBulkResources caps how many components one bulk create may add.
+const MaxBulkResources = 200
+
+// BulkCreateResourcesRequest adds several checks to a section in one call.
+type BulkCreateResourcesRequest struct {
+	// CheckUIDs are check UIDs or slugs, added in this order at the end of the section.
+	CheckUIDs []string `json:"checkUids"`
+}
+
+// BulkCreateResourcesResponse reports what a bulk create did.
+type BulkCreateResourcesResponse struct {
+	Created []StatusPageResourceResponse `json:"created"`
+	// Skipped lists the check UIDs already present in the section.
+	Skipped []string `json:"skipped"`
+}
+
+// BulkCreateResources adds several checks to a section at once. Every check is
+// validated before anything is written, checks already in the section are
+// skipped, and a failure while writing removes the rows added so far.
+func (s *Service) BulkCreateResources(
+	ctx context.Context, orgSlug, pageIdentifier, sectionIdentifier string, req BulkCreateResourcesRequest,
+) (BulkCreateResourcesResponse, error) {
+	if len(req.CheckUIDs) == 0 {
+		return BulkCreateResourcesResponse{}, ErrBulkResourcesInvalid
+	}
+
+	if len(req.CheckUIDs) > MaxBulkResources {
+		return BulkCreateResourcesResponse{}, ErrBulkResourcesTooMany
+	}
+
+	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, ErrOrganizationNotFound
+	}
+
+	page, err := s.db.GetStatusPageByUidOrSlug(ctx, org.UID, pageIdentifier)
+	if err != nil || page == nil {
+		return BulkCreateResourcesResponse{}, ErrStatusPageNotFound
+	}
+
+	section, err := s.resolveSection(ctx, page.UID, sectionIdentifier)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, err
+	}
+
+	existing, err := s.db.ListStatusPageResources(ctx, section.UID)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, err
+	}
+
+	toAdd, skipped, err := s.partitionBulkChecks(ctx, org.UID, existing, req.CheckUIDs)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, err
+	}
+
+	return s.insertBulkResources(ctx, org.UID, page.UID, section.UID, toAdd, skipped)
+}
+
+// partitionBulkChecks resolves every identifier (failing on the first unknown
+// one), drops duplicates, and splits the checks into those to add and those
+// already manually placed in the section.
+func (s *Service) partitionBulkChecks(
+	ctx context.Context, orgUID string, existing []*models.StatusPageResource, identifiers []string,
+) ([]string, []string, error) {
+	present := make(map[string]bool, len(existing))
+
+	for _, resource := range existing {
+		if resource.CheckUID != nil && !resource.ManagedBySelector {
+			present[*resource.CheckUID] = true
+		}
+	}
+
+	toAdd := make([]string, 0, len(identifiers))
+	skipped := []string{}
+	seen := make(map[string]bool, len(identifiers))
+
+	for _, identifier := range identifiers {
+		check, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, identifier)
+		if err != nil || check == nil {
+			return nil, nil, ErrCheckNotFound
+		}
+
+		if seen[check.UID] {
+			continue
+		}
+
+		seen[check.UID] = true
+
+		if present[check.UID] {
+			skipped = append(skipped, check.UID)
+		} else {
+			toAdd = append(toAdd, check.UID)
+		}
+	}
+
+	return toAdd, skipped, nil
+}
+
+// insertBulkResources writes the validated checks, undoing them on failure.
+func (s *Service) insertBulkResources(
+	ctx context.Context, orgUID, pageUID, sectionUID string, checkUIDs, skipped []string,
+) (BulkCreateResourcesResponse, error) {
+	created := make([]*models.StatusPageResource, 0, len(checkUIDs))
+
+	rollback := func() {
+		for _, resource := range created {
+			_ = s.deleteStatusPageResourceRow(ctx, WritePathCreateResource, pageUID, sectionUID, resource.UID)
+		}
+	}
+
+	position, err := s.resolveResourcePosition(ctx, sectionUID, nil)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, err
+	}
+
+	for _, checkUID := range checkUIDs {
+		if errDrop := s.dropManagedRowForCheck(ctx, pageUID, sectionUID, checkUID); errDrop != nil {
+			rollback()
+
+			return BulkCreateResourcesResponse{}, errDrop
+		}
+
+		resource := models.NewStatusPageResource(sectionUID, checkUID, position)
+		if errCreate := s.createStatusPageResourceRow(ctx, WritePathCreateResource, pageUID, resource); errCreate != nil {
+			rollback()
+
+			return BulkCreateResourcesResponse{}, fmt.Errorf("failed to create resource: %w", errCreate)
+		}
+
+		created = append(created, resource)
+		position++
+	}
+
+	if len(created) > 0 {
+		s.reconcilePageBestEffort(ctx, orgUID, pageUID)
+	}
+
+	response := BulkCreateResourcesResponse{
+		Created: make([]StatusPageResourceResponse, 0, len(created)),
+		Skipped: skipped,
+	}
+	for _, resource := range created {
+		response.Created = append(response.Created, convertResourceToResponse(resource))
+	}
+
+	return response, nil
 }
 
 // assertResourceEditable refuses the parts of an update the section's selector

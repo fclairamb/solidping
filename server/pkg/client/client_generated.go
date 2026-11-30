@@ -5004,6 +5004,20 @@ type BulkCheckChanges struct {
 // BulkCheckChangesPlacement defines model for BulkCheckChanges.Placement.
 type BulkCheckChangesPlacement string
 
+// BulkCreateStatusPageResourcesRequest defines model for BulkCreateStatusPageResourcesRequest.
+type BulkCreateStatusPageResourcesRequest struct {
+	// CheckUids Check UIDs or slugs, added in this order.
+	CheckUids []string `json:"checkUids"`
+}
+
+// BulkCreateStatusPageResourcesResponse defines model for BulkCreateStatusPageResourcesResponse.
+type BulkCreateStatusPageResourcesResponse struct {
+	Created *[]StatusPageResource `json:"created,omitempty"`
+
+	// Skipped UIDs of the checks already in the section.
+	Skipped *[]string `json:"skipped,omitempty"`
+}
+
 // ChangePasswordRequest defines model for ChangePasswordRequest.
 type ChangePasswordRequest struct {
 	// CurrentPassword The password currently on the account. Required unless the account has no password yet (SSO-only sign-up), in which case it is ignored.
@@ -11776,6 +11790,9 @@ type UpdateStatusPageSectionJSONRequestBody = UpdateStatusPageSectionRequest
 // CreateStatusPageResourceJSONRequestBody defines body for CreateStatusPageResource for application/json ContentType.
 type CreateStatusPageResourceJSONRequestBody = CreateStatusPageResourceRequest
 
+// BulkCreateStatusPageResourcesJSONRequestBody defines body for BulkCreateStatusPageResources for application/json ContentType.
+type BulkCreateStatusPageResourcesJSONRequestBody = BulkCreateStatusPageResourcesRequest
+
 // ReorderStatusPageResourcesJSONRequestBody defines body for ReorderStatusPageResources for application/json ContentType.
 type ReorderStatusPageResourcesJSONRequestBody = ReorderUidsRequest
 
@@ -14759,6 +14776,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources (the `CreateStatusPageResource` operationId).
 	CreateStatusPageResource(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body CreateStatusPageResourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BulkCreateStatusPageResourcesWithBody Add several checks to a section at once
+	//
+	// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+	BulkCreateStatusPageResourcesWithBody(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BulkCreateStatusPageResources Add several checks to a section at once
+	//
+	// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+	BulkCreateStatusPageResources(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body BulkCreateStatusPageResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ReorderStatusPageResourcesWithBody Reorder the resources of a section
 	//
@@ -21705,6 +21740,44 @@ func (c *Client) CreateStatusPageResourceWithBody(ctx context.Context, org OrgPa
 // Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources (the `CreateStatusPageResource` operationId).
 func (c *Client) CreateStatusPageResource(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body CreateStatusPageResourceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateStatusPageResourceRequest(c.Server, org, statusPageUid, sectionUid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BulkCreateStatusPageResourcesWithBody Add several checks to a section at once
+//
+// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+func (c *Client) BulkCreateStatusPageResourcesWithBody(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBulkCreateStatusPageResourcesRequestWithBody(c.Server, org, statusPageUid, sectionUid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BulkCreateStatusPageResources Add several checks to a section at once
+//
+// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+func (c *Client) BulkCreateStatusPageResources(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body BulkCreateStatusPageResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBulkCreateStatusPageResourcesRequest(c.Server, org, statusPageUid, sectionUid, body)
 	if err != nil {
 		return nil, err
 	}
@@ -36518,6 +36591,67 @@ func NewCreateStatusPageResourceRequestWithBody(server string, org OrgPath, stat
 	return req, nil
 }
 
+// NewBulkCreateStatusPageResourcesRequest calls the generic BulkCreateStatusPageResources builder with application/json body
+func NewBulkCreateStatusPageResourcesRequest(server string, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body BulkCreateStatusPageResourcesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBulkCreateStatusPageResourcesRequestWithBody(server, org, statusPageUid, sectionUid, "application/json", bodyReader)
+}
+
+// NewBulkCreateStatusPageResourcesRequestWithBody constructs an http.Request for the BulkCreateStatusPageResources method, with any body, and a specified content type
+func NewBulkCreateStatusPageResourcesRequestWithBody(server string, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "statusPageUid", statusPageUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "sectionUid", sectionUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/status-pages/" + pathParam1 + "/sections/" + pathParam2 + "/resources/bulk"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewReorderStatusPageResourcesRequest calls the generic ReorderStatusPageResources builder with application/json body
 func NewReorderStatusPageResourcesRequest(server string, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body ReorderStatusPageResourcesJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -42976,6 +43110,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources (the `CreateStatusPageResource` operationId).
 	CreateStatusPageResourceWithResponse(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body CreateStatusPageResourceJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateStatusPageResourceResult, error)
+
+	// BulkCreateStatusPageResourcesWithBodyWithResponse Add several checks to a section at once
+	//
+	// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+	BulkCreateStatusPageResourcesWithBodyWithResponse(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BulkCreateStatusPageResourcesResult, error)
+
+	// BulkCreateStatusPageResourcesWithResponse Add several checks to a section at once
+	//
+	// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+	BulkCreateStatusPageResourcesWithResponse(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body BulkCreateStatusPageResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*BulkCreateStatusPageResourcesResult, error)
 
 	// ReorderStatusPageResourcesWithBodyWithResponse Reorder the resources of a section
 	//
@@ -58692,6 +58844,68 @@ func (r CreateStatusPageResourceResult) ContentType() string {
 	return ""
 }
 
+type BulkCreateStatusPageResourcesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *BulkCreateStatusPageResourcesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r BulkCreateStatusPageResourcesResult) GetJSON201() *BulkCreateStatusPageResourcesResponse {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r BulkCreateStatusPageResourcesResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r BulkCreateStatusPageResourcesResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r BulkCreateStatusPageResourcesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r BulkCreateStatusPageResourcesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BulkCreateStatusPageResourcesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BulkCreateStatusPageResourcesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BulkCreateStatusPageResourcesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ReorderStatusPageResourcesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -67752,6 +67966,36 @@ func (c *ClientWithResponses) CreateStatusPageResourceWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseCreateStatusPageResourceResult(rsp)
+}
+
+// BulkCreateStatusPageResourcesWithBodyWithResponse Add several checks to a section at once
+//
+// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+func (c *ClientWithResponses) BulkCreateStatusPageResourcesWithBodyWithResponse(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BulkCreateStatusPageResourcesResult, error) {
+	rsp, err := c.BulkCreateStatusPageResourcesWithBody(ctx, org, statusPageUid, sectionUid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBulkCreateStatusPageResourcesResult(rsp)
+}
+
+// BulkCreateStatusPageResourcesWithResponse Add several checks to a section at once
+//
+// Adds the given checks at the end of the section, in the given order. Checks already in the section are skipped and reported. All checks are validated first: an unknown check adds nothing. At most 200 checks.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk (the `BulkCreateStatusPageResources` operationId).
+func (c *ClientWithResponses) BulkCreateStatusPageResourcesWithResponse(ctx context.Context, org OrgPath, statusPageUid StatusPageUidPath, sectionUid SectionUidPath, body BulkCreateStatusPageResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*BulkCreateStatusPageResourcesResult, error) {
+	rsp, err := c.BulkCreateStatusPageResources(ctx, org, statusPageUid, sectionUid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBulkCreateStatusPageResourcesResult(rsp)
 }
 
 // ReorderStatusPageResourcesWithBodyWithResponse Reorder the resources of a section
@@ -80163,6 +80407,53 @@ func ParseCreateStatusPageResourceResult(rsp *http.Response) (*CreateStatusPageR
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
 		var dest StatusPageResource
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBulkCreateStatusPageResourcesResult parses an HTTP response from a BulkCreateStatusPageResourcesWithResponse call
+func ParseBulkCreateStatusPageResourcesResult(rsp *http.Response) (*BulkCreateStatusPageResourcesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BulkCreateStatusPageResourcesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest BulkCreateStatusPageResourcesResponse
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
