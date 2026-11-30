@@ -16,12 +16,10 @@ import (
 func listChecksDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListChecks,
-		Description: "List the organization's monitoring checks, optionally filtered by " +
-			"name or slug words, labels and check group. The filters combine with AND. " +
-			"To get the next page, pass pagination.cursor back as cursor with the same filters. " +
-			"Use this to browse or filter a fleet. For one check's current health, use " +
-			"diagnose_check; if you already know its UID or slug, get_check is more direct. " +
-			"Read-only: works with mcp:read tokens.",
+		Description: "List the organization's monitoring checks. The filters combine with AND. For the next " +
+			"page, pass pagination.cursor back as cursor with the same filters. Use this to browse or " +
+			"filter a fleet. For one check's current health, use diagnose_check; if you already know " +
+			"its UID or slug, get_check is more direct. Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			"q": stringProp(
 				"Case-insensitive substring match on check name or slug; several words must all match, e.g. \"api prod\".",
@@ -177,16 +175,14 @@ func (h *Handler) toolGetCheck(ctx context.Context, orgSlug string, args map[str
 func createCheckDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolCreateCheck,
-		Description: "Create a new monitoring check and return it (uid, slug, placement, " +
-			"resolved periods). If you don't know what config shape a given type " +
-			"expects, call list_check_types with type first to fetch a working starting " +
-			"config, then use validate_check to dry-run before creating. An enabled " +
-			"check starts running on its next tick and opens an incident after its " +
-			"confirmation period; pass enabled:false to create it paused. A duplicate " +
-			"slug is rejected with a conflict, never merged — use update_check to " +
-			"change an existing check. Counts against the organization's MaxChecks quota " +
-			"(an over-quota create is refused); reversible with delete_check. Requires the mcp scope (mcp:read tokens are " +
-			"refused) and at least the user role in the organization.",
+		Description: "Create a monitoring check and return it, with its uid, slug, placement and resolved " +
+			"periods. It needs the mcp scope and at least the user role: mcp:read tokens are refused. " +
+			"If you don't know a type's config shape, start from list_check_types with type, then " +
+			"dry-run it with validate_check. An enabled check runs on its next tick and opens an " +
+			"incident once its confirmation period fails; enabled:false creates it paused. A " +
+			"duplicate slug fails with a conflict and is never merged: use update_check for an " +
+			"existing check. A create over the organization's MaxChecks quota is refused. Reversible " +
+			"with delete_check.",
 		InputSchema: objectSchema(map[string]any{
 			schemaKeyName: stringProp(
 				"Human-readable name, e.g. \"API production\". Auto-generated from URL if omitted.",
