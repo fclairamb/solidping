@@ -72,3 +72,10 @@ ephemerally, with no state change. Thread replies synced as comments (`events.go
 - Should Slack thread replies and `/solidping comment` from unlinked users still become incident comments?
   Recommended: yes, keep them. They only add to the timeline, and the thread sync is meant to mirror the
   conversation.
+
+## Resolved open questions
+
+- Discord and Mattermost Acknowledge buttons: out of scope. Keep this spec to Slack, where the identity link
+  exists; the other two are filed separately if wanted. (autopilot: recommended answer)
+- Slack thread replies and `/solidping comment` from unlinked users keep becoming incident comments: they only
+  add to the timeline, and the thread sync mirrors the conversation. (autopilot: recommended answer)
