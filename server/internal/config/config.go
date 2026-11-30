@@ -1336,6 +1336,10 @@ func (c *Config) CustomDomainCNAMEMode() domainverify.Mode {
 // DefaultEmailMaxConcurrentSends is the default process-wide SMTP send concurrency.
 const DefaultEmailMaxConcurrentSends = 2
 
+// DefaultEmailMaxSendsPerSecond is the default process-wide SMTP send rate,
+// below the common 5 connections/s per-IP limit of relays.
+const DefaultEmailMaxSendsPerSecond = 3
+
 // EmailConfig contains SMTP email configuration.
 type EmailConfig struct {
 	Host               string `koanf:"host"`               // SMTP server hostname
@@ -1363,6 +1367,12 @@ type EmailConfig struct {
 	// Default 2; a weekly report batch otherwise dials dozens of connections at
 	// once and the server drops them.
 	MaxConcurrentSends int `koanf:"max_concurrent_sends"`
+	// MaxSendsPerSecond paces SMTP sends, process wide (config
+	// email.max_sends_per_second, env SP_EMAIL_MAX_SENDS_PER_SECOND). Each send
+	// opens its own connection and relays often cap new connections per second
+	// per IP, which the concurrency bound alone does not: a refused dial returns
+	// at once and the next send starts right away. Default 3; 0 = unlimited.
+	MaxSendsPerSecond int `koanf:"max_sends_per_second"`
 }
 
 // FileStorageConfig controls where File blobs are persisted. The bytes live
@@ -2548,6 +2558,7 @@ func Load() (*Config, error) {
 			Enabled:  false,
 
 			MaxConcurrentSends: DefaultEmailMaxConcurrentSends,
+			MaxSendsPerSecond:  DefaultEmailMaxSendsPerSecond,
 		},
 		Aggregation: AggregationConfig{
 			RetentionRaw:  24,
@@ -3039,12 +3050,19 @@ func applyPasswordHashingEnv(cfg *PasswordConfig) {
 // jobs.stuck.timeout / jobs.reaper.interval and miss the snake_case koanf tags
 // ("stuck_timeout", "reaper_interval"). Reading them here keeps the reaper
 // timeout/interval env-configurable per project_koanf_env_quirk.
-// applyEmailEnv reads SP_EMAIL_MAX_CONCURRENT_SENDS (koanf's env loader cannot
-// reach the snake_case tag).
+// applyEmailEnv reads SP_EMAIL_MAX_CONCURRENT_SENDS and
+// SP_EMAIL_MAX_SENDS_PER_SECOND (koanf's env loader cannot reach the
+// snake_case tags). An invalid value is ignored and the default kept.
 func applyEmailEnv(cfg *EmailConfig) {
 	if v := os.Getenv("SP_EMAIL_MAX_CONCURRENT_SENDS"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			cfg.MaxConcurrentSends = n
+		}
+	}
+
+	if v := os.Getenv("SP_EMAIL_MAX_SENDS_PER_SECOND"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
+			cfg.MaxSendsPerSecond = n
 		}
 	}
 }

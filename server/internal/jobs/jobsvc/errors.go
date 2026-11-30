@@ -23,7 +23,7 @@ var (
 	ErrJobNotPending = errors.New("job not found or not pending")
 
 	// ErrMaxRetriesReached is returned when a job has reached its retry limit.
-	ErrMaxRetriesReached = errors.New("max retries reached (3 attempts total)")
+	ErrMaxRetriesReached = errors.New("max retries reached for this job type")
 
 	// ErrJobLeaseLost is returned by CompleteRunningJob when the job is no
 	// longer in 'running' — the stuck-job reaper (or another actor) already

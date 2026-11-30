@@ -50,6 +50,8 @@ SP_EMAIL_FROMNAME=SolidPing
 SP_EMAIL_AUTHTYPE=login
 SP_EMAIL_PROTOCOL=starttls
 SP_EMAIL_INSECURESKIPVERIFY=false
+SP_EMAIL_MAX_CONCURRENT_SENDS=2
+SP_EMAIL_MAX_SENDS_PER_SECOND=3
 ```
 
 ### Configuration File
@@ -66,7 +68,31 @@ email:
   auth_type: login
   protocol: starttls
   insecure_skip_verify: false
+  max_concurrent_sends: 2
+  max_sends_per_second: 3
 ```
+
+### Send pacing
+
+Each email opens its own SMTP connection. Many relays rate-limit new
+connections per second per remote IP and drop the excess without an SMTP
+reply (logged as `dial failed: EOF`).
+
+| Setting | Env | Default | Description |
+|---------|-----|---------|-------------|
+| `email.max_concurrent_sends` | `SP_EMAIL_MAX_CONCURRENT_SENDS` | `2` | SMTP connections open at once, process wide |
+| `email.max_sends_per_second` | `SP_EMAIL_MAX_SENDS_PER_SECOND` | `3` | SMTP sends started per second, process wide. `0` = unlimited |
+
+`max_concurrent_sends` alone does not cap the rate: a refused connection
+returns at once and the next send starts right away. Set
+`max_sends_per_second` below your relay's per-IP limit. A send that would
+wait more than a few seconds for its turn goes back to the queue and runs
+10 to 30 seconds later, without using one of its retries.
+
+An email that fails with a temporary error (connection refused or dropped, a
+4xx SMTP reply) is retried after about 1, 5, 15, 15 and 30 minutes (with
+±20 % jitter), so a relay that refuses mail for up to about an hour does not
+lose it.
 
 ### Auth Types
 
