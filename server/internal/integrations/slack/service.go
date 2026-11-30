@@ -96,6 +96,10 @@ var (
 	ErrOAuthFailed = errors.New("OAuth exchange failed")
 	// ErrEmailRequired is returned when the user has no email in their Slack profile.
 	ErrEmailRequired = errors.New("email required in Slack profile")
+	// ErrInstallNotAuthorized is returned when an org-scoped install comes back
+	// for a member who can no longer manage the org's integrations (left the
+	// org, demoted to viewer, deleted) or for an org that no longer exists.
+	ErrInstallNotAuthorized = errors.New("install not authorized")
 )
 
 // OAuthResult contains the result of a successful OAuth callback.
@@ -125,6 +129,12 @@ type OAuthResult struct {
 	// challenge the dashboard completes before landing (spec 2026-10-16-14).
 	Requires2FA bool
 	TempToken   string
+	// KeepSession is true for an org-scoped install completed on behalf of
+	// the member who started it from the dashboard: no session was minted
+	// (the tokens above are empty) because the browser still holds the
+	// member's own session, so the callback redirects straight to the landing
+	// page instead of handing a session off.
+	KeepSession bool
 }
 
 // installStateKind / installStateTTL govern the bot-install OAuth flow's
@@ -143,6 +153,10 @@ const (
 	// update the specific channel that triggered the install flow.
 	payloadKeyChannelUID = "channelUid"
 	payloadKeyInstallOrg = "installOrg"
+	// payloadKeyInstallUser carries the uid of the authenticated member who
+	// minted an org-scoped install URL. Only BuildOrgInstallURL sets it; the
+	// public Install route never does.
+	payloadKeyInstallUser = "installUser"
 )
 
 // slackBotScopes / slackUserScopes are the scopes requested during install.
@@ -389,6 +403,14 @@ func (s *Service) installRedirectURI() string {
 // triggered from a specific channel edit page, so the callback can update
 // that channel directly instead of creating a new one.
 func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSlug string) (string, error) {
+	return s.buildInstallURL(ctx, source, channelUID, orgSlug, "")
+}
+
+// buildInstallURL is BuildInstallURL with the optional installing member uid,
+// which only the authenticated org-scoped entry point may set.
+func (s *Service) buildInstallURL(
+	ctx context.Context, source, channelUID, orgSlug, installUserUID string,
+) (string, error) {
 	payload := map[string]any{}
 	if source != "" {
 		payload[payloadKeySource] = source
@@ -398,6 +420,9 @@ func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSl
 	}
 	if orgSlug != "" {
 		payload[payloadKeyInstallOrg] = orgSlug
+	}
+	if installUserUID != "" {
+		payload[payloadKeyInstallUser] = installUserUID
 	}
 
 	nonce, err := oauthstate.Generate(ctx, s.db, installStateKind, payload, installStateTTL)
@@ -422,7 +447,14 @@ func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSl
 // channel must exist, be a Slack integration, and belong to orgUID —
 // otherwise ErrConnectionNotFound is returned so the handler can respond
 // 404 instead of letting an install take over a channel in another org.
-func (s *Service) BuildOrgInstallURL(ctx context.Context, orgUID, orgSlug, channelUID string) (string, error) {
+//
+// installUserUID is the authenticated member minting the URL. It is carried in
+// the state so the callback completes the install on that member's behalf
+// (spec 2026-11-30-02): no user is created from the Slack identity and the
+// browser keeps the member's session.
+func (s *Service) BuildOrgInstallURL(
+	ctx context.Context, orgUID, orgSlug, channelUID, installUserUID string,
+) (string, error) {
 	if channelUID != "" {
 		conn, err := s.db.GetChannel(ctx, channelUID)
 		if err != nil {
@@ -438,7 +470,7 @@ func (s *Service) BuildOrgInstallURL(ctx context.Context, orgUID, orgSlug, chann
 		}
 	}
 
-	return s.BuildInstallURL(ctx, "dashboard", channelUID, orgSlug)
+	return s.buildInstallURL(ctx, "dashboard", channelUID, orgSlug, installUserUID)
 }
 
 // landingPath is where the dashboard should land once it has redeemed the
@@ -487,10 +519,17 @@ func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (
 
 	// Extract optional channel context stored when the install was triggered
 	// from a specific channel edit page.
-	var targetChannelUID, targetOrgSlug string
+	var targetChannelUID, targetOrgSlug, installUserUID string
 	if entry.Payload != nil {
 		targetChannelUID, _ = entry.Payload[payloadKeyChannelUID].(string)
 		targetOrgSlug, _ = entry.Payload[payloadKeyInstallOrg].(string)
+		installUserUID, _ = entry.Payload[payloadKeyInstallUser].(string)
+	}
+
+	// Started by an authenticated member from the dashboard: complete the
+	// install on their behalf, without resolving a user from the Slack email.
+	if targetOrgSlug != "" && installUserUID != "" {
+		return s.completeMemberInstall(ctx, code, targetOrgSlug, targetChannelUID, installUserUID)
 	}
 
 	oauthResp, userInfo, err := s.exchangeCodeAndFetchUser(ctx, code)
@@ -932,6 +971,22 @@ func (s *Service) findOrCreateOrganizationByTeamID(
 		if org != nil {
 			return org, nil
 		}
+	}
+
+	// The workspace may already be connected to an org through an org-scoped
+	// install that predates home-org recording: reuse the org that connected
+	// it first instead of creating a duplicate (spec 2026-11-30-02).
+	connectedOrg, err := s.oldestConnectedOrg(ctx, teamID)
+	if err != nil {
+		return nil, err
+	}
+
+	if connectedOrg != nil {
+		if err := s.ensureHomeOrg(ctx, connectedOrg.UID, teamID, orgName); err != nil {
+			return nil, err
+		}
+
+		return connectedOrg, nil
 	}
 
 	// Create new organization from Slack team
