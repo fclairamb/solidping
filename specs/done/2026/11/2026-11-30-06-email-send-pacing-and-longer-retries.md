@@ -1,7 +1,6 @@
 ---
 model: opus     # concurrency (process-wide rate limiter) and the shared job retry machinery
 effort: medium
-pr: own
 ---
 
 # Email jobs give up after ~6 minutes of retryable SMTP errors, and bulk sends are not paced
