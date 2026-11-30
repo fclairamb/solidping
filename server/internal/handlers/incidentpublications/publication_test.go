@@ -824,6 +824,47 @@ func TestAppendUpdateAdvancesState(t *testing.T) {
 	r.NotNil(pubs[0].ResolvedAt)
 }
 
+// TestResolvedAtSurvivesLaterResolvedUpdates pins #1145: a note appended to an
+// already-resolved publication, or a PATCH re-asserting the resolved state,
+// must keep the original resolution time instead of moving it to now.
+func TestResolvedAtSurvivesLaterResolvedUpdates(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	s := newPubSetup(t, setupOptions{autoPublish: true, delaySeconds: 0})
+
+	s.submit(models.ResultStatusDown)
+
+	pubs := s.publications()
+	r.Len(pubs, 1)
+	uid := pubs[0].UID
+
+	_, err := s.pubs.AppendUpdate(t.Context(), s.org.Slug, s.page.UID, uid, s.userUID,
+		&incidentpublications.AppendUpdateRequest{Kind: "resolved", BodyMarkdown: "Fixed."})
+	r.NoError(err)
+
+	pubs = s.publications()
+	r.NotNil(pubs[0].ResolvedAt)
+	resolvedAt := *pubs[0].ResolvedAt
+
+	s.clk.Advance(27 * 24 * time.Hour)
+
+	_, err = s.pubs.AppendUpdate(t.Context(), s.org.Slug, s.page.UID, uid, s.userUID,
+		&incidentpublications.AppendUpdateRequest{Kind: "resolved", BodyMarkdown: "Root cause: a bad deploy."})
+	r.NoError(err)
+
+	resolved := string(models.PublicationStateResolved)
+	_, err = s.pubs.UpdatePublication(t.Context(), s.org.Slug, s.page.UID, uid, s.userUID,
+		&incidentpublications.UpdatePublicationRequest{State: &resolved})
+	r.NoError(err)
+
+	pubs = s.publications()
+	r.Equal(models.PublicationStateResolved, pubs[0].PublicState)
+	r.NotNil(pubs[0].ResolvedAt)
+	r.True(resolvedAt.Equal(*pubs[0].ResolvedAt),
+		"resolvedAt moved from %s to %s", resolvedAt, *pubs[0].ResolvedAt)
+}
+
 // --- Public visibility -------------------------------------------------------
 
 // TestPrivatePagePublicationsAreInvisible proves the public projection applies
