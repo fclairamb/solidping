@@ -152,6 +152,13 @@ func (r *EmailJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 
 	result, err := jctx.Services.EmailSender.Send(ctx, msg)
 	if err != nil {
+		// The process-wide send rate left no token in time: not a failure.
+		// The worker puts the job back to the queue 10-30 s later without
+		// consuming a retry, and frees its slot meanwhile.
+		if errors.Is(err, email.ErrSendDeferred) {
+			return jobdef.NewDeferredError(err, 0)
+		}
+
 		// Check if this is a network error (retryable)
 		if isNetworkError(err) || email.IsRetryableSendError(err) {
 			log.WarnContext(ctx, "Email send failed due to network error, will retry",
