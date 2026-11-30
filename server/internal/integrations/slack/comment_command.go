@@ -221,7 +221,8 @@ func candidateLines(incidents []*models.Incident) []string {
 }
 
 // incidentLabel renders "#42 (api is down)", degrading gracefully for an
-// incident created before the per-org numbers existed.
+// incident created before the per-org numbers existed. The title is escaped
+// for mrkdwn: callers insert the label as is and must not escape it again.
 func incidentLabel(incident *models.Incident) string {
 	title := ""
 	if incident.Title != nil {
@@ -237,7 +238,7 @@ func incidentLabel(incident *models.Incident) string {
 		return ref
 	}
 
-	return ref + " (" + title + ")"
+	return ref + " (" + slackEscape(title) + ")"
 }
 
 // ephemeral wraps text in a reply only the invoking user sees.

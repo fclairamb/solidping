@@ -3278,21 +3278,31 @@ func (s *Service) GetCheckByUID(ctx context.Context, orgUID, checkUID string) (*
 
 // AcknowledgeIncidentFromSlack marks an incident as acknowledged via Slack.
 // This method is used by the Slack integration to acknowledge incidents.
-// slackTeamID is the workspace the ack happened in, and is what the ack-notice
+// actor.SlackTeamID is the workspace the ack happened in, and is what the ack-notice
 // fan-out skips: the Acknowledge button rewrites its own message in place with
 // "acknowledged by @them", so a second message in that workspace tells the
 // acker something they are already looking at. Pass "" from any future path
 // that posts nothing visible (a `/ack` slash command), or the one workspace
 // that asked is the one workspace that never hears.
+//
+// actor.UserUID is the SolidPing user the Slack account is linked to: the ack
+// gets the same write floor as the web route (a joined member at role `user`
+// or above), and is credited to that user. The Slack id and name stay on the
+// event payload, as the label of who pressed the button.
 func (s *Service) AcknowledgeIncidentFromSlack(
-	ctx context.Context, orgUID, incidentUID, slackUserID, slackUsername, slackTeamID string,
+	ctx context.Context, orgUID, incidentUID string, actor models.ChatActor,
 ) (*models.Incident, error) {
+	if err := s.requireChatWriter(ctx, orgUID, actor.UserUID); err != nil {
+		return nil, err
+	}
+
 	return s.acknowledgeIncidentByOrgUID(ctx, orgUID, &AcknowledgeIncidentRequest{
 		IncidentUID:      incidentUID,
-		SlackUserID:      slackUserID,
-		SlackUsername:    slackUsername,
+		AcknowledgedBy:   actor.UserUID,
+		SlackUserID:      actor.SlackUserID,
+		SlackUsername:    actor.SlackUsername,
 		Via:              CommentSourceSlack,
-		EchoOriginTeamID: slackTeamID,
+		EchoOriginTeamID: actor.SlackTeamID,
 	})
 }
 
