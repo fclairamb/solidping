@@ -239,7 +239,7 @@ export function CheckMultiPicker({
       </Popover>
 
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
           {value.map((uid) => (
             <Badge key={uid} variant="secondary" className="gap-1 pr-1">
               <span className="truncate max-w-[12rem]">{labelForChip(uid)}</span>
