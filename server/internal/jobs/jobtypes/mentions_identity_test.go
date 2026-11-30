@@ -201,3 +201,57 @@ func TestMentionSlackSignInFallback(t *testing.T) {
 		require.Empty(t, targets[0].ExternalID)
 	})
 }
+
+// addSlackSignInFrom records a Slack auth provider minted by workspace
+// `teamID`, the metadata both Slack sign-in paths write.
+func (f *mentionFixture) addSlackSignInFrom(
+	ctx context.Context, t *testing.T, user *models.User, slackUserID, teamID string,
+) {
+	t.Helper()
+
+	provider := models.NewUserProvider(user.UID, models.ProviderTypeSlack, slackUserID)
+	provider.Metadata = models.JSONMap{"team_id": teamID}
+	require.NoError(t, f.dbSvc.CreateUserProvider(ctx, provider))
+}
+
+// TestMentionSlackSignInFromAnotherWorkspace: a member who signed in with
+// Slack from another workspace holds a user id that does not exist in the
+// integration's workspace. Mentioning it rendered the "On call:" line as an
+// empty pill; it must be skipped for the id minted by the integration's own
+// workspace, or for plain text when there is none.
+func TestMentionSlackSignInFromAnotherWorkspace(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	t.Run("only a foreign sign-in", func(t *testing.T) {
+		t.Parallel()
+
+		fx := newMentionFixture(ctx, t, "ident-signin-foreign", true)
+		adam := fx.addUser(ctx, t, "adam@acme.test", "Adam")
+		fx.attachPolicy(ctx, t, []*models.EscalationPolicyTarget{userTarget(adam.UID, 0)})
+
+		fx.bindOrgSlackSignIn(ctx, t, "T1")
+		fx.addSlackSignInFrom(ctx, t, adam, "U-FOREIGN", "T-ELSEWHERE")
+
+		targets := ResolveOnCallMentions(
+			ctx, fx.jctx, slog.Default(), fx.conn, fx.check, "incident.created", "")
+		require.Len(t, targets, 1)
+		require.Empty(t, targets[0].ExternalID, "a foreign workspace's id renders as an empty mention")
+		require.Equal(t, "Adam", targets[0].DisplayName)
+	})
+
+	t.Run("foreign sign-in listed first", func(t *testing.T) {
+		t.Parallel()
+
+		fx := newMentionFixture(ctx, t, "ident-signin-two", true)
+		adam := fx.addUser(ctx, t, "adam@acme.test", "Adam")
+		fx.attachPolicy(ctx, t, []*models.EscalationPolicyTarget{userTarget(adam.UID, 0)})
+
+		fx.bindOrgSlackSignIn(ctx, t, "T1")
+		fx.addSlackSignInFrom(ctx, t, adam, "U-FOREIGN", "T-ELSEWHERE")
+		fx.addSlackSignInFrom(ctx, t, adam, "U-HOME", "T1")
+
+		require.Equal(t, "U-HOME", fx.mentionFor(ctx, t))
+	})
+}

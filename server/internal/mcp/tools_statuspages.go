@@ -120,13 +120,12 @@ func (h *Handler) toolListStatusPages(ctx context.Context, orgSlug string, _ map
 func getStatusPageDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolGetStatusPage,
-		Description: "Get one status page by identifier (UID or slug). with=sections embeds the " +
-			"sections, and their resources, inside the page. include instead returns separate " +
-			"lists next to the page. include=resources returns the resources of one section, " +
-			"named by sectionIdentifier. state and active filter only include=incidents. " +
-			"with=sections and include=sections are refused together. Use list_status_pages to " +
-			"browse pages, and manage_status_page_section, _resource or _incident to change them. " +
-			"Read-only: works with mcp:read tokens.",
+		Description: "Get one status page by UID or slug; an unknown identifier fails with not found. With " +
+			"neither with nor include, it returns the page settings only. with=sections nests the " +
+			"sections and their resources inside the page, for rendering it as a whole. include " +
+			"returns flat lists next to the page, for working on one kind of item. Use " +
+			"list_status_pages to browse pages, and manage_status_page_section, _resource or " +
+			"_incident to change them. Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			propIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
 			propWith:       stringProp("\"sections\" to include nested sections and their resources"),

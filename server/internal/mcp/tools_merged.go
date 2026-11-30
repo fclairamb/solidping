@@ -217,16 +217,17 @@ func probeDef() ToolDefinition {
 
 	return ToolDefinition{
 		Name: toolProbe,
-		Description: "Try a target or a `js` check before any check exists. kind picks the " +
-			"mode, and the other params apply only to their kind. kind=script runs a js check " +
-			"script as a worker would and returns status, output with console, and metrics; " +
-			"env carries plaintext parameters, and secrets only names the secret parameters, " +
-			"which run empty. kind=fetch GETs a URL from the server. kind=browser snapshots a " +
-			"page to pick selectors for browser steps. It stores nothing but sends real traffic " +
-			"to the target. Use validate_check to check a config without traffic, and run_check " +
-			"to run a saved check and record its result. One run per organization at a time, " +
-			"20 per minute. kind=fetch works with mcp:read tokens. kind=script and kind=browser " +
-			"execute code or hold a browser on the server, so they need the mcp scope and the user role.",
+		Description: "Try a target or a `js` check before any check exists. kind picks the mode, and the other " +
+			"params apply only to their kind. kind=script runs a js check script as a worker would " +
+			"and returns status, output with console, and metrics. A script that overruns its timeout " +
+			"returns status timeout, not an error. env carries plaintext parameters; secrets only " +
+			"names the secret parameters, which run empty. kind=fetch GETs a URL from the server. " +
+			"kind=browser snapshots a page to pick selectors for browser steps. It stores nothing but " +
+			"sends real traffic to the target. Use validate_check to check a config without traffic, " +
+			"and run_check to run a saved check and record its result. Each organization gets one run " +
+			"at a time and 20 per minute. A call over either limit is refused with a retry delay. " +
+			"kind=fetch works with mcp:read tokens. kind=script and kind=browser need the mcp scope " +
+			"and the user role.",
 		InputSchema:  objectSchema(props, []string{propKind}),
 		OutputSchema: runResultOutputSchema(),
 		Annotations:  execProbeAnnotations("Probe a target"),
@@ -282,12 +283,13 @@ func manageStatusPageResourceDef() ToolDefinition {
 
 	return ToolDefinition{
 		Name: toolManageStatusPageResource,
-		Description: "Pin, edit or unpin a resource (a check or a check group) in a status page " +
-			"section. action=create pins exactly one of checkUid or checkGroupUid and returns the " +
-			"resource. action=update edits one (resourceUid required; omitted fields are kept). " +
-			"action=delete unpins it, returning {deleted, identifier}; the check or group itself is " +
-			"untouched. Read a section's resources with get_status_page include=resources." +
-			manageDescriptionSuffix,
+		Description: "Pin, edit or unpin a resource (a check or a check group) in a status page section. The " +
+			"page and section must exist. action=create pins exactly one of checkUid or checkGroupUid " +
+			"and returns the resource. Pinning the same target twice in a section is refused, and " +
+			"without position the resource goes last. action=update edits one (resourceUid required; " +
+			"omitted fields are kept). action=delete unpins it, returning {deleted, identifier}; the " +
+			"check or group itself is untouched. Read a section's resources with get_status_page " +
+			"include=resources." + manageDescriptionSuffix,
 		InputSchema: objectSchema(props, []string{propAction, propPageIdentifier, propSectionIdentifier}),
 		OutputSchema: objectSchema(mergedProps(
 			createStatusPageResourceDef().OutputSchema, deleteStatusPageResourceDef().OutputSchema), nil),
@@ -318,18 +320,19 @@ func manageStatusPageIncidentDef() ToolDefinition {
 
 	return ToolDefinition{
 		Name: toolManageStatusPageIncident,
-		Description: "Manage the customer-facing incidents a status page shows (publications), " +
-			"distinct from the internal incidents list_incidents returns. Titles and bodies are " +
-			"shown to CUSTOMERS: never paste probe output, error strings, internal hostnames or IPs. " +
-			"action=create publishes a hand-written incident (pageIdentifier, title). " +
-			"action=update edits a publication's title, severity or state (pageIdentifier, " +
-			"publicationUid; PATCH semantics). action=add_update appends a narrative entry " +
-			"(pageIdentifier, publicationUid, kind, bodyMarkdown); entries are append-only. " +
-			"action=publish relays an EXISTING internal incident (incidentUid, pageIdentifier) with a " +
-			"title templated from the page. action=unpublish removes a relayed incident from the page " +
-			"(incidentUid, publicationUid), keeping the row for audit. create, add_update and publish " +
-			"notify status-page subscribers (hourly cap) and every action reaches webhook connections. " +
-			"Read publications with get_status_page include=incidents." + manageDescriptionSuffix,
+		Description: "Manage the customer-facing incidents a status page shows (publications), distinct from " +
+			"the internal incidents list_incidents returns. Titles and bodies are shown to CUSTOMERS: " +
+			"never paste probe output, error strings, internal hostnames or IPs. action=create " +
+			"publishes a hand-written incident (pageIdentifier, title). action=update edits a " +
+			"publication's title, severity or state (pageIdentifier, publicationUid; omitted fields " +
+			"are kept). action=add_update appends a narrative entry (pageIdentifier, publicationUid, " +
+			"kind, bodyMarkdown); entries are append-only. action=publish relays an EXISTING internal " +
+			"incident (incidentUid, pageIdentifier) with a title templated from the page; one already " +
+			"on that page is refused with a conflict. action=unpublish removes a relayed incident " +
+			"from the page (incidentUid, publicationUid), keeping the row for audit. An unknown page, " +
+			"publication or incident fails with not found. create, add_update and publish notify " +
+			"status-page subscribers (hourly cap), and every action reaches webhook connections. Read " +
+			"publications with get_status_page include=incidents." + manageDescriptionSuffix,
 		InputSchema: objectSchema(props, []string{propAction}),
 		OutputSchema: objectSchema(mergedProps(
 			incidentPublicationOutputSchema(),

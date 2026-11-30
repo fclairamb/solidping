@@ -395,23 +395,21 @@ func (s *Service) buildSlackSuggestion(
 		return nil
 	}
 
-	var slackProvider *models.UserProvider
-
-	for _, p := range providers {
-		if p.ProviderType == models.ProviderTypeSlack {
-			slackProvider = p
-
-			break
-		}
-	}
-
-	if slackProvider == nil {
-		return nil
-	}
-
 	// Does the org have a Slack channel?
 	slackChannel, err := s.db.GetSlackChannelForOrg(ctx, orgUID)
 	if err != nil {
+		return nil
+	}
+
+	settings, err := models.SlackSettingsFromJSONMap(slackChannel.Settings)
+	if err != nil {
+		return nil
+	}
+
+	// The suggested id is stored with the channel's workspace, so it must be
+	// the member's id IN that workspace, not their first Slack sign-in.
+	slackProvider := identitylink.SlackSignInForTeam(providers, settings.TeamID)
+	if slackProvider == nil {
 		return nil
 	}
 
@@ -422,11 +420,6 @@ func (s *Service) buildSlackSuggestion(
 			route.Contact.Value == slackProvider.ProviderID {
 			return nil // already added
 		}
-	}
-
-	settings, err := models.SlackSettingsFromJSONMap(slackChannel.Settings)
-	if err != nil {
-		return nil
 	}
 
 	return &SlackSuggestion{
