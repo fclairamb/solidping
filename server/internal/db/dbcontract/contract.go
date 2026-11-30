@@ -74,6 +74,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"incident_members", runIncidentMembers},
 		{"events_and_labels", runEventsAndLabels},
 		{"bulk_results", runBulkResults},
+		{"label_counts_scoped_to_selection", runLabelCountsScopedToSelection},
 		{"agents", runAgents},
 		{"user_contacts", runUserContacts},
 		{"member_removal_contacts", runMemberRemovalContacts},

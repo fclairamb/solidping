@@ -241,6 +241,37 @@ func parseTypeFilter(typeParam string) []string {
 	return types
 }
 
+// ParseStatusFilter is parseStatusFilter for other list endpoints that take the
+// same `status` parameter (label suggestions).
+func ParseStatusFilter(statusParam string) ([]models.CheckStatus, error) {
+	return parseStatusFilter(statusParam)
+}
+
+// ParseTypeFilter is parseTypeFilter for other list endpoints that take the
+// same `type` parameter (label suggestions).
+func ParseTypeFilter(typeParam string) []string {
+	return parseTypeFilter(typeParam)
+}
+
+// ParseLabelsFilter parses the `labels` parameter (key1:value1,key2:value2).
+// Entries without a colon are ignored; nil when nothing parses.
+func ParseLabelsFilter(labelsParam string) map[string]string {
+	if labelsParam == "" {
+		return nil
+	}
+
+	out := make(map[string]string)
+
+	for _, pair := range strings.Split(labelsParam, ",") {
+		kv := strings.SplitN(pair, ":", 2)
+		if len(kv) == 2 {
+			out[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
+		}
+	}
+
+	return out
+}
+
 // GetCheckStats handles GET /api/v1/orgs/{org}/checks/stats: the org-wide
 // aggregate check counters (spec 2026-08-02-06, GitHub issue #172).
 //

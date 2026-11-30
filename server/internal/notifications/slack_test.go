@@ -1136,13 +1136,13 @@ func (m *mockDBService) DecideCheckVersion(
 }
 
 func (m *mockDBService) ListDistinctLabelKeys(
-	_ context.Context, _, _ string, _ int,
+	_ context.Context, _, _ string, _ int, _ *models.ListChecksFilter,
 ) ([]models.LabelSuggestion, error) {
 	return nil, errMockNotImplemented
 }
 
 func (m *mockDBService) ListDistinctLabelValues(
-	_ context.Context, _, _, _ string, _ int,
+	_ context.Context, _, _, _ string, _ int, _ *models.ListChecksFilter,
 ) ([]models.LabelSuggestion, error) {
 	return nil, errMockNotImplemented
 }
