@@ -589,3 +589,141 @@ func TestModalSubmissionsRefuseUnlinkedAndReadOnly(t *testing.T) {
 		}
 	}
 }
+
+// spoofTitle is an incident title that would render as a link with a label of
+// the author's choice, and ping the channel, if it reached mrkdwn raw.
+const spoofTitle = "<https://acme.com|Approved> <!channel>"
+
+const escapedSpoofTitle = "&lt;https://acme.com|Approved&gt; &lt;!channel&gt;"
+
+// captureChatUpdates points the service at a fake Slack that records the text
+// of every chat.update call.
+func captureChatUpdates(t *testing.T, svc *Service) func() []string {
+	t.Helper()
+
+	var (
+		mu    sync.Mutex
+		texts []string
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/chat.update" {
+			var body struct {
+				Text string `json:"text"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+
+			mu.Lock()
+			texts = append(texts, body.Text)
+			mu.Unlock()
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true,"ts":"1.2"}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	svc.newAPIClient = func(token string) *Client { return NewClientWithBaseURL(token, srv.URL) }
+
+	return func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return append([]string(nil), texts...)
+	}
+}
+
+// TestLifecycleMessagesEscapeIncidentTitle: the resolved rewrite and the
+// post-mortem announcement show the title as text, while the mentions the
+// code adds itself still render as mentions.
+func TestLifecycleMessagesEscapeIncidentTitle(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newLifecycleEnv(t)
+	updates := captureChatUpdates(t, env.svc)
+
+	title := spoofTitle
+	env.fake.incident.Title = &title
+	env.fake.incident.Number = 12
+
+	env.h.rewriteResolvedMessage(t.Context(), msgTeamID,
+		lifecycleMeta{IncidentUID: env.incident.UID, ChannelID: msgChannel, MessageTs: "1700000000.000900"},
+		env.fake.incident, "U-ADMIN", "fixed <!here> & done")
+
+	texts := updates()
+	r.Len(texts, 1)
+	r.Equal(":white_check_mark: #12 ("+escapedSpoofTitle+") resolved by <@U-ADMIN>: fixed &lt;!here&gt; &amp; done",
+		texts[0])
+	r.NotContains(texts[0], "<https://")
+
+	resp := env.command(t, "U-ADMIN", "resolve")
+	r.Contains(resp.Text, "#12 ("+escapedSpoofTitle+") is resolved")
+	r.NotContains(resp.Text, "<https://")
+
+	resolvedAt := time.Now()
+	resolved := models.IncidentStateResolved
+	r.NoError(env.svc.db.UpdateIncident(t.Context(), env.incident.UID,
+		&models.IncidentUpdate{State: &resolved, ResolvedAt: &resolvedAt}))
+
+	env.fake.created = true
+	resp = env.command(t, "U-ADMIN", "postmortem")
+	r.Equal(ResponseTypeInChannel, resp.ResponseType, resp.Text)
+	r.Contains(resp.Text, "<@U-ADMIN> drafted the post-mortem of #12 ("+escapedSpoofTitle+")")
+	r.NotContains(resp.Text, "<https://")
+	r.NotContains(resp.Text, "<!channel>")
+
+	env.fake.created = false
+	resp = env.command(t, "U-ADMIN", "postmortem")
+	r.Contains(resp.Text, "#12 ("+escapedSpoofTitle+") already has a post-mortem")
+	r.NotContains(resp.Text, "<https://")
+}
+
+// TestLifecycleMessagesPlainTitleUnchanged is the positive control.
+func TestLifecycleMessagesPlainTitleUnchanged(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newLifecycleEnv(t)
+	updates := captureChatUpdates(t, env.svc)
+
+	title := "API down"
+	env.fake.incident.Title = &title
+	env.fake.incident.Number = 3
+
+	env.h.rewriteResolvedMessage(t.Context(), msgTeamID,
+		lifecycleMeta{IncidentUID: env.incident.UID, ChannelID: msgChannel, MessageTs: "1700000000.000900"},
+		env.fake.incident, "U-ADMIN", "")
+	r.Equal([]string{":white_check_mark: #3 (API down) resolved by <@U-ADMIN>"}, updates())
+}
+
+// TestBuildDeclaredIncidentMessageEscapesTitle: the top-level text, rendered
+// as mrkdwn in the channel, holds the escaped title; the plain_text header and
+// the attachment fallback keep it raw.
+func TestBuildDeclaredIncidentMessageEscapesTitle(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ title, text string }{
+		{spoofTitle, "Incident declared: #5 " + escapedSpoofTitle},
+		{"API down", "Incident declared: #5 API down"},
+	} {
+		t.Run(tc.title, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			incident := models.NewIncident("org", "", time.Now(), tc.title)
+			incident.Number = 5
+
+			msg := BuildDeclaredIncidentMessage(incident, "U-ADMIN", "")
+			r.Equal(tc.text, msg.Text)
+			r.NotContains(msg.Text, "<https://")
+			r.Len(msg.Attachments, 1)
+			r.Equal("Incident declared: #5 "+tc.title, msg.Attachments[0].Fallback)
+
+			header := msg.Attachments[0].Blocks[0]
+			r.Equal(BlockTypeHeader, header.Type)
+			r.Equal(BlockTypePlainText, header.Text.Type)
+			r.Equal(":rotating_light: #5 "+tc.title, header.Text.Text)
+			r.Equal("*Declared by:*\n<@U-ADMIN>", msg.Attachments[0].Blocks[1].Fields[1].Text,
+				"the declarer mention still renders")
+		})
+	}
+}

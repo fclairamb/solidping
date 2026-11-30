@@ -474,10 +474,12 @@ func buildAcknowledgedMessage(
 	checkName := getCheckName(check)
 	fallbackText := fmt.Sprintf("Incident for %s (acknowledged)", checkName)
 
-	// Build section fields
+	// Build section fields. Every user- or endpoint-controlled value in a
+	// mrkdwn field is escaped; the plain_text header and the attachment
+	// fallback stay raw, Slack does not parse markup there.
 	fields := []Text{
-		{Type: BlockTypeMrkdwn, Text: "*Monitor:*\n" + checkName},
-		{Type: BlockTypeMrkdwn, Text: "*Cause:*\n" + getFailureReason(incident)},
+		{Type: BlockTypeMrkdwn, Text: "*Monitor:*\n" + slackEscape(checkName)},
+		{Type: BlockTypeMrkdwn, Text: "*Cause:*\n" + slackEscape(getFailureReason(incident))},
 	}
 
 	// Add URL field for HTTP checks
@@ -485,7 +487,7 @@ func buildAcknowledgedMessage(
 		method := getCheckMethod(check)
 		fields = append(fields, Text{
 			Type: BlockTypeMrkdwn,
-			Text: fmt.Sprintf("*Check:*\n%s `%s`", method, url),
+			Text: fmt.Sprintf("*Check:*\n%s `%s`", slackEscape(method), slackEscape(url)),
 		})
 	}
 
@@ -540,7 +542,7 @@ func buildAcknowledgedMessage(
 	}
 
 	return &MessageResponse{
-		Text:            fallbackText,
+		Text:            slackEscape(fallbackText),
 		ReplaceOriginal: true,
 		Attachments: []Attachment{
 			{
