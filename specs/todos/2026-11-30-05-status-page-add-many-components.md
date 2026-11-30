@@ -45,6 +45,12 @@ The report is right about the single select. One correction: a check group can a
 2. **Offer "start from all checks" when a status page is created with no component?** *Recommended: not in this spec.* The "Add all checks" shortcut already covers it in two clicks. A prompt on creation adds another decision (which section, the order) for little gain. File it later if it is still asked for.
 3. **"Add a check group" as one component per check of the group?** *Recommended: no.* The model already supports a group as a single component, which follows later changes to the group's membership. Expanding it would freeze the membership at the time it was added.
 
+## Resolved open questions
+
+1. Add a bulk endpoint that creates all the selected components in one transaction, skips checks already on the page, and caps the batch size server-side. (autopilot: recommended answer)
+2. Do not offer "start from all checks" on status page creation in this spec; the "Add all checks" shortcut covers it. (autopilot: recommended answer)
+3. Keep adding a check group as a single group component; do not expand it into one component per check. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#130. The implementing PR body **must** carry the line `Closes fclairamb/solidping-business#130` so the squash-merge closes it. When the spec is archived to `specs/done/`, check that the issue is closed. If the merge did not close it, close it by hand:
