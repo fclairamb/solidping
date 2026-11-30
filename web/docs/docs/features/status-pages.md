@@ -61,6 +61,8 @@ membership rule — "all checks", or "every check labelled `public=true`" — so
 services created later appear on their own; see [Dynamic
 sections](#dynamic-sections).
 
+In the dashboard, the **+** dialog on a section lets you tick several checks and add them in one go, or press **Add all checks** to add every check not yet in the section (untick the ones to leave out). Via the API, `POST .../sections/{section}/resources/bulk` takes `checkUids` (up to 200); checks already in the section are skipped, and the whole request is applied in a single transaction.
+
 ## Group components
 
 A single host is often probed several times over — TCP, HTTP, TLS, RDP. Publishing all four checks tells your visitors far more about your internal monitoring topology than they need to know, and it quadruples the length of your page.

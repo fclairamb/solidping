@@ -1346,6 +1346,10 @@ type Service interface {
 
 	// StatusPageResource operations
 	CreateStatusPageResource(ctx context.Context, resource *models.StatusPageResource) error
+	// CreateStatusPageResources drops the given managed rows and inserts the resources in one transaction.
+	CreateStatusPageResources(
+		ctx context.Context, sectionUID string, dropUIDs []string, resources []*models.StatusPageResource,
+	) error
 	GetStatusPageResource(ctx context.Context, sectionUID, uid string) (*models.StatusPageResource, error)
 	ListStatusPageResources(ctx context.Context, sectionUID string) ([]*models.StatusPageResource, error)
 	MaxStatusPageResourcePosition(ctx context.Context, sectionUID string) (int, error)

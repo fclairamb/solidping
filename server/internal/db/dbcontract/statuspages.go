@@ -156,6 +156,16 @@ func statusPageResources(
 
 	must.NoError(svc.ReorderStatusPageResources(ctx, section.UID, []string{res2.UID, res1.UID}))
 
+	// Bulk create is all or nothing.
+	bulkOK := models.NewStatusPageResource(section.UID, checkA.UID, 10)
+	bulkDup := *bulkOK
+	must.Error(svc.CreateStatusPageResources(ctx, section.UID, nil,
+		[]*models.StatusPageResource{bulkOK, &bulkDup}))
+
+	afterFail, err := svc.ListStatusPageResources(ctx, section.UID)
+	must.NoError(err)
+	must.Len(afterFail, 2)
+
 	resources, err := svc.ListStatusPageResources(ctx, section.UID)
 	must.NoError(err)
 	must.Len(resources, 2)
