@@ -102,12 +102,19 @@ func hoursAgo(hours int) time.Time {
 	return time.Now().UTC().Add(-time.Duration(hours) * time.Hour).Truncate(time.Second)
 }
 
+// midHourAgo is hoursAgo(20 days) moved to 10 minutes past the hour, so that rows added
+// a few minutes apart land in the same hourly archive file whatever the time
+// the test runs at.
+func midHourAgo() time.Time {
+	return hoursAgo(24 * 20).Truncate(time.Hour).Add(10 * time.Minute)
+}
+
 func TestGetResult_ArchivedRowReturnsRawWithOutput(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 	first := env.archiveRaw(t, env.org.UID, env.check.UID, at)
 	second := env.archiveRaw(t, env.org.UID, env.check.UID, at.Add(time.Minute))
 	third := env.archiveRaw(t, env.org.UID, env.check.UID, at.Add(2*time.Minute))
@@ -132,7 +139,7 @@ func TestGetResult_ArchiveOffOrFileMissingFallsBackToRollup(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 	uid := v7At(at.Add(time.Minute))
 	env.addHourRollup(t, at.Truncate(time.Hour), 60)
 
@@ -176,7 +183,7 @@ func TestListResults_RawPastWindowReadsArchive(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 
 	want := make([]string, 0, 3)
 	for i := range 3 {
@@ -285,7 +292,7 @@ func TestListResults_TwoChecksOrArchiveOffIsClamped(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 	env.archiveRaw(t, env.org.UID, env.check.UID, at)
 
 	other := newBareCheck(t.Context(), env.db, r, env.org.UID, "second-check")
@@ -422,7 +429,7 @@ func TestCountWindowResults_PagesThroughRollups(t *testing.T) {
 func TestListResults_ArchiveDatabaseErrorsAreReturned(t *testing.T) {
 	t.Parallel()
 
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 
 	for _, tc := range []struct {
 		name   string
@@ -468,7 +475,7 @@ func TestListResults_ArchiveStorageErrorIsReturned(t *testing.T) {
 	svc := NewService(env.db, nil)
 	svc.SetArchiveReader(archive.NewReader(brokenStorage{FileStorage: env.storage}))
 
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 
 	_, err := svc.ListResults(t.Context(), env.org.Slug, env.rawListOpts(at, at.Add(time.Hour), 10))
 	r.ErrorIs(err, errStorageDown)
@@ -480,7 +487,7 @@ func TestListResults_UndecodableArchivedRowIsAnError(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 	bad := env.row(v7At(at), at, "")
 	bad.Metrics = sql.Null[string]{V: "{not json", Valid: true}
 	env.archiveRows(t, at, bad)
@@ -499,7 +506,7 @@ func TestGetResult_ArchiveStorageErrorFallsBack(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 	env.addHourRollup(t, at.Truncate(time.Hour), 60)
 
 	svc := NewService(env.db, nil)
@@ -515,7 +522,7 @@ func TestListResults_ArchiveFiltersOrderAndCheckInfo(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 
 	// Same period start: ordered by uid, newest (highest uid) first.
 	lowUID, highUID, otherUID := uuid.NewString(), uuid.NewString(), uuid.NewString()
@@ -549,7 +556,7 @@ func TestGetResult_ArchiveNeighborsStayInRegionScope(t *testing.T) {
 
 	r := require.New(t)
 	env := newArchiveEnv(t)
-	at := hoursAgo(24 * 20)
+	at := midHourAgo()
 
 	prevEU := v7At(at)
 	mid := v7At(at.Add(time.Minute))
