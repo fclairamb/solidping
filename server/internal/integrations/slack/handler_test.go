@@ -343,3 +343,35 @@ func TestInstall_IgnoresOrgAndChannelUIDQueryParams(t *testing.T) {
 	r.NotContains(entry.Payload, "installOrg")
 	r.NotContains(entry.Payload, "channelUid")
 }
+
+// TestBuildInstallURLForOrg_CarriesInstallingMember pins spec 2026-11-30-02:
+// the org-scoped install state names the authenticated member who minted it,
+// so the callback completes the install on their behalf and keeps their
+// session instead of resolving a user from the Slack email.
+func TestBuildInstallURLForOrg_CarriesInstallingMember(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newInstallURLTestEnv(t)
+
+	token := env.mintToken(t, env.orgA, models.MemberRoleUser)
+
+	member, err := env.db.GetUserByEmail(t.Context(), env.orgA.Slug+"-user-user@example.com")
+	r.NoError(err)
+
+	rec := env.do(t, env.orgA.Slug, token, map[string]string{})
+	r.Equal(http.StatusOK, rec.Code)
+
+	var resp struct {
+		URL string `json:"url"`
+	}
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
+
+	parsed, err := url.Parse(resp.URL)
+	r.NoError(err)
+
+	entry, err := oauthstate.Validate(t.Context(), env.db, "slack-install", parsed.Query().Get("state"))
+	r.NoError(err)
+	r.Equal(member.UID, entry.Payload["installUser"])
+	r.Equal(env.orgA.Slug, entry.Payload["installOrg"])
+}

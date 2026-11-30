@@ -76,3 +76,39 @@ func TestListRoutes_SlackAndDiscordMentionBuilders(t *testing.T) {
 	r.True(resp.DiscordMention.Linked)
 	r.Equal("777", resp.DiscordMention.ExternalID)
 }
+
+// TestSlackSuggestionUsesTheChannelsWorkspace: the suggested Slack id is saved
+// as a contact stamped with the channel's workspace, so it must be the
+// member's id in THAT workspace. Offering a sign-in from another workspace
+// stored an id that renders as an empty mention in the alerts.
+func TestSlackSuggestionUsesTheChannelsWorkspace(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, env := setupContactEnv(t)
+
+	slackSettings, err := (&models.SlackSettings{TeamID: "T1", TeamName: "Acme WS", ChannelID: "C1"}).ToJSONMap()
+	r.NoError(err)
+	slack := models.NewIntegration(env.org.UID, models.ConnectionTypeSlack, "slack")
+	slack.Settings = slackSettings
+	r.NoError(env.db.CreateChannel(ctx, slack))
+
+	signIn := func(slackUserID, teamID string) {
+		provider := models.NewUserProvider(env.user.UID, models.ProviderTypeSlack, slackUserID)
+		provider.Metadata = models.JSONMap{"team_id": teamID}
+		r.NoError(env.db.CreateUserProvider(ctx, provider))
+	}
+
+	signIn("U-FOREIGN", "T-ELSEWHERE")
+
+	resp, err := env.svc.ListRoutes(ctx, env.org.Slug, env.user)
+	r.NoError(err)
+	r.Nil(resp.SlackSuggestion, "a sign-in from another workspace is not an id in this one")
+
+	signIn("U-HOME", "T1")
+
+	resp, err = env.svc.ListRoutes(ctx, env.org.Slug, env.user)
+	r.NoError(err)
+	r.NotNil(resp.SlackSuggestion)
+	r.Equal("U-HOME", resp.SlackSuggestion.SlackUserID)
+}

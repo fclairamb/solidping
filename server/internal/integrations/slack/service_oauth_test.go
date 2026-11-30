@@ -59,6 +59,7 @@ func TestBuildInstallURL_GeneratesValidStateAndScopes(t *testing.T) {
 	entry, err := oauthstate.Validate(ctx, svc.db, "slack-install", stateValue)
 	r.NoError(err)
 	r.Equal("marketplace", entry.Payload["source"])
+	r.NotContains(entry.Payload, payloadKeyInstallUser, "the public install never names an installing member")
 }
 
 func TestHandleOAuthCallback_RejectsMissingState(t *testing.T) {
