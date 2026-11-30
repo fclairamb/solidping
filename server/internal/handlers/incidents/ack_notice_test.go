@@ -119,9 +119,10 @@ func TestAckNoticeCarriesTheActor(t *testing.T) {
 	ctx := context.Background()
 	s := newResolveSetup(t)
 
-	_, err := s.svc.AcknowledgeIncidentFromSlack(
-		ctx, s.org.UID, s.incident.UID, "U0ALICE", "alice", "T0OTHER",
-	)
+	_, err := s.svc.AcknowledgeIncidentFromSlack(ctx, s.org.UID, s.incident.UID, models.ChatActor{
+		UserUID:     newAckTestUser(t, s).UID,
+		SlackUserID: "U0ALICE", SlackUsername: "alice", SlackTeamID: "T0OTHER",
+	})
 	r.NoError(err)
 
 	notices := pendingAckNoticeJobs(t, s, s.org.UID)
@@ -240,9 +241,10 @@ func TestAckSkipsTheOriginatingSlackWorkspace(t *testing.T) {
 		"team_id": "T0OTHER", "access_token": "xoxb-b", "channel_id": "C2",
 	})
 
-	_, err := s.svc.AcknowledgeIncidentFromSlack(
-		ctx, s.org.UID, s.incident.UID, "U0ALICE", "alice", "T0ACME",
-	)
+	_, err := s.svc.AcknowledgeIncidentFromSlack(ctx, s.org.UID, s.incident.UID, models.ChatActor{
+		UserUID:     newAckTestUser(t, s).UID,
+		SlackUserID: "U0ALICE", SlackUsername: "alice", SlackTeamID: "T0ACME",
+	})
 	r.NoError(err)
 
 	got := map[string]bool{}
