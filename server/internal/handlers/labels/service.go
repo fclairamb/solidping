@@ -36,7 +36,7 @@ func NewService(dbService db.Service) *Service {
 // for that key. The caller is expected to have already passed limit through
 // any clamping logic; we trust it here.
 func (s *Service) ListLabels(
-	ctx context.Context, orgSlug, key, query string, limit int,
+	ctx context.Context, orgSlug, key, query string, limit int, filter *models.ListChecksFilter,
 ) ([]SuggestionResponse, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil || org == nil {
@@ -49,9 +49,9 @@ func (s *Service) ListLabels(
 	)
 
 	if key == "" {
-		raw, listErr = s.db.ListDistinctLabelKeys(ctx, org.UID, query, limit)
+		raw, listErr = s.db.ListDistinctLabelKeys(ctx, org.UID, query, limit, filter)
 	} else {
-		raw, listErr = s.db.ListDistinctLabelValues(ctx, org.UID, key, query, limit)
+		raw, listErr = s.db.ListDistinctLabelValues(ctx, org.UID, key, query, limit, withoutLabel(filter, key))
 	}
 
 	if listErr != nil {
@@ -64,4 +64,24 @@ func (s *Service) ListLabels(
 	}
 
 	return out, nil
+}
+
+// withoutLabel returns filter minus its constraint on the label key being
+// listed, so a value's count answers "how many checks would match if I picked
+// it". The input is left untouched.
+func withoutLabel(filter *models.ListChecksFilter, key string) *models.ListChecksFilter {
+	if filter == nil {
+		return nil
+	}
+
+	scoped := *filter
+	scoped.Labels = make(map[string]string, len(filter.Labels))
+
+	for k, v := range filter.Labels {
+		if k != key {
+			scoped.Labels[k] = v
+		}
+	}
+
+	return &scoped
 }

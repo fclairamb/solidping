@@ -79,7 +79,13 @@ test.describe("Check labels", () => {
     // No regex error should be shown for a valid 3-char key.
     await expect(page.getByTestId("label-key-error")).toHaveCount(0);
 
-    await page.getByTestId("label-key-use-typed").click();
+    // The server is shared with other specs, so "env" may already be a known
+    // key: the picker then offers it as a suggestion instead of "use typed".
+    await page
+      .getByTestId("label-key-use-typed")
+      .or(page.getByRole("option", { name: /^env\b/ }))
+      .first()
+      .click();
     const valueInput = page.getByTestId("label-value-input");
     await valueInput.click();
     await valueInput.fill("prod");

@@ -11133,6 +11133,24 @@ type ListLabelsParams struct {
 
 	// Limit Maximum results (1-200)
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Labels Scope the counts to checks carrying these labels (`k1:v1,k2:v2`). When listing the values of a key, the filter on that key is ignored.
+	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
+
+	// Status Scope the counts to checks in these statuses (comma-separated, as on the checks list)
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+
+	// Type Scope the counts to these check types (comma-separated)
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// CheckGroupUid Scope the counts to a check group UID, or `none` for ungrouped checks
+	CheckGroupUid *string `form:"checkGroupUid,omitempty" json:"checkGroupUid,omitempty"`
+
+	// Internal Scope the counts to internal checks (`true`, `false` or `all`)
+	Internal *string `form:"internal,omitempty" json:"internal,omitempty"`
+
+	// CheckQuery Free-text search of the checks list (name/slug), scoping the counts
+	CheckQuery *string `form:"checkQuery,omitempty" json:"checkQuery,omitempty"`
 }
 
 // UploadOrgLogoMultipartBody defines body for UploadOrgLogo for multipart/form-data ContentType.
@@ -32028,6 +32046,78 @@ func NewListLabelsRequest(server string, org OrgPath, params *ListLabelsParams) 
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Labels != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "labels", *params.Labels, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckGroupUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkGroupUid", *params.CheckGroupUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Internal != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "internal", *params.Internal, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CheckQuery != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "checkQuery", *params.CheckQuery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

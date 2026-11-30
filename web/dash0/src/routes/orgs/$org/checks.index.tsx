@@ -2041,6 +2041,13 @@ function ChecksIndexPage() {
             <LabelFilter
               org={org}
               value={labelFilters}
+              selection={{
+                status: statusParam,
+                type: typeParam,
+                checkGroupUid: groupFilterUid,
+                internal: internalFilter,
+                checkQuery: debouncedSearch || undefined,
+              }}
               onChange={(next) => {
                 const serialized = serializeLabelsParam(next);
                 void navigate({

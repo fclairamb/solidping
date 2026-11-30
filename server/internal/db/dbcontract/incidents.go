@@ -166,15 +166,15 @@ func runEventsAndLabels(t *testing.T, fix *fixture) {
 
 	must.NoError(svc.SetCheckLabels(ctx, fix.check.UID, []string{env.UID, envStaging.UID}))
 
-	keys, err := svc.ListDistinctLabelKeys(ctx, fix.org.UID, "en", 10)
+	keys, err := svc.ListDistinctLabelKeys(ctx, fix.org.UID, "en", 10, nil)
 	must.NoError(err)
 	must.NotEmpty(keys)
 
-	values, err := svc.ListDistinctLabelValues(ctx, fix.org.UID, "env", "st", 10)
+	values, err := svc.ListDistinctLabelValues(ctx, fix.org.UID, "env", "st", 10, nil)
 	must.NoError(err)
 	must.Len(values, 1)
 
-	noMatch, err := svc.ListDistinctLabelKeys(ctx, fix.org.UID, "zzz", 10)
+	noMatch, err := svc.ListDistinctLabelKeys(ctx, fix.org.UID, "zzz", 10, nil)
 	must.NoError(err)
 	must.Empty(noMatch)
 }

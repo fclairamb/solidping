@@ -76,6 +76,12 @@ The frontend cannot compute the counts itself: the checks list is paginated
    Trade-off: hiding makes a label "disappear" when another facet is set, which can surprise;
    dimming keeps the list stable but lists dead ends.
 
+## Resolved open questions
+
+1. Hide entries whose count is 0 in the current selection, in both steps (keys and values),
+   except a key already in the filter, which keeps showing as disabled with its "already
+   filtering" hint. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#125. The implementing PR body **must** carry

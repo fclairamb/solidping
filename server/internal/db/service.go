@@ -544,11 +544,13 @@ type Service interface {
 		ctx context.Context, checkUID string, version int, status models.CheckVersionStatus, userUID string,
 	) error
 	GetLabelsForChecks(ctx context.Context, checkUIDs []string) (map[string][]*models.Label, error)
+	// ListDistinctLabelKeys counts per key; a non-nil filter restricts the counted
+	// checks to those matching it (nil = every live check, as before).
 	ListDistinctLabelKeys(
-		ctx context.Context, orgUID, query string, limit int,
+		ctx context.Context, orgUID, query string, limit int, filter *models.ListChecksFilter,
 	) ([]models.LabelSuggestion, error)
 	ListDistinctLabelValues(
-		ctx context.Context, orgUID, key, query string, limit int,
+		ctx context.Context, orgUID, key, query string, limit int, filter *models.ListChecksFilter,
 	) ([]models.LabelSuggestion, error)
 
 	// Result operations
