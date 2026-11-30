@@ -3,7 +3,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useLabelSuggestions } from "@/api/hooks";
+import { type LabelSelection, useLabelSuggestions } from "@/api/hooks";
 import {
   KEY_REGEX,
   SUGGESTION_DEBOUNCE_MS,
@@ -12,12 +12,15 @@ import {
   VALUE_MAX,
 } from "@/components/shared/label-shared";
 import { FILTER_VALUE_BADGE_CLASS, FilterTrigger } from "@/components/shared/filter-trigger";
+import { serializeLabelsParam } from "@/lib/labels";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export type LabelFilterProps = {
   org: string;
   value: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
+  /** Other facets of the checks list; the counts are scoped to them. */
+  selection?: Omit<LabelSelection, "labels">;
 };
 
 // LabelFilter is the checks-list faceted label picker: applied filters render
@@ -25,7 +28,8 @@ export type LabelFilterProps = {
 // with a guided two-step cmdk list (pick a key, then pick/type a value).
 // Selecting a value applies the filter immediately — there is no Add button.
 // The URL contract (?labels=key:value,…) is owned by the caller via onChange.
-export function LabelFilter({ org, value, onChange }: LabelFilterProps) {
+export function LabelFilter({ org, value, onChange, selection }: LabelFilterProps) {
+  const scope: LabelSelection = { ...selection, labels: serializeLabelsParam(value) };
   const { t } = useTranslation("common");
   const { t: tChecks } = useTranslation("checks");
   const [open, setOpen] = useState(false);
@@ -106,6 +110,7 @@ export function LabelFilter({ org, value, onChange }: LabelFilterProps) {
             <KeyStep
               org={org}
               value={value}
+              scope={scope}
               keyDraft={keyDraft}
               onKeyDraftChange={setKeyDraft}
               onChooseKey={chooseKey}
@@ -115,6 +120,7 @@ export function LabelFilter({ org, value, onChange }: LabelFilterProps) {
             <ValueStep
               org={org}
               activeKey={activeKey}
+              scope={scope}
               valueDraft={valueDraft}
               onValueDraftChange={setValueDraft}
               onApply={(val) => applyValue(activeKey, val)}
@@ -157,6 +163,7 @@ export function LabelFilter({ org, value, onChange }: LabelFilterProps) {
 function KeyStep({
   org,
   value,
+  scope,
   keyDraft,
   onKeyDraftChange,
   onChooseKey,
@@ -164,6 +171,7 @@ function KeyStep({
 }: {
   org: string;
   value: Record<string, string>;
+  scope: LabelSelection;
   keyDraft: string;
   onKeyDraftChange: (v: string) => void;
   onChooseKey: (key: string) => void;
@@ -171,10 +179,20 @@ function KeyStep({
 }) {
   const { t } = useTranslation("common");
   const debounced = useDebounced(keyDraft, SUGGESTION_DEBOUNCE_MS);
-  const { data: suggestions = [] } = useLabelSuggestions(org, {
+  const { data: scoped = [] } = useLabelSuggestions(org, {
     q: debounced,
     limit: SUGGESTION_LIMIT,
+    selection: scope,
   });
+  // Entries with no match in the current selection are hidden by the server,
+  // except a key already in the filter: it stays, disabled.
+  const prefix = debounced.trim().toLowerCase();
+  const suggestions = [
+    ...scoped,
+    ...Object.keys(value)
+      .filter((k) => k.toLowerCase().startsWith(prefix) && !scoped.some((s) => s.value === k))
+      .map((k) => ({ value: k, count: 0 })),
+  ];
 
   const trimmed = keyDraft.trim();
   const keyValid = KEY_REGEX.test(trimmed);
@@ -226,10 +244,16 @@ function KeyStep({
               value={s.value}
               onSelect={() => onChooseKey(s.value)}
               disabled={disabled}
+              data-testid={`label-filter-key-${s.value}`}
               className="flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50"
             >
               <span>{s.value}</span>
-              <span className="text-xs text-muted-foreground">{s.count}</span>
+              <span
+                className="text-xs text-muted-foreground"
+                data-testid={`label-filter-key-count-${s.value}`}
+              >
+                {s.count}
+              </span>
             </Command.Item>
           );
         })}
@@ -249,6 +273,7 @@ function KeyStep({
 function ValueStep({
   org,
   activeKey,
+  scope,
   valueDraft,
   onValueDraftChange,
   onApply,
@@ -257,6 +282,7 @@ function ValueStep({
 }: {
   org: string;
   activeKey: string;
+  scope: LabelSelection;
   valueDraft: string;
   onValueDraftChange: (v: string) => void;
   onApply: (val: string) => void;
@@ -269,6 +295,7 @@ function ValueStep({
     key: activeKey,
     q: debounced,
     limit: SUGGESTION_LIMIT,
+    selection: scope,
   });
 
   const trimmed = valueDraft.trim();
@@ -322,10 +349,16 @@ function ValueStep({
             key={s.value}
             value={s.value}
             onSelect={() => onApply(s.value)}
+            data-testid={`label-filter-value-${s.value}`}
             className="flex cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground"
           >
             <span>{s.value}</span>
-            <span className="text-xs text-muted-foreground">{s.count}</span>
+            <span
+              className="text-xs text-muted-foreground"
+              data-testid={`label-filter-value-count-${s.value}`}
+            >
+              {s.count}
+            </span>
           </Command.Item>
         ))}
       </Command.List>

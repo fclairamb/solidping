@@ -8849,6 +8849,38 @@ paths:
           description: Maximum results (1-200)
           schema:
             type: integer
+        - name: labels
+          in: query
+          description: >
+            Scope the counts to checks carrying these labels (`k1:v1,k2:v2`).
+            When listing the values of a key, the filter on that key is ignored.
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Scope the counts to checks in these statuses (comma-separated, as on the checks list)
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: Scope the counts to these check types (comma-separated)
+          schema:
+            type: string
+        - name: checkGroupUid
+          in: query
+          description: Scope the counts to a check group UID, or `none` for ungrouped checks
+          schema:
+            type: string
+        - name: internal
+          in: query
+          description: Scope the counts to internal checks (`true`, `false` or `all`)
+          schema:
+            type: string
+        - name: checkQuery
+          in: query
+          description: Free-text search of the checks list (name/slug), scoping the counts
+          schema:
+            type: string
       responses:
         "200":
           description: List of label suggestions

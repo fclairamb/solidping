@@ -2161,6 +2161,71 @@ func applyChecksOrdering(query *bun.SelectQuery, filter *models.ListChecksFilter
 	return query.Order("created_at DESC", "uid DESC")
 }
 
+// applyChecksFilter adds the filter-field predicates (labels, group, search,
+// type, internal, status) of a ListChecksFilter to a checks query. ListChecks
+// and the label suggestion queries share it so the two can never disagree on
+// which checks match.
+func applyChecksFilter(
+	query *bun.SelectQuery, orgUID string, filter *models.ListChecksFilter,
+) *bun.SelectQuery {
+	for key, value := range filter.Labels {
+		query = query.Where(`uid IN (
+			SELECT cl.check_uid FROM check_labels cl
+			JOIN labels l ON l.uid = cl.label_uid
+			WHERE l.organization_uid = ? AND l.key = ? AND l.value = ? AND l.deleted_at IS NULL
+		)`, orgUID, key, value)
+	}
+
+	if filter.CheckGroupUID != nil {
+		if *filter.CheckGroupUID == "none" {
+			query = query.Where("check_group_uid IS NULL")
+		} else {
+			query = query.Where("check_group_uid = ?", *filter.CheckGroupUID)
+		}
+	}
+
+	query = applyCheckSearchFilter(query, filter.Query)
+	query = applyCheckTypeFilter(query, filter.Types)
+
+	// Default: hide internal checks.
+	internalVal := "false"
+	if filter.Internal != nil {
+		internalVal = *filter.Internal
+	}
+
+	switch internalVal {
+	case "all":
+	case "true":
+		query = query.Where("internal = TRUE")
+	default:
+		query = query.Where("internal = FALSE")
+	}
+
+	if len(filter.Statuses) > 0 {
+		query = query.Where("status IN (?)", bun.List(filter.Statuses))
+	}
+
+	return query
+}
+
+// restrictToMatchingChecks limits a check_labels query (alias cl) to the live
+// checks matching filter. A nil filter keeps every live check.
+func (s *Service) restrictToMatchingChecks(
+	stmt *bun.SelectQuery, orgUID string, filter *models.ListChecksFilter,
+) *bun.SelectQuery {
+	sub := s.db.NewSelect().
+		Model((*models.Check)(nil)).
+		Column("uid").
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL")
+
+	if filter != nil {
+		sub = applyChecksFilter(sub, orgUID, filter)
+	}
+
+	return stmt.Where("cl.check_uid IN (?)", sub)
+}
+
 func (s *Service) ListChecks(
 	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
 ) ([]*models.Check, int64, error) {
@@ -2176,59 +2241,9 @@ func (s *Service) ListChecks(
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL")
 
-	if filter != nil { //nolint:nestif // Filter block handles multiple optional conditions
-		// Apply label filtering
-		for key, value := range filter.Labels {
-			labelWhere := `uid IN (
-				SELECT cl.check_uid FROM check_labels cl
-				JOIN labels l ON l.uid = cl.label_uid
-				WHERE l.organization_uid = ? AND l.key = ? AND l.value = ? AND l.deleted_at IS NULL
-			)`
-			query = query.Where(labelWhere, orgUID, key, value)
-			countQuery = countQuery.Where(labelWhere, orgUID, key, value)
-		}
-
-		// Apply check group filter
-		if filter.CheckGroupUID != nil {
-			if *filter.CheckGroupUID == "none" {
-				query = query.Where("check_group_uid IS NULL")
-				countQuery = countQuery.Where("check_group_uid IS NULL")
-			} else {
-				query = query.Where("check_group_uid = ?", *filter.CheckGroupUID)
-				countQuery = countQuery.Where("check_group_uid = ?", *filter.CheckGroupUID)
-			}
-		}
-
-		// Apply search filter
-		query = applyCheckSearchFilter(query, filter.Query)
-		countQuery = applyCheckSearchFilter(countQuery, filter.Query)
-
-		query = applyCheckTypeFilter(query, filter.Types)
-		countQuery = applyCheckTypeFilter(countQuery, filter.Types)
-
-		// Apply internal filter (default: show only non-internal checks)
-		internalVal := "false"
-		if filter.Internal != nil {
-			internalVal = *filter.Internal
-		}
-
-		switch internalVal {
-		case "all":
-			// No filter — show all checks
-		case "true":
-			query = query.Where("internal = TRUE")
-			countQuery = countQuery.Where("internal = TRUE")
-		default:
-			// Default: hide internal checks
-			query = query.Where("internal = FALSE")
-			countQuery = countQuery.Where("internal = FALSE")
-		}
-
-		// Apply current-status filter
-		if len(filter.Statuses) > 0 {
-			query = query.Where("status IN (?)", bun.List(filter.Statuses))
-			countQuery = countQuery.Where("status IN (?)", bun.List(filter.Statuses))
-		}
+	if filter != nil {
+		query = applyChecksFilter(query, orgUID, filter)
+		countQuery = applyChecksFilter(countQuery, orgUID, filter)
 
 		// Apply cursor (keyset) — composite for sort=group, two-part otherwise.
 		query = applyChecksCursor(query, filter)
@@ -2849,7 +2864,7 @@ func (s *Service) GetLabelsForChecks(ctx context.Context, checkUIDs []string) (m
 // sorted by usage count DESC then key ASC. SQLite uses LOWER(...) + LIKE since
 // it has no ILIKE.
 func (s *Service) ListDistinctLabelKeys(
-	ctx context.Context, orgUID, query string, limit int,
+	ctx context.Context, orgUID, query string, limit int, filter *models.ListChecksFilter,
 ) ([]models.LabelSuggestion, error) {
 	type row struct {
 		Value string `bun:"value"`
@@ -2866,6 +2881,8 @@ func (s *Service) ListDistinctLabelKeys(
 		GroupExpr("label.key").
 		OrderExpr("count DESC, label.key ASC").
 		Limit(limit)
+
+	stmt = s.restrictToMatchingChecks(stmt, orgUID, filter)
 
 	if query != "" {
 		stmt = stmt.Where("LOWER(label.key) LIKE LOWER(?)", query+"%")
@@ -2887,7 +2904,7 @@ func (s *Service) ListDistinctLabelKeys(
 // ListDistinctLabelValues returns distinct values for a given label key in
 // the org, sorted by usage count DESC then value ASC. SQLite variant.
 func (s *Service) ListDistinctLabelValues(
-	ctx context.Context, orgUID, key, query string, limit int,
+	ctx context.Context, orgUID, key, query string, limit int, filter *models.ListChecksFilter,
 ) ([]models.LabelSuggestion, error) {
 	type row struct {
 		Value string `bun:"value"`
@@ -2905,6 +2922,8 @@ func (s *Service) ListDistinctLabelValues(
 		GroupExpr("label.value").
 		OrderExpr("count DESC, label.value ASC").
 		Limit(limit)
+
+	stmt = s.restrictToMatchingChecks(stmt, orgUID, filter)
 
 	if query != "" {
 		stmt = stmt.Where("LOWER(label.value) LIKE LOWER(?)", query+"%")
