@@ -30,7 +30,9 @@ type fakeJobSvc struct {
 	lastStatus models.JobStatus
 	retryErr   error
 	leaseLost  bool
-	jobDeleted atomic.Bool // flips the cancellation watcher's row check
+	// deferredAfter records the delay of the last DeferRunningJob call.
+	deferredAfter time.Duration
+	jobDeleted    atomic.Bool // flips the cancellation watcher's row check
 
 	// waitFn, when set, replaces the canned waitJob answer so a test can script
 	// a sequence of failures and successes (see worker_backoff_test.go).
@@ -77,6 +79,19 @@ func (f *fakeJobSvc) RetryJob(_ context.Context, job *models.Job, _ time.Duratio
 	}
 
 	return models.NewJob(job.OrganizationUID, job.Type), nil
+}
+
+func (f *fakeJobSvc) DeferRunningJob(_ context.Context, job *models.Job, after time.Duration) error {
+	if f.leaseLost {
+		return jobsvc.ErrJobLeaseLost
+	}
+
+	f.lastStatus = models.JobStatusPending
+	f.deferredAfter = after
+	job.Status = models.JobStatusPending
+	job.ScheduledAt = time.Now().Add(after)
+
+	return nil
 }
 
 func (f *fakeJobSvc) CreateJob(
@@ -197,7 +212,7 @@ func TestHandleResultOutcome(t *testing.T) {
 			svc := &fakeJobSvc{}
 			w := newTestWorker(svc)
 
-			job := models.NewJob(nil, "email")
+			job := models.NewJob(nil, "webhook")
 			job.RetryCount = tt.retryCount
 
 			outcome, err := w.handleResult(context.Background(), w.logger, job, tt.jobErr)
@@ -381,4 +396,79 @@ func TestRecordJobMetricsSchedulingDelay(t *testing.T) {
 		prommetrics.JobSchedulingDelay.WithLabelValues(jobTypePast)))
 	r.Equal(beforeZero+1, histogramSampleCount(r,
 		prommetrics.JobSchedulingDelay.WithLabelValues(jobTypeZero)))
+}
+
+// TestHandleResultDeferred: a deferral puts the job back to 'pending' 10-30 s
+// later, keeps its retry_count, and never fails the job, even past the retry
+// budget and however many times it happens.
+func TestHandleResultDeferred(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	svc := &fakeJobSvc{}
+	w := newTestWorker(svc)
+
+	job := models.NewJob(nil, "email")
+	job.RetryCount = jobsvc.EmailRetryPolicy.MaxRetries
+
+	for range 50 {
+		job.Status = models.JobStatusRunning
+		before := time.Now()
+
+		outcome, err := w.handleResult(context.Background(), w.logger, job,
+			jobdef.NewDeferredError(errTransient, 0))
+		r.NoError(err)
+		r.Equal(outcomeDeferred, outcome)
+		r.Equal(models.JobStatusPending, svc.lastStatus)
+		r.Equal(jobsvc.EmailRetryPolicy.MaxRetries, job.RetryCount, "a deferral must not consume a retry")
+		r.GreaterOrEqual(svc.deferredAfter, jobdef.MinDeferDelay)
+		r.LessOrEqual(svc.deferredAfter, jobdef.MaxDeferDelay)
+		r.False(job.ScheduledAt.Before(before.Add(jobdef.MinDeferDelay)))
+	}
+}
+
+// TestHandleResultDeferredLeaseLost: a deferral after the reaper took the job is
+// discarded without error.
+func TestHandleResultDeferredLeaseLost(t *testing.T) {
+	t.Parallel()
+
+	svc := &fakeJobSvc{leaseLost: true}
+	w := newTestWorker(svc)
+	job := models.NewJob(nil, "lease-lost-deferred")
+
+	outcome, err := w.handleResult(context.Background(), w.logger, job,
+		jobdef.NewDeferredError(errTransient, time.Second))
+	require.NoError(t, err)
+	require.Equal(t, outcomeDeferred, outcome)
+	require.Empty(t, string(svc.lastStatus))
+}
+
+// TestHandleResultRetryBudgetPerType: an email job keeps retrying past the
+// default budget; any other type still fails after 3 attempts.
+func TestHandleResultRetryBudgetPerType(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		jobType     string
+		retryCount  int
+		wantOutcome string
+	}{
+		{"email", jobsvc.MaxRetryCount, outcomeRetried},
+		{"email", jobsvc.EmailRetryPolicy.MaxRetries - 1, outcomeRetried},
+		{"email", jobsvc.EmailRetryPolicy.MaxRetries, outcomeFailed},
+		{"webhook", jobsvc.MaxRetryCount - 1, outcomeRetried},
+		{"webhook", jobsvc.MaxRetryCount, outcomeFailed},
+	}
+
+	for _, tt := range tests {
+		svc := &fakeJobSvc{}
+		w := newTestWorker(svc)
+		job := models.NewJob(nil, tt.jobType)
+		job.RetryCount = tt.retryCount
+
+		outcome, err := w.handleResult(context.Background(), w.logger, job, retryableErr())
+		require.NoError(t, err)
+		require.Equal(t, tt.wantOutcome, outcome, "%s at retry %d", tt.jobType, tt.retryCount)
+	}
 }

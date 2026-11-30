@@ -450,6 +450,8 @@ const (
 	outcomeRetried  = "retried"
 	outcomeFailed   = "failed"
 	outcomeCanceled = "canceled"
+	// outcomeDeferred: the job went back to 'pending' (rate limited), no retry used.
+	outcomeDeferred = "deferred"
 )
 
 // recordJobMetrics records the processed counter, duration histogram, and
@@ -525,11 +527,17 @@ func (w *JobWorker) handleResult(
 		return outcomeSuccess, w.completeTerminal(ctx, logger, job, models.JobStatusSuccess, output)
 	}
 
+	// A deferral is not a failure: the job could not run yet (local rate
+	// limit). It goes back to the queue without consuming a retry.
+	if after, deferred := jobdef.DeferDelay(err); deferred {
+		return outcomeDeferred, w.handleDeferral(ctx, logger, job, after)
+	}
+
 	// The error text is deliberately not logged: it may embed job config values
 	// (e.g. credentials). It is persisted in the job output / retry record instead.
 	permanent := jobdef.IsPermanent(err)
 	retryable := jobdef.IsRetryable(err)
-	willRetry := retryable && job.RetryCount < jobsvc.MaxRetryCount
+	willRetry := retryable && job.RetryCount < jobsvc.RetryPolicyFor(job.Type).MaxRetries
 	level, msg := jobFailureLog(permanent, willRetry)
 	attrs := []any{
 		"job_uid", job.UID, "job_type", job.Type,
@@ -562,6 +570,30 @@ func jobFailureLog(permanent, willRetry bool) (slog.Level, string) {
 	default:
 		return slog.LevelError, "Job failed"
 	}
+}
+
+// handleDeferral puts the job back to 'pending', due after the delay, with its
+// retry_count unchanged, and frees the worker slot. Logged at DEBUG: it is the
+// expected path of a large batch, not a fault.
+func (w *JobWorker) handleDeferral(
+	ctx context.Context, logger *slog.Logger, job *models.Job, after time.Duration,
+) error {
+	err := w.jobSvc.DeferRunningJob(ctx, job, after)
+	if errors.Is(err, jobsvc.ErrJobLeaseLost) {
+		w.noteLeaseLost(ctx, logger, job, models.JobStatusPending)
+
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	logger.DebugContext(ctx, "Job deferred",
+		"job_uid", job.UID, "job_type", job.Type,
+		"retry_count", job.RetryCount, "scheduled_at", job.ScheduledAt)
+
+	return nil
 }
 
 // handleRetry marks the original 'retried' (guarded) then creates the backoff

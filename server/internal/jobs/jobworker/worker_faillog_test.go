@@ -24,6 +24,7 @@ func TestHandleResultFailureLogLevel(t *testing.T) {
 		name       string
 		jobErr     error
 		retryCount int
+		jobType    string // default "webhook" (default retry budget)
 		wantLine   string
 	}{
 		{
@@ -35,6 +36,20 @@ func TestHandleResultFailureLogLevel(t *testing.T) {
 			name:       "retryable but retries exhausted",
 			jobErr:     retryableErr(),
 			retryCount: jobsvc.MaxRetryCount,
+			wantLine:   `level=ERROR msg="Job failed"`,
+		},
+		{
+			name:       "email job past the default budget keeps retrying",
+			jobErr:     retryableErr(),
+			retryCount: jobsvc.MaxRetryCount,
+			jobType:    "email",
+			wantLine:   `level=WARN msg="Job failed, will retry"`,
+		},
+		{
+			name:       "email job with its whole window used up",
+			jobErr:     retryableErr(),
+			retryCount: jobsvc.EmailRetryPolicy.MaxRetries,
+			jobType:    "email",
 			wantLine:   `level=ERROR msg="Job failed"`,
 		},
 		{
@@ -62,7 +77,12 @@ func TestHandleResultFailureLogLevel(t *testing.T) {
 				stats:  stats.NewProcessingStats(time.Minute, time.Minute, logger),
 			}
 
-			job := models.NewJob(nil, "email")
+			jobType := tt.jobType
+			if jobType == "" {
+				jobType = "webhook"
+			}
+
+			job := models.NewJob(nil, jobType)
 			job.RetryCount = tt.retryCount
 
 			_, err := w.handleResult(context.Background(), logger, job, tt.jobErr)
