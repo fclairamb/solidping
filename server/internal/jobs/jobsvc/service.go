@@ -19,11 +19,11 @@ import (
 )
 
 const (
-	// MaxRetryCount is the maximum number of retries allowed for a job (so 3
-	// attempts total: original + 2 retries). Exported so the stuck-job reaper
-	// and the worker share a single source of truth for the cap instead of
-	// duplicating the literal.
-	MaxRetryCount = 2
+	// MaxRetryCount is the default retry budget of a job type (so 3 attempts
+	// total: original + 2 retries). A job type may declare its own budget
+	// (RetryPolicyFor); the worker and the stuck-job reaper both read
+	// it from there.
+	MaxRetryCount = DefaultMaxRetries
 
 	// eventTypeJobCreated is the notifier event type emitted when a new job is
 	// created and ready to run soon. PgEventNotifier converts "." to "_" so the
@@ -147,6 +147,12 @@ type Service interface {
 	// RetryJob creates a new job from a failed job
 	// Copies config, increments nb_tries, sets previous_job_uid
 	RetryJob(ctx context.Context, job *models.Job, after time.Duration) (*models.Job, error)
+
+	// DeferRunningJob puts a running job back to 'pending', due after the
+	// given delay, without touching its retry_count: the job could not run
+	// yet (a local rate limit) but did not fail. Guarded like
+	// CompleteRunningJob: ErrJobLeaseLost when the row is no longer 'running'.
+	DeferRunningJob(ctx context.Context, job *models.Job, after time.Duration) error
 
 	// ReapStuckJobs recovers jobs stuck in 'running' whose updated_at is older
 	// than now-timeout (orphaned by a dead/redeployed worker, since nothing
@@ -974,7 +980,7 @@ func (s *serviceImpl) writeJobStatus(
 // (Retry-After) lengthens the backoff, capped at its last step.
 // Copies config, increments retry_count, sets previous_job_uid.
 func (s *serviceImpl) RetryJob(ctx context.Context, job *models.Job, after time.Duration) (*models.Job, error) {
-	if job.RetryCount >= MaxRetryCount {
+	if job.RetryCount >= RetryPolicyFor(job.Type).MaxRetries {
 		return nil, ErrMaxRetriesReached
 	}
 
@@ -998,18 +1004,8 @@ func (s *serviceImpl) createRetryClone(
 	retryJob.RetryCount = job.RetryCount + 1
 	retryJob.PreviousJobUID = &job.UID
 
-	// Schedule with exponential backoff: 1min, 5min, 15min
-	backoff := []time.Duration{1 * time.Minute, 5 * time.Minute, 15 * time.Minute}
-	if job.RetryCount < len(backoff) {
-		delay := backoff[job.RetryCount]
-		// A receiver hint (Retry-After) can only lengthen the wait, up to the
-		// last backoff step.
-		if after > delay {
-			delay = min(after, backoff[len(backoff)-1])
-		}
-
-		retryJob.ScheduledAt = time.Now().Add(delay)
-	}
+	retryJob.ScheduledAt = time.Now().Add(
+		retryDelay(RetryPolicyFor(job.Type), job.RetryCount, after))
 
 	if _, err := s.db.NewInsert().Model(retryJob).Exec(ctx); err != nil {
 		return nil, fmt.Errorf("failed to create retry job: %w", err)
@@ -1018,6 +1014,59 @@ func (s *serviceImpl) createRetryClone(
 	s.publishJobsHint(ctx, retryJob.OrganizationUID)
 
 	return retryJob, nil
+}
+
+// retryDelay is the wait before the retry following attempt retryCount: the
+// policy's backoff step with ±20 % jitter (so the clones of one burst do not
+// come back in the same second). A receiver hint (Retry-After) can only
+// lengthen the wait, up to the policy's last step.
+func retryDelay(policy RetryPolicy, retryCount int, after time.Duration) time.Duration {
+	delay := Jitter(policy.Delay(retryCount))
+
+	if after > delay {
+		delay = max(delay, min(after, policy.LastStep()))
+	}
+
+	return delay
+}
+
+// DeferRunningJob reschedules the same row rather than cloning it: a deferral
+// is not an attempt, so there is no history to keep, and moving the row back
+// to 'pending' keeps every invariant of the queue. The reaper only looks at
+// 'running' rows, and the WHERE status='running' guard makes a worker that
+// already lost its lease to the reaper a no-op (ErrJobLeaseLost) instead of
+// resurrecting a job the reaper retried or failed.
+func (s *serviceImpl) DeferRunningJob(ctx context.Context, job *models.Job, after time.Duration) error {
+	now := time.Now()
+	scheduledAt := now.Add(after)
+
+	res, err := s.db.NewUpdate().
+		Model(job).
+		Set("status = ?", models.JobStatusPending).
+		Set("scheduled_at = ?", scheduledAt).
+		Set("updated_at = ?", now).
+		Where("uid = ?", job.UID).
+		Where("status = ?", models.JobStatusRunning).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to defer job: %w", err)
+	}
+
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("failed to get rows affected: %w", err)
+	}
+
+	if rows == 0 {
+		return ErrJobLeaseLost
+	}
+
+	job.Status = models.JobStatusPending
+	job.ScheduledAt = scheduledAt
+	job.UpdatedAt = now
+	s.publishJobsHint(ctx, job.OrganizationUID)
+
+	return nil
 }
 
 // ReapResult reports how many stuck jobs were recovered in one sweep, split by
@@ -1087,7 +1136,7 @@ func (s *serviceImpl) ReapStuckJobs(ctx context.Context, timeout time.Duration) 
 func (s *serviceImpl) reapOneStuckJob(
 	ctx context.Context, job *models.Job, cutoff time.Time, timeout time.Duration,
 ) (models.JobStatus, error) {
-	if job.RetryCount < MaxRetryCount {
+	if job.RetryCount < RetryPolicyFor(job.Type).MaxRetries {
 		// Retries remain: atomically claim the row by flipping running -> retried,
 		// re-asserting the stuck condition so a concurrent transition is a no-op.
 		claimed, err := s.claimStuckJob(ctx, job, models.JobStatusRetried, cutoff, nil)

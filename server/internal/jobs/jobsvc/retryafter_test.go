@@ -22,10 +22,11 @@ func TestRetryJob_AfterHint(t *testing.T) {
 		wantMin    time.Duration
 		wantMax    time.Duration
 	}{
-		{"no hint keeps the backoff", 0, 0, 1 * time.Minute, 1*time.Minute + 30*time.Second},
+		// Backoff delays carry ±20 % jitter.
+		{"no hint keeps the backoff", 0, 0, 48 * time.Second, 72*time.Second + time.Second},
 		{"hint longer than backoff wins", 0, 10 * time.Minute, 10 * time.Minute, 10*time.Minute + 30*time.Second},
 		{"hint is capped at 15 minutes", 0, 2 * time.Hour, 15 * time.Minute, 15*time.Minute + 30*time.Second},
-		{"hint shorter than backoff keeps the backoff", 1, 30 * time.Second, 5 * time.Minute, 5*time.Minute + 30*time.Second},
+		{"hint shorter than backoff keeps the backoff", 1, 30 * time.Second, 4 * time.Minute, 6*time.Minute + time.Second},
 	}
 
 	for _, tt := range tests {
@@ -40,7 +41,7 @@ func TestRetryJob_AfterHint(t *testing.T) {
 
 			svc := jobsvc.NewService(dbSvc.DB(), dbSvc, notifier.NewLocalEventNotifier(), nil)
 
-			job := models.NewJob(nil, "email")
+			job := models.NewJob(nil, "webhook")
 			job.Status = models.JobStatusRunning
 			job.RetryCount = tt.retryCount
 			_, err = dbSvc.DB().NewInsert().Model(job).Exec(ctx)
