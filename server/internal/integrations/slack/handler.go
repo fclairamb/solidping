@@ -177,7 +177,16 @@ func (h *Handler) BuildInstallURLForOrg(writer http.ResponseWriter, req *http.Re
 		})
 	}
 
-	authorizeURL, err := h.svc.BuildOrgInstallURL(req.Context(), org.UID, org.Slug, body.ChannelUID)
+	// The installing member rides along in the state so the callback keeps
+	// their session instead of resolving a user from the Slack email. A
+	// service-authorized request carries no user and keeps the legacy flow.
+	var installUserUID string
+	if user, userOK := mw.GetUserFromContext(req.Context()); userOK && user != nil {
+		installUserUID = user.UID
+	}
+
+	authorizeURL, err := h.svc.BuildOrgInstallURL(
+		req.Context(), org.UID, org.Slug, body.ChannelUID, installUserUID)
 	if err != nil {
 		if errors.Is(err, ErrConnectionNotFound) {
 			return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeIntegrationNotFound,
@@ -217,6 +226,9 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 		case errors.Is(err, ErrInvalidState):
 			slog.WarnContext(req.Context(), "Slack OAuth state rejected", "error", err)
 			h.redirectInstallError(writer, req, "state_invalid")
+		case errors.Is(err, ErrInstallNotAuthorized):
+			slog.WarnContext(req.Context(), "Slack org-scoped install no longer authorized", "error", err)
+			h.redirectInstallError(writer, req, "install_not_authorized")
 		case errors.Is(err, ErrEmailRequired):
 			slog.WarnContext(req.Context(), "Slack OAuth email missing", "error", err)
 			h.redirectInstallError(writer, req, "email_missing")
@@ -227,6 +239,15 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 			slog.ErrorContext(req.Context(), "Slack OAuth callback failed", "error", err)
 			h.redirectInstallError(writer, req, "unknown")
 		}
+
+		return nil
+	}
+
+	// An install started by a member from the dashboard leaves the browser's
+	// session alone: the member is still signed in, so land them on the
+	// connection directly (spec 2026-11-30-02).
+	if result.KeepSession {
+		http.Redirect(writer, req, h.cfg.Server.BaseURL+landingPath(result), http.StatusFound)
 
 		return nil
 	}
