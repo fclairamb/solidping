@@ -425,6 +425,25 @@ func TestDemoAllowlistedRoutesAreNotRefusedByTheGuard(t *testing.T) {
 	}
 }
 
+// TestDemoSessionCannotBulkAddStatusPageResources pins that the bulk add is a
+// write a demo session is refused, and that it is not in the write allowlist.
+func TestDemoSessionCannotBulkAddStatusPageResources(t *testing.T) {
+	t.Parallel()
+
+	env := newDemoEnv(t)
+
+	const pattern = "/api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk"
+
+	for _, entry := range auth.DemoAllowedRoutes() {
+		require.NotContains(t, entry[1], "/resources/bulk")
+	}
+
+	path := "/api/v1/orgs/" + env.org.Slug + "/status-pages/page/sections/section/resources/bulk"
+	status, code := env.do(http.MethodPost, path, env.demoToken)
+	require.Equal(t, http.StatusForbidden, status, pattern)
+	require.Equal(t, string(base.ErrorCodeDemoReadOnly), code)
+}
+
 // TestNonDemoSessionsAreUntouchedByTheGuard pins the first rule: a session that
 // is not a demo session never sees DEMO_READ_ONLY, whatever it calls.
 func TestNonDemoSessionsAreUntouchedByTheGuard(t *testing.T) {

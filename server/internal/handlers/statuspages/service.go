@@ -2370,39 +2370,32 @@ func (s *Service) partitionBulkChecks(
 	return toAdd, skipped, nil
 }
 
-// insertBulkResources writes the validated checks, undoing them on failure.
+// insertBulkResources writes the validated checks in one transaction, so a
+// failure leaves the section untouched.
 func (s *Service) insertBulkResources(
 	ctx context.Context, orgUID, pageUID, sectionUID string, checkUIDs, skipped []string,
 ) (BulkCreateResourcesResponse, error) {
 	created := make([]*models.StatusPageResource, 0, len(checkUIDs))
-
-	rollback := func() {
-		for _, resource := range created {
-			_ = s.deleteStatusPageResourceRow(ctx, WritePathCreateResource, pageUID, sectionUID, resource.UID)
-		}
-	}
 
 	position, err := s.resolveResourcePosition(ctx, sectionUID, nil)
 	if err != nil {
 		return BulkCreateResourcesResponse{}, err
 	}
 
+	dropUIDs, err := s.managedRowUIDsForChecks(ctx, sectionUID, checkUIDs)
+	if err != nil {
+		return BulkCreateResourcesResponse{}, err
+	}
+
 	for _, checkUID := range checkUIDs {
-		if errDrop := s.dropManagedRowForCheck(ctx, pageUID, sectionUID, checkUID); errDrop != nil {
-			rollback()
-
-			return BulkCreateResourcesResponse{}, errDrop
-		}
-
-		resource := models.NewStatusPageResource(sectionUID, checkUID, position)
-		if errCreate := s.createStatusPageResourceRow(ctx, WritePathCreateResource, pageUID, resource); errCreate != nil {
-			rollback()
-
-			return BulkCreateResourcesResponse{}, fmt.Errorf("failed to create resource: %w", errCreate)
-		}
-
-		created = append(created, resource)
+		created = append(created, models.NewStatusPageResource(sectionUID, checkUID, position))
 		position++
+	}
+
+	if errCreate := s.bulkCreateStatusPageResourceRows(
+		ctx, WritePathCreateResource, pageUID, sectionUID, dropUIDs, created,
+	); errCreate != nil {
+		return BulkCreateResourcesResponse{}, fmt.Errorf("failed to create resources: %w", errCreate)
 	}
 
 	if len(created) > 0 {
@@ -4990,4 +4983,30 @@ func derefOrEmpty(v *string) string {
 	}
 
 	return *v
+}
+
+// managedRowUIDsForChecks returns the UIDs of the selector-managed rows of a
+// section that hold one of the checks, which a manual placement replaces.
+func (s *Service) managedRowUIDsForChecks(
+	ctx context.Context, sectionUID string, checkUIDs []string,
+) ([]string, error) {
+	resources, err := s.db.ListStatusPageResources(ctx, sectionUID)
+	if err != nil {
+		return nil, err
+	}
+
+	wanted := make(map[string]bool, len(checkUIDs))
+	for _, uid := range checkUIDs {
+		wanted[uid] = true
+	}
+
+	uids := []string{}
+
+	for _, resource := range resources {
+		if resource.ManagedBySelector && resource.CheckUID != nil && wanted[*resource.CheckUID] {
+			uids = append(uids, resource.UID)
+		}
+	}
+
+	return uids, nil
 }
