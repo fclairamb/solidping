@@ -132,6 +132,14 @@ OAuth round trip cannot run against real Slack.
    re-point only. Trade-off: an empty org lingers for its owner to delete, but no data is
    removed automatically.
 
+## Resolved open questions
+
+1. Slack id already linked to another SolidPing user on an org-scoped install: install the bot
+   anyway and leave the existing identity link untouched (log only); never re-link silently.
+   (autopilot: recommended answer)
+2. Repair scope: re-point the home org only; do not soft-delete the empty duplicate org.
+   (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#128. The implementing PR body **must** carry
