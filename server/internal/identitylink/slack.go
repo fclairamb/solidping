@@ -139,14 +139,52 @@ func authProviderIdentity(
 		return nil
 	}
 
-	for _, provider := range providers {
-		if provider.ProviderType == models.ProviderTypeSlack && provider.ProviderID != "" {
-			return &SlackIdentity{ExternalID: provider.ProviderID, Source: SourceAuthProvider}
-		}
+	if provider := SlackSignInForTeam(providers, teamID); provider != nil {
+		return &SlackIdentity{ExternalID: provider.ProviderID, Source: SourceAuthProvider}
 	}
 
 	return nil
 }
+
+// SlackSignInForTeam picks, among a member's sign-ins, the Slack one that
+// belongs to workspace `teamID`, or nil.
+//
+// A member who signed in with Slack from two workspaces holds two user ids,
+// and only the one minted by `teamID` addresses them there: the other one
+// renders as an unresolvable mention (an empty pill) in that workspace. Every
+// Slack sign-in records the team it came from in its metadata, so a sign-in
+// from ANOTHER team is skipped. A sign-in with no recorded team (rows older
+// than that metadata) is kept as the fallback, which is what was used before.
+// An empty `teamID` (a workspace nobody recorded) takes the first Slack sign-in:
+// there is nothing to scope against.
+func SlackSignInForTeam(providers []*models.UserProvider, teamID string) *models.UserProvider {
+	var unknownTeam *models.UserProvider
+
+	for _, provider := range providers {
+		if provider == nil || provider.ProviderType != models.ProviderTypeSlack || provider.ProviderID == "" {
+			continue
+		}
+
+		signInTeam, _ := provider.Metadata[providerMetadataTeamID].(string)
+
+		switch {
+		case teamID == "":
+			return provider
+		case signInTeam == "":
+			if unknownTeam == nil {
+				unknownTeam = provider
+			}
+		case signInTeam == teamID:
+			return provider
+		}
+	}
+
+	return unknownTeam
+}
+
+// providerMetadataTeamID is the `user_providers.metadata` key both Slack
+// sign-in paths write the workspace id under.
+const providerMetadataTeamID = "team_id"
 
 // orgSignsInWithTeam reports whether the org's Slack sign-in provider is bound
 // to this very workspace. A Slack sign-in in workspace B says nothing about who
