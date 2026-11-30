@@ -166,6 +166,24 @@ func statusPageResources(
 	must.NoError(err)
 	must.Len(afterFail, 2)
 
+	// Success path: add a row, then swap it for another in one transaction.
+	checkC := models.NewCheck(fix.org.UID, "sp-check-bulk", "http")
+	must.NoError(svc.CreateCheck(ctx, checkC))
+
+	bulkAdded := models.NewStatusPageResource(section.UID, checkC.UID, 11)
+	must.NoError(svc.CreateStatusPageResources(ctx, section.UID, nil,
+		[]*models.StatusPageResource{bulkAdded}))
+
+	bulkSwapped := models.NewStatusPageResource(section.UID, checkC.UID, 12)
+	must.NoError(svc.CreateStatusPageResources(ctx, section.UID, []string{bulkAdded.UID},
+		[]*models.StatusPageResource{bulkSwapped}))
+
+	afterOK, err := svc.ListStatusPageResources(ctx, section.UID)
+	must.NoError(err)
+	must.Len(afterOK, 3)
+
+	must.NoError(svc.DeleteStatusPageResource(ctx, section.UID, bulkSwapped.UID))
+
 	resources, err := svc.ListStatusPageResources(ctx, section.UID)
 	must.NoError(err)
 	must.Len(resources, 2)
