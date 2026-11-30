@@ -32,7 +32,7 @@ func (e *reapTestEnv) ctx() context.Context { return e.t.Context() }
 // seedRunningJob inserts a job directly in 'running' with the given retry_count
 // and updated_at, bypassing the service so we control the exact row state.
 func (e *reapTestEnv) seedRunningJob(retryCount int, updatedAt time.Time) *models.Job {
-	job := models.NewJob(nil, "email")
+	job := models.NewJob(nil, "webhook")
 	job.Status = models.JobStatusRunning
 	job.RetryCount = retryCount
 	job.UpdatedAt = updatedAt
@@ -144,7 +144,7 @@ func runReapSuite(t *testing.T, makeSvc func(t *testing.T) db.Service) {
 		for _, status := range []models.JobStatus{
 			models.JobStatusPending, models.JobStatusSuccess, models.JobStatusFailed,
 		} {
-			job := models.NewJob(nil, "email")
+			job := models.NewJob(nil, "webhook")
 			job.Status = status
 			job.UpdatedAt = stale()
 			job.CreatedAt = stale()

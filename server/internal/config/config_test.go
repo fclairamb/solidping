@@ -2256,3 +2256,34 @@ func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {
 	applyAgentSecurityEnv(&cfg)
 	r.False(cfg.IgnoreVersionDrift, "the operator can opt a binary in")
 }
+
+func TestEmailMaxSendsPerSecondDefault(t *testing.T) { //nolint:paralleltest // Load reads process env
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.Equal(t, DefaultEmailMaxSendsPerSecond, cfg.Email.MaxSendsPerSecond)
+	require.Equal(t, 3, cfg.Email.MaxSendsPerSecond)
+}
+
+// TestApplyEmailEnv_MaxSendsPerSecond: the env var sets the rate, 0 means
+// unlimited, and an invalid or negative value keeps the existing one.
+func TestApplyEmailEnv_MaxSendsPerSecond(t *testing.T) {
+	tests := []struct {
+		value string
+		want  int
+	}{
+		{"7", 7},
+		{"0", 0},
+		{"-1", DefaultEmailMaxSendsPerSecond},
+		{"fast", DefaultEmailMaxSendsPerSecond},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.value, func(t *testing.T) {
+			t.Setenv("SP_EMAIL_MAX_SENDS_PER_SECOND", tt.value)
+
+			cfg := EmailConfig{MaxSendsPerSecond: DefaultEmailMaxSendsPerSecond}
+			applyEmailEnv(&cfg)
+			require.Equal(t, tt.want, cfg.MaxSendsPerSecond)
+		})
+	}
+}
