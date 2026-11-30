@@ -17,6 +17,9 @@ export interface CheckMultiPickerProps {
   // "checks" picks from the org's checks; "groups" from its check groups.
   kind: "checks" | "groups";
   value: string[];
+  // UIDs hidden from the option list (already used elsewhere, for example
+  // checks already on a status page section).
+  excludeUids?: Set<string>;
   onChange: (uids: string[]) => void;
   placeholder?: string;
   disabled?: boolean;
@@ -31,6 +34,7 @@ export function CheckMultiPicker({
   org,
   kind,
   value,
+  excludeUids,
   onChange,
   placeholder,
   disabled,
@@ -59,7 +63,7 @@ export function CheckMultiPicker({
   const options = useMemo(() => {
     if (kind === "checks") {
       return checkMatches
-        .filter((c) => c.uid)
+        .filter((c) => c.uid && !excludeUids?.has(c.uid))
         .map((c) => ({
           uid: c.uid,
           label: c.name || c.slug || c.uid,
@@ -68,9 +72,10 @@ export function CheckMultiPicker({
     }
     const q = debouncedQuery.toLowerCase();
     return groups
+      .filter((g) => !excludeUids?.has(g.uid))
       .filter((g) => !q || g.name.toLowerCase().includes(q) || g.slug.toLowerCase().includes(q))
       .map((g) => ({ uid: g.uid, label: g.name, secondary: g.slug }));
-  }, [kind, checkMatches, groups, debouncedQuery]);
+  }, [kind, checkMatches, groups, debouncedQuery, excludeUids]);
 
   // Selected checks that the current search page doesn't cover (an edit form
   // loading a persisted selection, or a narrowed search that excludes a
