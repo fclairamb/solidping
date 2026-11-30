@@ -333,12 +333,7 @@ func (s *SMTPSender) sendMessage(ctx context.Context, mailMsg *mail.Msg, msg *Me
 		return nil, fmt.Errorf("creating mail client: %w", err)
 	}
 
-	s.logger.InfoContext(ctx, "sending email",
-		"to", msg.Recipients.To,
-		"subject", msg.Subject,
-	)
-
-	release, err := acquireSendSlot(ctx, s.config.MaxConcurrentSends)
+	release, err := s.acquireSend(ctx, msg)
 	if err != nil {
 		return nil, err
 	}
@@ -388,6 +383,27 @@ func (s *SMTPSender) sendMessage(ctx context.Context, mailMsg *mail.Msg, msg *Me
 		MessageID:      messageID,
 		ServerResponse: serverResponse,
 	}, nil
+}
+
+// acquireSend waits for a rate token, then for a concurrency slot: a send
+// waiting for its token must not hold a slot. The returned func releases the
+// slot. ErrSendDeferred means the rate left no token in time.
+func (s *SMTPSender) acquireSend(ctx context.Context, msg *Message) (func(), error) {
+	if err := sendRate.wait(ctx, s.config.MaxSendsPerSecond); err != nil {
+		if errors.Is(err, ErrSendDeferred) {
+			s.logger.DebugContext(ctx, "email send deferred by the send rate limit",
+				"subject", msg.Subject)
+		}
+
+		return nil, err
+	}
+
+	s.logger.InfoContext(ctx, "sending email",
+		"to", msg.Recipients.To,
+		"subject", msg.Subject,
+	)
+
+	return acquireSendSlot(ctx, s.config.MaxConcurrentSends)
 }
 
 // errSMTPAuthRejected marks an SMTP 535 authentication failure.
