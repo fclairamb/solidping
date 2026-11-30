@@ -84,7 +84,7 @@ func TestAckActorPerOrigin(t *testing.T) {
 			wantVia:  "email",
 		},
 		{
-			name: "slack — credited to the linked user, labelled by the Slack name",
+			name: "slack — credited to the linked user, labeled by the Slack name",
 			ack: func(t *testing.T, ctx context.Context, s *resolveSetup, userUID string) {
 				t.Helper()
 				_, err := s.svc.AcknowledgeIncidentFromSlack(ctx, s.org.UID, s.incident.UID, models.ChatActor{

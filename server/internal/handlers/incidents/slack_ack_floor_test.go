@@ -95,7 +95,7 @@ func TestSlackAckEnforcesTheMemberFloor(t *testing.T) {
 			r.NotNil(got.AcknowledgedBy)
 			r.Equal(user.UID, *got.AcknowledgedBy)
 			r.Equal(len(pendingAckNoticeJobs(t, s, s.org.UID)), pendingNotificationJobs(t, s.dbSvc, s.org.UID),
-				"the escalation job must have been cancelled: only the ack notices remain")
+				"the escalation job must have been canceled: only the ack notices remain")
 
 			var ackEvent *models.Event
 
