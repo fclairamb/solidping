@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.60.0](https://github.com/fclairamb/solidping/compare/v0.59.0...v0.60.0) (2026-11-30)
+
+
+### Features
+
+* **slack:** run the whole incident lifecycle from Slack ([#1121](https://github.com/fclairamb/solidping/issues/1121)) ([3e12940](https://github.com/fclairamb/solidping/commit/3e12940c5d2ab8b77961d01cd817bd33eeb94582))
+* **status-pages:** custom themes with light/dark overrides and a preset gallery ([#1125](https://github.com/fclairamb/solidping/issues/1125)) ([ddecf30](https://github.com/fclairamb/solidping/commit/ddecf30798eea3475026375b9b9714a98dfcc60b))
+
+
+### Bug Fixes
+
+* **agents:** only ask an agent older than the server to upgrade ([#1122](https://github.com/fclairamb/solidping/issues/1122)) ([5c16db7](https://github.com/fclairamb/solidping/commit/5c16db766df74a598daa4afb07bcbc13d52973c9))
+* **checkers:** hint at directory mounts when a unix socket is refused ([#1129](https://github.com/fclairamb/solidping/issues/1129)) ([0bf8cc3](https://github.com/fclairamb/solidping/commit/0bf8cc378c062e8cab8695bfa34721d36f00e47d))
+* **dash0:** checks filter shortcuts, bug report screenshot, scoped label counts ([#1132](https://github.com/fclairamb/solidping/issues/1132)) ([b97ad46](https://github.com/fclairamb/solidping/commit/b97ad4610a812e82358266f39e84dedf96e20b9f))
+* **deps:** update module github.com/dlclark/regexp2/v2 to v2.14.0 ([#1126](https://github.com/fclairamb/solidping/issues/1126)) ([c7cf28a](https://github.com/fclairamb/solidping/commit/c7cf28abc6f4b9d95dd1aebb57e6e790d93b3a88))
+* **deps:** update module github.com/emersion/go-msgauth to v0.7.1 ([#1115](https://github.com/fclairamb/solidping/issues/1115)) ([ab8b54b](https://github.com/fclairamb/solidping/commit/ab8b54b97c730ace9537adb6cd2af7744744d593))
+
 ## [0.59.0](https://github.com/fclairamb/solidping/compare/v0.58.0...v0.59.0) (2026-11-29)
 
 
