@@ -845,22 +845,8 @@ func (s *Service) UpdatePublication(
 		return PublicationResponse{}, err
 	}
 
-	if req.State != nil {
-		state := models.PublicationState(*req.State)
-		if !state.IsValid() {
-			return PublicationResponse{}, ErrInvalidState
-		}
-
-		update.PublicState = &state
-		pub.PublicState = state
-
-		if state == models.PublicationStateResolved {
-			update.ResolvedAt = &now
-			pub.ResolvedAt = &now
-		} else {
-			update.ClearResolvedAt = true
-			pub.ResolvedAt = nil
-		}
+	if err := applyStatePatch(pub, update, req.State, now); err != nil {
+		return PublicationResponse{}, err
 	}
 
 	if err := s.updatePublicationRow(ctx, pub, update); err != nil {
@@ -933,10 +919,13 @@ func (s *Service) appendUpdate(
 	// An update whose kind maps onto a publication state advances the state
 	// too, so the header and the timeline can never disagree.
 	if state := stateForKind(kind); state != "" {
+		wasResolved := pub.PublicState == models.PublicationStateResolved && pub.ResolvedAt != nil
 		stateUpdate.PublicState = &state
 		pub.PublicState = state
 
-		if state == models.PublicationStateResolved {
+		// Only the transition into resolved stamps resolvedAt: a note appended
+		// to an already-resolved publication keeps the original resolution time.
+		if state == models.PublicationStateResolved && !wasResolved {
 			stateUpdate.ResolvedAt = &now
 			pub.ResolvedAt = &now
 		}
@@ -972,6 +961,38 @@ func (s *Service) appendUpdate(
 		PublishedAt:  written.PublishedAt,
 		AuthorUID:    written.AuthorUID,
 	}, nil
+}
+
+// applyStatePatch applies a PATCH's state to the publication. Only the
+// transition into resolved stamps resolvedAt: re-asserting it on an
+// already-resolved publication keeps the original time (#1145).
+func applyStatePatch(
+	pub *models.IncidentPublication, update *models.IncidentPublicationUpdate, raw *string, now time.Time,
+) error {
+	if raw == nil {
+		return nil
+	}
+
+	state := models.PublicationState(*raw)
+	if !state.IsValid() {
+		return ErrInvalidState
+	}
+
+	wasResolved := pub.PublicState == models.PublicationStateResolved && pub.ResolvedAt != nil
+	update.PublicState = &state
+	pub.PublicState = state
+
+	switch {
+	case state == models.PublicationStateResolved && wasResolved:
+	case state == models.PublicationStateResolved:
+		update.ResolvedAt = &now
+		pub.ResolvedAt = &now
+	default:
+		update.ClearResolvedAt = true
+		pub.ResolvedAt = nil
+	}
+
+	return nil
 }
 
 // stateForKind maps an update kind onto the publication state it implies.
