@@ -13,8 +13,9 @@ import (
 
 //nolint:paralleltest // swaps the default logger
 func TestAcknowledgeLogLevel(t *testing.T) {
-	h, svc, _ := solidpingSetup(t)
+	h, svc, org := solidpingSetup(t)
 	coverFakeSlack(t, svc)
+	linkSlackMember(t, svc, org.UID, "u1@acme.com", "U1", models.MemberRoleUser)
 
 	var buf bytes.Buffer
 

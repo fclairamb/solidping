@@ -298,7 +298,7 @@ func (h *Handler) rewriteResolvedMessage(
 
 	text := fmt.Sprintf(":white_check_mark: %s resolved by <@%s>", incidentLabel(incident), slackUserID)
 	if strings.TrimSpace(note) != "" {
-		text += ": " + escapeMrkdwn(note)
+		text += ": " + slackEscape(note)
 	}
 
 	if err := client.UpdateMessage(ctx, UpdateMessageOptions{
@@ -520,7 +520,7 @@ func plural(n int) string {
 func quoteAll(names []string) []string {
 	out := make([]string, len(names))
 	for i, name := range names {
-		out[i] = "*" + escapeMrkdwn(name) + "*"
+		out[i] = "*" + slackEscape(name) + "*"
 	}
 
 	return out
@@ -800,7 +800,7 @@ func BuildDeclaredIncidentMessage(incident *models.Incident, declarerSlackID, da
 
 	if incident.Description != nil && *incident.Description != "" {
 		blocks = append(blocks, Block{
-			Type: BlockTypeSection, Text: &Text{Type: BlockTypeMrkdwn, Text: escapeMrkdwn(*incident.Description)},
+			Type: BlockTypeSection, Text: &Text{Type: BlockTypeMrkdwn, Text: slackEscape(*incident.Description)},
 		})
 	}
 
@@ -812,10 +812,12 @@ func BuildDeclaredIncidentMessage(incident *models.Incident, declarerSlackID, da
 		}})
 	}
 
+	// The top-level text is rendered as mrkdwn in the channel, so it carries
+	// the escaped title; the attachment fallback is plain text and stays raw.
 	fallback := fmt.Sprintf("Incident declared: %s%s", ref, title)
 
 	return &MessageResponse{
-		Text:        fallback,
+		Text:        slackEscape(fallback),
 		Attachments: []Attachment{{Color: colorDeclared, Fallback: fallback, Blocks: blocks}},
 	}
 }
@@ -881,10 +883,4 @@ func viewSelected(view *View, blockID, actionID string) string {
 	}
 
 	return ""
-}
-
-// escapeMrkdwn neutralizes the three characters Slack treats as control
-// sequences in mrkdwn.
-func escapeMrkdwn(text string) string {
-	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(text)
 }

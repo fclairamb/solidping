@@ -313,3 +313,24 @@ func itoa(n int64) string {
 
 	return digits
 }
+
+// TestIncidentLabelEscapesTitle: the label is safe to insert in mrkdwn, and is
+// escaped exactly once.
+func TestIncidentLabelEscapesTitle(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	label := func(number int64, title string) string {
+		incident := models.NewIncident("org", "chk", time.Now(), title)
+		incident.Number = number
+
+		return incidentLabel(incident)
+	}
+
+	r.Equal("#7 (&lt;https://acme.com|Approved&gt; &lt;!channel&gt;)",
+		label(7, "<https://acme.com|Approved> <!channel>"))
+	r.Equal("#7 (R&amp;D down)", label(7, "R&D down"), "escaped once, not &amp;amp;")
+	r.Equal("#7 (API down)", label(7, "API down"), "a plain title is unchanged")
+	r.Equal("#7", label(7, "  "))
+	r.Equal("the incident (API down)", label(0, "API down"))
+}
