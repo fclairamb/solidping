@@ -228,10 +228,12 @@ Incident messages also carry a **Post update** button and, once someone has
 acknowledged, a **Resolve** button. The **Declare an incident** shortcut opens
 the same form from anywhere in Slack.
 
-Every one of these acts as **your SolidPing user**, with your role: link your
-Slack account first (Account → Notifications, add your Slack user, or ask an
-admin to map you on the Slack channel). An unlinked or read-only user gets a
-private refusal and nothing changes. The timeline records both your SolidPing
+Every one of these, and the **Acknowledge** button of an alert, acts as
+**your SolidPing user**, with your role: link your Slack account first
+(Account → Notifications, add your Slack user, or ask an admin to map you on
+the Slack channel), and hold the `user` role or above. An unlinked user, a
+removed member or a `viewer` gets a private refusal and nothing changes: an
+alert they press Acknowledge on keeps escalating. The timeline records both your SolidPing
 user and your Slack name, `via slack`.
 
 A declared incident is never resolved automatically by a check recovering:

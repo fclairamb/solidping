@@ -20,6 +20,7 @@ func TestBlockActionReplyGoesToResponseURL(t *testing.T) {
 
 	h, svc, org := solidpingSetup(t)
 	coverFakeSlack(t, svc)
+	linkSlackMember(t, svc, org.UID, "u1@acme.com", "U1", models.MemberRoleUser)
 
 	transport := &recordingTransport{}
 	h.responseURLClient = newResponseURLClient(transport)

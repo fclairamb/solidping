@@ -269,21 +269,19 @@ func (h *Handler) handleAcknowledgeIncident(
 		}, nil
 	}
 
-	// Get the connection to find the organization
-	conn, err := h.svc.GetConnectionByTeamID(ctx, interaction.Team.ID)
-	if err != nil {
-		slog.ErrorContext(ctx, "Failed to get connection", "error", err, "team_id", interaction.Team.ID)
-		return &MessageResponse{
-			ResponseType: ResponseTypeEphemeral,
-			Text:         "Error: Could not find organization.",
-		}, nil
+	// Acknowledging cancels the pending escalation, so it acts as the linked
+	// SolidPing user with that user's role, like Resolve next to it: an
+	// unlinked workspace member, a removed member or a viewer is refused and
+	// the message is left untouched.
+	conn, actor, refusal := h.slackWriter(ctx, interaction.Team.ID, interaction.User.ID, interaction.User.Username)
+	if refusal != nil {
+		return refusal, nil
 	}
 
 	// Acknowledge the incident
 	acknowledgedAt := time.Now()
 	incident, err := h.svc.incidentsService.AcknowledgeIncidentFromSlack(
-		ctx, conn.OrganizationUID, incidentUID,
-		interaction.User.ID, interaction.User.Username, interaction.Team.ID,
+		ctx, conn.OrganizationUID, incidentUID, actor,
 	)
 	if err != nil {
 		// A stale button on a deleted incident is the user's click, not a

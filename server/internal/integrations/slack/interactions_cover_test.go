@@ -24,11 +24,18 @@ type coverIncidentSvc struct {
 	ackErr   error
 	getErr   error
 	checkErr error
+	// ackActors records who each AcknowledgeIncidentFromSlack call acted as.
+	mu        sync.Mutex
+	ackActors []models.ChatActor
 }
 
 func (f *coverIncidentSvc) AcknowledgeIncidentFromSlack(
-	_ context.Context, _, _, _, _, _ string,
+	_ context.Context, _, _ string, actor models.ChatActor,
 ) (*models.Incident, error) {
+	f.mu.Lock()
+	f.ackActors = append(f.ackActors, actor)
+	f.mu.Unlock()
+
 	return f.incident, f.ackErr
 }
 
@@ -80,6 +87,7 @@ func TestDispatchInteractionCover(t *testing.T) {
 
 	h, svc, org := solidpingSetup(t)
 	coverFakeSlack(t, svc)
+	linkSlackMember(t, svc, org.UID, "u1@acme.com", "U1", models.MemberRoleUser)
 
 	chk := models.NewCheck(org.UID, "api", "http")
 	name := "API"
@@ -129,7 +137,7 @@ func TestDispatchInteractionCover(t *testing.T) {
 		{
 			"ack no conn",
 			&Interaction{Type: "block_actions", Team: Team{ID: "nope"}, Actions: act("acknowledge_incident", "i")},
-			"Could not find organization", false,
+			"not connected to SolidPing", false,
 		},
 		{"ack ok", &Interaction{
 			Type: "block_actions", Team: team, User: user, Channel: Channel{ID: msgChannel},
@@ -214,6 +222,7 @@ func TestEscalateAndAckErrorsCover(t *testing.T) {
 
 	h, svc, org := solidpingSetup(t)
 	coverFakeSlack(t, svc)
+	linkSlackMember(t, svc, org.UID, "u1@acme.com", "U1", models.MemberRoleUser)
 
 	chk := models.NewCheck(org.UID, "api", "http")
 	require.NoError(t, svc.db.CreateCheck(t.Context(), chk))

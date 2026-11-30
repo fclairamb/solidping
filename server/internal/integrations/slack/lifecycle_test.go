@@ -150,27 +150,11 @@ type lifecycleEnv struct {
 func newLifecycleEnv(t *testing.T) *lifecycleEnv {
 	t.Helper()
 
-	r := require.New(t)
-	ctx := t.Context()
 	h, svc, org := solidpingSetup(t)
 	calls := coverFakeSlack(t, svc)
 
-	link := func(email, slackID string, role models.MemberRole) string {
-		user := models.NewUser(email)
-		r.NoError(svc.db.CreateUser(ctx, user))
-		r.NoError(svc.db.CreateOrganizationMember(ctx, models.NewOrganizationMember(org.UID, user.UID, role)))
-
-		team := msgTeamID
-		contact := models.NewUserContact(user.UID, org.UID, models.UserContactTypeSlackUser, slackID, "Slack")
-		contact.TeamID = &team
-		r.NoError(svc.db.UpsertUserContact(ctx, contact))
-		r.NoError(svc.db.EnsureUserNotificationRoute(ctx, user.UID, org.UID, contact.UID))
-
-		return user.UID
-	}
-
-	adminUID := link("admin@acme.com", "U-ADMIN", models.MemberRoleAdmin)
-	link("viewer@acme.com", "U-VIEWER", models.MemberRoleViewer)
+	adminUID := linkSlackMember(t, svc, org.UID, "admin@acme.com", "U-ADMIN", models.MemberRoleAdmin)
+	linkSlackMember(t, svc, org.UID, "viewer@acme.com", "U-VIEWER", models.MemberRoleViewer)
 
 	incident := openIncident(t, svc, org.UID, "api is down", "1700000000.000900")
 

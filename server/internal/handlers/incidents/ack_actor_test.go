@@ -84,16 +84,17 @@ func TestAckActorPerOrigin(t *testing.T) {
 			wantVia:  "email",
 		},
 		{
-			name: "slack — no users row exists for the acker",
-			ack: func(t *testing.T, ctx context.Context, s *resolveSetup, _ string) {
+			name: "slack — credited to the linked user, labelled by the Slack name",
+			ack: func(t *testing.T, ctx context.Context, s *resolveSetup, userUID string) {
 				t.Helper()
-				_, err := s.svc.AcknowledgeIncidentFromSlack(
-					ctx, s.org.UID, s.incident.UID, "U0ALICE", "alice", "T0ACME",
-				)
+				_, err := s.svc.AcknowledgeIncidentFromSlack(ctx, s.org.UID, s.incident.UID, models.ChatActor{
+					UserUID: userUID, SlackUserID: "U0ALICE", SlackUsername: "alice", SlackTeamID: "T0ACME",
+				})
 				require.NoError(t, err)
 			},
-			wantName: "alice",
-			wantVia:  "slack",
+			wantName:    "alice",
+			wantVia:     "slack",
+			wantUserUID: true,
 		},
 		{
 			name: "discord — no users row exists for the acker",
@@ -246,9 +247,9 @@ func TestReAckReportsTheCurrentActor(t *testing.T) {
 	_, err = s.svc.UnacknowledgeIncident(ctx, s.org.Slug, s.incident.UID, user.UID, "web")
 	r.NoError(err)
 
-	_, err = s.svc.AcknowledgeIncidentFromSlack(
-		ctx, s.org.UID, s.incident.UID, "U0BOB", "bob", "T0ACME",
-	)
+	_, err = s.svc.AcknowledgeIncidentFromSlack(ctx, s.org.UID, s.incident.UID, models.ChatActor{
+		UserUID: user.UID, SlackUserID: "U0BOB", SlackUsername: "bob", SlackTeamID: "T0ACME",
+	})
 	r.NoError(err)
 
 	out, err := s.svc.GetIncident(ctx, s.org.Slug, s.incident.UID, nil)
