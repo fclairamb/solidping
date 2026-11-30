@@ -3,10 +3,15 @@ package labels
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 
+	"github.com/fclairamb/solidping/server/internal/checkfilter"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 )
 
@@ -60,12 +65,54 @@ func (h *Handler) ListLabels(writer http.ResponseWriter, req *http.Request) erro
 		limit = maxLimit
 	}
 
-	suggestions, err := h.svc.ListLabels(req.Context(), orgSlug, key, prefix, limit)
+	filter, err := parseSelectionFilter(query)
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	suggestions, err := h.svc.ListLabels(req.Context(), orgSlug, key, prefix, limit, filter)
 	if err != nil {
 		return h.handleListError(writer, req, err)
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{jsonDataKey: suggestions})
+}
+
+// parseSelectionFilter reads the checks-list filter parameters (labels, status,
+// type, checkGroupUid, internal, checkQuery) that scope the counts to the
+// current selection. It returns nil when none is present, which keeps the
+// org-wide counts.
+func parseSelectionFilter(query url.Values) (*models.ListChecksFilter, error) {
+	filter := &models.ListChecksFilter{
+		Labels: checks.ParseLabelsFilter(query.Get("labels")),
+		Types:  checks.ParseTypeFilter(query.Get("type")),
+		Query:  strings.Join(checkfilter.SearchTerms(query.Get("checkQuery")), " "),
+	}
+
+	if group := query.Get("checkGroupUid"); group != "" {
+		filter.CheckGroupUID = &group
+	}
+
+	if internal := query.Get("internal"); internal != "" {
+		filter.Internal = &internal
+	}
+
+	if statusParam := query.Get("status"); statusParam != "" {
+		statuses, err := checks.ParseStatusFilter(statusParam)
+		if err != nil {
+			return nil, err
+		}
+
+		filter.Statuses = statuses
+	}
+
+	if len(filter.Labels) == 0 && len(filter.Types) == 0 && filter.Query == "" &&
+		filter.CheckGroupUID == nil && filter.Internal == nil && len(filter.Statuses) == 0 {
+		return nil, nil //nolint:nilnil // nil filter means "no selection"
+	}
+
+	return filter, nil
 }
 
 func (h *Handler) handleListError(writer http.ResponseWriter, request *http.Request, err error) error {

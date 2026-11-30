@@ -758,6 +758,7 @@ Query parameters:
 - `key` - if omitted, lists distinct keys; if provided, lists distinct values for that key
 - `q` - case-insensitive prefix filter on the returned `value`
 - `limit` - page size (default 50, silently clamped to max 200)
+- `labels`, `status`, `type`, `checkGroupUid`, `internal`, `checkQuery` - optional, same syntax as the checks list (`checkQuery` is the list's `q`). When any is set, `count` and the returned entries are scoped to the checks matching them: entries with no match are absent. When listing values of a key, `labels` is applied without that key. Without any of them, counts cover every live check of the org.
 
 Response:
 ```json
@@ -769,7 +770,7 @@ Response:
 }
 ```
 
-`count` is the number of distinct checks carrying that key (or key/value pair). Empty result returns `{"data": []}` (200), not 404.
+`count` is the number of distinct checks carrying that key (or key/value pair) within the selection. Empty result returns `{"data": []}` (200), not 404.
 
 ## Check Types
 

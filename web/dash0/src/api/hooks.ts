@@ -1158,18 +1158,39 @@ export interface LabelSuggestion {
   count: number;
 }
 
+/** Checks-list facets that scope the label counts to the current selection. */
+export interface LabelSelection {
+  labels?: string;
+  status?: string;
+  type?: string;
+  checkGroupUid?: string;
+  internal?: string;
+  /** Free-text search of the checks list (sent as `checkQuery`). */
+  checkQuery?: string;
+}
+
 export function useLabelSuggestions(
   org: string,
-  opts: { key?: string; q?: string; limit?: number; enabled?: boolean },
+  opts: {
+    key?: string;
+    q?: string;
+    limit?: number;
+    enabled?: boolean;
+    selection?: LabelSelection;
+  },
 ) {
   const params = new URLSearchParams();
+  const sel = opts.selection ?? {};
+  for (const [name, val] of Object.entries(sel)) {
+    if (val) params.set(name, val);
+  }
   if (opts.key) params.set("key", opts.key);
   if (opts.q) params.set("q", opts.q);
   if (opts.limit) params.set("limit", String(opts.limit));
   const query = params.toString();
 
   return useQuery({
-    queryKey: ["labels", org, opts.key ?? "", opts.q ?? "", opts.limit ?? 50],
+    queryKey: ["labels", org, opts.key ?? "", opts.q ?? "", opts.limit ?? 50, query],
     queryFn: async () => {
       const path = `/api/v1/orgs/${org}/labels${query ? `?${query}` : ""}`;
       const response = await apiFetch<{ data: LabelSuggestion[] }>(path);

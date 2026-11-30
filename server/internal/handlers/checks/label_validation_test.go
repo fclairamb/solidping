@@ -201,7 +201,7 @@ func TestImportRejectsLabelKeysTheDatabaseRefuses(t *testing.T) {
 	// Nothing reached the database — not the checks, not the labels.
 	r.Equal(0, rig.countChecks(t))
 
-	labelKeys, err := rig.dbSvc.ListDistinctLabelKeys(t.Context(), rig.org.UID, "", 50)
+	labelKeys, err := rig.dbSvc.ListDistinctLabelKeys(t.Context(), rig.org.UID, "", 50, nil)
 	r.NoError(err)
 	r.Empty(labelKeys)
 }

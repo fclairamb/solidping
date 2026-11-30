@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { API_BASE, getAuthToken, test, expect, uniqueStamp, type Page } from "./fixtures";
 
 // Exercises the faceted label filter in the checks-list toolbar
 // (web/dash0/src/components/shared/label-filter.tsx). Uses the typed-key /
@@ -121,5 +121,48 @@ test.describe("Checks label filter", () => {
     await expect(page.getByTestId("reset-filters")).toBeVisible();
     // The old labels-only button is gone.
     await expect(page.getByTestId("clear-label-filters")).toHaveCount(0);
+  });
+
+  test("counts are scoped to the current selection, not the whole org", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const stamp = uniqueStamp();
+    const teamKey = `tm${stamp}`;
+    const envValue = `prod${stamp}`;
+
+    // Three checks carry the team label "core"; only two are in the env
+    // selection. The org-wide count is 3, the in-selection count must be 2.
+    const fixtures = [
+      { env: envValue, team: "core" },
+      { env: envValue, team: "core" },
+      { env: `other${stamp}`, team: "core" },
+    ];
+    for (const [i, labels] of fixtures.entries()) {
+      const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          name: `Scoped ${stamp} ${i}`,
+          type: "heartbeat",
+          config: { token: `e2e-scoped-${stamp}-${i}` },
+          period: "01:00:00",
+          labels: { env: labels.env, [teamKey]: labels.team },
+        },
+      });
+      expect(resp.status()).toBe(201);
+    }
+
+    await gotoChecks(page);
+    const target = new URL(page.url());
+    target.searchParams.set("labels", `env:${envValue}`);
+    await page.goto(target.toString());
+    await expect(page.getByTestId("label-chips")).toContainText(`env: ${envValue}`);
+
+    await page.getByTestId("label-filter-trigger").click();
+    await page.getByTestId("label-filter-key-input").fill(teamKey);
+    await page.getByTestId(`label-filter-key-${teamKey}`).click();
+
+    await expect(page.getByTestId("label-filter-value-count-core")).toHaveText("2");
   });
 });
