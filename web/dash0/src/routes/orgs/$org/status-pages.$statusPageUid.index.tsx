@@ -45,6 +45,8 @@ import {
   useDeleteSection,
   useUpdateSection,
   useCreateResource,
+  useBulkCreateResources,
+  useChecksMatching,
   useDeleteResource,
   useDeleteStatusPage,
   useReorderResources,
@@ -93,6 +95,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckPicker } from "@/components/shared/check-picker";
+import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
 import { CheckGroupPicker } from "@/components/shared/check-group-picker";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -446,6 +449,10 @@ function ResourceTargetPicker({
   onSelect,
   excludeCheckUids,
   excludeGroupUids,
+  multiCheckUids,
+  onMultiCheckChange,
+  onAddAllChecks,
+  addAllPending,
 }: {
   org: string;
   kind: ResourceTargetKind;
@@ -455,6 +462,12 @@ function ResourceTargetPicker({
   onSelect: (uid: string | undefined, label?: string) => void;
   excludeCheckUids?: Set<string>;
   excludeGroupUids?: Set<string>;
+  // When onMultiCheckChange is set, the check tab is a multi-select with an
+  // "Add all checks" shortcut; the group tab stays single-select.
+  multiCheckUids?: string[];
+  onMultiCheckChange?: (uids: string[]) => void;
+  onAddAllChecks?: () => void;
+  addAllPending?: boolean;
 }) {
   const { t } = useTranslation(["statusPages", "common"]);
 
@@ -482,18 +495,44 @@ function ResourceTargetPicker({
           {t("statusPages:resources.kindGroup")}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="check" className="pt-4">
-        <CheckPicker
-          org={org}
-          value={kind === "check" ? selectedUid : undefined}
-          selectedLabel={kind === "check" ? selectedLabel : undefined}
-          excludeUids={excludeCheckUids}
-          placeholder={t("statusPages:resources.selectCheck")}
-          triggerTestId="resource-check-select"
-          onChange={(uid, c) =>
-            onSelect(uid, c ? c.name || c.slug || undefined : undefined)
-          }
-        />
+      <TabsContent value="check" className="pt-4 space-y-2">
+        {onMultiCheckChange ? (
+          <>
+            <CheckMultiPicker
+              org={org}
+              kind="checks"
+              value={multiCheckUids ?? []}
+              excludeUids={excludeCheckUids}
+              onChange={onMultiCheckChange}
+              placeholder={t("statusPages:resources.selectChecks")}
+              data-testid="resource-check-multi"
+            />
+            {onAddAllChecks && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onAddAllChecks}
+                disabled={addAllPending}
+                data-testid="resource-add-all-checks"
+              >
+                {t("statusPages:resources.addAllChecks")}
+              </Button>
+            )}
+          </>
+        ) : (
+          <CheckPicker
+            org={org}
+            value={kind === "check" ? selectedUid : undefined}
+            selectedLabel={kind === "check" ? selectedLabel : undefined}
+            excludeUids={excludeCheckUids}
+            placeholder={t("statusPages:resources.selectCheck")}
+            triggerTestId="resource-check-select"
+            onChange={(uid, c) =>
+              onSelect(uid, c ? c.name || c.slug || undefined : undefined)
+            }
+          />
+        )}
       </TabsContent>
       <TabsContent value="group" className="pt-4 space-y-2">
         <CheckGroupPicker
@@ -643,6 +682,8 @@ function EditResourceTargetDialog({
   );
 }
 
+const BULK_CHUNK = 200;
+
 function AddResourceDialog({
   org,
   statusPageUid,
@@ -663,31 +704,68 @@ function AddResourceDialog({
   const [kind, setKind] = useState<ResourceTargetKind>("check");
   const [selectedUid, setSelectedUid] = useState<string | undefined>();
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
+  const [selectedCheckUids, setSelectedCheckUids] = useState<string[]>([]);
+  const [wantAll, setWantAll] = useState(false);
   const createResource = useCreateResource(org, statusPageUid, sectionUid);
+  const bulkCreate = useBulkCreateResources(org, statusPageUid, sectionUid);
+  // Every check of the org, only fetched once "Add all checks" was clicked.
+  const allChecks = useChecksMatching(org, {}, open && wantAll);
   const isDemoSession = useIsDemoSession();
 
   const reset = () => {
     setKind("check");
     setSelectedUid(undefined);
     setSelectedLabel(undefined);
+    setSelectedCheckUids([]);
+    setWantAll(false);
   };
+
+  // "Add all checks" selects every check of the org not yet in the section; the
+  // user still reviews the selection and submits.
+  const [allConsumed, setAllConsumed] = useState<unknown>(null);
+  if (wantAll && allChecks.data && allConsumed !== allChecks.data) {
+    setAllConsumed(allChecks.data);
+    setSelectedCheckUids(
+      allChecks.data
+        .map((c) => c.uid)
+        .filter((uid): uid is string => !!uid && !existingCheckUids.has(uid)),
+    );
+    setWantAll(false);
+  }
 
   // Switching kind clears the selection: a check uid is never a valid group uid.
   const switchKind = (next: ResourceTargetKind) => {
     setKind(next);
     setSelectedUid(undefined);
     setSelectedLabel(undefined);
+    setSelectedCheckUids([]);
   };
 
   const handleSubmit = async () => {
-    if (!selectedUid) return;
     try {
-      await createResource.mutateAsync(
-        kind === "group"
-          ? { checkGroupUid: selectedUid }
-          : { checkUid: selectedUid },
-      );
-      toast.success(t("statusPages:resources.added"));
+      if (kind === "group") {
+        if (!selectedUid) return;
+        await createResource.mutateAsync({ checkGroupUid: selectedUid });
+        toast.success(t("statusPages:resources.added"));
+      } else {
+        if (selectedCheckUids.length === 0) return;
+        // The server caps one request; chunk beyond it (each chunk is atomic).
+        let added = 0;
+        let skipped = 0;
+        for (let i = 0; i < selectedCheckUids.length; i += BULK_CHUNK) {
+          const result = await bulkCreate.mutateAsync(
+            selectedCheckUids.slice(i, i + BULK_CHUNK),
+          );
+          added += result.created.length;
+          skipped += result.skipped.length;
+        }
+        toast.success(
+          t("statusPages:resources.addedMany", { count: added }) +
+            (skipped > 0
+              ? " " + t("statusPages:resources.skippedMany", { count: skipped })
+              : ""),
+        );
+      }
       reset();
       setOpen(false);
     } catch (err) {
@@ -751,6 +829,13 @@ function AddResourceDialog({
           }}
           excludeCheckUids={existingCheckUids}
           excludeGroupUids={existingGroupUids}
+          multiCheckUids={selectedCheckUids}
+          onMultiCheckChange={setSelectedCheckUids}
+          onAddAllChecks={() => {
+            setAllConsumed(null);
+            setWantAll(true);
+          }}
+          addAllPending={wantAll && allChecks.isFetching}
         />
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
@@ -758,10 +843,16 @@ function AddResourceDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!selectedUid || createResource.isPending}
+            disabled={
+              (kind === "group" ? !selectedUid : selectedCheckUids.length === 0) ||
+              createResource.isPending ||
+              bulkCreate.isPending
+            }
             data-testid="resource-add-submit"
           >
-            {t("statusPages:resources.add")}
+            {kind === "check" && selectedCheckUids.length > 0
+              ? t("statusPages:resources.addN", { count: selectedCheckUids.length })
+              : t("statusPages:resources.add")}
           </Button>
         </DialogFooter>
       </DialogContent>

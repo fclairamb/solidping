@@ -7366,6 +7366,41 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk:
+    post:
+      tags: [Status Pages]
+      summary: Add several checks to a section at once
+      description: >-
+        Adds the given checks at the end of the section, in the given order.
+        Checks already in the section are skipped and reported. All checks are
+        validated first: an unknown check adds nothing. At most 200 checks.
+      operationId: bulkCreateStatusPageResources
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/StatusPageUidPath"
+        - $ref: "#/components/parameters/SectionUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkCreateStatusPageResourcesRequest"
+      responses:
+        "201":
+          description: Resources created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkCreateStatusPageResourcesResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/reorder:
     post:
       tags: [Status Pages]
@@ -17327,6 +17362,28 @@ components:
           items:
             $ref: "#/components/schemas/StatusPageResource"
 
+    BulkCreateStatusPageResourcesRequest:
+      type: object
+      required: [checkUids]
+      properties:
+        checkUids:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+          description: Check UIDs or slugs, added in this order.
+    BulkCreateStatusPageResourcesResponse:
+      type: object
+      properties:
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusPageResource"
+        skipped:
+          type: array
+          items:
+            type: string
+          description: UIDs of the checks already in the section.
     CreateStatusPageResourceRequest:
       type: object
       description: >-

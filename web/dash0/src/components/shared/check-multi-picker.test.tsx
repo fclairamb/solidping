@@ -15,7 +15,7 @@
  * Popover (covered instead by the Playwright e2e in this same spec).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "@/i18n";
 import { CheckMultiPicker } from "./check-multi-picker";
 import * as hooks from "@/api/hooks";
@@ -154,5 +154,32 @@ describe("CheckMultiPicker chip labels", () => {
     // nothing left to resolve.
     expect(screen.getByText(uid)).toBeTruthy();
     expect(vi.mocked(hooks.useChecksByUids)).toHaveBeenCalledWith("acme", []);
+  });
+});
+
+describe("CheckMultiPicker excludeUids", () => {
+  it("hides excluded checks from the option list", () => {
+    mockChecks([
+      { uid: "keep-1", name: "acme-keep" },
+      { uid: "skip-1", name: "acme-skip" },
+    ]);
+    mockGroups();
+    mockByUids([]);
+
+    render(
+      <CheckMultiPicker
+        org="acme"
+        kind="checks"
+        value={[]}
+        excludeUids={new Set(["skip-1"])}
+        onChange={() => {}}
+        data-testid="picker"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(screen.getByTestId("picker-option-keep-1")).toBeTruthy();
+    expect(screen.queryByTestId("picker-option-skip-1")).toBeNull();
   });
 });

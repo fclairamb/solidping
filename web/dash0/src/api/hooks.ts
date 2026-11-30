@@ -4328,6 +4328,36 @@ export function useCreateResource(
   });
 }
 
+export interface BulkCreateResourcesResult {
+  created: StatusPageResource[];
+  skipped: string[];
+}
+
+/** Adds several checks to a section in one atomic request. */
+export function useBulkCreateResources(
+  org: string,
+  statusPageUid: string,
+  sectionUid: string,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<BulkCreateResourcesResult>(
+        `/api/v1/orgs/${org}/status-pages/${statusPageUid}/sections/${sectionUid}/resources/bulk`,
+        { method: "POST", body: JSON.stringify({ checkUids }) },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["statusPageResources", org, statusPageUid, sectionUid],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["statusPage", org, statusPageUid],
+      });
+    },
+  });
+}
+
 // Reorder all resources in a section in one round-trip. The dashboard's
 // drag-and-drop UI sends the new ordered list of UIDs; the backend renumbers
 // `position` to match.

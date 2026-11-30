@@ -6535,6 +6535,32 @@ func (s *Service) CreateStatusPageResource(
 	return err
 }
 
+// CreateStatusPageResources atomically removes the given selector-managed
+// rows of a section and inserts the new resources: all or nothing.
+func (s *Service) CreateStatusPageResources(
+	ctx context.Context, sectionUID string, dropUIDs []string, resources []*models.StatusPageResource,
+) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if len(dropUIDs) > 0 {
+			if _, err := tx.NewDelete().
+				Model((*models.StatusPageResource)(nil)).
+				Where("section_uid = ?", sectionUID).
+				Where("uid IN (?)", bun.List(dropUIDs)).
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		for _, resource := range resources {
+			if _, err := tx.NewInsert().Model(resource).Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
 // GetStatusPageResource retrieves a resource by UID within a section.
 func (s *Service) GetStatusPageResource(
 	ctx context.Context, sectionUID, uid string,

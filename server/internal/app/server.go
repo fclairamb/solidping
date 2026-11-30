@@ -2179,6 +2179,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgStatusPages.DELETE("/:statusPageUid/sections/:sectionUid", statusPagesHandler.DeleteSection)
 	orgStatusPages.GET("/:statusPageUid/sections/:sectionUid/resources", statusPagesHandler.ListResources)
 	orgStatusPages.POST("/:statusPageUid/sections/:sectionUid/resources", statusPagesHandler.CreateResource)
+	orgStatusPages.POST("/:statusPageUid/sections/:sectionUid/resources/bulk", statusPagesHandler.BulkCreateResources)
 	orgStatusPages.POST(
 		"/:statusPageUid/sections/:sectionUid/resources/reorder", statusPagesHandler.ReorderResources)
 	orgStatusPages.PATCH("/:statusPageUid/sections/:sectionUid/resources/:resourceUid", statusPagesHandler.UpdateResource)

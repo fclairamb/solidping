@@ -451,6 +451,27 @@ func (h *Handler) CreateResource(writer http.ResponseWriter, req *http.Request) 
 	return h.WriteJSON(writer, http.StatusCreated, resource)
 }
 
+// BulkCreateResources handles adding several checks to a section at once.
+func (h *Handler) BulkCreateResources(writer http.ResponseWriter, req *http.Request) error {
+	orgSlug := httpx.Param(req, "org")
+	pageIdentifier := httpx.Param(req, "statusPageUid")
+	sectionIdentifier := httpx.Param(req, "sectionUid")
+
+	var bulkReq BulkCreateResourcesRequest
+	if err := json.NewDecoder(req.Body).Decode(&bulkReq); err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	result, err := h.svc.BulkCreateResources(req.Context(), orgSlug, pageIdentifier, sectionIdentifier, bulkReq)
+	if err != nil {
+		return h.handleResourceError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusCreated, result)
+}
+
 // UpdateResource handles updating a resource.
 func (h *Handler) UpdateResource(writer http.ResponseWriter, req *http.Request) error {
 	orgSlug := httpx.Param(req, "org")
@@ -1074,6 +1095,10 @@ func (h *Handler) handleResourceError(writer http.ResponseWriter, request *http.
 			writer, request, http.StatusNotFound, base.ErrorCodeCheckGroupNotFound, "Check group not found", err)
 	case errors.Is(err, ErrResourceTargetInvalid):
 		return h.writeResourceTargetError(writer)
+	case errors.Is(err, ErrBulkResourcesInvalid), errors.Is(err, ErrBulkResourcesTooMany):
+		return h.WriteValidationError(writer, "Invalid checkUids", []base.ValidationErrorField{
+			{Name: "checkUids", Message: err.Error()},
+		})
 	case errors.Is(err, ErrResourceManagedBySelector):
 		return h.WriteErrorErr(
 			writer, request, http.StatusConflict, base.ErrorCodeConflict,

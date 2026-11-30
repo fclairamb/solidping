@@ -183,6 +183,21 @@ func (s *Service) createStatusPageResourceRow(
 	return nil
 }
 
+// bulkCreateStatusPageResourceRows drops the given selector-managed rows and
+// adds the components in one transaction, then evicts the page.
+func (s *Service) bulkCreateStatusPageResourceRows(
+	ctx context.Context, path PageMemoWritePath, pageUID, sectionUID string,
+	dropUIDs []string, resources []*models.StatusPageResource,
+) error {
+	if err := s.db.CreateStatusPageResources(ctx, sectionUID, dropUIDs, resources); err != nil {
+		return err
+	}
+
+	s.evictAfterWrite(path, pageUID)
+
+	return nil
+}
+
 // writeStatusPageResourceRow patches a component of a section and evicts its
 // page. It returns sql.ErrNoRows when the component is not in that section.
 func (s *Service) writeStatusPageResourceRow(
@@ -242,6 +257,7 @@ var PageMemoWriteWrappers = []string{
 	"deleteStatusPageSectionRow",
 	"reorderStatusPageSectionRows",
 	"createStatusPageResourceRow",
+	"bulkCreateStatusPageResourceRows",
 	"writeStatusPageResourceRow",
 	"deleteStatusPageResourceRow",
 	"reorderStatusPageResourceRows",
