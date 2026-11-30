@@ -104,7 +104,7 @@ func (h *Handler) handleChecksAdd(ctx context.Context, event *Event, cmd *Parsed
 				Type: BlockTypeSection,
 				Text: &Text{
 					Type: BlockTypeMrkdwn,
-					Text: fmt.Sprintf(":white_check_mark: Check `%s` added for <%s|%s>", result.Slug, url, result.Name),
+					Text: fmt.Sprintf(":white_check_mark: Check `%s` added for <%s|%s>", result.Slug, url, slackEscape(result.Name)),
 				},
 			},
 		},
