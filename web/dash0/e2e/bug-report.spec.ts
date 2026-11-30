@@ -89,6 +89,28 @@ test.describe("Bug report", () => {
     await expect(comment).toBeHidden();
   });
 
+  // solidping-business#126: a cross-origin image (the avatar a Google sign-in
+  // returns) cannot be fetched under the dashboard CSP, and that used to fail
+  // the whole capture: the dialog opened with no screenshot to annotate.
+  test("a cross-origin image does not prevent the screenshot", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await stubBugReport(page, true);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => {
+      const img = document.createElement("img");
+      img.src = "https://avatar.invalid/photo.png";
+      img.style.width = "32px";
+      img.style.height = "32px";
+      document.body.appendChild(img);
+    });
+
+    await openFeedback(page);
+    await expect(page.getByTestId("annotation-canvas")).toBeVisible();
+  });
+
   test("keyboard shortcut opens the dialog", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
 

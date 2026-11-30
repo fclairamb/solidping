@@ -35,6 +35,51 @@ test.describe("Keyboard shortcuts", () => {
     await expect(page).toHaveURL(/q=kbd/);
   });
 
+  // solidping-business#124: clicking a group name filters on that group and
+  // leaves focus on the name button. Esc used to stop there (the button
+  // swallowed every keydown), so it reset the filters only the first time.
+  test("Esc resets a group filter set by clicking a group name", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const slug = `kbd-grp-${Date.now()}`;
+    const res = await page.request.post(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { name: slug, slug },
+    });
+    expect(res.ok()).toBeTruthy();
+    const groupUid = (await res.json()).uid as string;
+    const check = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        name: `${slug}-check`,
+        type: "http",
+        config: { url: "https://example.com/kbd-group" },
+        regions: ["default"],
+        checkGroupUid: groupUid,
+      },
+    });
+    expect(check.ok()).toBeTruthy();
+    const checkUid = ((await check.json()) as { uid: string }).uid;
+    try {
+      await page.goto(`orgs/test/checks?group=${slug}`);
+      await expect(page.getByTestId("reset-filters")).toBeVisible();
+      await page.locator("body").click({ position: { x: 1, y: 1 } });
+      await page.keyboard.press("Escape");
+      await expect(page).not.toHaveURL(/group=/);
+
+      await page.locator(`[data-testid="group-name"][data-group-name="${slug}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`group=${slug}`));
+      await expect(page.getByTestId("group-filter-link")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page).not.toHaveURL(/group=/);
+      await expect(page.getByTestId("reset-filters")).toBeHidden();
+    } finally {
+      await deleteCheck(page, token, checkUid);
+      await page.request.delete(`${API_BASE}/api/v1/orgs/test/check-groups/${groupUid}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    }
+  });
+
   test("Esc with status and labels facets clears both", async ({ authenticatedPage: page }) => {
     await page.goto("orgs/test/checks?status=up&labels=env:prod");
     await expect(page.getByTestId("reset-filters")).toBeVisible();
