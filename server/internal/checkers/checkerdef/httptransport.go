@@ -93,7 +93,9 @@ var checkTransport = &http.Transport{ //nolint:gochecknoglobals // shared, const
 		Timeout:   30 * time.Second,
 		KeepAlive: 30 * time.Second,
 	}).DialContext,
-	Proxy:                 http.ProxyFromEnvironment,
+	// The environment's proxy, unless the request's context says the
+	// execution runs under an enforcing egress policy (see requestProxy).
+	Proxy:                 requestProxy,
 	MaxIdleConns:          100,
 	IdleConnTimeout:       90 * time.Second,
 	TLSHandshakeTimeout:   10 * time.Second,
@@ -104,6 +106,11 @@ var checkTransport = &http.Transport{ //nolint:gochecknoglobals // shared, const
 // traffic that has no execution context to read a tunnel, a pinned family or
 // an egress guard from (e.g. the domain check's RDAP client, built once per
 // process). A check's main probe goes through HTTPTransportFor instead.
+//
+// It goes through the environment's HTTP proxy except for a request whose
+// context carries an enforcing egress guard or a tunnel (spec 2026-12-01-01).
+// A call to the worker's own infrastructure (the browser's CDP endpoint) must
+// not use it: it would be sent to the proxy.
 func CheckHTTPTransport() http.RoundTripper {
 	return checkTransport
 }
@@ -134,6 +141,7 @@ func buildHTTPTransport(
 	// explicit TLSNextProto keeps them so without relying on that heuristic.
 	return &http.Transport{
 		TLSNextProto:    noHTTP2(),
+		Proxy:           checkProxyFunc(dialer, guard),
 		DialContext:     probeDialContext(dialer, version, guard),
 		TLSClientConfig: probeTLSConfig(skipTLSVerify),
 	}
