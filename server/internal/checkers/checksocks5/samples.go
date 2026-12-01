@@ -21,9 +21,11 @@ func (c *SOCKS5Checker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []c
 			Slug:   "socks5-localhost",
 			Period: 5 * time.Minute,
 			Config: (&SOCKS5Config{
-				Host:       "localhost",
-				Port:       1080,
-				TestTarget: "example.com:443",
+				Host: "localhost",
+				Port: 1080,
+				// A public IP rather than a hostname: Cloudflare answers HTTPS on
+				// 1.1.1.1, so the tunnel is proven without a DNS lookup.
+				TestTarget: "1.1.1.1:443",
 			}).GetConfig(),
 		},
 	}
