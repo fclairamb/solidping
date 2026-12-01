@@ -14,11 +14,11 @@ require (
 	filippo.io/hpke v0.4.0 // indirect
 	github.com/Azure/go-ansiterm v0.0.0-20261006220739-8c912ac31dd4 // indirect
 	github.com/Azure/go-ntlmssp v0.1.1 // indirect
-	github.com/ClickHouse/ch-go v0.75.0 // indirect
+	github.com/ClickHouse/ch-go v0.76.0 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/PuerkitoBio/goquery v1.13.0 // indirect
 	github.com/a2aproject/a2a-go v0.3.15 // indirect
-	github.com/andybalholm/brotli v1.2.7 // indirect
+	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/andybalholm/cascadia v1.3.4 // indirect
 	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
@@ -33,7 +33,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/signin v1.14.3 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.8 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.53.3 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/beevik/etree v1.8.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -214,18 +214,18 @@ require (
 
 require (
 	blitiri.com.ar/go/spf v1.6.0
-	filippo.io/age v1.3.2
-	github.com/ClickHouse/clickhouse-go/v2 v2.51.0
+	filippo.io/age v1.4.0
+	github.com/ClickHouse/clickhouse-go/v2 v2.52.0
 	github.com/IBM/sarama v1.62.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/a2aproject/a2a-go/v2 v2.9.0
 	github.com/anthropics/anthropic-sdk-go v1.84.0
 	github.com/arran4/golang-ical v0.3.8
 	github.com/aws/aws-sdk-go-v2 v1.49.0
-	github.com/aws/aws-sdk-go-v2/config v1.33.24
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.6
+	github.com/aws/aws-sdk-go-v2/config v1.33.25
+	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
-	github.com/aws/smithy-go v1.28.12
+	github.com/aws/smithy-go v1.28.13
 	github.com/beevik/ntp v1.6.0
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/chromedp/cdproto v0.0.0-20260922220944-a19bff23514f
@@ -256,7 +256,7 @@ require (
 	github.com/gookit/color v1.6.3
 	github.com/gosnmp/gosnmp v1.47.0
 	github.com/invopop/jsonschema v0.14.0
-	github.com/jedib0t/go-pretty/v6 v6.9.3
+	github.com/jedib0t/go-pretty/v6 v6.9.4
 	github.com/jimlambrt/gldap v0.1.14
 	github.com/jlaffaye/ftp v0.2.4
 	github.com/jonboulle/clockwork v0.5.0
@@ -282,7 +282,7 @@ require (
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/pkg/sftp v1.13.13
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
-	github.com/posthog/posthog-go/v2 v2.7.0
+	github.com/posthog/posthog-go/v2 v2.8.0
 	github.com/pquerna/otp v1.5.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
