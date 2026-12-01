@@ -371,7 +371,9 @@
         "gotcha1": "令牌是一次性的：它只能注册一个代理，然后就会被消耗。",
         "gotcha2": "代理会把身份持久化到 /data/agent-keys.json（SP_AGENT_KEYS_FILE），该卷必须在重启后保留，否则代理会以新身份重新注册。",
         "k8sNote": "首次运行会把身份持久化到 PVC 上，与 docker run 卷完全一样。如果不想使用持久卷，请从代理写入的文件中读出该值（kubectl exec deploy/solidping-agent -- base64 -w0 /data/agent-keys.json），并以 SP_AGENT_KEYS 存入 Secret。代理绝不会把私钥打印到日志；参见此卡片顶部的文档链接。",
-        "imageFollows": "{{image}} 由此服务器提供，并始终解析到它的版本：服务器升级时会要求代理在新版本上重启。Kubernetes 在重启时会重新拉取（imagePullPolicy: Always）；使用 Docker 时，重启会复用本地镜像，因此请添加文档中的更新定时器。若要改为固定到这个确切版本，请使用 {{pinned}}。",
+        "dockerRunUpgradeNote": "Docker 会用机器上已有的镜像重启代理，因此服务器升级后它仍停留在原版本。若要让它自动跟随服务器，请使用 docker compose 并配合该标签页中的更新定时器。否则，请在每次服务器升级后拉取镜像并重新创建容器。",
+        "dockerUpdaterNote": "Docker 会用机器上已有的镜像重启代理。若要跟随服务器升级，请安装此定时器：它每 15 分钟拉取一次镜像，镜像变化时重新创建容器。请将 /opt/solidping-agent 替换为你的 docker-compose.yml 所在目录。",
+        "imageFollows": "{{image}} 由此服务器提供，并始终解析到它的版本：服务器升级时会要求代理在新版本上重启。Kubernetes 在重启时会重新拉取（imagePullPolicy: Always）；使用 Docker 时，重启会复用本地镜像，因此请添加 docker compose 标签页中的更新定时器。若要改为固定到这个确切版本，请使用 {{pinned}}。",
         "imagePinned": "{{image}} 是此服务器的版本。升级服务器时请更改标签。",
         "imageDev": "此服务器是开发构建，没有自己的已发布镜像：代码片段使用 {{image}}。",
         "continue": "继续（我已启动代理）"

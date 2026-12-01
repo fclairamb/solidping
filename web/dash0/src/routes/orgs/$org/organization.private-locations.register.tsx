@@ -574,6 +574,33 @@ function StepRunAgent({
 volumes:
   agent-data:`;
 
+  // A Docker restart policy restarts the agent on the image already on the
+  // machine, so an upgrade request alone never brings a new version: this
+  // timer pulls `current` and recreates the container when it changed.
+  const dockerUpdater = `sudo tee /etc/systemd/system/solidping-agent-update.service >/dev/null <<'EOF'
+[Unit]
+Description=Pull and restart the SolidPing agent on a new image
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/solidping-agent
+ExecStart=/usr/bin/docker compose pull
+ExecStart=/usr/bin/docker compose up -d
+EOF
+sudo tee /etc/systemd/system/solidping-agent-update.timer >/dev/null <<'EOF'
+[Unit]
+Description=Check for a new SolidPing agent image
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now solidping-agent-update.timer`;
+
   const kubernetes = `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -652,7 +679,7 @@ spec:
           {followsServer
             ? t(
                 "privateLocations.wizard.step3.imageFollows",
-                "{{image}} is served by this server and always resolves to its version: when the server is upgraded, it asks the agent to restart on the new version. Kubernetes pulls it again on restart (imagePullPolicy: Always); with Docker, a restart reuses the local image, so add the update timer from the docs. To pin this exact version instead, use {{pinned}}.",
+                "{{image}} is served by this server and always resolves to its version: when the server is upgraded, it asks the agent to restart on the new version. Kubernetes pulls it again on restart (imagePullPolicy: Always); with Docker, a restart reuses the local image, so add the updater shown in the docker compose tab. To pin this exact version instead, use {{pinned}}.",
                 { image, pinned: pinnedImage },
               )
             : pinnedImage
@@ -683,9 +710,31 @@ spec:
             </TabsList>
             <TabsContent value="docker-run">
               <CopyableCode secret code={dockerRun} data-testid="wizard-snippet-docker-run" />
+              {followsServer && (
+                <p
+                  className="mt-2 text-xs text-muted-foreground"
+                  data-testid="wizard-docker-run-upgrade-note"
+                >
+                  {t(
+                    "privateLocations.wizard.step3.dockerRunUpgradeNote",
+                    "Docker restarts the agent on the image already on the machine, so it stays on its version when the server is upgraded. To follow the server on its own, use docker compose with the updater shown in that tab. Otherwise, pull the image and recreate the container after each server upgrade.",
+                  )}
+                </p>
+              )}
             </TabsContent>
-            <TabsContent value="docker-compose">
+            <TabsContent value="docker-compose" className="space-y-3">
               <CopyableCode secret code={dockerCompose} data-testid="wizard-snippet-docker-compose" />
+              {followsServer && (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      "privateLocations.wizard.step3.dockerUpdaterNote",
+                      "Docker restarts the agent on the image already on the machine. To follow server upgrades, install this timer: every 15 minutes it pulls the image and recreates the container when it changed. Replace /opt/solidping-agent with the folder of your docker-compose.yml.",
+                    )}
+                  </p>
+                  <CopyableCode code={dockerUpdater} data-testid="wizard-snippet-docker-updater" />
+                </>
+              )}
             </TabsContent>
             <TabsContent value="kubernetes">
               <p className="mb-2 text-xs text-muted-foreground">
