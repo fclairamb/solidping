@@ -13,7 +13,8 @@
     "kind": {
       "incidentOpened": "New incident",
       "update": "Status update",
-      "resolved": "Resolved"
+      "resolved": "Resolved",
+      "maintenance": "Scheduled maintenance"
     },
     "viewStatusPage": "View status page",
     "moreInfo": "More information",

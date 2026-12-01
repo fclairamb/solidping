@@ -6178,6 +6178,14 @@ func applyStatusPagePublicationColumnsPg(
 		query = query.Set("publish_degraded = ?", *update.PublishDegraded)
 	}
 
+	if update.MaintenanceUpcomingDays != nil {
+		query = query.Set("maintenance_upcoming_days = ?", *update.MaintenanceUpcomingDays)
+	}
+
+	if update.MaintenancePastDays != nil {
+		query = query.Set("maintenance_past_days = ?", *update.MaintenancePastDays)
+	}
+
 	return query
 }
 
@@ -7287,6 +7295,10 @@ func (s *Service) UpdateMaintenanceWindow(
 		query = query.Set("recurrence_end = ?", *update.RecurrenceEnd)
 	}
 
+	if update.NotifySubscribers != nil {
+		query = query.Set("notify_subscribers = ?", *update.NotifySubscribers)
+	}
+
 	if update.Slug != nil {
 		query = query.Set("slug = ?", *update.Slug)
 	}
@@ -7427,6 +7439,102 @@ func (s *Service) ListMaintenanceWindowsForCheckGroup(
 	}
 
 	return windows, nil
+}
+
+// SetMaintenanceWindowStatusPages replaces the status pages a window is
+// published on.
+func (s *Service) SetMaintenanceWindowStatusPages(
+	ctx context.Context, windowUID string, statusPageUIDs []string,
+) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewDelete().
+			Model((*models.MaintenanceWindowStatusPage)(nil)).
+			Where("maintenance_window_uid = ?", windowUID).
+			Exec(ctx); err != nil {
+			return err
+		}
+
+		now := time.Now()
+
+		for _, pageUID := range statusPageUIDs {
+			link := &models.MaintenanceWindowStatusPage{
+				MaintenanceWindowUID: windowUID,
+				StatusPageUID:        pageUID,
+				CreatedAt:            now,
+			}
+			if _, err := tx.NewInsert().Model(link).Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+// ListMaintenanceWindowStatusPageUIDs returns the pages a window is published on.
+func (s *Service) ListMaintenanceWindowStatusPageUIDs(
+	ctx context.Context, windowUID string,
+) ([]string, error) {
+	uids := []string{}
+
+	err := s.db.NewSelect().
+		TableExpr("maintenance_window_status_pages AS mwsp").
+		ColumnExpr("mwsp.status_page_uid").
+		Join("JOIN status_pages sp ON sp.uid = mwsp.status_page_uid").
+		Where("mwsp.maintenance_window_uid = ?", windowUID).
+		Where("sp.deleted_at IS NULL").
+		Order("mwsp.status_page_uid").
+		Scan(ctx, &uids)
+	if err != nil {
+		return nil, err
+	}
+
+	return uids, nil
+}
+
+// ListMaintenanceWindowsForStatusPage returns every non-deleted window published on the page.
+func (s *Service) ListMaintenanceWindowsForStatusPage(
+	ctx context.Context, statusPageUID string,
+) ([]*models.MaintenanceWindow, error) {
+	var windows []*models.MaintenanceWindow
+
+	err := s.db.NewSelect().
+		Model(&windows).
+		Where("deleted_at IS NULL").
+		Where(`uid IN (
+			SELECT mwsp.maintenance_window_uid FROM maintenance_window_status_pages mwsp
+			WHERE mwsp.status_page_uid = ?
+		)`, statusPageUID).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return windows, nil
+}
+
+// ClaimMaintenanceWindowNotification marks the window's subscribers as notified
+// when that has not happened yet, and reports whether this call did it.
+func (s *Service) ClaimMaintenanceWindowNotification(
+	ctx context.Context, windowUID string, at time.Time,
+) (bool, error) {
+	res, err := s.db.NewUpdate().
+		Model((*models.MaintenanceWindow)(nil)).
+		Set("subscribers_notified_at = ?", at).
+		Where("uid = ?", windowUID).
+		Where("deleted_at IS NULL").
+		Where("subscribers_notified_at IS NULL").
+		Exec(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	return affected > 0, nil
 }
 
 // CreateFile inserts a new file row.

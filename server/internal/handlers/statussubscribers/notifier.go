@@ -234,6 +234,8 @@ func (k MailKind) LabelIn(loc i18n.Locale) string {
 		return loc.T("subscriber.update.kind.incidentOpened")
 	case MailKindResolved:
 		return loc.T("subscriber.update.kind.resolved")
+	case MailKindMaintenance:
+		return loc.T("subscriber.update.kind.maintenance")
 	case MailKindConfirm, MailKindUpdate:
 		return loc.T("subscriber.update.kind.update")
 	default:
@@ -297,6 +299,10 @@ func (n *Notifier) sendOne(
 
 // mailKindForUpdate maps a status update to a subscriber message kind.
 func mailKindForUpdate(event *UpdateEvent) MailKind {
+	if event.Kind == statusupdates.SubscriberKindMaintenanceWindow {
+		return MailKindMaintenance
+	}
+
 	if event.Kind == string(models.StatusUpdateKindResolved) {
 		return MailKindResolved
 	}

@@ -129,6 +129,12 @@ type StatusPage struct {
 	// Deliberately a second flag rather than a widening of AutoPublish, which is
 	// why NewStatusPage leaves it at the zero value.
 	PublishDegraded bool `bun:"publish_degraded,notnull"`
+	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
+	// public page's upcoming and past maintenance blocks, in days (0 hides the
+	// block, 0..90). No `default:` tag: 0 is a legal value that must reach the
+	// INSERT; NewStatusPage supplies 7 (spec 2026-12-01-03).
+	MaintenanceUpcomingDays int `bun:"maintenance_upcoming_days,notnull"`
+	MaintenancePastDays     int `bun:"maintenance_past_days,notnull"`
 	// CustomCSS is operator-authored CSS injected into the public status page
 	// as a <style> text node (never dangerouslySetInnerHTML). nil = none.
 	// Capped at 64 KB and @import-free by API validation; unlike the
@@ -238,11 +244,21 @@ func NewStatusPage(orgUID, name, slug string) *StatusPage {
 		// Explicit rather than inherited from the DDL: the column's
 		// `default:'none'` is no longer declared on the bun tag, so a page
 		// created here must name its own starting lifecycle state.
-		CustomDomainState: CustomDomainStateNone,
-		CreatedAt:         now,
-		UpdatedAt:         now,
+		CustomDomainState:       CustomDomainStateNone,
+		MaintenanceUpcomingDays: DefaultMaintenanceDays,
+		MaintenancePastDays:     DefaultMaintenanceDays,
+		CreatedAt:               now,
+		UpdatedAt:               now,
 	}
 }
+
+// Maintenance block horizons of a status page, in days.
+const (
+	// DefaultMaintenanceDays is the default of both horizons.
+	DefaultMaintenanceDays = 7
+	// MaxMaintenanceDays is the largest accepted horizon.
+	MaxMaintenanceDays = 90
+)
 
 // StatusPageUpdate represents fields that can be updated on a status page.
 type StatusPageUpdate struct {
@@ -266,6 +282,10 @@ type StatusPageUpdate struct {
 	AutoResolve             *string
 	// PublishDegraded flips the degraded-incident opt-in (spec 2026-09-22-03).
 	PublishDegraded *bool
+	// MaintenanceUpcomingDays / MaintenancePastDays set the horizons of the
+	// public maintenance blocks (spec 2026-12-01-03). nil leaves untouched.
+	MaintenanceUpcomingDays *int
+	MaintenancePastDays     *int
 	// CustomCSS updates the page's custom stylesheet. A pointer to the empty
 	// string clears the column (the appearance editor's "empty textarea"), a
 	// nil pointer leaves it untouched.

@@ -13,7 +13,8 @@
     "kind": {
       "incidentOpened": "新故障",
       "update": "状态更新",
-      "resolved": "已解决"
+      "resolved": "已解决",
+      "maintenance": "计划维护"
     },
     "viewStatusPage": "查看状态页",
     "moreInfo": "更多信息",

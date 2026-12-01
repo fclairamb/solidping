@@ -1423,6 +1423,20 @@ type Service interface {
 	// the status page group component (spec 2026-08-01-03).
 	ListMaintenanceWindowsForCheckGroup(ctx context.Context, groupUID string) ([]*models.MaintenanceWindow, error)
 
+	// SetMaintenanceWindowStatusPages replaces the status pages a window is
+	// published on (spec 2026-12-01-03). Org consistency is the caller's job.
+	SetMaintenanceWindowStatusPages(ctx context.Context, windowUID string, statusPageUIDs []string) error
+	// ListMaintenanceWindowStatusPageUIDs returns the pages a window is
+	// published on (soft-deleted pages excluded), ordered by UID.
+	ListMaintenanceWindowStatusPageUIDs(ctx context.Context, windowUID string) ([]string, error)
+	// ListMaintenanceWindowsForStatusPage returns every non-deleted window
+	// published on the page. Recurrence is not evaluated.
+	ListMaintenanceWindowsForStatusPage(ctx context.Context, statusPageUID string) ([]*models.MaintenanceWindow, error)
+	// ClaimMaintenanceWindowNotification atomically sets subscribers_notified_at
+	// when it is still NULL and reports whether this caller won (so subscribers
+	// are mailed once even under concurrent saves).
+	ClaimMaintenanceWindowNotification(ctx context.Context, windowUID string, at time.Time) (bool, error)
+
 	// SLO operations (spec 2026-08-20-01)
 	CreateSLO(ctx context.Context, slo *models.SLO) error
 	GetSLO(ctx context.Context, orgUID, uid string) (*models.SLO, error)

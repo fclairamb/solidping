@@ -376,3 +376,89 @@ func TestNextOccurrences_CapsN(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+func TestPreviousOccurrence(t *testing.T) {
+	t.Parallel()
+
+	jan31 := ts(2026, time.January, 31, 10, 0)
+	recEnd := ts(2026, time.March, 5, 0, 0)
+
+	tests := []struct {
+		name      string
+		window    *MaintenanceWindow
+		now       time.Time
+		wantStart *time.Time
+	}{
+		{
+			name:   "none, not ended yet",
+			window: mw(ts(2026, 6, 10, 1, 0), ts(2026, 6, 10, 3, 0), RecurrenceNone, nil),
+			now:    ts(2026, 6, 10, 2, 0),
+		},
+		{
+			name:      "none, ended",
+			window:    mw(ts(2026, 6, 10, 1, 0), ts(2026, 6, 10, 3, 0), RecurrenceNone, nil),
+			now:       ts(2026, 6, 11, 0, 0),
+			wantStart: ptrTime(ts(2026, 6, 10, 1, 0)),
+		},
+		{
+			name:   "daily, before the first occurrence ended",
+			window: mw(ts(2026, 6, 10, 1, 0), ts(2026, 6, 10, 3, 0), RecurrenceDaily, nil),
+			now:    ts(2026, 6, 10, 2, 0),
+		},
+		{
+			name:      "daily, running now gives the previous day",
+			window:    mw(ts(2026, 6, 10, 1, 0), ts(2026, 6, 10, 3, 0), RecurrenceDaily, nil),
+			now:       ts(2026, 6, 15, 2, 0),
+			wantStart: ptrTime(ts(2026, 6, 14, 1, 0)),
+		},
+		{
+			name:      "daily, between occurrences",
+			window:    mw(ts(2026, 6, 10, 1, 0), ts(2026, 6, 10, 3, 0), RecurrenceDaily, nil),
+			now:       ts(2026, 6, 15, 12, 0),
+			wantStart: ptrTime(ts(2026, 6, 15, 1, 0)),
+		},
+		{
+			name:      "weekly",
+			window:    mw(ts(2026, 6, 1, 1, 0), ts(2026, 6, 1, 3, 0), RecurrenceWeekly, nil),
+			now:       ts(2026, 6, 20, 0, 0),
+			wantStart: ptrTime(ts(2026, 6, 15, 1, 0)),
+		},
+		{
+			name:      "monthly clamps to the end of February",
+			window:    mw(jan31, jan31.Add(time.Hour), RecurrenceMonthly, nil),
+			now:       ts(2026, time.March, 1, 0, 0),
+			wantStart: ptrTime(ts(2026, time.February, 28, 10, 0)),
+		},
+		{
+			name:      "monthly far in the future stays exact",
+			window:    mw(jan31, jan31.Add(time.Hour), RecurrenceMonthly, nil),
+			now:       ts(2056, time.March, 15, 0, 0),
+			wantStart: ptrTime(ts(2056, time.February, 29, 10, 0)),
+		},
+		{
+			name:      "recurrence end stops the series",
+			window:    mw(ts(2026, 2, 1, 1, 0), ts(2026, 2, 1, 3, 0), RecurrenceDaily, &recEnd),
+			now:       ts(2026, 6, 1, 0, 0),
+			wantStart: ptrTime(ts(2026, 3, 5, 1, 0).AddDate(0, 0, -1)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := PreviousOccurrence(tt.window, tt.now)
+			if tt.wantStart == nil {
+				require.Nil(t, got)
+
+				return
+			}
+
+			require.NotNil(t, got)
+			require.True(t, tt.wantStart.Equal(got.StartAt), "want %s got %s", tt.wantStart, got.StartAt)
+			require.True(t, got.EndAt.Equal(got.StartAt.Add(tt.window.EndAt.Sub(tt.window.StartAt))))
+		})
+	}
+}
+
+func ptrTime(v time.Time) *time.Time { return &v }

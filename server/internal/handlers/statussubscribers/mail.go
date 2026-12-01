@@ -18,6 +18,8 @@ const (
 	MailKindUpdate MailKind = "update"
 	// MailKindResolved announces an incident has been resolved.
 	MailKindResolved MailKind = "resolved"
+	// MailKindMaintenance announces a published maintenance window.
+	MailKindMaintenance MailKind = "maintenance"
 )
 
 // MailData carries the fields needed to render a subscriber message.
@@ -64,6 +66,8 @@ func (k MailKind) label() string {
 		return "New incident"
 	case MailKindResolved:
 		return "Resolved"
+	case MailKindMaintenance:
+		return "Scheduled maintenance"
 	case MailKindConfirm:
 		return "Confirm"
 	case MailKindUpdate:

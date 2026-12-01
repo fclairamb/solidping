@@ -58,6 +58,7 @@ func runMaintenanceWindows(t *testing.T, fix *fixture) {
 	must.Equal(title, got.Title)
 
 	runMaintenanceWindowClear(t, fix, win.UID)
+	runMaintenanceWindowStatusPages(t, fix, win.UID)
 
 	must.NoError(svc.DeleteMaintenanceWindow(ctx, fix.org.UID, win.UID))
 	_, err = svc.GetMaintenanceWindow(ctx, fix.org.UID, win.UID)
@@ -98,4 +99,67 @@ func runMaintenanceWindowClear(t *testing.T, fix *fixture, uid string) {
 	must.NoError(err)
 	must.Nil(got.Description)
 	must.Nil(got.RecurrenceEnd)
+}
+
+// runMaintenanceWindowStatusPages covers the publication link, the notify flag
+// and the page horizons (spec 2026-12-01-03).
+func runMaintenanceWindowStatusPages(t *testing.T, fix *fixture, windowUID string) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+	svc := fix.svc
+
+	page := models.NewStatusPage(fix.org.UID, "Maintenance page", "maint-page")
+	must.NoError(svc.CreateStatusPage(ctx, page))
+
+	gotPage, err := svc.GetStatusPage(ctx, fix.org.UID, page.UID)
+	must.NoError(err)
+	must.Equal(models.DefaultMaintenanceDays, gotPage.MaintenanceUpcomingDays)
+	must.Equal(models.DefaultMaintenanceDays, gotPage.MaintenancePastDays)
+
+	zero, thirty := 0, 30
+	must.NoError(svc.UpdateStatusPage(ctx, page.UID, &models.StatusPageUpdate{
+		MaintenanceUpcomingDays: &zero, MaintenancePastDays: &thirty,
+	}))
+	gotPage, err = svc.GetStatusPage(ctx, fix.org.UID, page.UID)
+	must.NoError(err)
+	must.Zero(gotPage.MaintenanceUpcomingDays)
+	must.Equal(30, gotPage.MaintenancePastDays)
+
+	must.NoError(svc.SetMaintenanceWindowStatusPages(ctx, windowUID, []string{page.UID}))
+
+	uids, err := svc.ListMaintenanceWindowStatusPageUIDs(ctx, windowUID)
+	must.NoError(err)
+	must.Equal([]string{page.UID}, uids)
+
+	forPage, err := svc.ListMaintenanceWindowsForStatusPage(ctx, page.UID)
+	must.NoError(err)
+	must.Len(forPage, 1)
+	must.Equal(windowUID, forPage[0].UID)
+
+	yes := true
+	must.NoError(svc.UpdateMaintenanceWindow(ctx, windowUID, models.MaintenanceWindowUpdate{NotifySubscribers: &yes}))
+
+	claimed, err := svc.ClaimMaintenanceWindowNotification(ctx, windowUID, time.Now())
+	must.NoError(err)
+	must.True(claimed)
+
+	claimed, err = svc.ClaimMaintenanceWindowNotification(ctx, windowUID, time.Now())
+	must.NoError(err)
+	must.False(claimed, "the notification is claimed once")
+
+	got, err := svc.GetMaintenanceWindow(ctx, fix.org.UID, windowUID)
+	must.NoError(err)
+	must.True(got.NotifySubscribers)
+	must.NotNil(got.SubscribersNotifiedAt)
+
+	must.NoError(svc.SetMaintenanceWindowStatusPages(ctx, windowUID, nil))
+
+	uids, err = svc.ListMaintenanceWindowStatusPageUIDs(ctx, windowUID)
+	must.NoError(err)
+	must.Empty(uids)
+
+	// Leave the shared fixture as found: other contract sections count pages.
+	must.NoError(svc.DeleteStatusPage(ctx, page.UID))
 }

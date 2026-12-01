@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 )
 
 // MaintenanceWindow represents a scheduled maintenance window for an organization.
@@ -25,6 +26,21 @@ type MaintenanceWindow struct {
 	CreatedAt time.Time  `bun:"created_at,notnull"`
 	UpdatedAt time.Time  `bun:"updated_at,notnull"`
 	DeletedAt *time.Time `bun:"deleted_at"`
+	// NotifySubscribers asks for the subscribers of the selected status pages
+	// to be mailed once, when the window is first published. SubscribersNotifiedAt
+	// is the "already done" marker (spec 2026-12-01-03).
+	NotifySubscribers     bool       `bun:"notify_subscribers,notnull"`
+	SubscribersNotifiedAt *time.Time `bun:"subscribers_notified_at"`
+}
+
+// MaintenanceWindowStatusPage links a maintenance window to a status page it is
+// published on. A window with no row here is internal: no page shows it.
+type MaintenanceWindowStatusPage struct {
+	bun.BaseModel `bun:"table:maintenance_window_status_pages"`
+
+	MaintenanceWindowUID string    `bun:"maintenance_window_uid,pk,type:varchar(36)"`
+	StatusPageUID        string    `bun:"status_page_uid,pk,type:varchar(36)"`
+	CreatedAt            time.Time `bun:"created_at,notnull"`
 }
 
 // NewMaintenanceWindow creates a new maintenance window with generated UID.
@@ -55,6 +71,8 @@ type MaintenanceWindowUpdate struct {
 	// over the matching pointer field.
 	ClearDescription   bool
 	ClearRecurrenceEnd bool
+	// NotifySubscribers flips the one-shot subscriber notification opt-in.
+	NotifySubscribers *bool
 	// Slug and ManagedBy are written by `sp apply` only.
 	Slug      *string
 	ManagedBy *string
@@ -325,4 +343,61 @@ func isActiveForRecurrence(
 	occEnd := occStart.Add(duration)
 
 	return !target.Before(occStart) && target.Before(occEnd)
+}
+
+// PreviousOccurrence returns the last occurrence of the window that has ended
+// at or before now (nil when there is none yet). A non-recurring window is its
+// single occurrence; a recurring one honors RecurrenceEnd (occurrences starting
+// after it do not exist) and the month-end clamp of NextOccurrences.
+func PreviousOccurrence(window *MaintenanceWindow, now time.Time) *Occurrence {
+	duration := window.EndAt.Sub(window.StartAt)
+
+	if window.Recurrence == RecurrenceNone {
+		if window.EndAt.After(now) {
+			return nil
+		}
+
+		return &Occurrence{StartAt: window.StartAt, EndAt: window.EndAt}
+	}
+
+	adder := adderFor(window.Recurrence)
+	if adder == nil || now.Before(window.EndAt) {
+		return nil
+	}
+
+	// Binary-search the largest index whose occurrence has ended by now
+	// (occurrences are monotonic), with an upper bound from the shortest step
+	// (a month is at least 28 days).
+	minStep := 24 * time.Hour
+	switch window.Recurrence {
+	case RecurrenceWeekly:
+		minStep = 7 * 24 * time.Hour
+	case RecurrenceMonthly:
+		minStep = 28 * 24 * time.Hour
+	}
+
+	lo, hi := 0, int(now.Sub(window.StartAt)/minStep)+1
+
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if !adder(window.StartAt, mid).Add(duration).After(now) {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+
+	// A recurrence end cuts the series: step back to the last allowed start.
+	for lo > 0 && window.RecurrenceEnd != nil && adder(window.StartAt, lo).After(*window.RecurrenceEnd) {
+		lo--
+	}
+
+	occStart := adder(window.StartAt, lo)
+	occEnd := occStart.Add(duration)
+
+	if occEnd.After(now) || (window.RecurrenceEnd != nil && occStart.After(*window.RecurrenceEnd)) {
+		return nil
+	}
+
+	return &Occurrence{StartAt: occStart, EndAt: occEnd}
 }
