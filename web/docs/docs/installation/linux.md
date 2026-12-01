@@ -59,7 +59,7 @@ release binary, a systemd unit and a `solidping` system user, for `x86_64`, `aar
 Trust the signing key (fingerprint `5750 3231 B9BC 8463 C99B  C310 87F4 C87E 4672 3C31`):
 
 ```bash
-curl -fsSL https://fclairamb.github.io/solidping-arch/solidping.gpg | sudo pacman-key --add -
+curl -fsSL https://arch.solidping.io/solidping.gpg | sudo pacman-key --add -
 sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
 ```
 
@@ -67,7 +67,7 @@ Add the repository to `/etc/pacman.conf`:
 
 ```ini
 [solidping]
-Server = https://fclairamb.github.io/solidping-arch/$arch
+Server = https://arch.solidping.io/$arch
 ```
 
 Install and start it:
