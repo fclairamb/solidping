@@ -69,7 +69,15 @@
       "durationOverlapsWarning": "持续时间长于重复间隔，各次维护会重叠。",
       "firstDayRequired": "首次日期为必填项",
       "untilAfterFirstDay": "截止日期必须晚于首次日期"
-    }
+    },
+    "publishTitle": "发布到状态页",
+    "publishDescription": "选择要公布此维护窗口（标题、说明和时间表）的状态页。未选择任何页面时不会公开。",
+    "publishPages": "状态页",
+    "publishNoPages": "还没有状态页。",
+    "publishPagesHint": "不会根据受影响的监控项自动选择页面：有些维护是内部的。",
+    "notifySubscribers": "通知订阅者",
+    "notifySubscribersHint": "在窗口发布时，向所选页面的订阅者发送一次邮件。",
+    "notifyAlreadySent": "已通知过订阅者一次。修改时间或页面不会再次通知。"
   },
   "summary": {
     "once": "一次性：{{start}} – {{end}}",
@@ -99,7 +107,9 @@
     "recurrenceEnd": "重复结束",
     "noAffected": "没有监控项或分组受这个窗口影响。",
     "createdBy": "创建者",
-    "view": "查看"
+    "view": "查看",
+    "publishedOn": "已发布的状态页",
+    "internal": "内部：没有状态页显示此窗口。"
   },
   "toast": {
     "created": "维护窗口已创建",

@@ -172,6 +172,19 @@ export interface PublicMaintenance {
   affectedResources: string[];
 }
 
+/**
+ * The page's three maintenance blocks (spec 2026-12-01-03), built from the
+ * windows published on this page. Each list may be empty.
+ */
+export interface PublicMaintenanceBlocks {
+  /** In progress now. */
+  ongoing: PublicMaintenance[];
+  /** Each window's next occurrence within the page's upcoming horizon. */
+  upcoming: PublicMaintenance[];
+  /** Each window's last occurrence within the page's past horizon, newest first. */
+  past: PublicMaintenance[];
+}
+
 export interface PublicIncident {
   uid: string;
   title: string;
@@ -261,7 +274,9 @@ export interface StatusPage {
    * rule as overallStatus: public view endpoints only.
    */
   activeIncidents?: PublicIncident[];
-  /** Upcoming / in-progress maintenance on this page's resources. */
+  /** Ongoing, upcoming and past maintenance published on this page. */
+  maintenance?: PublicMaintenanceBlocks;
+  /** @deprecated ongoing + upcoming of `maintenance`; kept for old servers. */
   upcomingMaintenance?: PublicMaintenance[];
   /**
    * PAGE-level uptime over `historyPeriod` (spec 2026-08-29-08): the mean of

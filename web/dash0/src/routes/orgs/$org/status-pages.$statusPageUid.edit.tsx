@@ -86,6 +86,8 @@ function StatusPageEditPage() {
             autoPublish: data.autoPublish,
             autoPublishDelaySeconds: data.autoPublishDelaySeconds,
             autoResolve: data.autoResolve,
+            maintenanceUpcomingDays: data.maintenanceUpcomingDays,
+            maintenancePastDays: data.maintenancePastDays,
             settings: data.settings,
           });
           toast.success(t("toast.updated"));
