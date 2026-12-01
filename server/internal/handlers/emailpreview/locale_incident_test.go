@@ -45,9 +45,9 @@ func incidentLocaleCases() []incidentLocaleCase {
 		{
 			template: "incident-escalated.html",
 			subject: map[string]string{
-				"fr": "🟠 Production API est toujours en panne, incident escaladé (#42)",
-				"de": "🟠 Production API ist weiterhin ausgefallen, Vorfall eskaliert (#42)",
-				"es": "🟠 Production API sigue caído, incidente escalado (#42)",
+				"fr": "🚨 Production API est toujours en panne, incident escaladé (#42)",
+				"de": "🚨 Production API ist weiterhin ausgefallen, Vorfall eskaliert (#42)",
+				"es": "🚨 Production API sigue caído, incidente escalado (#42)",
 			},
 			text: map[string]string{
 				"fr": "L'incident de Production API a été escaladé.",
