@@ -454,7 +454,7 @@ func (s *MSTeamsBotSender) titleAndColor(payload *Payload, checkName string) (st
 
 		return "🟢 " + checkName + " has RECOVERED", msteams.CardColorGood
 	case eventTypeIncidentEscalated:
-		return "⚠️ " + checkName + " ESCALATED", msteams.CardColorWarning
+		return "🚨 " + checkName + " ESCALATED", msteams.CardColorAttention
 	case eventTypeIncidentReopened:
 		return fmt.Sprintf("🔁 %s REOPENED (relapse #%d)", checkName, payload.Incident.RelapseCount),
 			msteams.CardColorAttention
