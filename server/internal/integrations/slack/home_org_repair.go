@@ -90,6 +90,19 @@ func (s *Service) repairTeamHomeOrg(ctx context.Context, teamID string) (bool, e
 		return false, err
 	}
 
+	// The oldest connection's team_id is only data: the home org moves to its
+	// org only when its bot token belongs to the workspace.
+	if !s.connectionHoldsTeam(ctx, oldestConn, teamID) {
+		slog.WarnContext(ctx, "Not re-pointing a split Slack workspace: the oldest connection's token "+
+			"does not belong to the workspace",
+			"team_id", teamID,
+			"connection_uid", oldestConn.UID,
+			"org_uid", oldestConn.OrganizationUID,
+		)
+
+		return false, nil
+	}
+
 	if err := s.db.DeleteOrganizationProvider(ctx, provider.UID); err != nil {
 		return false, fmt.Errorf("delete organization provider: %w", err)
 	}
