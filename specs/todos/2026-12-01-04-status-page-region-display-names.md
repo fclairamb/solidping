@@ -57,3 +57,7 @@ The report is right. One correction to the plan: renaming a private region alrea
 This spec closes #1153. The implementing PR body **must** carry a `Closes #1153` line so the squash-merge closes it. The issue was already closed when this spec was written (the spec tracks it); when the spec is archived to `specs/done/`, verify it is still closed and, if it was reopened, close it by hand:
 
     gh issue close 1153 --comment "Implemented by <PR or commit>; spec: <archived spec path>"
+
+## Resolved open questions
+
+1. Show the emoji: label regions as `"<emoji> <name>"`, as dash0 does, falling back to the slug. (autopilot: recommended answer)

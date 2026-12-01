@@ -93,3 +93,9 @@ Where the report and the reply are not accurate: since v0.57.0 (spec `specs/done
 This spec closes #1150. The implementing PR body **must** carry a `Closes #1150` line so the squash-merge closes it. The issue was already closed when this spec was written (the spec tracks it); when the spec is archived to `specs/done/`, verify it is still closed and, if it was reopened, close it by hand:
 
     gh issue close 1150 --comment "Implemented by <PR or commit>; spec: <archived spec path>"
+
+## Resolved open questions
+
+1. Make the explicit window↔status-page link the only source; the migration backfills it, linking every not-yet-ended window to every page that currently shows one of its targeted checks or groups. (autopilot: recommended answer)
+2. Backfilled links never notify subscribers (`notify_subscribers` stays false). (autopilot: recommended answer)
+3. Both horizons default to 7 days, on existing and new pages. (autopilot: recommended answer)
