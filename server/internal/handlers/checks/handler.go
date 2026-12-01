@@ -332,10 +332,10 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	}
 
 	// Parse the "labels" query parameter (format: key1:value1,key2:value2)
-	labels, err := ParseLabelsFilter(query.Get("labels"))
-	if err != nil {
+	labels, labelsErr := ParseLabelsFilter(query.Get("labels"))
+	if labelsErr != nil {
 		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, labelsErr.Error(), labelsErr)
 	}
 
 	opts.Labels = labels
@@ -369,10 +369,10 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	// Parse search query
 	opts.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
 
-	types, err := parseTypeFilter(query.Get(fieldType))
-	if err != nil {
+	types, typesErr := parseTypeFilter(query.Get(fieldType))
+	if typesErr != nil {
 		return h.WriteErrorErr(
-			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, typesErr.Error(), typesErr)
 	}
 
 	opts.Types = types
