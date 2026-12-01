@@ -114,3 +114,53 @@ func TestSearchTermsDedupAndEmpty(t *testing.T) {
 	require.Empty(t, checkfilter.SearchTerms("   "))
 	require.Empty(t, checkfilter.SearchTerms(""))
 }
+
+func TestSplitLabelPairsCapsTheRawList(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	pairs, err := checkfilter.SplitLabelPairs("")
+	r.NoError(err)
+	r.Nil(pairs)
+
+	atCap := strings.Repeat("k:v,", checkfilter.MaxLabelPairs-1) + "k:v"
+	pairs, err = checkfilter.SplitLabelPairs(atCap)
+	r.NoError(err)
+	r.Len(pairs, checkfilter.MaxLabelPairs)
+
+	// Empty entries count: the cap applies before parsing the pairs.
+	_, err = checkfilter.SplitLabelPairs(strings.Repeat(",", checkfilter.MaxLabelPairs))
+	r.ErrorIs(err, checkfilter.ErrTooManyLabelPairs)
+
+	_, err = checkfilter.SplitLabelPairs(atCap + ",k:v")
+	r.ErrorIs(err, checkfilter.ErrTooManyLabelPairs)
+	r.Contains(checkfilter.ErrTooManyLabelPairs.Error(), "labels")
+	r.Contains(checkfilter.ErrTooManyLabelPairs.Error(), "20")
+}
+
+func TestSplitTypesCapsTheRawList(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	types, err := checkfilter.SplitTypes("")
+	r.NoError(err)
+	r.Nil(types)
+
+	atCap := strings.Repeat("http,", checkfilter.MaxTypes-1) + "http"
+	types, err = checkfilter.SplitTypes(atCap)
+	r.NoError(err)
+	r.Len(types, checkfilter.MaxTypes)
+
+	_, err = checkfilter.SplitTypes(atCap + ",tcp")
+	r.ErrorIs(err, checkfilter.ErrTooManyTypes)
+	r.Contains(checkfilter.ErrTooManyTypes.Error(), "type")
+	r.Contains(checkfilter.ErrTooManyTypes.Error(), "50")
+}
+
+func TestCheckLabelPairs(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	r.NoError(checkfilter.CheckLabelPairs(checkfilter.MaxLabelPairs))
+	r.ErrorIs(checkfilter.CheckLabelPairs(checkfilter.MaxLabelPairs+1), checkfilter.ErrTooManyLabelPairs)
+}

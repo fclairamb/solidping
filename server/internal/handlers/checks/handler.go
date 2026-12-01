@@ -225,20 +225,22 @@ func (h *Handler) orgRoleAtLeast(req *http.Request, minRole models.MemberRole) b
 // comma-separated multi-value, per the API convention (`?type=ssh` /
 // `?type=http,tcp`) — into the list of check types to filter on. Blank entries
 // are dropped, so `?type=` and `?type=http,,tcp` both behave sensibly.
-func parseTypeFilter(typeParam string) []string {
-	if typeParam == "" {
-		return nil
+// More than checkfilter.MaxTypes raw entries is refused.
+func parseTypeFilter(typeParam string) ([]string, error) {
+	entries, err := checkfilter.SplitTypes(typeParam)
+	if err != nil {
+		return nil, err
 	}
 
 	var types []string
 
-	for _, checkType := range strings.Split(typeParam, ",") {
+	for _, checkType := range entries {
 		if trimmed := strings.TrimSpace(checkType); trimmed != "" {
 			types = append(types, trimmed)
 		}
 	}
 
-	return types
+	return types, nil
 }
 
 // ParseStatusFilter is parseStatusFilter for other list endpoints that take the
@@ -249,27 +251,30 @@ func ParseStatusFilter(statusParam string) ([]models.CheckStatus, error) {
 
 // ParseTypeFilter is parseTypeFilter for other list endpoints that take the
 // same `type` parameter (label suggestions).
-func ParseTypeFilter(typeParam string) []string {
+func ParseTypeFilter(typeParam string) ([]string, error) {
 	return parseTypeFilter(typeParam)
 }
 
 // ParseLabelsFilter parses the `labels` parameter (key1:value1,key2:value2).
-// Entries without a colon are ignored; nil when nothing parses.
-func ParseLabelsFilter(labelsParam string) map[string]string {
-	if labelsParam == "" {
-		return nil
+// Entries without a colon are ignored; nil when the parameter is empty. More
+// than checkfilter.MaxLabelPairs raw entries is refused: each pair costs one
+// subquery in the checks filter.
+func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
+	pairs, err := checkfilter.SplitLabelPairs(labelsParam)
+	if err != nil || pairs == nil {
+		return nil, err
 	}
 
-	out := make(map[string]string)
+	out := make(map[string]string, len(pairs))
 
-	for _, pair := range strings.Split(labelsParam, ",") {
+	for _, pair := range pairs {
 		kv := strings.SplitN(pair, ":", 2)
 		if len(kv) == 2 {
 			out[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
 		}
 	}
 
-	return out
+	return out, nil
 }
 
 // GetCheckStats handles GET /api/v1/orgs/{org}/checks/stats: the org-wide
@@ -327,17 +332,13 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	}
 
 	// Parse the "labels" query parameter (format: key1:value1,key2:value2)
-	labelsParam := query.Get("labels")
-	if labelsParam != "" {
-		opts.Labels = make(map[string]string)
-		pairs := strings.Split(labelsParam, ",")
-		for _, pair := range pairs {
-			kv := strings.SplitN(pair, ":", 2)
-			if len(kv) == 2 {
-				opts.Labels[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
-			}
-		}
+	labels, err := ParseLabelsFilter(query.Get("labels"))
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
+
+	opts.Labels = labels
 
 	// Parse cursor
 	opts.Cursor = query.Get("cursor")
@@ -368,7 +369,13 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 	// Parse search query
 	opts.Query = strings.Join(checkfilter.SearchTerms(query.Get("q")), " ")
 
-	opts.Types = parseTypeFilter(query.Get(fieldType))
+	types, err := parseTypeFilter(query.Get(fieldType))
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	opts.Types = types
 
 	// Parse internal filter
 	if internalParam := query.Get("internal"); internalParam != "" {
@@ -778,17 +785,13 @@ func (h *Handler) ExportChecks(writer http.ResponseWriter, req *http.Request) er
 	}
 
 	// Parse labels filter
-	labelsParam := query.Get("labels")
-	if labelsParam != "" {
-		opts.Labels = make(map[string]string)
-		pairs := strings.Split(labelsParam, ",")
-		for _, pair := range pairs {
-			kv := strings.SplitN(pair, ":", 2)
-			if len(kv) == 2 {
-				opts.Labels[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
-			}
-		}
+	labels, err := ParseLabelsFilter(query.Get("labels"))
+	if err != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
+
+	opts.Labels = labels
 
 	// Parse checkGroupUid filter
 	if checkGroupUID := query.Get("checkGroupUid"); checkGroupUID != "" {

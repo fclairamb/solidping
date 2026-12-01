@@ -84,9 +84,19 @@ func (h *Handler) ListLabels(writer http.ResponseWriter, req *http.Request) erro
 // current selection. It returns nil when none is present, which keeps the
 // org-wide counts.
 func parseSelectionFilter(query url.Values) (*models.ListChecksFilter, error) {
+	labels, err := checks.ParseLabelsFilter(query.Get("labels"))
+	if err != nil {
+		return nil, err
+	}
+
+	types, err := checks.ParseTypeFilter(query.Get("type"))
+	if err != nil {
+		return nil, err
+	}
+
 	filter := &models.ListChecksFilter{
-		Labels: checks.ParseLabelsFilter(query.Get("labels")),
-		Types:  checks.ParseTypeFilter(query.Get("type")),
+		Labels: labels,
+		Types:  types,
 		Query:  strings.Join(checkfilter.SearchTerms(query.Get("checkQuery")), " "),
 	}
 

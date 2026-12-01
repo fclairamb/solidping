@@ -2,10 +2,13 @@ package mcp
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/checkfilter"
 )
 
 func TestParseLabelsArg(t *testing.T) {
@@ -74,6 +77,28 @@ func TestToolListChecks_LabelsTypeError(t *testing.T) {
 	})
 	r.True(result.IsError)
 	r.Contains(result.Content[0].Text, "labels must be a JSON object")
+}
+
+// TestToolListChecks_CapsLabels: more than MaxLabelPairs labels is a tool
+// error, while a small map still lists the matching checks.
+func TestToolListChecks_CapsLabels(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+	h, org, _, _ := newServiceEnv(t)
+
+	tooMany := make(map[string]any, checkfilter.MaxLabelPairs+1)
+	for idx := range checkfilter.MaxLabelPairs + 1 {
+		tooMany[fmt.Sprintf("key-%d", idx)] = "val"
+	}
+
+	result := h.toolListChecks(ctx, org.Slug, map[string]any{"labels": tooMany})
+	r.True(result.IsError)
+	r.Contains(result.Content[0].Text, checkfilter.ErrTooManyLabelPairs.Error())
+
+	result = h.toolListChecks(ctx, org.Slug, map[string]any{"labels": map[string]any{"env": "prod"}})
+	r.False(result.IsError, "%v", result.Content)
+	r.Contains(result.Content[0].Text, "acme-api")
 }
 
 func TestListChecksDef_LabelsIsObject(t *testing.T) {
