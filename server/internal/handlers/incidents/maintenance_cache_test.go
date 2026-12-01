@@ -2,6 +2,7 @@ package incidents_test
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -168,4 +169,58 @@ func TestMonthlyMonthEndSuppression(t *testing.T) {
 	openIncidents, _, err := dbSvc.ListIncidents(ctx, &models.ListIncidentsFilter{OrganizationUID: org.UID})
 	r.NoError(err)
 	r.Empty(openIncidents, "failure inside an active monthly window must be suppressed")
+}
+
+var errStatusWrite = errors.New("connection lost")
+
+// failingStatusDB makes the status write fail, as a lost connection would.
+type failingStatusDB struct {
+	db.Service
+	err error
+}
+
+func (f *failingStatusDB) UpdateCheckStatusAndClocks(
+	context.Context, string, models.CheckStatus, int, *time.Time, models.IncidentClockUpdate,
+) error {
+	return f.err
+}
+
+// TestNewCheckInMaintenanceSurfacesStatusWriteError: a new check's first real
+// result inside a window writes its status; when that write fails the error is
+// returned, not swallowed, and the check stays `created`.
+func TestNewCheckInMaintenanceSurfacesStatusWriteError(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	writeErr := errStatusWrite
+	failing := &failingStatusDB{Service: dbSvc, err: writeErr}
+
+	start := time.Date(2026, 6, 5, 12, 0, 0, 0, time.UTC)
+	jobs := jobsvc.NewService(dbSvc.DB(), dbSvc, notifier.NewLocalEventNotifier(), nil)
+	svc := incidents.NewService(failing, jobs, clock.NewFake(start.Add(time.Minute)), nil)
+
+	org := models.NewOrganization("mw-write-err", "MW Write Err")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	check := models.NewCheck(org.UID, "api", "http")
+	check.Status = models.CheckStatusCreated
+	r.NoError(dbSvc.CreateCheck(ctx, check))
+
+	window := models.NewMaintenanceWindow(org.UID, "deploy", start, start.Add(time.Hour))
+	r.NoError(dbSvc.CreateMaintenanceWindow(ctx, window))
+	r.NoError(dbSvc.SetMaintenanceWindowChecks(ctx, window.UID, []string{check.UID}, nil))
+
+	result := models.NewResult(org.UID, check.UID, models.ResultStatusUp, 0)
+	r.NoError(dbSvc.CreateResult(ctx, result))
+
+	err = svc.ProcessCheckResult(ctx, check, result)
+	r.ErrorIs(err, writeErr)
+	r.ErrorContains(err, "failed to establish status during maintenance")
+	r.Equal(models.CheckStatusCreated, check.Status)
 }
