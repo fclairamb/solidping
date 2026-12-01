@@ -24,8 +24,12 @@ func TestOAuthCallbackRedirects(t *testing.T) {
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 	h := NewHandler(svc, svc.cfg)
 
-	call := func(query string) string {
+	call := func(query string, cookies ...*http.Cookie) string {
 		req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/integrations/discord/oauth?"+query, nil)
+		for _, cookie := range cookies {
+			req.AddCookie(cookie)
+		}
+
 		rec := httptest.NewRecorder()
 		r.NoError(h.OAuthCallback(rec, req))
 		r.Equal(http.StatusFound, rec.Code, query)
@@ -37,8 +41,8 @@ func TestOAuthCallbackRedirects(t *testing.T) {
 	r.Contains(call("code=x"), "state_invalid")
 	r.Contains(call("code=x&state=forged"), "state_invalid")
 
-	state := installState(ctx, t, svc, org.Slug)
-	location := call("code=fake-code&state=" + state)
+	state, binding := installState(ctx, t, svc, org.Slug)
+	location := call("code=fake-code&state="+state, &http.Cookie{Name: InstallBindingCookie, Value: binding})
 	r.True(strings.HasPrefix(location, "http://localhost:4000/d/orgs/acme/integrations/"), location)
 
 	// The installed guild is counted once.
