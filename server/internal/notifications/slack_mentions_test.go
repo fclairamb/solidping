@@ -65,7 +65,7 @@ func TestSlackMentionsRenderedOnAlertEvents(t *testing.T) {
 
 	r := require.New(t)
 	sender := &SlackSender{}
-	targets := []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "U-ADAM"}}
+	targets := []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "UADAM01"}}
 
 	for _, eventType := range []string{"incident.created", "incident.escalated"} {
 		msg := sender.buildMessage(mentionPayload(eventType, targets))
@@ -73,7 +73,7 @@ func TestSlackMentionsRenderedOnAlertEvents(t *testing.T) {
 
 		first := msg.Attachments[0].Blocks[0]
 		r.NotNil(first.Text, "the mention block must be first so it leads the message")
-		r.Contains(first.Text.Text, "<@U-ADAM>")
+		r.Contains(first.Text.Text, "<@UADAM01>")
 	}
 }
 
@@ -100,14 +100,14 @@ func TestSlackResolvedAndReopenedNeverMention(t *testing.T) {
 
 	r := require.New(t)
 	sender := &SlackSender{}
-	targets := []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "U-ADAM"}}
+	targets := []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "UADAM01"}}
 
 	for _, eventType := range []string{"incident.resolved", "incident.reopened"} {
 		payload := mentionPayload(eventType, targets)
 		payload.Incident.ResolvedAt = &payload.Incident.StartedAt
 
 		flat := flatten(t, sender, payload)
-		r.NotContains(messageText(flat), "<@U-ADAM>",
+		r.NotContains(messageText(flat), "<@UADAM01>",
 			"%s must stay mention-free", eventType)
 	}
 }
@@ -121,11 +121,11 @@ func TestSlackMentionWithoutIdentityIsPlainText(t *testing.T) {
 
 	text := renderMentions([]MentionTarget{
 		{UserUID: "u1", DisplayName: "Adam Unmapped"},
-		{UserUID: "u2", DisplayName: "Zoe", ExternalID: "U-ZOE"},
+		{UserUID: "u2", DisplayName: "Zoe", ExternalID: "UZOE01"},
 	})
 
 	r.Contains(text, "Adam Unmapped")
-	r.Contains(text, "<@U-ZOE>")
+	r.Contains(text, "<@UZOE01>")
 	r.NotContains(text, "<@u1>")
 }
 
@@ -161,16 +161,16 @@ func TestRenderMentionsOnCallWording(t *testing.T) {
 		},
 		{
 			name:    "one mapped target",
-			targets: []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "U-ADAM"}},
-			want:    "On call: <@U-ADAM>",
+			targets: []MentionTarget{{UserUID: "u1", DisplayName: "Adam", ExternalID: "UADAM01"}},
+			want:    "On call: <@UADAM01>",
 		},
 		{
 			name: "two mapped targets are comma separated",
 			targets: []MentionTarget{
-				{UserUID: "u1", DisplayName: "Adam", ExternalID: "U-ADAM"},
-				{UserUID: "u2", DisplayName: "Zoe", ExternalID: "U-ZOE"},
+				{UserUID: "u1", DisplayName: "Adam", ExternalID: "UADAM01"},
+				{UserUID: "u2", DisplayName: "Zoe", ExternalID: "UZOE01"},
 			},
-			want: "On call: <@U-ADAM>, <@U-ZOE>",
+			want: "On call: <@UADAM01>, <@UZOE01>",
 		},
 		{
 			name:    "a target with no handle is named, not addressed",
@@ -181,9 +181,9 @@ func TestRenderMentionsOnCallWording(t *testing.T) {
 			name: "mixed: one pinged, one merely named",
 			targets: []MentionTarget{
 				{UserUID: "u1", DisplayName: "Alice"},
-				{UserUID: "u2", DisplayName: "Zoe", ExternalID: "U-ZOE"},
+				{UserUID: "u2", DisplayName: "Zoe", ExternalID: "UZOE01"},
 			},
-			want: "On call: Alice, <@U-ZOE>",
+			want: "On call: Alice, <@UZOE01>",
 		},
 	}
 
@@ -226,7 +226,7 @@ func TestSlackMessageWithNothingToSayIsByteIdentical(t *testing.T) {
 		// Positive control: a real target DOES change the bytes, so the
 		// equality above is a property of emptiness and not of the comparison.
 		withMention, err := json.Marshal(sender.buildMessage(
-			mentionPayload(eventType, []MentionTarget{{UserUID: "u1", ExternalID: "U-ADAM"}})))
+			mentionPayload(eventType, []MentionTarget{{UserUID: "u1", ExternalID: "UADAM01"}})))
 		r.NoError(err)
 		r.NotEqual(string(baseline), string(withMention))
 	}

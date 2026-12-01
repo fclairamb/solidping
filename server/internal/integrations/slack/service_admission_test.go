@@ -88,7 +88,14 @@ func setupInstallService(
 	apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		tokenTeam, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "+authTestTokenPrefix)
+		// The token the fake OAuth exchange grants belongs to the workspace
+		// it was exchanged for.
+		bearer := r.Header.Get("Authorization")
+		tokenTeam, ok := strings.CutPrefix(bearer, "Bearer "+authTestTokenPrefix)
+		if bearer == "Bearer xoxb-bot" {
+			tokenTeam, ok = teamID, true
+		}
+
 		if !ok || !strings.HasSuffix(r.URL.Path, "/auth.test") {
 			_, _ = w.Write([]byte(`{"ok":false,"error":"not_authed"}`))
 
@@ -112,7 +119,7 @@ func runInstallCallback(ctx context.Context, t *testing.T, svc *Service) *OAuthR
 	authorizeURL, err := svc.BuildInstallURL(ctx, "marketplace", "", "")
 	require.NoError(t, err)
 
-	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL))
+	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL), "")
 	require.NoError(t, err)
 
 	return result
@@ -312,7 +319,7 @@ func TestInstallDoesNotJoinForeignTargetOrg(t *testing.T) {
 	authorizeURL, err := svc.BuildInstallURL(ctx, "dashboard", "", foreign.Slug)
 	r.NoError(err)
 
-	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL))
+	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL), "")
 	r.NoError(err)
 	r.True(result.Pending, "workspace T-LINKED must not open the org linked to T-FOREIGN")
 	r.Equal(foreign.Slug, result.OrgSlug)

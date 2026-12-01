@@ -35,7 +35,7 @@ func TestInstallHealsStaleGuildLink(t *testing.T) {
 
 	// A direct "Add to Server" install: no target org, so the guild→org mapping
 	// is the only thing that decides where it lands.
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, ""))
+	result, err := completeInstall(ctx, t, svc, "")
 	r.NoError(err, "a stale mapping must not brick the install")
 
 	healed, err := svc.db.GetOrganizationBySlug(ctx, result.OrgSlug)
@@ -65,7 +65,7 @@ func TestInstallReusesLiveGuildLink(t *testing.T) {
 	link := models.NewOrganizationProvider(home.UID, models.ProviderTypeDiscord, fake.guild.ID)
 	r.NoError(svc.db.CreateOrganizationProvider(ctx, link))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, ""))
+	result, err := completeInstall(ctx, t, svc, "")
 	r.NoError(err)
 	r.Equal(home.Slug, result.OrgSlug)
 
@@ -98,7 +98,7 @@ func TestOrgScopedInstallRemapsStaleGuildLink(t *testing.T) {
 	installer := models.NewOrganization("acmecorp2", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, installer))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, installer.Slug))
+	result, err := completeInstall(ctx, t, svc, installer.Slug)
 	r.NoError(err)
 	r.Equal(installer.Slug, result.OrgSlug)
 
@@ -127,7 +127,7 @@ func TestOrgScopedInstallKeepsLiveForeignGuildLink(t *testing.T) {
 	other := models.NewOrganization("acmecorp2", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, other))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, other.Slug))
+	result, err := completeInstall(ctx, t, svc, other.Slug)
 	r.NoError(err)
 	r.Equal(other.Slug, result.OrgSlug)
 

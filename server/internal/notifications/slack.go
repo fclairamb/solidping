@@ -442,14 +442,18 @@ func renderMentions(targets []MentionTarget) string {
 	parts := make([]string, 0, len(targets))
 
 	for i := range targets {
-		if targets[i].ExternalID != "" {
+		// The id is stored as the member typed it (a slack_user contact), so it
+		// pings only when it has the shape of a Slack user id: anything else
+		// could close the mention and add `<!channel>` or a link of its own.
+		if ValidSlackUserID(targets[i].ExternalID) {
 			parts = append(parts, "<@"+targets[i].ExternalID+">")
 
 			continue
 		}
 
+		// The name is the member's self-chosen user name: rendered literally.
 		if targets[i].DisplayName != "" {
-			parts = append(parts, targets[i].DisplayName)
+			parts = append(parts, escapeSlackText(targets[i].DisplayName))
 		}
 	}
 

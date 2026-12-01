@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -119,6 +120,14 @@ func (s *Service) repairTeamHomeOrg(ctx context.Context, teamID string) (bool, e
 		"from_org_uid", provider.OrganizationUID,
 		"to_org_uid", oldestOrg.UID,
 	)
+
+	// Both orgs see the move in their audit log: the new home gained what
+	// arms workspace auto-join, the old one lost it.
+	systemCtx := audit.WithActor(ctx, audit.Actor{Type: models.ActorTypeSystem})
+	for _, orgUID := range []string{oldestOrg.UID, provider.OrganizationUID} {
+		s.recordHomeOrgAudit(systemCtx, orgUID, teamID, provider.ProviderName,
+			homeOrgActionRepointed, provider.OrganizationUID)
+	}
 
 	return true, nil
 }

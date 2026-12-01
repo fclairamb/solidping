@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/integrations/telegram"
 	"github.com/fclairamb/solidping/server/internal/integrations/twilio"
 	"github.com/fclairamb/solidping/server/internal/integrations/whatsapp"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/webpush"
 )
 
@@ -56,6 +57,10 @@ var (
 	// ErrInvalidEmailAddress is returned when an email contact's value is not
 	// a deliverable address: its confirmation code could never reach it.
 	ErrInvalidEmailAddress = errors.New("enter a valid email address")
+	// ErrInvalidSlackUserID is returned when a slack_user contact's value is
+	// not a Slack user id. The value is rendered inside a `<@…>` mention of
+	// incident alerts, so anything else could add a broadcast or a link.
+	ErrInvalidSlackUserID = errors.New("enter a Slack user ID, such as U0123ABCD")
 	// ErrContactNotVerified is returned when a test is requested for a contact
 	// that has not completed its setup round-trip.
 	ErrContactNotVerified = errors.New("contact must be verified before it can be tested")
@@ -595,6 +600,10 @@ func (s *Service) newContact(
 
 	if req.Type == models.UserContactTypeEmail && !email.ValidAddress(strings.TrimSpace(req.Value)) {
 		return nil, ErrInvalidEmailAddress
+	}
+
+	if req.Type == models.UserContactTypeSlackUser && !notifications.ValidSlackUserID(req.Value) {
+		return nil, ErrInvalidSlackUserID
 	}
 
 	contact := models.NewUserContact(user.UID, orgUID, req.Type, req.Value, req.Label)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 )
 
@@ -17,6 +18,7 @@ func TestCheckCommand_NonSlackResponseURLAnswersSynchronously(t *testing.T) {
 	r := require.New(t)
 
 	h, svc, org := solidpingSetup(t)
+	linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	transport := &recordingTransport{}
 	h.responseURLClient = newResponseURLClient(transport)

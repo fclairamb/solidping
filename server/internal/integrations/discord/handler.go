@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/oauthstate"
 )
 
 // Handler provides the HTTP handlers for the Discord integration.
@@ -82,7 +83,7 @@ func (h *Handler) BuildInstallURLForOrg(writer http.ResponseWriter, req *http.Re
 		})
 	}
 
-	authorizeURL, err := h.svc.BuildOrgInstallURL(req.Context(), org.UID, org.Slug, body.ChannelUID)
+	authorizeURL, binding, err := h.svc.BuildOrgInstallURL(req.Context(), org.UID, org.Slug, body.ChannelUID)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrConnectionNotFound):
@@ -95,6 +96,11 @@ func (h *Handler) BuildInstallURLForOrg(writer http.ResponseWriter, req *http.Re
 			return h.WriteInternalError(writer, req, err)
 		}
 	}
+
+	// Bind the install to this browser (security finding BC5): the URL is
+	// useless to anyone it is forwarded to.
+	oauthstate.SetBindingCookie(writer, req, InstallBindingCookie,
+		h.svc.InstallBindingCookiePath(), binding, installStateTTL)
 
 	return h.WriteJSON(writer, http.StatusOK, installURLResponse{URL: authorizeURL})
 }
@@ -110,6 +116,12 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 	code := req.URL.Query().Get("code")
 	state := req.URL.Query().Get("state")
 
+	// The binding is single-use like the state: clear it whatever the outcome.
+	binding := oauthstate.BindingFromRequest(req, InstallBindingCookie)
+	if binding != "" {
+		oauthstate.ClearBindingCookie(writer, req, InstallBindingCookie, h.svc.InstallBindingCookiePath())
+	}
+
 	if errorParam := req.URL.Query().Get("error"); errorParam != "" {
 		slog.WarnContext(req.Context(), "OAuth error from Discord", "error", errorParam)
 		h.redirectInstallError(writer, req, "oauth_failed")
@@ -123,7 +135,7 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 		return nil
 	}
 
-	result, err := h.svc.HandleOAuthCallback(req.Context(), code, state)
+	result, err := h.svc.HandleOAuthCallback(req.Context(), code, state, binding)
 	if err != nil {
 		h.redirectInstallError(writer, req, installErrorReason(req, err))
 

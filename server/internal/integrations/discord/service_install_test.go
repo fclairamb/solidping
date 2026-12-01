@@ -216,10 +216,11 @@ func (f *fakeDiscord) messages() []postedMessage {
 
 // installState mints a valid install state the way BuildInstallURL does, and
 // returns the nonce so a test can drive HandleOAuthCallback end to end.
-func installState(ctx context.Context, t *testing.T, svc *Service, orgSlug string) string {
+// installState returns the state, then the browser binding.
+func installState(ctx context.Context, t *testing.T, svc *Service, orgSlug string) (string, string) {
 	t.Helper()
 
-	authorizeURL, err := svc.BuildInstallURL(ctx, "", orgSlug)
+	authorizeURL, binding, err := svc.BuildInstallURL(ctx, "", orgSlug)
 	require.NoError(t, err)
 
 	parsed, err := url.Parse(authorizeURL)
@@ -228,7 +229,17 @@ func installState(ctx context.Context, t *testing.T, svc *Service, orgSlug strin
 	state := parsed.Query().Get("state")
 	require.NotEmpty(t, state)
 
-	return state
+	return state, binding
+}
+
+// completeInstall mints an install state for orgSlug and completes it from
+// the minting browser, presenting its binding.
+func completeInstall(ctx context.Context, t *testing.T, svc *Service, orgSlug string) (*InstallResult, error) {
+	t.Helper()
+
+	state, binding := installState(ctx, t, svc, orgSlug)
+
+	return svc.HandleOAuthCallback(ctx, "fake-code", state, binding)
 }
 
 func TestBuildInstallURL_RequestsBotScopesAndPermissions(t *testing.T) {
@@ -237,7 +248,7 @@ func TestBuildInstallURL_RequestsBotScopesAndPermissions(t *testing.T) {
 	r := require.New(t)
 	ctx, svc, _ := setupDiscordService(t)
 
-	authorizeURL, err := svc.BuildInstallURL(ctx, "", "acme")
+	authorizeURL, _, err := svc.BuildInstallURL(ctx, "", "acme")
 	r.NoError(err)
 	r.True(strings.HasPrefix(authorizeURL, OAuthAuthorizeURL+"?"))
 
@@ -273,9 +284,9 @@ func TestHandleOAuthCallback_ReusesAuthGuildMapping(t *testing.T) {
 	authMapping.ProviderName = fake.guild.Name
 	r.NoError(svc.db.CreateOrganizationProvider(ctx, authMapping))
 
-	state := installState(ctx, t, svc, org.Slug)
+	state, binding := installState(ctx, t, svc, org.Slug)
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", state)
+	result, err := svc.HandleOAuthCallback(ctx, "fake-code", state, binding)
 	r.NoError(err)
 	r.Equal(org.Slug, result.OrgSlug)
 	r.Equal(fake.guild.ID, result.GuildID)
@@ -312,9 +323,9 @@ func TestHandleOAuthCallback_CreatesMappingWhenNoneExists(t *testing.T) {
 	org := models.NewOrganization("acme-two", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	state := installState(ctx, t, svc, org.Slug)
+	state, binding := installState(ctx, t, svc, org.Slug)
 
-	_, err := svc.HandleOAuthCallback(ctx, "fake-code", state)
+	_, err := svc.HandleOAuthCallback(ctx, "fake-code", state, binding)
 	r.NoError(err)
 
 	found, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeDiscord, fake.guild.ID)
@@ -334,7 +345,7 @@ func TestHandleOAuthCallback_WritesBotSettings(t *testing.T) {
 	org := models.NewOrganization("acme-three", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	result, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 
 	conn, err := svc.db.GetChannel(ctx, result.ConnectionUID)
@@ -365,7 +376,7 @@ func TestHandleOAuthCallback_ReinstallKeepsOperatorChoices(t *testing.T) {
 	org := models.NewOrganization("acme-four", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	first, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	first, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 
 	// Operator makes their choices.
@@ -383,7 +394,7 @@ func TestHandleOAuthCallback_ReinstallKeepsOperatorChoices(t *testing.T) {
 	r.NoError(svc.db.UpdateChannel(ctx, first.ConnectionUID, &models.IntegrationUpdate{Settings: &settingsMap}))
 
 	// Re-install.
-	second, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	second, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 	r.Equal(first.ConnectionUID, second.ConnectionUID, "re-install must update, not duplicate")
 
@@ -408,12 +419,12 @@ func TestHandleOAuthCallback_RejectsReusedState(t *testing.T) {
 	org := models.NewOrganization("acme-five", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	state := installState(ctx, t, svc, org.Slug)
+	state, binding := installState(ctx, t, svc, org.Slug)
 
-	_, err := svc.HandleOAuthCallback(ctx, "fake-code", state)
+	_, err := svc.HandleOAuthCallback(ctx, "fake-code", state, binding)
 	r.NoError(err)
 
-	_, err = svc.HandleOAuthCallback(ctx, "fake-code", state)
+	_, err = svc.HandleOAuthCallback(ctx, "fake-code", state, binding)
 	r.ErrorIs(err, ErrInvalidState)
 }
 
@@ -428,7 +439,7 @@ func TestGetDestinations_FiltersAndSorts(t *testing.T) {
 	org := models.NewOrganization("acme-six", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	result, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 
 	resp, err := svc.GetDestinations(ctx, org.Slug, result.ConnectionUID)
@@ -478,7 +489,7 @@ func TestGetDestinations_RejectsForeignOrg(t *testing.T) {
 	other := models.NewOrganization("acme-other", "acme other")
 	r.NoError(svc.db.CreateOrganization(ctx, other))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, owner.Slug))
+	result, err := completeInstall(ctx, t, svc, owner.Slug)
 	r.NoError(err)
 
 	_, err = svc.GetDestinations(ctx, other.Slug, result.ConnectionUID)
@@ -497,7 +508,7 @@ func TestSetDefaultChannel_RejectsForeignChannelID(t *testing.T) {
 	org := models.NewOrganization("acme-seven", "acme")
 	r.NoError(svc.db.CreateOrganization(ctx, org))
 
-	_, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	_, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 
 	r.ErrorIs(svc.SetDefaultChannel(ctx, fake.guild.ID, "C-SOMEONE-ELSES", false), ErrConnectionNotFound)

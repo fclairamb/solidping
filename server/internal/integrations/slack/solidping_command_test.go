@@ -145,6 +145,7 @@ func TestSolidpingCommand_CheckWithNoResponseURLFallsBackSynchronously(t *testin
 			r := require.New(t)
 
 			h, svc, org := solidpingSetup(t)
+			linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 			resp, err := h.handleSolidpingCommand(t.Context(), solidpingCmd(tc.text))
 			r.NoError(err)
@@ -200,6 +201,7 @@ func TestSolidpingCommand_CheckAsyncFollowUp(t *testing.T) {
 		r := require.New(t)
 
 		h, svc, org := solidpingSetup(t)
+		linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 		responseURL, received, client := responseURLRecorder(t)
 		h.responseURLClient = client
 
@@ -234,13 +236,16 @@ func TestSolidpingCommand_CheckAsyncFollowUp(t *testing.T) {
 		t.Parallel()
 		r := require.New(t)
 
-		// setupSlackService without solidpingSetup's org/connection: the
-		// workspace is unrecognized, so CreateCheck fails at
-		// GetConnectionByTeamID.
-		_, svc := setupSlackService(t)
-		svc.checksService = checks.NewService(svc.db, nil, nil, nil)
+		// The author is a linked writer, so the ACK goes out; the checks
+		// service then runs against an empty database where the org does
+		// not exist, so the creation itself fails after the ACK.
+		h, svc, org := solidpingSetup(t)
+		linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
+
+		_, empty := setupSlackService(t)
+		svc.checksService = checks.NewService(empty.db, nil, nil, nil)
 		responseURL, received, client := responseURLRecorder(t)
-		h := &Handler{svc: svc, responseURLClient: client}
+		h.responseURLClient = client
 
 		cmd := solidpingCmd("check https://example.com")
 		cmd.ResponseURL = responseURL
@@ -259,7 +264,7 @@ func TestSolidpingCommand_CheckAsyncFollowUp(t *testing.T) {
 
 		r.Equal(ResponseTypeEphemeral, followUp.ResponseType,
 			"a failure must be reported ephemerally, never as a cheerful in-channel success")
-		r.Contains(followUp.Text, "not connected")
+		r.Contains(followUp.Text, "Failed to create check")
 	})
 }
 
@@ -321,6 +326,7 @@ func TestSolidpingCommand_CreateAliasesToChecksAdd(t *testing.T) {
 	r := require.New(t)
 
 	h, svc, org := solidpingSetup(t)
+	linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	resp, err := h.handleSolidpingCommand(t.Context(), solidpingCmd("create https://example.com"))
 	r.NoError(err)
