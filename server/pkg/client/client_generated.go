@@ -6121,6 +6121,9 @@ type CreateMaintenanceWindowRequest struct {
 	Description *string   `json:"description,omitempty"`
 	EndAt       time.Time `json:"endAt"`
 
+	// NotifySubscribers Mail the subscribers of the selected pages once, when the window is published. Pages added later are not notified; editing the dates does not re-notify.
+	NotifySubscribers *bool `json:"notifySubscribers,omitempty"`
+
 	// Recurrence One of: none, daily, weekly, monthly
 	Recurrence    *string    `json:"recurrence,omitempty"`
 	RecurrenceEnd *time.Time `json:"recurrenceEnd,omitempty"`
@@ -6128,7 +6131,10 @@ type CreateMaintenanceWindowRequest struct {
 	// Slug Optional per-organization-unique manifest key.
 	Slug    *string   `json:"slug,omitempty"`
 	StartAt time.Time `json:"startAt"`
-	Title   string    `json:"title"`
+
+	// StatusPageUids Status pages to publish the window on. Default empty (internal). Every uid must be a page of the organization, else VALIDATION_ERROR.
+	StatusPageUids *[]openapi_types.UUID `json:"statusPageUids,omitempty"`
+	Title          string                `json:"title"`
 }
 
 // CreateMembershipRequestRequest defines model for CreateMembershipRequestRequest.
@@ -6262,7 +6268,13 @@ type CreateStatusPageRequest struct {
 	HistoryPeriod *string `json:"historyPeriod,omitempty"`
 	IsDefault     *bool   `json:"isDefault,omitempty"`
 	Language      *string `json:"language,omitempty"`
-	Name          string  `json:"name"`
+
+	// MaintenancePastDays How many days back the public page lists a published maintenance window that already ended (default 7). 0 hides the past block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenancePastDays *int `json:"maintenancePastDays,omitempty"`
+
+	// MaintenanceUpcomingDays How many days ahead the public page announces a published maintenance window (default 7). 0 hides the upcoming block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenanceUpcomingDays *int   `json:"maintenanceUpcomingDays,omitempty"`
+	Name                    string `json:"name"`
 
 	// Password WRITE-ONLY. Required when visibility is "password". Minimum 6 characters. Never returned — reads expose hasPassword instead.
 	Password *string `json:"password,omitempty"`
@@ -7671,6 +7683,9 @@ type MaintenanceWindow struct {
 	ManagedBy       *string                       `json:"managedBy,omitempty"`
 	NextOccurrences []MaintenanceWindowOccurrence `json:"nextOccurrences"`
 
+	// NotifySubscribers Mail the subscribers of the selected pages once, when the window is published (not at start or end).
+	NotifySubscribers *bool `json:"notifySubscribers,omitempty"`
+
 	// Recurrence One of: none, daily, weekly, monthly
 	Recurrence    string     `json:"recurrence"`
 	RecurrenceEnd *time.Time `json:"recurrenceEnd,omitempty"`
@@ -7680,10 +7695,16 @@ type MaintenanceWindow struct {
 	StartAt time.Time `json:"startAt"`
 
 	// Status Server-computed lifecycle: active, upcoming, past
-	Status    string             `json:"status"`
-	Title     string             `json:"title"`
-	Uid       openapi_types.UUID `json:"uid"`
-	UpdatedAt time.Time          `json:"updatedAt"`
+	Status string `json:"status"`
+
+	// StatusPageUids Status pages the window is published on (title, description and schedule become public there). Empty means internal.
+	StatusPageUids *[]openapi_types.UUID `json:"statusPageUids,omitempty"`
+
+	// SubscribersNotifiedAt When the one-shot notification was sent; absent until then.
+	SubscribersNotifiedAt *time.Time         `json:"subscribersNotifiedAt,omitempty"`
+	Title                 string             `json:"title"`
+	Uid                   openapi_types.UUID `json:"uid"`
+	UpdatedAt             time.Time          `json:"updatedAt"`
 }
 
 // MaintenanceWindowCheck defines model for MaintenanceWindowCheck.
@@ -8533,7 +8554,7 @@ type PublicMaintenance struct {
 	// Active True while the occurrence is in progress.
 	Active bool `json:"active"`
 
-	// AffectedResources Public names of the page's own resources the window targets. A resource the page does not show never appears.
+	// AffectedResources Public names of the page's own resources the window targets. A resource the page does not show never appears; may be empty (a window can be published on a page that shows none of its checks).
 	AffectedResources []string `json:"affectedResources"`
 
 	// Description Operator-authored plain text (no markdown). Omitted when empty.
@@ -9278,7 +9299,25 @@ type StatusPage struct {
 
 	// LogoUrl Public path of the page's uploaded logo, if any.
 	LogoUrl *string `json:"logoUrl,omitempty"`
-	Name    string  `json:"name"`
+
+	// Maintenance The page's maintenance blocks, built from the windows published on this page (an operator picks the pages on the window; nothing is guessed from its checks). Public view paths only; absent on the admin payloads.
+	Maintenance *struct {
+		// Ongoing Occurrences in progress now (always shown), capped at 10.
+		Ongoing []PublicMaintenance `json:"ongoing"`
+
+		// Past Each window's last occurrence that ended within maintenancePastDays, most recent first, capped at 10. Empty when the setting is 0.
+		Past []PublicMaintenance `json:"past"`
+
+		// Upcoming Each window's next occurrence starting within maintenanceUpcomingDays, in start order, capped at 10. Empty when the setting is 0.
+		Upcoming []PublicMaintenance `json:"upcoming"`
+	} `json:"maintenance,omitempty"`
+
+	// MaintenancePastDays How many days back the public page lists a published maintenance window that already ended (default 7). 0 hides the past block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenancePastDays *int `json:"maintenancePastDays,omitempty"`
+
+	// MaintenanceUpcomingDays How many days ahead the public page announces a published maintenance window (default 7). 0 hides the upcoming block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenanceUpcomingDays *int   `json:"maintenanceUpcomingDays,omitempty"`
+	Name                    string `json:"name"`
 
 	// OrgLogoUrl Public `/pub/assets/<file uid>` path of the organization's logo. Omitted when the org has no logo or uses an external URL logo (status0's CSP only allows first-party images). Public view endpoints only.
 	OrgLogoUrl *string `json:"orgLogoUrl,omitempty"`
@@ -9307,7 +9346,8 @@ type StatusPage struct {
 	StatusCounts *StatusCounts      `json:"statusCounts,omitempty"`
 	Uid          openapi_types.UUID `json:"uid"`
 
-	// UpcomingMaintenance Maintenance windows that are in progress or start within the next 7 days and target a resource this page shows, in start order, capped at 10. Recurring windows contribute their next occurrences. Public view paths only, like activeIncidents; absent when there are none.
+	// UpcomingMaintenance Deprecated: ongoing + upcoming occurrences of `maintenance`, kept for one minor version so a cached old status page bundle keeps working. Absent when there are none.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	UpcomingMaintenance *[]PublicMaintenance `json:"upcomingMaintenance,omitempty"`
 
 	// Visibility public = world-readable; private = visible only to signed-in members of the organization (public endpoints answer 404 to everyone else, and always on a custom domain); password = shared with a secret (public endpoints answer 401 STATUS_PAGE_LOCKED until unlocked; signed-in members of the organization skip the unlock).
@@ -9976,12 +10016,16 @@ type UpdateIncidentPublicationRequestState string
 
 // UpdateMaintenanceWindowRequest defines model for UpdateMaintenanceWindowRequest.
 type UpdateMaintenanceWindowRequest struct {
-	Description   *string    `json:"description,omitempty"`
-	EndAt         *time.Time `json:"endAt,omitempty"`
-	Recurrence    *string    `json:"recurrence,omitempty"`
-	RecurrenceEnd *time.Time `json:"recurrenceEnd,omitempty"`
-	StartAt       *time.Time `json:"startAt,omitempty"`
-	Title         *string    `json:"title,omitempty"`
+	Description       *string    `json:"description,omitempty"`
+	EndAt             *time.Time `json:"endAt,omitempty"`
+	NotifySubscribers *bool      `json:"notifySubscribers,omitempty"`
+	Recurrence        *string    `json:"recurrence,omitempty"`
+	RecurrenceEnd     *time.Time `json:"recurrenceEnd,omitempty"`
+	StartAt           *time.Time `json:"startAt,omitempty"`
+
+	// StatusPageUids Replaces the published-on pages when present (an empty list unpublishes); omit to keep them.
+	StatusPageUids *[]openapi_types.UUID `json:"statusPageUids,omitempty"`
+	Title          *string               `json:"title,omitempty"`
 }
 
 // UpdateMemberRequest defines model for UpdateMemberRequest.
@@ -10139,7 +10183,13 @@ type UpdateStatusPageRequest struct {
 	HistoryPeriod *string `json:"historyPeriod,omitempty"`
 	IsDefault     *bool   `json:"isDefault,omitempty"`
 	Language      *string `json:"language,omitempty"`
-	Name          *string `json:"name,omitempty"`
+
+	// MaintenancePastDays How many days back the public page lists a published maintenance window that already ended (default 7). 0 hides the past block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenancePastDays *int `json:"maintenancePastDays,omitempty"`
+
+	// MaintenanceUpcomingDays How many days ahead the public page announces a published maintenance window (default 7). 0 hides the upcoming block. Outside 0-90 is a VALIDATION_ERROR.
+	MaintenanceUpcomingDays *int    `json:"maintenanceUpcomingDays,omitempty"`
+	Name                    *string `json:"name,omitempty"`
 
 	// Password WRITE-ONLY. A non-empty value sets/replaces the unlock password (invalidating every outstanding unlock cookie); "" clears it (refused while visibility is still "password"); omitting it leaves the stored one untouched.
 	Password *string `json:"password,omitempty"`
