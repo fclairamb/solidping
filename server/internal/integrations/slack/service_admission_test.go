@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,6 +30,10 @@ type cappedEntitlements struct{}
 func (cappedEntitlements) CheckMembership(_ context.Context, _ string) error {
 	return errSeatCapReached
 }
+
+// authTestTokenPrefix prefixes the bot tokens the fake auth.test of
+// setupInstallService attributes to a workspace: "xoxb-team-T1" belongs to T1.
+const authTestTokenPrefix = "xoxb-team-"
 
 // setupInstallService wires a Slack integration service with a REAL auth
 // service (so the shared admission policy runs for real) and fake Slack OAuth
@@ -77,6 +82,24 @@ func setupInstallService(
 
 	svc.oauthURL = tokenServer.URL
 	svc.userInfoURL = userServer.URL
+
+	// auth.test answers with the workspace a token names: a token
+	// "xoxb-team-<T>" belongs to workspace T. Anything else is not_authed.
+	apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		tokenTeam, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "+authTestTokenPrefix)
+		if !ok || !strings.HasSuffix(r.URL.Path, "/auth.test") {
+			_, _ = w.Write([]byte(`{"ok":false,"error":"not_authed"}`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`{"ok":true,"team_id":"` + tokenTeam + `"}`))
+	}))
+	t.Cleanup(apiServer.Close)
+
+	svc.newAPIClient = func(token string) *Client { return NewClientWithBaseURL(token, apiServer.URL) }
 
 	return ctx, svc
 }
