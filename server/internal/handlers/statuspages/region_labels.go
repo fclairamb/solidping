@@ -62,8 +62,8 @@ func (p regionsLabelProvider) RegionLabels(ctx context.Context, orgUID string) (
 	return labels, nil
 }
 
-// forEachSeries calls fn on every response-time series of the page.
-func forEachSeries(sections []StatusPageSectionResponse, fn func(series *ResponseTimeSeries)) {
+// forEachSeries calls visit on every response-time series of the page.
+func forEachSeries(sections []StatusPageSectionResponse, visit func(series *ResponseTimeSeries)) {
 	for i := range sections {
 		for j := range sections[i].Resources {
 			data := sections[i].Resources[j].Availability
@@ -72,7 +72,7 @@ func forEachSeries(sections []StatusPageSectionResponse, fn func(series *Respons
 			}
 
 			for k := range data.ResponseTimeSeries {
-				fn(&data.ResponseTimeSeries[k])
+				visit(&data.ResponseTimeSeries[k])
 			}
 		}
 	}
