@@ -2388,6 +2388,13 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// public install split across two orgs (spec 2026-11-30-02). Idempotent, and
 	// it never deletes anything: the empty duplicate org stays for its owner.
 	slackService.ReportSplitHomeOrgRepair(ctx)
+	// Name the Slack connections whose team_id is not their own token's
+	// workspace (rows rewritten before that key became server-owned). It calls
+	// Slack once per connection, so it runs in the background, and not in test
+	// mode where tokens are fakes. Logging only.
+	if s.config.RunMode != "test" {
+		go slackService.ReportMismatchedTeamConnections(ctx)
+	}
 	// And one line naming how many workspace/guild links point at an org that
 	// no longer resolves. Such a link bricks both SSO and reinstall for that
 	// workspace until something trips over it and heals it (spec 2026-08-27-02),

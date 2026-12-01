@@ -239,10 +239,19 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 	r.Equal(org.UID, routed.OrganizationUID)
 }
 
-// slackConnectionFixture builds a Slack connection for teamID in orgUID.
+// slackConnectionFixture builds a Slack connection for teamID in orgUID whose
+// bot token genuinely belongs to teamID (see setupInstallService's auth.test).
 func slackConnectionFixture(orgUID, teamID string, createdAt time.Time) *models.Integration {
+	return slackConnectionFixtureWithToken(orgUID, teamID, authTestTokenPrefix+teamID, createdAt)
+}
+
+// slackConnectionFixtureWithToken builds a Slack connection whose team_id
+// setting is teamID and whose bot token is token.
+func slackConnectionFixtureWithToken(
+	orgUID, teamID, token string, createdAt time.Time,
+) *models.Integration {
 	conn := models.NewIntegration(orgUID, models.ConnectionTypeSlack, "Acme")
-	conn.Settings = models.JSONMap{settingsKeyTeamID: teamID}
+	conn.Settings = models.JSONMap{settingsKeyTeamID: teamID, "access_token": token}
 	conn.CreatedAt = createdAt
 	conn.UpdatedAt = createdAt
 
@@ -257,12 +266,23 @@ func seedSplitTeam(
 ) (*models.Organization, *models.Organization) {
 	t.Helper()
 
+	return seedSplitTeamWithToken(ctx, t, svc, authTestTokenPrefix+memberTeamID)
+}
+
+// seedSplitTeamWithToken is seedSplitTeam with acme's (oldest) connection
+// holding acmeToken.
+func seedSplitTeamWithToken(
+	ctx context.Context, t *testing.T, svc *Service, acmeToken string,
+) (*models.Organization, *models.Organization) {
+	t.Helper()
+
 	start := time.Now().Add(-48 * time.Hour)
 
 	acme := models.NewOrganization("acme", "Acme")
 	acme.CreatedAt = start
 	require.NoError(t, svc.db.CreateOrganization(ctx, acme))
-	require.NoError(t, svc.db.CreateChannel(ctx, slackConnectionFixture(acme.UID, memberTeamID, start.Add(time.Hour))))
+	require.NoError(t, svc.db.CreateChannel(ctx,
+		slackConnectionFixtureWithToken(acme.UID, memberTeamID, acmeToken, start.Add(time.Hour))))
 
 	dupAt := start.Add(24 * time.Hour)
 	dup := models.NewOrganization("acme-2", "Acme")
@@ -332,4 +352,129 @@ func TestRepairSplitHomeOrgsSkipsHomeOrgWithChecks(t *testing.T) {
 	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
 	r.NoError(err)
 	r.Equal(dup.UID, home.OrganizationUID)
+}
+
+// attackerTeamID is a workspace the forging org genuinely installed the app in.
+const attackerTeamID = "T-ATTACKER"
+
+// seedForgedConnection gives the org `forger` a Slack connection whose
+// team_id setting names memberTeamID while its bot token belongs to
+// attackerTeamID: a team_id rewritten after an install of another workspace.
+func seedForgedConnection(ctx context.Context, t *testing.T, svc *Service) (*models.Organization, *models.Integration) {
+	t.Helper()
+
+	forger := models.NewOrganization("forger", "Forger")
+	require.NoError(t, svc.db.CreateOrganization(ctx, forger))
+
+	conn := slackConnectionFixtureWithToken(
+		forger.UID, memberTeamID, authTestTokenPrefix+attackerTeamID, time.Now().Add(-time.Hour))
+	require.NoError(t, svc.db.CreateChannel(ctx, conn))
+
+	return forger, conn
+}
+
+// TestPublicInstallIgnoresForgedConnection: a connection whose team_id names
+// the workspace but whose token belongs to another one never attracts the
+// public install. A new org gets the workspace, its bot token and its
+// installer, and becomes its home org.
+func TestPublicInstallIgnoresForgedConnection(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc := setupInstallService(t, memberTeamID, nil)
+	forger, forged := seedForgedConnection(ctx, t, svc)
+
+	result := runInstallCallback(ctx, t, svc)
+	r.NotEqual(forger.Slug, result.OrgSlug)
+
+	newOrg, err := svc.db.GetOrganizationBySlug(ctx, result.OrgSlug)
+	r.NoError(err)
+
+	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.NoError(err)
+	r.Equal(newOrg.UID, home.OrganizationUID, "no home org points at the forging org")
+
+	// The freshly granted bot token lands in the new org's connection.
+	conn, err := svc.db.GetChannelByPropertyForOrg(
+		ctx, newOrg.UID, string(models.ConnectionTypeSlack), "team_id", memberTeamID)
+	r.NoError(err)
+	token, err := BotToken(ctx, svc.creds, conn)
+	r.NoError(err)
+	r.Equal("xoxb-bot", token)
+
+	// The forged row is untouched: it never receives the token.
+	stored, err := svc.db.GetChannel(ctx, forged.UID)
+	r.NoError(err)
+	token, err = BotToken(ctx, svc.creds, stored)
+	r.NoError(err)
+	r.Equal(authTestTokenPrefix+attackerTeamID, token)
+
+	// The installer is not admitted into the forging org.
+	members, err := svc.db.ListMembersByOrg(ctx, forger.UID)
+	r.NoError(err)
+	r.Empty(members)
+
+	routed, err := svc.GetConnectionByTeamID(ctx, memberTeamID)
+	r.NoError(err)
+	r.Equal(newOrg.UID, routed.OrganizationUID)
+}
+
+// TestPublicInstallSkipsForgedForGenuineConnection: when a forged connection
+// is older than a genuine one, the genuine org is reused.
+func TestPublicInstallSkipsForgedForGenuineConnection(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc := setupInstallService(t, memberTeamID, nil)
+	_, _ = seedForgedConnection(ctx, t, svc)
+
+	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, memberTeamID, time.Now().Add(-time.Minute))))
+
+	result := runInstallCallback(ctx, t, svc)
+	r.Equal(org.Slug, result.OrgSlug)
+
+	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.NoError(err)
+	r.Equal(org.UID, home.OrganizationUID)
+}
+
+// TestRepairSplitHomeOrgsIgnoresForgedConnection: a forged oldest connection
+// does not attract the home org.
+func TestRepairSplitHomeOrgsIgnoresForgedConnection(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc := setupInstallService(t, memberTeamID, nil)
+	_, dup := seedSplitTeamWithToken(ctx, t, svc, authTestTokenPrefix+attackerTeamID)
+
+	repaired, err := svc.RepairSplitHomeOrgs(ctx)
+	r.NoError(err)
+	r.Zero(repaired)
+
+	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.NoError(err)
+	r.Equal(dup.UID, home.OrganizationUID)
+}
+
+// TestMismatchedTeamConnections: the boot sweep names the forged connection
+// only; a genuine one and one whose token cannot be checked are left out.
+func TestMismatchedTeamConnections(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc := setupInstallService(t, memberTeamID, nil)
+	_, forged := seedForgedConnection(ctx, t, svc)
+
+	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, memberTeamID, time.Now())))
+	r.NoError(svc.db.CreateChannel(ctx,
+		slackConnectionFixtureWithToken(org.UID, "T-UNCHECKABLE", "xoxb-revoked", time.Now())))
+
+	mismatched, err := svc.MismatchedTeamConnections(ctx)
+	r.NoError(err)
+	r.Len(mismatched, 1)
+	r.Equal(forged.UID, mismatched[0].UID)
+
+	svc.ReportMismatchedTeamConnections(ctx)
 }
