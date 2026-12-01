@@ -82,6 +82,12 @@ type IncidentService interface {
 var (
 	// ErrConnectionNotFound is returned when a connection is not found.
 	ErrConnectionNotFound = errors.New("connection not found")
+	// ErrChatNotMember is returned when a chat-ops write comes from a Slack
+	// user who is not linked to a live, joined member of the org.
+	ErrChatNotMember = errors.New("slack user is not a member of the organization")
+	// ErrChatRoleTooLow is returned when the linked member's role is below
+	// the floor of a chat-ops write.
+	ErrChatRoleTooLow = errors.New("slack user's role does not allow this")
 	// ErrOrganizationNotFound is returned when an organization is not found.
 	ErrOrganizationNotFound = errors.New("organization not found")
 	// ErrNotSlackChannel is returned when the channel is not of type slack.
@@ -1204,25 +1210,72 @@ type CreateCheckResult struct {
 	Name string
 }
 
-// CreateCheck creates a new HTTP check for the organization associated with the team ID.
-func (s *Service) CreateCheck(ctx context.Context, teamID, url string) (*CreateCheckResult, error) {
-	return s.CreateCheckWithOptions(ctx, teamID, url, "", "")
+// requireChatMember is the floor of a chat-ops write attributed to a
+// SolidPing user: a live account with a live, joined membership in the org,
+// at minRole or above. It mirrors what the dashboard routes get from the org
+// middleware, so a linked Slack account can never do more than its owner
+// could in the dashboard, and does nothing once they are removed.
+func (s *Service) requireChatMember(
+	ctx context.Context, orgUID, userUID string, minRole models.MemberRole,
+) error {
+	if userUID == "" {
+		return ErrChatNotMember
+	}
+
+	if user, err := s.db.GetUser(ctx, userUID); err != nil || user == nil {
+		return ErrChatNotMember
+	}
+
+	member, err := s.db.GetMemberByUserAndOrg(ctx, userUID, orgUID)
+	if err != nil || member == nil || member.JoinedAt == nil {
+		return ErrChatNotMember
+	}
+
+	if !member.Role.AtLeast(minRole) {
+		return ErrChatRoleTooLow
+	}
+
+	return nil
 }
 
-// CreateCheckWithOptions creates a new HTTP check with optional slug and period.
-func (s *Service) CreateCheckWithOptions(
-	ctx context.Context, teamID, url, slug, period string,
-) (*CreateCheckResult, error) {
-	// Get the connection to find the organization
+// writerOrg resolves the org the workspace teamID is connected to and checks
+// that actor may write checks in it.
+func (s *Service) writerOrg(
+	ctx context.Context, teamID string, actor models.ChatActor,
+) (*models.Organization, error) {
 	conn, err := s.GetConnectionByTeamID(ctx, teamID)
 	if err != nil {
 		return nil, err
 	}
 
-	// Get the organization slug
+	if err := s.requireChatMember(ctx, conn.OrganizationUID, actor.UserUID, models.MemberRoleUser); err != nil {
+		return nil, err
+	}
+
 	org, err := s.db.GetOrganization(ctx, conn.OrganizationUID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get organization: %w", err)
+	}
+
+	return org, nil
+}
+
+// CreateCheck creates a new HTTP check for the organization associated with
+// the team ID, on behalf of actor (who must be a writer of that org).
+func (s *Service) CreateCheck(
+	ctx context.Context, teamID string, actor models.ChatActor, url string,
+) (*CreateCheckResult, error) {
+	return s.CreateCheckWithOptions(ctx, teamID, actor, url, "", "")
+}
+
+// CreateCheckWithOptions creates a new HTTP check with optional slug and
+// period, on behalf of actor (who must be a writer of the org).
+func (s *Service) CreateCheckWithOptions(
+	ctx context.Context, teamID string, actor models.ChatActor, url, slug, period string,
+) (*CreateCheckResult, error) {
+	org, err := s.writerOrg(ctx, teamID, actor)
+	if err != nil {
+		return nil, err
 	}
 
 	// Build the request
@@ -1256,6 +1309,21 @@ func (s *Service) CreateCheckWithOptions(
 	}
 
 	return result, nil
+}
+
+// DeleteCheck deletes the check checkSlug of the organization associated with
+// the team ID, on behalf of actor (who must be a writer of that org).
+func (s *Service) DeleteCheck(ctx context.Context, teamID string, actor models.ChatActor, checkSlug string) error {
+	org, err := s.writerOrg(ctx, teamID, actor)
+	if err != nil {
+		return err
+	}
+
+	if err := s.checksService.DeleteCheck(ctx, org.Slug, checkSlug); err != nil {
+		return fmt.Errorf("failed to delete check: %w", err)
+	}
+
+	return nil
 }
 
 // SetDefaultChannel sets the default channel for Slack notifications.

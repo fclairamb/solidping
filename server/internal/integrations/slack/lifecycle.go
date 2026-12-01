@@ -3,6 +3,7 @@ package slack
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -91,6 +92,17 @@ func decodeLifecycleMeta(raw string) lifecycleMeta {
 func (h *Handler) slackWriter(
 	ctx context.Context, teamID, slackUserID, slackUsername string,
 ) (*models.Integration, models.ChatActor, *MessageResponse) {
+	return h.slackMember(ctx, teamID, slackUserID, slackUsername, models.MemberRoleUser, "change incidents")
+}
+
+// slackMember resolves the workspace's connection and the SolidPing user the
+// Slack user is linked to, and checks that user is a joined member of the org
+// with at least minRole. action completes the role refusal ("ask an admin for
+// the `user` role to <action>"). The refusal, when non-nil, is the ephemeral
+// reply to send instead.
+func (h *Handler) slackMember(
+	ctx context.Context, teamID, slackUserID, slackUsername string, minRole models.MemberRole, action string,
+) (*models.Integration, models.ChatActor, *MessageResponse) {
 	conn, err := h.svc.GetConnectionByTeamID(ctx, teamID)
 	if err != nil || conn == nil {
 		return nil, models.ChatActor{}, ephemeral(
@@ -107,15 +119,26 @@ func (h *Handler) slackWriter(
 			h.dashLink(ctx, conn.OrganizationUID, "/account/notifications", "Account → Notifications")))
 	}
 
-	member, err := h.svc.db.GetMemberByUserAndOrg(ctx, userUID, conn.OrganizationUID)
-	if err != nil || member == nil || member.JoinedAt == nil {
-		return conn, actor, ephemeral(":lock: Your SolidPing account is not a member of this organization.")
-	}
+	switch err := h.svc.requireChatMember(ctx, conn.OrganizationUID, userUID, minRole); {
+	case errors.Is(err, ErrChatRoleTooLow):
+		member, _ := h.svc.db.GetMemberByUserAndOrg(ctx, userUID, conn.OrganizationUID)
 
-	if !member.Role.AtLeast(models.MemberRoleUser) {
+		role := models.MemberRole("")
+		if member != nil {
+			role = member.Role
+		}
+
+		if minRole == models.MemberRoleUser {
+			return conn, actor, ephemeral(fmt.Sprintf(
+				":lock: Your SolidPing role (%s) is read-only: ask an admin for the `%s` role to %s.",
+				role, minRole, action))
+		}
+
 		return conn, actor, ephemeral(fmt.Sprintf(
-			":lock: Your SolidPing role (%s) is read-only: ask an admin for the `user` role to change incidents.",
-			member.Role))
+			":lock: Your SolidPing role (%s) is not enough: ask an admin for the `%s` role to %s.",
+			role, minRole, action))
+	case err != nil:
+		return conn, actor, ephemeral(":lock: Your SolidPing account is not a member of this organization.")
 	}
 
 	actor.UserUID = userUID

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
 // TestChecksAddReplyEscapesTheURL: a URL holding `|` and `>` (url.Parse and
@@ -13,8 +15,9 @@ import (
 func TestChecksAddReplyEscapesTheURL(t *testing.T) {
 	t.Parallel()
 
-	h, svc, _ := solidpingSetup(t)
+	h, svc, org := solidpingSetup(t)
 	coverFakeSlack(t, svc)
+	linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	var got []string
 	h.respond = func(msg *MessageResponse) error {
@@ -27,7 +30,7 @@ func TestChecksAddReplyEscapesTheURL(t *testing.T) {
 		return nil
 	}
 
-	ev := &Event{TeamID: msgTeamID, Event: EventPayload{Channel: msgChannel, Ts: "1.1"}}
+	ev := &Event{TeamID: msgTeamID, Event: EventPayload{Channel: msgChannel, Ts: "1.1", User: "U-ALICE"}}
 
 	add := func(url string) string {
 		got = nil
