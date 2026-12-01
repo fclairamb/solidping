@@ -11,3 +11,6 @@ alter table status_pages drop column if exists maintenance_past_days;
 alter table workers drop column if exists agent_runtime;
 alter table workers drop column if exists self_updated;
 alter table workers drop column if exists image_version;
+
+-- SECTION: integration-last-delivery-error
+drop index if exists idx_in_connection;

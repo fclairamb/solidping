@@ -1127,11 +1127,17 @@ func (r *CheckWorker) runnerLoop(ctx context.Context, id int) {
 
 		// Execute the job
 		if err := r.executeJob(ctx, logger, job); err != nil {
-			if isConnLoss(err) {
+			switch {
+			case isConnLoss(err):
 				// Expected transient state of a remote agent: the job is left
 				// for re-claim once the connection is back.
 				r.outage.noteLoss(ctx, logger, "submit", err)
-			} else {
+			case errors.Is(err, backend.ErrJobGone):
+				// The check was deleted or reconciled while it ran: the
+				// result has nowhere to go, and nothing went wrong.
+				logger.DebugContext(ctx, "Result dropped: job no longer exists",
+					"check_uid", job.CheckUID)
+			default:
 				logger.ErrorContext(ctx, "Error executing job",
 					"error", err,
 					"check_uid", job.CheckUID)

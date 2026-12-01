@@ -221,7 +221,12 @@
     "discordDmNoneFound": "No members found",
     "twilioRegionUs1": "US1 (default)",
     "twilioRegionIe1": "Ireland (ie1)",
-    "twilioRegionAu1": "Australia (au1)"
+    "twilioRegionAu1": "Australia (au1)",
+    "nativeHint": {
+      "title": "This is a {{label}} webhook URL",
+      "body": "A generic webhook cannot deliver to this endpoint: it rejects the SolidPing payload. Use the {{label}} integration instead.",
+      "link": "Open the {{label}} form"
+    }
   },
   "freebox": {
     "name": "Freebox",
@@ -437,5 +442,10 @@
     "finishing": "Finishing your Slack install…",
     "unexpectedError": "Unexpected error"
   },
-  "teamsPackageDownloadFailed": "Failed to download the Teams app package"
+  "teamsPackageDownloadFailed": "Failed to download the Teams app package",
+  "lastError": {
+    "badge": "Last delivery failed",
+    "title": "The last notification could not be delivered",
+    "status": ", HTTP status {{code}}"
+  }
 }

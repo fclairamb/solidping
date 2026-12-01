@@ -69,6 +69,7 @@ func (r *StateCleanupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 	sweepOrphanCheckAttachments(ctx, jctx)
 	sweepExpiredReportFiles(ctx, jctx)
 	sweepOrphanedPublications(ctx, jctx)
+	sweepMissingAggregationJobs(ctx, jctx)
 
 	// Schedule next run in 2 hours
 	// Skip if services are not available (e.g., in tests without full service setup)

@@ -1747,6 +1747,12 @@ func (h *Handler) handleResult(
 	// agent additionally requires its own org, while a system agent's shared
 	// cloud region legitimately spans every org (the same jobs it may claim).
 	job, err := h.dbService.GetCheckJobByUID(ctx, frame.JobUID)
+	if errors.Is(err, sql.ErrNoRows) {
+		h.rejectGoneJobResult(ctx, conn, state, frame)
+
+		return
+	}
+
 	if err != nil || !agentOwnsJob(state.agent, job) {
 		h.rejectResult(ctx, conn, state, frame, base.ErrorCodeForbidden, "job is outside this agent's scope", err)
 
@@ -1819,6 +1825,28 @@ func (h *Handler) rejectResult(
 	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
 		Type: agentcrypto.MsgTypeError, ID: frame.ID,
 		Code: string(code), Title: reason,
+	})
+}
+
+// jobGoneReason is the title of the error frame answering a result whose job
+// no longer exists.
+const jobGoneReason = "job no longer exists"
+
+// rejectGoneJobResult answers a result whose job row is gone: the check was
+// deleted, or reconciled (disabled, moved to other regions) while the agent
+// ran it. That is a normal race, not a scope violation, so it gets its own
+// NOT_FOUND code and a DEBUG line, keeping FORBIDDEN and its WARN for a job
+// that exists but lies outside the agent's scope. Telling the two apart leaks
+// nothing usable: job UIDs are random server-minted UUIDs.
+func (h *Handler) rejectGoneJobResult(
+	ctx context.Context, conn *websocket.Conn, state *connState, frame *agentcrypto.ClientFrame,
+) {
+	h.logger.DebugContext(ctx, "agent result dropped: job no longer exists",
+		"agent", state.agent.UID, "job_uid", logPrefix(frame.JobUID), "status", frame.Status)
+
+	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
+		Type: agentcrypto.MsgTypeError, ID: frame.ID,
+		Code: string(base.ErrorCodeNotFound), Title: jobGoneReason,
 	})
 }
 

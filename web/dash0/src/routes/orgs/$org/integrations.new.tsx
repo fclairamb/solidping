@@ -31,11 +31,15 @@ import { FreeboxForm } from "@/components/integrations/freebox-form";
 
 interface NewIntegrationSearch {
   type?: ConnectionType;
+  // Pre-fills the target URL of the chosen type (carried over from the
+  // generic-webhook hint).
+  url?: string;
 }
 
 export const Route = createFileRoute("/orgs/$org/integrations/new")({
   validateSearch: (search: Record<string, unknown>): NewIntegrationSearch => ({
     type: ALL_TYPES.find((c) => c === search.type),
+    url: typeof search.url === "string" ? search.url : undefined,
   }),
   component: NewIntegrationPage,
 });
@@ -304,6 +308,7 @@ function NewIntegrationPage() {
           <IntegrationForm
             type={type}
             initialName={integrationLabel(type)}
+            initialSettings={prefilledSettings(type, search.url)}
             onChange={setForm}
           />
           <div className="flex justify-end gap-2">
@@ -335,4 +340,21 @@ function NewIntegrationPage() {
       </CardContent>
     </Card>
   );
+}
+
+// Settings key holding the target URL for the types a generic webhook URL can
+// be redirected to.
+function prefilledSettings(
+  type: ConnectionType,
+  url: string | undefined,
+): Record<string, unknown> | undefined {
+  if (!url) return undefined;
+  switch (type) {
+    case "discord":
+    case "slack-webhook":
+    case "msteams":
+      return { webhook_url: url };
+    default:
+      return undefined;
+  }
 }
