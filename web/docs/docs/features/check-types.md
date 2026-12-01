@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **46 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **47 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -1124,6 +1124,25 @@ ssh://hostname:22
 | Host | SSH server | `server.example.com` |
 | Port | SSH port | `22` |
 | Timeout | Connection timeout | `10s` |
+
+An SSH check with `expected_fingerprint` and credentials can be used as a [tunnel](./tunnels.md) by other checks. It can itself be tunneled (`tunnelCheckUid`): the check then connects to its server through the referenced tunnel, which is how a [chain of tunnels](./tunnels.md#chained-tunnels) is built.
+
+### SOCKS5 {#socks5}
+
+Monitor a SOCKS5 proxy (RFC 1928). The check connects to the proxy, runs the greeting and, with a username, the username/password authentication (RFC 1929). With a **test target** it also asks the proxy to `CONNECT` to that `host:port`, which proves the proxy forwards and not only authenticates. A socks5 check is also a [tunnel](./tunnels.md): other checks can reach their target through the proxy.
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| Host | Proxy hostname or IP | - (required) |
+| Port | Proxy port | `1080` |
+| Username | Username for the RFC 1929 authentication. Empty: the check offers "no authentication" only | off |
+| Password | Password (at most 255 bytes). Stored encrypted; `${env:NAME}` references work like everywhere else | off |
+| Timeout | Whole probe timeout (max `60s`) | `10s` |
+| Test target (`testTarget`) | `host:port` to `CONNECT` to through the proxy. The hostname is sent unresolved, the proxy resolves it | off |
+
+- Metrics: `connection_time_ms` (TCP connect to the proxy), `handshake_time_ms` (greeting and authentication) and, with a test target, `connect_request_time_ms`.
+- **Down** when the proxy cannot be reached, rejects the credentials, accepts none of the offered methods, or refuses the `CONNECT`. The output names the failing `step` (`connect`, `handshake`, `connect_request`) and, for a refused `CONNECT`, the SOCKS `reply_code` (for example `2`, connection not allowed by ruleset, or `5`, connection refused).
+- The proxy is dialed through the worker's egress policy, like any other target, or through a tunnel when the socks5 check itself has a `tunnelCheckUid`.
 
 ### FTP {#ftp}
 

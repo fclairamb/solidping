@@ -57,6 +57,7 @@ import (
 	snmpconfig "github.com/fclairamb/solidping/server/internal/checkers/checksnmp/config"
 	sshconfig "github.com/fclairamb/solidping/server/internal/checkers/checkssh/config"
 	sslconfig "github.com/fclairamb/solidping/server/internal/checkers/checkssl/config"
+	socks5config "github.com/fclairamb/solidping/server/internal/checkers/checksocks5/config"
 	systemdconfig "github.com/fclairamb/solidping/server/internal/checkers/checksystemd/config"
 	tcpconfig "github.com/fclairamb/solidping/server/internal/checkers/checktcp/config"
 	udpconfig "github.com/fclairamb/solidping/server/internal/checkers/checkudp/config"
@@ -160,6 +161,8 @@ func ParseConfig(checkType checkerdef.CheckType) (checkerdef.Config, bool) {
 		return &rdpconfig.RDPConfig{}, true
 	case checkerdef.CheckTypeVNC:
 		return &vncconfig.VNCConfig{}, true
+	case checkerdef.CheckTypeSOCKS5:
+		return &socks5config.SOCKS5Config{}, true
 	case checkerdef.CheckTypeCrawl:
 		return &crawlconfig.CrawlConfig{}, true
 	case checkerdef.CheckTypeHealth:
@@ -286,6 +289,8 @@ func ValidateSpec(checkType checkerdef.CheckType, spec *checkerdef.CheckSpec) er
 		return rdpconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeVNC:
 		return vncconfig.ValidateSpec(spec)
+	case checkerdef.CheckTypeSOCKS5:
+		return socks5config.ValidateSpec(spec)
 	case checkerdef.CheckTypeCrawl:
 		return crawlconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeHealth:

@@ -48,6 +48,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checksnmp"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkssh"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkssl"
+	"github.com/fclairamb/solidping/server/internal/checkers/checksocks5"
 	"github.com/fclairamb/solidping/server/internal/checkers/checksystemd"
 	"github.com/fclairamb/solidping/server/internal/checkers/checktcp"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkudp"
@@ -112,6 +113,7 @@ var builtinCheckers = []struct {
 	{checkerdef.CheckTypePrometheus, func() checkerdef.Checker { return &checkprometheus.PrometheusChecker{} }},
 	{checkerdef.CheckTypeRDP, func() checkerdef.Checker { return &checkrdp.RDPChecker{} }},
 	{checkerdef.CheckTypeVNC, func() checkerdef.Checker { return &checkvnc.VNCChecker{} }},
+	{checkerdef.CheckTypeSOCKS5, func() checkerdef.Checker { return &checksocks5.SOCKS5Checker{} }},
 	{checkerdef.CheckTypeCrawl, func() checkerdef.Checker { return &checkcrawl.CrawlChecker{} }},
 	{checkerdef.CheckTypeHealth, func() checkerdef.Checker { return &checkhealth.HealthChecker{} }},
 	{checkerdef.CheckTypeVendorStatus, func() checkerdef.Checker { return &checkvendorstatus.VendorStatusChecker{} }},
