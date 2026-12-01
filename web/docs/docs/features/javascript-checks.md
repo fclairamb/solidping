@@ -107,7 +107,7 @@ and `${env:MY_VAR}` — so a tracked manifest can carry
 ### Running through an SSH tunnel
 
 A `js` check can carry a `tunnelCheckUid` [like any other tunnel-capable
-type](./ssh-tunnels.md). Once set, three rules apply:
+type](./tunnels.md). Once set, three rules apply:
 
 - `http.*`, `http.session()`, and the `tcp`/`udp`/`websocket` handles are
   dialed through the bastion — the hostname is resolved on the far side, not

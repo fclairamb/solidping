@@ -545,6 +545,128 @@ function SshFields({
   );
 }
 
+// ── SOCKS5 ──
+// A socks5 check is both a monitor of the proxy and a tunnel other checks can
+// reach their target through (the tunnel selector lists it next to ssh).
+export interface Socks5State {
+  host: string;
+  port: string;
+  username: string;
+  password: string;
+  testTarget: string;
+}
+
+export const socks5Module: CheckTypeModule<Socks5State> = {
+  types: ["socks5"],
+  ownedKeys: ["host", "port", "username", "password", "testTarget"],
+  fromConfig: (config) => ({
+    host: getConfigField(config, "host"),
+    port: getConfigField(config, "port"),
+    username: getConfigField(config, "username"),
+    password: getConfigField(config, "password"),
+    testTarget: getConfigField(config, "testTarget"),
+  }),
+  toConfig: (state) => {
+    const cfg: CheckConfig = {};
+    if (state.host) cfg.host = state.host;
+    if (state.port) cfg.port = parseInt(state.port, 10);
+    if (state.username) cfg.username = state.username;
+    if (state.password) cfg.password = state.password;
+    if (state.testTarget) cfg.testTarget = state.testTarget.trim();
+    return { config: cfg, errors: hostRequired(state.host) };
+  },
+  Fields: Socks5Fields,
+};
+
+function Socks5Fields({
+  state,
+  onChange,
+  errors,
+}: CheckTypeFieldsProps<Socks5State>) {
+  const { t } = useTranslation("checks");
+  return (
+    <>
+      <div className="space-y-2">
+        <Label>{t("form.host")}</Label>
+        <div className="flex gap-2">
+          <Input
+            id="host"
+            type="text"
+            placeholder="proxy.example.com"
+            value={state.host}
+            onChange={(e) => onChange(applyHostInput(state, e.target.value))}
+            className={cn(
+              "flex-1",
+              getFieldError(errors, "host") && "border-destructive",
+            )}
+            data-testid="check-host-input"
+          />
+          <PortInput
+            placeholder="1080"
+            value={state.port}
+            onChange={(port) => onChange({ ...state, port })}
+            invalid={Boolean(getFieldError(errors, "port"))}
+          />
+        </div>
+        <PortRangeError value={state.port} />
+        {getFieldError(errors, "host") && (
+          <p className="text-xs text-destructive">
+            {getFieldError(errors, "host")}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          {t("network.socks5Help")}
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="username">{t("form.usernameOptional")}</Label>
+        <Input
+          id="username"
+          type="text"
+          placeholder="user"
+          value={state.username}
+          onChange={(e) => onChange({ ...state, username: e.target.value })}
+          data-testid="check-username-input"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="password">{t("form.passwordOptional")}</Label>
+        <Input
+          id="password"
+          type="password"
+          value={state.password}
+          onChange={(e) => onChange({ ...state, password: e.target.value })}
+          data-testid="check-password-input"
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="socks5-test-target">
+          {t("network.socks5TestTargetOptional")}
+        </Label>
+        <Input
+          id="socks5-test-target"
+          type="text"
+          placeholder="intranet.example.com:443"
+          value={state.testTarget}
+          onChange={(e) => onChange({ ...state, testTarget: e.target.value })}
+          className={cn(
+            getFieldError(errors, "testTarget") && "border-destructive",
+          )}
+          data-testid="check-socks5-test-target-input"
+        />
+        {getFieldError(errors, "testTarget") && (
+          <p className="text-xs text-destructive">
+            {getFieldError(errors, "testTarget")}
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          {t("network.socks5TestTargetHelp")}
+        </p>
+      </div>
+    </>
+  );
+}
+
 // ── SFTP ──
 // SFTP spells the pin `host_key_fingerprint`, not SSH's `expected_fingerprint`:
 // the SSH key has a second job (it gates using the check as a tunnel bastion)

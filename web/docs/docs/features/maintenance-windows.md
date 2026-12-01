@@ -41,12 +41,35 @@ A maintenance window can apply to:
 - **Check groups** — every check in the group is suppressed
 - **The whole organization** — when no checks or groups are attached, all checks are suppressed
 
-## Status page announcements
+## Publishing on status pages
 
-Windows targeting a status page's resources (a check or a check group the page
-shows) are announced on that page up to 7 days ahead, and while they are in
-progress. The title and description are public, so keep internal notes out of
-them. See [Status pages](./status-pages.md).
+A window is **internal by default**: nothing becomes public unless you pick a
+status page. Choose the pages in the "Publish on status pages" multi-select of
+the window form (API: `statusPageUids`, the dashboard, the MCP tools, the
+`sp apply` manifest by page slug `statusPages`, and the Terraform provider). The page shows the
+window's own title and description, so keep internal notes out of them. Pages
+are never guessed from the window's checks, and a window can be published on a
+page that shows none of its checks.
+
+Each selected page lists the window in an **ongoing**, **upcoming** or **past**
+block, depending on the page's two horizons (`maintenanceUpcomingDays` and
+`maintenancePastDays`, 7 days by default, `0` hides the block). A recurring
+window appears once per block. See [Status pages](./status-pages.md#maintenance).
+
+| Field | Description |
+|-------|-------------|
+| `statusPageUids` | The pages the window is published on. Empty = internal. On update, passing the list replaces it |
+| `notifySubscribers` | Off by default. When on, the subscribers of the selected pages are mailed **once**, when the window is published (not at start or end) |
+
+The one-time notification is sent when the window is saved with `notifySubscribers`
+on, at least one page and an occurrence that has not ended. Editing the dates
+does not notify again, and a page added later to an already-notified window is
+not notified.
+
+Upgrading from a version that announced windows implicitly: the migration links
+every not-yet-ended window to the pages that were already showing it, so nothing
+changes on screen, and those links never notify. From then on a new window only
+appears where you pick it.
 
 ## Behavior
 

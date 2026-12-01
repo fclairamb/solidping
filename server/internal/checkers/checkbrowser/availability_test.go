@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef/proxytest"
 )
 
 // fakeClock is an injected clock: the TTL is exercised by moving time, never by
@@ -350,4 +352,27 @@ func TestOpenAgainstARealBrowserMarksAvailable(t *testing.T) {
 	defer session.Close()
 
 	r.True(Available(t.Context()), "a real open must restore the capability at once")
+}
+
+// The CDP probe is a call to the worker's own browser: it must never be sent
+// to the environment's HTTP proxy (spec 2026-12-01-01), even when NO_PROXY
+// does not name the sidecar.
+func TestProbeCDP_NeverUsesTheEnvironmentProxy(t *testing.T) {
+	r := require.New(t)
+
+	proxy := proxytest.New(t, "", "")
+	t.Setenv("HTTP_PROXY", proxy.URL("", ""))
+	t.Setenv("HTTPS_PROXY", proxy.URL("", ""))
+	t.Setenv("NO_PROXY", "")
+	t.Setenv("http_proxy", "")
+	t.Setenv("https_proxy", "")
+	t.Setenv("no_proxy", "")
+
+	// browser.example resolves nowhere: through the proxy the probe would
+	// have reached it (proxytest answers 502 for an unrouted host, and
+	// records the hit either way); direct, it fails to resolve.
+	err := probeCDP(context.Background(), "ws://browser.example:9222")
+	r.Error(err)
+	r.Empty(proxy.Hits())
+	r.Nil(cdpTransport.Proxy)
 }

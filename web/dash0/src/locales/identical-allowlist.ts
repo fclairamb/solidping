@@ -32,6 +32,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:shortcuts.esc": ["de", "es", "zh"], // "Esc"
   // Brand, product, protocol and format names: never translated.
   "statusPages:appearance.theme.presetNames.graphite": ["fr"], // "Graphite"
+  // Same word in French.
+  "statusPages:form.maintenanceTitle": ["fr"], // "Maintenance"
   "checks:regionCapability.ipv6.label.yes": ["fr", "de", "es", "zh"], // "IPv6"
   "account:sessions.methodOauth": ["fr", "de", "es", "zh"], // "OAuth"
   "account:sessions.methodLdap": ["fr", "de", "es", "zh"], // "LDAP"
@@ -89,6 +91,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:types.vnc": ["fr", "de", "es", "zh"], // "VNC"
   "checks:types.udp": ["fr", "de", "es", "zh"], // "UDP"
   "checks:types.ssh": ["fr", "de", "es", "zh"], // "SSH"
+  "checks:types.socks5": ["fr", "de", "es", "zh"], // "SOCKS5"
+  "checks:tunnel.viaTitle": ["fr", "de"], // "Tunnel"
   "checks:types.pop3": ["fr", "de", "es", "zh"], // "POP3"
   "checks:types.imap": ["fr", "de", "es", "zh"], // "IMAP"
   "checks:types.ftp": ["fr", "de", "es", "zh"], // "FTP"

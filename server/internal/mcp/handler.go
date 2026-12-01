@@ -29,6 +29,7 @@ import (
 	regionshandler "github.com/fclairamb/solidping/server/internal/handlers/regions"
 	"github.com/fclairamb/solidping/server/internal/handlers/results"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/notifier"
@@ -658,4 +659,20 @@ func getStringMapArg(args map[string]any, key string) map[string]string {
 // costs correctness, not safety, so a nil argument is simply ignored.
 func (h *Handler) ShareStatusPageMemo(primary *statuspages.Service) {
 	h.statusPagesSvc.SharePageMemo(primary)
+}
+
+// WireMaintenancePublication gives the MCP maintenance service the same
+// subscriber notifier and page-view memo invalidator as the HTTP one, so a
+// window saved over MCP with notifySubscribers mails the subscribers of its
+// pages and evicts the stale public views, whatever the entry point (spec
+// 2026-12-01-03). Either argument may be nil.
+func (h *Handler) WireMaintenancePublication(
+	notifier statusupdates.SubscriberNotifier, invalidator maintenancewindows.PageMemoInvalidator,
+) {
+	if notifier != nil {
+		h.maintenanceSvc.SetSubscriberNotifier(notifier)
+	}
+	if invalidator != nil {
+		h.maintenanceSvc.SetPageMemoInvalidator(invalidator)
+	}
 }

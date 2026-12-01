@@ -189,6 +189,7 @@ export interface Check {
     | "ntp"
     | "rdp"
     | "vnc"
+    | "socks5"
     | "prometheus"
     | "crawl"
     | "health"
@@ -433,6 +434,7 @@ export interface CreateCheckRequest {
     | "ntp"
     | "rdp"
     | "vnc"
+    | "socks5"
     | "prometheus"
     | "crawl"
     | "health"
@@ -3648,6 +3650,10 @@ export interface StatusPage {
   /** 0 publishes immediately; an incident shorter than this never publishes. */
   autoPublishDelaySeconds: number;
   autoResolve: "always" | "if_untouched" | "never";
+  /** Days ahead the public page lists upcoming maintenance (0 hides the block). */
+  maintenanceUpcomingDays?: number;
+  /** Days back the public page lists past maintenance (0 hides the block). */
+  maintenancePastDays?: number;
   // Operator-authored stylesheet applied to the PUBLIC status page (status0).
   // Never applied to dash0's own chrome — only inside the appearance preview
   // iframe, which loads the real status0 renderer.
@@ -3828,6 +3834,8 @@ export interface UpdateStatusPageRequest {
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
+  maintenanceUpcomingDays?: number;
+  maintenancePastDays?: number;
   // An empty string clears the custom stylesheet; omit to leave it unchanged.
   customCss?: string;
   // null clears the custom domain; a non-empty string sets it; omit to leave
@@ -8446,6 +8454,11 @@ export interface MaintenanceWindow {
   createdBy?: string;
   createdAt: string;
   updatedAt: string;
+  /** Status pages the window is published on; empty = internal. */
+  statusPageUids?: string[];
+  /** Mail the subscribers of those pages once, when the window is published. */
+  notifySubscribers?: boolean;
+  subscribersNotifiedAt?: string;
   // Server-computed lifecycle at response time. Optional so the client keeps
   // working against older servers; views fall back to computeMaintenanceStatus.
   status?: "active" | "upcoming" | "past";
@@ -8467,6 +8480,8 @@ export interface CreateMaintenanceWindowRequest {
   endAt: string;
   recurrence: string;
   recurrenceEnd?: string | null;
+  statusPageUids?: string[];
+  notifySubscribers?: boolean;
 }
 
 export type UpdateMaintenanceWindowRequest =

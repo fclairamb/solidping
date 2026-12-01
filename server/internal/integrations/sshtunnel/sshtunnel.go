@@ -236,13 +236,26 @@ func LoadConfig(
 		return nil, wrapErr("load", fmt.Errorf("%w: %s is %q", ErrNotSSHCheck, tunnelCheckUID, check.Type))
 	}
 
-	effective, err := effectiveConfig(ctx, creds, check)
-	if err != nil {
-		return nil, err
+	if _, chained := checkerdef.TunnelCheckUIDFrom(check.Config); chained {
+		return nil, wrapErr("load", fmt.Errorf("%w: %s", ErrChained, tunnelCheckUID))
 	}
 
-	if _, chained := checkerdef.TunnelCheckUIDFrom(effective); chained {
-		return nil, wrapErr("load", fmt.Errorf("%w: %s", ErrChained, tunnelCheckUID))
+	return ConfigFromCheck(ctx, creds, allowEnv, check)
+}
+
+// ConfigFromCheck turns an already-loaded ssh check row into a validated,
+// decrypted bastion config: secrets merged, `${env:}` references resolved,
+// fingerprint and credentials required. It applies no rule about the check's
+// own `tunnelCheckUid`: the chained-tunnel resolver (internal/integrations/
+// tunnel) walks the chain itself and calls this once per ssh hop.
+func ConfigFromCheck(
+	ctx context.Context, creds Decryptor, allowEnv secretref.EnvAllowFunc, check *models.Check,
+) (*checkssh.SSHConfig, error) {
+	tunnelCheckUID := check.UID
+
+	effective, err := EffectiveConfig(ctx, creds, check)
+	if err != nil {
+		return nil, err
 	}
 
 	// Same materialization the agent-side twin does (spec 2026-09-11-03, audit
@@ -271,14 +284,14 @@ func LoadConfig(
 	return cfg, nil
 }
 
-// effectiveConfig merges the check's public config with its decrypted private
+// EffectiveConfig merges the check's public config with its decrypted private
 // side. A v3 plaintext envelope (credentials.IsPlaintextEnvelope) — the
 // no-master-key structural-separation fallback that keeps secrets out of the
 // public config column — opens without any key and is merged in up front, with
 // no dependency on creds at all: creds can legitimately be nil here. Only an
 // envelope that actually requires a key (AES-GCM v1, region-sealed v2) is
 // gated on creds.Enabled(). Mirrors checkjobsvc.MergeJobSecrets.
-func effectiveConfig(ctx context.Context, creds Decryptor, check *models.Check) (map[string]any, error) {
+func EffectiveConfig(ctx context.Context, creds Decryptor, check *models.Check) (map[string]any, error) {
 	public := map[string]any(check.Config)
 
 	if check.ConfigPrivate == nil || *check.ConfigPrivate == "" {
@@ -310,6 +323,18 @@ func effectiveConfig(ctx context.Context, creds Decryptor, check *models.Check) 
 // dialer forwarding through it. Host-key verification is strict against
 // cfg.ExpectedFingerprint — ssh.InsecureIgnoreHostKey is never used here.
 func Dial(ctx context.Context, cfg *checkssh.SSHConfig) (*Dialer, io.Closer, error) {
+	return DialThrough(ctx, cfg, nil)
+}
+
+// DialThrough is Dial with the TCP connection to the bastion opened through
+// parent — the previous hop of a chained tunnel — instead of from the worker.
+// A nil parent dials from the worker through its egress policy. Through a
+// parent, the bastion's hostname is resolved on the parent's side and the
+// worker's egress policy does not apply: the connection starts on the
+// previous hop's network, not on ours.
+func DialThrough(
+	ctx context.Context, cfg *checkssh.SSHConfig, parent checkerdef.ContextDialer,
+) (*Dialer, io.Closer, error) {
 	timeout := cfg.Timeout
 	if timeout == 0 {
 		timeout = defaultSSHTimeout
@@ -336,7 +361,14 @@ func Dial(ctx context.Context, cfg *checkssh.SSHConfig) (*Dialer, io.Closer, err
 	// The bastion is a user-chosen host dialed from THIS worker's network, so
 	// it answers to the worker's egress policy (spec 2026-09-25-19). What the
 	// bastion then reaches is the bastion's network, not ours.
-	conn, err := egress.FromContext(ctx).DialContextWith(dialCtx, &net.Dialer{}, "tcp", addr)
+	var conn net.Conn
+
+	if parent != nil {
+		conn, err = parent.DialContext(dialCtx, "tcp", addr)
+	} else {
+		conn, err = egress.FromContext(ctx).DialContextWith(dialCtx, &net.Dialer{}, "tcp", addr)
+	}
+
 	if err != nil {
 		return nil, nil, wrapErr("dial", err)
 	}

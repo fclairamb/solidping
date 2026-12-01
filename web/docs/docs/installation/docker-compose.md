@@ -248,6 +248,11 @@ Notes:
   network namespace (`network_mode: "service:solidping"` on `browser`, and
   `solidping` no longer `depends_on` it) and set
   `SP_CHECKERS_BROWSER_CDP_URL: ws://127.0.0.1:9222`.
+- **Behind an outbound HTTP proxy**, set `HTTP_PROXY` / `HTTPS_PROXY` (with
+  credentials in the URL) and `NO_PROXY` on `solidping`, not on `browser`:
+  SolidPing hands the proxy to Chrome and answers its authentication. The
+  proxy must be reachable from the `browser` container. See
+  [Outbound HTTP proxy](/configuration/outbound-proxy#browser-checks).
 - The repository's own `docker-compose.yml` carries this service behind a
   profile — `docker compose --profile browser up -d`.
 - Without `SP_CHECKERS_BROWSER_CDP_URL`, SolidPing falls back to a locally

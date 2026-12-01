@@ -99,9 +99,17 @@ towards a refused address.
 | dns, dnsbl | A custom `nameserver`. The worker's own system resolver is not a target and is not guarded |
 | freebox_line, kubernetes | The box's base URL, the cluster's API server |
 | browser, js `browser.open()` | Every connection Chrome makes, WebSockets included, through a guarded proxy; the navigated URL before Chrome loads it (see limits) |
-| Any check with an [SSH tunnel](/features/ssh-tunnels) | The bastion. What the bastion reaches is its own network, not the worker's |
+| Any check with a [tunnel](/features/tunnels) | The first hop only (the SSH bastion or SOCKS5 proxy dialed from the worker). What it reaches — the target, or the next hops of a chain — is its own network, not the worker's |
 | domain | Not guarded: it queries the registries' RDAP and WHOIS servers, not a host you choose |
 | heartbeat, email, private_location | Not guarded: passive, they make no outbound connection |
+
+### Outbound HTTP proxy
+
+An enforcing policy ignores `HTTP_PROXY` / `HTTPS_PROXY` for checks: a proxy
+would hide the destination address from the guard. SolidPing logs a warning at
+startup when they are set and ignored. Under a permissive policy checks go
+through them; see [Outbound HTTP proxy](/configuration/outbound-proxy). The
+browser's guarded egress proxy is never chained to an environment proxy.
 
 ## Notification senders
 

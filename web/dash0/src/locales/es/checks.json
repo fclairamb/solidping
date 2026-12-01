@@ -514,7 +514,9 @@
     "prometheus": "Prometheus",
     "prometheusDescription": "Alerta según umbrales de métricas de Prometheus",
     "vendor-status": "Página de estado del proveedor",
-    "vendor-statusDescription": "Alerta cuando la página de estado de un proveedor (GitHub, Cloudflare, OpenAI...) informa de una caída"
+    "vendor-statusDescription": "Alerta cuando la página de estado de un proveedor (GitHub, Cloudflare, OpenAI...) informa de una caída",
+    "socks5": "SOCKS5",
+    "socks5Description": "Comprobar la disponibilidad de un proxy SOCKS5 (y usarlo como túnel)"
   },
   "dnsChanges": {
     "detect": "Detectar cambios",
@@ -1167,7 +1169,7 @@
     "httpVersion2": "HTTP/2",
     "httpVersion3": "HTTP/3",
     "httpVersionHelp": "La comprobación falla si el servidor responde con otra versión. HTTP/2 usa h2 en https:// y h2c en http://. HTTP/3 funciona sobre UDP, sin recurrir a TCP.",
-    "httpVersion3Tunneled": "HTTP/3 no está disponible en una comprobación con túnel: el túnel SSH solo transporta TCP.",
+    "httpVersion3Tunneled": "HTTP/3 no está disponible en una comprobación con túnel: los túneles solo transportan TCP.",
     "captureFailingResponse": "Capturar la respuesta fallida",
     "captureFailingResponseHelp": "Cuando esta comprobación falla, la respuesta recibida (línea de estado, cabeceras con valores sensibles ocultos y hasta 16 KB del cuerpo) se guarda en el incidente que abre. Los cuerpos de respuesta pueden contener datos personales — la captura solo es visible para tu equipo y nunca aparece en una página de estado.",
     "requestBody": "Cuerpo de la solicitud",
@@ -1310,7 +1312,7 @@
     "hostKeyFingerprintOptional": "Huella de la clave del host (opcional)",
     "sftpFingerprintHelp": "Fija la clave del host del servidor. Déjalo vacío para aceptar cualquier clave: la huella que presenta el servidor siempre aparece en la salida de la comprobación, para poder copiarla aquí después.",
     "fingerprintHelpPrefix": "Verifica la identidad del servidor en cada comprobación, y es necesario para usar esta comprobación como",
-    "tunnelBastionLabel": "Ejecutar a través de un túnel SSH",
+    "tunnelBastionLabel": "Ejecutar a través de un túnel",
     "fingerprintHelpSuffix": "bastión para otras comprobaciones. Obténgala con",
     "privateKeyOptionalPem": "Clave privada (opcional, PEM)",
     "privateKeyEncrypted": "(cifrada — introduzca una nueva clave para reemplazar)",
@@ -1344,7 +1346,10 @@
     "targetHostPort": "Host y puerto",
     "targetSocket": "Socket Unix",
     "socketPath": "Ruta del socket",
-    "socketHelp": "Ruta absoluta de un socket Unix en el equipo que ejecuta la comprobación. El servidor solo se conecta a las rutas que su operador ha permitido."
+    "socketHelp": "Ruta absoluta de un socket Unix en el equipo que ejecuta la comprobación. El servidor solo se conecta a las rutas que su operador ha permitido.",
+    "socks5Help": "Otras comprobaciones pueden alcanzar su destino a través de este proxy: elíjalo en su selector «Ejecutar a través de un túnel».",
+    "socks5TestTargetOptional": "Destino de prueba (opcional)",
+    "socks5TestTargetHelp": "host:puerto al que se pide conectar al proxy, para demostrar que reenvía y no solo autentica. El proxy resuelve el nombre de host."
   },
   "prometheus": {
     "mode": "Modo",
@@ -1407,19 +1412,19 @@
     "operatorLessThan": "Menor que"
   },
   "tunnel": {
-    "label": "Ejecutar a través de un túnel SSH (opcional)",
+    "label": "Ejecutar a través de un túnel (opcional)",
     "noSshChecksYet": "Aún no hay comprobaciones SSH.",
     "createSshCheck": "Crea una comprobación SSH para tu bastión",
     "createSshCheckWarning": "— esto abre un nuevo formulario, por lo que se perderán los cambios no guardados aquí.",
     "noneDirectConnection": "Ninguno (conexión directa)",
     "needsHostKeyFingerprint": "necesita una huella de clave de host",
     "notInRegion": "no está en la región {{region}}",
-    "help": "Dirija el destino de esta comprobación a través de la conexión de una comprobación SSH, para alcanzar servicios detrás de un bastión. El nombre de host lo resuelve el bastión, por lo que los nombres privados funcionan. El tiempo de establecimiento del túnel se informa por separado como tunnel_setup_ms y se excluye del tiempo de respuesta de la comprobación.",
-    "viaTitle": "Túnel SSH",
-    "viaHelp": "Las sondas pasan por la conexión de esta comprobación SSH.",
+    "help": "Dirija el destino de esta comprobación a través de una comprobación ssh o socks5, para alcanzar servicios detrás de un bastión o un proxy. Una comprobación de túnel puede pasar a su vez por otra (hasta 4 saltos). El nombre de host se resuelve en el otro extremo, por lo que los nombres privados funcionan. El tiempo de establecimiento del túnel se informa por separado como tunnel_setup_ms y se excluye del tiempo de respuesta de la comprobación.",
+    "viaTitle": "Túnel",
+    "viaHelp": "Las sondas pasan por la conexión de esta comprobación de túnel.",
     "dependentsTitle_one": "Usado como túnel por {{count}} comprobación",
     "dependentsTitle_other": "Usado como túnel por {{count}} comprobaciones",
-    "dependentsHelp": "Estas comprobaciones pasan por este bastión. Desvincúlalas antes de eliminar esta comprobación.",
+    "dependentsHelp": "Estas comprobaciones pasan por este túnel. Desvincúlalas antes de eliminar esta comprobación.",
     "viaTooltip": "a través de {{name}}"
   },
   "web": {

@@ -33,7 +33,25 @@ func newEgressGuard(cfg *config.Config, logger *slog.Logger) *egress.Guard {
 		"env", egress.EnvAllowPrivate,
 		"parameter", egress.ParamAllowPrivate)
 
+	warnIgnoredProxy(allow, logger)
+
 	return egress.New(allow, egress.WithLookup(checkerdef.LookupIPAddr))
+}
+
+// warnIgnoredProxy says, once at startup, that the environment's HTTP proxy
+// is ignored by this process's checks under an enforcing egress policy (spec
+// 2026-12-01-01): a proxy would hide the destination address from the guard,
+// so the guard wins. Without the warning, an operator who set HTTPS_PROXY
+// would only see checks failing to connect.
+func warnIgnoredProxy(allowPrivate bool, logger *slog.Logger) {
+	if allowPrivate || !checkerdef.ProxyEnvSet() {
+		return
+	}
+
+	logger.Warn("HTTP_PROXY / HTTPS_PROXY are set but checks ignore them: the egress policy is enforcing "+
+		"and a proxy would hide the destination address from it. Set "+egress.EnvAllowPrivate+
+		"=true to send checks through the proxy",
+		"env", egress.EnvAllowPrivate)
 }
 
 // EgressGuard returns the worker's egress policy, for the process's other

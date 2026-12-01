@@ -287,11 +287,12 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
     },
   );
 
-  const isInitialLoading =
-    checksQuery.isPending ||
-    statsQuery.isPending ||
-    incidentsQuery.isPending ||
-    eventsQuery.isPending;
+  // Only the KPIs gate the page: they also decide between the dashboard and
+  // the empty-org onboarding. Every other section renders as soon as its own
+  // query lands, with its own skeleton meanwhile, so the slowest request (the
+  // checks list, the events feed) never holds back the counters
+  // (fclairamb/solidping-business#131).
+  const isInitialLoading = statsQuery.isPending;
 
   // Every counter below reads the server-side aggregate. `stats` falls back to
   // an all-zero snapshot only while the query is pending or has errored — the
@@ -399,16 +400,23 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
         <EmptyStateOnboarding org={org} />
       ) : (
         <>
-          <OverallStatusBanner
-            org={org}
-            allGreen={downCount === 0 && incidentsCount === 0}
-            hardDownCount={hardDownCount}
-            timeoutOnlyCount={timeoutOnlyCount}
-            incidentsCount={incidentsCount}
-            checksCount={totalChecksCount}
-            availabilityPct={availabilityPct}
-            availabilityWindow={availabilityWindow}
-          />
+          {incidentsQuery.isPending ? (
+            <Skeleton
+              data-testid="dashboard-banner-skeleton"
+              className="h-12 rounded-xl"
+            />
+          ) : (
+            <OverallStatusBanner
+              org={org}
+              allGreen={downCount === 0 && incidentsCount === 0}
+              hardDownCount={hardDownCount}
+              timeoutOnlyCount={timeoutOnlyCount}
+              incidentsCount={incidentsCount}
+              checksCount={totalChecksCount}
+              availabilityPct={availabilityPct}
+              availabilityWindow={availabilityWindow}
+            />
+          )}
 
           {/* Two columns on a phone: four full-width tiles pushed everything
               else three screens down. */}
@@ -500,14 +508,16 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
             >
               <KpiTile
                 label={t("kpi.incidents")}
-                value={incidentsCount}
+                value={incidentsQuery.isPending ? "—" : incidentsCount}
                 icon={<Activity />}
                 tone={incidentsCount > 0 ? "warning" : "neutral"}
                 valueClassName={
                   incidentsCount > 0 ? "text-status-warning-foreground" : undefined
                 }
                 sub={
-                  incidentsCount === 0 ? t("kpi.incidentsSubNone") : undefined
+                  !incidentsQuery.isPending && incidentsCount === 0
+                    ? t("kpi.incidentsSubNone")
+                    : undefined
                 }
               />
             </Link>
@@ -533,25 +543,39 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
             />
           ) : null}
 
-          <ChecksGlanceList
-            org={org}
-            checks={glanceChecks}
-            glanceRows={glanceRows}
-            onGlanceRowsChange={changeGlanceRows}
-            totalCount={totalChecksCount}
-            uptimeByCheck={uptimeByCheck}
-            bucketSeconds={stripWindow.bucketSeconds}
-            isError={!!checksQuery.error}
-            onRetry={() => checksQuery.refetch()}
-            tickNow={tickNow}
-          />
+          {checksQuery.isPending ? (
+            <Skeleton
+              data-testid="dashboard-glance-skeleton"
+              className="h-96 rounded-xl"
+            />
+          ) : (
+            <ChecksGlanceList
+              org={org}
+              checks={glanceChecks}
+              glanceRows={glanceRows}
+              onGlanceRowsChange={changeGlanceRows}
+              totalCount={totalChecksCount}
+              uptimeByCheck={uptimeByCheck}
+              bucketSeconds={stripWindow.bucketSeconds}
+              isError={!!checksQuery.error}
+              onRetry={() => checksQuery.refetch()}
+              tickNow={tickNow}
+            />
+          )}
 
-          <RecentActivityList
-            org={org}
-            events={events}
-            isError={!!eventsQuery.error}
-            onRetry={() => eventsQuery.refetch()}
-          />
+          {eventsQuery.isPending ? (
+            <Skeleton
+              data-testid="dashboard-activity-skeleton"
+              className="h-72 rounded-xl"
+            />
+          ) : (
+            <RecentActivityList
+              org={org}
+              events={events}
+              isError={!!eventsQuery.error}
+              onRetry={() => eventsQuery.refetch()}
+            />
+          )}
 
           <MyOnCallWidget org={org} />
         </>

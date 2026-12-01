@@ -9,6 +9,7 @@ import {
   useDeleteMaintenanceWindow,
   useChecks,
   useCheckGroups,
+  useStatusPages,
 } from "@/api/hooks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,11 @@ function MaintenanceWindowDetailPage() {
   // already cached by other views.
   const { data: checks } = useChecks(org);
   const { data: groups } = useCheckGroups(org);
+
+  const { data: statusPages } = useStatusPages(org);
+  const publishedPages = (statusPages ?? []).filter((p) =>
+    (window?.statusPageUids ?? []).includes(p.uid),
+  );
 
   const deleteWindow = useDeleteMaintenanceWindow(org);
 
@@ -354,6 +360,34 @@ function MaintenanceWindowDetailPage() {
                   {groupNameByUid.get(a.checkGroupUid!) ??
                     a.checkGroupUid!.slice(0, 8)}
                 </Badge>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card data-testid="mw-detail-published-pages">
+        <CardHeader>
+          <CardTitle>{t("maintenanceWindows:detail.publishedOn")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {publishedPages.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t("maintenanceWindows:detail.internal")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {publishedPages.map((page) => (
+                <Link
+                  key={page.uid}
+                  data-testid={`mw-detail-page-${page.slug}`}
+                  to="/orgs/$org/status-pages/$statusPageUid"
+                  params={{ org, statusPageUid: page.uid }}
+                >
+                  <Badge variant="secondary" className="hover:bg-secondary/70">
+                    {page.name}
+                  </Badge>
+                </Link>
               ))}
             </div>
           )}

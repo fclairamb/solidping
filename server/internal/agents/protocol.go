@@ -198,7 +198,19 @@ type AgentJob struct {
 	// the live SSH check row (spec 2026-07-18-07) and nil for the common
 	// untunneled job. Like the job's own config, the SSH check's credentials
 	// cross ONLY as its region-sealed envelope, never as config_private.
+	//
+	// Since chained tunnels (spec 2026-12-01-02) it is filled only when the
+	// route is a single ssh hop, so agents predating TunnelHops keep working
+	// on exactly what they always handled.
 	Tunnel *AgentJobTunnel `json:"tunnel,omitempty"`
+	// TunnelHops is the whole route of a tunneled job, in DIAL order: hop 1 is
+	// dialed from the agent, every next hop through the previous one, and the
+	// last hop is the job's own `tunnelCheckUid`. Each hop is an ssh or socks5
+	// check, shipped like Tunnel (public config + sealed envelope). An agent
+	// predating the field ignores it: a job whose route is not a single ssh hop
+	// then fails there with "not available on this agent" instead of running
+	// untunneled.
+	TunnelHops []AgentJobTunnel `json:"tunnelHops,omitempty"`
 	// CaptureRequestedAt is set when an operator asked for an on-demand
 	// screenshot of this check ("Capture now", spec 2026-09-25-34): the agent
 	// forces the capture and stamps its marker OnDemand. An agent predating the
@@ -215,6 +227,9 @@ type AgentJob struct {
 // (it is a recipient by construction — the SSH check is allocated to the
 // agent's region) and merges the secrets over Config to build the dialer.
 type AgentJobTunnel struct {
+	// Type is the hop's check type, `ssh` or `socks5`. Empty reads as `ssh`
+	// (the only kind the single-block form ever carried).
+	Type string `json:"type,omitempty"`
 	// CheckUID is the SSH check's uid, the resolver key the agent's worker loop
 	// looks the unsealed snapshot up by (`tunnelCheckUid` in the job's config).
 	CheckUID string `json:"checkUid"`

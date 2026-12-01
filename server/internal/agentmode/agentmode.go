@@ -42,7 +42,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/healthcheck"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
 )
 
@@ -125,7 +125,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	// agent has no DB, so it resolves from the sealed tunnel blocks it unseals on
 	// claim (spec 2026-07-18-07). Without this, tunneled jobs fail every
 	// execution with "resolver is not configured".
-	sshtunnel.ResolverFunc = wsBackend.ResolveTunnel
+	tunnel.ResolverFunc = wsBackend.ResolveTunnel
 
 	logger.InfoContext(ctx, "Starting deported agent",
 		"server", cfg.Agent.ServerURL,

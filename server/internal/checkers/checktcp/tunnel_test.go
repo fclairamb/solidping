@@ -9,6 +9,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checktcp"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/socks5/socks5test"
 )
 
 // tunnelHost cannot resolve locally — `.invalid` is reserved by RFC 2606 and
@@ -118,4 +119,45 @@ func newGreetingListener(t *testing.T, greeting string) string {
 	}()
 
 	return listener.Addr().String()
+}
+
+// Through a socks5 tunnel: the proxy, not the worker, resolves the hostname,
+// and the probe really crossed it (`.invalid` never resolves locally).
+func TestExecuteThroughSOCKS5Tunnel(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	backend := newGreetingListener(t, "postgres-ish\n")
+
+	proxy := socks5test.Start(t)
+	proxy.Forward(net.JoinHostPort(tunnelHost, "5432"), backend)
+
+	config := &checktcp.TCPConfig{}
+	r.NoError(config.FromMap(map[string]any{
+		"host": tunnelHost, "port": float64(tunnelPort), "expect_data": "postgres-ish",
+	}))
+
+	ctx := checkerdef.WithTunnelDialer(t.Context(), proxy.Dialer(t))
+
+	result, err := (&checktcp.TCPChecker{}).Execute(ctx, config)
+	r.NoError(err)
+	r.Equal(checkerdef.StatusUp, result.Status, result.Output)
+	r.Equal([]string{net.JoinHostPort(tunnelHost, "5432")}, proxy.Requested())
+}
+
+// A target the proxy cannot reach is the TARGET being down, not the tunnel.
+func TestExecuteThroughSOCKS5TunnelTargetDown(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	proxy := socks5test.Start(t) // nothing forwarded: host unreachable
+	dialer := proxy.Dialer(t)
+
+	config := &checktcp.TCPConfig{}
+	r.NoError(config.FromMap(map[string]any{"host": tunnelHost, "port": float64(tunnelPort)}))
+
+	result, err := (&checktcp.TCPChecker{}).Execute(checkerdef.WithTunnelDialer(t.Context(), dialer), config)
+	r.NoError(err)
+	r.Equal(checkerdef.StatusDown, result.Status)
+	r.NoError(dialer.TunnelFailure(), "an unreachable target is not a tunnel failure")
 }

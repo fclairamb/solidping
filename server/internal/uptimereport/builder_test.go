@@ -114,24 +114,18 @@ func monthlySchedule(orgUID string) *models.ReportSchedule {
 	return schedule
 }
 
-// testNow is the report time of these tests: the wall clock, except in the first
-// two hours of a month, where the "an hour ago" samples would land in the
-// previous month and leave the reported one empty (CI on 1 December at 00:41 UTC).
-// A time slightly in the future is harmless: the builder only reads the wall
-// clock for the lower edge of the raw-retention band.
+// testNow is the wall clock, pushed a few days into the month when it falls
+// right at a month boundary: the tests place data at now-1h and now-24h*k and
+// expect it inside the current month, which fails at 00:58 on the 1st.
 func testNow() time.Time {
 	now := time.Now().UTC()
-	if floor := slo.MonthWindow(time.UTC, now).Start.Add(2 * time.Hour); now.Before(floor) {
-		return floor
+	if earliest := slo.MonthWindow(time.UTC, now).Start.Add(3 * 24 * time.Hour); now.Before(earliest) {
+		return earliest
 	}
 
 	return now
 }
 
-// currentMonth is the window the tests report on. It ends in the future, which
-// is what lets raw rows written "an hour ago" fall inside uptimebar's raw
-// retention clamp — exactly as they do for a real report on a period that just
-// closed.
 func currentMonth(now time.Time) slo.Window {
 	return slo.MonthWindow(time.UTC, now)
 }
