@@ -24,7 +24,7 @@ func discordDMPayload(t *testing.T, eventType string) *Payload {
 		GuildID:       discordTestGuild,
 		GuildName:     "acme",
 		ChannelID:     discordTestDMChannel,
-		DMUserID:      "SNOW-ALICE",
+		DMUserID:      "1234567890123",
 		MentionOnCall: true,
 	}
 
@@ -86,7 +86,7 @@ func TestDiscordSender_DMDestinationSkipsMentionOnCall(t *testing.T) {
 
 	payload := discordDMPayload(t, eventTypeIncidentCreated)
 	payload.OnCallMentions = []MentionTarget{
-		{UserUID: "u1", DisplayName: "alice", ExternalID: "SNOW-ALICE"},
+		{UserUID: "u1", DisplayName: "alice", ExternalID: "1234567890123"},
 	}
 
 	r.NoError(fake.sender().Send(t.Context(), discordJCtx(db, discordTestBotToken), payload))
@@ -112,7 +112,7 @@ func TestDiscordSender_DMDestinationSkipsMentionOnCall(t *testing.T) {
 		return p == "/channels/"+discordTestChannel+"/messages"
 	})
 	r.NotNil(channelPost)
-	r.Contains(channelPost.Body["content"], "<@SNOW-ALICE>")
+	r.Contains(channelPost.Body["content"], "<@1234567890123>")
 }
 
 // TestDiscordSender_DMFollowUpIsAPlainMessageReferencingTheOriginal: with no thread

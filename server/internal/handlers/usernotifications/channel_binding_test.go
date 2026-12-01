@@ -300,3 +300,25 @@ func TestCreateContactNotifiesTheOwner(t *testing.T) {
 	labels := []any{templateData(t, notices[0])["ContactValue"], templateData(t, notices[1])["ContactValue"]}
 	r.Contains(labels, "Firefox on Linux", "a web push contact is named by its label, not its JSON")
 }
+
+// TestCreateContactRejectsAMalformedSlackUserID: the value lands inside the
+// `<@…>` mention of incident alerts, so only a Slack user id is accepted.
+func TestCreateContactRejectsAMalformedSlackUserID(t *testing.T) {
+	t.Parallel()
+
+	ctx, env := setupContactEnv(t)
+
+	for _, value := range []string{"U123>", "<!channel>", "U1> <!here", "U123|x", "u0123abcd", ""} {
+		_, err := env.svc.CreateContact(ctx, env.org.Slug, env.user, CreateContactRequest{
+			Type: models.UserContactTypeSlackUser, Value: value,
+		})
+		require.ErrorIs(t, err, ErrInvalidSlackUserID, "value %q", value)
+	}
+
+	// Positive control: a well-formed id is accepted.
+	route, err := env.svc.CreateContact(ctx, env.org.Slug, env.user, CreateContactRequest{
+		Type: models.UserContactTypeSlackUser, Value: "U0123ABCD",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "U0123ABCD", route.Contact.Value)
+}

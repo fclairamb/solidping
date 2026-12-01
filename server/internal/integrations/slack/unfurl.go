@@ -39,7 +39,7 @@ func (h *Handler) buildLinkUnfurlAt(ctx context.Context, teamID, linkURL string,
 
 	return &Unfurl{
 		Blocks: []Block{
-			unfurlSection(fmt.Sprintf("*SolidPing Link*\n<%s|View in SolidPing>", linkURL)),
+			unfurlSection("*SolidPing Link*\n" + slackLink(linkURL, "View in SolidPing")),
 		},
 	}
 }
@@ -78,8 +78,8 @@ func (h *Handler) resolveLinkUnfurl(ctx context.Context, teamID, linkURL string,
 	}
 
 	return []Block{
-		unfurlSection(fmt.Sprintf("%s <%s|%s>", incidentUnfurlEmoji(incident), linkURL,
-			slackEscape(h.unfurlIncidentLabel(ctx, org.UID, incident)))),
+		unfurlSection(incidentUnfurlEmoji(incident) + " " +
+			slackLink(linkURL, h.unfurlIncidentLabel(ctx, org.UID, incident))),
 		unfurlContext(incidentUnfurlDetails(incident, now)),
 	}
 }
@@ -91,7 +91,7 @@ func (h *Handler) checkUnfurlBlocks(
 ) []Block {
 	emoji, state := checkUnfurlState(check, now)
 
-	headline := fmt.Sprintf("%s <%s|%s> · *%s*", emoji, linkURL, slackEscape(unfurlCheckName(check)), state)
+	headline := fmt.Sprintf("%s %s · *%s*", emoji, slackLink(linkURL, unfurlCheckName(check)), state)
 	if check.Enabled && check.StatusChangedAt != nil && !check.IsDataStale(now) {
 		headline += " for " + timeutils.FormatHumanReadable(now.Sub(*check.StatusChangedAt))
 	}

@@ -185,8 +185,8 @@ func (h *Handler) createCheckAndReply(
 				Type: BlockTypeSection,
 				Text: &Text{
 					Type: BlockTypeMrkdwn,
-					Text: fmt.Sprintf(":white_check_mark: *Check created:* `%s` for <%s|%s>",
-						checkResult.Slug, normalizedURL, parsedURL.Host),
+					Text: fmt.Sprintf(":white_check_mark: *Check created:* `%s` for %s",
+						slackEscape(checkResult.Slug), slackLink(normalizedURL, parsedURL.Host)),
 				},
 			},
 			{

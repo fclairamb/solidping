@@ -480,15 +480,19 @@ func renderDiscordMentions(targets []MentionTarget) (string, []string) {
 	ids := make([]string, 0, len(targets))
 
 	for i := range targets {
-		if targets[i].ExternalID != "" {
+		// Only a well-formed snowflake pings and joins the allow-list: Discord
+		// refuses the whole message when allowed_mentions holds an invalid id.
+		if ValidDiscordUserID(targets[i].ExternalID) {
 			parts = append(parts, "<@"+targets[i].ExternalID+">")
 			ids = append(ids, targets[i].ExternalID)
 
 			continue
 		}
 
+		// The name is the member's self-chosen user name: rendered literally,
+		// so it cannot add a markdown link to the alert.
 		if targets[i].DisplayName != "" {
-			parts = append(parts, targets[i].DisplayName)
+			parts = append(parts, escapeDiscordMarkdown(targets[i].DisplayName))
 		}
 	}
 
