@@ -1,4 +1,4 @@
-{{define "subject"}}{{if .SubjectPrefix}}{{.SubjectPrefix}} {{end}}🟠 {{t "incident.escalated.subject" "check" .CheckName}}{{if .IncidentNumber}} (#{{.IncidentNumber}}){{end}}{{end}}
+{{define "subject"}}{{if .SubjectPrefix}}{{.SubjectPrefix}} {{end}}🚨 {{t "incident.escalated.subject" "check" .CheckName}}{{if .IncidentNumber}} (#{{.IncidentNumber}}){{end}}{{end}}
 {{define "preheader"}}{{tn "incident.escalated.preheader" .FailureCount}}{{if .FailureReason}} {{short 80 .FailureReason}}.{{end}}{{end}}
 {{template "base.html" .}}
 {{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "escalated" "Label" (t "incident.pill.escalated")}}{{end}}

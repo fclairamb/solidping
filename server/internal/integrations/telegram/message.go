@@ -30,7 +30,7 @@ func StateEmoji(state string) string {
 	case StateResolved:
 		return "🟢"
 	case StateEscalated:
-		return "⚠️"
+		return "🚨"
 	default:
 		return "🔴"
 	}
