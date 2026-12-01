@@ -6309,6 +6309,12 @@ export interface Integration {
   isDefault: boolean;
   settings?: Record<string, unknown>;
   settingsPrivateKeys?: string[];
+  lastDeliveryError?: {
+    at: string;
+    eventType: string;
+    error: string;
+    httpStatusCode?: number;
+  };
   createdAt: string;
   updatedAt: string;
 }

@@ -221,7 +221,12 @@
     "discordDmNoneFound": "No se encontraron miembros",
     "twilioRegionUs1": "US1 (predeterminada)",
     "twilioRegionIe1": "Irlanda (ie1)",
-    "twilioRegionAu1": "Australia (au1)"
+    "twilioRegionAu1": "Australia (au1)",
+    "nativeHint": {
+      "title": "Esta es una URL de webhook de {{label}}",
+      "body": "Un webhook genérico no puede entregar a este destino: rechaza el formato de SolidPing. Use la integración de {{label}}.",
+      "link": "Abrir el formulario de {{label}}"
+    }
   },
   "kubernetes": {
     "name": "Kubernetes",
@@ -437,5 +442,10 @@
     "finishing": "Terminando la instalación de Slack…",
     "unexpectedError": "Error inesperado"
   },
-  "teamsPackageDownloadFailed": "No se pudo descargar el paquete de la aplicación de Teams"
+  "teamsPackageDownloadFailed": "No se pudo descargar el paquete de la aplicación de Teams",
+  "lastError": {
+    "badge": "Falló el último envío",
+    "title": "No se pudo entregar la última notificación",
+    "status": ", estado HTTP {{code}}"
+  }
 }
