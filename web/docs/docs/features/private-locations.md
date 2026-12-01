@@ -301,7 +301,13 @@ server's own registry is for:
   ```
 
   `docker compose up -d` only recreates the container when the pulled image
-  changed, so the timer is a no-op the rest of the time.
+  changed, so the timer is a no-op the rest of the time. The registration
+  wizard shows the same timer as a copy-paste command under its docker compose
+  tab.
+
+  A container started with a plain `docker run` has no updater: it stays on
+  its version until you pull the image and recreate the container by hand.
+  Move it to Docker Compose to follow the server on its own.
 
 ### Kubernetes
 
