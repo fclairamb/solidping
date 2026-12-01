@@ -1,4 +1,4 @@
-{{define "subject"}}🟠 {{t "alerts.escalation.subject" "check" .CheckName}}{{if .IncidentNumber}} (#{{.IncidentNumber}}){{end}}{{end}}
+{{define "subject"}}🚨 {{t "alerts.escalation.subject" "check" .CheckName}}{{if .IncidentNumber}} (#{{.IncidentNumber}}){{end}}{{end}}
 {{define "preheader"}}{{t "alerts.escalation.lead"}}{{if .FailureReason}} {{short 80 .FailureReason}}.{{end}}{{end}}
 {{template "base.html" .}}
 {{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "escalated" "Label" (t "alerts.escalation.pill")}}{{end}}

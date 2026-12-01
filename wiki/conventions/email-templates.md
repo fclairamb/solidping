@@ -24,7 +24,7 @@ translate a string, resolve a recipient's locale and test it:
 ```
 
 - **`subject`** — the mail header. Incident and alert mail start with one state
-  emoji (🔴 down, 🟢 recovered, 🟠 escalated / unowned, 🟡 degraded, 🔵 acknowledged,
+  emoji (🔴 down, 🟢 recovered, 🚨 escalated, 🟠 unowned, 🟡 degraded, 🔵 acknowledged,
   💬 comment, 🔥 SLO burn, ⚪ closed without recovery), then plain words: no
   `[TAG]` brackets. A free-text cause goes through `short 60` (first line, capped).
 - **`preheader`** — *required*. The grey line the inbox shows next to the subject.

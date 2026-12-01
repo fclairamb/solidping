@@ -352,7 +352,7 @@ func TestEmailSender_Send_RendersIncidentTemplates(t *testing.T) {
 	}{
 		{"created event", eventTypeIncidentCreated, "🔴 Production API is down: HTTP 503", true},
 		{"resolved event", eventTypeIncidentResolved, "🟢 Production API is back up after 1h", false},
-		{"escalated event", eventTypeIncidentEscalated, "🟠 Production API is still down, escalated", true},
+		{"escalated event", eventTypeIncidentEscalated, "🚨 Production API is still down, escalated", true},
 		{"reopened event", eventTypeIncidentReopened, "🔴 Production API is down again", true},
 	}
 

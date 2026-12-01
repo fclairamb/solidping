@@ -147,7 +147,7 @@ func TestEscalationEmail_ContactSpeaksItsReadersLanguage(t *testing.T) {
 	r.Equal(1, sent)
 
 	msg := env.emails.lastMessage()
-	r.Equal("🟠 API health est toujours en panne, incident escaladé vers vous (#1)", msg.Subject)
+	r.Equal("🚨 API health est toujours en panne, incident escaladé vers vous (#1)", msg.Subject)
 	r.Equal("fr", msg.Locale)
 	r.Equal("Europe/Paris", msg.Timezone)
 	r.Contains(msg.Text, "Personne n'a acquitté l'incident à temps, il vous a donc été escaladé.")
@@ -163,7 +163,7 @@ func TestEscalationEmail_ContactSpeaksItsReadersLanguage(t *testing.T) {
 		emailRouteFor(owner, "TEAM@acme.com"), map[string]bool{"email": true})
 
 	msg = env.emails.lastMessage()
-	r.Equal("🟠 API health ist weiterhin ausgefallen, an Sie eskaliert (#1)", msg.Subject)
+	r.Equal("🚨 API health ist weiterhin ausgefallen, an Sie eskaliert (#1)", msg.Subject)
 	r.Equal("de", msg.Locale)
 	r.Equal("Europe/Berlin", msg.Timezone)
 }
@@ -181,7 +181,7 @@ func TestEscalationEmail_UserTargetSpeaksTheirLanguage(t *testing.T) {
 
 	msg := env.emails.lastMessage()
 	r.Equal([]string{"ana@acme.com"}, msg.Recipients.To)
-	r.Equal("🟠 API health sigue fallando, se te ha escalado el incidente (#1)", msg.Subject)
+	r.Equal("🚨 API health sigue fallando, se te ha escalado el incidente (#1)", msg.Subject)
 	r.Equal("es", msg.Locale)
 	r.Equal("Europe/Madrid", msg.Timezone)
 	r.Contains(msg.HTML, "Nadie ha reconocido")
@@ -238,7 +238,7 @@ func TestEscalationEmail_OnCallUserSpeaksTheirLanguage(t *testing.T) {
 
 	msg := env.emails.lastMessage()
 	r.Equal([]string{"jonas@acme.com"}, msg.Recipients.To)
-	r.Equal("🟠 API health ist weiterhin ausgefallen, an Sie eskaliert (#1)", msg.Subject)
+	r.Equal("🚨 API health ist weiterhin ausgefallen, an Sie eskaliert (#1)", msg.Subject)
 	r.Equal("de", msg.Locale)
 	r.Equal("Europe/Berlin", msg.Timezone)
 
@@ -252,7 +252,7 @@ func TestEscalationEmail_OnCallUserSpeaksTheirLanguage(t *testing.T) {
 
 	msg = env.emails.lastMessage()
 	r.Equal([]string{"lea@acme.com"}, msg.Recipients.To)
-	r.Equal("🟠 API health est toujours en panne, incident escaladé vers vous (#1)", msg.Subject)
+	r.Equal("🚨 API health est toujours en panne, incident escaladé vers vous (#1)", msg.Subject)
 	r.Equal("fr", msg.Locale)
 	r.Equal("Europe/Paris", msg.Timezone)
 }
@@ -274,7 +274,7 @@ func TestEscalationEmail_AdminFallbackSpeaksTheirLanguage(t *testing.T) {
 
 	msg := env.emails.lastMessage()
 	r.Equal([]string{"ana@acme.com"}, msg.Recipients.To)
-	r.Equal("🟠 API health sigue fallando, se te ha escalado el incidente (#1)", msg.Subject)
+	r.Equal("🚨 API health sigue fallando, se te ha escalado el incidente (#1)", msg.Subject)
 	r.Equal("es", msg.Locale)
 	r.Equal("Europe/Madrid", msg.Timezone)
 
