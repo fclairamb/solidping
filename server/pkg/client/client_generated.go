@@ -551,6 +551,7 @@ const (
 	CheckTypeSleep           CheckType = "sleep"
 	CheckTypeSmtp            CheckType = "smtp"
 	CheckTypeSnmp            CheckType = "snmp"
+	CheckTypeSocks5          CheckType = "socks5"
 	CheckTypeSsh             CheckType = "ssh"
 	CheckTypeSsl             CheckType = "ssl"
 	CheckTypeSystemd         CheckType = "systemd"
@@ -643,6 +644,8 @@ func (e CheckType) Valid() bool {
 	case CheckTypeSmtp:
 		return true
 	case CheckTypeSnmp:
+		return true
+	case CheckTypeSocks5:
 		return true
 	case CheckTypeSsh:
 		return true
@@ -875,6 +878,7 @@ const (
 	CheckListItemTypeSleep           CheckListItemType = "sleep"
 	CheckListItemTypeSmtp            CheckListItemType = "smtp"
 	CheckListItemTypeSnmp            CheckListItemType = "snmp"
+	CheckListItemTypeSocks5          CheckListItemType = "socks5"
 	CheckListItemTypeSsh             CheckListItemType = "ssh"
 	CheckListItemTypeSsl             CheckListItemType = "ssl"
 	CheckListItemTypeSystemd         CheckListItemType = "systemd"
@@ -967,6 +971,8 @@ func (e CheckListItemType) Valid() bool {
 	case CheckListItemTypeSmtp:
 		return true
 	case CheckListItemTypeSnmp:
+		return true
+	case CheckListItemTypeSocks5:
 		return true
 	case CheckListItemTypeSsh:
 		return true
@@ -1184,6 +1190,7 @@ const (
 	CreateCheckRequestTypeSleep           CreateCheckRequestType = "sleep"
 	CreateCheckRequestTypeSmtp            CreateCheckRequestType = "smtp"
 	CreateCheckRequestTypeSnmp            CreateCheckRequestType = "snmp"
+	CreateCheckRequestTypeSocks5          CreateCheckRequestType = "socks5"
 	CreateCheckRequestTypeSsh             CreateCheckRequestType = "ssh"
 	CreateCheckRequestTypeSsl             CreateCheckRequestType = "ssl"
 	CreateCheckRequestTypeSystemd         CreateCheckRequestType = "systemd"
@@ -1276,6 +1283,8 @@ func (e CreateCheckRequestType) Valid() bool {
 	case CreateCheckRequestTypeSmtp:
 		return true
 	case CreateCheckRequestTypeSnmp:
+		return true
+	case CreateCheckRequestTypeSocks5:
 		return true
 	case CreateCheckRequestTypeSsh:
 		return true
@@ -3626,6 +3635,7 @@ const (
 	UpsertCheckRequestTypeSleep           UpsertCheckRequestType = "sleep"
 	UpsertCheckRequestTypeSmtp            UpsertCheckRequestType = "smtp"
 	UpsertCheckRequestTypeSnmp            UpsertCheckRequestType = "snmp"
+	UpsertCheckRequestTypeSocks5          UpsertCheckRequestType = "socks5"
 	UpsertCheckRequestTypeSsh             UpsertCheckRequestType = "ssh"
 	UpsertCheckRequestTypeSsl             UpsertCheckRequestType = "ssl"
 	UpsertCheckRequestTypeSystemd         UpsertCheckRequestType = "systemd"
@@ -3718,6 +3728,8 @@ func (e UpsertCheckRequestType) Valid() bool {
 	case UpsertCheckRequestTypeSmtp:
 		return true
 	case UpsertCheckRequestTypeSnmp:
+		return true
+	case UpsertCheckRequestTypeSocks5:
 		return true
 	case UpsertCheckRequestTypeSsh:
 		return true
@@ -5723,7 +5735,7 @@ type CheckTypeInfo struct {
 	// SupportsLocalSocket The type's config accepts a local Unix socket target in place of a host and port (e.g. `socket` for tcp).
 	SupportsLocalSocket *bool `json:"supportsLocalSocket,omitempty"`
 
-	// SupportsTunnel The type can run through an SSH check's tunnel (`tunnelCheckUid`).
+	// SupportsTunnel The type can run through a tunnel — an ssh or socks5 check, possibly chained (`tunnelCheckUid`).
 	SupportsTunnel *bool `json:"supportsTunnel,omitempty"`
 
 	// TargetFields Config keys that decide where this type's secrets go (the URL, the host and port, the tunnel reference). Browser-sealed secrets carry a binding to the digest of these fields, and the agent refuses them once one changes.

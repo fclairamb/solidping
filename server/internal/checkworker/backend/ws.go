@@ -19,11 +19,11 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/agents/capturecache"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
-	"github.com/fclairamb/solidping/server/internal/checkers/checkssh"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/version"
@@ -180,7 +180,7 @@ type WSBackend struct {
 // many currently-claimed jobs reference this tunnel check so the plaintext is
 // dropped as soon as the last one finishes.
 type tunnelSnapshot struct {
-	cfg  *checkssh.SSHConfig
+	hops []tunnel.HopConfig
 	refs int
 }
 
@@ -421,17 +421,24 @@ func (b *WSBackend) claim(
 		// snapshot in memory only, and register it so the worker loop's resolver
 		// can find it. Unseal failure is reported like a job-envelope failure —
 		// a clear error result, dropped from the batch, never run half-armed.
-		if wireJob.Tunnel != nil {
-			cfg, tunErr := buildTunnelConfig(ctx, b.unsealIdentities(), wireJob.Tunnel, b.envRefAllow)
+		if wireJob.Tunnel != nil || len(wireJob.TunnelHops) > 0 {
+			hops, tunErr := buildTunnelHops(ctx, b.unsealIdentities(), &wireJob, b.envRefAllow)
 			if tunErr != nil {
-				b.logger.WarnContext(ctx, "ssh tunnel not available on this agent",
-					"check_uid", job.CheckUID, "tunnel_check_uid", wireJob.Tunnel.CheckUID, "error", tunErr)
+				b.logger.WarnContext(ctx, "tunnel not available on this agent",
+					"check_uid", job.CheckUID, "error", tunErr)
 				b.submitTunnelError(ctx, job, tunErr)
 
 				continue
 			}
 
-			b.registerTunnel(wireJob.Tunnel.CheckUID, cfg)
+			// Keyed like the resolver looks it up: the job's own reference,
+			// which is the innermost (last) hop.
+			tunnelUID, ok := checkerdef.TunnelCheckUIDFrom(job.Config)
+			if !ok {
+				tunnelUID = hops[len(hops)-1].UID
+			}
+
+			b.registerTunnel(tunnelUID, hops)
 		}
 
 		jobs = append(jobs, job)

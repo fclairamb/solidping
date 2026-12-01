@@ -8,6 +8,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkpostgres"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/socks5/socks5test"
 )
 
 // tunnelHost cannot resolve locally — `.invalid` is reserved by RFC 2606. The
@@ -60,5 +61,23 @@ func TestExecuteWithoutTunnelStillResolvesLocally(t *testing.T) {
 
 	result, err := checker.Execute(t.Context(), config)
 	r.NoError(err)
+	r.NotEqual(checkerdef.StatusUp, result.Status)
+}
+
+// Through a socks5 tunnel, lib/pq's dial crosses the proxy by hostname.
+func TestExecuteThroughSOCKS5Tunnel(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	proxy := socks5test.Start(t)
+
+	config := &checkpostgres.PostgreSQLConfig{}
+	r.NoError(config.FromMap(map[string]any{"host": tunnelHost, "port": float64(5432), "timeout": "2s"}))
+
+	result, err := (&checkpostgres.PostgreSQLChecker{}).Execute(
+		checkerdef.WithTunnelDialer(t.Context(), proxy.Dialer(t)), config)
+	r.NoError(err)
+
+	r.Contains(proxy.Requested(), tunnelTarget)
 	r.NotEqual(checkerdef.StatusUp, result.Status)
 }
