@@ -79,6 +79,27 @@ that predates it drops it in its read pump's default case.
   policies reuse the local image: the docs ship a systemd timer running
   `docker compose pull && docker compose up -d`. Fly system agents restart on
   their deployed image, so they still need a `fly deploy` per server upgrade.
+- **Self-update** (spec 2026-12-01-05, `internal/agentupdate`): on Docker and
+  Podman (`SP_AGENT_SELF_UPDATE=auto`; `true` adds Kubernetes, `false` turns it
+  off) the agent does not rely on its supervisor. `runUntilUpgrade` downloads
+  `solidping-linux-<GOARCH>.gz` of the frame's `targetVersion`
+  (`WSBackend.UpgradeTarget`) while the worker drains, through
+  `GET /api/v1/agent/releases/{version}/{asset}` (`handlers/agentreleases`,
+  agent signature, 307 to the GitHub release; the agent strips its `X-Sp-*`
+  headers on the redirect), verifies the `.gz` sha256 against
+  `solidping-checksums.txt`, gunzips it to `SP_AGENT_UPDATE_DIR/solidping-<v>`
+  and `syscall.Exec`s it with `SP_AGENT_IMAGE_VERSION` set. Any failure falls
+  back to exit 0. At startup (`Updater.SelectAtStartup`) the highest downloaded
+  binary newer than the running one with a boot counter (`solidping-<v>.boots`)
+  below 2 is exec'd; the counter is reset on the first connection
+  (`WithOnConnected` → `MarkHealthy`). Cleanup keeps two binaries. Never for a
+  pinned agent or a dev build (`agentupdate.Enabled`). Runtime detection is
+  `internal/runtimeenv` (shared with `logsetup`). The enroll and claim frames
+  carry `runtime`, `selfUpdated`, `imageVersion`, stored in
+  `workers.agent_runtime / self_updated / image_version`; the agent lists add
+  `upgradeIgnored` (an `agent_upgrade_candidates` row asked for a version the
+  agent still does not run) and dash0 shows "self-updated, image vX" and the
+  runtime-specific fix.
 
 ## Telling the customer an agent is out of date
 
