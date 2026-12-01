@@ -163,7 +163,15 @@ const (
 	// minted an org-scoped install URL. Only BuildOrgInstallURL sets it; the
 	// public Install route never does.
 	payloadKeyInstallUser = "installUser"
+	// payloadKeyBindingHash carries the SHA-256 of the browser binding set as
+	// a cookie when the member minted the URL (security finding BC5): the
+	// callback completes a member install only in that browser.
+	payloadKeyBindingHash = "bindingHash"
 )
+
+// InstallBindingCookie is the cookie holding the browser binding of a member
+// install, scoped to the install callback path.
+const InstallBindingCookie = "sp_slack_install"
 
 // slackBotScopes / slackUserScopes are the scopes requested during install.
 // Bot scopes drive the integration's runtime; user scopes drive the OpenID
@@ -409,14 +417,18 @@ func (s *Service) installRedirectURI() string {
 // triggered from a specific channel edit page, so the callback can update
 // that channel directly instead of creating a new one.
 func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSlug string) (string, error) {
-	return s.buildInstallURL(ctx, source, channelUID, orgSlug, "")
+	authorizeURL, _, err := s.buildInstallURL(ctx, source, channelUID, orgSlug, "")
+
+	return authorizeURL, err
 }
 
 // buildInstallURL is BuildInstallURL with the optional installing member uid,
-// which only the authenticated org-scoped entry point may set.
+// which only the authenticated org-scoped entry point may set. When it is set,
+// a browser binding is minted too: its hash goes in the state and its value is
+// returned for the caller to set as the InstallBindingCookie.
 func (s *Service) buildInstallURL(
 	ctx context.Context, source, channelUID, orgSlug, installUserUID string,
-) (string, error) {
+) (authorizeURL, binding string, err error) {
 	payload := map[string]any{}
 	if source != "" {
 		payload[payloadKeySource] = source
@@ -429,11 +441,20 @@ func (s *Service) buildInstallURL(
 	}
 	if installUserUID != "" {
 		payload[payloadKeyInstallUser] = installUserUID
+
+		var bindingHash string
+
+		binding, bindingHash, err = oauthstate.NewBinding()
+		if err != nil {
+			return "", "", fmt.Errorf("generate install binding: %w", err)
+		}
+
+		payload[payloadKeyBindingHash] = bindingHash
 	}
 
 	nonce, err := oauthstate.Generate(ctx, s.db, installStateKind, payload, installStateTTL)
 	if err != nil {
-		return "", fmt.Errorf("generate install state: %w", err)
+		return "", "", fmt.Errorf("generate install state: %w", err)
 	}
 
 	params := url.Values{}
@@ -443,7 +464,12 @@ func (s *Service) buildInstallURL(
 	params.Set("redirect_uri", s.installRedirectURI())
 	params.Set("state", nonce)
 
-	return "https://slack.com/oauth/v2/authorize?" + params.Encode(), nil
+	return "https://slack.com/oauth/v2/authorize?" + params.Encode(), binding, nil
+}
+
+// InstallBindingCookiePath is the path the InstallBindingCookie is scoped to.
+func (s *Service) InstallBindingCookiePath() string {
+	return oauthstate.BindingCookiePath(s.installRedirectURI())
 }
 
 // BuildOrgInstallURL is the authenticated, org-scoped counterpart to
@@ -457,22 +483,24 @@ func (s *Service) buildInstallURL(
 // installUserUID is the authenticated member minting the URL. It is carried in
 // the state so the callback completes the install on that member's behalf
 // (spec 2026-11-30-02): no user is created from the Slack identity and the
-// browser keeps the member's session.
+// browser keeps the member's session. The returned binding (set when
+// installUserUID is) must be stored in the minting browser as the
+// InstallBindingCookie: the callback refuses the member install without it.
 func (s *Service) BuildOrgInstallURL(
 	ctx context.Context, orgUID, orgSlug, channelUID, installUserUID string,
-) (string, error) {
+) (authorizeURL, binding string, err error) {
 	if channelUID != "" {
-		conn, err := s.db.GetChannel(ctx, channelUID)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return "", ErrConnectionNotFound
+		conn, getErr := s.db.GetChannel(ctx, channelUID)
+		if getErr != nil {
+			if errors.Is(getErr, sql.ErrNoRows) {
+				return "", "", ErrConnectionNotFound
 			}
 
-			return "", fmt.Errorf("get channel: %w", err)
+			return "", "", fmt.Errorf("get channel: %w", getErr)
 		}
 
 		if conn.OrganizationUID != orgUID || conn.Type != models.ConnectionTypeSlack || conn.DeletedAt != nil {
-			return "", ErrConnectionNotFound
+			return "", "", ErrConnectionNotFound
 		}
 	}
 
@@ -517,7 +545,12 @@ func resolveResultChannelUID(targetChannelUID, targetOrgSlug, connUID string) st
 // HandleOAuthCallback handles the OAuth callback from Slack.
 // It validates the CSRF state up front, then creates/updates the integration
 // connection and creates user and organization if needed.
-func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (*OAuthResult, error) {
+//
+// binding is the InstallBindingCookie the browser presented ("" when none). A
+// member install (state minted by BuildOrgInstallURL for a user) is refused
+// with ErrInvalidState unless it matches the hash stored in the state, before
+// any code exchange: the install only completes in the browser that minted it.
+func (s *Service) HandleOAuthCallback(ctx context.Context, code, state, binding string) (*OAuthResult, error) {
 	entry, err := oauthstate.Validate(ctx, s.db, installStateKind, state)
 	if err != nil {
 		return nil, ErrInvalidState
@@ -525,11 +558,16 @@ func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (
 
 	// Extract optional channel context stored when the install was triggered
 	// from a specific channel edit page.
-	var targetChannelUID, targetOrgSlug, installUserUID string
+	var targetChannelUID, targetOrgSlug, installUserUID, bindingHash string
 	if entry.Payload != nil {
 		targetChannelUID, _ = entry.Payload[payloadKeyChannelUID].(string)
 		targetOrgSlug, _ = entry.Payload[payloadKeyInstallOrg].(string)
 		installUserUID, _ = entry.Payload[payloadKeyInstallUser].(string)
+		bindingHash, _ = entry.Payload[payloadKeyBindingHash].(string)
+	}
+
+	if installUserUID != "" && !oauthstate.BindingMatches(bindingHash, binding) {
+		return nil, fmt.Errorf("%w: install opened outside the browser that requested it", ErrInvalidState)
 	}
 
 	// Started by an authenticated member from the dashboard: complete the

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -43,7 +44,7 @@ func (s *Service) completeMemberInstall(
 
 	// Best-effort: the identity link only maps Slack mentions to the member.
 	// A failure must not lose the bot credentials Slack just granted.
-	if linkErr := s.linkInstallerIdentity(ctx, user, userInfo.Sub, oauthResp.Team.ID, teamName); linkErr != nil {
+	if linkErr := s.linkInstallerIdentity(ctx, user, userInfo, oauthResp.Team.ID, teamName); linkErr != nil {
 		slog.WarnContext(ctx, "Failed to link the installer's Slack identity",
 			"user_uid", user.UID, "slack_user_id", userInfo.Sub, "error", linkErr)
 	}
@@ -135,10 +136,24 @@ func (s *Service) authorizeMemberInstall(
 // that Slack user is linked to nobody (after healing a link to a deleted
 // user). A Slack user already linked to another live account is left
 // untouched: an account is never re-linked silently.
+//
+// The link is only made when the Slack identity's verified email is the
+// member's verified email (security finding BC5, defense in depth): whoever
+// completed the consent is then provably the member. Otherwise the member can
+// still link from Account → Notifications.
 func (s *Service) linkInstallerIdentity(
-	ctx context.Context, user *models.User, slackUserID, teamID, teamName string,
+	ctx context.Context, user *models.User, userInfo *OpenIDUserInfo, teamID, teamName string,
 ) error {
-	if slackUserID == "" {
+	if userInfo == nil || userInfo.Sub == "" {
+		return nil
+	}
+
+	slackUserID := userInfo.Sub
+
+	if !sameVerifiedEmail(user, userInfo) {
+		slog.InfoContext(ctx, "Slack identity email does not match the installing member's, not linked",
+			"slack_user_id", slackUserID, "installer_user_uid", user.UID)
+
 		return nil
 	}
 
@@ -180,6 +195,21 @@ func (s *Service) linkInstallerIdentity(
 		"user_uid", user.UID, "slack_user_id", slackUserID)
 
 	return nil
+}
+
+// sameVerifiedEmail reports whether the Slack identity carries a verified
+// email equal (case-insensitively) to the member's verified email.
+func sameVerifiedEmail(user *models.User, userInfo *OpenIDUserInfo) bool {
+	if !userInfo.EmailVerified || user.EmailVerifiedAt == nil {
+		return false
+	}
+
+	slackEmail := strings.TrimSpace(userInfo.Email)
+	if slackEmail == "" {
+		return false
+	}
+
+	return strings.EqualFold(slackEmail, strings.TrimSpace(user.Email))
 }
 
 // ensureHomeOrg records orgUID as the home org of the Slack team when the team

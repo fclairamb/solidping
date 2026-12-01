@@ -16,6 +16,10 @@ import (
 // memberTeamID is the workspace the org-scoped install tests connect.
 const memberTeamID = "T-MEMBER"
 
+// slackInstallerEmail is the verified email the fake Slack OpenID endpoint of
+// setupInstallService returns.
+const slackInstallerEmail = "installer@acme.example"
+
 // seedMemberOrg creates the org `acme` with one member whose SolidPing email
 // differs from the Slack identity's (installer@acme.example).
 func seedMemberOrg(
@@ -23,10 +27,25 @@ func seedMemberOrg(
 ) (*models.Organization, *models.User) {
 	t.Helper()
 
+	return seedMemberOrgWithEmail(ctx, t, svc, role, "owner@acme.test", false)
+}
+
+// seedMemberOrgWithEmail is seedMemberOrg with the member's email, verified or
+// not.
+func seedMemberOrgWithEmail(
+	ctx context.Context, t *testing.T, svc *Service, role models.MemberRole, email string, verified bool,
+) (*models.Organization, *models.User) {
+	t.Helper()
+
 	org := models.NewOrganization("acme", "Acme")
 	require.NoError(t, svc.db.CreateOrganization(ctx, org))
 
-	member := models.NewUser("owner@acme.test")
+	member := models.NewUser(email)
+	if verified {
+		now := time.Now()
+		member.EmailVerifiedAt = &now
+	}
+
 	require.NoError(t, svc.db.CreateUser(ctx, member))
 	require.NoError(t, svc.db.CreateOrganizationMember(
 		ctx, models.NewOrganizationMember(org.UID, member.UID, role)))
@@ -41,12 +60,27 @@ func runMemberCallback(
 ) *httptest.ResponseRecorder {
 	t.Helper()
 
-	authorizeURL, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
+	authorizeURL, binding, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 	require.NoError(t, err)
+
+	return driveMemberCallback(ctx, t, svc, authorizeURL, binding)
+}
+
+// driveMemberCallback drives the real OAuthCallback handler for authorizeURL,
+// presenting binding as the install cookie when it is not empty.
+func driveMemberCallback(
+	ctx context.Context, t *testing.T, svc *Service, authorizeURL, binding string,
+) *httptest.ResponseRecorder {
+	t.Helper()
 
 	handler := NewHandler(svc, svc.cfg)
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet,
 		"/api/v1/integrations/slack/oauth?code=mock-code&state="+extractStateParam(t, authorizeURL), nil)
+
+	if binding != "" {
+		req.AddCookie(&http.Cookie{Name: InstallBindingCookie, Value: binding})
+	}
+
 	rec := httptest.NewRecorder()
 	require.NoError(t, handler.OAuthCallback(rec, req))
 
@@ -79,10 +113,10 @@ func TestMemberInstallKeepsInstallerSession(t *testing.T) {
 	r.NoError(err)
 	r.Empty(requests)
 
-	// The Slack identity is linked to the member who clicked.
-	link, err := svc.db.GetUserProviderByProviderID(ctx, models.ProviderTypeSlack, "U-installer")
-	r.NoError(err)
-	r.Equal(member.UID, link.UserUID)
+	// The Slack identity's email differs from the member's: no link is made
+	// (security finding BC5), the member links from Account → Notifications.
+	_, err = svc.db.GetUserProviderByProviderID(ctx, models.ProviderTypeSlack, "U-installer")
+	r.ErrorIs(err, sql.ErrNoRows)
 
 	// The org is recorded as the workspace's home org and routing follows it.
 	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
@@ -99,7 +133,9 @@ func TestMemberInstallLeavesForeignIdentityLinkUntouched(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleAdmin)
+	// Same verified email as the Slack identity, so only the existing link
+	// stops the re-link.
+	org, member := seedMemberOrgWithEmail(ctx, t, svc, models.MemberRoleAdmin, slackInstallerEmail, true)
 
 	other := models.NewUser("other@acme.test")
 	r.NoError(svc.db.CreateUser(ctx, other))
@@ -165,16 +201,12 @@ func TestMemberInstallRejectedAfterMembershipLoss(t *testing.T) {
 			ctx, svc := setupInstallService(t, memberTeamID, nil)
 			org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
 
-			authorizeURL, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
+			authorizeURL, binding, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 			r.NoError(err)
 
 			tc.mutate(ctx, t, svc, org, member)
 
-			handler := NewHandler(svc, svc.cfg)
-			req := httptest.NewRequestWithContext(ctx, http.MethodGet,
-				"/api/v1/integrations/slack/oauth?code=mock-code&state="+extractStateParam(t, authorizeURL), nil)
-			rec := httptest.NewRecorder()
-			r.NoError(handler.OAuthCallback(rec, req))
+			rec := driveMemberCallback(ctx, t, svc, authorizeURL, binding)
 
 			r.Equal(http.StatusFound, rec.Code)
 			r.Equal(installErrorPage+"?reason=install_not_authorized", rec.Header().Get("Location"))

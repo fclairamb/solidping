@@ -89,7 +89,7 @@ func runInstallCallback(ctx context.Context, t *testing.T, svc *Service) *OAuthR
 	authorizeURL, err := svc.BuildInstallURL(ctx, "marketplace", "", "")
 	require.NoError(t, err)
 
-	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL))
+	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL), "")
 	require.NoError(t, err)
 
 	return result
@@ -289,7 +289,7 @@ func TestInstallDoesNotJoinForeignTargetOrg(t *testing.T) {
 	authorizeURL, err := svc.BuildInstallURL(ctx, "dashboard", "", foreign.Slug)
 	r.NoError(err)
 
-	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL))
+	result, err := svc.HandleOAuthCallback(ctx, "mock-code", extractStateParam(t, authorizeURL), "")
 	r.NoError(err)
 	r.True(result.Pending, "workspace T-LINKED must not open the org linked to T-FOREIGN")
 	r.Equal(foreign.Slug, result.OrgSlug)
