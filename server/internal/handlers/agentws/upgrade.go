@@ -156,6 +156,7 @@ func (h *Handler) noteAgentVersion(ctx context.Context, state *connState, report
 	}
 
 	h.recordVersionPin(ctx, state, pinned)
+	h.recordRuntimeInfo(ctx, state, report.runtime)
 
 	if reported == state.upgrade.agentVersion && pinned == state.upgrade.pinned && legacy == state.upgrade.legacy {
 		return

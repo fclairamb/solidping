@@ -1,6 +1,7 @@
 -- v0.61.0 — sqlite migration.
 --
 --   SECTION: maintenance-publishing   maintenance windows published on chosen status pages (spec 2026-12-01-03)
+--   SECTION: agent-self-update        workers.agent_runtime / self_updated / image_version (spec 2026-12-01-05)
 
 -- ==========================================================================
 -- SECTION: maintenance-publishing
@@ -52,3 +53,12 @@ where mw.deleted_at is null
         or r.check_group_uid in (select c.check_group_uid from checks c where c.uid = mwc.check_uid)
       )
   );
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: agent-self-update
+-- ==========================================================================
+alter table workers add column agent_runtime text; -- Where the agent runs: kubernetes, docker, podman or binary. NULL = not reported
+alter table workers add column self_updated  integer not null default 0; -- The agent runs a binary it downloaded on an upgrade request
+alter table workers add column image_version text; -- Version of the image under a self-updated agent. NULL otherwise

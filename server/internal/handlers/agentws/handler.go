@@ -721,12 +721,16 @@ type versionReport struct {
 	// legacy is set when the agent predates the rolling upgrade (no
 	// autoUpgrade field): it cannot act on an upgrade frame.
 	legacy bool
+	// runtime is the agent's runtime report (spec 2026-12-01-05); its
+	// Runtime is "" when the frame carried none.
+	runtime runtimeReport
 }
 
 // versionReportOf reads the version fields of an enroll or claim frame.
 func versionReportOf(frame *agentcrypto.ClientFrame) versionReport {
 	return versionReport{
 		version: frame.Version, pinned: frame.VersionPinned(), legacy: frame.PredatesAutoUpgrade(),
+		runtime: runtimeReportOf(frame),
 	}
 }
 
@@ -765,6 +769,9 @@ type connState struct {
 	keepalive keepalive
 	// upgrade is this connection's side of the rolling upgrade (upgrade.go).
 	upgrade upgradeState
+	// runtimeStored is the runtime report the workers row holds, written
+	// once per connection and again when it changes (runtime_info.go).
+	runtimeStored *runtimeReport
 }
 
 // agentEgressReportInterval bounds how often a claim frame refreshes the
@@ -818,6 +825,7 @@ func (h *Handler) recordAgentEgress(
 	h.warnOnVersionDrift(ctx, state, state.version)
 	report := versionReport{
 		version: state.version, pinned: frame.VersionPinned(), legacy: frame.PredatesAutoUpgrade(),
+		runtime: runtimeReportOf(frame),
 	}
 	h.noteAgentVersion(ctx, state, report)
 	h.maybeNotifyOutdated(ctx, state, report)
