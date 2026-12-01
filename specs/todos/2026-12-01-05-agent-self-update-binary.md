@@ -138,6 +138,11 @@ base image stays old until the container is recreated, pulling stays the recomme
 2. **Where to store runtime / self-update info.** Recommended: in the worker's existing metadata if
    it has a free-form column, to avoid a migration. Trade-off: a dedicated column is queryable.
 
+## Resolved open questions
+
+1. **Auth on the download route:** require the agent's credentials, the same as the WS handshake, so the route is not an open GitHub redirector. (autopilot: recommended answer)
+2. **Runtime / self-update info:** store it in the worker's existing free-form metadata column if there is one, to avoid a migration; add a column only if no such field exists. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1160. The implementing PR body **must** carry `Closes #1160` so the squash-merge
