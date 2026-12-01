@@ -463,6 +463,35 @@ func TestResultOutsideScopeRejected(t *testing.T) {
 	r.Equal("FORBIDDEN", resp.Code)
 }
 
+// TestResultForGoneJobIsNotFound: a check deleted (or reconciled) while the
+// agent runs it removes the job row; the late result is a normal race, so it
+// is answered NOT_FOUND, never with the FORBIDDEN of a scope violation.
+func TestResultForGoneJobIsNotFound(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+	ctx := t.Context()
+
+	e.createCheck("gone", []string{testRegion})
+	conn, _, _ := e.enroll(e.mintToken(), "dc1-agent")
+
+	jobsResp := roundTrip(t, conn, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 10})
+	r.Len(jobsResp.Jobs, 1)
+
+	// The user deletes the check while the agent runs it.
+	r.NoError(e.dbSvc.DeleteCheckJob(ctx, jobsResp.Jobs[0].UID))
+
+	resp := roundTrip(t, conn, agentcrypto.ClientFrame{
+		Type:   agentcrypto.MsgTypeResult,
+		ID:     "r-gone",
+		JobUID: jobsResp.Jobs[0].UID,
+		Status: int(models.ResultStatusUp),
+	})
+	r.Equal(agentcrypto.MsgTypeError, resp.Type)
+	r.Equal("NOT_FOUND", resp.Code)
+	r.Equal("job no longer exists", resp.Title)
+}
+
 // TestEnrollmentTokenSingleUse: the same token cannot enroll twice.
 func TestEnrollmentTokenSingleUse(t *testing.T) {
 	t.Parallel()

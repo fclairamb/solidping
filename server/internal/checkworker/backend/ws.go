@@ -39,6 +39,10 @@ var (
 	ErrRequestTimeout     = errors.New("agent request timed out")
 	ErrServerError        = errors.New("server rejected the request")
 	ErrPassiveUnsupported = errors.New("passive checks are not supported on deported agents")
+	// ErrJobGone wraps a result the server dropped because its job no longer
+	// exists: the check was deleted or reconciled while the agent ran it. A
+	// normal race, not a failure: the worker drops the result quietly.
+	ErrJobGone = errors.New("job no longer exists")
 	// ErrConnLost fails an in-flight request the moment its connection is
 	// retired, instead of waiting out the full requestTimeout.
 	ErrConnLost = errors.New("agent connection lost")
@@ -73,6 +77,9 @@ const (
 	// codeConnLost is the synthetic error-frame code retire delivers to in-flight
 	// waiters so request() can fail fast on a dropped connection.
 	codeConnLost = "AGENT_CONN_LOST"
+	// codeJobGone is the error-frame code the server answers a result with
+	// when the result's job no longer exists (base.ErrorCodeNotFound).
+	codeJobGone = "NOT_FOUND"
 )
 
 // Identity is the persisted agent identity: its two keypairs plus the
@@ -644,6 +651,10 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 		if resp.Type == agents.MsgTypeError {
 			if resp.Code == codeConnLost {
 				return nil, ErrConnLost
+			}
+
+			if frame.Type == agents.MsgTypeResult && resp.Code == codeJobGone {
+				return nil, fmt.Errorf("%w: %w: %s (%s)", ErrServerError, ErrJobGone, resp.Title, resp.Code)
 			}
 
 			return nil, fmt.Errorf("%w: %s (%s)", ErrServerError, resp.Title, resp.Code)
