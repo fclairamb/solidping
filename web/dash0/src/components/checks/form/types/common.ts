@@ -61,6 +61,7 @@ export type BuiltinCheckType =
   | "ntp"
   | "rdp"
   | "vnc"
+  | "socks5"
   | "crawl"
   | "health"
   | "vendor-status"

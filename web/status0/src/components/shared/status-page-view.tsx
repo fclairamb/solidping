@@ -29,7 +29,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { StatusUpdatesTimeline } from "./status-updates-timeline";
 import { ActiveIncidents } from "./active-incidents";
-import { UpcomingMaintenance } from "./upcoming-maintenance";
+import { MaintenanceBlocks } from "./maintenance-blocks";
 import { IncidentHistory } from "./incident-history";
 import { SubscribeWidget } from "./subscribe-widget";
 import {
@@ -693,7 +693,10 @@ export function StatusPageView({
             before hunting for a red dot. Renders nothing when all is well. */}
         <ActiveIncidents incidents={activeIncidents} />
 
-        <UpcomingMaintenance items={page.upcomingMaintenance} />
+        <MaintenanceBlocks
+          blocks={page.maintenance}
+          legacy={page.upcomingMaintenance}
+        />
 
         {/* Sections */}
         <DetailsLoadingContext.Provider value={stages?.detailsLoading ?? false}>

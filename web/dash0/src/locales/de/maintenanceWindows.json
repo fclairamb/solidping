@@ -69,7 +69,15 @@
       "durationOverlapsWarning": "Diese Dauer ist länger als das Wiederholungsintervall, sodass sich die Vorkommen überschneiden.",
       "firstDayRequired": "Der erste Tag ist erforderlich",
       "untilAfterFirstDay": "Das Enddatum muss nach dem ersten Tag liegen"
-    }
+    },
+    "publishTitle": "Auf Statusseiten veröffentlichen",
+    "publishDescription": "Wählen Sie die Statusseiten, die dieses Fenster ankündigen (Titel, Beschreibung und Zeitplan). Ohne ausgewählte Seite ist nichts öffentlich.",
+    "publishPages": "Statusseiten",
+    "publishNoPages": "Noch keine Statusseite.",
+    "publishPagesHint": "Seiten werden nicht aus den betroffenen Checks abgeleitet: manche Wartungen sind intern.",
+    "notifySubscribers": "Abonnenten benachrichtigen",
+    "notifySubscribersHint": "Die Abonnenten der gewählten Seiten einmalig per E-Mail informieren, wenn das Fenster veröffentlicht wird.",
+    "notifyAlreadySent": "Die Abonnenten wurden bereits einmal benachrichtigt. Änderungen an Zeiten oder Seiten benachrichtigen nicht erneut."
   },
   "summary": {
     "once": "Einmalig: {{start}} – {{end}}",
@@ -99,7 +107,9 @@
     "recurrenceEnd": "Wiederholungsende",
     "noAffected": "Keine Checks oder Gruppen sind von diesem Fenster betroffen.",
     "createdBy": "Erstellt von",
-    "view": "Anzeigen"
+    "view": "Anzeigen",
+    "publishedOn": "Auf Statusseiten veröffentlicht",
+    "internal": "Intern: Keine Statusseite zeigt dieses Fenster."
   },
   "toast": {
     "created": "Wartungsfenster erstellt",

@@ -67,6 +67,10 @@ type SubscriberNotifier interface {
 	NotifyStatusUpdate(ctx context.Context, ev *SubscriberUpdateEvent)
 }
 
+// SubscriberKindMaintenanceWindow is the SubscriberUpdateEvent.Kind of the
+// one-shot mail announcing a published maintenance window (spec 2026-12-01-03).
+const SubscriberKindMaintenanceWindow = "maintenance_window"
+
 // SubscriberUpdateEvent describes a freshly-published update for fan-out.
 type SubscriberUpdateEvent struct {
 	StatusPageUID       string

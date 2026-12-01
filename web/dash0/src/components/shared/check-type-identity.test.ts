@@ -30,6 +30,7 @@ const ALL_CHECK_TYPES: Record<CheckType, true> = {
   smtp: true,
   udp: true,
   ssh: true,
+  socks5: true,
   pop3: true,
   imap: true,
   websocket: true,

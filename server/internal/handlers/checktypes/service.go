@@ -26,7 +26,7 @@ type CheckTypeResponse struct {
 	MaxPeriodSeconds     int    `json:"maxPeriodSeconds,omitempty"`
 	DefaultPeriodSeconds int    `json:"defaultPeriodSeconds,omitempty"`
 	// SupportsTunnel mirrors CheckTypeMeta.SupportsTunnel: the type can be run
-	// through an SSH check's tunnel (`tunnelCheckUid` in its config). The
+	// through a tunnel (`tunnelCheckUid` in its config: an ssh or socks5 check). The
 	// dashboard gates its tunnel selector on this flag rather than on a
 	// hard-coded type list.
 	SupportsTunnel bool `json:"supportsTunnel"`

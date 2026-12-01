@@ -277,6 +277,14 @@ keep describing the page's settings, not what was requested, so
 `include=availability` on a page with `showAvailability=false` still omits
 availability. Composes with `?kiosk=` in either order.
 
+Each `responseTimeSeries[]` entry keeps `region` (the stored key: `eu-west`,
+or `@<slug>` for a private location) and, when the region has a definition,
+also carries `regionName` and `regionEmoji` (display label, resolved server-side
+for cloud and private regions; omitted for an unknown key or an empty name, and
+nothing else about the region is exposed). status0 shows `<emoji> <name>`, else
+the slug. A private location is renamed from its edit page in the dashboard
+(`PATCH /api/v1/orgs/{org}/private-regions/{slug}` with `name` / `emoji`).
+
 Each `responseTimeSeries[].points[]` entry carries, alongside `time`,
 `durationP95` and the probe's own `status`, the **availability** of the slice
 it covers (spec 2026-08-26-10): `availabilityPct` (null when the row has no

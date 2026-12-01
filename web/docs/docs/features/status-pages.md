@@ -300,6 +300,10 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Publication delay | Debounce before an incident goes public (default 60 s) |
 | When the incident resolves | `always` / `if_untouched` / `never` |
 
+### Region names on the chart
+
+When a check runs from several regions, the chart's tooltip and legend label each region with its name and emoji (for example "Europe West"), not its slug. A region without a name falls back to its slug. A private location is renamed from its edit page in the dashboard (Organization > Private locations).
+
 ### What a response-time point is
 
 Every point on a component's response-time chart is a **p95 over a period**, not
@@ -625,16 +629,34 @@ an oversized text answer `VALIDATION_ERROR`.
 The public page payload also gains an `activeIncidents[]` array, so a single
 request renders the banner, the components and the incidents together.
 
-### Upcoming maintenance
+### Maintenance
 
-A public page announces the maintenance windows that target its resources, both
-the ones in progress and the ones that start within the next 7 days (recurring
-windows contribute their next occurrences, up to 10 entries). The section sits
-below the active incidents and shows the title, the time range in the visitor's
-timezone, a relative hint ("starts in 2 h"), the window's description as plain
-text and the page's own names of the affected resources. It is always on and
-needs no setting. The payload carries it as `upcomingMaintenance[]`. The TV
-board keeps showing live state only.
+A public page announces the maintenance windows **published on it**. Nothing is
+guessed from the window's checks: some maintenance is internal, so a window only
+appears on the pages an operator picked (see
+[Maintenance windows](maintenance-windows.md#publishing-on-status-pages)).
+
+The page shows up to three blocks below the active incidents, each one hidden
+when it is empty:
+
+- **Ongoing maintenance**: occurrences in progress now, with their end time. Always shown.
+- **Upcoming maintenance**: each window's next occurrence starting within the next
+  `maintenanceUpcomingDays` days (default 7).
+- **Past maintenance**: each window's last occurrence that ended within the last
+  `maintenancePastDays` days (default 7), most recent first.
+
+A recurring window appears at most once per block: its next occurrence in
+"upcoming", its last one in "past". Each block holds up to 10 entries. Entries
+show the title, the time range in the visitor's timezone, the window's
+description as plain text and the page's own names of the affected resources
+(which may be empty when the page shows none of the window's checks).
+
+Both horizons are page settings between 0 and 90 days, in the status page edit
+form or through the API (`maintenanceUpcomingDays`, `maintenancePastDays`); `0`
+hides the block. The per-check "Under maintenance" badge is unchanged. The
+payload carries the blocks as `maintenance: { ongoing, upcoming, past }`;
+`upcomingMaintenance[]` (ongoing + upcoming) is still emitted for one minor
+version and is deprecated. The TV board keeps showing live state only.
 
 ### Webhooks
 

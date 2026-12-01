@@ -1,4 +1,5 @@
-// The shared "Run through SSH tunnel" selector.
+// The shared "Run through a tunnel" selector: the candidates are the org's ssh
+// bastions and socks5 proxies, each shown with its type badge.
 //
 // Unlike the per-type `Fields` modules, this is protocol-agnostic: it edits the
 // well-known `tunnelCheckUid` config key, exactly like the shared per-check
@@ -27,8 +28,8 @@ const TUNNEL_NONE_VALUE = "__none__";
 
 export interface TunnelSelectProps {
   org: string;
-  /** The org's SSH checks — candidates to tunnel through. */
-  sshChecks: Check[];
+  /** The org's ssh and socks5 checks — candidates to tunnel through. */
+  tunnelChecks: Check[];
   /** The regions the check being edited runs in (its resolved region slugs). */
   selectedRegions: string[];
   value: string;
@@ -38,8 +39,10 @@ export interface TunnelSelectProps {
 // hasFingerprint reports whether an SSH check verifies its host key. Only those
 // may be used as a tunnel: the tunnel carries the probe's traffic, so an
 // unverified bastion is a silent MITM. The server enforces this — the UI just
-// explains it up front instead of letting the user hit a 400.
+// explains it up front instead of letting the user hit a 400. A socks5 proxy
+// has no host key: the rule does not apply to it.
 function hasFingerprint(check: Check): boolean {
+  if (check.type !== "ssh") return true;
   const fingerprint = check.config?.["expected_fingerprint"];
   return typeof fingerprint === "string" && fingerprint.length > 0;
 }
@@ -73,9 +76,15 @@ function regionIncompatibility(
   return null;
 }
 
+// TUNNEL_TYPE_LABELS is the badge shown next to each candidate.
+const TUNNEL_TYPE_LABELS: Record<string, string> = {
+  ssh: "SSH",
+  socks5: "SOCKS5",
+};
+
 export function TunnelSelect({
   org,
-  sshChecks,
+  tunnelChecks,
   selectedRegions,
   value,
   onChange,
@@ -84,7 +93,7 @@ export function TunnelSelect({
   return (
     <div className="space-y-2">
       <Label htmlFor="check-tunnel">{t("tunnel.label")}</Label>
-      {sshChecks.length === 0 ? (
+      {tunnelChecks.length === 0 ? (
         <Alert>
           <AlertDescription>
             {t("tunnel.noSshChecksYet")}{" "}
@@ -142,7 +151,7 @@ export function TunnelSelect({
             <SelectItem value={TUNNEL_NONE_VALUE}>
               {t("tunnel.noneDirectConnection")}
             </SelectItem>
-            {sshChecks.map((check) => {
+            {tunnelChecks.map((check) => {
               const verified = hasFingerprint(check);
               const uncoveredRegion = regionIncompatibility(
                 check,
@@ -160,7 +169,17 @@ export function TunnelSelect({
                   key={check.uid}
                   value={check.uid}
                   disabled={disabledReason !== null}
+                  data-testid={`check-tunnel-option-${check.slug || check.uid}`}
                 >
+                  {/* Decorative: the option's accessible name stays the
+                      check's label. */}
+                  <span
+                    aria-hidden="true"
+                    className="mr-1 rounded border px-1 text-[10px] font-medium text-muted-foreground"
+                    data-testid="check-tunnel-option-type"
+                  >
+                    {TUNNEL_TYPE_LABELS[check.type ?? ""] ?? check.type}
+                  </span>
                   {checkLabel(check)}
                   {disabledReason && ` — ${disabledReason}`}
                 </SelectItem>

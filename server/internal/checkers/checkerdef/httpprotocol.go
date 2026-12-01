@@ -76,13 +76,16 @@ func buildHTTP2Transport(
 	return &http.Transport{
 		Protocols:           protocols,
 		DisableKeepAlives:   true,
+		Proxy:               checkProxyFunc(dialer, guard),
 		DialContext:         probeDialContext(dialer, version, guard),
 		TLSClientConfig:     probeTLSConfig(skipTLSVerify),
 		TLSHandshakeTimeout: probeTLSHandshakeTimeout,
 	}
 }
 
-// buildHTTP3Transport returns an HTTP/3 transport for one probe. Its dial hook
+// buildHTTP3Transport returns an HTTP/3 transport for one probe. It never goes
+// through the environment's HTTP proxy: QUIC is UDP, which an HTTP proxy
+// cannot carry (spec 2026-12-01-01). Its dial hook
 // applies the TCP path's rules: the pinned family is honored and, under an
 // enforcing egress guard, the name is resolved once, a non-public address is
 // refused, and the pinned IP is dialed (never the name again).

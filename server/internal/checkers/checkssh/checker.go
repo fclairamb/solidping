@@ -75,6 +75,17 @@ func (c *SSHChecker) Execute(ctx context.Context, config checkerdef.Config) (*ch
 
 	start := time.Now()
 
+	// Tunneled ssh check (a hop of a chained tunnel, or an ssh server only
+	// reachable behind another tunnel): the connection goes through the tunnel
+	// dialer with the configured hostname, resolved on the far side — no local
+	// lookup, no address-family pick.
+	if checkerdef.TunnelDialerFrom(ctx) != nil {
+		target := net.JoinHostPort(cfg.Host, strconv.Itoa(port))
+		output := map[string]any{"host": cfg.Host, "port": port, "tunneled": true}
+
+		return c.finish(ctx, target, cfg, timeout, output, start), nil
+	}
+
 	// Resolve host
 	addrs, err := checkerdef.LookupIPAddr(ctx, cfg.Host)
 	if err != nil {
@@ -107,17 +118,25 @@ func (c *SSHChecker) Execute(ctx context.Context, config checkerdef.Config) (*ch
 	target := net.JoinHostPort(targetIP.String(), strconv.Itoa(port))
 	output := map[string]any{"host": targetIP.String(), "port": port}
 
+	return c.finish(ctx, target, cfg, timeout, output, start), nil
+}
+
+// finish runs the banner-only or the authenticated probe against target.
+func (c *SSHChecker) finish(
+	ctx context.Context, target string, cfg *SSHConfig, timeout time.Duration, output map[string]any,
+	start time.Time,
+) *checkerdef.Result {
 	if cfg.Username == "" {
 		result := c.executeBannerOnly(ctx, target, cfg, timeout, output)
 		result.Duration = time.Since(start)
 
-		return &result, nil
+		return &result
 	}
 
 	result := c.executeWithAuth(ctx, target, cfg, timeout, output)
 	result.Duration = time.Since(start)
 
-	return &result, nil
+	return &result
 }
 
 // executeBannerOnly connects via TCP and reads the SSH banner.
@@ -128,9 +147,10 @@ func (c *SSHChecker) executeBannerOnly(
 	defer cancel()
 
 	connectStart := time.Now()
-	// Egress guard (spec 2026-09-25-19): refuses a non-public address under an
-	// enforcing policy; a plain *net.Dialer otherwise.
-	dialer := checkerdef.GuardDialerOr(ctx, &net.Dialer{})
+	// The tunnel dialer when the check is tunneled; otherwise the egress guard
+	// (spec 2026-09-25-19), which refuses a non-public address under an
+	// enforcing policy, or a plain *net.Dialer.
+	dialer := checkerdef.OutboundDialerOr(ctx, &net.Dialer{})
 
 	conn, err := dialer.DialContext(ctxTimeout, "tcp", target)
 	if err != nil {
@@ -452,7 +472,7 @@ func isExitError(err error, target **ssh.ExitError) bool {
 // bypass the policy. Same shape otherwise — the connect honors
 // config.Timeout, the handshake runs on the connected socket.
 func sshDial(ctx context.Context, target string, config *ssh.ClientConfig) (*ssh.Client, error) {
-	conn, err := checkerdef.GuardDialerOr(ctx, &net.Dialer{Timeout: config.Timeout}).DialContext(ctx, "tcp", target)
+	conn, err := checkerdef.OutboundDialerOr(ctx, &net.Dialer{Timeout: config.Timeout}).DialContext(ctx, "tcp", target)
 	if err != nil {
 		return nil, err
 	}

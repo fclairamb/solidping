@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkssl"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/socks5/socks5test"
 )
 
 // tunnelHost cannot resolve locally — `.invalid` is reserved by RFC 2606 and
@@ -74,4 +75,32 @@ func TestExecuteWithoutTunnelStillResolvesLocally(t *testing.T) {
 	r.NoError(err)
 	r.Equal(checkerdef.StatusError, result.Status)
 	r.Contains(result.Output[checkerdef.OutputKeyError], "failed to resolve hostname")
+}
+
+// Through a socks5 tunnel, the TLS handshake reaches the target behind the
+// proxy by hostname.
+func TestExecuteThroughSOCKS5Tunnel(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	backend := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer backend.Close()
+
+	proxy := socks5test.Start(t)
+	proxy.Forward(tunnelTarget, backend.Listener.Addr().String())
+	dialer := proxy.Dialer(t)
+
+	config := &checkssl.SSLConfig{}
+	r.NoError(config.FromMap(map[string]any{"host": tunnelHost, "port": float64(8443)}))
+
+	result, err := (&checkssl.SSLChecker{}).Execute(checkerdef.WithTunnelDialer(t.Context(), dialer), config)
+	r.NoError(err)
+
+	r.Equal([]string{tunnelTarget}, proxy.Requested())
+	r.NoError(dialer.TunnelFailure())
+	// The tunnel worked; the failure is the untrusted self-signed target cert.
+	r.Equal(checkerdef.StatusDown, result.Status)
+	r.Contains(result.Output[checkerdef.OutputKeyError], "TLS handshake failed")
 }

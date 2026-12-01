@@ -1,4 +1,5 @@
-// The two check-detail surfaces of the SSH-tunnel edge, one per direction.
+// The two check-detail surfaces of the tunnel edge (ssh or socks5), one per
+// direction.
 //
 // `TunnelVia` shows the dependent's side ("this check dials through <bastion>").
 // `TunnelDependents` shows the bastion's side ("used as a tunnel by N checks") —
@@ -9,19 +10,27 @@ import { Waypoints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { useChecks, type Check } from "@/api/hooks";
-import { checkLabel, tunnelCheckUidOf } from "./tunnel";
+import {
+  checkLabel,
+  isTunnelType,
+  TUNNEL_CHECK_TYPES,
+  tunnelCheckUidOf,
+} from "./tunnel";
 
 /** The bastion this check's probe is dialed through, if any. */
 export function TunnelVia({ org, check }: { org: string; check: Check }) {
   const { t } = useTranslation("checks");
   const tunnelUid = tunnelCheckUidOf(check);
-  // The reference is a uid; resolve it to a name via the org's ssh checks
+  // The reference is a uid; resolve it to a name via the org's tunnel checks
   // (already cached by the check form's identical query).
-  const { data: sshChecks } = useChecks(org, { type: "ssh", limit: 100 });
+  const { data: tunnelChecks } = useChecks(org, {
+    type: TUNNEL_CHECK_TYPES,
+    limit: 100,
+  });
 
   if (!tunnelUid) return null;
 
-  const bastion = (sshChecks ?? []).find((c) => c.uid === tunnelUid);
+  const bastion = (tunnelChecks ?? []).find((c) => c.uid === tunnelUid);
 
   return (
     <div data-testid="check-tunnel-via">
@@ -48,11 +57,12 @@ export function TunnelVia({ org, check }: { org: string; check: Check }) {
 /** The checks that tunnel through this one. Renders nothing unless there are any. */
 export function TunnelDependents({ org, check }: { org: string; check: Check }) {
   const { t } = useTranslation("checks");
-  // Only SSH checks can be a tunnel, so nothing else can have dependents.
-  const isSSH = check.type === "ssh";
+  // Only ssh and socks5 checks can be a tunnel, so nothing else can have
+  // dependents.
+  const isTunnel = isTunnelType(check.type);
   const { data: allChecks } = useChecks(org, { limit: 100 });
 
-  if (!isSSH) return null;
+  if (!isTunnel) return null;
 
   const dependents = (allChecks ?? []).filter(
     (candidate) => tunnelCheckUidOf(candidate) === check.uid,

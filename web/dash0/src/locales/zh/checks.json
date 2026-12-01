@@ -514,7 +514,9 @@
     "prometheus": "Prometheus",
     "prometheusDescription": "对 Prometheus 指标阈值告警",
     "vendor-status": "服务商状态页",
-    "vendor-statusDescription": "当服务商的状态页（GitHub、Cloudflare、OpenAI…）报告服务中断时告警"
+    "vendor-statusDescription": "当服务商的状态页（GitHub、Cloudflare、OpenAI…）报告服务中断时告警",
+    "socks5": "SOCKS5",
+    "socks5Description": "检查 SOCKS5 代理的可用性（并可用作隧道）"
   },
   "freebox": {
     "discover": "从 Freebox 发现",
@@ -1167,7 +1169,7 @@
     "httpVersion2": "HTTP/2",
     "httpVersion3": "HTTP/3",
     "httpVersionHelp": "如果服务器通过其他版本响应，监控项会失败。HTTP/2 在 https:// 上使用 h2，在 http:// 上使用 h2c。HTTP/3 基于 UDP，不会回退到 TCP。",
-    "httpVersion3Tunneled": "隧道监控项不支持 HTTP/3：SSH 隧道只承载 TCP。",
+    "httpVersion3Tunneled": "隧道监控项不支持 HTTP/3：隧道只承载 TCP。",
     "captureFailingResponse": "捕获失败的响应",
     "captureFailingResponseHelp": "当这个监控项失败时，它收到的响应（状态行、敏感值已脱敏的响应头，以及最多 16 KB 的响应体）会保存在它开启的故障上。响应体可能包含个人数据，捕获内容仅你的团队可见，绝不会出现在状态页上。",
     "requestBody": "请求体",
@@ -1310,7 +1312,7 @@
     "hostKeyFingerprintOptional": "主机密钥指纹（可选）",
     "sftpFingerprintHelp": "固定服务器的主机密钥。留空则接受任意密钥；监控结果输出中始终会报告服务器提供的指纹，之后可以复制到这里。",
     "fingerprintHelpPrefix": "每次监控时验证服务器身份，并且要将这个监控项用作其他监控项的",
-    "tunnelBastionLabel": "通过 SSH 隧道运行",
+    "tunnelBastionLabel": "通过隧道运行",
     "fingerprintHelpSuffix": "堡垒机时必须填写。获取方式：",
     "privateKeyOptionalPem": "私钥（可选，PEM）",
     "privateKeyEncrypted": "（已加密，输入新密钥以替换）",
@@ -1344,7 +1346,10 @@
     "targetHostPort": "主机和端口",
     "targetSocket": "Unix 套接字",
     "socketPath": "套接字路径",
-    "socketHelp": "运行监控项的主机上 Unix 套接字的绝对路径。服务器只会连接其运维人员允许的路径。"
+    "socketHelp": "运行监控项的主机上 Unix 套接字的绝对路径。服务器只会连接其运维人员允许的路径。",
+    "socks5Help": "其他监控项可以通过这个代理访问其目标：在它们的“通过隧道运行”选择器中选中它。",
+    "socks5TestTargetOptional": "测试目标（可选）",
+    "socks5TestTargetHelp": "要求代理连接的 host:port，用于证明它能转发而不只是能认证。主机名由代理解析。"
   },
   "prometheus": {
     "mode": "模式",
@@ -1407,19 +1412,19 @@
     "operatorLessThan": "小于"
   },
   "tunnel": {
-    "label": "通过 SSH 隧道运行（可选）",
+    "label": "通过隧道运行（可选）",
     "noSshChecksYet": "还没有 SSH 监控项。",
     "createSshCheck": "为你的堡垒机创建 SSH 监控项",
     "createSshCheckWarning": "（这会打开一个新表单，此处未保存的更改会丢失。）",
     "noneDirectConnection": "无（直连）",
     "needsHostKeyFingerprint": "需要主机密钥指纹",
     "notInRegion": "不在区域 {{region}} 中",
-    "help": "通过某个 SSH 监控项的连接接入这个监控项的目标，以访问堡垒机后面的服务。主机名由堡垒机解析，因此私有名称也能用。隧道建立时间单独以 tunnel_setup_ms 报告，不计入该监控项的响应时间。",
-    "viaTitle": "SSH 隧道",
-    "viaHelp": "探测通过这个 SSH 监控项的连接接入。",
+    "help": "通过某个 ssh 或 socks5 监控项接入这个监控项的目标，以访问堡垒机或代理后面的服务。隧道监控项本身也可以经过另一个隧道（最多 4 跳）。主机名在远端解析，因此私有名称也能用。隧道建立时间单独以 tunnel_setup_ms 报告，不计入该监控项的响应时间。",
+    "viaTitle": "隧道",
+    "viaHelp": "探测通过这个隧道监控项的连接接入。",
     "dependentsTitle_one": "被 {{count}} 个监控项用作隧道",
     "dependentsTitle_other": "被 {{count}} 个监控项用作隧道",
-    "dependentsHelp": "这些监控项通过这个堡垒机建立连接。删除这个监控项前先解除它们。",
+    "dependentsHelp": "这些监控项通过这个隧道建立连接。删除这个监控项前先解除它们。",
     "viaTooltip": "经由 {{name}}"
   },
   "web": {

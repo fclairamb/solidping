@@ -283,6 +283,11 @@ const (
 	// authentication) and, with a password, a VNC-auth login plus an optional
 	// screenshot of the desktop.
 	CheckTypeVNC CheckType = "vnc"
+	// CheckTypeSOCKS5 monitors a SOCKS5 proxy (RFC 1928): connect, greeting,
+	// optional username/password auth (RFC 1929) and an optional CONNECT to a
+	// test target. A socks5 check is also a tunnel other checks can reach
+	// their target through (`tunnelCheckUid`).
+	CheckTypeSOCKS5 CheckType = "socks5"
 	// CheckTypePrometheus reads one numeric value out of a Prometheus
 	// metrics endpoint (scrape mode) or a Prometheus server (promql mode)
 	// and grades it against warning/critical thresholds. It is the first
@@ -498,7 +503,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeEmail, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Email reception (passive)"},
 	{Type: CheckTypeSMTP, Labels: []string{labelSafe, labelReqMailProtocol, labelCatMail}, Description: "Check SMTP server connectivity", SupportsTunnel: true, SupportsLocalSocket: true, SupportsIPVersion: true},
 	{Type: CheckTypeUDP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check UDP port reachability", SupportsIPVersion: true},
-	{Type: CheckTypeSSH, Labels: []string{labelSafe, labelStandalone, labelCatRemoteAccess}, Description: "Check SSH server availability", SupportsIPVersion: true},
+	{Type: CheckTypeSSH, Labels: []string{labelSafe, labelStandalone, labelCatRemoteAccess}, Description: "Check SSH server availability", SupportsTunnel: true, SupportsIPVersion: true},
 	{Type: CheckTypePOP3, Labels: []string{labelSafe, labelReqMailProtocol, labelCatMail}, Description: "Check POP3 server availability", SupportsTunnel: true, SupportsIPVersion: true},
 	{Type: CheckTypeIMAP, Labels: []string{labelSafe, labelReqMailProtocol, labelCatMail}, Description: "Check IMAP server availability", SupportsTunnel: true, SupportsIPVersion: true},
 	{Type: CheckTypeWebSocket, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check WebSocket connectivity", SupportsTunnel: true},
@@ -530,6 +535,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeNTP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor NTP time servers", DefaultPeriod: 5 * time.Minute},
 	{Type: CheckTypeRDP, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor RDP (Remote Desktop) servers", SupportsTunnel: true},
 	{Type: CheckTypeVNC, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Monitor VNC (RFB) servers", SupportsTunnel: true},
+	{Type: CheckTypeSOCKS5, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check SOCKS5 proxy availability (and use it as a tunnel)", SupportsTunnel: true},
 	{Type: CheckTypePrometheus, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Alert on Prometheus metric thresholds", DefaultPeriod: time.Minute, SupportsTunnel: true, SupportsIPVersion: true},
 	{Type: CheckTypePrivateLocation, Labels: []string{labelSafe, labelStandalone, labelCatInfrastructure}, Description: "Alert when a private location's agents go offline (system-created)", DefaultPeriod: time.Minute, ExcludedFromTally: true},
 	{Type: CheckTypeHealth, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Read an application's health endpoint and report per component", DefaultPeriod: time.Minute, SupportsTunnel: true, SupportsIPVersion: true, SupportsLocalSocket: true},
@@ -724,6 +730,7 @@ func ListCheckTypes(_ *ListSampleOptions) []CheckType {
 		CheckTypeNTP,
 		CheckTypeRDP,
 		CheckTypeVNC,
+		CheckTypeSOCKS5,
 		CheckTypePrometheus,
 		CheckTypePrivateLocation,
 		CheckTypeCrawl,

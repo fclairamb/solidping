@@ -135,7 +135,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/integrations/msteams"
 	"github.com/fclairamb/solidping/server/internal/integrations/slack"
 	smssvc "github.com/fclairamb/solidping/server/internal/integrations/sms"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jmap"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
@@ -496,11 +496,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
 	}
 
-	// Wire the SSH-tunnel resolver used by tunnel-capable checks
-	// (`tunnelCheckUid` in their config). Same indirection again: it owns the
-	// check lookup + credential decrypt so the checkers only ever consume a
-	// dialer from their context.
-	sshtunnel.ResolverFunc = sshtunnel.NewResolver(dbService, credSvc, cfg.EnvRefAllowed)
+	// Wire the tunnel resolver used by tunnel-capable checks (`tunnelCheckUid`
+	// in their config): ssh and socks5 hops, chained. Same indirection again:
+	// it owns the check lookups + credential decrypt so the checkers only ever
+	// consume a dialer from their context.
+	tunnel.ResolverFunc = tunnel.NewResolver(dbService, credSvc, cfg.EnvRefAllowed)
 
 	// Initialize Sentry error tracking
 	if sentryErr := initSentry(cfg.Sentry); sentryErr != nil {
@@ -2140,6 +2140,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// statuspagecache.PageMemoTTL (spec 2026-09-22-09).
 	if s.mcpHandler != nil {
 		s.mcpHandler.ShareStatusPageMemo(statusPagesService)
+		s.mcpHandler.WireMaintenancePublication(statusSubscriberNotifier, statusPagesService)
 	}
 
 	// Retained on the server so serveStatus0Static can resolve pages for
@@ -2234,6 +2235,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Maintenance windows routes (authentication required)
 	mwService := maintenancewindows.NewService(s.dbService)
 	mwService.SetPageMemoInvalidator(statusPagesService)
+	mwService.SetSubscriberNotifier(statusSubscriberNotifier)
 	mwHandler := maintenancewindows.NewHandler(mwService, s.config)
 	manifestApplyHandler.SetService(manifestapply.NewService(
 		s.dbService, checksService, integrationsService, mwService, statusPagesService))
