@@ -50,7 +50,7 @@ import {
 import { notificationStatusVariant } from "@/lib/notifications";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute(
   "/orgs/$org/integrations/$integrationUid",
@@ -373,6 +373,22 @@ function IntegrationDetailPage() {
           </>
         }
       />
+
+      {integration.lastDeliveryError && (
+        <Alert variant="destructive" data-testid="integration-last-error">
+          <AlertTitle>{t("lastError.title", "The last notification could not be delivered")}</AlertTitle>
+          <AlertDescription>
+            {new Date(integration.lastDeliveryError.at).toLocaleString()} (
+            {integration.lastDeliveryError.eventType}
+            {integration.lastDeliveryError.httpStatusCode
+              ? t("lastError.status", ", HTTP status {{code}}", {
+                  code: integration.lastDeliveryError.httpStatusCode,
+                })
+              : ""}
+            ): {integration.lastDeliveryError.error}
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="rounded-md border bg-card p-4">
         <p className="mb-4 text-sm text-muted-foreground">

@@ -221,7 +221,12 @@
     "discordDmNoneFound": "未找到成员",
     "twilioRegionUs1": "US1（默认）",
     "twilioRegionIe1": "爱尔兰（ie1）",
-    "twilioRegionAu1": "澳大利亚（au1）"
+    "twilioRegionAu1": "澳大利亚（au1）",
+    "nativeHint": {
+      "title": "这是一个 {{label}} Webhook 地址",
+      "body": "通用 Webhook 无法投递到此端点：它会拒绝 SolidPing 的数据格式。请改用 {{label}} 集成。",
+      "link": "打开 {{label}} 表单"
+    }
   },
   "freebox": {
     "name": "Freebox",
@@ -437,5 +442,10 @@
     "finishing": "正在完成你的 Slack 安装…",
     "unexpectedError": "意外错误"
   },
-  "teamsPackageDownloadFailed": "下载 Teams 应用包失败"
+  "teamsPackageDownloadFailed": "下载 Teams 应用包失败",
+  "lastError": {
+    "badge": "上次投递失败",
+    "title": "上一条通知无法送达",
+    "status": "，HTTP 状态 {{code}}"
+  }
 }

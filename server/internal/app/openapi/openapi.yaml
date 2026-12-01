@@ -5358,6 +5358,10 @@ paths:
     post:
       tags: [Channels]
       summary: Create a notification channel
+      description: |
+        Returns 400 when a generic `webhook` channel targets a Discord, Slack
+        or Teams webhook URL (those can never accept the generic payload); the
+        error names the native integration type to use instead.
       operationId: createChannel
       security:
         - bearerAuth: []
@@ -5409,6 +5413,10 @@ paths:
     patch:
       tags: [Channels]
       summary: Update a notification channel
+      description: |
+        Returns 400 when the update points a generic `webhook` channel at a
+        Discord, Slack or Teams webhook URL; the error names the native
+        integration type to use instead.
       operationId: updateChannel
       security:
         - bearerAuth: []
@@ -16039,6 +16047,25 @@ components:
         updatedAt:
           type: string
           format: date-time
+        lastDeliveryError:
+          type: object
+          nullable: true
+          description: |
+            Latest failed notification delivery through this channel, not
+            followed by a later success. Omitted when the last delivery
+            succeeded or none happened.
+          required: [at, eventType, error]
+          properties:
+            at:
+              type: string
+              format: date-time
+            eventType:
+              type: string
+            error:
+              type: string
+            httpStatusCode:
+              type: integer
+              description: HTTP status returned by the target, when there was one
 
     ChannelListResponse:
       type: object

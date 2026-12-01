@@ -62,3 +62,10 @@ where mw.deleted_at is null
 alter table workers add column agent_runtime text; -- Where the agent runs: kubernetes, docker, podman or binary. NULL = not reported
 alter table workers add column self_updated  integer not null default 0; -- The agent runs a binary it downloaded on an upgrade request
 alter table workers add column image_version text; -- Version of the image under a self-updated agent. NULL otherwise
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: integration-last-delivery-error
+-- ==========================================================================
+create index if not exists idx_in_connection on incident_notifications (connection_uid, created_at desc) where connection_uid is not null;

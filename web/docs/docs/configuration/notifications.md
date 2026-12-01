@@ -1091,6 +1091,22 @@ Generic webhooks send an HTTP `POST` with a JSON body to any URL. Every
 request is signed per the [Standard Webhooks](https://www.standardwebhooks.com/)
 specification, so receivers can verify it came from SolidPing.
 
+:::warning Chat webhook URLs
+A generic webhook cannot post to a Discord, Slack or Microsoft Teams webhook URL:
+those endpoints reject the SolidPing payload (for example Discord answers
+`Cannot send an empty message`). SolidPing refuses to save a generic webhook
+pointing at such a URL and names the native integration to use instead.
+:::
+
+### Delivery failures
+
+When the most recent notification sent through an integration failed, the
+integration page shows a warning banner with the time, the event, the HTTP status
+and the error, and the integrations list shows a "Last delivery failed" badge. The
+warning disappears after the next successful delivery. The same information is
+returned as `lastDeliveryError` (`at`, `eventType`, `error`, `httpStatusCode`) by
+the integration API.
+
 ### Payload Format
 
 ```json
