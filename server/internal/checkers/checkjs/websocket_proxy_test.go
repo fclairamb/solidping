@@ -53,7 +53,7 @@ func newProxiedJSWSS(t *testing.T) *proxytest.Proxy {
 	return proxy
 }
 
-func TestWebSocketGoesThroughTheEnvironmentProxy(t *testing.T) {
+func TestWebSocketGoesThroughTheEnvironmentProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	proxy := newProxiedJSWSS(t)
 
@@ -63,7 +63,7 @@ func TestWebSocketGoesThroughTheEnvironmentProxy(t *testing.T) {
 	r.Equal([]string{proxiedJSWSHost + ":443"}, proxy.Hits())
 }
 
-func TestWebSocketIgnoresTheProxyUnderAnEnforcingPolicy(t *testing.T) {
+func TestWebSocketIgnoresTheProxyUnderAnEnforcingPolicy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	proxy := newProxiedJSWSS(t)
 

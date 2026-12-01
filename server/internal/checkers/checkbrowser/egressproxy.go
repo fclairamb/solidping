@@ -59,6 +59,9 @@ const egressProxyBypassList = "<-loopback>"
 // everything else (https, ws, wss) arrives as a CONNECT tunnel.
 const schemeHTTP = "http"
 
+// schemeHTTPS is the https URL scheme.
+const schemeHTTPS = "https"
+
 // egressProxyDialTimeout bounds the dial of one proxied connection.
 const egressProxyDialTimeout = 30 * time.Second
 

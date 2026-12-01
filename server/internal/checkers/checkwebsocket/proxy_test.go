@@ -45,7 +45,7 @@ func newProxiedWSS(t *testing.T) *proxytest.Proxy {
 	return proxy
 }
 
-func TestWebSocketChecker_TLSSkipVerifyGoesThroughTheProxy(t *testing.T) {
+func TestWebSocketChecker_TLSSkipVerifyGoesThroughTheProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	proxy := newProxiedWSS(t)
 
@@ -56,7 +56,7 @@ func TestWebSocketChecker_TLSSkipVerifyGoesThroughTheProxy(t *testing.T) {
 	r.Equal([]string{proxiedWSHost + ":443"}, proxy.Hits())
 }
 
-func TestWebSocketChecker_ProxyIgnoredUnderAnEnforcingPolicy(t *testing.T) {
+func TestWebSocketChecker_ProxyIgnoredUnderAnEnforcingPolicy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	proxy := newProxiedWSS(t)
 

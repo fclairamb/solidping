@@ -267,11 +267,11 @@ func originOf(raw string) (string, bool) {
 	port := parsed.Port()
 
 	switch scheme {
-	case "http":
+	case schemeHTTP:
 		if port == "" {
 			port = "80"
 		}
-	case "https":
+	case schemeHTTPS:
 		if port == "" {
 			port = "443"
 		}

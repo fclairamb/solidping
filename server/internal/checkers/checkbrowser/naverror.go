@@ -22,9 +22,10 @@ var ErrNavigationNotConnected = errors.New("the navigation never connected")
 //
 //nolint:gochecknoglobals // constant table
 var proxyNetErrors = map[string]string{
-	"net::ERR_PROXY_CONNECTION_FAILED":              "could not connect to the HTTP proxy",
-	"net::ERR_TUNNEL_CONNECTION_FAILED":             "the HTTP proxy could not open a connection to the target",
-	"net::ERR_PROXY_AUTH_UNSUPPORTED":               "the HTTP proxy asked for an authentication scheme the browser does not support",
+	"net::ERR_PROXY_CONNECTION_FAILED":  "could not connect to the HTTP proxy",
+	"net::ERR_TUNNEL_CONNECTION_FAILED": "the HTTP proxy could not open a connection to the target",
+	"net::ERR_PROXY_AUTH_UNSUPPORTED": "the HTTP proxy asked for an authentication scheme " +
+		"the browser does not support",
 	"net::ERR_PROXY_AUTH_REQUESTED":                 "the HTTP proxy refused its credentials",
 	"net::ERR_UNEXPECTED_PROXY_AUTH":                "the HTTP proxy refused its credentials",
 	"net::ERR_PROXY_CERTIFICATE_INVALID":            "the HTTP proxy's TLS certificate is invalid",

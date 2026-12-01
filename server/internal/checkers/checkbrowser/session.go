@@ -335,8 +335,6 @@ func (s *Session) preparePage(probeCtx context.Context, guard *egress.Guard) err
 
 // watchDocumentResponses counts the page's main-document responses (see
 // documentResponses).
-//
-//nolint:contextcheck // the listener belongs to the session's browser context
 func (s *Session) watchDocumentResponses() {
 	chromedp.ListenTarget(s.browserCtx, func(ev any) {
 		if event, ok := ev.(*network.EventResponseReceived); ok && event.Type == network.ResourceTypeDocument {
@@ -566,7 +564,7 @@ func preflightEgress(ctx context.Context, rawURL string) (*hostPin, error) {
 		return nil, fmt.Errorf("%w: unparseable URL", errNavigationRefused)
 	}
 
-	if scheme := strings.ToLower(parsed.Scheme); scheme != schemeHTTP && scheme != "https" {
+	if scheme := strings.ToLower(parsed.Scheme); scheme != schemeHTTP && scheme != schemeHTTPS {
 		return nil, fmt.Errorf("%w: only http and https URLs can be checked", errNavigationRefused)
 	}
 

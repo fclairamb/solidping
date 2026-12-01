@@ -736,13 +736,13 @@ func browserContext(
 				})
 		case env != nil:
 			contextOpts = append(contextOpts,
-				func(p *cdptarget.CreateBrowserContextParams) *cdptarget.CreateBrowserContextParams {
-					p = p.WithProxyServer(env.rules)
+				func(params *cdptarget.CreateBrowserContextParams) *cdptarget.CreateBrowserContextParams {
+					params = params.WithProxyServer(env.rules)
 					if env.bypass != "" {
-						p = p.WithProxyBypassList(env.bypass)
+						params = params.WithProxyBypassList(env.bypass)
 					}
 
-					return p
+					return params
 				})
 		}
 

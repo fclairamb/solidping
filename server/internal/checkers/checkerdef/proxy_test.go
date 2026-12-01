@@ -81,7 +81,7 @@ func doGet(ctx context.Context, transport http.RoundTripper, url string) (string
 	return string(body), err
 }
 
-func TestHTTPTransportFor_GoesThroughTheEnvironmentProxy(t *testing.T) {
+func TestHTTPTransportFor_GoesThroughTheEnvironmentProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	fixture := newProxyFixture(t)
 
 	cases := []struct {
@@ -103,7 +103,7 @@ func TestHTTPTransportFor_GoesThroughTheEnvironmentProxy(t *testing.T) {
 		},
 	}
 
-	for _, tc := range cases {
+	for _, tc := range cases { //nolint:paralleltest // the subtests share the fixture's t.Setenv
 		t.Run(tc.name, func(t *testing.T) {
 			r := require.New(t)
 			before := len(fixture.proxy.Hits())
@@ -116,7 +116,7 @@ func TestHTTPTransportFor_GoesThroughTheEnvironmentProxy(t *testing.T) {
 	}
 }
 
-func TestHTTPProbeTransportFor_HTTP2GoesThroughTheEnvironmentProxy(t *testing.T) {
+func TestHTTPProbeTransportFor_HTTP2GoesThroughTheEnvironmentProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	fixture := newProxyFixture(t)
 
@@ -129,7 +129,7 @@ func TestHTTPProbeTransportFor_HTTP2GoesThroughTheEnvironmentProxy(t *testing.T)
 	r.Equal([]string{proxiedHost + ":443"}, fixture.proxy.Hits())
 }
 
-func TestHTTPTransportFor_ProxyIgnoredUnderAnEnforcingGuard(t *testing.T) {
+func TestHTTPTransportFor_ProxyIgnoredUnderAnEnforcingGuard(t *testing.T) { //nolint:paralleltest // t.Setenv
 	fixture := newProxyFixture(t)
 
 	guard := egress.New(false)
@@ -153,7 +153,7 @@ func TestHTTPTransportFor_ProxyIgnoredUnderAnEnforcingGuard(t *testing.T) {
 	require.Empty(t, fixture.proxy.Hits(), "an enforcing policy must never send a check through the proxy")
 }
 
-func TestHTTPTransportFor_TunneledCheckIgnoresTheProxy(t *testing.T) {
+func TestHTTPTransportFor_TunneledCheckIgnoresTheProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	fixture := newProxyFixture(t)
 
@@ -199,7 +199,7 @@ func TestHTTPTransportFor_WrongProxyPasswordIsRefused(t *testing.T) {
 	r.Equal(1, fixture.proxy.Rejected())
 }
 
-func TestCheckHTTPTransport_FollowsTheRequestContextPolicy(t *testing.T) {
+func TestCheckHTTPTransport_FollowsTheRequestContextPolicy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 	fixture := newProxyFixture(t)
 
@@ -214,7 +214,7 @@ func TestCheckHTTPTransport_FollowsTheRequestContextPolicy(t *testing.T) {
 	r.Len(fixture.proxy.Hits(), 1, "no proxy for a request of an execution under an enforcing policy")
 }
 
-func TestProxyFor(t *testing.T) {
+func TestProxyFor(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	r.NotNil(ProxyFor(context.Background()))

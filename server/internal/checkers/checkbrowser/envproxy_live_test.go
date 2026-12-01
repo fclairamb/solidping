@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
@@ -59,7 +58,7 @@ func portOf(t *testing.T, addr string) string {
 // TestBrowserNavigatesThroughAnAuthenticatedProxy is spec 2026-12-01-01's
 // live test: with HTTP_PROXY carrying credentials and a permissive policy,
 // the browser reaches a host only the proxy can reach, answering its 407.
-func TestBrowserNavigatesThroughAnAuthenticatedProxy(t *testing.T) {
+func TestBrowserNavigatesThroughAnAuthenticatedProxy(t *testing.T) { //nolint:paralleltest // t.Setenv
 	settings, ok := liveBrowserSettings()
 	if !ok {
 		t.Skip(liveBrowserSkipReason)
@@ -87,7 +86,7 @@ func TestBrowserNavigatesThroughAnAuthenticatedProxy(t *testing.T) {
 	r.GreaterOrEqual(proxy.Rejected(), 1, "the proxy challenged, and the session answered")
 }
 
-func TestBrowserReportsAProxyRefusingItsCredentials(t *testing.T) {
+func TestBrowserReportsAProxyRefusingItsCredentials(t *testing.T) { //nolint:paralleltest // t.Setenv
 	settings, ok := liveBrowserSettings()
 	if !ok {
 		t.Skip(liveBrowserSkipReason)
@@ -112,5 +111,5 @@ func TestBrowserReportsAProxyRefusingItsCredentials(t *testing.T) {
 	r.Error(err)
 	r.ErrorIs(err, ErrProxyAuthRejected)
 	r.Contains(err.Error(), "proxy")
-	r.False(strings.Contains(err.Error(), "wrong"), "the error never carries the proxy password")
+	r.NotContains(err.Error(), "wrong", "the error never carries the proxy password")
 }

@@ -13,6 +13,14 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
+// Chrome navigation failures, as chromedp reports them.
+var (
+	errProxyConnectionFailed = errors.New("page load error net::ERR_PROXY_CONNECTION_FAILED")
+	errConnectionTimedOut    = errors.New("page load error net::ERR_CONNECTION_TIMED_OUT")
+	errWaitingForSelector    = errors.New("waiting for selector")
+	errNameNotResolved       = errors.New("page load error net::ERR_NAME_NOT_RESOLVED")
+)
+
 func setProxyEnv(t *testing.T, httpProxy, httpsProxy, noProxy string) {
 	t.Helper()
 
@@ -25,7 +33,7 @@ func setProxyEnv(t *testing.T, httpProxy, httpsProxy, noProxy string) {
 	t.Setenv("REQUEST_METHOD", "")
 }
 
-func TestEnvProxyFromEnvironment(t *testing.T) {
+func TestEnvProxyFromEnvironment(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	setProxyEnv(t, "", "", "")
@@ -48,14 +56,15 @@ func TestEnvProxyFromEnvironment(t *testing.T) {
 
 	setProxyEnv(t, "", "https://proxy.acme.com", "")
 	proxy = envProxyFromEnvironment()
-	r.Equal("https=https://proxy.acme.com:443", proxy.rules, "HTTPS_PROXY does not fall back to HTTP_PROXY, nor the reverse")
+	r.Equal("https=https://proxy.acme.com:443", proxy.rules,
+		"HTTPS_PROXY does not fall back to HTTP_PROXY, nor the reverse")
 	r.False(proxy.hasCredentials())
 
 	setProxyEnv(t, "http://proxy.acme.com:3128", "", "*")
 	r.Nil(envProxyFromEnvironment(), "NO_PROXY=* disables the proxy")
 }
 
-func TestChromeBypassList(t *testing.T) {
+func TestChromeBypassList(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	r.Empty(chromeBypassList(""))
@@ -82,7 +91,7 @@ func proxySession(t *testing.T) *Session {
 // credentials answer only a proxy challenge from the configured proxy, a
 // bounded number of times; Basic credentials never answer a proxy, proxy
 // credentials never answer a server.
-func TestAnswerChallengeProxyCredentials(t *testing.T) {
+func TestAnswerChallengeProxyCredentials(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	provide := fetch.AuthChallengeResponseResponseProvideCredentials
@@ -124,13 +133,13 @@ func TestAnswerChallengeProxyCredentials(t *testing.T) {
 		authEvent(fetch.AuthChallengeSourceProxy, "http://proxy.acme.com:3128")).Response)
 }
 
-func TestNavigationError(t *testing.T) {
+func TestNavigationError(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	session := proxySession(t)
 
 	err := session.navigationError("https://acme.com/x",
-		errors.New("page load error net::ERR_PROXY_CONNECTION_FAILED"), true)
+		errProxyConnectionFailed, true)
 	r.ErrorIs(err, ErrNavigationNotConnected)
 	r.Contains(err.Error(), "could not connect to the HTTP proxy (proxy.acme.com:3128)")
 	r.Contains(err.Error(), "acme.com")
@@ -142,7 +151,7 @@ func TestNavigationError(t *testing.T) {
 	r.NotContains(err.Error(), "s3cret")
 
 	err = session.navigationError("https://acme.com/x",
-		errors.New("page load error net::ERR_CONNECTION_TIMED_OUT"), true)
+		errConnectionTimedOut, true)
 	r.ErrorIs(err, ErrNavigationNotConnected)
 	r.Contains(err.Error(), "could not connect to acme.com through the HTTP proxy proxy.acme.com:3128")
 
@@ -155,16 +164,16 @@ func TestNavigationError(t *testing.T) {
 	r.Equal(deadline, session.navigationError("https://acme.com/x", deadline, false),
 		"a page that answered and was slow is not a connection failure")
 
-	other := errors.New("waiting for selector")
+	other := errWaitingForSelector
 	r.Equal(other, session.navigationError("https://acme.com/x", other, true))
 
 	direct := &Session{}
-	err = direct.navigationError("https://acme.com/x", errors.New("page load error net::ERR_NAME_NOT_RESOLVED"), true)
+	err = direct.navigationError("https://acme.com/x", errNameNotResolved, true)
 	r.Equal("the navigation never connected: could not connect to acme.com: "+
 		"page load error net::ERR_NAME_NOT_RESOLVED", err.Error())
 }
 
-func TestHandleBrowserErrorNamesANavigationThatNeverConnected(t *testing.T) {
+func TestHandleBrowserErrorNamesANavigationThatNeverConnected(t *testing.T) { //nolint:paralleltest // t.Setenv
 	r := require.New(t)
 
 	ctx, cancel := context.WithCancel(context.Background())

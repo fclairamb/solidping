@@ -98,12 +98,13 @@ func (p *Proxy) Rejected() int {
 	return p.rejected
 }
 
-func (p *Proxy) serve(w http.ResponseWriter, r *http.Request) {
-	target := r.Host
-	if r.Method != http.MethodConnect && r.URL.Host != "" {
-		target = r.URL.Host
-		if r.URL.Port() == "" {
-			target = net.JoinHostPort(r.URL.Hostname(), "80")
+//nolint:varnamelen // w is the handler idiom
+func (p *Proxy) serve(w http.ResponseWriter, req *http.Request) {
+	target := req.Host
+	if req.Method != http.MethodConnect && req.URL.Host != "" {
+		target = req.URL.Host
+		if req.URL.Port() == "" {
+			target = net.JoinHostPort(req.URL.Hostname(), "80")
 		}
 	}
 
@@ -112,7 +113,7 @@ func (p *Proxy) serve(w http.ResponseWriter, r *http.Request) {
 	addr, routed := p.routes[strings.ToLower(target)]
 	p.mu.Unlock()
 
-	if !p.authorized(r) {
+	if !p.authorized(req) {
 		p.mu.Lock()
 		p.rejected++
 		p.mu.Unlock()
@@ -129,21 +130,21 @@ func (p *Proxy) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.Method == http.MethodConnect {
-		p.tunnel(w, addr)
+	if req.Method == http.MethodConnect {
+		p.tunnel(req.Context(), w, addr)
 
 		return
 	}
 
-	p.forward(w, r, addr)
+	p.forward(w, req, addr)
 }
 
-func (p *Proxy) authorized(r *http.Request) bool {
+func (p *Proxy) authorized(req *http.Request) bool {
 	if p.user == "" {
 		return true
 	}
 
-	header := r.Header.Get("Proxy-Authorization")
+	header := req.Header.Get("Proxy-Authorization")
 
 	encoded, ok := strings.CutPrefix(header, "Basic ")
 	if !ok {
@@ -158,19 +159,19 @@ func (p *Proxy) authorized(r *http.Request) bool {
 	return string(decoded) == p.user+":"+p.password
 }
 
-func (p *Proxy) tunnel(w http.ResponseWriter, addr string) {
-	upstream, err := net.DialTimeout("tcp", addr, 5*time.Second)
+func (p *Proxy) tunnel(ctx context.Context, writer http.ResponseWriter, addr string) {
+	upstream, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp", addr)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadGateway)
+		http.Error(writer, err.Error(), http.StatusBadGateway)
 
 		return
 	}
 
-	hijacker, ok := w.(http.Hijacker)
+	hijacker, ok := writer.(http.Hijacker)
 	if !ok {
 		_ = upstream.Close()
 
-		http.Error(w, "no hijack", http.StatusInternalServerError)
+		http.Error(writer, "no hijack", http.StatusInternalServerError)
 
 		return
 	}
@@ -200,7 +201,8 @@ func (p *Proxy) tunnel(w http.ResponseWriter, addr string) {
 	}()
 }
 
-func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, addr string) {
+//nolint:varnamelen // w is the handler idiom
+func (p *Proxy) forward(w http.ResponseWriter, req *http.Request, addr string) {
 	transport := &http.Transport{
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, addr)
@@ -208,7 +210,7 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request, addr string) {
 	}
 	defer transport.CloseIdleConnections()
 
-	out := r.Clone(r.Context())
+	out := req.Clone(req.Context())
 	out.RequestURI = ""
 	out.Header.Del("Proxy-Authorization")
 	out.Header.Del("Proxy-Connection")

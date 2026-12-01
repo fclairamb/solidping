@@ -17,6 +17,9 @@ import (
 // ends the navigation instead of looping on a 407.
 const maxProxyAuthAttempts = 3
 
+// schemeSOCKS5 is the one non-HTTP proxy scheme Chrome and net/http both take.
+const schemeSOCKS5 = "socks5"
+
 // envProxy is the environment's outbound HTTP proxy (HTTP_PROXY, HTTPS_PROXY,
 // NO_PROXY, spec 2026-12-01-01) translated for Chrome, which can take neither
 // the environment nor credentials in --proxy-server: the rules and bypass
@@ -66,17 +69,21 @@ func envProxyFromEnvironment() *envProxy {
 
 	var rules, display []string
 
-	for _, entry := range []struct{ scheme, raw string }{{"http", cfg.HTTPProxy}, {"https", cfg.HTTPSProxy}} {
-		parsed := parseProxyURL(entry.raw)
+	schemes := [][2]string{{schemeHTTP, cfg.HTTPProxy}, {schemeHTTPS, cfg.HTTPSProxy}}
+
+	for i := range schemes {
+		scheme, raw := schemes[i][0], schemes[i][1]
+
+		parsed := parseProxyURL(raw)
 		if parsed == nil {
 			continue
 		}
 
 		server := parsed.Scheme + "://" + parsed.Host
-		rules = append(rules, entry.scheme+"="+server)
+		rules = append(rules, scheme+"="+server)
 		display = appendUnique(display, parsed.Host)
 
-		if parsed.User != nil && parsed.Scheme != "socks5" {
+		if parsed.User != nil && parsed.Scheme != schemeSOCKS5 {
 			password, _ := parsed.User.Password()
 			if origin, ok := originOf(server); ok {
 				proxy.creds[origin] = proxyCreds{username: parsed.User.Username(), password: password}
@@ -115,7 +122,7 @@ func parseProxyURL(raw string) *neturl.URL {
 	parsed.Scheme = strings.ToLower(parsed.Scheme)
 
 	switch parsed.Scheme {
-	case "http", "https", "socks5":
+	case schemeHTTP, schemeHTTPS, schemeSOCKS5:
 	default:
 		return nil
 	}
@@ -128,9 +135,9 @@ func parseProxyURL(raw string) *neturl.URL {
 		port := "80"
 
 		switch parsed.Scheme {
-		case "https":
+		case schemeHTTPS:
 			port = "443"
-		case "socks5":
+		case schemeSOCKS5:
 			port = "1080"
 		}
 
