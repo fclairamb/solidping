@@ -30,6 +30,26 @@ const (
 	subList = "list"
 )
 
+// configMinRole is the role floor of `config default-channel`. It matches
+// the dashboard, where editing a Slack integration (PATCH
+// /orgs/:org/integrations/:uid) takes the `user` role: only data-source
+// integrations are admin-only there.
+const configMinRole = models.MemberRoleUser
+
+// mentionMember resolves the SolidPing member the mention's author is linked
+// to and checks they hold at least minRole in the org. When they don't, it
+// replies with the refusal and returns ok=false: the caller stops there.
+func (h *Handler) mentionMember(
+	ctx context.Context, event *Event, minRole models.MemberRole, action string,
+) (models.ChatActor, bool, error) {
+	_, actor, refusal := h.slackMember(ctx, event.TeamID, event.Event.User, "", minRole, action)
+	if refusal != nil {
+		return actor, false, h.sendMentionError(ctx, event, refusal.Text)
+	}
+
+	return actor, true, nil
+}
+
 // handleMentionCommand routes a parsed command to the appropriate handler.
 func (h *Handler) handleMentionCommand(ctx context.Context, event *Event, cmd *ParsedCommand) error {
 	switch cmd.Command {
@@ -66,6 +86,11 @@ func (h *Handler) handleChecksCommand(ctx context.Context, event *Event, cmd *Pa
 
 // handleChecksAdd handles the "checks add" command.
 func (h *Handler) handleChecksAdd(ctx context.Context, event *Event, cmd *ParsedCommand) error {
+	actor, ok, err := h.mentionMember(ctx, event, models.MemberRoleUser, "add checks")
+	if !ok {
+		return err
+	}
+
 	if len(cmd.Args) == 0 {
 		return h.sendMentionError(ctx, event,
 			"Missing URL. Usage: `@solidping checks add <url> [-slug name] [-interval 30s]`")
@@ -86,7 +111,7 @@ func (h *Handler) handleChecksAdd(ctx context.Context, event *Event, cmd *Parsed
 	}
 
 	// Create the check using existing service method
-	result, err := h.svc.CreateCheckWithOptions(ctx, event.TeamID, url, slug, period)
+	result, err := h.svc.CreateCheckWithOptions(ctx, event.TeamID, actor, url, slug, period)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create check from mention",
 			"url", checkhttp.RedactURL(url),
@@ -104,7 +129,8 @@ func (h *Handler) handleChecksAdd(ctx context.Context, event *Event, cmd *Parsed
 				Type: BlockTypeSection,
 				Text: &Text{
 					Type: BlockTypeMrkdwn,
-					Text: fmt.Sprintf(":white_check_mark: Check `%s` added for <%s|%s>", result.Slug, url, slackEscape(result.Name)),
+					Text: fmt.Sprintf(":white_check_mark: Check `%s` added for %s",
+						slackEscape(result.Slug), slackLink(url, result.Name)),
 				},
 			},
 		},
@@ -188,25 +214,18 @@ func (h *Handler) handleChecksList(ctx context.Context, event *Event) error {
 
 // handleChecksRemove handles the "checks rm" command.
 func (h *Handler) handleChecksRemove(ctx context.Context, event *Event, cmd *ParsedCommand) error {
+	actor, ok, err := h.mentionMember(ctx, event, models.MemberRoleUser, "remove checks")
+	if !ok {
+		return err
+	}
+
 	if len(cmd.Args) == 0 {
 		return h.sendMentionError(ctx, event, "Missing check slug. Usage: `@solidping checks rm <slug>`")
 	}
 
 	checkSlug := cmd.Args[0]
 
-	// Get org from team ID
-	conn, err := h.svc.GetConnectionByTeamID(ctx, event.TeamID)
-	if err != nil {
-		return h.sendMentionError(ctx, event, "Workspace not connected.")
-	}
-
-	org, err := h.svc.db.GetOrganization(ctx, conn.OrganizationUID)
-	if err != nil {
-		return h.sendMentionError(ctx, event, "Organization not found.")
-	}
-
-	// Delete check
-	if err := h.svc.checksService.DeleteCheck(ctx, org.Slug, checkSlug); err != nil {
+	if err := h.svc.DeleteCheck(ctx, event.TeamID, actor, checkSlug); err != nil {
 		slog.ErrorContext(ctx, "Failed to delete check", "slug", checkSlug, "error", err)
 		return h.sendMentionError(ctx, event, "Failed to remove check: "+err.Error())
 	}
@@ -456,6 +475,10 @@ func (h *Handler) handleConfigCommand(ctx context.Context, event *Event, cmd *Pa
 
 // handleConfigDefaultChannel handles the "config default-channel" command.
 func (h *Handler) handleConfigDefaultChannel(ctx context.Context, event *Event, cmd *ParsedCommand) error {
+	if _, ok, err := h.mentionMember(ctx, event, configMinRole, "configure the integration"); !ok {
+		return err
+	}
+
 	var channelID string
 
 	if len(cmd.Args) == 0 {

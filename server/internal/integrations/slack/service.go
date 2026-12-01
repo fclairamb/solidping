@@ -82,6 +82,12 @@ type IncidentService interface {
 var (
 	// ErrConnectionNotFound is returned when a connection is not found.
 	ErrConnectionNotFound = errors.New("connection not found")
+	// ErrChatNotMember is returned when a chat-ops write comes from a Slack
+	// user who is not linked to a live, joined member of the org.
+	ErrChatNotMember = errors.New("slack user is not a member of the organization")
+	// ErrChatRoleTooLow is returned when the linked member's role is below
+	// the floor of a chat-ops write.
+	ErrChatRoleTooLow = errors.New("slack user's role does not allow this")
 	// ErrOrganizationNotFound is returned when an organization is not found.
 	ErrOrganizationNotFound = errors.New("organization not found")
 	// ErrNotSlackChannel is returned when the channel is not of type slack.
@@ -157,7 +163,15 @@ const (
 	// minted an org-scoped install URL. Only BuildOrgInstallURL sets it; the
 	// public Install route never does.
 	payloadKeyInstallUser = "installUser"
+	// payloadKeyBindingHash carries the SHA-256 of the browser binding set as
+	// a cookie when the member minted the URL (security finding BC5): the
+	// callback completes a member install only in that browser.
+	payloadKeyBindingHash = "bindingHash"
 )
+
+// InstallBindingCookie is the cookie holding the browser binding of a member
+// install, scoped to the install callback path.
+const InstallBindingCookie = "sp_slack_install"
 
 // slackBotScopes / slackUserScopes are the scopes requested during install.
 // Bot scopes drive the integration's runtime; user scopes drive the OpenID
@@ -407,14 +421,22 @@ func (s *Service) installRedirectURI() string {
 // triggered from a specific channel edit page, so the callback can update
 // that channel directly instead of creating a new one.
 func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSlug string) (string, error) {
-	return s.buildInstallURL(ctx, source, channelUID, orgSlug, "")
+	authorizeURL, _, err := s.buildInstallURL(ctx, source, channelUID, orgSlug, "")
+
+	return authorizeURL, err
 }
 
 // buildInstallURL is BuildInstallURL with the optional installing member uid,
-// which only the authenticated org-scoped entry point may set.
+// which only the authenticated org-scoped entry point may set. When it is set,
+// a browser binding is minted too: its hash goes in the state and its value is
+// returned for the caller to set as the InstallBindingCookie.
+//
+// It returns the authorize URL, then the binding ("" when none).
 func (s *Service) buildInstallURL(
 	ctx context.Context, source, channelUID, orgSlug, installUserUID string,
-) (string, error) {
+) (string, string, error) {
+	var binding string
+
 	payload := map[string]any{}
 	if source != "" {
 		payload[payloadKeySource] = source
@@ -427,11 +449,19 @@ func (s *Service) buildInstallURL(
 	}
 	if installUserUID != "" {
 		payload[payloadKeyInstallUser] = installUserUID
+
+		value, bindingHash, err := oauthstate.NewBinding()
+		if err != nil {
+			return "", "", fmt.Errorf("generate install binding: %w", err)
+		}
+
+		binding = value
+		payload[payloadKeyBindingHash] = bindingHash
 	}
 
 	nonce, err := oauthstate.Generate(ctx, s.db, installStateKind, payload, installStateTTL)
 	if err != nil {
-		return "", fmt.Errorf("generate install state: %w", err)
+		return "", "", fmt.Errorf("generate install state: %w", err)
 	}
 
 	params := url.Values{}
@@ -441,7 +471,12 @@ func (s *Service) buildInstallURL(
 	params.Set("redirect_uri", s.installRedirectURI())
 	params.Set("state", nonce)
 
-	return "https://slack.com/oauth/v2/authorize?" + params.Encode(), nil
+	return "https://slack.com/oauth/v2/authorize?" + params.Encode(), binding, nil
+}
+
+// InstallBindingCookiePath is the path the InstallBindingCookie is scoped to.
+func (s *Service) InstallBindingCookiePath() string {
+	return oauthstate.BindingCookiePath(s.installRedirectURI())
 }
 
 // BuildOrgInstallURL is the authenticated, org-scoped counterpart to
@@ -455,22 +490,24 @@ func (s *Service) buildInstallURL(
 // installUserUID is the authenticated member minting the URL. It is carried in
 // the state so the callback completes the install on that member's behalf
 // (spec 2026-11-30-02): no user is created from the Slack identity and the
-// browser keeps the member's session.
+// browser keeps the member's session. The returned binding (set when
+// installUserUID is) must be stored in the minting browser as the
+// InstallBindingCookie: the callback refuses the member install without it.
 func (s *Service) BuildOrgInstallURL(
 	ctx context.Context, orgUID, orgSlug, channelUID, installUserUID string,
-) (string, error) {
+) (string, string, error) {
 	if channelUID != "" {
-		conn, err := s.db.GetChannel(ctx, channelUID)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return "", ErrConnectionNotFound
+		conn, getErr := s.db.GetChannel(ctx, channelUID)
+		if getErr != nil {
+			if errors.Is(getErr, sql.ErrNoRows) {
+				return "", "", ErrConnectionNotFound
 			}
 
-			return "", fmt.Errorf("get channel: %w", err)
+			return "", "", fmt.Errorf("get channel: %w", getErr)
 		}
 
 		if conn.OrganizationUID != orgUID || conn.Type != models.ConnectionTypeSlack || conn.DeletedAt != nil {
-			return "", ErrConnectionNotFound
+			return "", "", ErrConnectionNotFound
 		}
 	}
 
@@ -515,7 +552,12 @@ func resolveResultChannelUID(targetChannelUID, targetOrgSlug, connUID string) st
 // HandleOAuthCallback handles the OAuth callback from Slack.
 // It validates the CSRF state up front, then creates/updates the integration
 // connection and creates user and organization if needed.
-func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (*OAuthResult, error) {
+//
+// binding is the InstallBindingCookie the browser presented ("" when none). A
+// member install (state minted by BuildOrgInstallURL for a user) is refused
+// with ErrInvalidState unless it matches the hash stored in the state, before
+// any code exchange: the install only completes in the browser that minted it.
+func (s *Service) HandleOAuthCallback(ctx context.Context, code, state, binding string) (*OAuthResult, error) {
 	entry, err := oauthstate.Validate(ctx, s.db, installStateKind, state)
 	if err != nil {
 		return nil, ErrInvalidState
@@ -523,11 +565,16 @@ func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (
 
 	// Extract optional channel context stored when the install was triggered
 	// from a specific channel edit page.
-	var targetChannelUID, targetOrgSlug, installUserUID string
+	var targetChannelUID, targetOrgSlug, installUserUID, bindingHash string
 	if entry.Payload != nil {
 		targetChannelUID, _ = entry.Payload[payloadKeyChannelUID].(string)
 		targetOrgSlug, _ = entry.Payload[payloadKeyInstallOrg].(string)
 		installUserUID, _ = entry.Payload[payloadKeyInstallUser].(string)
+		bindingHash, _ = entry.Payload[payloadKeyBindingHash].(string)
+	}
+
+	if installUserUID != "" && !oauthstate.BindingMatches(bindingHash, binding) {
+		return nil, fmt.Errorf("%w: install opened outside the browser that requested it", ErrInvalidState)
 	}
 
 	// Started by an authenticated member from the dashboard: complete the
@@ -978,17 +1025,21 @@ func (s *Service) findOrCreateOrganizationByTeamID(
 	}
 
 	// The workspace may already be connected to an org through an org-scoped
-	// install that predates home-org recording: reuse the org that connected
-	// it first instead of creating a duplicate (spec 2026-11-30-02).
+	// install that recorded no home org (a `user`-role member's install, or
+	// one that predates home-org recording): reuse the org that connected it
+	// first instead of creating a duplicate (spec 2026-11-30-02). The home org
+	// is NOT recorded here: it arms workspace auto-join (join rule 4), and
+	// recording it from a public install would let a `user`-role member arm
+	// it by installing, then signing in from Slack (security finding BC6).
+	// Only an admin's install or an org created from Slack records it.
 	connectedOrg, err := s.oldestConnectedOrg(ctx, teamID)
 	if err != nil {
 		return nil, err
 	}
 
 	if connectedOrg != nil {
-		if err := s.ensureHomeOrg(ctx, connectedOrg.UID, teamID, orgName); err != nil {
-			return nil, err
-		}
+		slog.InfoContext(ctx, "Public Slack install reuses the connected organization without recording it as home",
+			"org_uid", connectedOrg.UID, "team_id", teamID)
 
 		return connectedOrg, nil
 	}
@@ -1067,8 +1118,8 @@ func (s *Service) findOrCreateUser(
 	if provider == nil {
 		provider = models.NewUserProvider(user.UID, models.ProviderTypeSlack, userInfo.Sub)
 		provider.Metadata = models.JSONMap{
-			settingsKeyTeamID: teamID,
-			"team_name":       teamName,
+			settingsKeyTeamID:   teamID,
+			metadataKeyTeamName: teamName,
 		}
 
 		if err := s.db.CreateUserProvider(ctx, provider); err != nil {
@@ -1208,25 +1259,74 @@ type CreateCheckResult struct {
 	Name string
 }
 
-// CreateCheck creates a new HTTP check for the organization associated with the team ID.
-func (s *Service) CreateCheck(ctx context.Context, teamID, url string) (*CreateCheckResult, error) {
-	return s.CreateCheckWithOptions(ctx, teamID, url, "", "")
+// requireChatMember is the floor of a chat-ops write attributed to a
+// SolidPing user: a live account with a live, joined membership in the org,
+// at minRole or above. It mirrors what the dashboard routes get from the org
+// middleware, so a linked Slack account can never do more than its owner
+// could in the dashboard, and does nothing once they are removed.
+func (s *Service) requireChatMember(
+	ctx context.Context, orgUID, userUID string, minRole models.MemberRole,
+) error {
+	if userUID == "" {
+		return ErrChatNotMember
+	}
+
+	if user, err := s.db.GetUser(ctx, userUID); err != nil || user == nil {
+		return ErrChatNotMember
+	}
+
+	member, err := s.db.GetMemberByUserAndOrg(ctx, userUID, orgUID)
+	if err != nil || member == nil || member.JoinedAt == nil {
+		return ErrChatNotMember
+	}
+
+	if !member.Role.AtLeast(minRole) {
+		return ErrChatRoleTooLow
+	}
+
+	return nil
 }
 
-// CreateCheckWithOptions creates a new HTTP check with optional slug and period.
-func (s *Service) CreateCheckWithOptions(
-	ctx context.Context, teamID, url, slug, period string,
-) (*CreateCheckResult, error) {
-	// Get the connection to find the organization
+// writerOrg resolves the org the workspace teamID is connected to and checks
+// that actor may write checks in it.
+func (s *Service) writerOrg(
+	ctx context.Context, teamID string, actor models.ChatActor,
+) (*models.Organization, error) {
 	conn, err := s.GetConnectionByTeamID(ctx, teamID)
 	if err != nil {
 		return nil, err
 	}
 
-	// Get the organization slug
+	if memberErr := s.requireChatMember(
+		ctx, conn.OrganizationUID, actor.UserUID, models.MemberRoleUser,
+	); memberErr != nil {
+		return nil, memberErr
+	}
+
 	org, err := s.db.GetOrganization(ctx, conn.OrganizationUID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get organization: %w", err)
+	}
+
+	return org, nil
+}
+
+// CreateCheck creates a new HTTP check for the organization associated with
+// the team ID, on behalf of actor (who must be a writer of that org).
+func (s *Service) CreateCheck(
+	ctx context.Context, teamID string, actor models.ChatActor, url string,
+) (*CreateCheckResult, error) {
+	return s.CreateCheckWithOptions(ctx, teamID, actor, url, "", "")
+}
+
+// CreateCheckWithOptions creates a new HTTP check with optional slug and
+// period, on behalf of actor (who must be a writer of the org).
+func (s *Service) CreateCheckWithOptions(
+	ctx context.Context, teamID string, actor models.ChatActor, url, slug, period string,
+) (*CreateCheckResult, error) {
+	org, err := s.writerOrg(ctx, teamID, actor)
+	if err != nil {
+		return nil, err
 	}
 
 	// Build the request
@@ -1260,6 +1360,21 @@ func (s *Service) CreateCheckWithOptions(
 	}
 
 	return result, nil
+}
+
+// DeleteCheck deletes the check checkSlug of the organization associated with
+// the team ID, on behalf of actor (who must be a writer of that org).
+func (s *Service) DeleteCheck(ctx context.Context, teamID string, actor models.ChatActor, checkSlug string) error {
+	org, err := s.writerOrg(ctx, teamID, actor)
+	if err != nil {
+		return err
+	}
+
+	if err := s.checksService.DeleteCheck(ctx, org.Slug, checkSlug); err != nil {
+		return fmt.Errorf("failed to delete check: %w", err)
+	}
+
+	return nil
 }
 
 // SetDefaultChannel sets the default channel for Slack notifications.

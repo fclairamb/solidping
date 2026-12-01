@@ -59,7 +59,8 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "Notification route not found")
 	case errors.Is(err, ErrContactNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "Notification contact not found")
-	case errors.Is(err, ErrInvalidWhatsAppNumber), errors.Is(err, ErrInvalidEmailAddress):
+	case errors.Is(err, ErrInvalidWhatsAppNumber), errors.Is(err, ErrInvalidEmailAddress),
+		errors.Is(err, ErrInvalidSlackUserID):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
 	case errors.Is(err, ErrTelegramContactNotDirect):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())

@@ -154,7 +154,7 @@ func newGatewayHarness(t *testing.T, ingestion string) *gatewayHarness {
 	org := models.NewOrganization("acme-gw", "acme")
 	require.NoError(t, svc.db.CreateOrganization(ctx, org))
 
-	result, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	result, err := completeInstall(ctx, t, svc, org.Slug)
 	require.NoError(t, err)
 
 	// Set the guild's comment-ingestion mode.

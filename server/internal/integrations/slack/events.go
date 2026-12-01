@@ -286,6 +286,22 @@ func slackEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
 }
 
+// slackHref makes a URL safe as the target of a `<url|label>` link. Slack ends
+// the target at the first `|` and the link at the first `>`, so a URL holding
+// either (url.Parse accepts both in a path) would add attacker-chosen mrkdwn
+// after it: `|` is percent-encoded (the same URL to any server) and `&`, `<`,
+// `>` are sent as the entities Slack documents for link targets too.
+func slackHref(u string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "|", "%7C").Replace(u)
+}
+
+// slackLink renders a Slack mrkdwn link with both halves escaped: a URL or a
+// label taken from a user, a stored row or a shared link cannot end the link
+// early and open a second token. Callers pass raw values, never escaped ones.
+func slackLink(url, label string) string {
+	return "<" + slackHref(url) + "|" + slackEscape(label) + ">"
+}
+
 // State-entry key schema shared between the notification sender (which writes
 // the reverse thread mapping when it posts an incident's top-level message)
 // and this reader (which resolves an inbound reply back to its incident).

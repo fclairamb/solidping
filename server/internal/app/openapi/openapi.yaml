@@ -1829,10 +1829,20 @@ paths:
         - $ref: "#/components/parameters/OrgPath"
         - name: labels
           in: query
-          description: Filter by labels (format key1:value1,key2:value2 for AND logic)
+          description: >-
+            Filter by labels (format key1:value1,key2:value2 for AND logic). At
+            most 20 comma-separated pairs; more answers 400 VALIDATION_ERROR.
           schema:
             type: string
           example: "env:prod,app:api"
+        - name: type
+          in: query
+          description: >-
+            Filter by check types (comma-separated, e.g. `http,tcp`). At most
+            50 values; more answers 400 VALIDATION_ERROR.
+          schema:
+            type: string
+          example: "http,tcp"
         - name: with
           in: query
           description: >-
@@ -1883,6 +1893,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
     post:
       tags: [Checks]
       summary: Create monitoring check
@@ -8945,6 +8957,7 @@ paths:
           description: >
             Scope the counts to checks carrying these labels (`k1:v1,k2:v2`).
             When listing the values of a key, the filter on that key is ignored.
+            At most 20 pairs; more answers 400 VALIDATION_ERROR.
           schema:
             type: string
         - name: status
@@ -8954,7 +8967,9 @@ paths:
             type: string
         - name: type
           in: query
-          description: Scope the counts to these check types (comma-separated)
+          description: >-
+            Scope the counts to these check types (comma-separated). At most
+            50 values; more answers 400 VALIDATION_ERROR.
           schema:
             type: string
         - name: checkGroupUid
@@ -8979,6 +8994,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LabelSuggestionListResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":

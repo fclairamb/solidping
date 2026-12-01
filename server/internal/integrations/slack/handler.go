@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/oauthstate"
 )
 
 // GetDestinations returns the list of Slack channels and DM targets available
@@ -185,7 +186,7 @@ func (h *Handler) BuildInstallURLForOrg(writer http.ResponseWriter, req *http.Re
 		installUserUID = user.UID
 	}
 
-	authorizeURL, err := h.svc.BuildOrgInstallURL(
+	authorizeURL, binding, err := h.svc.BuildOrgInstallURL(
 		req.Context(), org.UID, org.Slug, body.ChannelUID, installUserUID)
 	if err != nil {
 		if errors.Is(err, ErrConnectionNotFound) {
@@ -198,7 +199,33 @@ func (h *Handler) BuildInstallURLForOrg(writer http.ResponseWriter, req *http.Re
 		return h.WriteInternalError(writer, req, err)
 	}
 
+	// Bind the member install to this browser (security finding BC5): the
+	// callback completes it only when the same browser comes back with the
+	// cookie, so the URL is useless to anyone it is forwarded to.
+	if binding != "" {
+		setInstallBindingCookie(writer, req, h.svc, binding)
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, installURLResponse{URL: authorizeURL})
+}
+
+// setInstallBindingCookie stores a member install's browser binding, for as
+// long as the install state lives, on the callback path only.
+func setInstallBindingCookie(writer http.ResponseWriter, req *http.Request, svc *Service, binding string) {
+	oauthstate.SetBindingCookie(writer, req, InstallBindingCookie,
+		svc.InstallBindingCookiePath(), binding, installStateTTL)
+}
+
+// consumeInstallBinding returns the install binding cookie the browser sent
+// ("" when none) and clears it: the binding is single-use like the state,
+// whatever the outcome of the callback.
+func (h *Handler) consumeInstallBinding(writer http.ResponseWriter, req *http.Request) string {
+	binding := oauthstate.BindingFromRequest(req, InstallBindingCookie)
+	if binding != "" {
+		oauthstate.ClearBindingCookie(writer, req, InstallBindingCookie, h.svc.InstallBindingCookiePath())
+	}
+
+	return binding
 }
 
 // OAuthCallback handles the OAuth callback from Slack.
@@ -206,6 +233,8 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 	code := req.URL.Query().Get("code")
 	state := req.URL.Query().Get("state")
 	errorParam := req.URL.Query().Get("error")
+
+	binding := h.consumeInstallBinding(writer, req)
 
 	if errorParam != "" {
 		slog.WarnContext(req.Context(), "OAuth error from Slack", "error", errorParam)
@@ -220,7 +249,7 @@ func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) e
 		return nil
 	}
 
-	result, err := h.svc.HandleOAuthCallback(req.Context(), code, state)
+	result, err := h.svc.HandleOAuthCallback(req.Context(), code, state, binding)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrInvalidState):

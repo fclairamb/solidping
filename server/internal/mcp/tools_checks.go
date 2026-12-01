@@ -26,7 +26,7 @@ func listChecksDef() ToolDefinition {
 			),
 			propLabels: objectProp(
 				"Label filter as a JSON object. Returns checks that have ALL of the " +
-					"given labels with matching values (AND semantics). " +
+					"given labels with matching values (AND semantics), at most 20 labels. " +
 					"Example: {\"env\": \"production\", \"team\": \"api\"}.",
 			),
 			propCheckGroupUID: stringProp("Filter to checks in this group (UID or slug), e.g. \"core-services\"."),
@@ -110,6 +110,9 @@ func parseLabelsArg(raw any) (map[string]string, string) {
 	labelsMap, isMap := raw.(map[string]any)
 	if !isMap {
 		return nil, "labels must be a JSON object, e.g. {\"env\":\"production\"}"
+	}
+	if err := checkfilter.CheckLabelPairs(len(labelsMap)); err != nil {
+		return nil, err.Error()
 	}
 	out := make(map[string]string, len(labelsMap))
 	for k, val := range labelsMap {

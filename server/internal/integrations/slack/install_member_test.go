@@ -16,17 +16,34 @@ import (
 // memberTeamID is the workspace the org-scoped install tests connect.
 const memberTeamID = "T-MEMBER"
 
-// seedMemberOrg creates the org `acme` with one member whose SolidPing email
+// slackInstallerEmail is the verified email the fake Slack OpenID endpoint of
+// setupInstallService returns.
+const slackInstallerEmail = "installer@acme.example"
+
+// seedMemberOrg creates the org `acme` with one owner whose SolidPing email
 // differs from the Slack identity's (installer@acme.example).
-func seedMemberOrg(
-	ctx context.Context, t *testing.T, svc *Service, role models.MemberRole,
+func seedMemberOrg(ctx context.Context, t *testing.T, svc *Service) (*models.Organization, *models.User) {
+	t.Helper()
+
+	return seedMemberOrgWithEmail(ctx, t, svc, models.MemberRoleOwner, "owner@acme.test", false)
+}
+
+// seedMemberOrgWithEmail is seedMemberOrg with the member's email, verified or
+// not.
+func seedMemberOrgWithEmail(
+	ctx context.Context, t *testing.T, svc *Service, role models.MemberRole, email string, verified bool,
 ) (*models.Organization, *models.User) {
 	t.Helper()
 
 	org := models.NewOrganization("acme", "Acme")
 	require.NoError(t, svc.db.CreateOrganization(ctx, org))
 
-	member := models.NewUser("owner@acme.test")
+	member := models.NewUser(email)
+	if verified {
+		now := time.Now()
+		member.EmailVerifiedAt = &now
+	}
+
 	require.NoError(t, svc.db.CreateUser(ctx, member))
 	require.NoError(t, svc.db.CreateOrganizationMember(
 		ctx, models.NewOrganizationMember(org.UID, member.UID, role)))
@@ -41,12 +58,27 @@ func runMemberCallback(
 ) *httptest.ResponseRecorder {
 	t.Helper()
 
-	authorizeURL, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
+	authorizeURL, binding, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 	require.NoError(t, err)
+
+	return driveMemberCallback(ctx, t, svc, authorizeURL, binding)
+}
+
+// driveMemberCallback drives the real OAuthCallback handler for authorizeURL,
+// presenting binding as the install cookie when it is not empty.
+func driveMemberCallback(
+	ctx context.Context, t *testing.T, svc *Service, authorizeURL, binding string,
+) *httptest.ResponseRecorder {
+	t.Helper()
 
 	handler := NewHandler(svc, svc.cfg)
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet,
 		"/api/v1/integrations/slack/oauth?code=mock-code&state="+extractStateParam(t, authorizeURL), nil)
+
+	if binding != "" {
+		req.AddCookie(&http.Cookie{Name: InstallBindingCookie, Value: binding})
+	}
+
 	rec := httptest.NewRecorder()
 	require.NoError(t, handler.OAuthCallback(rec, req))
 
@@ -58,7 +90,7 @@ func TestMemberInstallKeepsInstallerSession(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, member := seedMemberOrg(ctx, t, svc)
 
 	rec := runMemberCallback(ctx, t, svc, org, member)
 
@@ -79,10 +111,10 @@ func TestMemberInstallKeepsInstallerSession(t *testing.T) {
 	r.NoError(err)
 	r.Empty(requests)
 
-	// The Slack identity is linked to the member who clicked.
-	link, err := svc.db.GetUserProviderByProviderID(ctx, models.ProviderTypeSlack, "U-installer")
-	r.NoError(err)
-	r.Equal(member.UID, link.UserUID)
+	// The Slack identity's email differs from the member's: no link is made
+	// (security finding BC5), the member links from Account → Notifications.
+	_, err = svc.db.GetUserProviderByProviderID(ctx, models.ProviderTypeSlack, "U-installer")
+	r.ErrorIs(err, sql.ErrNoRows)
 
 	// The org is recorded as the workspace's home org and routing follows it.
 	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
@@ -99,7 +131,9 @@ func TestMemberInstallLeavesForeignIdentityLinkUntouched(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleAdmin)
+	// Same verified email as the Slack identity, so only the existing link
+	// stops the re-link.
+	org, member := seedMemberOrgWithEmail(ctx, t, svc, models.MemberRoleAdmin, slackInstallerEmail, true)
 
 	other := models.NewUser("other@acme.test")
 	r.NoError(svc.db.CreateUser(ctx, other))
@@ -163,18 +197,14 @@ func TestMemberInstallRejectedAfterMembershipLoss(t *testing.T) {
 
 			r := require.New(t)
 			ctx, svc := setupInstallService(t, memberTeamID, nil)
-			org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+			org, member := seedMemberOrg(ctx, t, svc)
 
-			authorizeURL, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
+			authorizeURL, binding, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 			r.NoError(err)
 
 			tc.mutate(ctx, t, svc, org, member)
 
-			handler := NewHandler(svc, svc.cfg)
-			req := httptest.NewRequestWithContext(ctx, http.MethodGet,
-				"/api/v1/integrations/slack/oauth?code=mock-code&state="+extractStateParam(t, authorizeURL), nil)
-			rec := httptest.NewRecorder()
-			r.NoError(handler.OAuthCallback(rec, req))
+			rec := driveMemberCallback(ctx, t, svc, authorizeURL, binding)
 
 			r.Equal(http.StatusFound, rec.Code)
 			r.Equal(installErrorPage+"?reason=install_not_authorized", rec.Header().Get("Location"))
@@ -197,7 +227,7 @@ func TestMemberInstallKeepsExistingHomeOrg(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, member := seedMemberOrg(ctx, t, svc)
 
 	first := models.NewOrganization("first", "First")
 	r.NoError(svc.db.CreateOrganization(ctx, first))
@@ -217,7 +247,7 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 
 	// Connected by an org-scoped install that predates home-org recording.
 	existing := slackConnectionFixture(org.UID, time.Now().Add(-time.Hour))
@@ -230,9 +260,12 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 	r.NoError(err)
 	r.Len(orgs, 1)
 
-	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
-	r.NoError(err)
-	r.Equal(org.UID, home.OrganizationUID)
+	// The connected org is NOT made the home org: that would arm workspace
+	// auto-join without an admin (security finding BC6), so the installer is
+	// left pending.
+	_, err = svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.ErrorIs(err, sql.ErrNoRows)
+	r.True(result.Pending)
 
 	routed, err := svc.GetConnectionByTeamID(ctx, memberTeamID)
 	r.NoError(err)
@@ -319,6 +352,14 @@ func TestRepairSplitHomeOrgs(t *testing.T) {
 	routed, err = svc.GetConnectionByTeamID(ctx, memberTeamID)
 	r.NoError(err)
 	r.Equal(acme.UID, routed.OrganizationUID)
+
+	// Both orgs see the re-point in their audit log, with a system actor.
+	for _, orgUID := range []string{acme.UID, dup.UID} {
+		event := homeOrgAuditEvent(ctx, t, svc, orgUID)
+		r.Equal(homeOrgActionRepointed, event.Payload["action"])
+		r.Equal(dup.UID, event.Payload["from_org_uid"])
+		r.Equal(models.ActorTypeSystem, event.ActorType)
+	}
 
 	// Nothing deleted.
 	_, err = svc.db.GetOrganization(ctx, dup.UID)
@@ -428,15 +469,16 @@ func TestPublicInstallSkipsForgedForGenuineConnection(t *testing.T) {
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
 	_, _ = seedForgedConnection(ctx, t, svc)
 
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now().Add(-time.Minute))))
 
 	result := runInstallCallback(ctx, t, svc)
 	r.Equal(org.Slug, result.OrgSlug)
 
-	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
-	r.NoError(err)
-	r.Equal(org.UID, home.OrganizationUID)
+	// A public install reuses the genuine org without recording it as home:
+	// only an admin's install or an org created from Slack arms auto-join.
+	_, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.ErrorIs(err, sql.ErrNoRows)
 }
 
 // TestRepairSplitHomeOrgsIgnoresForgedConnection: a forged oldest connection
@@ -466,7 +508,7 @@ func TestMismatchedTeamConnections(t *testing.T) {
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
 	_, forged := seedForgedConnection(ctx, t, svc)
 
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now())))
 	r.NoError(svc.db.CreateChannel(ctx,
 		slackConnectionFixtureWithToken(org.UID, "T-UNCHECKABLE", "xoxb-revoked", time.Now())))

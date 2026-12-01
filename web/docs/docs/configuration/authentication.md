@@ -330,6 +330,25 @@ person in an empty organization still becomes its admin.
 Single- and multi-channel **guests** of the workspace are admitted as well, as
 Slack does not expose guest status during sign-in.
 
+##### What links an organization to a workspace
+
+Only two things make a workspace an organization's home workspace, and so arm
+auto-join:
+
+- the organization was **created from Slack** (a Marketplace install or a
+  "Sign in with Slack" that found no organization for the workspace);
+- an organization **admin or owner** (or a super admin) installed the Slack app
+  from the dashboard, and the workspace was not linked to another organization
+  yet.
+
+A member with the **user** role can still install the Slack app from the
+dashboard to wire notifications: the workspace is connected and alerts reach
+it, but the workspace is **not** linked as the home workspace and nobody can
+auto-join through it. Later sign-ins from that workspace file a membership
+request instead. Recording or moving the link writes an
+`org.settings_updated` event naming the workspace ID and the acting user to the
+organization's audit log.
+
 ##### Turning it off
 
 Auto-join can be disabled per organization with the

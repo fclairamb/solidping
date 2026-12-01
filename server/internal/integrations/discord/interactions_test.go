@@ -166,7 +166,7 @@ func installedServiceWithDiscord(t *testing.T) (
 	org := models.NewOrganization("acme-int", "acme")
 	require.NoError(t, svc.db.CreateOrganization(ctx, org))
 
-	_, err := svc.HandleOAuthCallback(ctx, "fake-code", installState(ctx, t, svc, org.Slug))
+	_, err := completeInstall(ctx, t, svc, org.Slug)
 	require.NoError(t, err)
 
 	require.NoError(t, svc.SetDefaultChannel(ctx, fake.guild.ID, "C-ALERTS", false))

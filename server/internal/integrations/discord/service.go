@@ -76,7 +76,15 @@ const (
 const (
 	payloadKeyChannelUID = "channelUid"
 	payloadKeyInstallOrg = "installOrg"
+	// payloadKeyBindingHash carries the SHA-256 of the browser binding set as
+	// a cookie when the org-scoped install URL was minted (security finding
+	// BC5): the install only completes in that browser.
+	payloadKeyBindingHash = "bindingHash"
 )
+
+// InstallBindingCookie is the cookie holding the browser binding of an
+// org-scoped install, scoped to the install callback path.
+const InstallBindingCookie = "sp_discord_install"
 
 // Bot install scopes.
 //
@@ -228,16 +236,22 @@ func (s *Service) GetConnectionByGuildID(ctx context.Context, guildID string) (*
 
 // BuildInstallURL mints a CSRF state and returns the Discord bot authorization
 // URL. channelUID/orgSlug are stashed in the state so the callback can update
-// the specific integration the install was triggered from.
-func (s *Service) BuildInstallURL(ctx context.Context, channelUID, orgSlug string) (string, error) {
+// the specific integration the install was triggered from. When orgSlug is set
+// a browser binding is minted too: its hash goes in the state and its value is
+// returned for the caller to set as the InstallBindingCookie.
+//
+// It returns the authorize URL, then the binding ("" when none).
+func (s *Service) BuildInstallURL(ctx context.Context, channelUID, orgSlug string) (string, string, error) {
 	// The full bot predicate, not just the client id: a URL minted against a
 	// deployment with no bot token or public key sends the user to Discord for
 	// an install that cannot complete. The routes that reach this are not even
 	// mounted when BotConfigured() is false (server.go) — this is the second
 	// lock on the same door, for any in-process caller that bypasses routing.
 	if s.cfg == nil || !s.cfg.Discord.BotConfigured() {
-		return "", ErrBotNotConfigured
+		return "", "", ErrBotNotConfigured
 	}
+
+	var binding string
 
 	payload := map[string]any{}
 	if channelUID != "" {
@@ -246,11 +260,19 @@ func (s *Service) BuildInstallURL(ctx context.Context, channelUID, orgSlug strin
 
 	if orgSlug != "" {
 		payload[payloadKeyInstallOrg] = orgSlug
+
+		value, bindingHash, err := oauthstate.NewBinding()
+		if err != nil {
+			return "", "", fmt.Errorf("generate install binding: %w", err)
+		}
+
+		binding = value
+		payload[payloadKeyBindingHash] = bindingHash
 	}
 
 	nonce, err := oauthstate.Generate(ctx, s.db, installStateKind, payload, installStateTTL)
 	if err != nil {
-		return "", fmt.Errorf("generate install state: %w", err)
+		return "", "", fmt.Errorf("generate install state: %w", err)
 	}
 
 	params := url.Values{}
@@ -261,7 +283,12 @@ func (s *Service) BuildInstallURL(ctx context.Context, channelUID, orgSlug strin
 	params.Set("redirect_uri", s.installRedirectURI())
 	params.Set("state", nonce)
 
-	return OAuthAuthorizeURL + "?" + params.Encode(), nil
+	return OAuthAuthorizeURL + "?" + params.Encode(), binding, nil
+}
+
+// InstallBindingCookiePath is the path the InstallBindingCookie is scoped to.
+func (s *Service) InstallBindingCookiePath() string {
+	return oauthstate.BindingCookiePath(s.installRedirectURI())
 }
 
 // installRedirectURI is the callback Discord returns the install to.
@@ -277,22 +304,26 @@ func (s *Service) installRedirectURI() string {
 // BuildOrgInstallURL is the authenticated, org-scoped counterpart to
 // BuildInstallURL: orgUID/orgSlug come from the verified route context, never
 // from client input, so install targeting cannot be forged. When channelUID is
-// set it must exist, be a Discord integration, and belong to orgUID.
-func (s *Service) BuildOrgInstallURL(ctx context.Context, orgUID, orgSlug, channelUID string) (string, error) {
+// set it must exist, be a Discord integration, and belong to orgUID. The
+// returned binding must be stored in the minting browser as the
+// InstallBindingCookie: the callback refuses the install without it.
+func (s *Service) BuildOrgInstallURL(
+	ctx context.Context, orgUID, orgSlug, channelUID string,
+) (string, string, error) {
 	if channelUID != "" {
-		conn, err := s.db.GetChannel(ctx, channelUID)
-		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return "", ErrConnectionNotFound
+		conn, getErr := s.db.GetChannel(ctx, channelUID)
+		if getErr != nil {
+			if errors.Is(getErr, sql.ErrNoRows) {
+				return "", "", ErrConnectionNotFound
 			}
 
-			return "", fmt.Errorf("get channel: %w", err)
+			return "", "", fmt.Errorf("get channel: %w", getErr)
 		}
 
 		if conn.OrganizationUID != orgUID ||
 			conn.Type != models.ConnectionTypeDiscord ||
 			conn.DeletedAt != nil {
-			return "", ErrConnectionNotFound
+			return "", "", ErrConnectionNotFound
 		}
 	}
 
@@ -310,16 +341,26 @@ type InstallResult struct {
 // HandleOAuthCallback completes a bot install: validates the CSRF state,
 // exchanges the code, resolves the organization and creates/updates the
 // integration connection.
-func (s *Service) HandleOAuthCallback(ctx context.Context, code, state string) (*InstallResult, error) {
+//
+// binding is the InstallBindingCookie the browser presented ("" when none). An
+// org-scoped install is refused with ErrInvalidState unless it matches the hash
+// stored in the state, before the code exchange: the install only completes
+// in the browser that minted the URL.
+func (s *Service) HandleOAuthCallback(ctx context.Context, code, state, binding string) (*InstallResult, error) {
 	entry, err := oauthstate.Validate(ctx, s.db, installStateKind, state)
 	if err != nil {
 		return nil, ErrInvalidState
 	}
 
-	var targetChannelUID, targetOrgSlug string
+	var targetChannelUID, targetOrgSlug, bindingHash string
 	if entry.Payload != nil {
 		targetChannelUID, _ = entry.Payload[payloadKeyChannelUID].(string)
 		targetOrgSlug, _ = entry.Payload[payloadKeyInstallOrg].(string)
+		bindingHash, _ = entry.Payload[payloadKeyBindingHash].(string)
+	}
+
+	if targetOrgSlug != "" && !oauthstate.BindingMatches(bindingHash, binding) {
+		return nil, fmt.Errorf("%w: install opened outside the browser that requested it", ErrInvalidState)
 	}
 
 	tokenResp, err := ExchangeCode(

@@ -113,3 +113,60 @@ func SearchTerms(raw string) []string {
 
 	return terms
 }
+
+const (
+	// MaxLabelPairs caps the `key:value` pairs of one `labels` list filter.
+	// Each pair costs one subquery in the checks filter, and status page
+	// selectors already stop at 10.
+	MaxLabelPairs = 20
+	// MaxTypes caps the entries of one `type` list filter. It sits above the
+	// number of check types, so a legitimate filter never hits it.
+	MaxTypes = 50
+)
+
+// ErrTooManyLabelPairs is returned when a `labels` filter has more raw pairs
+// than MaxLabelPairs.
+// Keep the number in the message in sync with MaxLabelPairs.
+var ErrTooManyLabelPairs = errors.New("labels accepts at most 20 key:value pairs")
+
+// ErrTooManyTypes is returned when a `type` filter has more raw entries than
+// MaxTypes.
+// Keep the number in the message in sync with MaxTypes.
+var ErrTooManyTypes = errors.New("type accepts at most 50 values")
+
+// SplitLabelPairs splits a raw comma-separated `labels` value
+// (key1:value1,key2:value2). The cap applies to the raw entries, counted
+// before splitting, so empty and malformed entries count too. An empty value
+// yields nil.
+func SplitLabelPairs(raw string) ([]string, error) {
+	return splitCapped(raw, MaxLabelPairs, ErrTooManyLabelPairs)
+}
+
+// SplitTypes splits a raw comma-separated `type` value, refusing more than
+// MaxTypes raw entries. An empty value yields nil.
+func SplitTypes(raw string) ([]string, error) {
+	return splitCapped(raw, MaxTypes, ErrTooManyTypes)
+}
+
+// CheckLabelPairs returns ErrTooManyLabelPairs when an already built labels
+// map exceeds MaxLabelPairs.
+func CheckLabelPairs(count int) error {
+	if count > MaxLabelPairs {
+		return ErrTooManyLabelPairs
+	}
+
+	return nil
+}
+
+func splitCapped(raw string, maxEntries int, errTooMany error) ([]string, error) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	// Count first so an oversized value is refused without allocating the split.
+	if strings.Count(raw, ",")+1 > maxEntries {
+		return nil, errTooMany
+	}
+
+	return strings.Split(raw, ","), nil
+}

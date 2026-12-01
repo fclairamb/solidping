@@ -37,6 +37,8 @@ func TestMentionCommandsCover(t *testing.T) {
 	}
 
 	ctx := t.Context()
+	linkSlackMember(t, svc, org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
+
 	chk := models.NewCheck(org.UID, "api", "http")
 	require.NoError(t, svc.db.CreateCheck(ctx, chk))
 
@@ -59,8 +61,8 @@ func TestMentionCommandsCover(t *testing.T) {
 	resolved.ResolvedAt = &resolvedAt
 	require.NoError(t, svc.db.CreateIncident(ctx, resolved))
 
-	ev := &Event{TeamID: msgTeamID, Event: EventPayload{Channel: msgChannel, Ts: "1.1"}}
-	badTeam := &Event{TeamID: "nope", Event: EventPayload{Channel: msgChannel, Ts: "1.1"}}
+	ev := &Event{TeamID: msgTeamID, Event: EventPayload{Channel: msgChannel, Ts: "1.1", User: "U-ALICE"}}
+	badTeam := &Event{TeamID: "nope", Event: EventPayload{Channel: msgChannel, Ts: "1.1", User: "U-ALICE"}}
 
 	tests := []struct {
 		name string
@@ -79,7 +81,7 @@ func TestMentionCommandsCover(t *testing.T) {
 		{
 			"checks add no team", badTeam,
 			ParsedCommand{Command: "checks", Subcommand: "add", Args: []string{"acme.com"}},
-			"Failed to create",
+			"not connected",
 		},
 		{"checks rm missing", ev, ParsedCommand{Command: "checks", Subcommand: "rm"}, "Missing check slug"},
 		{
@@ -124,7 +126,7 @@ func TestMentionCommandsCover(t *testing.T) {
 			ParsedCommand{Command: "config", Subcommand: "default-channel", Args: []string{"alerts"}},
 			"Invalid channel",
 		},
-		{"config default no team", badTeam, ParsedCommand{Command: "config", Subcommand: "default-channel"}, "Failed to set"},
+		{"config default no team", badTeam, ParsedCommand{Command: "config", Subcommand: "default-channel"}, "not connected"},
 	}
 
 	for _, tt := range tests {

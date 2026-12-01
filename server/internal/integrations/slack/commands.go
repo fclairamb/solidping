@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkhttp"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
 // handleCommand routes commands to their specific handlers (HTTP transport entry point).
@@ -76,6 +77,13 @@ func (h *Handler) handleCheckCommand(ctx context.Context, cmd *Command) (*Messag
 		}, nil
 	}
 
+	// Creating a check spends the org's quota and probes from its regions:
+	// only a linked member with the `user` role may do it.
+	_, actor, refusal := h.slackMember(ctx, cmd.TeamID, cmd.UserID, cmd.UserName, models.MemberRoleUser, "add checks")
+	if refusal != nil {
+		return refusal, nil
+	}
+
 	normalizedURL, parsedURL, ok := normalizeCheckURL(text)
 	if !ok {
 		return &MessageResponse{
@@ -93,7 +101,7 @@ func (h *Handler) handleCheckCommand(ctx context.Context, cmd *Command) (*Messag
 		slog.WarnContext(ctx, "/solidping check invoked with no response_url; falling back to synchronous handling",
 			"team_id", cmd.TeamID)
 
-		return h.createCheckAndReply(ctx, cmd, normalizedURL, parsedURL), nil
+		return h.createCheckAndReply(ctx, cmd, actor, normalizedURL, parsedURL), nil
 	}
 
 	if !isSlackResponseURL(cmd.ResponseURL) {
@@ -102,7 +110,7 @@ func (h *Handler) handleCheckCommand(ctx context.Context, cmd *Command) (*Messag
 		slog.WarnContext(ctx, "/solidping check invoked with a non-Slack response_url; answering synchronously",
 			"team_id", cmd.TeamID)
 
-		return h.createCheckAndReply(ctx, cmd, normalizedURL, parsedURL), nil
+		return h.createCheckAndReply(ctx, cmd, actor, normalizedURL, parsedURL), nil
 	}
 
 	// Detach from the request context: it is normally canceled once this
@@ -111,7 +119,7 @@ func (h *Handler) handleCheckCommand(ctx context.Context, cmd *Command) (*Messag
 	// bounded timeout replaces it.
 	detached := context.WithoutCancel(ctx)
 
-	go h.finishCheckCommandAsync(detached, cmd, normalizedURL, parsedURL)
+	go h.finishCheckCommandAsync(detached, cmd, actor, normalizedURL, parsedURL)
 
 	return &MessageResponse{
 		ResponseType: ResponseTypeEphemeral,
@@ -142,12 +150,12 @@ func normalizeCheckURL(text string) (string, *url.URL, bool) {
 // outcome to Slack's response_url. Runs after handleCheckCommand has already
 // returned its ephemeral ACK.
 func (h *Handler) finishCheckCommandAsync(
-	parent context.Context, cmd *Command, normalizedURL string, parsedURL *url.URL,
+	parent context.Context, cmd *Command, actor models.ChatActor, normalizedURL string, parsedURL *url.URL,
 ) {
 	ctx, cancel := context.WithTimeout(parent, asyncCheckTimeout)
 	defer cancel()
 
-	resp := h.createCheckAndReply(ctx, cmd, normalizedURL, parsedURL)
+	resp := h.createCheckAndReply(ctx, cmd, actor, normalizedURL, parsedURL)
 
 	if err := postResponseURLWith(ctx, h.responseClient(), cmd.ResponseURL, resp); err != nil {
 		slog.ErrorContext(ctx, "Failed to post /solidping check follow-up to response_url",
@@ -160,12 +168,16 @@ func (h *Handler) finishCheckCommandAsync(
 // check is worth the team seeing) or failure (ephemeral, so it never gets
 // silently swallowed).
 func (h *Handler) createCheckAndReply(
-	ctx context.Context, cmd *Command, normalizedURL string, parsedURL *url.URL,
+	ctx context.Context, cmd *Command, actor models.ChatActor, normalizedURL string, parsedURL *url.URL,
 ) *MessageResponse {
-	checkResult, err := h.svc.CreateCheck(ctx, cmd.TeamID, normalizedURL)
+	checkResult, err := h.svc.CreateCheck(ctx, cmd.TeamID, actor, normalizedURL)
 	if err != nil {
 		if errors.Is(err, ErrConnectionNotFound) {
 			return ephemeral("This Slack workspace is not connected to SolidPing. Please reconnect the app.")
+		}
+
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return ephemeral(":lock: You can no longer add checks in this organization.")
 		}
 
 		slog.ErrorContext(ctx, "Failed to create check",
@@ -185,8 +197,8 @@ func (h *Handler) createCheckAndReply(
 				Type: BlockTypeSection,
 				Text: &Text{
 					Type: BlockTypeMrkdwn,
-					Text: fmt.Sprintf(":white_check_mark: *Check created:* `%s` for <%s|%s>",
-						checkResult.Slug, normalizedURL, parsedURL.Host),
+					Text: fmt.Sprintf(":white_check_mark: *Check created:* `%s` for %s",
+						slackEscape(checkResult.Slug), slackLink(normalizedURL, parsedURL.Host)),
 				},
 			},
 			{

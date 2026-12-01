@@ -245,7 +245,7 @@ func (h *Handler) handleAddCheckSubmission(
 	}
 
 	msg := &MessageResponse{
-		Text: fmt.Sprintf(":white_check_mark: Check created for <%s|%s>", urlValue, urlValue),
+		Text: ":white_check_mark: Check created for " + slackLink(urlValue, urlValue),
 	}
 
 	// Post to the user's DM or a default channel

@@ -68,7 +68,7 @@ func TestHandleOAuthCallback_RejectsMissingState(t *testing.T) {
 	r := require.New(t)
 	ctx, svc := setupSlackService(t)
 
-	_, err := svc.HandleOAuthCallback(ctx, "any-code", "")
+	_, err := svc.HandleOAuthCallback(ctx, "any-code", "", "")
 	r.ErrorIs(err, ErrInvalidState)
 }
 
@@ -78,7 +78,7 @@ func TestHandleOAuthCallback_RejectsUnknownState(t *testing.T) {
 	r := require.New(t)
 	ctx, svc := setupSlackService(t)
 
-	_, err := svc.HandleOAuthCallback(ctx, "any-code", "fabricated-nonce")
+	_, err := svc.HandleOAuthCallback(ctx, "any-code", "fabricated-nonce", "")
 	r.ErrorIs(err, ErrInvalidState)
 }
 
@@ -92,7 +92,7 @@ func TestHandleOAuthCallback_RejectsSignInState(t *testing.T) {
 	signInNonce, err := oauthstate.Generate(ctx, svc.db, "slack-signin", nil, time.Minute)
 	r.NoError(err)
 
-	_, err = svc.HandleOAuthCallback(ctx, "any-code", signInNonce)
+	_, err = svc.HandleOAuthCallback(ctx, "any-code", signInNonce, "")
 	r.ErrorIs(err, ErrInvalidState)
 }
 
@@ -115,12 +115,12 @@ func TestHandleOAuthCallback_StateConsumedOnReuse(t *testing.T) {
 
 	// First call: state is consumed; the call fails on the Slack token
 	// exchange (no real network), surfacing as ErrOAuthFailed.
-	_, firstErr := svc.HandleOAuthCallback(ctx, "fake-code", stateValue)
+	_, firstErr := svc.HandleOAuthCallback(ctx, "fake-code", stateValue, "")
 	r.Error(firstErr)
 	r.NotErrorIs(firstErr, ErrInvalidState)
 
 	// Second call with the same state: ErrInvalidState (state is gone).
-	_, secondErr := svc.HandleOAuthCallback(ctx, "fake-code", stateValue)
+	_, secondErr := svc.HandleOAuthCallback(ctx, "fake-code", stateValue, "")
 	r.ErrorIs(secondErr, ErrInvalidState)
 }
 
@@ -223,7 +223,7 @@ func TestHandleOAuthCallback_EchoesAuthorizeRedirectURIAtExchange(t *testing.T) 
 	authorizeRedirectURI := parsed.Query().Get("redirect_uri")
 	r.NotEmpty(authorizeRedirectURI, "authorize must carry a redirect_uri")
 
-	_, err = svc.HandleOAuthCallback(ctx, "fake-code", extractStateParam(t, authorizeURL))
+	_, err = svc.HandleOAuthCallback(ctx, "fake-code", extractStateParam(t, authorizeURL), "")
 
 	// Past the exchange: the exchange itself succeeded, and we stopped on
 	// the stubbed empty email. A bad_redirect_uri would surface as

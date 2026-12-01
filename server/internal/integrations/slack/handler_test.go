@@ -206,6 +206,21 @@ func TestBuildInstallURLForOrg_MemberSucceeds(t *testing.T) {
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &resp))
 	r.Contains(resp.URL, "https://slack.com/oauth/v2/authorize?")
 	r.Contains(resp.URL, "client_id=test-client-id")
+
+	// The member install is bound to this browser (security finding BC5).
+	var binding *http.Cookie
+
+	for _, cookie := range rec.Result().Cookies() {
+		if cookie.Name == slack.InstallBindingCookie {
+			binding = cookie
+		}
+	}
+
+	r.NotNil(binding, "the install-url response sets the binding cookie")
+	r.NotEmpty(binding.Value)
+	r.Equal("/api/v1/integrations/slack/oauth", binding.Path)
+	r.True(binding.HttpOnly)
+	r.Equal(http.SameSiteLaxMode, binding.SameSite)
 }
 
 // TestBuildInstallURLForOrg_ViewerForbidden pins the read-only floor of spec
