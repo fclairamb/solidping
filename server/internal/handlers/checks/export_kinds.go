@@ -40,22 +40,31 @@ type ExportMaintenanceWindow struct {
 	Recurrence    string     `json:"recurrence,omitempty"`
 	RecurrenceEnd *time.Time `json:"recurrenceEnd,omitempty"`
 	Checks        []string   `json:"checks,omitempty"`
+	// StatusPages are the slugs of the status pages the window is published
+	// on. nil leaves the window's pages alone, a non-nil list is authoritative
+	// (an empty list unpublishes). NotifySubscribers nil leaves the flag alone.
+	StatusPages       []string `json:"statusPages,omitempty"`
+	NotifySubscribers *bool    `json:"notifySubscribers,omitempty"`
 }
 
 // ExportStatusPage is a status page in a manifest, matched on Slug. A nil
 // Sections leaves the page's sections alone; a non-nil list is authoritative
 // (sections absent from it are removed).
 type ExportStatusPage struct {
-	Slug             string                    `json:"slug"`
-	Name             string                    `json:"name"`
-	Description      string                    `json:"description,omitempty"`
-	Visibility       string                    `json:"visibility,omitempty"`
-	Enabled          *bool                     `json:"enabled,omitempty"`
-	IsDefault        *bool                     `json:"isDefault,omitempty"`
-	ShowAvailability *bool                     `json:"showAvailability,omitempty"`
-	ShowResponseTime *bool                     `json:"showResponseTime,omitempty"`
-	Language         string                    `json:"language,omitempty"`
-	Sections         []ExportStatusPageSection `json:"sections,omitempty"`
+	Slug             string `json:"slug"`
+	Name             string `json:"name"`
+	Description      string `json:"description,omitempty"`
+	Visibility       string `json:"visibility,omitempty"`
+	Enabled          *bool  `json:"enabled,omitempty"`
+	IsDefault        *bool  `json:"isDefault,omitempty"`
+	ShowAvailability *bool  `json:"showAvailability,omitempty"`
+	ShowResponseTime *bool  `json:"showResponseTime,omitempty"`
+	Language         string `json:"language,omitempty"`
+	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
+	// public maintenance blocks (0..90, 0 hides). nil leaves them alone.
+	MaintenanceUpcomingDays *int                      `json:"maintenanceUpcomingDays,omitempty"`
+	MaintenancePastDays     *int                      `json:"maintenancePastDays,omitempty"`
+	Sections                []ExportStatusPageSection `json:"sections,omitempty"`
 }
 
 // ExportStatusPageSection is one section of a status page; Checks are check

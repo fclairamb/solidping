@@ -215,6 +215,9 @@ var (
 	// ErrInvalidAutoPublishDelay is returned when autoPublishDelaySeconds is
 	// outside 0–86400. Zero is legal and means "publish immediately".
 	ErrInvalidAutoPublishDelay = errors.New("auto-publish delay must be between 0 and 86400 seconds")
+	// ErrInvalidMaintenanceDays is returned when maintenanceUpcomingDays or
+	// maintenancePastDays is outside 0..90.
+	ErrInvalidMaintenanceDays = errors.New("maintenance days must be between 0 and 90")
 	// ErrReorderUIDsMismatch is returned when a reorder request's UID list
 	// does not exactly match the section's current resources (missing,
 	// extra, or duplicate UIDs).
@@ -419,6 +422,18 @@ func validateAutoPublishSettings(autoResolve *string, delaySeconds *int) error {
 
 	if delaySeconds != nil && (*delaySeconds < 0 || *delaySeconds > maxAutoPublishDelaySeconds) {
 		return ErrInvalidAutoPublishDelay
+	}
+
+	return nil
+}
+
+// validateMaintenanceDays rejects an out-of-range maintenance horizon. Nil
+// pointers (fields omitted) are valid.
+func validateMaintenanceDays(days ...*int) error {
+	for _, d := range days {
+		if d != nil && (*d < 0 || *d > models.MaxMaintenanceDays) {
+			return ErrInvalidMaintenanceDays
+		}
 	}
 
 	return nil
@@ -654,6 +669,11 @@ type StatusPageResponse struct {
 	// Always emitted: false is the meaningful default and the form has to be
 	// able to tell it from "not sent".
 	PublishDegraded bool `json:"publishDegraded"`
+	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
+	// public maintenance blocks, in days (0 hides the block; spec
+	// 2026-12-01-03). Always emitted.
+	MaintenanceUpcomingDays int `json:"maintenanceUpcomingDays"`
+	MaintenancePastDays     int `json:"maintenancePastDays"`
 	// HideBranding means different things on the two payload families, and
 	// that is deliberate.
 	//
@@ -743,7 +763,13 @@ type StatusPageResponse struct {
 	// 2026-11-27-06) that are in progress or start within
 	// upcomingMaintenanceHorizon and target a resource this page shows.
 	// Public view paths only, like ActiveIncidents; never on admin listings.
+	//
+	// Deprecated: ongoing + upcoming, kept for one minor version so a cached
+	// old status0 bundle keeps working; read Maintenance instead.
 	UpcomingMaintenance []PublicMaintenance `json:"upcomingMaintenance,omitempty"`
+	// Maintenance is the page's three maintenance blocks (spec 2026-12-01-03):
+	// ongoing, upcoming and past, built from the windows published on this page.
+	Maintenance *PublicMaintenanceBlocks `json:"maintenance,omitempty"`
 	// OverallAvailabilityPct is the PAGE-level uptime over the page's own
 	// history period (spec 2026-08-29-08) — the mean of the per-resource
 	// `availability.overallAvailabilityPct` values, resources with no data
@@ -1043,6 +1069,10 @@ type CreateStatusPageRequest struct {
 	// PublishDegraded opts this page in to publishing degraded incidents
 	// (spec 2026-09-22-03). nil leaves it untouched; it defaults to false.
 	PublishDegraded *bool `json:"publishDegraded,omitempty"`
+	// MaintenanceUpcomingDays / MaintenancePastDays set the horizons of the
+	// public maintenance blocks (0..90, 0 hides the block; default 7).
+	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
+	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
 	// HideBranding opts the new page out of the "powered by SolidPing" footer.
 	// It only takes effect while the org holds the `whiteLabel` entitlement —
 	// the flag is stored either way, so an upgrade does not need the operator
@@ -1095,6 +1125,10 @@ type UpdateStatusPageRequest struct {
 	// PublishDegraded opts this page in to publishing degraded incidents
 	// (spec 2026-09-22-03). nil leaves it untouched; it defaults to false.
 	PublishDegraded *bool `json:"publishDegraded,omitempty"`
+	// MaintenanceUpcomingDays / MaintenancePastDays set the horizons of the
+	// public maintenance blocks (0..90, 0 hides the block; default 7).
+	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
+	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
 	// HideBranding flips the page's white-label opt-in. nil leaves it.
 	HideBranding *bool `json:"hideBranding,omitempty"`
 	// Password sets, replaces or clears the unlock password: a non-empty
@@ -1238,6 +1272,14 @@ func applyCreatePublicationFields(page *models.StatusPage, req *CreateStatusPage
 	if req.PublishDegraded != nil {
 		page.PublishDegraded = *req.PublishDegraded
 	}
+
+	if req.MaintenanceUpcomingDays != nil {
+		page.MaintenanceUpcomingDays = *req.MaintenanceUpcomingDays
+	}
+
+	if req.MaintenancePastDays != nil {
+		page.MaintenancePastDays = *req.MaintenancePastDays
+	}
 }
 
 func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
@@ -1348,6 +1390,10 @@ func validateCreateStatusPage(req *CreateStatusPageRequest) (*string, error) {
 	}
 
 	if err := validateAutoPublishSettings(req.AutoResolve, req.AutoPublishDelaySeconds); err != nil {
+		return nil, err
+	}
+
+	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
 		return nil, err
 	}
 
@@ -1582,6 +1628,10 @@ func (s *Service) validateStatusPageUpdate(
 		return nil, err
 	}
 
+	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
+		return nil, err
+	}
+
 	if err := validateCustomCSS(req.CustomCSS); err != nil {
 		return nil, err
 	}
@@ -1646,6 +1696,9 @@ func (s *Service) UpdateStatusPage(
 		AutoPublishDelaySeconds: req.AutoPublishDelaySeconds,
 		AutoResolve:             req.AutoResolve,
 		PublishDegraded:         req.PublishDegraded,
+
+		MaintenanceUpcomingDays: req.MaintenanceUpcomingDays,
+		MaintenancePastDays:     req.MaintenancePastDays,
 	}
 
 	// The period enum is the source of truth; keep history_days in sync for
@@ -2886,7 +2939,8 @@ func (s *Service) computeStatusPageView(
 		Unknown:     statusCounts.Unknown,
 	}
 
-	response.UpcomingMaintenance = s.loadUpcomingMaintenance(ctx, sections, time.Now())
+	response.Maintenance = s.loadMaintenance(ctx, page, sections, time.Now())
+	response.UpcomingMaintenance = response.Maintenance.legacyUpcoming()
 
 	// The `include` query param can only NARROW what the page's own settings
 	// would produce, never widen it — ANDed into a shallow copy of the page
@@ -4910,6 +4964,8 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 		AutoPublishDelaySeconds: page.AutoPublishDelaySeconds,
 		AutoResolve:             page.AutoResolve,
 		PublishDegraded:         page.PublishDegraded,
+		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays,
+		MaintenancePastDays:     page.MaintenancePastDays,
 		CustomCSS:               page.CustomCSS,
 		HideBranding:            page.Settings.HideBranding(),
 		HasPassword:             page.PasswordHash != nil && *page.PasswordHash != "",

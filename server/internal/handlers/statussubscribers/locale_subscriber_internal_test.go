@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/email"
+	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 )
 
@@ -15,7 +16,7 @@ func TestLabelInEnglishIsTheEnglishLabel(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	for _, kind := range []MailKind{MailKindIncidentOpened, MailKindUpdate, MailKindResolved} {
+	for _, kind := range []MailKind{MailKindIncidentOpened, MailKindUpdate, MailKindResolved, MailKindMaintenance} {
 		r.Equal(kind.label(), kind.LabelIn(i18n.English), kind)
 	}
 
@@ -39,7 +40,7 @@ func TestSubjectsInEnglishAreTheEnglishSubjects(t *testing.T) {
 	r.NoError(err)
 	r.Equal(MailKindConfirm.subject(data), subject)
 
-	for _, kind := range []MailKind{MailKindIncidentOpened, MailKindUpdate, MailKindResolved} {
+	for _, kind := range []MailKind{MailKindIncidentOpened, MailKindUpdate, MailKindResolved, MailKindMaintenance} {
 		subject, _, _, err = formatter.Format("status-subscriber-update.html", i18n.English, map[string]any{
 			"Label": kind.LabelIn(i18n.English), "Title": data.Title, "PageName": data.PageName,
 			"BodyMarkdown": "", "LinkURL": "", "SubscriberUnsubscribeURL": "https://x.test/u",
@@ -47,4 +48,14 @@ func TestSubjectsInEnglishAreTheEnglishSubjects(t *testing.T) {
 		r.NoError(err)
 		r.Equal(kind.subject(data), subject, kind)
 	}
+}
+
+// TestMaintenanceWindowEventGetsTheMaintenanceKind pins the mapping of the
+// one-shot maintenance announcement (spec 2026-12-01-03).
+func TestMaintenanceWindowEventGetsTheMaintenanceKind(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	r.Equal(MailKindMaintenance, mailKindForUpdate(&UpdateEvent{Kind: statusupdates.SubscriberKindMaintenanceWindow}))
+	r.Equal("Maintenance planifiée", MailKindMaintenance.LabelIn(i18n.New("fr", "")))
 }

@@ -38,10 +38,19 @@ func (s *Service) planWindows(
 
 	seen := map[string]bool{}
 
+	knownPages, err := s.knownPageSlugs(ctx, org.UID, doc)
+	if err != nil {
+		return nil, err
+	}
+
 	for i := range doc.MaintenanceWindows {
 		win := doc.MaintenanceWindows[i]
 
 		if err := validateWindow(&win, seen, refs); err != nil {
+			return nil, err
+		}
+
+		if err := s.validateWindowPages(&win, knownPages); err != nil {
 			return nil, err
 		}
 
@@ -126,7 +135,8 @@ func (s *Service) createWindow(
 	req := maintenancewindows.CreateRequest{
 		Slug: ptr(win.Slug), ManagedBy: ptr(manifest), Title: win.Title,
 		StartAt: win.StartAt, EndAt: win.EndAt, Recurrence: recurrenceOf(win.Recurrence),
-		RecurrenceEnd: win.RecurrenceEnd,
+		RecurrenceEnd:     win.RecurrenceEnd,
+		NotifySubscribers: win.NotifySubscribers != nil && *win.NotifySubscribers,
 	}
 	if win.Description != "" {
 		req.Description = ptr(win.Description)
@@ -134,7 +144,16 @@ func (s *Service) createWindow(
 
 	slugs := win.Checks
 
+	pageSlugs := win.StatusPages
+
 	return func(ctx context.Context) error {
+		pageUIDs, err := s.resolvePageUIDs(ctx, org.UID, pageSlugs)
+		if err != nil {
+			return err
+		}
+
+		req.StatusPageUIDs = pageUIDs
+
 		created, err := s.windows.CreateMaintenanceWindow(ctx, org.Slug, &req)
 		if err != nil {
 			return err
@@ -151,11 +170,21 @@ func (s *Service) updateWindow(
 		ManagedBy: ptr(manifest), Slug: ptr(win.Slug), Title: ptr(win.Title),
 		StartAt: ptr(win.StartAt), EndAt: ptr(win.EndAt),
 		Recurrence: ptr(recurrenceOf(win.Recurrence)), RecurrenceEnd: win.RecurrenceEnd,
-		Description: ptr(win.Description),
+		Description: ptr(win.Description), NotifySubscribers: win.NotifySubscribers,
 	}
 	slugs := win.Checks
+	pageSlugs := win.StatusPages
 
 	return func(ctx context.Context) error {
+		if pageSlugs != nil {
+			pageUIDs, err := s.resolvePageUIDs(ctx, org.UID, pageSlugs)
+			if err != nil {
+				return err
+			}
+
+			req.StatusPageUIDs = pageUIDs
+		}
+
 		if _, err := s.windows.UpdateMaintenanceWindow(ctx, org.Slug, uid, req); err != nil {
 			return err
 		}
@@ -225,7 +254,117 @@ func (s *Service) diffWindow(
 		add("checks", fmt.Sprint(sortedCopy(have)), fmt.Sprint(sortedCopy(win.Checks)))
 	}
 
+	if win.StatusPages != nil {
+		haveSlugs, errPages := s.windowPageSlugs(ctx, existing.OrganizationUID, existing.UID)
+		if errPages != nil {
+			return nil, errPages
+		}
+
+		if !slices.Equal(sortedCopy(haveSlugs), sortedCopy(win.StatusPages)) {
+			add("statusPages", fmt.Sprint(sortedCopy(haveSlugs)), fmt.Sprint(sortedCopy(win.StatusPages)))
+		}
+	}
+
+	if win.NotifySubscribers != nil && existing.NotifySubscribers != *win.NotifySubscribers {
+		changes = append(changes, boolChange("notifySubscribers", existing.NotifySubscribers, *win.NotifySubscribers))
+	}
+
 	return changes, nil
+}
+
+// knownPageSlugs is the set of status page slugs a window may reference: the
+// organization's existing pages plus the ones this manifest creates.
+func (s *Service) knownPageSlugs(
+	ctx context.Context, orgUID string, doc *checks.ExportDocument,
+) (map[string]bool, error) {
+	pages, err := s.db.ListStatusPages(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("list status pages: %w", err)
+	}
+
+	known := make(map[string]bool, len(pages)+len(doc.StatusPages))
+	for _, page := range pages {
+		known[page.Slug] = true
+	}
+
+	for i := range doc.StatusPages {
+		known[doc.StatusPages[i].Slug] = true
+	}
+
+	return known, nil
+}
+
+func (s *Service) validateWindowPages(win *checks.ExportMaintenanceWindow, known map[string]bool) error {
+	for _, slug := range win.StatusPages {
+		if !known[slug] {
+			return invalidf("maintenance window %q references unknown status page %q", win.Slug, slug)
+		}
+	}
+
+	return nil
+}
+
+// resolvePageUIDs maps status page slugs to UIDs at write time, so a page the
+// same manifest just created is found.
+func (s *Service) resolvePageUIDs(ctx context.Context, orgUID string, slugs []string) ([]string, error) {
+	if len(slugs) == 0 {
+		return []string{}, nil
+	}
+
+	pages, err := s.db.ListStatusPages(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("list status pages: %w", err)
+	}
+
+	bySlug := make(map[string]string, len(pages))
+	for _, page := range pages {
+		bySlug[page.Slug] = page.UID
+	}
+
+	uids := make([]string, 0, len(slugs))
+
+	for _, slug := range slugs {
+		uid, ok := bySlug[slug]
+		if !ok {
+			return nil, invalidf("unknown status page %q", slug)
+		}
+
+		uids = append(uids, uid)
+	}
+
+	return uids, nil
+}
+
+// windowPageSlugs returns the slugs of the pages a window is published on.
+func (s *Service) windowPageSlugs(ctx context.Context, orgUID, windowUID string) ([]string, error) {
+	uids, err := s.db.ListMaintenanceWindowStatusPageUIDs(ctx, windowUID)
+	if err != nil {
+		return nil, fmt.Errorf("list maintenance window status pages: %w", err)
+	}
+
+	if len(uids) == 0 {
+		return nil, nil
+	}
+
+	pages, err := s.db.ListStatusPages(ctx, orgUID)
+	if err != nil {
+		return nil, fmt.Errorf("list status pages: %w", err)
+	}
+
+	slugOf := make(map[string]string, len(pages))
+	for _, page := range pages {
+		slugOf[page.UID] = page.Slug
+	}
+
+	slugs := make([]string, 0, len(uids))
+
+	for _, uid := range uids {
+		if slug, ok := slugOf[uid]; ok {
+			slugs = append(slugs, slug)
+		}
+	}
+
+	return slugs, nil
 }
 
 func fmtTime(t *time.Time) string {

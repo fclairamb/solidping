@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,6 +17,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
+	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 )
 
 // Service errors.
@@ -47,6 +51,11 @@ type Service struct {
 	// pageMemo evicts the org's memoized public status pages after a window
 	// write (spec 2026-11-27-06). Optional; nil means no memo.
 	pageMemo PageMemoInvalidator
+	// notifier mails the subscribers of the pages a window is published on,
+	// once (spec 2026-12-01-03). Optional; nil means no subscriber mail.
+	notifier statusupdates.SubscriberNotifier
+	// notifyWG tracks in-flight notification goroutines (tests wait on it).
+	notifyWG sync.WaitGroup
 }
 
 // PageMemoInvalidator evicts memoized public status-page views. Injected to
@@ -59,6 +68,11 @@ type PageMemoInvalidator interface {
 // SetPageMemoInvalidator wires the status-page view memo. Optional.
 func (s *Service) SetPageMemoInvalidator(inv PageMemoInvalidator) {
 	s.pageMemo = inv
+}
+
+// SetSubscriberNotifier wires the subscriber fan-out. Optional.
+func (s *Service) SetSubscriberNotifier(notifier statusupdates.SubscriberNotifier) {
+	s.notifier = notifier
 }
 
 func (s *Service) invalidatePages(orgUID string) {
@@ -88,6 +102,13 @@ type MaintenanceWindowResponse struct {
 	CreatedBy     *string    `json:"createdBy,omitempty"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
+	// StatusPageUIDs are the status pages the window is published on; empty
+	// means internal (no public page shows it).
+	StatusPageUIDs []string `json:"statusPageUids"`
+	// NotifySubscribers asks for the subscribers of those pages to be mailed
+	// once, at publication; SubscribersNotifiedAt is when that happened.
+	NotifySubscribers     bool       `json:"notifySubscribers"`
+	SubscribersNotifiedAt *time.Time `json:"subscribersNotifiedAt,omitempty"`
 	// Status is the canonical lifecycle of the window at response time:
 	// "active", "upcoming", or "past". Read-only, server-computed.
 	Status string `json:"status"`
@@ -111,6 +132,10 @@ type CreateRequest struct {
 	EndAt         time.Time  `json:"endAt"`
 	Recurrence    string     `json:"recurrence"`
 	RecurrenceEnd *time.Time `json:"recurrenceEnd"`
+	// StatusPageUIDs lists the status pages to publish the window on; empty
+	// keeps it internal. NotifySubscribers mails their subscribers once.
+	StatusPageUIDs    []string `json:"statusPageUids"`
+	NotifySubscribers bool     `json:"notifySubscribers"`
 }
 
 // UpdateRequest represents a request to update a maintenance window.
@@ -123,6 +148,10 @@ type UpdateRequest struct {
 	EndAt         *time.Time `json:"endAt,omitempty"`
 	Recurrence    *string    `json:"recurrence,omitempty"`
 	RecurrenceEnd *time.Time `json:"recurrenceEnd,omitempty"`
+	// StatusPageUIDs replaces the published-on pages when present (nil =
+	// unchanged, an empty list unpublishes). NotifySubscribers nil = unchanged.
+	StatusPageUIDs    []string `json:"statusPageUids,omitempty"`
+	NotifySubscribers *bool    `json:"notifySubscribers,omitempty"`
 
 	// ClearDescription / ClearRecurrenceEnd are set when the JSON body carries
 	// the key with an explicit null (absent key means "unchanged").
@@ -192,7 +221,12 @@ func (s *Service) ListMaintenanceWindows(
 
 	responses := make([]MaintenanceWindowResponse, len(windows))
 	for i, window := range windows {
-		responses[i] = convertWindowToResponse(window, now)
+		pageUIDs, errPages := s.db.ListMaintenanceWindowStatusPageUIDs(ctx, window.UID)
+		if errPages != nil {
+			return nil, errPages
+		}
+
+		responses[i] = convertWindowToResponse(window, pageUIDs, now)
 	}
 
 	return responses, nil
@@ -211,7 +245,13 @@ func (s *Service) CreateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, err
 	}
 
+	pageUIDs, err := s.validateStatusPages(ctx, org.UID, req.StatusPageUIDs)
+	if err != nil {
+		return MaintenanceWindowResponse{}, err
+	}
+
 	window := models.NewMaintenanceWindow(org.UID, req.Title, req.StartAt, req.EndAt)
+	window.NotifySubscribers = req.NotifySubscribers
 	window.Description = req.Description
 	window.RecurrenceEnd = req.RecurrenceEnd
 	window.Slug = req.Slug
@@ -225,7 +265,14 @@ func (s *Service) CreateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, err
 	}
 
+	if len(pageUIDs) > 0 {
+		if err := s.db.SetMaintenanceWindowStatusPages(ctx, window.UID, pageUIDs); err != nil {
+			return MaintenanceWindowResponse{}, err
+		}
+	}
+
 	s.invalidatePages(org.UID)
+	s.maybeNotifySubscribers(ctx, org.UID, window, pageUIDs)
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeMaintenanceWindowCreated,
 		auditTarget(window), models.JSONMap{
@@ -234,7 +281,17 @@ func (s *Service) CreateMaintenanceWindow(
 			fieldRecurrence: window.Recurrence,
 		})
 
-	return convertWindowToResponse(window, time.Now().UTC()), nil
+	return convertWindowToResponse(s.refresh(ctx, org.UID, window), pageUIDs, time.Now().UTC()), nil
+}
+
+// refresh re-reads the window (the notified marker may have just been set);
+// the in-memory copy is returned when the read fails.
+func (s *Service) refresh(ctx context.Context, orgUID string, window *models.MaintenanceWindow) *models.MaintenanceWindow {
+	if fresh, err := s.db.GetMaintenanceWindow(ctx, orgUID, window.UID); err == nil {
+		return fresh
+	}
+
+	return window
 }
 
 // fieldRecurrence is the recurrence field name, shared by the validation
@@ -286,7 +343,12 @@ func (s *Service) GetMaintenanceWindow(
 		return MaintenanceWindowResponse{}, err
 	}
 
-	return convertWindowToResponse(window, time.Now().UTC()), nil
+	pageUIDs, err := s.db.ListMaintenanceWindowStatusPageUIDs(ctx, window.UID)
+	if err != nil {
+		return MaintenanceWindowResponse{}, err
+	}
+
+	return convertWindowToResponse(window, pageUIDs, time.Now().UTC()), nil
 }
 
 // UpdateMaintenanceWindow updates an existing maintenance window.
@@ -327,15 +389,25 @@ func (s *Service) UpdateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, ErrInvalidTimeRange
 	}
 
+	var newPageUIDs []string
+
+	if req.StatusPageUIDs != nil {
+		newPageUIDs, err = s.validateStatusPages(ctx, org.UID, req.StatusPageUIDs)
+		if err != nil {
+			return MaintenanceWindowResponse{}, err
+		}
+	}
+
 	update := models.MaintenanceWindowUpdate{
-		Title:         req.Title,
-		Description:   req.Description,
-		StartAt:       req.StartAt,
-		EndAt:         req.EndAt,
-		Recurrence:    req.Recurrence,
-		RecurrenceEnd: req.RecurrenceEnd,
-		Slug:          req.Slug,
-		ManagedBy:     req.ManagedBy,
+		NotifySubscribers: req.NotifySubscribers,
+		Title:             req.Title,
+		Description:       req.Description,
+		StartAt:           req.StartAt,
+		EndAt:             req.EndAt,
+		Recurrence:        req.Recurrence,
+		RecurrenceEnd:     req.RecurrenceEnd,
+		Slug:              req.Slug,
+		ManagedBy:         req.ManagedBy,
 
 		ClearDescription:   req.ClearDescription,
 		ClearRecurrenceEnd: req.ClearRecurrenceEnd,
@@ -343,6 +415,12 @@ func (s *Service) UpdateMaintenanceWindow(
 
 	if errUpdate := s.db.UpdateMaintenanceWindow(ctx, window.UID, update); errUpdate != nil {
 		return MaintenanceWindowResponse{}, errUpdate
+	}
+
+	if req.StatusPageUIDs != nil {
+		if errPages := s.db.SetMaintenanceWindowStatusPages(ctx, window.UID, newPageUIDs); errPages != nil {
+			return MaintenanceWindowResponse{}, errPages
+		}
 	}
 
 	s.invalidatePages(org.UID)
@@ -353,12 +431,20 @@ func (s *Service) UpdateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, errFetch
 	}
 
+	pageUIDs, errList := s.db.ListMaintenanceWindowStatusPageUIDs(ctx, window.UID)
+	if errList != nil {
+		return MaintenanceWindowResponse{}, errList
+	}
+
+	s.maybeNotifySubscribers(ctx, org.UID, updatedWindow, pageUIDs)
+	updatedWindow = s.refresh(ctx, org.UID, updatedWindow)
+
 	if changed, safe := audit.Changes(auditSnapshot(window), auditSnapshot(updatedWindow)); len(changed) > 0 {
 		audit.Record(ctx, s.db, org.UID, models.EventTypeMaintenanceWindowUpdated,
 			auditTarget(updatedWindow), audit.ChangePayload(changed, safe, nil, nil))
 	}
 
-	return convertWindowToResponse(updatedWindow, time.Now().UTC()), nil
+	return convertWindowToResponse(updatedWindow, pageUIDs, time.Now().UTC()), nil
 }
 
 // DeleteMaintenanceWindow deletes a maintenance window by UID (soft delete).
@@ -488,22 +574,31 @@ func validateCreateRequest(req *CreateRequest) error {
 	return nil
 }
 
-func convertWindowToResponse(window *models.MaintenanceWindow, now time.Time) MaintenanceWindowResponse {
+func convertWindowToResponse(
+	window *models.MaintenanceWindow, statusPageUIDs []string, now time.Time,
+) MaintenanceWindowResponse {
+	if statusPageUIDs == nil {
+		statusPageUIDs = []string{}
+	}
+
 	return MaintenanceWindowResponse{
-		UID:             window.UID,
-		Slug:            window.Slug,
-		ManagedBy:       window.ManagedBy,
-		Title:           window.Title,
-		Description:     window.Description,
-		StartAt:         window.StartAt,
-		EndAt:           window.EndAt,
-		Recurrence:      window.Recurrence,
-		RecurrenceEnd:   window.RecurrenceEnd,
-		CreatedBy:       window.CreatedBy,
-		CreatedAt:       window.CreatedAt,
-		UpdatedAt:       window.UpdatedAt,
-		Status:          models.Status(window, now),
-		NextOccurrences: models.NextOccurrences(window, now, nextOccurrencesCount),
+		StatusPageUIDs:        statusPageUIDs,
+		NotifySubscribers:     window.NotifySubscribers,
+		SubscribersNotifiedAt: window.SubscribersNotifiedAt,
+		UID:                   window.UID,
+		Slug:                  window.Slug,
+		ManagedBy:             window.ManagedBy,
+		Title:                 window.Title,
+		Description:           window.Description,
+		StartAt:               window.StartAt,
+		EndAt:                 window.EndAt,
+		Recurrence:            window.Recurrence,
+		RecurrenceEnd:         window.RecurrenceEnd,
+		CreatedBy:             window.CreatedBy,
+		CreatedAt:             window.CreatedAt,
+		UpdatedAt:             window.UpdatedAt,
+		Status:                models.Status(window, now),
+		NextOccurrences:       models.NextOccurrences(window, now, nextOccurrencesCount),
 	}
 }
 
@@ -521,6 +616,96 @@ func (s *Service) checkExists(ctx context.Context, orgUID, uid string) (bool, er
 	_, err := s.db.GetCheck(ctx, orgUID, uid)
 
 	return lookupFound(err)
+}
+
+func (s *Service) statusPageExists(ctx context.Context, orgUID, uid string) (bool, error) {
+	_, err := s.db.GetStatusPage(ctx, orgUID, uid)
+
+	return lookupFound(err)
+}
+
+// validateStatusPages checks every uid is a (non-deleted) status page of the
+// organization and returns the deduplicated list.
+func (s *Service) validateStatusPages(ctx context.Context, orgUID string, uids []string) ([]string, error) {
+	return s.validateUIDs(ctx, orgUID, "statusPageUids", uids, s.statusPageExists)
+}
+
+// maybeNotifySubscribers mails the subscribers of the window's pages once, when
+// the window asks for it, is published somewhere and still has an occurrence
+// that has not ended. The marker is claimed atomically, so concurrent or
+// repeated saves never send twice; pages added later are not notified.
+func (s *Service) maybeNotifySubscribers(
+	ctx context.Context, orgUID string, window *models.MaintenanceWindow, pageUIDs []string,
+) {
+	if s.notifier == nil || !window.NotifySubscribers || len(pageUIDs) == 0 || window.SubscribersNotifiedAt != nil {
+		return
+	}
+
+	now := time.Now()
+	if models.Status(window, now) == models.MaintenanceStatusPast {
+		return
+	}
+
+	claimed, err := s.db.ClaimMaintenanceWindowNotification(ctx, window.UID, now)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to claim maintenance window notification",
+			"windowUID", window.UID, "error", err)
+
+		return
+	}
+
+	if !claimed {
+		return
+	}
+
+	bgCtx := context.WithoutCancel(ctx)
+
+	for _, pageUID := range pageUIDs {
+		page, errPage := s.db.GetStatusPage(bgCtx, orgUID, pageUID)
+		if errPage != nil {
+			slog.ErrorContext(ctx, "Failed to load status page for maintenance notification",
+				"windowUID", window.UID, "statusPageUID", pageUID, "error", errPage)
+
+			continue
+		}
+
+		event := &statusupdates.SubscriberUpdateEvent{
+			StatusPageUID:    page.UID,
+			Kind:             statusupdates.SubscriberKindMaintenanceWindow,
+			Title:            window.Title,
+			BodyMarkdown:     maintenanceBody(window),
+			PageName:         page.Name,
+			PageLogoURL:      statuspageassets.PublicURL(page.Settings.LogoFileUID()),
+			PageHideBranding: page.Settings.HideBranding(),
+		}
+
+		s.notifyWG.Add(1)
+
+		go func() {
+			defer s.notifyWG.Done()
+
+			s.notifier.NotifyStatusUpdate(bgCtx, event)
+		}()
+	}
+}
+
+// maintenanceBody is the plain-text body of the announcement: description then
+// the schedule (UTC, with the recurrence when there is one).
+func maintenanceBody(window *models.MaintenanceWindow) string {
+	const layout = "2006-01-02 15:04 MST"
+
+	body := ""
+	if window.Description != nil && *window.Description != "" {
+		body = *window.Description + "\n\n"
+	}
+
+	body += fmt.Sprintf("%s - %s", window.StartAt.UTC().Format(layout), window.EndAt.UTC().Format(layout))
+
+	if window.Recurrence != models.RecurrenceNone {
+		body += " (" + window.Recurrence + ")"
+	}
+
+	return body
 }
 
 func (s *Service) groupExists(ctx context.Context, orgUID, uid string) (bool, error) {

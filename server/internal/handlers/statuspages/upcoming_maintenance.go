@@ -10,14 +10,12 @@ import (
 )
 
 const (
-	// upcomingMaintenanceHorizon is how far ahead a public page announces a
-	// maintenance window (spec 2026-11-27-06). Fixed, not configurable.
-	upcomingMaintenanceHorizon = 7 * 24 * time.Hour
-	// upcomingMaintenanceMax caps the entries returned on a page.
-	upcomingMaintenanceMax = 10
+	// maintenanceBlockMax caps the entries of each maintenance block.
+	maintenanceBlockMax = 10
 	// upcomingOccurrencesPerWindow is how many occurrences of a window are
-	// expanded before filtering by the horizon.
-	upcomingOccurrencesPerWindow = 3
+	// expanded to find the next one that has not started.
+	upcomingOccurrencesPerWindow = 2
+	hoursPerDay                  = 24 * time.Hour
 )
 
 // PublicMaintenance is one announced maintenance occurrence on a public page.
@@ -32,16 +30,81 @@ type PublicMaintenance struct {
 	// Active is true while the occurrence is in progress.
 	Active bool `json:"active"`
 	// AffectedResources are the page's own public resource names the window
-	// targets; a resource the page does not show never appears.
+	// targets; a resource the page does not show never appears. May be empty:
+	// a window published on a page that shows none of its checks is legitimate.
 	AffectedResources []string `json:"affectedResources"`
 }
 
-// loadUpcomingMaintenance computes the page's upcoming-maintenance list from
-// the already-enriched sections. A lookup failure never fails the page.
-func (s *Service) loadUpcomingMaintenance(
-	ctx context.Context, sections []StatusPageSectionResponse, now time.Time,
-) []PublicMaintenance {
-	byWindow := make(map[string]*models.MaintenanceWindow)
+// PublicMaintenanceBlocks are the three maintenance blocks of a public page
+// (spec 2026-12-01-03). Every list is always present (possibly empty).
+type PublicMaintenanceBlocks struct {
+	// Ongoing are the occurrences in progress now (always shown).
+	Ongoing []PublicMaintenance `json:"ongoing"`
+	// Upcoming holds each window's next occurrence starting within the page's
+	// maintenanceUpcomingDays (empty when that is 0).
+	Upcoming []PublicMaintenance `json:"upcoming"`
+	// Past holds each window's last occurrence that ended within the page's
+	// maintenancePastDays (empty when that is 0).
+	Past []PublicMaintenance `json:"past"`
+}
+
+// legacyUpcoming is the pre-0.61 `upcomingMaintenance` list (ongoing then
+// upcoming), still emitted for one minor version for cached status0 bundles.
+func (b *PublicMaintenanceBlocks) legacyUpcoming() []PublicMaintenance {
+	if b == nil {
+		return nil
+	}
+
+	var out []PublicMaintenance
+
+	out = append(out, b.Ongoing...)
+	out = append(out, b.Upcoming...)
+
+	if len(out) > maintenanceBlockMax {
+		out = out[:maintenanceBlockMax]
+	}
+
+	return out
+}
+
+// loadMaintenance computes the page's maintenance blocks from the windows
+// published on it (explicit link only) and the already-enriched sections. A
+// lookup failure never fails the page.
+func (s *Service) loadMaintenance(
+	ctx context.Context, page *models.StatusPage, sections []StatusPageSectionResponse, now time.Time,
+) *PublicMaintenanceBlocks {
+	empty := &PublicMaintenanceBlocks{
+		Ongoing: []PublicMaintenance{}, Upcoming: []PublicMaintenance{}, Past: []PublicMaintenance{},
+	}
+
+	windows, err := s.db.ListMaintenanceWindowsForStatusPage(ctx, page.UID)
+	if err != nil {
+		logLoadFailure(ctx, slog.LevelError, "Failed to load maintenance windows for status page",
+			err, "statusPageUID", page.UID)
+
+		return empty
+	}
+
+	if len(windows) == 0 {
+		return empty
+	}
+
+	byWindow := make(map[string]*models.MaintenanceWindow, len(windows))
+	for _, w := range windows {
+		byWindow[w.UID] = w
+	}
+
+	names := s.affectedResourceNames(ctx, sections, byWindow)
+
+	return buildMaintenanceBlocks(
+		byWindow, names, now, page.MaintenanceUpcomingDays, page.MaintenancePastDays)
+}
+
+// affectedResourceNames maps each published window to the public names of the
+// page's resources it targets (directly or through a group).
+func (s *Service) affectedResourceNames(
+	ctx context.Context, sections []StatusPageSectionResponse, published map[string]*models.MaintenanceWindow,
+) map[string][]string {
 	names := make(map[string][]string)
 
 	for i := range sections {
@@ -52,6 +115,9 @@ func (s *Service) loadUpcomingMaintenance(
 			}
 
 			name := resourcePublicName(resource)
+			if name == "" {
+				continue
+			}
 
 			var (
 				windows []*models.MaintenanceWindow
@@ -73,34 +139,32 @@ func (s *Service) loadUpcomingMaintenance(
 			}
 
 			for _, w := range windows {
-				byWindow[w.UID] = w
-				if name != "" && !containsString(names[w.UID], name) {
+				if _, ok := published[w.UID]; ok && !containsString(names[w.UID], name) {
 					names[w.UID] = append(names[w.UID], name)
 				}
 			}
 		}
 	}
 
-	return buildUpcomingMaintenance(byWindow, names, now)
+	return names
 }
 
-func buildUpcomingMaintenance(
+// buildMaintenanceBlocks selects, per window, at most one occurrence for each
+// block: the one in progress, the next one starting within upcomingDays and
+// the last one that ended within pastDays (0 hides the block).
+func buildMaintenanceBlocks(
 	byWindow map[string]*models.MaintenanceWindow, names map[string][]string, now time.Time,
-) []PublicMaintenance {
-	horizon := now.Add(upcomingMaintenanceHorizon)
-
-	var out []PublicMaintenance
+	upcomingDays, pastDays int,
+) *PublicMaintenanceBlocks {
+	blocks := &PublicMaintenanceBlocks{
+		Ongoing: []PublicMaintenance{}, Upcoming: []PublicMaintenance{}, Past: []PublicMaintenance{},
+	}
+	upcomingEnd := now.Add(time.Duration(upcomingDays) * hoursPerDay)
+	pastStart := now.Add(-time.Duration(pastDays) * hoursPerDay)
 
 	for uid, window := range byWindow {
-		occurrences := models.NextOccurrences(window, now, upcomingOccurrencesPerWindow)
-		for i := range occurrences {
-			occ := &occurrences[i]
-			active := !occ.StartAt.After(now)
-			if !active && occ.StartAt.After(horizon) {
-				continue
-			}
-
-			entry := PublicMaintenance{
+		entry := func(occ *models.Occurrence, active bool) PublicMaintenance {
+			out := PublicMaintenance{
 				UID:               uid,
 				Title:             window.Title,
 				StartsAt:          occ.StartAt,
@@ -109,26 +173,70 @@ func buildUpcomingMaintenance(
 				AffectedResources: append([]string{}, names[uid]...),
 			}
 			if window.Description != nil {
-				entry.Description = *window.Description
+				out.Description = *window.Description
 			}
 
-			out = append(out, entry)
+			return out
+		}
+
+		occurrences := models.NextOccurrences(window, now, upcomingOccurrencesPerWindow)
+		for i := range occurrences {
+			occ := &occurrences[i]
+
+			if !occ.StartAt.After(now) {
+				blocks.Ongoing = append(blocks.Ongoing, entry(occ, true))
+
+				continue
+			}
+
+			if upcomingDays > 0 && !occ.StartAt.After(upcomingEnd) {
+				blocks.Upcoming = append(blocks.Upcoming, entry(occ, false))
+			}
+
+			// At most one upcoming occurrence per window.
+			break
+		}
+
+		if pastDays > 0 {
+			if prev := models.PreviousOccurrence(window, now); prev != nil && !prev.EndAt.Before(pastStart) {
+				blocks.Past = append(blocks.Past, entry(prev, false))
+			}
 		}
 	}
 
-	sort.Slice(out, func(a, b int) bool {
-		if !out[a].StartsAt.Equal(out[b].StartsAt) {
-			return out[a].StartsAt.Before(out[b].StartsAt)
+	sortMaintenance(blocks.Ongoing, true)
+	sortMaintenance(blocks.Upcoming, true)
+	sortMaintenance(blocks.Past, false)
+
+	blocks.Ongoing = capMaintenance(blocks.Ongoing)
+	blocks.Upcoming = capMaintenance(blocks.Upcoming)
+	blocks.Past = capMaintenance(blocks.Past)
+
+	return blocks
+}
+
+// sortMaintenance orders by start time (ascending for ongoing and upcoming,
+// most recent first for past), with the UID as a stable tie-break.
+func sortMaintenance(list []PublicMaintenance, ascending bool) {
+	sort.Slice(list, func(a, b int) bool {
+		if !list[a].StartsAt.Equal(list[b].StartsAt) {
+			if ascending {
+				return list[a].StartsAt.Before(list[b].StartsAt)
+			}
+
+			return list[a].StartsAt.After(list[b].StartsAt)
 		}
 
-		return out[a].UID < out[b].UID
+		return list[a].UID < list[b].UID
 	})
+}
 
-	if len(out) > upcomingMaintenanceMax {
-		out = out[:upcomingMaintenanceMax]
+func capMaintenance(list []PublicMaintenance) []PublicMaintenance {
+	if len(list) > maintenanceBlockMax {
+		return list[:maintenanceBlockMax]
 	}
 
-	return out
+	return list
 }
 
 func resourcePublicName(resource *StatusPageResourceResponse) string {

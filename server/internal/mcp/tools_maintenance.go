@@ -15,6 +15,8 @@ const (
 	propRecurrenceEnd  = "recurrenceEnd"
 	propStatus         = "status"
 	propCheckUIDs      = "checkUids"
+	propStatusPageUIDs = "statusPageUids"
+	propNotifySubs     = "notifySubscribers"
 	propCheckGroupUIDs = "checkGroupUids"
 	mwListDefaultLimit = 50
 	mwListMaxLimit     = 200
@@ -43,6 +45,10 @@ func maintenanceWindowOutputProps() map[string]any {
 		schemaKeyCreatedAt:   stringProp("RFC3339 creation timestamp."),
 		schemaKeyUpdatedAt:   stringProp("RFC3339 last-update timestamp."),
 		propStatus:           stringProp("Server-computed lifecycle: \"active\", \"upcoming\" or \"past\"."),
+		propStatusPageUIDs: arrayOfStringsProp(
+			"UIDs of the status pages the window is published on; empty means internal (no public page shows it)."),
+		propNotifySubs: boolProp(
+			"Whether the subscribers of those pages are mailed once, when the window is published."),
 		"nextOccurrences": map[string]any{
 			schemaKeyType: []string{schemaTypeArray, schemaTypeNull},
 			schemaKeyItems: map[string]any{
@@ -172,6 +178,14 @@ func createMaintenanceWindowDef() ToolDefinition {
 				"Optional list of check-group UIDs to apply maintenance to. " +
 					"Example: [\"groupUid1\"]. Pass an empty array (or omit) for no groups.",
 			),
+			propStatusPageUIDs: arrayOfStringsProp(
+				"Optional list of status page UIDs to publish the window on (title, description and " +
+					"schedule become public there). Omit or pass an empty array to keep it internal.",
+			),
+			propNotifySubs: boolProp(
+				"Optional (default false): mail the subscribers of the selected pages once, " +
+					"when the window is published. Ignored without statusPageUids.",
+			),
 		}, []string{propTitle, propStartAt, propEndAt}),
 		OutputSchema: maintenanceWindowOutputSchema(),
 		Annotations:  createAnnotations("Create maintenance window"),
@@ -229,6 +243,11 @@ func buildCreateMaintenanceRequest(args map[string]any) (*maintenancewindows.Cre
 		StartAt:    start,
 		EndAt:      end,
 		Recurrence: getStringArg(args, propRecurrence),
+
+		StatusPageUIDs: getStringSliceArg(args, propStatusPageUIDs),
+	}
+	if v := getBoolArg(args, propNotifySubs); v != nil {
+		req.NotifySubscribers = *v
 	}
 	if v := getStringArg(args, schemaKeyDescription); v != "" {
 		req.Description = &v
@@ -264,6 +283,10 @@ func updateMaintenanceWindowDef() ToolDefinition {
 				" When updating, omitting this field keeps the current recurrence; " +
 				"pass \"none\" to clear it (make the window one-off)."),
 			propRecurrenceEnd: stringProp("New RFC3339 recurrence end timestamp (for example 2026-12-31T00:00:00Z)."),
+			propStatusPageUIDs: arrayOfStringsProp(
+				"Status page UIDs the window is published on. Replaces the current list when passed " +
+					"(an empty array unpublishes); omit to keep it."),
+			propNotifySubs: boolProp("Mail the subscribers of the selected pages once, when published."),
 		}, []string{propUID}),
 		OutputSchema: maintenanceWindowOutputSchema(),
 		Annotations:  updateAnnotations("Update maintenance window"),
@@ -289,7 +312,10 @@ func (h *Handler) toolUpdateMaintenanceWindow(
 }
 
 func buildUpdateMaintenanceRequest(args map[string]any) (*maintenancewindows.UpdateRequest, string) {
-	req := &maintenancewindows.UpdateRequest{}
+	req := &maintenancewindows.UpdateRequest{
+		StatusPageUIDs:    getStringSliceArg(args, propStatusPageUIDs),
+		NotifySubscribers: getBoolArg(args, propNotifySubs),
+	}
 	if v := getStringArg(args, propTitle); v != "" {
 		req.Title = &v
 	}

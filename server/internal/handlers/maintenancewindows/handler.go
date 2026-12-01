@@ -193,6 +193,8 @@ func (h *Handler) handleWindowError(writer http.ResponseWriter, request *http.Re
 }
 
 func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	var unknownUID *UnknownUIDError
+
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
@@ -209,12 +211,18 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
 			{Name: fieldRecurrence, Message: "Recurrence must be none, daily, weekly, or monthly"},
 		})
+	case errors.As(err, &unknownUID):
+		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
+			{Name: unknownUID.Field, Message: "Unknown status page uid"},
+		})
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
 }
 
 func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	var unknownUID *UnknownUIDError
+
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
@@ -230,6 +238,10 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 	case errors.Is(err, ErrInvalidRecurrence):
 		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
 			{Name: fieldRecurrence, Message: "Recurrence must be none, daily, weekly, or monthly"},
+		})
+	case errors.As(err, &unknownUID):
+		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
+			{Name: unknownUID.Field, Message: "Unknown status page uid"},
 		})
 	default:
 		return h.WriteInternalError(writer, request, err)
