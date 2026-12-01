@@ -2,9 +2,16 @@ package mcp
 
 import (
 	"context"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/handlers/maintenancewindows"
+	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 )
 
 func TestMaintenanceWindowToolDefinitions(t *testing.T) {
@@ -314,4 +321,52 @@ func TestMaintenanceRequestsCarryStatusPages(t *testing.T) {
 	if cleared.StatusPageUIDs == nil || len(cleared.StatusPageUIDs) != 0 {
 		t.Fatalf("an empty list must be a non-nil empty slice: %+v", cleared.StatusPageUIDs)
 	}
+}
+
+type recordingNotifier struct {
+	mu     sync.Mutex
+	events []*statusupdates.SubscriberUpdateEvent
+}
+
+func (n *recordingNotifier) NotifyStatusUpdate(_ context.Context, ev *statusupdates.SubscriberUpdateEvent) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	n.events = append(n.events, ev)
+}
+
+func (n *recordingNotifier) count() int {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	return len(n.events)
+}
+
+func TestMaintenanceCreateNotifiesSubscribersOverMCP(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	t.Cleanup(func() { _ = dbSvc.Close() })
+	r.NoError(dbSvc.Initialize(ctx))
+
+	org := models.NewOrganization("acme-mcp-mw", "Acme MCP MW")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+	page := models.NewStatusPage(org.UID, "Main", "main-page")
+	r.NoError(dbSvc.CreateStatusPage(ctx, page))
+
+	handler := &Handler{dbService: dbSvc, maintenanceSvc: maintenancewindows.NewService(dbSvc)}
+	notifier := &recordingNotifier{}
+	handler.WireMaintenancePublication(notifier, nil)
+
+	start := time.Now().Add(time.Hour)
+	res := handler.toolCreateMaintenanceWindow(ctx, org.Slug, map[string]any{
+		"title": "DB", "startAt": start.Format(time.RFC3339),
+		"endAt":          start.Add(time.Hour).Format(time.RFC3339),
+		"statusPageUids": []any{page.UID}, "notifySubscribers": true,
+	})
+	r.False(res.IsError, "%+v", res)
+	r.Eventually(func() bool { return notifier.count() == 1 }, 5*time.Second, 20*time.Millisecond)
 }

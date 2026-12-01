@@ -2140,6 +2140,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// statuspagecache.PageMemoTTL (spec 2026-09-22-09).
 	if s.mcpHandler != nil {
 		s.mcpHandler.ShareStatusPageMemo(statusPagesService)
+		s.mcpHandler.WireMaintenancePublication(statusSubscriberNotifier, statusPagesService)
 	}
 
 	// Retained on the server so serveStatus0Static can resolve pages for
