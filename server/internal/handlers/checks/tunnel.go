@@ -8,26 +8,45 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/regions"
 )
 
-// ErrTunnelInUse is returned when deleting an SSH check that other checks dial
-// through. Deleting it would leave every dependent failing with a tunnel error
-// on its next execution, so the API refuses with 409 and names the dependents —
-// which is also how a user discovers the edge exists at all.
-var ErrTunnelInUse = errors.New("check is used as an SSH tunnel by other checks")
+// ErrTunnelInUse is returned when deleting a tunnel check (ssh or socks5) that
+// other checks dial through. Deleting it would leave every dependent failing
+// with a tunnel error on its next execution, so the API refuses with 409 and
+// names the dependents — which is also how a user discovers the edge exists at
+// all.
+var ErrTunnelInUse = errors.New("check is used as a tunnel by other checks")
 
-// ErrTunnelRegionNarrowed is returned when an SSH check used as a tunnel is
-// edited in a way that would leave a dependent without a tunnel in one of its
-// regions — removing a private region the dependent runs in, or going
-// sealed-only while a cloud dependent relies on it. Rejected with 409 and the
-// dependent labels so the user knows what to detach or re-region first.
+// ErrTunnelRegionNarrowed is returned when a tunnel check is edited in a way
+// that would leave a dependent without a tunnel in one of its regions —
+// removing a private region the dependent runs in, or going sealed-only while
+// a cloud dependent relies on it. Rejected with 409 and the dependent labels
+// so the user knows what to detach or re-region first.
 var ErrTunnelRegionNarrowed = errors.New(
-	"check is used as an SSH tunnel; this change would leave dependents without a tunnel in their region")
+	"check is used as a tunnel; this change would leave dependents without a tunnel in their region")
 
 // tunnelConfigField is the config field name reported on validation errors, so
 // the dashboard can attach the message to the tunnel selector.
 const tunnelConfigField = checkerdef.TunnelCheckUIDConfigKey
+
+// tunnelSelfCtxKey carries the uid of the check being updated down to
+// validateTunnelConfig, which needs it to refuse a route that loops back to
+// the check itself. Create paths have no uid yet: nothing can reference a
+// check that does not exist, so no cycle can go through it.
+type tunnelSelfCtxKey struct{}
+
+// withTunnelSelf marks ctx as validating an update of check uid.
+func withTunnelSelf(ctx context.Context, uid string) context.Context {
+	return context.WithValue(ctx, tunnelSelfCtxKey{}, uid)
+}
+
+func tunnelSelfFrom(ctx context.Context) string {
+	uid, _ := ctx.Value(tunnelSelfCtxKey{}).(string)
+
+	return uid
+}
 
 // validateTunnelConfig enforces every rule that makes a `tunnelCheckUid`
 // reference legal. It runs on the EFFECTIVE (post-merge, post-normalize) config
@@ -36,24 +55,25 @@ const tunnelConfigField = checkerdef.TunnelCheckUIDConfigKey
 //
 // Rules (each maps to a settled design decision):
 //   - the check's own type must declare SupportsTunnel — every TCP-dialing type
-//     that routes its probe through the context dialer (http, tcp, the mail
-//     protocols, ssl, the database drivers, and the client-library types).
-//     UDP/ICMP types cannot: SSH direct-tcpip forwards TCP only.
-//   - the referenced check must exist in the SAME org and not be deleted. The
-//     lookup is org-scoped, so a cross-org uid simply reads as "not found".
-//   - it must be an `ssh` check — the SSH check is the single home for the
-//     bastion's credentials; there is no standalone tunnel resource.
-//   - it must have `expected_fingerprint` set: host-key verification is
-//     mandatory for tunnel use, since the tunnel carries the probe's traffic.
-//   - it must not itself be tunneled: no chaining in v1, which kills cycles
-//     trivially.
-//   - REGION RULES (spec 2026-07-18-07, decisions 1–2): every private region of
-//     the dependent must be one the SSH check is allocated to (so its secrets
-//     are already sealed to that region's agents); and if the dependent runs in
-//     any cloud region, the SSH check must be server-resolvable there (not
-//     sealed-only). dependentRegions is the dependent's resolved region set —
-//     the region rules fire on both create and update (setting `tunnelCheckUid`
-//     OR changing the dependent's regions).
+//     that routes its probe through the context dialer, ssh and socks5
+//     included (they can be hops of a chain). UDP/ICMP types cannot: the
+//     tunnels forward TCP only.
+//   - every hop of the route (the referenced check, then its own
+//     `tunnelCheckUid`, and so on) must exist in the SAME org and not be
+//     deleted. The lookup is org-scoped, so a cross-org uid reads as "not found".
+//   - every hop must be an `ssh` or a `socks5` check — the tunnel check is the
+//     single home for the hop's credentials; there is no standalone tunnel
+//     resource.
+//   - an ssh hop must have `expected_fingerprint` set: host-key verification
+//     is mandatory for tunnel use, since the tunnel carries the probe's traffic.
+//   - the route must not loop (back to another hop or to the check being
+//     saved) and must have at most tunnel.MaxHops hops — counted for this
+//     check and, when it is itself a tunnel, for every check dialing through it.
+//   - REGION RULES (spec 2026-07-18-07, decisions 1–2), for every hop: every
+//     private region of the dependent must be one the hop is allocated to (so
+//     its secrets are already sealed to that region's agents); and if the
+//     dependent runs in any cloud region, the hop must be server-resolvable
+//     there (not sealed-only).
 func (s *Service) validateTunnelConfig(
 	ctx context.Context, orgUID, checkType string, effective map[string]any, dependentRegions []string,
 ) error {
@@ -65,50 +85,97 @@ func (s *Service) validateTunnelConfig(
 	meta := checkerdef.GetCheckTypeMeta(checkerdef.CheckType(checkType))
 	if meta == nil || !meta.SupportsTunnel {
 		return checkerdef.NewConfigErrorf(
-			tunnelConfigField, "check type %q cannot run through an SSH tunnel", checkType,
+			tunnelConfigField, "check type %q cannot run through a tunnel", checkType,
 		)
 	}
 
-	tunnelCheck, err := s.db.GetCheck(ctx, orgUID, tunnelCheckUID)
-	if err != nil || tunnelCheck == nil {
-		return checkerdef.NewConfigErrorf(
-			tunnelConfigField, "check %s does not exist in this organization", tunnelCheckUID,
-		)
+	selfUID := tunnelSelfFrom(ctx)
+
+	var seen []string
+	if selfUID != "" {
+		seen = []string{selfUID}
 	}
 
-	if tunnelCheck.Type != string(checkerdef.CheckTypeSSH) {
-		return checkerdef.NewConfigErrorf(
-			tunnelConfigField, "check %s is a %q check, only ssh checks can be used as a tunnel",
-			tunnelCheckUID, tunnelCheck.Type,
-		)
+	var hopErr error
+
+	route, err := tunnel.WalkChain(tunnelCheckUID, seen, func(uid string) (string, error) {
+		hop, reason := s.tunnelHop(ctx, orgUID, uid, dependentRegions)
+		if reason != nil {
+			hopErr = reason
+
+			return "", reason
+		}
+
+		parent, _ := checkerdef.TunnelCheckUIDFrom(hop.Config)
+
+		return parent, nil
+	})
+	if hopErr != nil {
+		return hopErr
 	}
 
-	if fingerprint, _ := tunnelCheck.Config["expected_fingerprint"].(string); fingerprint == "" {
-		return checkerdef.NewConfigErrorf(
-			tunnelConfigField,
-			"ssh check %s must set expected_fingerprint before it can be used as a tunnel",
-			tunnelCheckUID,
-		)
+	if err != nil {
+		return checkerdef.NewConfigErrorf(tunnelConfigField, "%v", err)
 	}
 
-	if _, chained := checkerdef.TunnelCheckUIDFrom(tunnelCheck.Config); chained {
-		return checkerdef.NewConfigErrorf(
-			tunnelConfigField,
-			"ssh check %s is itself tunneled; chained tunnels are not supported",
-			tunnelCheckUID,
-		)
-	}
+	// A tunnel check that other checks dial through lengthens THEIR routes.
+	if selfUID != "" && tunnel.IsTunnelType(checkType) {
+		levels, depthErr := s.tunnelDependentLevels(ctx, orgUID, selfUID)
+		if depthErr != nil {
+			return depthErr
+		}
 
-	if reason := tunnelRegionViolation(tunnelCheck, dependentRegions); reason != "" {
-		return checkerdef.NewConfigErrorf(tunnelConfigField, "%s", reason)
+		// A check k levels above this one goes through k-1 hops above it,
+		// this check, then this check's own route.
+		if depth := len(levels); depth > 0 && depth+len(route) > tunnel.MaxHops {
+			return checkerdef.NewConfigErrorf(tunnelConfigField,
+				"%v: check %s, which dials through this check, would go through %d hops",
+				tunnel.ErrTunnelTooDeep, checkLabel(levels[depth-1][0]), depth+len(route))
+		}
 	}
 
 	return nil
 }
 
+// tunnelHop loads one hop of a route and returns the ConfigError naming why it
+// cannot serve as a tunnel for a dependent in dependentRegions, if any.
+func (s *Service) tunnelHop(
+	ctx context.Context, orgUID, uid string, dependentRegions []string,
+) (*models.Check, error) {
+	hop, err := s.db.GetCheck(ctx, orgUID, uid)
+	if err != nil || hop == nil {
+		return nil, checkerdef.NewConfigErrorf(
+			tunnelConfigField, "check %s does not exist in this organization", uid,
+		)
+	}
+
+	if !tunnel.IsTunnelType(hop.Type) {
+		return nil, checkerdef.NewConfigErrorf(
+			tunnelConfigField, "check %s is a %q check, only ssh and socks5 checks can be used as a tunnel",
+			uid, hop.Type,
+		)
+	}
+
+	if hop.Type == string(checkerdef.CheckTypeSSH) {
+		if fingerprint, _ := hop.Config["expected_fingerprint"].(string); fingerprint == "" {
+			return nil, checkerdef.NewConfigErrorf(
+				tunnelConfigField,
+				"ssh check %s must set expected_fingerprint before it can be used as a tunnel",
+				uid,
+			)
+		}
+	}
+
+	if reason := tunnelRegionViolation(hop, dependentRegions); reason != "" {
+		return nil, checkerdef.NewConfigErrorf(tunnelConfigField, "%s", reason)
+	}
+
+	return hop, nil
+}
+
 // tunnelRegionViolation returns a human-readable reason (naming the region and
-// the fix) when the SSH check cannot serve a dependent running in
-// dependentRegions, or "" when the pair is region-compatible.
+// the fix) when the tunnel check (ssh or socks5) cannot serve a dependent
+// running in dependentRegions, or "" when the pair is region-compatible.
 //
 // Two rules, both settled in the spec's Decisions:
 //   - decision 1: every PRIVATE region (`@…`) the dependent runs in must be a
@@ -119,10 +186,10 @@ func (s *Service) validateTunnelConfig(
 //     be server-resolvable there — i.e. not sealed-only. A sealed-only SSH
 //     check (allocated exclusively to private regions; config_private NULL) can
 //     never be opened by the server for the cloud dispatch path.
-func tunnelRegionViolation(sshCheck *models.Check, dependentRegions []string) string {
-	sshRegions := make(map[string]struct{}, len(sshCheck.Regions))
-	for _, region := range sshCheck.Regions {
-		sshRegions[region] = struct{}{}
+func tunnelRegionViolation(tunnelCheck *models.Check, dependentRegions []string) string {
+	tunnelRegions := make(map[string]struct{}, len(tunnelCheck.Regions))
+	for _, region := range tunnelCheck.Regions {
+		tunnelRegions[region] = struct{}{}
 	}
 
 	hasCloud := false
@@ -134,20 +201,20 @@ func tunnelRegionViolation(sshCheck *models.Check, dependentRegions []string) st
 			continue
 		}
 
-		if _, covered := sshRegions[region]; !covered {
+		if _, covered := tunnelRegions[region]; !covered {
 			return fmt.Sprintf(
-				"ssh check %s must be allocated to region %s to be used as a tunnel there",
-				checkLabel(sshCheck), regionDisplay(region),
+				"%s check %s must be allocated to region %s to be used as a tunnel there",
+				tunnelCheck.Type, checkLabel(tunnelCheck), regionDisplay(region),
 			)
 		}
 	}
 
-	if hasCloud && isSealedOnly(sshCheck) {
+	if hasCloud && isSealedOnly(tunnelCheck) {
 		return fmt.Sprintf(
-			"ssh check %s stores its credentials sealed to private-region agents only, so it "+
-				"cannot be used as a tunnel by a check that runs in a cloud region — give the ssh "+
-				"check a matching cloud region, or restrict this check to the ssh check's private regions",
-			checkLabel(sshCheck),
+			"%[1]s check %[2]s stores its credentials sealed to private-region agents only, so it "+
+				"cannot be used as a tunnel by a check that runs in a cloud region — give the %[1]s "+
+				"check a matching cloud region, or restrict this check to the %[1]s check's private regions",
+			tunnelCheck.Type, checkLabel(tunnelCheck),
 		)
 	}
 
@@ -164,10 +231,11 @@ func isSealedOnly(check *models.Check) bool {
 	return sealed && !private
 }
 
-// assertNotUsedAsTunnel blocks deletion of an SSH check that other checks tunnel
-// through, naming them so the user knows what to detach first.
+// assertNotUsedAsTunnel blocks deletion of a tunnel check (ssh or socks5) that
+// other checks tunnel through, naming them so the user knows what to detach
+// first.
 func (s *Service) assertNotUsedAsTunnel(ctx context.Context, check *models.Check) error {
-	if check.Type != string(checkerdef.CheckTypeSSH) {
+	if !tunnel.IsTunnelType(check.Type) {
 		return nil
 	}
 
@@ -194,13 +262,20 @@ func (s *Service) assertNotUsedAsTunnel(ctx context.Context, check *models.Check
 // update (the UpdateCheck flow resolves regions and re-seals before calling
 // this), so a removed private region or a freshly sealed-only check is caught.
 func (s *Service) assertTunnelRegionsStillCover(ctx context.Context, check *models.Check) error {
-	if check.Type != string(checkerdef.CheckTypeSSH) {
+	if !tunnel.IsTunnelType(check.Type) {
 		return nil
 	}
 
-	dependents, err := s.db.ListChecksByTunnelCheckUID(ctx, check.OrganizationUID, check.UID)
+	// Every check whose route goes through this one, directly or through
+	// other hops of a chain, depends on its regions.
+	levels, err := s.tunnelDependentLevels(ctx, check.OrganizationUID, check.UID)
 	if err != nil {
-		return fmt.Errorf("failed to list tunnel dependents: %w", err)
+		return err
+	}
+
+	var dependents []*models.Check
+	for _, level := range levels {
+		dependents = append(dependents, level...)
 	}
 
 	stranded := make([]string, 0, len(dependents))
@@ -216,6 +291,47 @@ func (s *Service) assertTunnelRegionsStillCover(ctx context.Context, check *mode
 	}
 
 	return fmt.Errorf("%w: %s", ErrTunnelRegionNarrowed, strings.Join(stranded, ", "))
+}
+
+// tunnelDependentLevels lists the checks dialing through uid, level by level:
+// [0] its direct dependents, [1] the checks dialing through those, and so on,
+// bounded past tunnel.MaxHops levels.
+func (s *Service) tunnelDependentLevels(ctx context.Context, orgUID, uid string) ([][]*models.Check, error) {
+	visited := map[string]bool{uid: true}
+	frontier := []string{uid}
+
+	var levels [][]*models.Check
+
+	for len(frontier) > 0 && len(levels) <= tunnel.MaxHops {
+		var level []*models.Check
+
+		for _, current := range frontier {
+			dependents, err := s.db.ListChecksByTunnelCheckUID(ctx, orgUID, current)
+			if err != nil {
+				return nil, fmt.Errorf("failed to list tunnel dependents: %w", err)
+			}
+
+			for _, dependent := range dependents {
+				if !visited[dependent.UID] {
+					visited[dependent.UID] = true
+					level = append(level, dependent)
+				}
+			}
+		}
+
+		if len(level) == 0 {
+			break
+		}
+
+		levels = append(levels, level)
+		frontier = frontier[:0]
+
+		for _, dependent := range level {
+			frontier = append(frontier, dependent.UID)
+		}
+	}
+
+	return levels, nil
 }
 
 // dependentLabels renders dependents by slug (falling back to uid for the

@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, Loader2 } from "lucide-react";
 
+import { useStatusPages } from "@/api/hooks";
 import type {
   CreateMaintenanceWindowRequest,
   MaintenanceWindow,
 } from "@/api/hooks";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -241,6 +244,15 @@ export function MaintenanceWindowForm({
   const [checkGroupUids, setCheckGroupUids] = useState<string[]>(
     initialChecks?.checkGroupUids ?? [],
   );
+  // Publication: the pages the window is announced on (empty = internal) and
+  // whether their subscribers are mailed once (spec 2026-12-01-03).
+  const { data: statusPages = [] } = useStatusPages(org);
+  const [statusPageUids, setStatusPageUids] = useState<string[]>(
+    initialData?.statusPageUids ?? [],
+  );
+  const [notifySubscribers, setNotifySubscribers] = useState(
+    initialData?.notifySubscribers ?? false,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const durationMs = durationToMs(Number(durationValue), durationUnit);
@@ -257,6 +269,8 @@ export function MaintenanceWindowForm({
         endAt: utcInputToIso(endAt),
         recurrence: "none",
         recurrenceEnd: null,
+        statusPageUids,
+        notifySubscribers: statusPageUids.length > 0 && notifySubscribers,
       };
     }
 
@@ -282,6 +296,8 @@ export function MaintenanceWindowForm({
       endAt: end,
       recurrence,
       recurrenceEnd,
+      statusPageUids,
+      notifySubscribers: statusPageUids.length > 0 && notifySubscribers,
     };
   };
 
@@ -663,6 +679,64 @@ export function MaintenanceWindowForm({
               value={checkGroupUids}
               onChange={setCheckGroupUids}
               data-testid="mw-groups-select"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="mw-publish-card">
+        <CardHeader>
+          <CardTitle>{t("form.publishTitle")}</CardTitle>
+          <CardDescription>{t("form.publishDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2" data-testid="maintenance-status-pages">
+            <Label>{t("form.publishPages")}</Label>
+            {statusPages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("form.publishNoPages")}
+              </p>
+            ) : (
+              statusPages.map((page) => (
+                <div key={page.uid} className="flex items-center gap-2">
+                  <Checkbox
+                    id={`mw-page-${page.uid}`}
+                    data-testid={`maintenance-status-page-${page.slug}`}
+                    checked={statusPageUids.includes(page.uid)}
+                    onCheckedChange={(checked) =>
+                      setStatusPageUids((prev) =>
+                        checked
+                          ? [...prev, page.uid]
+                          : prev.filter((uid) => uid !== page.uid),
+                      )
+                    }
+                  />
+                  <Label htmlFor={`mw-page-${page.uid}`}>{page.name}</Label>
+                </div>
+              ))
+            )}
+            <p className="text-xs text-muted-foreground">
+              {t("form.publishPagesHint")}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <Label htmlFor="mw-notify-subscribers">
+                {t("form.notifySubscribers")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {initialData?.subscribersNotifiedAt
+                  ? t("form.notifyAlreadySent")
+                  : t("form.notifySubscribersHint")}
+              </p>
+            </div>
+            <Switch
+              id="mw-notify-subscribers"
+              data-testid="maintenance-notify-subscribers"
+              checked={statusPageUids.length > 0 && notifySubscribers}
+              disabled={statusPageUids.length === 0}
+              onCheckedChange={setNotifySubscribers}
             />
           </div>
         </CardContent>

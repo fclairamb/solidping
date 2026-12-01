@@ -82,7 +82,12 @@
     "autoResolveAlways": "Resolverlo siempre",
     "autoResolveNever": "Dejarlo abierto",
     "autoResolveHint": "En cuanto editas un incidente publicado, pasa a ser tuyo: el comportamiento predeterminado publica una nota de «componente recuperado» y te deja la última palabra.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "maintenanceTitle": "Mantenimiento",
+    "maintenanceDescription": "Las ventanas de mantenimiento publicadas en esta página aparecen en los bloques en curso, próximos y pasados.",
+    "maintenanceUpcomingDaysLabel": "Mantenimientos próximos (días de antelación)",
+    "maintenancePastDaysLabel": "Mantenimientos pasados (días atrás)",
+    "maintenanceDaysHint": "0 oculta el bloque. Entre 0 y 90."
   },
   "detail": {
     "configuration": "Configuración",

@@ -514,7 +514,9 @@
     "prometheus": "Prometheus",
     "prometheusDescription": "Alerter sur des seuils de métriques Prometheus",
     "vendor-status": "Page de statut fournisseur",
-    "vendor-statusDescription": "Alerter quand la page de statut d'un fournisseur (GitHub, Cloudflare, OpenAI...) signale une panne"
+    "vendor-statusDescription": "Alerter quand la page de statut d'un fournisseur (GitHub, Cloudflare, OpenAI...) signale une panne",
+    "socks5": "SOCKS5",
+    "socks5Description": "Vérifier la disponibilité d’un proxy SOCKS5 (et l’utiliser comme tunnel)"
   },
   "freebox": {
     "discover": "Découvrir depuis la Freebox",
@@ -1167,7 +1169,7 @@
     "httpVersion2": "HTTP/2",
     "httpVersion3": "HTTP/3",
     "httpVersionHelp": "Le contrôle échoue si le serveur répond dans une autre version. HTTP/2 utilise h2 en https:// et h2c en http://. HTTP/3 passe par UDP, sans repli sur TCP.",
-    "httpVersion3Tunneled": "HTTP/3 n'est pas disponible sur un contrôle tunnelisé : le tunnel SSH ne transporte que du TCP.",
+    "httpVersion3Tunneled": "HTTP/3 n’est pas disponible sur un contrôle tunnelisé : les tunnels ne transportent que du TCP.",
     "captureFailingResponse": "Capturer la réponse en échec",
     "captureFailingResponseHelp": "Quand ce contrôle échoue, la réponse reçue (ligne de statut, en-têtes avec valeurs sensibles masquées, et jusqu'à 16 Ko du corps) est conservée sur l'incident qu'il ouvre. Les corps de réponse peuvent contenir des données personnelles — la capture n'est visible que par votre équipe et n'apparaît jamais sur une page de statut.",
     "requestBody": "Corps de la requête",
@@ -1310,7 +1312,7 @@
     "hostKeyFingerprintOptional": "Empreinte de clé d'hôte (optionnel)",
     "sftpFingerprintHelp": "Épingle la clé d'hôte du serveur. Laisser vide pour accepter n'importe quelle clé — l'empreinte présentée par le serveur est toujours reportée dans la sortie du check, pour pouvoir la recopier ici ensuite.",
     "fingerprintHelpPrefix": "Vérifie l'identité du serveur à chaque contrôle, et est requis pour utiliser ce contrôle comme",
-    "tunnelBastionLabel": "Passer par un tunnel SSH",
+    "tunnelBastionLabel": "Passer par un tunnel",
     "fingerprintHelpSuffix": "bastion pour d'autres contrôles. Obtenez-la avec",
     "privateKeyOptionalPem": "Clé privée (optionnel, PEM)",
     "privateKeyEncrypted": "(chiffrée — saisissez une nouvelle clé pour remplacer)",
@@ -1344,7 +1346,10 @@
     "targetHostPort": "Hôte et port",
     "targetSocket": "Socket Unix",
     "socketPath": "Chemin du socket",
-    "socketHelp": "Chemin absolu d'un socket Unix sur la machine qui exécute le check. Le serveur ne se connecte qu'aux chemins autorisés par son opérateur."
+    "socketHelp": "Chemin absolu d'un socket Unix sur la machine qui exécute le check. Le serveur ne se connecte qu'aux chemins autorisés par son opérateur.",
+    "socks5Help": "D’autres contrôles peuvent atteindre leur cible via ce proxy : choisissez-le dans leur sélecteur « Passer par un tunnel ».",
+    "socks5TestTargetOptional": "Cible de test (optionnel)",
+    "socks5TestTargetHelp": "hôte:port auquel le proxy doit se connecter, pour prouver qu’il relaie et pas seulement qu’il authentifie. Le proxy résout le nom d’hôte."
   },
   "prometheus": {
     "mode": "Mode",
@@ -1407,19 +1412,19 @@
     "operatorLessThan": "Inférieur à"
   },
   "tunnel": {
-    "label": "Passer par un tunnel SSH (optionnel)",
+    "label": "Passer par un tunnel (optionnel)",
     "noSshChecksYet": "Aucun contrôle SSH pour le moment.",
     "createSshCheck": "Créer un contrôle SSH pour votre bastion",
     "createSshCheckWarning": "— cela ouvre un nouveau formulaire, donc toute modification non enregistrée ici sera perdue.",
     "noneDirectConnection": "Aucun (connexion directe)",
     "needsHostKeyFingerprint": "nécessite une empreinte de clé d'hôte",
     "notInRegion": "pas dans la région {{region}}",
-    "help": "Faites transiter la cible de ce contrôle par la connexion d'un contrôle SSH, pour atteindre des services derrière un bastion. Le nom d'hôte est résolu par le bastion, donc les noms privés fonctionnent. Le temps d'établissement du tunnel est signalé séparément sous tunnel_setup_ms et exclu du temps de réponse du contrôle.",
-    "viaTitle": "Tunnel SSH",
-    "viaHelp": "Les sondes passent par la connexion de ce contrôle SSH.",
+    "help": "Faites transiter la cible de ce contrôle par un contrôle ssh ou socks5, pour atteindre des services derrière un bastion ou un proxy. Un contrôle tunnel peut lui-même passer par un autre (jusqu’à 4 sauts). Le nom d’hôte est résolu de l’autre côté, donc les noms privés fonctionnent. Le temps d’établissement du tunnel est signalé séparément sous tunnel_setup_ms et exclu du temps de réponse du contrôle.",
+    "viaTitle": "Tunnel",
+    "viaHelp": "Les sondes passent par la connexion de ce contrôle tunnel.",
     "dependentsTitle_one": "Utilisé comme tunnel par {{count}} contrôle",
     "dependentsTitle_other": "Utilisé comme tunnel par {{count}} contrôles",
-    "dependentsHelp": "Ces contrôles passent par ce bastion. Détachez-les avant de supprimer ce contrôle.",
+    "dependentsHelp": "Ces contrôles passent par ce tunnel. Détachez-les avant de supprimer ce contrôle.",
     "viaTooltip": "via {{name}}"
   },
   "web": {

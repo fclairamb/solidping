@@ -69,7 +69,15 @@
       "durationOverlapsWarning": "This duration is longer than the repeat interval, so occurrences overlap.",
       "firstDayRequired": "First day is required",
       "untilAfterFirstDay": "Until must be after the first day"
-    }
+    },
+    "publishTitle": "Publish on status pages",
+    "publishDescription": "Pick the status pages that announce this window (title, description and schedule). Nothing is public unless a page is selected.",
+    "publishPages": "Status pages",
+    "publishNoPages": "No status page yet.",
+    "publishPagesHint": "Pages are not guessed from the affected checks: some maintenance is internal.",
+    "notifySubscribers": "Notify subscribers",
+    "notifySubscribersHint": "Mail the subscribers of the selected pages once, when the window is published.",
+    "notifyAlreadySent": "Subscribers were already notified once. Changing the dates or the pages does not notify again."
   },
   "summary": {
     "once": "One-time: {{start}} – {{end}}",
@@ -99,7 +107,9 @@
     "recurrenceEnd": "Recurrence end",
     "noAffected": "No checks or groups are affected by this window.",
     "createdBy": "Created by",
-    "view": "View"
+    "view": "View",
+    "publishedOn": "Published on status pages",
+    "internal": "Internal: no status page shows this window."
   },
   "toast": {
     "created": "Maintenance window created",

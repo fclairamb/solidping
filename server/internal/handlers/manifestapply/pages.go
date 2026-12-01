@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -106,6 +107,7 @@ func (s *Service) createPage(
 	req := statuspages.CreateStatusPageRequest{
 		Name: page.Name, Slug: page.Slug, ManagedBy: ptr(manifest), IsDefault: page.IsDefault,
 		ShowAvailability: page.ShowAvailability, ShowResponseTime: page.ShowResponseTime,
+		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays, MaintenancePastDays: page.MaintenancePastDays,
 	}
 	if page.Description != "" {
 		req.Description = ptr(page.Description)
@@ -141,6 +143,7 @@ func (s *Service) updatePage(
 		Name: ptr(page.Name), ManagedBy: ptr(manifest), Description: ptr(page.Description),
 		Enabled: page.Enabled, IsDefault: page.IsDefault,
 		ShowAvailability: page.ShowAvailability, ShowResponseTime: page.ShowResponseTime,
+		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays, MaintenancePastDays: page.MaintenancePastDays,
 	}
 	if page.Visibility != "" {
 		req.Visibility = ptr(page.Visibility)
@@ -364,6 +367,16 @@ func (s *Service) diffPage(
 	addBool("isDefault", existing.IsDefault, page.IsDefault)
 	addBool("showAvailability", existing.ShowAvailability, page.ShowAvailability)
 	addBool("showResponseTime", existing.ShowResponseTime, page.ShowResponseTime)
+
+	if page.MaintenanceUpcomingDays != nil {
+		add("maintenanceUpcomingDays", strconv.Itoa(existing.MaintenanceUpcomingDays),
+			strconv.Itoa(*page.MaintenanceUpcomingDays))
+	}
+
+	if page.MaintenancePastDays != nil {
+		add("maintenancePastDays", strconv.Itoa(existing.MaintenancePastDays),
+			strconv.Itoa(*page.MaintenancePastDays))
+	}
 
 	if page.Sections == nil {
 		return changes, nil

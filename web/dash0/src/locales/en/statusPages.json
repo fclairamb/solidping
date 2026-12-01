@@ -82,7 +82,12 @@
     "autoResolveAlways": "Always resolve it",
     "autoResolveNever": "Leave it open",
     "autoResolveHint": "Once you edit a published incident it is yours: the default posts a \"component recovered\" note and leaves the final word to you.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "maintenanceTitle": "Maintenance",
+    "maintenanceDescription": "Maintenance windows published on this page appear in ongoing, upcoming and past blocks.",
+    "maintenanceUpcomingDaysLabel": "Upcoming maintenance (days ahead)",
+    "maintenancePastDaysLabel": "Past maintenance (days back)",
+    "maintenanceDaysHint": "0 hides the block. Between 0 and 90."
   },
   "detail": {
     "configuration": "Configuration",

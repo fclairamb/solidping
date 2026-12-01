@@ -2392,7 +2392,7 @@ func (s *Service) prepareCheckUpdate(
 		// already ran this against the new regions; here we run it against the
 		// unchanged stored config (its tunnelCheckUid is on the public side).
 		if tunnelErr := s.validateTunnelConfig(
-			ctx, check.OrganizationUID, check.Type, check.Config, check.Regions,
+			withTunnelSelf(ctx, check.UID), check.OrganizationUID, check.Type, check.Config, check.Regions,
 		); tunnelErr != nil {
 			return nil, tunnelErr
 		}
@@ -5885,7 +5885,7 @@ func (s *Service) applyConfigUpdate(
 	// past the gate. Same list the create path and the dry-run validate
 	// endpoint read.
 	if cfgErr := s.firstConfigValidationError(
-		ctx, check.OrganizationUID, check.Type, validated, check.Regions,
+		withTunnelSelf(ctx, check.UID), check.OrganizationUID, check.Type, validated, check.Regions,
 	); cfgErr != nil {
 		return cfgErr
 	}

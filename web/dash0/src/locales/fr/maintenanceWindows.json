@@ -69,7 +69,15 @@
       "durationOverlapsWarning": "Cette durée est plus longue que l'intervalle de répétition ; les occurrences se chevauchent.",
       "firstDayRequired": "Le premier jour est obligatoire",
       "untilAfterFirstDay": "La date de fin doit être postérieure au premier jour"
-    }
+    },
+    "publishTitle": "Publier sur des pages de statut",
+    "publishDescription": "Choisissez les pages de statut qui annoncent cette fenêtre (titre, description et horaires). Rien n'est public tant qu'aucune page n'est sélectionnée.",
+    "publishPages": "Pages de statut",
+    "publishNoPages": "Aucune page de statut pour l'instant.",
+    "publishPagesHint": "Les pages ne sont pas déduites des contrôles concernés : certaines maintenances sont internes.",
+    "notifySubscribers": "Notifier les abonnés",
+    "notifySubscribersHint": "Envoyer un e-mail une seule fois aux abonnés des pages sélectionnées, à la publication de la fenêtre.",
+    "notifyAlreadySent": "Les abonnés ont déjà été notifiés une fois. Modifier les dates ou les pages ne notifie pas de nouveau."
   },
   "summary": {
     "once": "Ponctuelle : {{start}} – {{end}}",
@@ -99,7 +107,9 @@
     "recurrenceEnd": "Fin de récurrence",
     "noAffected": "Aucun contrôle ni groupe n'est concerné par cette fenêtre.",
     "createdBy": "Créé par",
-    "view": "Voir"
+    "view": "Voir",
+    "publishedOn": "Publiée sur les pages de statut",
+    "internal": "Interne : aucune page de statut n'affiche cette fenêtre."
   },
   "toast": {
     "created": "Fenêtre de maintenance créée",

@@ -52,6 +52,7 @@ import { websocketModule, browserModule } from "./web";
 import {
   tcpModule,
   sshModule,
+  socks5Module,
   sftpModule,
   ftpModule,
   icmpModule,
@@ -124,6 +125,7 @@ const modules: CheckTypeModule[] = [
   entry(browserModule),
   entry(tcpModule),
   entry(sshModule),
+  entry(socks5Module),
   entry(sftpModule),
   entry(ftpModule),
   entry(icmpModule),

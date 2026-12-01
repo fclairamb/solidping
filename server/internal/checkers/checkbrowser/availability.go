@@ -2,6 +2,8 @@ package checkbrowser
 
 import (
 	"context"
+	"crypto/tls"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -10,8 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
 // AvailabilityTTL bounds how stale the reported `browser` capability may get.
@@ -176,11 +176,12 @@ func probeCDP(ctx context.Context, cdpURL string) error {
 		return err
 	}
 
-	// The shared HTTP/1.1 check transport rather than http.DefaultClient: no
-	// check probe runs on http.DefaultTransport (spec 2026-09-28-04). Not the
-	// guarded client: the CDP endpoint is the worker's own browser, typically
-	// on a private address the egress policy would refuse.
-	resp, err := (&http.Client{Transport: checkerdef.CheckHTTPTransport()}).Do(req)
+	// cdpTransport rather than http.DefaultClient: no check probe runs on
+	// http.DefaultTransport (spec 2026-09-28-04). Not the guarded client: the
+	// CDP endpoint is the worker's own browser, typically on a private address
+	// the egress policy would refuse. And never the environment's HTTP proxy
+	// (spec 2026-12-01-01): this is a control-plane call to our own sidecar.
+	resp, err := (&http.Client{Transport: cdpTransport}).Do(req)
 	if err != nil {
 		return err
 	}
@@ -192,6 +193,19 @@ func probeCDP(ctx context.Context, cdpURL string) error {
 	}
 
 	return nil
+}
+
+// cdpTransport is the transport of every worker -> Chrome HTTP call. It is
+// HTTP/1.1 only like the check transports, and has no Proxy on purpose: with
+// HTTP_PROXY set, http://browser:9222/json/version would otherwise be sent to
+// the proxy unless NO_PROXY happened to name the sidecar.
+var cdpTransport = &http.Transport{ //nolint:gochecknoglobals // shared, constant after init
+	Proxy:               nil,
+	TLSNextProto:        map[string]func(string, *tls.Conn) http.RoundTripper{},
+	DialContext:         (&net.Dialer{Timeout: probeTimeout, KeepAlive: 30 * time.Second}).DialContext,
+	MaxIdleConns:        4,
+	IdleConnTimeout:     90 * time.Second,
+	TLSHandshakeTimeout: 10 * time.Second,
 }
 
 // versionURL turns a CDP endpoint into its /json/version URL. chromedp accepts

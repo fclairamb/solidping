@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **46 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **47 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -40,7 +40,7 @@ https://api.example.com/health
 | Headers | Custom request headers | `Authorization: Bearer token` |
 | Body | Request body, sent with any method | `{"key": "value"}` |
 | Response assertions | Assert on the response body — see [Response assertions](#response-assertions) below | `bodyAssertions`, `json_path_assertions`, `body_expect` |
-| SSH tunnel | Dial through an [SSH check's bastion](./ssh-tunnels.md) | An `ssh` check with `expected_fingerprint` set |
+| Tunnel | Dial through a [tunnel check](./tunnels.md): an SSH bastion or a SOCKS5 proxy, possibly chained | An `ssh` check with `expected_fingerprint` set, or a `socks5` check |
 | Basic Auth | Username and password — stored encrypted at rest | `user:password` |
 | Custom User-Agent | Override the default user-agent | `SolidPing/1.0` |
 | Generated values | A fresh value per run in the URL, a header or the body, to get past a CDN cache. See [Generated values](./config-as-code.md#generated-values) | `?cb=${var:timestamp}` |
@@ -80,7 +80,7 @@ If the server answers over another version, or refuses the forced one at the
 handshake, the check goes down with `expected HTTP/2, got HTTP/1.1` (or
 similar). HTTP/2 and HTTP/3 probes open a fresh connection every time and close
 it afterwards. `httpVersion: "3"` is rejected on a check that uses an
-[SSH tunnel](./ssh-tunnels.md): the tunnel only carries TCP.
+[tunnel](./tunnels.md): the tunnel only carries TCP.
 
 Every result that got a response records the negotiated protocol under
 `http_protocol` (`HTTP/1.1`, `HTTP/2.0`, `HTTP/3.0`), up or down, and the
@@ -315,7 +315,7 @@ tcps://hostname:port  # With TLS
 | `expect_data` | Substring the reply must contain | `+PONG` |
 | `expect_encoding` | How `expect_data` becomes bytes: `text` (default), `escaped`, `hex` | `hex` |
 | `expect_pattern` | [RE2](https://github.com/google/re2/wiki/Syntax) regex the reply must match | `^220 .* ESMTP` |
-| SSH tunnel | Dial through an [SSH check's bastion](./ssh-tunnels.md) — the hostname is resolved by the bastion | An `ssh` check with `expected_fingerprint` set |
+| Tunnel | Dial through a [tunnel check](./tunnels.md) (SSH bastion or SOCKS5 proxy) — the hostname is resolved on the far side | An `ssh` check with `expected_fingerprint` set, or a `socks5` check |
 | `socket` | Connect to a local [Unix socket](#unix-sockets) instead of a host and port (or `unix:///run/app/app.sock` as the URL). Not with `host`, `port` or TLS | `/run/app/app.sock` |
 
 ### UDP {#udp}
@@ -558,7 +558,7 @@ The check picks the first method in this order that the server offers and the co
 If VeNCrypt is offered but none of its sub-types is usable (for example `X509Plain` without a username, or only `TLS*`), the check reconnects and uses the next method the server offers, such as VNC authentication. Many servers do lock out after repeated wrong passwords, so fix a failing password quickly.
 
 :::note Network access
-VNC hosts are typically reachable only from inside a network. Run the check from a worker with network access to the host, or through an SSH tunnel.
+VNC hosts are typically reachable only from inside a network. Run the check from a worker with network access to the host, or through a [tunnel](./tunnels.md).
 :::
 
 ### Website crawl {#website-crawl}
@@ -1124,6 +1124,25 @@ ssh://hostname:22
 | Host | SSH server | `server.example.com` |
 | Port | SSH port | `22` |
 | Timeout | Connection timeout | `10s` |
+
+An SSH check with `expected_fingerprint` and credentials can be used as a [tunnel](./tunnels.md) by other checks. It can itself be tunneled (`tunnelCheckUid`): the check then connects to its server through the referenced tunnel, which is how a [chain of tunnels](./tunnels.md#chained-tunnels) is built.
+
+### SOCKS5 {#socks5}
+
+Monitor a SOCKS5 proxy (RFC 1928). The check connects to the proxy, runs the greeting and, with a username, the username/password authentication (RFC 1929). With a **test target** it also asks the proxy to `CONNECT` to that `host:port`, which proves the proxy forwards and not only authenticates. A socks5 check is also a [tunnel](./tunnels.md): other checks can reach their target through the proxy.
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| Host | Proxy hostname or IP | - (required) |
+| Port | Proxy port | `1080` |
+| Username | Username for the RFC 1929 authentication. Empty: the check offers "no authentication" only | off |
+| Password | Password (at most 255 bytes). Stored encrypted; `${env:NAME}` references work like everywhere else | off |
+| Timeout | Whole probe timeout (max `60s`) | `10s` |
+| Test target (`testTarget`) | `host:port` to `CONNECT` to through the proxy. The hostname is sent unresolved, the proxy resolves it | off |
+
+- Metrics: `connection_time_ms` (TCP connect to the proxy), `handshake_time_ms` (greeting and authentication) and, with a test target, `connect_request_time_ms`.
+- **Down** when the proxy cannot be reached, rejects the credentials, accepts none of the offered methods, or refuses the `CONNECT`. The output names the failing `step` (`connect`, `handshake`, `connect_request`) and, for a refused `CONNECT`, the SOCKS `reply_code` (for example `2`, connection not allowed by ruleset, or `5`, connection refused).
+- The proxy is dialed through the worker's egress policy, like any other target, or through a tunnel when the socks5 check itself has a `tunnelCheckUid`.
 
 ### FTP {#ftp}
 
@@ -2203,7 +2222,7 @@ reach the nameserver over" — two different features. Use the `dns` check's own
 `record_type` (`A` / `AAAA`) to assert on records.
 
 **Tunneled checks do not take `ipVersion` either** and reject the pair. A
-[tunneled check](./ssh-tunnels.md) is resolved and dialed on the far side of the
+[tunneled check](./tunnels.md) is resolved and dialed on the far side of the
 bastion, so the address family is the tunnel's to choose — pinning it here could
 only ever be a claim the worker cannot honor.
 
@@ -2264,24 +2283,27 @@ request on the Docker socket is root on the host, and the allowlist applies to
 every member who can create a check.
 :::
 
-### SSH tunnel
+### Tunnel {#ssh-tunnel}
 
-Every **TCP-based** check type can dial its target through an
-[SSH check's bastion](./ssh-tunnels.md) — set `tunnelCheckUid` to a reference to
-an `ssh` check that has `expected_fingerprint` set, or pick it under **Advanced →
-Run through SSH tunnel** in the dashboard. This covers the classic bastion use
-cases (a database or broker on a private network): `http`, `tcp`, `ssl`,
-`websocket`, `grpc`, `postgresql`, `mysql`, `mssql`, `oracle`,
-`clickhouse`, `redis`, `mongodb`, `rabbitmq`, `kafka`, `mqtt`, `smtp`, `imap`, `pop3`, and `ftp`.
+Every **TCP-based** check type can dial its target through a
+[tunnel check](./tunnels.md) — set `tunnelCheckUid` to a reference to an `ssh`
+check that has `expected_fingerprint` set or to a `socks5` check, or pick it
+under **Advanced → Run through a tunnel** in the dashboard. A tunnel check can
+itself be tunneled, up to 4 hops ([chained tunnels](./tunnels.md#chained-tunnels)).
+This covers the classic bastion use cases (a database or broker on a private
+network): `http`, `tcp`, `ssl`, `websocket`, `grpc`, `postgresql`, `mysql`,
+`mssql`, `oracle`, `clickhouse`, `redis`, `mongodb`, `rabbitmq`, `kafka`, `mqtt`,
+`smtp`, `imap`, `pop3`, `ftp`, and the tunnel checks themselves, `ssh` and
+`socks5`.
 A [`js` check](./javascript-checks.md#running-through-an-ssh-tunnel) can tunnel
-too: its `http.*` and socket handles are dialed through the bastion, but a
+too: its `http.*` and socket handles are dialed through the tunnel, but a
 sub-check of an unlisted type or `browser.open()` is refused rather than run
 from the worker's own network.
 
 UDP- and ICMP-based types (`icmp`, `udp`, `ntp`, `snmp`, `dns`, `dnsbl`, `sip`,
-`a2s`) cannot tunnel — an SSH `direct-tcpip` forward is TCP only. The dashboard
-only shows the option on types that support it, driven by `supportsTunnel` on
-`/api/v1/orgs/{org}/check-types`.
+`a2s`) cannot tunnel — an SSH `direct-tcpip` forward and a SOCKS5 `CONNECT` are
+TCP only. The dashboard only shows the option on types that support it, driven
+by `supportsTunnel` on `/api/v1/orgs/{org}/check-types`.
 
 ## Check Intervals
 

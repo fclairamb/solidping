@@ -5,7 +5,7 @@
 # SolidPing
 
 **Distributed, self-hostable uptime monitoring.**
-46 check types, multi-region workers, private agents, status pages,
+47 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
@@ -95,6 +95,7 @@ Other ways to run it:
 | [POP3](https://solidping.io/docs/features/check-types#pop3) | `pop3` | Server availability |
 | [Email reception](https://solidping.io/docs/features/check-types#email-reception-passive-inbox) | `email` | A known message reaches an inbox (JMAP) |
 | [SSH](https://solidping.io/docs/features/check-types#ssh) | `ssh` | Server availability |
+| [SOCKS5](https://solidping.io/docs/features/check-types#socks5) | `socks5` | Proxy handshake, authentication and CONNECT; usable as a tunnel |
 | [FTP](https://solidping.io/docs/features/check-types#ftp) | `ftp` | Server availability |
 | [SFTP](https://solidping.io/docs/features/check-types#sftp) | `sftp` | Server availability |
 | [gRPC](https://solidping.io/docs/features/check-types#grpc) | `grpc` | Service health |

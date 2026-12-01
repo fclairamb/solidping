@@ -13,7 +13,8 @@
     "kind": {
       "incidentOpened": "Nouvel incident",
       "update": "Mise à jour",
-      "resolved": "Résolu"
+      "resolved": "Résolu",
+      "maintenance": "Maintenance planifiée"
     },
     "viewStatusPage": "Voir la page de statut",
     "moreInfo": "Plus d'informations",

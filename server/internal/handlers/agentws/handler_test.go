@@ -29,8 +29,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/handlers/workers"
 	"github.com/fclairamb/solidping/server/internal/httpx"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
@@ -812,6 +812,7 @@ func TestTunnelBlockAttachedOnClaim(t *testing.T) {
 	depJob, ok := findJob(jobsResp.Jobs, dep.UID)
 	r.True(ok, "the tunneled dependent must be dispatched")
 	r.NotNil(depJob.Tunnel, "the tunnel block must be attached")
+	r.Len(depJob.TunnelHops, 1, "newer agents read the same single ssh hop from TunnelHops")
 	r.Equal(ssh.UID, depJob.Tunnel.CheckUID)
 	r.Equal("bastion.internal", depJob.Tunnel.Config["host"])
 	r.Equal("SHA256:abc", depJob.Tunnel.Config["expected_fingerprint"])
@@ -827,6 +828,91 @@ func TestTunnelBlockAttachedOnClaim(t *testing.T) {
 	sshJob, ok := findJob(jobsResp.Jobs, ssh.UID)
 	r.True(ok)
 	r.Nil(sshJob.Tunnel, "the bastion check's own job carries no tunnel block")
+}
+
+// TestTunnelHopsAttachedOnClaim: a chained route (socks5 proxy, then an ssh
+// bastion reached through it) ships as TunnelHops in dial order, each hop with
+// its type and sealed envelope; the legacy single block stays empty so an
+// older agent fails the job as "not available" instead of mis-dialing it. A
+// single ssh hop keeps filling the legacy block.
+func TestTunnelHopsAttachedOnClaim(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+	ctx := t.Context()
+
+	conn, keys, _ := e.enroll(e.mintToken(), "dc1-agent")
+
+	sealed, err := credentials.SealForRecipients([]string{keys.X25519Recipient}, map[string]any{"password": "p"})
+	r.NoError(err)
+
+	proxy := models.NewCheck(e.org.UID, "proxy", "socks5")
+	proxy.Config = models.JSONMap{"host": "proxy.internal", "username": "u"}
+	proxy.Regions = []string{testRegion}
+	proxy.ConfigSealed = &sealed
+	r.NoError(e.dbSvc.CreateCheck(ctx, proxy))
+
+	ssh := e.createSSHTunnelCheck("bastion", []string{testRegion}, keys.X25519Recipient)
+	ssh.Config["tunnelCheckUid"] = proxy.UID
+	config := ssh.Config
+	r.NoError(e.dbSvc.UpdateCheck(ctx, ssh.UID, &models.CheckUpdate{Config: &config}))
+
+	chained := e.createTunneledDependent("chained-api", []string{testRegion}, ssh.UID)
+	single := e.createTunneledDependent("single-api", []string{testRegion}, proxy.UID)
+
+	jobsResp := roundTrip(t, conn, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 20})
+
+	chainedJob, ok := findJob(jobsResp.Jobs, chained.UID)
+	r.True(ok)
+	r.Nil(chainedJob.Tunnel, "a multi-hop route never fills the legacy single block")
+	r.Len(chainedJob.TunnelHops, 2)
+	r.Equal(proxy.UID, chainedJob.TunnelHops[0].CheckUID, "hop 1 is dialed from the agent")
+	r.Equal("socks5", chainedJob.TunnelHops[0].Type)
+	r.Equal(ssh.UID, chainedJob.TunnelHops[1].CheckUID)
+	r.Equal("ssh", chainedJob.TunnelHops[1].Type)
+	r.NotNil(chainedJob.TunnelHops[0].ConfigSealed)
+
+	// A single socks5 hop: hops only (an old agent would read the legacy block
+	// as an ssh bastion).
+	singleJob, ok := findJob(jobsResp.Jobs, single.UID)
+	r.True(ok)
+	r.Nil(singleJob.Tunnel)
+	r.Len(singleJob.TunnelHops, 1)
+	r.Equal("socks5", singleJob.TunnelHops[0].Type)
+}
+
+// TestTunnelJobDroppedOnCycle: a route that loops (only reachable by a direct
+// DB edit) is dropped at claim time with an explicit error result.
+func TestTunnelJobDroppedOnCycle(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+	ctx := t.Context()
+
+	conn, keys, _ := e.enroll(e.mintToken(), "dc1-agent")
+
+	first := e.createSSHTunnelCheck("first", []string{testRegion}, keys.X25519Recipient)
+	second := e.createSSHTunnelCheck("second", []string{testRegion}, keys.X25519Recipient)
+
+	for _, pair := range [][2]*models.Check{{first, second}, {second, first}} {
+		pair[0].Config["tunnelCheckUid"] = pair[1].UID
+		config := pair[0].Config
+		r.NoError(e.dbSvc.UpdateCheck(ctx, pair[0].UID, &models.CheckUpdate{Config: &config}))
+	}
+
+	dep := e.createTunneledDependent("looped-api", []string{testRegion}, first.UID)
+
+	jobsResp := roundTrip(t, conn, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 10})
+
+	_, ok := findJob(jobsResp.Jobs, dep.UID)
+	r.False(ok)
+
+	results, err := e.dbSvc.GetLastResultForChecks(ctx, e.org.UID, []string{dep.UID})
+	r.NoError(err)
+	got, present := results[dep.UID]
+	r.True(present)
+	r.Equal(true, got.Output["tunnel_failed"])
+	r.Contains(got.Output["error"], "loops back on itself")
 }
 
 // TestTunnelJobDroppedWhenBastionDeregioned proves CLAIM-TIME re-assertion (not
@@ -978,20 +1064,20 @@ func TestTunnelEndToEndThroughAgent(t *testing.T) {
 	r.NotNil(depJob, "the tunneled dependent must be claimed")
 
 	// Resolve the tunnel through the AGENT's resolver (the seam agent mode wires
-	// into sshtunnel.ResolverFunc) and run the real HTTP checker through it —
+	// into tunnel.ResolverFunc) and run the real HTTP checker through it —
 	// mirroring the worker's executeJob, which times tunnel setup separately from
 	// the probe's own duration.
 	tunnelUID, ok := checkerdef.TunnelCheckUIDFrom(depJob.Config)
 	r.True(ok)
 
-	resolveCtx := sshtunnel.WithResolver(ctx, wsBackend.ResolveTunnel)
+	resolveCtx := tunnel.WithResolver(ctx, wsBackend.ResolveTunnel)
 
 	setupStart := time.Now()
-	dialer, closer, err := sshtunnel.Resolve(resolveCtx, depJob.OrganizationUID, tunnelUID)
+	dialer, err := tunnel.Resolve(resolveCtx, depJob.OrganizationUID, tunnelUID)
 	tunnelSetup := time.Since(setupStart)
 	r.NoError(err, "the agent must unseal and dial the bastion")
 
-	defer func() { _ = closer.Close() }()
+	defer func() { _ = dialer.Close() }()
 
 	checker, ok := registry.GetChecker(checkerdef.CheckTypeHTTP)
 	r.True(ok)

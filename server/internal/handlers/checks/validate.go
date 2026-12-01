@@ -675,7 +675,14 @@ func (s *Service) ValidateCheck(
 		return findings.response(), nil
 	}
 
-	effective := s.validateConfigFindings(ctx, orgUID, req, findings)
+	// Editing a check: a tunnel route back to it is a loop, and the checks
+	// dialing through it count toward the hop limit.
+	configCtx := ctx
+	if req.ExcludeCheckUID != "" {
+		configCtx = withTunnelSelf(ctx, req.ExcludeCheckUID)
+	}
+
+	effective := s.validateConfigFindings(configCtx, orgUID, req, findings)
 	period := s.validatePeriodFindings(ctx, orgUID, req, effective, findings)
 	s.validateSlugFindings(ctx, orgUID, req, findings)
 	validateRequestFieldFindings(req, period, findings)

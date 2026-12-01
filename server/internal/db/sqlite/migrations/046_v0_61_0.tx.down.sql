@@ -1,0 +1,9 @@
+-- v0.61.0 — sqlite rollback (parity only; downs are never run in production).
+
+-- SECTION: maintenance-publishing
+drop index if exists idx_mwsp_status_page;
+drop table if exists maintenance_window_status_pages;
+alter table maintenance_windows drop column notify_subscribers;
+alter table maintenance_windows drop column subscribers_notified_at;
+alter table status_pages drop column maintenance_upcoming_days;
+alter table status_pages drop column maintenance_past_days;

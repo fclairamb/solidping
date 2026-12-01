@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { icmpModule, intervalIsDense, tcpModule } from "./network";
+import { icmpModule, intervalIsDense, socks5Module, tcpModule } from "./network";
 import { assembleSubmittedConfig, type CheckConfig } from "./common";
 
 // saveUntouched reproduces exactly what the shared form submits when a check is
@@ -469,5 +469,41 @@ describe("icmpModule — burst field round-trip", () => {
       expect(intervalIsDense("50", "1sec")).toBe(false);
       expect(intervalIsDense("50", "s100")).toBe(false);
     });
+  });
+});
+
+describe("socks5Module", () => {
+  it("round-trips the proxy config", () => {
+    const stored: CheckConfig = {
+      host: "proxy.acme.test",
+      port: 1081,
+      username: "probe",
+      testTarget: "intranet.acme.test:443",
+    };
+
+    const state = socks5Module.fromConfig(stored);
+    expect(state).toMatchObject({
+      host: "proxy.acme.test",
+      port: "1081",
+      username: "probe",
+      testTarget: "intranet.acme.test:443",
+    });
+
+    const { config, errors } = socks5Module.toConfig(state);
+    expect(errors).toEqual([]);
+    expect(
+      assembleSubmittedConfig({
+        initialConfig: stored,
+        ownedKeys: socks5Module.ownedKeys,
+        moduleConfig: config,
+      }),
+    ).toEqual(stored);
+  });
+
+  it("requires a host", () => {
+    const { errors } = socks5Module.toConfig(
+      socks5Module.fromConfig({ testTarget: "a:1" }),
+    );
+    expect(errors.map((e) => e.name)).toEqual(["host"]);
   });
 });

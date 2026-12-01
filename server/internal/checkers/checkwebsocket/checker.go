@@ -139,7 +139,9 @@ func (c *WebSocketChecker) dial(
 	// rewriting a ws/wss Location to http/https.
 	client := &http.Client{CheckRedirect: redirects.CheckRedirect}
 
-	transport := &http.Transport{}
+	// The environment's HTTP proxy (spec 2026-12-01-01), except when the check
+	// is tunneled or the egress policy is enforcing (ProxyFor returns nil).
+	transport := &http.Transport{Proxy: checkerdef.ProxyFor(ctx)}
 	needClient := false
 
 	if cfg.TLSSkipVerify {

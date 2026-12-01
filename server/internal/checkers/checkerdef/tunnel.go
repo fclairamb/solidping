@@ -54,7 +54,8 @@ func TunnelDialerFrom(ctx context.Context) ContextDialer {
 }
 
 // TunnelCheckUIDConfigKey is the well-known check-config key referencing the
-// SSH check whose connection the probe is dialed through. It follows the
+// tunnel check (ssh or socks5) whose connection the probe is dialed through.
+// A tunnel check may carry one itself: that is a chained tunnel. It follows the
 // `timeout` precedent (see checkworker.checkTimeoutConfigKey): the worker reads
 // it generically off the raw config map and the per-checker `FromMap`
 // implementations simply ignore the unknown key, so no checker config struct
@@ -70,6 +71,20 @@ const TunnelCheckUIDConfigKey = "tunnelCheckUid"
 // forward rejected). It distinguishes "the bastion is broken" from "the target
 // behind the bastion is down" — groundwork for dependency-aware suppression.
 const OutputKeyTunnelFailed = "tunnel_failed"
+
+// OutputKeyTunnelHops is the result-output key holding how many hops a chained
+// tunnel has. Set only when the route has more than one hop, so a single
+// tunnel's output is unchanged.
+const OutputKeyTunnelHops = "tunnel_hops"
+
+// Output keys naming the hop of a chained tunnel that failed, next to the
+// `tunnel_failed` marker: its position (1 is the hop dialed from the worker),
+// its check uid and its type. Set only on a multi-hop route.
+const (
+	OutputKeyTunnelFailedHop       = "tunnel_failed_hop"
+	OutputKeyTunnelFailedCheckUID  = "tunnel_failed_check_uid"
+	OutputKeyTunnelFailedCheckType = "tunnel_failed_check_type"
+)
 
 // MetricKeyTunnelSetupMs is the result-metric key holding how long establishing
 // the tunnel took. Tunnel setup is deliberately kept OUT of the check's
