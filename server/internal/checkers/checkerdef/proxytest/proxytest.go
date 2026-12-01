@@ -43,6 +43,20 @@ func New(t *testing.T, user, password string) *Proxy {
 	return proxy
 }
 
+// NewOnListener is New serving on ln, e.g. on every interface so a browser in
+// a container can reach it.
+func NewOnListener(t *testing.T, ln net.Listener, user, password string) *Proxy {
+	t.Helper()
+
+	proxy := &Proxy{user: user, password: password, routes: map[string]string{}}
+	proxy.server = httptest.NewUnstartedServer(http.HandlerFunc(proxy.serve))
+	proxy.server.Listener = ln
+	proxy.server.Start()
+	t.Cleanup(proxy.server.Close)
+
+	return proxy
+}
+
 // URL is the proxy's URL with the given credentials in its userinfo (none
 // when user is empty), the way an operator writes HTTPS_PROXY.
 func (p *Proxy) URL(user, password string) string {

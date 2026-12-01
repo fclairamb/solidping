@@ -162,7 +162,7 @@ func TestHTTPTransportFor_TunneledCheckIgnoresTheProxy(t *testing.T) {
 	}))
 	defer backend.Close()
 
-	tunnel := dialerFunc(func(ctx context.Context, network, _ string) (net.Conn, error) {
+	tunnel := DialerFunc(func(ctx context.Context, network, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, backend.Listener.Addr().String())
 	})
 	ctx := WithTunnelDialer(context.Background(), tunnel)
@@ -233,10 +233,3 @@ func TestProxyEnvSet(t *testing.T) {
 	t.Setenv("https_proxy", "http://proxy.acme.com:3128")
 	require.True(t, ProxyEnvSet())
 }
-
-type dialerFunc func(ctx context.Context, network, addr string) (net.Conn, error)
-
-func (f dialerFunc) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
-	return f(ctx, network, addr)
-}
-

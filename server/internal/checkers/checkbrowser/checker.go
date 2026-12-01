@@ -560,7 +560,7 @@ func browserWasAllocated(ctx context.Context) bool {
 // one against the long-lived Chrome when a CDP URL is set, the historical exec
 // allocator otherwise.
 func allocator(
-	ctx context.Context, current Settings, pin *hostPin, proxy *egressProxy,
+	ctx context.Context, current Settings, pin *hostPin, proxy *egressProxy, env *envProxy,
 ) (context.Context, context.CancelFunc) {
 	if current.Remote() {
 		return chromedp.NewRemoteAllocator(ctx, current.CDPURL)
@@ -580,7 +580,31 @@ func allocator(
 		opts = append(opts, chromedp.Flag(name, value))
 	}
 
+	// The environment's proxy (spec 2026-12-01-01), only when the guarded
+	// egress proxy is not in use: the two are never chained.
+	if proxy == nil {
+		for name, value := range envProxyExecFlags(env) {
+			opts = append(opts, chromedp.Flag(name, value))
+		}
+	}
+
 	return chromedp.NewExecAllocator(ctx, opts...)
+}
+
+// envProxyExecFlags is the command-line flags of the environment's proxy for
+// a Chrome this process starts (spec 2026-12-01-01): never credentials,
+// which Chrome cannot take there.
+func envProxyExecFlags(env *envProxy) map[string]any {
+	if env == nil {
+		return nil
+	}
+
+	flags := map[string]any{"proxy-server": env.rules}
+	if env.bypass != "" {
+		flags["proxy-bypass-list"] = env.bypass
+	}
+
+	return flags
 }
 
 // webRTCIPHandlingPolicy is the WebRTC IP handling policy of an enforcing
@@ -696,17 +720,29 @@ var chromeStartTimeout = 20 * time.Second
 // exec path allocates its own short-lived process, so its default context is
 // already isolated.
 func browserContext(
-	allocCtx context.Context, current Settings, proxy *egressProxy,
+	allocCtx context.Context, current Settings, proxy *egressProxy, env *envProxy,
 ) (context.Context, context.CancelFunc) {
 	if current.Remote() {
 		var contextOpts []chromedp.CreateBrowserContextOption
 
 		// A shared Chrome cannot take per-check flags, but each isolated
-		// context can be given its own proxy.
-		if proxy != nil {
+		// context can be given its own proxy: the guarded egress proxy under
+		// an enforcing policy, else the environment's (spec 2026-12-01-01).
+		switch {
+		case proxy != nil:
 			contextOpts = append(contextOpts,
 				func(p *cdptarget.CreateBrowserContextParams) *cdptarget.CreateBrowserContextParams {
 					return p.WithProxyServer(proxy.URL()).WithProxyBypassList(egressProxyBypassList)
+				})
+		case env != nil:
+			contextOpts = append(contextOpts,
+				func(p *cdptarget.CreateBrowserContextParams) *cdptarget.CreateBrowserContextParams {
+					p = p.WithProxyServer(env.rules)
+					if env.bypass != "" {
+						p = p.WithProxyBypassList(env.bypass)
+					}
+
+					return p
 				})
 		}
 
@@ -834,6 +870,12 @@ func (c *BrowserChecker) handleBrowserError(
 ) *checkerdef.Result {
 	if ctx.Err() != nil {
 		output["error"] = "browser check timed out"
+		// Say why when the page never got a response (spec 2026-12-01-01):
+		// "timed out" alone hides a firewall dropping a direct connection or
+		// a proxy that never answered.
+		if errors.Is(err, ErrNavigationNotConnected) {
+			output["error"] = "browser check timed out: " + err.Error()
+		}
 
 		return &checkerdef.Result{
 			Status:   checkerdef.StatusTimeout,

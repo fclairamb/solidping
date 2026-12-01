@@ -95,6 +95,20 @@ func (s *Session) BasicAuth(ctx context.Context, username, password, origin stri
 	s.auth.origin = bound
 	s.auth.attempts = 0
 	s.auth.rejections = 0
+	s.auth.mu.Unlock()
+
+	if err := s.enableAuthHandling(ctx); err != nil {
+		return fmt.Errorf("basicAuth: %w", err)
+	}
+
+	return nil
+}
+
+// enableAuthHandling registers the Fetch listener and enables the Fetch
+// domain with auth handling, once per session: for Basic credentials armed by
+// a script, and for the environment proxy's credentials (spec 2026-12-01-01).
+func (s *Session) enableAuthHandling(ctx context.Context) error {
+	s.auth.mu.Lock()
 	needsListener := !s.auth.listening
 	s.auth.listening = true
 	enabled := s.auth.enabled
@@ -118,7 +132,7 @@ func (s *Session) BasicAuth(ctx context.Context, username, password, origin stri
 		WithHandleAuthRequests(true).
 		WithPatterns([]*fetch.RequestPattern{{URLPattern: "*"}}))
 	if err != nil {
-		return fmt.Errorf("basicAuth: failed to enable authentication handling: %w", err)
+		return fmt.Errorf("failed to enable authentication handling: %w", err)
 	}
 
 	s.auth.mu.Lock()
@@ -169,15 +183,21 @@ func (s *Session) onFetchEvent(ev any) {
 	}
 }
 
-// answerChallenge decides what one auth challenge gets: the credentials, only
-// for a server challenge from their own origin and only maxBasicAuthAttempts
-// times; a cancel for everything else, proxies included.
+// answerChallenge decides what one auth challenge gets: the Basic
+// credentials, only for a server challenge from their own origin and only
+// maxBasicAuthAttempts times; a proxy challenge goes to answerProxyChallenge,
+// which only ever answers with the environment proxy's credentials; a cancel
+// for everything else.
 func (s *Session) answerChallenge(event *fetch.EventAuthRequired) *fetch.AuthChallengeResponse {
 	cancel := &fetch.AuthChallengeResponse{Response: fetch.AuthChallengeResponseResponseCancelAuth}
 
 	challenge := event.AuthChallenge
-	if challenge == nil || challenge.Source == fetch.AuthChallengeSourceProxy {
+	if challenge == nil {
 		return cancel
+	}
+
+	if challenge.Source == fetch.AuthChallengeSourceProxy {
+		return s.answerProxyChallenge(challenge)
 	}
 
 	origin, ok := originOf(challenge.Origin)

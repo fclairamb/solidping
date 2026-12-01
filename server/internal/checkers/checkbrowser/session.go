@@ -123,6 +123,17 @@ type Session struct {
 	// cannot reach it (see proxyReachableFrom).
 	proxy *egressProxy
 
+	// envProxy is the environment's HTTP proxy (spec 2026-12-01-01) this
+	// session's Chrome goes through, nil under an enforcing policy (the
+	// guarded egress proxy then wins, never chained) or when none is set.
+	envProxy *envProxy
+	// proxyAuth counts the proxy challenges answered with envProxy's
+	// credentials.
+	proxyAuth proxyAuth
+	// documentResponses counts the main-document responses the page got, so
+	// a navigation that timed out can tell "never connected" from "slow page".
+	documentResponses atomic.Int64
+
 	// webRTCScript is the new-document script that removes WebRTC from the
 	// page under an enforcing policy, empty otherwise (see disableWebRTC).
 	webRTCScript page.ScriptIdentifier
@@ -220,8 +231,12 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 		return nil, err
 	}
 
-	allocCtx, allocCancel := allocator(sessionCtx, current, pin, session.proxy)
-	browserCtx, browserCancel := browserContext(allocCtx, current, session.proxy)
+	if !guard.Enforcing() {
+		session.envProxy = envProxyFromEnvironment()
+	}
+
+	allocCtx, allocCancel := allocator(sessionCtx, current, pin, session.proxy, session.envProxy)
+	browserCtx, browserCancel := browserContext(allocCtx, current, session.proxy, session.envProxy)
 
 	session.browserCtx = browserCtx
 	session.cancels = []context.CancelFunc{browserCancel, allocCancel}
@@ -305,7 +320,29 @@ func (s *Session) preparePage(probeCtx context.Context, guard *egress.Guard) err
 		return &infraError{msg: "failed to set the browser viewport: " + err.Error()}
 	}
 
+	s.watchDocumentResponses()
+
+	// The proxy's 407 is answered through Fetch.authRequired, which Chrome
+	// only raises once the Fetch domain handles auth requests.
+	if s.envProxy.hasCredentials() {
+		if err := s.enableAuthHandling(probeCtx); err != nil {
+			return &infraError{msg: "failed to enable proxy authentication: " + err.Error()}
+		}
+	}
+
 	return nil
+}
+
+// watchDocumentResponses counts the page's main-document responses (see
+// documentResponses).
+//
+//nolint:contextcheck // the listener belongs to the session's browser context
+func (s *Session) watchDocumentResponses() {
+	chromedp.ListenTarget(s.browserCtx, func(ev any) {
+		if event, ok := ev.(*network.EventResponseReceived); ok && event.Type == network.ResourceTypeDocument {
+			s.documentResponses.Add(1)
+		}
+	})
 }
 
 // recordOpenOutcome feeds an attempted open back into the capability cache,
@@ -447,6 +484,8 @@ func (s *Session) Navigate(ctx context.Context, url string) (NavResult, error) {
 	}
 
 	authOrigin, rejectionsBefore := s.bindBasicAuthOrigin(url)
+	proxyRejectionsBefore := s.proxyRejections()
+	responsesBefore := s.documentResponses.Load()
 
 	err := s.run(ctx,
 		chromedp.Navigate(url),
@@ -462,8 +501,14 @@ func (s *Session) Navigate(ctx context.Context, url string) (NavResult, error) {
 		return NavResult{}, basicAuthRejectedError(authOrigin)
 	}
 
+	// Same for a proxy that keeps refusing its credentials: over plain http
+	// Chrome renders its 407 page.
+	if s.proxyRejections() > proxyRejectionsBefore && s.deniedByEgress() == nil {
+		return NavResult{}, s.navigationError(url, ErrProxyAuthRejected, false)
+	}
+
 	if err != nil {
-		return NavResult{}, err
+		return NavResult{}, s.navigationError(url, err, s.documentResponses.Load() == responsesBefore)
 	}
 
 	return NavResult{URL: location, Title: title, Duration: time.Since(start)}, nil
