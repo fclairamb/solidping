@@ -88,7 +88,14 @@ func setupInstallService(
 	apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		tokenTeam, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "+authTestTokenPrefix)
+		// The token the fake OAuth exchange grants belongs to the workspace
+		// it was exchanged for.
+		bearer := r.Header.Get("Authorization")
+		tokenTeam, ok := strings.CutPrefix(bearer, "Bearer "+authTestTokenPrefix)
+		if bearer == "Bearer xoxb-bot" {
+			tokenTeam, ok = teamID, true
+		}
+
 		if !ok || !strings.HasSuffix(r.URL.Path, "/auth.test") {
 			_, _ = w.Write([]byte(`{"ok":false,"error":"not_authed"}`))
 

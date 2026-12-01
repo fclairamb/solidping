@@ -469,15 +469,16 @@ func TestPublicInstallSkipsForgedForGenuineConnection(t *testing.T) {
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
 	_, _ = seedForgedConnection(ctx, t, svc)
 
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now().Add(-time.Minute))))
 
 	result := runInstallCallback(ctx, t, svc)
 	r.Equal(org.Slug, result.OrgSlug)
 
-	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
-	r.NoError(err)
-	r.Equal(org.UID, home.OrganizationUID)
+	// A public install reuses the genuine org without recording it as home:
+	// only an admin's install or an org created from Slack arms auto-join.
+	_, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.ErrorIs(err, sql.ErrNoRows)
 }
 
 // TestRepairSplitHomeOrgsIgnoresForgedConnection: a forged oldest connection
@@ -507,7 +508,7 @@ func TestMismatchedTeamConnections(t *testing.T) {
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
 	_, forged := seedForgedConnection(ctx, t, svc)
 
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now())))
 	r.NoError(svc.db.CreateChannel(ctx,
 		slackConnectionFixtureWithToken(org.UID, "T-UNCHECKABLE", "xoxb-revoked", time.Now())))
