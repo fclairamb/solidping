@@ -232,7 +232,7 @@ func createSOCKS5(t *testing.T, svc *checks.Service, ctx context.Context, //noli
 	return created
 }
 
-func setTunnel(ctx context.Context, svc *checks.Service, org *models.Organization, //nolint:revive
+func setTunnel(ctx context.Context, svc *checks.Service, org *models.Organization,
 	slug, parentUID string,
 ) error {
 	_, err := svc.UpdateCheck(ctx, org.Slug, slug, &checks.UpdateCheckRequest{

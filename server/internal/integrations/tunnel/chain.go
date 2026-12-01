@@ -112,20 +112,22 @@ func DialChain(ctx context.Context, hops []HopConfig) (*Chain, error) {
 func dialChain(ctx context.Context, hops []HopConfig, dial hopDialFunc) (*Chain, error) {
 	chain := &Chain{hops: make([]openHop, 0, len(hops))}
 
-	for i, hop := range hops {
+	for i := range hops {
+		hop := &hops[i]
+
 		var parent checkerdef.ContextDialer
 		if i > 0 {
 			parent = chain.hops[i-1].dialer
 		}
 
-		dialer, closer, err := dial(ctx, hop, parent)
+		dialer, closer, err := dial(ctx, *hop, parent)
 		if err != nil {
 			_ = chain.Close()
 
 			return nil, &HopError{Position: i + 1, Total: len(hops), UID: hop.UID, Type: string(hop.Type), Err: err}
 		}
 
-		chain.hops = append(chain.hops, openHop{cfg: hop, dialer: dialer, closer: closer})
+		chain.hops = append(chain.hops, openHop{cfg: *hop, dialer: dialer, closer: closer})
 	}
 
 	return chain, nil
@@ -148,6 +150,6 @@ func dialHop(ctx context.Context, hop HopConfig, parent checkerdef.ContextDialer
 
 		return dialer, nil, nil
 	default:
-		return nil, nil, &Error{Op: "load", Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, hop.UID, hop.Type)}
+		return nil, nil, &Error{Op: opLoad, Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, hop.UID, hop.Type)}
 	}
 }

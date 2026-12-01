@@ -436,6 +436,7 @@ func TestExecuteJob_SingleTunnelOutputUnchanged(t *testing.T) {
 
 	result := lastResultForJob(t, dbSvc, ctx, checkJob)
 	require.NotContains(t, result.Output, checkerdef.OutputKeyTunnelHops)
-	require.Equal(t, map[string]any{"probe_ms": 1.0, checkerdef.MetricKeyTunnelSetupMs: result.Metrics[checkerdef.MetricKeyTunnelSetupMs]},
+	setup := result.Metrics[checkerdef.MetricKeyTunnelSetupMs]
+	require.Equal(t, map[string]any{"probe_ms": 1.0, checkerdef.MetricKeyTunnelSetupMs: setup},
 		map[string]any(result.Metrics))
 }

@@ -298,3 +298,27 @@ func TestResolveWithoutResolverFails(t *testing.T) {
 	require.ErrorIs(t, err, tunnel.ErrNotConfigured)
 	require.True(t, tunnel.IsTunnelError(err))
 }
+
+// A socks5 hop's password may be a `${env:}` reference, resolved on the
+// process that dials, through the operator allowlist only. Not parallel:
+// t.Setenv.
+func TestSOCKS5HopResolvesAllowedEnvReference(t *testing.T) {
+	proxy := socks5test.Start(t)
+	t.Setenv("SP_TEST_SOCKS5_PASSWORD", proxy.Password)
+
+	config := proxy.CheckConfig()
+	config["password"] = "${env:SP_TEST_SOCKS5_PASSWORD}"
+
+	check := &models.Check{UID: "proxy", OrganizationUID: orgUID, Type: "socks5", Config: config}
+
+	allow := func(name string) bool { return name == "SP_TEST_SOCKS5_PASSWORD" }
+
+	hop, err := tunnel.LoadHop(t.Context(), nil, allow, check)
+	require.NoError(t, err)
+	require.Equal(t, proxy.Password, hop.SOCKS5.Password)
+
+	// Not on the allowlist: refused, never sent to the proxy as a literal.
+	_, err = tunnel.LoadHop(t.Context(), nil, nil, check)
+	require.Error(t, err)
+	require.True(t, tunnel.IsTunnelError(err))
+}

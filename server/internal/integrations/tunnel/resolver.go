@@ -97,13 +97,13 @@ func LoadChain(
 	uids, err := WalkChain(tunnelCheckUID, nil, func(uid string) (string, error) {
 		check, getErr := loader.GetCheck(ctx, orgUID, uid)
 		if getErr != nil || check == nil {
-			loadErr = &sshtunnel.Error{Op: "load", Err: fmt.Errorf("%w: %s", sshtunnel.ErrCheckNotFound, uid)}
+			loadErr = &sshtunnel.Error{Op: opLoad, Err: fmt.Errorf("%w: %s", sshtunnel.ErrCheckNotFound, uid)}
 
 			return "", loadErr
 		}
 
 		if !IsTunnelType(check.Type) {
-			loadErr = &Error{Op: "load", Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, uid, check.Type)}
+			loadErr = &Error{Op: opLoad, Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, uid, check.Type)}
 
 			return "", loadErr
 		}
@@ -139,15 +139,15 @@ func LoadChain(
 func LoadHop(
 	ctx context.Context, creds sshtunnel.Decryptor, allowEnv secretref.EnvAllowFunc, check *models.Check,
 ) (HopConfig, error) {
-	switch checkerdef.CheckType(check.Type) {
-	case checkerdef.CheckTypeSSH:
+	switch check.Type {
+	case string(checkerdef.CheckTypeSSH):
 		cfg, err := sshtunnel.ConfigFromCheck(ctx, creds, allowEnv, check)
 		if err != nil {
 			return HopConfig{}, err
 		}
 
 		return HopConfig{UID: check.UID, Type: checkerdef.CheckTypeSSH, SSH: cfg}, nil
-	case checkerdef.CheckTypeSOCKS5:
+	case string(checkerdef.CheckTypeSOCKS5):
 		effective, err := sshtunnel.EffectiveConfig(ctx, creds, check)
 		if err != nil {
 			return HopConfig{}, &Error{Op: "credentials", Err: fmt.Errorf(
@@ -161,7 +161,7 @@ func LoadHop(
 
 		return HopConfig{UID: check.UID, Type: checkerdef.CheckTypeSOCKS5, SOCKS5: cfg}, nil
 	default:
-		return HopConfig{}, &Error{Op: "load", Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, check.UID, check.Type)}
+		return HopConfig{}, &Error{Op: opLoad, Err: fmt.Errorf("%w: %s is %q", ErrNotTunnelCheck, check.UID, check.Type)}
 	}
 }
 
@@ -173,16 +173,16 @@ func SOCKS5ConfigFrom(
 ) (*checksocks5.SOCKS5Config, error) {
 	resolved, _, refErr := secretref.ResolveConfig(ctx, merged, secretref.ExecutionResolver(allowEnv))
 	if refErr != nil {
-		return nil, &Error{Op: "load", Err: refErr}
+		return nil, &Error{Op: opLoad, Err: refErr}
 	}
 
 	cfg := &checksocks5.SOCKS5Config{}
 	if err := cfg.FromMap(resolved); err != nil {
-		return nil, &Error{Op: "load", Err: err}
+		return nil, &Error{Op: opLoad, Err: err}
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return nil, &Error{Op: "load", Err: err}
+		return nil, &Error{Op: opLoad, Err: err}
 	}
 
 	return cfg, nil

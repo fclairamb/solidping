@@ -54,6 +54,8 @@ var (
 	ErrAuthFailed = errors.New("socks5: authentication failed")
 	// ErrCredentialTooLong means a username or password exceeds 255 bytes.
 	ErrCredentialTooLong = errors.New("socks5: username and password must be at most 255 bytes")
+	// ErrBadReply means the proxy's CONNECT reply is malformed.
+	ErrBadReply = errors.New("socks5: malformed CONNECT reply")
 	// ErrBadAddress means the CONNECT target is not a valid host:port.
 	ErrBadAddress = errors.New("socks5: invalid target address")
 )
@@ -104,12 +106,8 @@ func (c ReplyCode) String() string {
 // TARGET failed (unreachable, refused, TTL expired). Any other code means the
 // proxy itself would not forward: a tunnel failure.
 func (c ReplyCode) TargetFailure() bool {
-	switch c {
-	case ReplyNetworkUnreachable, ReplyHostUnreachable, ReplyConnectionRefused, ReplyTTLExpired:
-		return true
-	default:
-		return false
-	}
+	return c == ReplyNetworkUnreachable || c == ReplyHostUnreachable ||
+		c == ReplyConnectionRefused || c == ReplyTTLExpired
 }
 
 // ReplyError is a CONNECT the proxy answered with a non-success code.
@@ -263,7 +261,7 @@ func discardBoundAddr(conn io.Reader, atyp byte) error {
 
 		length = int(size[0])
 	default:
-		return fmt.Errorf("socks5: CONNECT reply has unknown address type %d", atyp)
+		return fmt.Errorf("%w: unknown address type %d", ErrBadReply, atyp)
 	}
 
 	if _, err := io.ReadFull(conn, make([]byte, length+portLen)); err != nil {

@@ -421,24 +421,8 @@ func (b *WSBackend) claim(
 		// snapshot in memory only, and register it so the worker loop's resolver
 		// can find it. Unseal failure is reported like a job-envelope failure —
 		// a clear error result, dropped from the batch, never run half-armed.
-		if wireJob.Tunnel != nil || len(wireJob.TunnelHops) > 0 {
-			hops, tunErr := buildTunnelHops(ctx, b.unsealIdentities(), &wireJob, b.envRefAllow)
-			if tunErr != nil {
-				b.logger.WarnContext(ctx, "tunnel not available on this agent",
-					"check_uid", job.CheckUID, "error", tunErr)
-				b.submitTunnelError(ctx, job, tunErr)
-
-				continue
-			}
-
-			// Keyed like the resolver looks it up: the job's own reference,
-			// which is the innermost (last) hop.
-			tunnelUID, ok := checkerdef.TunnelCheckUIDFrom(job.Config)
-			if !ok {
-				tunnelUID = hops[len(hops)-1].UID
-			}
-
-			b.registerTunnel(tunnelUID, hops)
+		if !b.armJobTunnel(ctx, job, &wireJob) {
+			continue
 		}
 
 		jobs = append(jobs, job)

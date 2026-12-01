@@ -24,6 +24,9 @@ import (
 // MaxHops is the longest chain a check may dial through.
 const MaxHops = 4
 
+// opLoad is the Error.Op of a failure to load or validate a hop.
+const opLoad = "load"
+
 var (
 	// ErrNotTunnelCheck means the referenced check exists but is neither an
 	// ssh nor a socks5 check.

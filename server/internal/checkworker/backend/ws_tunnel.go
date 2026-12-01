@@ -147,6 +147,35 @@ func buildTunnelHops(
 	return hops, nil
 }
 
+// armJobTunnel unseals and registers the tunnel route a dispatched job carries
+// (a no-op for an untunneled job). It returns false when the route cannot be
+// built: the job then gets an error result and must not run.
+func (b *WSBackend) armJobTunnel(ctx context.Context, job *models.CheckJob, wireJob *agents.AgentJob) bool {
+	if wireJob.Tunnel == nil && len(wireJob.TunnelHops) == 0 {
+		return true
+	}
+
+	hops, err := buildTunnelHops(ctx, b.unsealIdentities(), wireJob, b.envRefAllow)
+	if err != nil {
+		b.logger.WarnContext(ctx, "tunnel not available on this agent",
+			"check_uid", job.CheckUID, "error", err)
+		b.submitTunnelError(ctx, job, err)
+
+		return false
+	}
+
+	// Keyed like the resolver looks it up: the job's own reference, which is
+	// the innermost (last) hop.
+	tunnelUID, ok := checkerdef.TunnelCheckUIDFrom(job.Config)
+	if !ok {
+		tunnelUID = hops[len(hops)-1].UID
+	}
+
+	b.registerTunnel(tunnelUID, hops)
+
+	return true
+}
+
 // submitTunnelError reports an unbuildable tunnel block as an error result so
 // the check's history shows the actionable message (and the tunnel_failed
 // marker) instead of the check silently never running. Mirrors submitSealError.

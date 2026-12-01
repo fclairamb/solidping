@@ -32,6 +32,9 @@ import (
 // or refusing, which is a plain target failure.
 var ErrForwardRejected = errors.New("socks5 tunnel: the proxy rejected the connection")
 
+// ErrUnsupportedNetwork means a non-TCP dial was asked of the tunnel.
+var ErrUnsupportedNetwork = errors.New("socks5 tunnel: only TCP can be tunneled")
+
 // Error wraps every failure of the SOCKS5 hop so the worker classifies it as a
 // tunnel failure. Op is the stage: "dial" (TCP to the proxy), "handshake"
 // (greeting and authentication) or "forward" (CONNECT).
@@ -116,7 +119,7 @@ func (d *Dialer) negotiated(ctx context.Context) (net.Conn, error) {
 // the proxy verbatim: a hostname is resolved by the proxy, not here.
 func (d *Dialer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	if network != "tcp" && network != "tcp4" && network != "tcp6" {
-		return nil, fmt.Errorf("socks5 tunnel: network %q is not supported (TCP only)", network)
+		return nil, fmt.Errorf("%w: %q", ErrUnsupportedNetwork, network)
 	}
 
 	conn, err := d.negotiated(ctx)

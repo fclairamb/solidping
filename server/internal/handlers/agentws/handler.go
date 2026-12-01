@@ -1414,22 +1414,8 @@ func (h *Handler) handleClaim(
 		// If the block cannot be built the job is dropped from the batch and an
 		// explicit error result is recorded (decision 6) — never dispatched
 		// half-armed, never silently skipped.
-		if tunnelUID, tunneled := checkerdef.TunnelCheckUIDFrom(job.Config); tunneled {
-			hops, buildErr := h.buildTunnelHops(ctx, state.agent, job, tunnelUID)
-			if buildErr != nil {
-				h.dropTunnelJob(ctx, state, job, buildErr)
-
-				continue
-			}
-
-			wireJob.TunnelHops = hops
-
-			// Agents predating TunnelHops only know the single ssh block:
-			// keep filling it when that is the whole route.
-			if len(hops) == 1 && hops[0].Type == string(checkerdef.CheckTypeSSH) {
-				single := hops[0]
-				wireJob.Tunnel = &single
-			}
+		if !h.attachTunnel(ctx, state, job, &wireJob) {
+			continue
 		}
 
 		dispatched = append(dispatched, wireJob)
@@ -1450,6 +1436,36 @@ func retryInMs(d time.Duration) int64 {
 	}
 
 	return int64((d + time.Millisecond - 1) / time.Millisecond)
+}
+
+// attachTunnel attaches the tunnel route of a tunneled job to its wire form (a
+// no-op for an untunneled job). It returns false when the route cannot be
+// built: the job was then dropped with an error result.
+func (h *Handler) attachTunnel(
+	ctx context.Context, state *connState, job *models.CheckJob, wireJob *agentcrypto.AgentJob,
+) bool {
+	tunnelUID, tunneled := checkerdef.TunnelCheckUIDFrom(job.Config)
+	if !tunneled {
+		return true
+	}
+
+	hops, err := h.buildTunnelHops(ctx, state.agent, job, tunnelUID)
+	if err != nil {
+		h.dropTunnelJob(ctx, state, job, err)
+
+		return false
+	}
+
+	wireJob.TunnelHops = hops
+
+	// Agents predating TunnelHops only know the single ssh block: keep filling
+	// it when that is the whole route.
+	if len(hops) == 1 && hops[0].Type == string(checkerdef.CheckTypeSSH) {
+		single := hops[0]
+		wireJob.Tunnel = &single
+	}
+
+	return true
 }
 
 // buildTunnelHops loads every hop of the job's tunnel route from the live rows
