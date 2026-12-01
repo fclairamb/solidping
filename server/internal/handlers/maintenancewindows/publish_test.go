@@ -91,12 +91,12 @@ func TestPublish_CreateAndUpdateRoundTrip(t *testing.T) {
 
 	// Absent keeps the pages, an empty list unpublishes.
 	title := "DB v2"
-	kept, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, resp.UID, UpdateRequest{Title: &title})
+	kept, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, resp.UID, &UpdateRequest{Title: &title})
 	require.NoError(t, err)
 	require.Equal(t, []string{f.page.UID}, kept.StatusPageUIDs)
 
 	cleared, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, resp.UID,
-		UpdateRequest{StatusPageUIDs: []string{}})
+		&UpdateRequest{StatusPageUIDs: []string{}})
 	require.NoError(t, err)
 	require.Empty(t, cleared.StatusPageUIDs)
 	require.NotNil(t, cleared.StatusPageUIDs, "always an array in the payload")
@@ -130,7 +130,7 @@ func TestPublish_ForeignOrgPageRejected(t *testing.T) {
 	require.Equal(t, "statusPageUids[0]", unknown.Field)
 
 	win := f.create(t, &CreateRequest{Title: "ok", StartAt: now.Add(time.Hour), EndAt: now.Add(2 * time.Hour)})
-	_, err = f.svc.UpdateMaintenanceWindow(ctx, f.org.Slug, win.UID, UpdateRequest{
+	_, err = f.svc.UpdateMaintenanceWindow(ctx, f.org.Slug, win.UID, &UpdateRequest{
 		StatusPageUIDs: []string{"not-a-uuid"},
 	})
 	require.ErrorAs(t, err, &unknown)
@@ -155,7 +155,7 @@ func TestPublish_NotifyOnce(t *testing.T) {
 
 	// A second save (even a date change) does not re-notify.
 	end := now.Add(3 * time.Hour)
-	_, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, resp.UID, UpdateRequest{EndAt: &end})
+	_, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, resp.UID, &UpdateRequest{EndAt: &end})
 	require.NoError(t, err)
 	f.svc.notifyWG.Wait()
 	require.Equal(t, 1, f.notifier.count())
@@ -188,7 +188,7 @@ func TestPublish_NotifyRules(t *testing.T) {
 	require.Zero(t, f.notifier.count())
 
 	// Turning the flag on later notifies, once; pages added afterwards do not.
-	_, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, off.UID, UpdateRequest{NotifySubscribers: &yes})
+	_, err := f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, off.UID, &UpdateRequest{NotifySubscribers: &yes})
 	require.NoError(t, err)
 	f.svc.notifyWG.Wait()
 	require.Equal(t, 1, f.notifier.count())
@@ -196,7 +196,7 @@ func TestPublish_NotifyRules(t *testing.T) {
 	second := models.NewStatusPage(f.org.UID, "Second", "second-page")
 	require.NoError(t, f.svc.db.CreateStatusPage(t.Context(), second))
 
-	_, err = f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, off.UID, UpdateRequest{
+	_, err = f.svc.UpdateMaintenanceWindow(t.Context(), f.org.Slug, off.UID, &UpdateRequest{
 		StatusPageUIDs: []string{f.page.UID, second.UID},
 	})
 	require.NoError(t, err)

@@ -241,8 +241,8 @@ func (s *Service) CreateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, ErrOrganizationNotFound
 	}
 
-	if err := validateCreateRequest(req); err != nil {
-		return MaintenanceWindowResponse{}, err
+	if errValidate := validateCreateRequest(req); errValidate != nil {
+		return MaintenanceWindowResponse{}, errValidate
 	}
 
 	pageUIDs, err := s.validateStatusPages(ctx, org.UID, req.StatusPageUIDs)
@@ -286,7 +286,9 @@ func (s *Service) CreateMaintenanceWindow(
 
 // refresh re-reads the window (the notified marker may have just been set);
 // the in-memory copy is returned when the read fails.
-func (s *Service) refresh(ctx context.Context, orgUID string, window *models.MaintenanceWindow) *models.MaintenanceWindow {
+func (s *Service) refresh(
+	ctx context.Context, orgUID string, window *models.MaintenanceWindow,
+) *models.MaintenanceWindow {
 	if fresh, err := s.db.GetMaintenanceWindow(ctx, orgUID, window.UID); err == nil {
 		return fresh
 	}
@@ -353,7 +355,7 @@ func (s *Service) GetMaintenanceWindow(
 
 // UpdateMaintenanceWindow updates an existing maintenance window.
 func (s *Service) UpdateMaintenanceWindow(
-	ctx context.Context, orgSlug, uid string, req UpdateRequest,
+	ctx context.Context, orgSlug, uid string, req *UpdateRequest,
 ) (MaintenanceWindowResponse, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil {
@@ -369,24 +371,8 @@ func (s *Service) UpdateMaintenanceWindow(
 		return MaintenanceWindowResponse{}, err
 	}
 
-	// Validate recurrence if provided
-	if req.Recurrence != nil && !isValidRecurrence(*req.Recurrence) {
-		return MaintenanceWindowResponse{}, ErrInvalidRecurrence
-	}
-
-	// Validate time range if both are provided, or if one is provided check against existing
-	effectiveStart := window.StartAt
-	if req.StartAt != nil {
-		effectiveStart = *req.StartAt
-	}
-
-	effectiveEnd := window.EndAt
-	if req.EndAt != nil {
-		effectiveEnd = *req.EndAt
-	}
-
-	if !effectiveEnd.After(effectiveStart) {
-		return MaintenanceWindowResponse{}, ErrInvalidTimeRange
+	if errValidate := validateUpdateRequest(window, req); errValidate != nil {
+		return MaintenanceWindowResponse{}, errValidate
 	}
 
 	var newPageUIDs []string
@@ -398,7 +384,7 @@ func (s *Service) UpdateMaintenanceWindow(
 		}
 	}
 
-	update := models.MaintenanceWindowUpdate{
+	update := &models.MaintenanceWindowUpdate{
 		NotifySubscribers: req.NotifySubscribers,
 		Title:             req.Title,
 		Description:       req.Description,
@@ -554,6 +540,30 @@ func (s *Service) SetChecks(
 			"check_count":       len(checkUIDs),
 			"check_group_count": len(groupUIDs),
 		}))
+
+	return nil
+}
+
+// validateUpdateRequest checks the recurrence and that the effective end (the
+// request's, else the stored one) stays after the effective start.
+func validateUpdateRequest(window *models.MaintenanceWindow, req *UpdateRequest) error {
+	if req.Recurrence != nil && !isValidRecurrence(*req.Recurrence) {
+		return ErrInvalidRecurrence
+	}
+
+	effectiveStart := window.StartAt
+	if req.StartAt != nil {
+		effectiveStart = *req.StartAt
+	}
+
+	effectiveEnd := window.EndAt
+	if req.EndAt != nil {
+		effectiveEnd = *req.EndAt
+	}
+
+	if !effectiveEnd.After(effectiveStart) {
+		return ErrInvalidTimeRange
+	}
 
 	return nil
 }

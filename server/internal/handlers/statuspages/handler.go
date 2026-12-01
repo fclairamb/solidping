@@ -147,6 +147,9 @@ func (h *Handler) mapCustomCSSError(writer http.ResponseWriter, err error) (bool
 	}
 }
 
+// maintenanceDaysMsg is the validation message of both maintenance horizons.
+const maintenanceDaysMsg = "maintenanceUpcomingDays and maintenancePastDays must be between 0 and 90"
+
 // Handler provides HTTP handlers for status page management endpoints.
 type Handler struct {
 	base.HandlerBase
@@ -940,7 +943,7 @@ func (h *Handler) handleCreatePageError(writer http.ResponseWriter, request *htt
 		})
 	case errors.Is(err, ErrInvalidMaintenanceDays):
 		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
-			{Name: "maintenanceUpcomingDays", Message: "maintenanceUpcomingDays and maintenancePastDays must be between 0 and 90"},
+			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
 		})
 	case errors.Is(err, ErrInvalidHistoryPeriod):
 		return h.WriteValidationError(writer, "Invalid history period", []base.ValidationErrorField{
@@ -1001,7 +1004,7 @@ func (h *Handler) handleUpdatePageError(writer http.ResponseWriter, request *htt
 		})
 	case errors.Is(err, ErrInvalidMaintenanceDays):
 		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
-			{Name: "maintenanceUpcomingDays", Message: "maintenanceUpcomingDays and maintenancePastDays must be between 0 and 90"},
+			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
 		})
 	case errors.Is(err, ErrInvalidHistoryPeriod):
 		return h.WriteValidationError(writer, "Invalid history period", []base.ValidationErrorField{

@@ -376,23 +376,23 @@ func PreviousOccurrence(window *MaintenanceWindow, now time.Time) *Occurrence {
 		minStep = 28 * 24 * time.Hour
 	}
 
-	lo, hi := 0, int(now.Sub(window.StartAt)/minStep)+1
+	low, high := 0, int(now.Sub(window.StartAt)/minStep)+1
 
-	for lo < hi {
-		mid := (lo + hi + 1) / 2
+	for low < high {
+		mid := (low + high + 1) / 2
 		if !adder(window.StartAt, mid).Add(duration).After(now) {
-			lo = mid
+			low = mid
 		} else {
-			hi = mid - 1
+			high = mid - 1
 		}
 	}
 
 	// A recurrence end cuts the series: step back to the last allowed start.
-	for lo > 0 && window.RecurrenceEnd != nil && adder(window.StartAt, lo).After(*window.RecurrenceEnd) {
-		lo--
+	for low > 0 && window.RecurrenceEnd != nil && adder(window.StartAt, low).After(*window.RecurrenceEnd) {
+		low--
 	}
 
-	occStart := adder(window.StartAt, lo)
+	occStart := adder(window.StartAt, low)
 	occEnd := occStart.Add(duration)
 
 	if occEnd.After(now) || (window.RecurrenceEnd != nil && occStart.After(*window.RecurrenceEnd)) {

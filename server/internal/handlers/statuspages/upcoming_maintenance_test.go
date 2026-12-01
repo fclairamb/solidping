@@ -315,7 +315,7 @@ func TestMaintenance_WindowWriteInvalidatesMemo(t *testing.T) {
 	r.NoError(err)
 	r.Empty(mid.Maintenance.Upcoming)
 
-	_, err = mwSvc.UpdateMaintenanceWindow(ctx, org.Slug, win.UID, maintenancewindows.UpdateRequest{
+	_, err = mwSvc.UpdateMaintenanceWindow(ctx, org.Slug, win.UID, &maintenancewindows.UpdateRequest{
 		StatusPageUIDs: []string{page.UID},
 	})
 	r.NoError(err)

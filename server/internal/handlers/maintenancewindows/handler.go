@@ -104,7 +104,7 @@ func (h *Handler) Update(writer http.ResponseWriter, req *http.Request) error {
 		})
 	}
 
-	window, err := h.svc.UpdateMaintenanceWindow(req.Context(), orgSlug, uid, updateReq)
+	window, err := h.svc.UpdateMaintenanceWindow(req.Context(), orgSlug, uid, &updateReq)
 	if err != nil {
 		return h.handleUpdateError(writer, req, err)
 	}

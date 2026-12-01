@@ -166,7 +166,7 @@ func (s *Service) createWindow(
 func (s *Service) updateWindow(
 	org *models.Organization, uid string, win *checks.ExportMaintenanceWindow, manifest string,
 ) func(context.Context) error {
-	req := maintenancewindows.UpdateRequest{
+	req := &maintenancewindows.UpdateRequest{
 		ManagedBy: ptr(manifest), Slug: ptr(win.Slug), Title: ptr(win.Title),
 		StartAt: ptr(win.StartAt), EndAt: ptr(win.EndAt),
 		Recurrence: ptr(recurrenceOf(win.Recurrence)), RecurrenceEnd: win.RecurrenceEnd,

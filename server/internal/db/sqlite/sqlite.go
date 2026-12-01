@@ -7207,7 +7207,7 @@ func (s *Service) ListMaintenanceWindows(
 
 // UpdateMaintenanceWindow updates a maintenance window by UID.
 func (s *Service) UpdateMaintenanceWindow(
-	ctx context.Context, uid string, update models.MaintenanceWindowUpdate,
+	ctx context.Context, uid string, update *models.MaintenanceWindowUpdate,
 ) error {
 	query := s.db.NewUpdate().
 		Model((*models.MaintenanceWindow)(nil)).

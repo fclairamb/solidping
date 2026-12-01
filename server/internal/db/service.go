@@ -1405,7 +1405,7 @@ type Service interface {
 	ListMaintenanceWindows(
 		ctx context.Context, orgUID string, filter models.ListMaintenanceWindowsFilter,
 	) ([]*models.MaintenanceWindow, error)
-	UpdateMaintenanceWindow(ctx context.Context, uid string, update models.MaintenanceWindowUpdate) error
+	UpdateMaintenanceWindow(ctx context.Context, uid string, update *models.MaintenanceWindowUpdate) error
 	DeleteMaintenanceWindow(ctx context.Context, orgUID, uid string) error
 	SetMaintenanceWindowChecks(ctx context.Context, windowUID string, checkUIDs, checkGroupUIDs []string) error
 	ListMaintenanceWindowChecks(ctx context.Context, windowUID string) ([]*models.MaintenanceWindowCheck, error)

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, getAuthToken, API_BASE, type Page } from "./fixtures";
 
 // Spec 2026-12-01-03: a maintenance window is published on chosen status pages
 // ("Publish on status pages" multi-select + "Notify subscribers" switch), and
@@ -6,19 +6,13 @@ import { test, expect, type Page } from "./fixtures";
 //
 // Runs against the test org (test@test.com / test) in SP_RUNMODE=test.
 
-async function token(page: Page): Promise<string> {
-  const value = await page.evaluate(() =>
-    localStorage.getItem("solidping_token"),
-  );
-  if (!value) throw new Error("no token in localStorage");
-  return value;
-}
+const token = (page: Page) => getAuthToken(page);
 
 async function seedStatusPage(
   page: Page,
   suffix: string,
 ): Promise<{ uid: string; slug: string }> {
-  const res = await page.request.post("/api/v1/orgs/test/status-pages", {
+  const res = await page.request.post(`${API_BASE}/api/v1/orgs/test/status-pages`, {
     headers: { Authorization: `Bearer ${await token(page)}` },
     data: {
       name: `E2E publish ${suffix}`,
@@ -38,6 +32,8 @@ test.describe("Maintenance windows published on status pages", () => {
   }) => {
     const page = authenticatedPage;
     const suffix = Date.now().toString().slice(-9);
+    await page.goto("orgs/test/maintenance-windows");
+    await page.waitForLoadState("networkidle");
     const statusPage = await seedStatusPage(page, suffix);
 
     await page.goto("orgs/test/maintenance-windows/new");
@@ -72,7 +68,7 @@ test.describe("Maintenance windows published on status pages", () => {
     // round-trips through the API.
     const uid = page.url().split("/").pop()!;
     const res = await page.request.get(
-      `/api/v1/orgs/test/maintenance-windows/${uid}`,
+      `${API_BASE}/api/v1/orgs/test/maintenance-windows/${uid}`,
       { headers: { Authorization: `Bearer ${await token(page)}` } },
     );
     const body = await res.json();
@@ -82,6 +78,8 @@ test.describe("Maintenance windows published on status pages", () => {
   test("sets the page's maintenance horizons", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
     const suffix = Date.now().toString().slice(-9);
+    await page.goto("orgs/test/maintenance-windows");
+    await page.waitForLoadState("networkidle");
     const statusPage = await seedStatusPage(page, `h${suffix}`);
 
     await page.goto(`orgs/test/status-pages/${statusPage.uid}/edit`);
@@ -98,7 +96,7 @@ test.describe("Maintenance windows published on status pages", () => {
     await page.waitForURL(/\/status-pages\/[^/]+$/, { timeout: 10000 });
 
     const res = await page.request.get(
-      `/api/v1/orgs/test/status-pages/${statusPage.uid}`,
+      `${API_BASE}/api/v1/orgs/test/status-pages/${statusPage.uid}`,
       { headers: { Authorization: `Bearer ${await token(page)}` } },
     );
     const body = await res.json();

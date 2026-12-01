@@ -218,16 +218,16 @@ func buildMaintenanceBlocks(
 // sortMaintenance orders by start time (ascending for ongoing and upcoming,
 // most recent first for past), with the UID as a stable tie-break.
 func sortMaintenance(list []PublicMaintenance, ascending bool) {
-	sort.Slice(list, func(a, b int) bool {
-		if !list[a].StartsAt.Equal(list[b].StartsAt) {
+	sort.Slice(list, func(left, right int) bool {
+		if !list[left].StartsAt.Equal(list[right].StartsAt) {
 			if ascending {
-				return list[a].StartsAt.Before(list[b].StartsAt)
+				return list[left].StartsAt.Before(list[right].StartsAt)
 			}
 
-			return list[a].StartsAt.After(list[b].StartsAt)
+			return list[left].StartsAt.After(list[right].StartsAt)
 		}
 
-		return list[a].UID < list[b].UID
+		return list[left].UID < list[right].UID
 	})
 }
 

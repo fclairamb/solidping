@@ -304,7 +304,7 @@ func (h *Handler) toolUpdateMaintenanceWindow(
 	if errMsg != "" {
 		return errorResult(errMsg)
 	}
-	window, err := h.maintenanceSvc.UpdateMaintenanceWindow(ctx, orgSlug, uid, *req)
+	window, err := h.maintenanceSvc.UpdateMaintenanceWindow(ctx, orgSlug, uid, req)
 	if err != nil {
 		return errorResult(err.Error())
 	}

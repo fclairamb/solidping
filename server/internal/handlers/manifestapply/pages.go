@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -368,12 +369,13 @@ func (s *Service) diffPage(
 	addBool("showResponseTime", existing.ShowResponseTime, page.ShowResponseTime)
 
 	if page.MaintenanceUpcomingDays != nil {
-		add("maintenanceUpcomingDays", fmt.Sprint(existing.MaintenanceUpcomingDays),
-			fmt.Sprint(*page.MaintenanceUpcomingDays))
+		add("maintenanceUpcomingDays", strconv.Itoa(existing.MaintenanceUpcomingDays),
+			strconv.Itoa(*page.MaintenanceUpcomingDays))
 	}
 
 	if page.MaintenancePastDays != nil {
-		add("maintenancePastDays", fmt.Sprint(existing.MaintenancePastDays), fmt.Sprint(*page.MaintenancePastDays))
+		add("maintenancePastDays", strconv.Itoa(existing.MaintenancePastDays),
+			strconv.Itoa(*page.MaintenancePastDays))
 	}
 
 	if page.Sections == nil {
