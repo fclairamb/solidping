@@ -544,6 +544,22 @@ func (c *Client) LookupUserByEmail(ctx context.Context, email string) (*SlackUse
 	return &result.User, true, nil
 }
 
+// AuthTest returns the workspace (team_id) the client's token belongs to, as
+// reported by Slack's auth.test. It is the only proof that a stored token was
+// granted for a given workspace: a connection's team_id setting is just data.
+func (c *Client) AuthTest(ctx context.Context) (string, error) {
+	var result struct {
+		OK     bool   `json:"ok"`
+		TeamID string `json:"team_id"` //nolint:tagliatelle // Slack API field name
+	}
+
+	if err := c.callFormAPI(ctx, "auth.test", url.Values{}, &result); err != nil {
+		return "", err
+	}
+
+	return result.TeamID, nil
+}
+
 // callAPI makes a Slack API call with a JSON-encoded body. This is the right
 // transport for Slack's write methods (chat.*, views.*, reactions.*), which
 // accept application/json. It is NOT suitable for the cursor-paginated read
