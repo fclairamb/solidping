@@ -8675,6 +8675,14 @@ export interface AgentInfo {
   /** `false` when the version is below the server's minimum supported agent
    * version (spec 2026-11-26-04). Absent/true otherwise. */
   versionSupported?: boolean;
+  /** Where the agent runs (spec 2026-12-01-05); `null` when never reported. */
+  runtime?: "kubernetes" | "docker" | "podman" | "binary" | null;
+  /** The agent runs a binary it downloaded on an upgrade request
+   * (SP_AGENT_SELF_UPDATE); `imageVersion` is its image's, still the old one. */
+  selfUpdated?: boolean;
+  imageVersion?: string | null;
+  /** Asked to upgrade by the server, came back on its old version. */
+  upgradeIgnored?: boolean;
   /** Active and seen within the liveness window — the same rule the
    * location's liveness monitor uses, computed server-side (spec
    * 2026-09-25-05). */
