@@ -89,6 +89,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:types.vnc": ["fr", "de", "es", "zh"], // "VNC"
   "checks:types.udp": ["fr", "de", "es", "zh"], // "UDP"
   "checks:types.ssh": ["fr", "de", "es", "zh"], // "SSH"
+  "checks:types.socks5": ["fr", "de", "es", "zh"], // "SOCKS5"
+  "checks:tunnel.viaTitle": ["fr", "de"], // "Tunnel"
   "checks:types.pop3": ["fr", "de", "es", "zh"], // "POP3"
   "checks:types.imap": ["fr", "de", "es", "zh"], // "IMAP"
   "checks:types.ftp": ["fr", "de", "es", "zh"], // "FTP"
