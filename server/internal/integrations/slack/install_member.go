@@ -266,14 +266,37 @@ func (s *Service) ensureHomeOrg(ctx context.Context, orgUID, teamID, teamName st
 }
 
 // oldestConnectedOrg returns the live org holding the oldest Slack connection
-// for teamID, or (nil, nil) when the team is connected nowhere.
+// for teamID whose bot token Slack attests belongs to teamID, or (nil, nil)
+// when no such connection exists. A connection's team_id setting alone never
+// picks an org: only a token granted by an OAuth exchange for the workspace
+// proves the org installed it.
 func (s *Service) oldestConnectedOrg(ctx context.Context, teamID string) (*models.Organization, error) {
-	org, _, err := s.oldestConnection(ctx, teamID)
+	conns, err := s.db.ListChannelsByProperty(ctx, string(models.ConnectionTypeSlack), "team_id", teamID)
+	if err != nil {
+		return nil, fmt.Errorf("list slack connections: %w", err)
+	}
 
-	return org, err
+	for _, conn := range conns {
+		org, orgErr := s.db.GetOrganization(ctx, conn.OrganizationUID)
+		if orgErr != nil {
+			if errors.Is(orgErr, sql.ErrNoRows) {
+				continue
+			}
+
+			return nil, fmt.Errorf("get organization: %w", orgErr)
+		}
+
+		if s.connectionHoldsTeam(ctx, conn, teamID) {
+			return org, nil
+		}
+	}
+
+	return nil, nil //nolint:nilnil // (nil, nil) means no genuine connection, as documented.
 }
 
-// oldestConnection is oldestConnectedOrg returning the connection too.
+// oldestConnection returns the live org holding the oldest Slack connection
+// for teamID and that connection, whatever its token; (nil, nil, nil) when
+// the team is connected nowhere.
 func (s *Service) oldestConnection(
 	ctx context.Context, teamID string,
 ) (*models.Organization, *models.Integration, error) {

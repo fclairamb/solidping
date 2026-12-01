@@ -1337,17 +1337,8 @@ func (s *Service) applyUpdateSettings(
 	secrets := credentials.ConnectionSecretFields(conn.Type)
 	merged := credentials.MergePatch(existing, reqSettings, secrets)
 
-	// The Teams bot's provider-side identity is server-owned: it is written
-	// only from signature-verified Bot Framework activities. Restoring those
-	// keys from the stored settings makes them immutable through this API, so
-	// the creation guard above cannot be side-stepped by PATCHing a
-	// tenant_id (or a forged destination) onto an existing connection.
-	if conn.Type == models.ConnectionTypeMSTeamsBot {
-		restoreMSTeamsBotServerFields(existing, merged)
-
-		if vErr := validateMSTeamsBotDestination(merged); vErr != nil {
-			return vErr
-		}
+	if vErr := restoreServerOwnedSettings(conn.Type, existing, merged); vErr != nil {
+		return vErr
 	}
 
 	if vErr := s.verifyPhoneOnUpdate(ctx, conn.Type, existing, merged); vErr != nil {
@@ -1442,11 +1433,60 @@ func validateMSTeamsBotDestination(merged map[string]any) error {
 	return nil
 }
 
+// restoreServerOwnedSettings puts back, from the stored settings, the keys of
+// a connection only the server writes, and validates what depends on them.
+//
+// The Teams bot's provider-side identity is written only from
+// signature-verified Bot Framework activities; restoring it makes it
+// immutable through this API, so the creation guard cannot be side-stepped by
+// PATCHing a tenant_id (or a forged destination) onto an existing connection.
+//
+// A Slack connection's workspace identity and bot credentials are written
+// only by the OAuth exchange. Inbound routing and install-time org reuse key
+// on team_id, so it must not be settable through this API either.
+func restoreServerOwnedSettings(connType models.ConnectionType, existing, merged map[string]any) error {
+	switch connType { //nolint:exhaustive // only these types have server-owned keys.
+	case models.ConnectionTypeMSTeamsBot:
+		restoreMSTeamsBotServerFields(existing, merged)
+
+		return validateMSTeamsBotDestination(merged)
+	case models.ConnectionTypeSlack:
+		restoreServerOwnedFields(slackServerOwnedKeys, existing, merged)
+
+		return nil
+	default:
+		return nil
+	}
+}
+
+// slackServerOwnedKeys are the slack settings keys that only the OAuth
+// exchange (slack.Service.createOrUpdateConnection) may write: the workspace
+// identity, the bot identity and token, and the granted scopes. Operator
+// choices (default destination, mention_on_call, comment_ingestion) stay
+// client-settable.
+//
+//nolint:gochecknoglobals // constant key list
+var slackServerOwnedKeys = []string{
+	"team_id",
+	"team_name",
+	"bot_user_id",
+	"installed_by_user_id",
+	"scopes",
+	"access_token",
+}
+
 // restoreMSTeamsBotServerFields overwrites the server-owned keys in merged
 // with their stored values (deleting them when unset), discarding whatever
 // the client sent.
 func restoreMSTeamsBotServerFields(existing, merged map[string]any) {
-	for _, key := range msTeamsBotServerOwnedKeys {
+	restoreServerOwnedFields(msTeamsBotServerOwnedKeys, existing, merged)
+}
+
+// restoreServerOwnedFields overwrites keys in merged with their stored values
+// in existing, deleting those absent from storage, so a PATCH can neither
+// change nor add them.
+func restoreServerOwnedFields(keys []string, existing, merged map[string]any) {
+	for _, key := range keys {
 		if stored, ok := existing[key]; ok {
 			merged[key] = stored
 

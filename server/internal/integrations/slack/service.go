@@ -372,6 +372,10 @@ func (s *Service) GetConnectionByTeamID(ctx context.Context, teamID string) (*mo
 		return nil, err
 	}
 
+	// The fallback trusts the team_id setting without asking Slack (this runs
+	// on every inbound request). That setting is server-owned: only the OAuth
+	// exchange writes it, and the boot sweep ReportMismatchedTeamConnections
+	// names any row rewritten before it was.
 	conns, err := s.db.ListChannelsByProperty(
 		ctx, string(models.ConnectionTypeSlack), "team_id", teamID,
 	)
