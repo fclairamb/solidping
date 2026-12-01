@@ -7,7 +7,14 @@ is developed in this repo, at [`deploy/aur/`](../../deploy/aur/), and the AUR gi
 repository only receives the rendered files.
 
 **Status:** packaging and CI ready; **not on the AUR yet**. The first publication
-needs an operator action (below).
+needs an operator action (below), blocked since 2026-11-21 because AUR account
+registration is closed (issue #971).
+
+Until then, Arch users install the same `solidping-bin` package from our own pacman
+repository, [fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch)
+(GitHub Pages, signed, x86_64/aarch64/riscv64, bumped by Renovate on each release). It
+does not depend on `deploy/aur/`. Once the package is on the AUR, archive that repository
+and point the "Arch Linux" section of `web/docs/docs/installation/linux.md` at the AUR.
 
 ## Files
 
