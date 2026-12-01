@@ -2,6 +2,7 @@
 // hardcoded English — do not add i18n keys for the showcase content.
 // Only the sidebar entry (nav:designReference) is translated.
 
+import { type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { ShortcutsList } from "@/components/shortcuts-help";
 import { asTranslateFn } from "@/lib/i18n-types";
 import { useMemo, useState } from "react";
@@ -58,7 +59,6 @@ import {
   RotateCw,
   Save,
   Search,
-  Sun,
   Trash2,
   TrendingUp,
   Upload,
@@ -772,41 +772,38 @@ function OverviewSection() {
 }
 
 function PageThemeToggle() {
-  const isDark = () =>
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("dark");
-  const [dark, setDark] = useState<boolean>(isDark);
-
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // Storage may be unavailable (private mode); the visual toggle still works.
-    }
-  };
+  const [choice, setChoice] = useThemeChoice();
+  const options: { value: ThemeChoice; label: string }[] = [
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+    { value: "dark-gray", label: "Dark gray" },
+    { value: "system", label: "System" },
+  ];
 
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-sm font-medium">Theme</p>
         <p className="text-xs text-muted-foreground">
-          Toggles the same <code>html.dark</code> class the sidebar toggle uses.
+          Same helper as the sidebar switch: <code>html.dark</code>, plus{" "}
+          <code>html.dark-gray</code> for the neutral variant.
         </p>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={toggle}
-        aria-pressed={dark}
-        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      >
-        {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        <span>{dark ? "Light mode" : "Dark mode"}</span>
-      </Button>
+      <div className="flex gap-1" data-testid="design-reference-theme">
+        {options.map((option) => (
+          <Button
+            key={option.value}
+            type="button"
+            variant={choice === option.value ? "default" : "outline"}
+            size="sm"
+            onClick={() => setChoice(option.value)}
+            aria-pressed={choice === option.value}
+            data-testid={`design-reference-theme-${option.value}`}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }

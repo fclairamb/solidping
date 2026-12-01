@@ -129,6 +129,7 @@ test.describe("control surface elevation", () => {
     );
     if (isDark) {
       await page.getByTestId("theme-toggle").click();
+      await page.getByTestId("theme-option-light").click();
       await expect
         .poll(() =>
           page.evaluate(() =>
@@ -141,6 +142,7 @@ test.describe("control surface elevation", () => {
     await assertOrdering(page, "light");
 
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId("theme-option-dark").click();
     await expect
       .poll(() =>
         page.evaluate(() =>

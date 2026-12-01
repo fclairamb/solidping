@@ -89,8 +89,8 @@ test.describe("always-dark sidebar", () => {
     // The theme toggle reads the DOCUMENT theme, not the sidebar's class: in
     // light mode it still offers "dark mode" and shows the moon.
     const toggle = page.getByTestId("theme-toggle");
-    await expect(toggle).toHaveAttribute("aria-label", /dark mode/i);
-    await expect(toggle.locator("svg.lucide-moon")).toHaveCount(1);
+    await expect(toggle).toHaveAttribute("aria-label", /theme/i);
+    await expect(toggle.locator("svg.lucide-sun")).toHaveCount(1);
   });
 
   test("is a little deeper in dark mode, and the toggle flips the page, not the sidebar", async ({
@@ -100,10 +100,11 @@ test.describe("always-dark sidebar", () => {
     await useTheme(page, "light");
 
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId("theme-option-dark").click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
       .toBe(true);
-    await expect(page.getByTestId("theme-toggle")).toHaveAttribute("aria-label", /light mode/i);
+    await expect(page.getByTestId("theme-toggle").locator("svg.lucide-moon")).toHaveCount(1);
 
     const paint = await sidebarPaint(page);
     expect(paint.rootIsDark).toBe(true);

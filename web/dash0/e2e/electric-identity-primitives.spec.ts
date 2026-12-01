@@ -342,6 +342,7 @@ test.describe("tonal primitives", () => {
 
     const isDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId(isDark ? "theme-option-light" : "theme-option-dark").click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
       .toBe(!isDark);
