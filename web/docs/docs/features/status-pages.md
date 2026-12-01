@@ -300,6 +300,10 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Publication delay | Debounce before an incident goes public (default 60 s) |
 | When the incident resolves | `always` / `if_untouched` / `never` |
 
+### Region names on the chart
+
+When a check runs from several regions, the chart's tooltip and legend label each region with its name and emoji (for example "Europe West"), not its slug. A region without a name falls back to its slug. A private location is renamed from its edit page in the dashboard (Organization > Private locations).
+
 ### What a response-time point is
 
 Every point on a component's response-time chart is a **p95 over a period**, not

@@ -80,6 +80,10 @@ export interface ResponseTimePoint {
 // region).
 export interface ResponseTimeSeries {
   region?: string;
+  // Display label resolved by the backend; absent when the key has no
+  // definition. Fall back to `region`.
+  regionName?: string;
+  regionEmoji?: string;
   points: ResponseTimePoint[];
 }
 

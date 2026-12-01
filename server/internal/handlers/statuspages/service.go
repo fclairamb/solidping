@@ -488,6 +488,8 @@ type Service struct {
 	// has passed — see memo.go. nil is valid and computes through, which is what
 	// a Service built as a struct literal gets.
 	memo *pageMemo
+	// regionLabels resolves region display names for the response-time chart.
+	regionLabels RegionLabelProvider
 }
 
 // SetJobsService wires the job queue used to deliver the custom-domain
@@ -562,6 +564,7 @@ func NewService(dbService db.Service, cfg *config.Config, ent *entitlements.Serv
 		verifyLimiter: newVerifyRateLimiter(customDomainVerifyPerMinute, time.Minute),
 		unlockLimiter: newUnlockRateLimiter(),
 		memo:          newPageMemo(),
+		regionLabels:  newRegionsLabelProvider(dbService),
 	}
 }
 
@@ -1016,8 +1019,13 @@ type ResponseTimePoint struct {
 // Region is nil for results with no recorded region (NULL — legacy rows from
 // before regions were tracked, or a check with a single implicit region).
 type ResponseTimeSeries struct {
-	Region *string             `json:"region,omitempty"`
-	Points []ResponseTimePoint `json:"points"`
+	Region *string `json:"region,omitempty"`
+	// RegionName / RegionEmoji are the region's display label, resolved
+	// server-side for cloud and private regions. Omitted when the key has no
+	// definition (deleted region, legacy row) or an empty name.
+	RegionName  *string             `json:"regionName,omitempty"`
+	RegionEmoji *string             `json:"regionEmoji,omitempty"`
+	Points      []ResponseTimePoint `json:"points"`
 }
 
 // --- Request types ---
@@ -2957,6 +2965,10 @@ func (s *Service) computeStatusPageView(
 	// Enrich resources with availability data
 	if lean.ShowAvailability || lean.ShowResponseTime {
 		s.enrichWithAvailability(ctx, org.UID, &lean, sections)
+
+		if lean.ShowResponseTime {
+			s.applyRegionLabels(ctx, org.UID, sections)
+		}
 	}
 
 	// Page-level uptime for the same window (spec 2026-08-29-08). Derived from
