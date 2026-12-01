@@ -914,11 +914,14 @@ func (s *Service) freshnessAndMaintenance(
 		return wasStale, false, nil
 	}
 
-	// Leaving stale is the one status write maintenance does not suppress:
-	// otherwise a check that went quiet and came back inside a window would
-	// keep reading "No data" until the window ends.
-	if wasStale {
-		return wasStale, true, s.leaveStaleInMaintenance(ctx, check, result, resultStatus)
+	// Leaving stale, and a new check's first status, are the status writes
+	// maintenance does not suppress: otherwise a check that went quiet and
+	// came back inside a window would keep reading "No data", and a check
+	// added during a window would keep reading "Waiting", until the window
+	// ends (#1169).
+	firstStatus := check.Status == models.CheckStatusCreated && resultStatus.IsRealForFreshness()
+	if wasStale || firstStatus {
+		return wasStale, true, s.establishStatusInMaintenance(ctx, check, result, resultStatus, wasStale)
 	}
 
 	// DEBUG: this fires on every result for the length of the window, which an
@@ -958,15 +961,17 @@ func (s *Service) refreshLiveState(ctx context.Context, check *models.Check, res
 	}
 }
 
-// leaveStaleInMaintenance writes a stale check's first real result inside a
-// maintenance window. Maintenance still suppresses everything incident-shaped:
+// establishStatusInMaintenance writes a stale or newly created check's first
+// real result inside a maintenance window. Maintenance still suppresses
+// everything incident-shaped:
 // no clocks are armed or cleared (the sweep already cleared them), nothing
 // opens or resolves. Only the visible status moves, to what the result says —
 // with a failure reading `down` only behind an already-open incident and
 // `validating` otherwise, so the check never renders down with nothing behind
 // it.
-func (s *Service) leaveStaleInMaintenance(
+func (s *Service) establishStatusInMaintenance(
 	ctx context.Context, check *models.Check, result *models.Result, resultStatus models.ResultStatus,
+	wasStale bool,
 ) error {
 	activeIncident, lookupErr := s.db.FindActiveIncidentByCheckUID(ctx, check.UID)
 	if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
@@ -991,12 +996,15 @@ func (s *Service) leaveStaleInMaintenance(
 	if err := s.db.UpdateCheckStatusAndClocks(
 		ctx, check.UID, newStatus, 1, &now, models.IncidentClockUpdate{},
 	); err != nil {
-		return fmt.Errorf("failed to leave stale during maintenance: %w", err)
+		return fmt.Errorf("failed to establish status during maintenance: %w", err)
 	}
 
 	s.publishStatusHint(ctx, check.OrganizationUID, check.UID, true)
 	logStatusChange(ctx, check, check.Status, newStatus, result)
-	s.recordMonitoringResumed(ctx, check, activeIncident, now)
+
+	if wasStale {
+		s.recordMonitoringResumed(ctx, check, activeIncident, now)
+	}
 
 	check.Status = newStatus
 	check.StatusStreak = 1
