@@ -228,7 +228,7 @@ func TestFormatter_FormatIncidentEscalated(t *testing.T) {
 	subject, html, text, err := formatter.Format("incident-escalated.html", i18n.English, incidentViewModel())
 	r.NoError(err)
 
-	r.Equal("🟠 Production API is still down, escalated (#42)", subject)
+	r.Equal("🚨 Production API is still down, escalated (#42)", subject)
 	r.Regexp(checkNameHeadlinePattern+`is still down</h1>`, html)
 	r.Contains(html, "escalated")
 	r.Regexp(`>Failed checks</td><td class="value"[^>]*>3</td>`, html)
@@ -290,7 +290,7 @@ func TestFormatter_FormatEscalation(t *testing.T) {
 	subject, html, text, err := formatter.Format("escalation.html", i18n.English, data)
 	r.NoError(err)
 
-	r.Equal("🟠 Production API is still down, escalated to you (#42)", subject)
+	r.Equal("🚨 Production API is still down, escalated to you (#42)", subject)
 	r.NotEmpty(html, "escalation email must have an HTML part")
 	r.Contains(html, "#42")
 	r.Contains(html, "style=") // CSS inlined

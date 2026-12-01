@@ -24,19 +24,19 @@ const alertsZone = "America/New_York"
 var alertsExpectations = map[string]map[string][2]string{
 	"escalation.html": {
 		"en": {
-			"🟠 Production API is still down, escalated to you (#42)",
+			"🚨 Production API is still down, escalated to you (#42)",
 			"Nobody acknowledged it in time, so it was escalated to you.",
 		},
 		"fr": {
-			"🟠 Production API est toujours en panne, incident escaladé vers vous (#42)",
+			"🚨 Production API est toujours en panne, incident escaladé vers vous (#42)",
 			"Personne n'a acquitté l'incident à temps, il vous a donc été escaladé.",
 		},
 		"de": {
-			"🟠 Production API ist weiterhin ausgefallen, an Sie eskaliert (#42)",
+			"🚨 Production API ist weiterhin ausgefallen, an Sie eskaliert (#42)",
 			"Niemand hat den Vorfall rechtzeitig bestätigt, daher wurde er an Sie eskaliert.",
 		},
 		"es": {
-			"🟠 Production API sigue fallando, se te ha escalado el incidente (#42)",
+			"🚨 Production API sigue fallando, se te ha escalado el incidente (#42)",
 			"Nadie ha reconocido el incidente a tiempo, así que se te ha escalado.",
 		},
 	},
