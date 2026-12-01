@@ -727,10 +727,13 @@ test.describe("Status page appearance editor", () => {
     // with no widget option touched — this is the MutationObserver-backed
     // reactivity in useIsDashDark(), not a one-time read at mount.
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId("theme-option-dark").click();
+    await expect(page.getByTestId("theme-option-dark")).toHaveCount(0);
     await expect.poll(backgroundColor).toBe("rgb(11, 18, 32)");
 
     // And back again, proving it isn't a one-way/stuck transition.
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId("theme-option-light").click();
     await expect.poll(backgroundColor).toBe("rgb(248, 250, 252)");
   });
 
