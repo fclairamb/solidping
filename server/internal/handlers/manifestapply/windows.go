@@ -282,7 +282,8 @@ func (s *Service) knownPageSlugs(
 		return nil, fmt.Errorf("list status pages: %w", err)
 	}
 
-	known := make(map[string]bool, len(pages)+len(doc.StatusPages))
+	// No capacity hint: the summed lengths could overflow, and the map grows on its own.
+	known := make(map[string]bool)
 	for _, page := range pages {
 		known[page.Slug] = true
 	}

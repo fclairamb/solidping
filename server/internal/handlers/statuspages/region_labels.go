@@ -48,7 +48,8 @@ func (p regionsLabelProvider) RegionLabels(ctx context.Context, orgUID string) (
 		return nil, err //nolint:wrapcheck // logged by the caller
 	}
 
-	labels := make(map[string]RegionLabel, len(global)+len(custom))
+	// No capacity hint: the summed lengths could overflow, and the map grows on its own.
+	labels := make(map[string]RegionLabel)
 	for idx := range global {
 		def := &global[idx]
 		labels[def.Slug] = RegionLabel{Name: def.Name, Emoji: def.Emoji}
