@@ -28,6 +28,10 @@ Severity: Medium. Who can trigger it: a member with the `user` role in the targe
 - `integrations/slack`: a member install completed by a `user`-role member for a workspace with no home org connects the workspace but records no `organization_providers` row; fails before the fix. Positive control: the same install by an admin records the home org.
 - `handlers/auth`: after a `user`-role install, a Slack login attested for that workspace is not auto-admitted (it falls through to a membership request); after an admin install it is (positive control).
 
-## Open questions
+## Resolved open questions
+
+- A `user`-role member can still install the Slack app (it is how members wire notifications), but their install never records the home org. (autopilot: recommended answer)
+
+### Original question
 
 - Should a `user`-role member be able to install the Slack app at all? Recommended: yes (it is how members wire notifications), but without the home-org side effect, as proposed.

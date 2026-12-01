@@ -31,6 +31,10 @@ Severity: Medium. Who can trigger it: any member of the Slack workspace the org 
 - Same matrix for `checks add`, `/solidping check <url>`, `/solidping create` and `config default-channel` (admin floor for the last one).
 - `checks list` from an unlinked user still answers (documents the read decision).
 
-## Open questions
+## Resolved open questions
+
+- Read commands (`checks list`, `results`, `incidents list`) do not require a linked member for now: they show what the org already posts into that workspace. Revisit with the comment-ingestion decision of BB2. (autopilot: recommended answer)
+
+### Original question
 
 - Should read commands (`checks list`, `results`, `incidents list`) also require a linked member? Recommended: no for now, they show what the org already posts into that workspace; revisit with the comment-ingestion decision of BB2.
