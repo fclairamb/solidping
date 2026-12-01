@@ -138,6 +138,16 @@ type ClientFrame struct {
 	// the server never sends it one either (it must be upgraded by hand). Use
 	// VersionPinned and PredatesAutoUpgrade rather than reading the pointer.
 	AutoUpgrade *bool `json:"autoUpgrade,omitempty"`
+	// Runtime is where the agent runs (spec 2026-12-01-05): kubernetes,
+	// docker, podman or binary (runtimeenv). Sent with Version. OPTIONAL: an
+	// older agent omits it and the server leaves the stored value as it is.
+	Runtime string `json:"runtime,omitempty"`
+	// SelfUpdated is set when the running binary is one the agent downloaded
+	// and exec'd on an upgrade request (SP_AGENT_SELF_UPDATE), not the image's
+	// own. ImageVersion is then the version of the image under it. Both sent
+	// with Runtime.
+	SelfUpdated  bool   `json:"selfUpdated,omitempty"`
+	ImageVersion string `json:"imageVersion,omitempty"`
 	// Plugins are the plugin check types the agent loaded, with their schema
 	// (spec 2026-10-17-05 §18). Sent on the first claim of each connection
 	// only; the server stores them per org so the form and the validation of

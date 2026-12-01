@@ -163,7 +163,12 @@
     "unsupportedTitle": "Certains de vos agents ne sont plus pris en charge",
     "unsupportedBody": "{{names}} exécutent une version que le serveur ne prend plus en charge : mettez-les à jour dès maintenant, ils peuvent cesser de fonctionner à tout moment.",
     "outdatedTitle": "Certains de vos agents sont obsolètes",
-    "outdatedBody": "{{names}} ne se mettront pas à jour tout seuls. Pour Docker, lancez `docker compose pull && docker compose up -d`, puis passez l'image à {{image}} avec un minuteur de récupération. Pour Kubernetes, définissez `imagePullPolicy: Always` et l'image {{image}}."
+    "outdatedBody": "{{names}} ne se mettront pas à jour tout seuls. Pour Docker, lancez `docker compose pull && docker compose up -d`, puis passez l'image à {{image}} avec un minuteur de récupération. Pour Kubernetes, définissez `imagePullPolicy: Always` et l'image {{image}}.",
+    "selfUpdated": "mis à jour par lui-même",
+    "selfUpdatedImage": "mis à jour par lui-même, image v{{version}}",
+    "upgradeIgnoredContainer": "Mise à jour demandée, revenu sur cette version : récupérez la nouvelle image (`docker compose pull && docker compose up -d`) ou définissez SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredKubernetes": "Mise à jour demandée, revenu sur cette version : définissez `imagePullPolicy: Always` sur son pod, ou SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredBinary": "Mise à jour demandée, revenu sur cette version : mettez-le à jour à la main, ou utilisez l'image SolidPing."
   },
   "noData": "Aucune donnée",
   "labelPicker": {

@@ -60,6 +60,14 @@ type Worker struct {
 	// autoUpgrade: false (SP_AGENT_IGNORE_VERSION_DRIFT, spec 2026-11-22-04):
 	// it is never asked to upgrade, and its drift is shown as deliberate.
 	VersionPinned bool `bun:"version_pinned,notnull"`
+	// AgentRuntime is where the agent behind this row runs (spec
+	// 2026-12-01-05): kubernetes, docker, podman or binary. nil: not reported.
+	AgentRuntime *string `bun:"agent_runtime"`
+	// SelfUpdated records that the agent runs a binary it downloaded on an
+	// upgrade request (SP_AGENT_SELF_UPDATE), not its image's own; the image's
+	// version is then ImageVersion.
+	SelfUpdated  bool    `bun:"self_updated,notnull"`
+	ImageVersion *string `bun:"image_version"`
 	// VersionDriftedSince is when this agent first reported a version other
 	// than the server's (spec 2026-11-26-03); nil while it matches. The
 	// "still drifted 72 h later" rule of the outdated-agent notice reads it.

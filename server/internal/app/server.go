@@ -27,6 +27,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	k8sclient "k8s.io/client-go/kubernetes"
 
+	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/aichecks"
 	"github.com/fclairamb/solidping/server/internal/analytics"
 	"github.com/fclairamb/solidping/server/internal/app/services"
@@ -53,6 +54,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/email"
 	entitlementsapi "github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/handlers/agentreleases"
 	agentsadmin "github.com/fclairamb/solidping/server/internal/handlers/agents"
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentws"
@@ -1517,6 +1519,13 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// The task state lives on the attachment rail, written by the server only.
 	s.services.WorkerTasks.SetStateStore(attachmentsService)
 	agenttasks.NewHandler(s.services.WorkerTasks, s.dbService, s.config).Register(api)
+
+	// Release downloads for the agent self-update (spec 2026-12-01-05): a
+	// signed GET answered with a 307 to the GitHub release asset. Same inline
+	// auth as above, so the route is not an open redirector.
+	agentreleases.NewHandler(
+		s.config, s.dbService, agentcrypto.NewStoredNonceGuard(s.dbService, db.ErrAgentNonceReplayed),
+	).Register(api)
 
 	// The website crawl runs on worker tasks (spec 2026-10-22-03), for cloud
 	// workers and agents alike: its result goes through the agents' submit

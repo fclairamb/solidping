@@ -154,6 +154,13 @@ type WSBackend struct {
 	// announces autoUpgrade: false and ignores upgrade frames.
 	ignoreVersionDrift bool
 	ignoredUpgradeOnce sync.Once
+	// upgradeTarget is the server version of the upgrade frame that closed
+	// upgradeRequested (the self-update downloads it).
+	upgradeTarget string
+	// runtimeInfo is reported with the version (spec 2026-12-01-05).
+	runtimeInfo RuntimeInfo
+	// onConnected runs after every successful (re)connection.
+	onConnected func()
 
 	// onIdentityChange persists the identity after enrollment.
 	onIdentityChange func(*Identity)
@@ -172,6 +179,9 @@ type WSBackend struct {
 	// httpClient performs the out-of-band capture upload. Separate from the WS
 	// dial: this is a plain signed POST to the attachment endpoint.
 	httpClient *http.Client
+	// releaseHTTP downloads release assets (FetchRelease): longer timeout,
+	// redirects followed without the signed headers.
+	releaseHTTP *http.Client
 
 	logger *slog.Logger
 }
@@ -208,6 +218,25 @@ func WithEnvRefAllow(allow secretref.EnvAllowFunc) Option {
 // any upgrade frame it still receives.
 func WithIgnoreVersionDrift(ignore bool) Option {
 	return func(b *WSBackend) { b.ignoreVersionDrift = ignore }
+}
+
+// RuntimeInfo is what the agent reports about where it runs and whether it
+// updated its own binary (spec 2026-12-01-05).
+type RuntimeInfo struct {
+	Runtime      string
+	SelfUpdated  bool
+	ImageVersion string
+}
+
+// WithRuntimeInfo sets the runtime report sent with the agent's version.
+func WithRuntimeInfo(info RuntimeInfo) Option {
+	return func(b *WSBackend) { b.runtimeInfo = info }
+}
+
+// WithOnConnected registers a callback run after each successful connection
+// (enrollment or reconnect): the agent reached its server.
+func WithOnConnected(callback func()) Option {
+	return func(b *WSBackend) { b.onConnected = callback }
 }
 
 // WithRegionIdentities sets the shared region keys this agent unseals with.
@@ -259,6 +288,7 @@ func NewWSBackend(
 		tunnels:          map[string]*tunnelSnapshot{},
 		captures:         capturecache.NewDefault(),
 		httpClient:       &http.Client{Timeout: uploadTimeout},
+		releaseHTTP:      releaseClient(),
 		logger:           slog.Default().With("component", "agent_ws_backend"),
 	}
 
@@ -357,7 +387,7 @@ func (b *WSBackend) claim(
 	caps := b.claimCapabilities(ctx)
 	sendCaps, sendVersion, capsFor := b.capabilityReport(caps)
 
-	resp, err := b.request(ctx, &agents.ClientFrame{
+	claim := &agents.ClientFrame{
 		Type:         agents.MsgTypeClaim,
 		MaxJobs:      maxJobs,
 		CheckUID:     checkUID,
@@ -365,7 +395,12 @@ func (b *WSBackend) claim(
 		Version:      sendVersion,
 		AutoUpgrade:  b.autoUpgrade(),
 		Plugins:      manifests,
-	})
+	}
+	if sendVersion != "" {
+		b.addRuntimeInfo(claim)
+	}
+
+	resp, err := b.request(ctx, claim)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -819,7 +854,7 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		return fmt.Errorf("read hello: %w", err)
 	}
 
-	if err := wsjson.Write(ctx, conn, agents.ClientFrame{
+	enroll := agents.ClientFrame{
 		Type:             agents.MsgTypeEnroll,
 		Name:             b.name,
 		Ed25519PublicKey: b.identity.Ed25519PublicKey,
@@ -827,7 +862,10 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		BootID:           b.bootID,
 		Version:          version.Get().Version,
 		AutoUpgrade:      b.autoUpgrade(),
-	}); err != nil {
+	}
+	b.addRuntimeInfo(&enroll)
+
+	if err := wsjson.Write(ctx, conn, enroll); err != nil {
 		_ = conn.Close(websocket.StatusProtocolError, "enroll write failed")
 
 		return fmt.Errorf("write enroll: %w", err)
@@ -897,6 +935,20 @@ func (b *WSBackend) activateConn(
 
 	go b.readPump(pumpCtx, conn)
 	go b.pingLoop(pumpCtx, conn)
+
+	if b.onConnected != nil {
+		b.onConnected()
+	}
+}
+
+// addRuntimeInfo puts the runtime report on an enroll or claim frame.
+func (b *WSBackend) addRuntimeInfo(frame *agents.ClientFrame) {
+	frame.Runtime = b.runtimeInfo.Runtime
+	frame.SelfUpdated = b.runtimeInfo.SelfUpdated
+
+	if b.runtimeInfo.SelfUpdated {
+		frame.ImageVersion = b.runtimeInfo.ImageVersion
+	}
 }
 
 // dialReconnect performs a signed-header reconnect.

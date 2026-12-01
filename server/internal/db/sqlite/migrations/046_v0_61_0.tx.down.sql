@@ -7,3 +7,8 @@ alter table maintenance_windows drop column notify_subscribers;
 alter table maintenance_windows drop column subscribers_notified_at;
 alter table status_pages drop column maintenance_upcoming_days;
 alter table status_pages drop column maintenance_past_days;
+
+-- SECTION: agent-self-update
+alter table workers drop column agent_runtime;
+alter table workers drop column self_updated;
+alter table workers drop column image_version;

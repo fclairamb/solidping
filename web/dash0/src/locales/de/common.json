@@ -163,7 +163,12 @@
     "unsupportedTitle": "Einige Ihrer Agenten werden nicht mehr unterstützt",
     "unsupportedBody": "{{names}} laufen mit einer Version, die der Server nicht mehr unterstützt: Aktualisieren Sie sie jetzt, sie können jederzeit ausfallen.",
     "outdatedTitle": "Einige Ihrer Agenten sind veraltet",
-    "outdatedBody": "{{names}} aktualisieren sich nicht selbst. Für Docker führen Sie `docker compose pull && docker compose up -d` aus und stellen das Image dann mit einem Pull-Timer auf {{image}} um. Für Kubernetes setzen Sie `imagePullPolicy: Always` und das Image {{image}}."
+    "outdatedBody": "{{names}} aktualisieren sich nicht selbst. Für Docker führen Sie `docker compose pull && docker compose up -d` aus und stellen das Image dann mit einem Pull-Timer auf {{image}} um. Für Kubernetes setzen Sie `imagePullPolicy: Always` und das Image {{image}}.",
+    "selfUpdated": "selbst aktualisiert",
+    "selfUpdatedImage": "selbst aktualisiert, Image v{{version}}",
+    "upgradeIgnoredContainer": "Zum Upgrade aufgefordert, mit dieser Version zurückgekehrt: Laden Sie das neue Image (`docker compose pull && docker compose up -d`) oder setzen Sie SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredKubernetes": "Zum Upgrade aufgefordert, mit dieser Version zurückgekehrt: Setzen Sie `imagePullPolicy: Always` für den Pod oder SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredBinary": "Zum Upgrade aufgefordert, mit dieser Version zurückgekehrt: Aktualisieren Sie ihn manuell oder verwenden Sie das SolidPing-Image."
   },
   "noData": "Keine Daten",
   "labelPicker": {

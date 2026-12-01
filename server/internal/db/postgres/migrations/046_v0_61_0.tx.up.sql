@@ -1,6 +1,7 @@
 -- v0.61.0 — postgres migration.
 --
 --   SECTION: maintenance-publishing   maintenance windows published on chosen status pages (spec 2026-12-01-03)
+--   SECTION: agent-self-update        workers.agent_runtime / self_updated / image_version (spec 2026-12-01-05)
 
 -- ==========================================================================
 -- SECTION: maintenance-publishing
@@ -52,3 +53,15 @@ where mw.deleted_at is null
         or r.check_group_uid in (select c.check_group_uid from checks c where c.uid = mwc.check_uid)
       )
   );
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: agent-self-update
+-- ==========================================================================
+alter table workers add column agent_runtime text;
+alter table workers add column self_updated  boolean not null default false;
+alter table workers add column image_version text;
+comment on column workers.agent_runtime is 'Where the agent runs: kubernetes, docker, podman or binary. NULL = not reported.';
+comment on column workers.self_updated is 'The agent runs a binary it downloaded on an upgrade request, not its image''s own.';
+comment on column workers.image_version is 'Version of the image under a self-updated agent. NULL otherwise.';

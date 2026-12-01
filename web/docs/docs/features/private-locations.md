@@ -181,6 +181,8 @@ drain.
 | `SP_AGENT_DISCOVERY_CIDRS` | — | Comma-separated IPv4 prefixes discovery may probe, e.g. `10.0.0.0/8,192.168.0.0/16`. Required when discovery is enabled |
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
+| `SP_AGENT_SELF_UPDATE` | `auto` | On an upgrade request, download the server's release binary, verify it and run it in place instead of only exiting. `auto` does it on Docker and Podman, `true` everywhere (Kubernetes included), `false` never. See [Self-update](#self-update) |
+| `SP_AGENT_UPDATE_DIR` | `/tmp` | Where a self-updating agent keeps the binaries it downloaded (two at most) |
 | `SP_AGENT_PRINT_KEYS` | `false` | Prints the agent's **private key material** to stdout — opt-in bootstrap only (honoured on every start); unset it again afterwards |
 | `SP_SERVER_LISTEN` | `:4000` | Only its port is used: the agent answers its [container healthcheck](#container-healthcheck) on `127.0.0.1` at that port |
 
@@ -308,6 +310,45 @@ server's own registry is for:
   A container started with a plain `docker run` has no updater: it stays on
   its version until you pull the image and recreate the container by hand.
   Move it to Docker Compose to follow the server on its own.
+
+#### Self-update
+
+Without such a timer, a Docker or Podman agent asked to upgrade would come
+back on its old image. So by default (`SP_AGENT_SELF_UPDATE=auto`) an agent
+in a container updates **its own binary** instead: while it drains, it
+downloads `solidping-linux-<arch>.gz` of the server's version through the
+server (`GET /api/v1/agent/releases/<version>/<asset>`, signed with the
+agent's key, redirected to the GitHub release), checks its sha256 against the
+release's `solidping-checksums.txt`, then replaces itself with it without
+leaving the container. The dashboard then shows "self-updated, image vX"
+next to its version.
+
+| Runtime | `auto` | `true` | `false` |
+|---|---|---|---|
+| Docker, Podman | self-update | self-update | exit, the restart policy restarts it (same image) |
+| Kubernetes | exit, the kubelet pulls the image (`imagePullPolicy: Always`) | self-update | exit |
+| Binary (not in the image) | pinned, nothing happens | pinned, nothing happens | pinned, nothing happens |
+
+- **It never applies** to a pinned agent (`SP_AGENT_IGNORE_VERSION_DRIFT=true`,
+  the default for a binary) nor to a development build.
+- **Any failure falls back to the exit**: a failed download, a checksum
+  mismatch, a read-only or `noexec` `SP_AGENT_UPDATE_DIR`, an exec error. The
+  agent then exits 0 as described above. Point `SP_AGENT_UPDATE_DIR` at a
+  writable volume that allows execution if `/tmp` does not.
+- **Restarts keep the new version**: when the container restarts, the agent
+  starts the highest binary it downloaded that is newer than the image's own.
+  A downloaded binary that fails to reach the server twice in a row is
+  deleted, and the agent runs the image's binary again.
+- **Disk use is bounded**: the agent keeps the binary it runs and the
+  previous one, and deletes the rest.
+- **Known limit**: only the binary is updated. The rest of the image (its base
+  layers, its CA certificates, Chromium for browser checks) stays the old one
+  until the container is recreated. Pulling the image (the timer above, or
+  `imagePullPolicy: Always`) stays the recommended path; self-update is the
+  safety net.
+
+When the server asked an agent to upgrade and it came back on its old version,
+the dashboard says so next to its version, with the fix for its runtime.
 
 ### Kubernetes
 

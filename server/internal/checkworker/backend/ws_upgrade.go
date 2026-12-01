@@ -19,6 +19,15 @@ func (b *WSBackend) UpgradeRequested() <-chan struct{} {
 	return b.upgradeRequested
 }
 
+// UpgradeTarget is the server version the agent was asked to upgrade to, ""
+// before any request.
+func (b *WSBackend) UpgradeTarget() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.upgradeTarget
+}
+
 // autoUpgrade is the agent's autoUpgrade announcement: false when pinned.
 func (b *WSBackend) autoUpgrade() *bool {
 	follow := !b.ignoreVersionDrift
@@ -53,8 +62,11 @@ func (b *WSBackend) handleUpgradeRequest(ctx context.Context, frame *agents.Serv
 	}
 
 	b.upgradeOnce.Do(func() {
-		b.logger.InfoContext(ctx, "server asked this agent to upgrade: draining, then exiting",
+		b.logger.InfoContext(ctx, "server asked this agent to upgrade: draining",
 			"agent_version", version.Get().Version, "server_version", frame.TargetVersion)
+		b.mu.Lock()
+		b.upgradeTarget = frame.TargetVersion
+		b.mu.Unlock()
 		close(b.upgradeRequested)
 	})
 }

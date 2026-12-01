@@ -272,6 +272,49 @@ type AgentConfig struct {
 	// exiting for an upgrade would only stop it (issue #1110). Read by hand
 	// in applyAgentSecurityEnv.
 	IgnoreVersionDrift bool `koanf:"-"`
+	// SelfUpdate is SP_AGENT_SELF_UPDATE (spec 2026-12-01-05): auto (the
+	// default), true or false. On an upgrade request a self-updating agent
+	// downloads the server's release binary, verifies it and execs it in place
+	// instead of only exiting. auto self-updates on Docker and Podman, exits
+	// for a restart on Kubernetes (its pull policy fetches the new image) and
+	// does nothing for a bare binary (pinned already). Never applies to a
+	// pinned agent nor to a dev build. Read by hand in applyAgentSecurityEnv.
+	SelfUpdate AgentSelfUpdate `koanf:"-"`
+	// UpdateDir is SP_AGENT_UPDATE_DIR, where downloaded binaries are kept
+	// (default /tmp). Read by hand in applyAgentSecurityEnv.
+	UpdateDir string `koanf:"-"`
+}
+
+// AgentSelfUpdate is the SP_AGENT_SELF_UPDATE mode.
+type AgentSelfUpdate string
+
+// The SP_AGENT_SELF_UPDATE modes.
+const (
+	AgentSelfUpdateAuto  AgentSelfUpdate = "auto"
+	AgentSelfUpdateTrue  AgentSelfUpdate = "true"
+	AgentSelfUpdateFalse AgentSelfUpdate = "false"
+)
+
+// DefaultAgentUpdateDir is where an agent keeps downloaded binaries when
+// SP_AGENT_UPDATE_DIR is unset.
+const DefaultAgentUpdateDir = "/tmp"
+
+// parseAgentSelfUpdate reads an SP_AGENT_SELF_UPDATE value: auto, or any
+// boolean strconv accepts. Anything else is auto.
+func parseAgentSelfUpdate(value string) AgentSelfUpdate {
+	if strings.EqualFold(strings.TrimSpace(value), string(AgentSelfUpdateAuto)) {
+		return AgentSelfUpdateAuto
+	}
+
+	if b, err := strconv.ParseBool(strings.TrimSpace(value)); err == nil {
+		if b {
+			return AgentSelfUpdateTrue
+		}
+
+		return AgentSelfUpdateFalse
+	}
+
+	return AgentSelfUpdateAuto
 }
 
 // AgentsConfig is the server side of the deported agents (as opposed to
@@ -3139,6 +3182,13 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 		if b, err := strconv.ParseBool(v); err == nil {
 			cfg.IgnoreVersionDrift = b
 		}
+	}
+
+	cfg.SelfUpdate = parseAgentSelfUpdate(os.Getenv("SP_AGENT_SELF_UPDATE"))
+
+	cfg.UpdateDir = DefaultAgentUpdateDir
+	if v := strings.TrimSpace(os.Getenv("SP_AGENT_UPDATE_DIR")); v != "" {
+		cfg.UpdateDir = v
 	}
 }
 

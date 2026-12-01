@@ -2,6 +2,7 @@ package agents_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -159,3 +160,63 @@ func TestListAgentsFlagsUnsupportedVersion(t *testing.T) {
 }
 
 func ptr(s string) *string { return &s }
+
+// TestListAgentsSurfacesRuntimeAndSelfUpdate: the runtime report on the
+// workers row reaches the listing, and an agent the rolling upgrade asked
+// that is still on its old version is flagged upgradeIgnored (spec
+// 2026-12-01-05).
+func TestListAgentsSurfacesRuntimeAndSelfUpdate(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newSetup(t)
+	ctx := t.Context()
+
+	agent := models.NewAgent(env.org.UID, "@dc1", "docker-agent", "ed1", "age1x", "fp1")
+	_, err := env.dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+	r.NoError(err)
+
+	reported := "0.17.0"
+	worker, err := env.dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: agent.UID, Slug: agentcrypto.WorkerSlug(agent.UID),
+		Name: "agent:" + agent.Name, Version: &reported,
+	})
+	r.NoError(err)
+
+	list, err := env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.Nil(list.Data[0].Runtime, "never reported")
+	r.False(list.Data[0].SelfUpdated)
+	r.False(list.Data[0].UpgradeIgnored)
+
+	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
+		Set("agent_runtime = ?", "docker").Set("self_updated = ?", true).Set("image_version = ?", "0.16.0").
+		Where("uid = ?", worker.UID).Exec(ctx)
+	r.NoError(err)
+
+	_, err = env.dbSvc.DB().NewRaw(
+		"INSERT INTO agent_upgrade_candidates (agent_uid, region_key, target_version, attempts, seen_at, created_at) "+
+			"VALUES (?, ?, ?, ?, ?, ?)",
+		agent.UID, "dc1", "0.18.0", 1, time.Now().UTC(), time.Now().UTC()).Exec(ctx)
+	r.NoError(err)
+
+	list, err = env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.Equal("docker", *list.Data[0].Runtime)
+	r.True(list.Data[0].SelfUpdated)
+	r.Equal("0.16.0", *list.Data[0].ImageVersion)
+	r.True(list.Data[0].UpgradeIgnored, "asked for 0.18.0, still on 0.17.0")
+
+	fleet, err := env.svc.ListAllAgents(ctx)
+	r.NoError(err)
+	r.True(fleet.Data[0].UpgradeIgnored)
+	r.Equal("docker", *fleet.Data[0].Runtime)
+
+	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
+		Set("version = ?", "0.18.0").Where("uid = ?", worker.UID).Exec(ctx)
+	r.NoError(err)
+
+	list, err = env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.False(list.Data[0].UpgradeIgnored, "now on the target version")
+}

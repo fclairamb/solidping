@@ -166,6 +166,8 @@ func manualReaderAgentEnvVars() []string {
 		"SP_AGENT_REWRAP_ENABLED",
 		"SP_AGENT_ALLOW_INSECURE_SERVER",
 		"SP_AGENT_IGNORE_VERSION_DRIFT",
+		"SP_AGENT_SELF_UPDATE",
+		"SP_AGENT_UPDATE_DIR",
 		"SP_RUNS_IN_IMAGE",
 		// applyAgentsEnv: the server side of the agents (spec 2026-11-22-04).
 		"SP_AGENTS_AUTO_UPGRADE",

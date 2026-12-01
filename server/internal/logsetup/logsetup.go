@@ -12,6 +12,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/runtimeenv"
 )
 
 const (
@@ -23,12 +24,6 @@ const (
 	// colorBrightRed is the ANSI 8-bit color of error attribute values.
 	colorBrightRed = 9
 )
-
-// containerMarkers are the files a container runtime leaves at the root of the
-// container filesystem: Docker writes /.dockerenv, Podman /run/.containerenv.
-//
-//nolint:gochecknoglobals // read-only lookup table
-var containerMarkers = []string{"/.dockerenv", "/run/.containerenv"}
 
 // Environment is what format and color resolution look at. Every input is
 // injectable, so the decision table is testable without a real terminal,
@@ -47,22 +42,21 @@ func SystemEnvironment(out io.Writer) Environment {
 	return Environment{
 		Getenv:     os.Getenv,
 		IsTerminal: isTerminal(out),
-		FileExists: fileExists,
+		FileExists: runtimeenv.FileExists,
 	}
+}
+
+// probe is the runtime detection (runtimeenv) over this environment's inputs.
+func (e Environment) probe() runtimeenv.Probe {
+	return runtimeenv.Probe{Getenv: e.Getenv, FileExists: e.FileExists}
 }
 
 func (e Environment) inKubernetes() bool {
-	return e.Getenv("KUBERNETES_SERVICE_HOST") != ""
+	return e.probe().InKubernetes()
 }
 
 func (e Environment) inContainer() bool {
-	for _, marker := range containerMarkers {
-		if e.FileExists(marker) {
-			return true
-		}
-	}
-
-	return false
+	return e.probe().InContainer()
 }
 
 // ResolveFormat turns config.LogFormatAuto into a concrete format. An explicit
@@ -168,10 +162,4 @@ func isTerminal(out io.Writer) bool {
 	}
 
 	return term.IsTerminal(int(file.Fd()))
-}
-
-func fileExists(path string) bool {
-	_, err := os.Stat(path)
-
-	return err == nil
 }
