@@ -10,8 +10,6 @@ import (
 // TestChecksAddReplyEscapesTheURL: a URL holding `|` and `>` (url.Parse and
 // the http checker accept both in a path) must not add mrkdwn of its own to
 // the bot's reply. Positive control: a plain URL renders as before.
-//
-//nolint:paralleltest,tparallel // shared h.respond capture
 func TestChecksAddReplyEscapesTheURL(t *testing.T) {
 	t.Parallel()
 

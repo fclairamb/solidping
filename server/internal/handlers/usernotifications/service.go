@@ -60,7 +60,7 @@ var (
 	// ErrInvalidSlackUserID is returned when a slack_user contact's value is
 	// not a Slack user id. The value is rendered inside a `<@…>` mention of
 	// incident alerts, so anything else could add a broadcast or a link.
-	ErrInvalidSlackUserID = errors.New("Slack user ID must look like U0123ABCD")
+	ErrInvalidSlackUserID = errors.New("enter a Slack user ID, such as U0123ABCD")
 	// ErrContactNotVerified is returned when a test is requested for a contact
 	// that has not completed its setup round-trip.
 	ErrContactNotVerified = errors.New("contact must be verified before it can be tested")
