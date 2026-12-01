@@ -40,7 +40,7 @@ Two more consequences worth knowing:
 - **A check that flaps produces one trace per outage, not one per failing
   probe.** A 30-second check failing all day opens one incident and gets one
   capture, not 2,880.
-- **A probe dialed through an [SSH tunnel](./ssh-tunnels.md) is never traced.**
+- **A probe dialed through an [tunnel](./tunnels.md) is never traced.**
   The failure happened on the far side of the bastion, so a trace from the
   worker would describe a route the packet never took.
 

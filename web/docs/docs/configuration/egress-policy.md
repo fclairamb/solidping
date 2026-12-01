@@ -99,7 +99,7 @@ towards a refused address.
 | dns, dnsbl | A custom `nameserver`. The worker's own system resolver is not a target and is not guarded |
 | freebox_line, kubernetes | The box's base URL, the cluster's API server |
 | browser, js `browser.open()` | Every connection Chrome makes, WebSockets included, through a guarded proxy; the navigated URL before Chrome loads it (see limits) |
-| Any check with an [SSH tunnel](/features/ssh-tunnels) | The bastion. What the bastion reaches is its own network, not the worker's |
+| Any check with a [tunnel](/features/tunnels) | The first hop only (the SSH bastion or SOCKS5 proxy dialed from the worker). What it reaches — the target, or the next hops of a chain — is its own network, not the worker's |
 | domain | Not guarded: it queries the registries' RDAP and WHOIS servers, not a host you choose |
 | heartbeat, email, private_location | Not guarded: passive, they make no outbound connection |
 
