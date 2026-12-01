@@ -1529,7 +1529,7 @@ func (m *mockDBService) ListMaintenanceWindows(
 }
 
 func (m *mockDBService) UpdateMaintenanceWindow(
-	_ context.Context, _ string, _ models.MaintenanceWindowUpdate,
+	_ context.Context, _ string, _ *models.MaintenanceWindowUpdate,
 ) error {
 	panic("not implemented")
 }
@@ -1709,6 +1709,26 @@ func (m *mockDBService) RemoveRecipientFromReportSchedules(
 func (m *mockDBService) ListMaintenanceWindowsForCheckGroup(
 	_ context.Context, _ string,
 ) ([]*models.MaintenanceWindow, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SetMaintenanceWindowStatusPages(_ context.Context, _ string, _ []string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListMaintenanceWindowStatusPageUIDs(_ context.Context, _ string) ([]string, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListMaintenanceWindowsForStatusPage(
+	_ context.Context, _ string,
+) ([]*models.MaintenanceWindow, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClaimMaintenanceWindowNotification(
+	_ context.Context, _ string, _ time.Time,
+) (bool, error) {
 	panic("not implemented")
 }
 

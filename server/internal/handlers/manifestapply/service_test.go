@@ -698,3 +698,55 @@ func TestExportBootstrapRoundTrip(t *testing.T) {
 	r.Zero(res.Created)
 	r.Zero(res.Updated)
 }
+
+// TestApplyPublishesWindowOnManifestPage covers spec 2026-12-01-03: a window
+// names the pages it is published on by slug (a page created by the same
+// manifest included), the export round-trips them, and an unknown slug is
+// refused.
+func TestApplyPublishesWindowOnManifestPage(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+
+	doc := manifest("prod")
+	win := window("nightly")
+	win.StatusPages = []string{"public"}
+	doc.MaintenanceWindows = []checks.ExportMaintenanceWindow{win}
+	pg := page("public")
+	days := 14
+	pg.MaintenancePastDays = &days
+	doc.StatusPages = []checks.ExportStatusPage{pg}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+
+	windows := e.windows(t)
+	r.Len(windows, 1)
+
+	pageUIDs, err := e.db.ListMaintenanceWindowStatusPageUIDs(t.Context(), windows[0].UID)
+	r.NoError(err)
+	r.Len(pageUIDs, 1)
+	r.Equal(14, e.pages(t)[0].MaintenancePastDays)
+
+	exported, err := e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.Equal([]string{"public"}, exported.MaintenanceWindows[0].StatusPages)
+	r.Equal(14, *exported.StatusPages[0].MaintenancePastDays)
+
+	// Re-applying the same manifest changes nothing.
+	again := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Zero(again.Created)
+	r.Zero(again.Updated)
+
+	// A non-nil empty list unpublishes.
+	doc.MaintenanceWindows[0].StatusPages = []string{}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	pageUIDs, err = e.db.ListMaintenanceWindowStatusPageUIDs(t.Context(), windows[0].UID)
+	r.NoError(err)
+	r.Empty(pageUIDs)
+
+	doc.MaintenanceWindows[0].StatusPages = []string{"nope"}
+	_, err = e.apply(t, doc, checks.ApplyOptions{})
+	r.Error(err)
+}

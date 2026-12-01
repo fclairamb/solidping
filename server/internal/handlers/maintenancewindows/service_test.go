@@ -29,7 +29,7 @@ func TestConvertWindowToResponse_NonRecurringUpcoming(t *testing.T) {
 	}
 
 	now := juneTS(15, 12)
-	resp := convertWindowToResponse(window, now)
+	resp := convertWindowToResponse(window, nil, now)
 
 	r.Equal("upcoming", resp.Status)
 	r.Len(resp.NextOccurrences, 1)
@@ -50,7 +50,7 @@ func TestConvertWindowToResponse_PastOneOffHasNoOccurrences(t *testing.T) {
 	}
 
 	now := juneTS(15, 12)
-	resp := convertWindowToResponse(window, now)
+	resp := convertWindowToResponse(window, nil, now)
 
 	r.Equal("past", resp.Status)
 	r.Empty(resp.NextOccurrences)
@@ -69,7 +69,7 @@ func TestConvertWindowToResponse_RecurringCapsAtThree(t *testing.T) {
 	}
 
 	now := juneTS(10, 12)
-	resp := convertWindowToResponse(window, now)
+	resp := convertWindowToResponse(window, nil, now)
 
 	// Default count is 3, even though the daily window has many future slots.
 	r.Len(resp.NextOccurrences, nextOccurrencesCount)
@@ -92,7 +92,7 @@ func TestConvertWindowToResponse_RecurringActiveStatus(t *testing.T) {
 	}
 
 	now := juneTS(10, 12) // inside the daily 11:00-13:00 slot
-	resp := convertWindowToResponse(window, now)
+	resp := convertWindowToResponse(window, nil, now)
 
 	r.Equal("active", resp.Status)
 	r.NotEmpty(resp.NextOccurrences)

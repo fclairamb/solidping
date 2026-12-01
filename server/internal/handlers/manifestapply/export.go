@@ -134,11 +134,22 @@ func (s *Service) exportWindows(
 			}
 		}
 
-		doc.MaintenanceWindows = append(doc.MaintenanceWindows, checks.ExportMaintenanceWindow{
+		pageSlugs, err := s.windowPageSlugs(ctx, org.UID, row.UID)
+		if err != nil {
+			return err
+		}
+
+		exported := checks.ExportMaintenanceWindow{
 			Slug: slug, Title: row.Title, Description: deref(row.Description),
 			StartAt: row.StartAt.UTC().Truncate(time.Second), EndAt: row.EndAt.UTC().Truncate(time.Second),
 			Recurrence: row.Recurrence, RecurrenceEnd: row.RecurrenceEnd, Checks: slugs,
-		})
+			StatusPages: pageSlugs,
+		}
+		if row.NotifySubscribers {
+			exported.NotifySubscribers = ptr(true)
+		}
+
+		doc.MaintenanceWindows = append(doc.MaintenanceWindows, exported)
 	}
 
 	return nil
@@ -163,6 +174,8 @@ func (s *Service) exportPages(
 			Visibility: row.Visibility, Enabled: ptr(row.Enabled), IsDefault: ptr(row.IsDefault),
 			ShowAvailability: ptr(row.ShowAvailability), ShowResponseTime: ptr(row.ShowResponseTime),
 			Language: deref(row.Language), Sections: sections,
+			MaintenanceUpcomingDays: ptr(row.MaintenanceUpcomingDays),
+			MaintenancePastDays:     ptr(row.MaintenancePastDays),
 		})
 	}
 

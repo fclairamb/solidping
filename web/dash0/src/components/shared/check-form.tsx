@@ -127,6 +127,7 @@ import { useHotkey } from "@/hooks/use-hotkey";
 import { portForTypeSwitch, withDefaultPort } from "@/components/checks/form/types/ports";
 import { CheckFormFieldsProvider } from "@/components/checks/form/types/context";
 import { TunnelSelect } from "@/components/checks/form/tunnel-select";
+import { TUNNEL_CHECK_TYPES } from "@/components/checks/tunnel";
 import { pinnedToPrivateOnly } from "@/components/checks/form/local-socket";
 import {
   IPVersionSelect,
@@ -180,6 +181,7 @@ export const checkTypes: {
   { value: "smtp", label: "SMTP", description: "Check SMTP server availability" },
   { value: "udp", label: "UDP", description: "Check UDP port reachability" },
   { value: "ssh", label: "SSH", description: "Check SSH server availability" },
+  { value: "socks5", label: "SOCKS5", description: "Check SOCKS5 proxy availability (and use it as a tunnel)" },
   { value: "pop3", label: "POP3", description: "Check POP3 server availability" },
   { value: "imap", label: "IMAP", description: "Check IMAP server availability" },
   { value: "websocket", label: "WebSocket", description: "Check WebSocket connectivity" },
@@ -666,9 +668,15 @@ export function CheckForm({
   const supportsIpVersion =
     checkTypeInfoMap.get(type)?.supportsIpVersion === true;
 
-  // The org's SSH checks are the tunnel candidates, filtered server-side.
-  const { data: sshChecks } = useChecks(org, { type: "ssh", limit: 100 });
-  const tunnelCandidates = sshChecks ?? [];
+  // The org's ssh and socks5 checks are the tunnel candidates, filtered
+  // server-side. A check cannot tunnel through itself.
+  const { data: tunnelChecks } = useChecks(org, {
+    type: TUNNEL_CHECK_TYPES,
+    limit: 100,
+  });
+  const tunnelCandidates = (tunnelChecks ?? []).filter(
+    (candidate) => candidate.uid !== initialData?.uid,
+  );
   const [enabled, setEnabled] = useState(initialData?.enabled ?? true);
   const [name, setName] = useState(initialData?.name || "");
   const [slug, setSlug] = useState(initialData?.slug || "");
@@ -3063,7 +3071,7 @@ const showSlugFromNameOffer =
                 <div className="mt-4" data-testid="check-tunnel-section">
                   <TunnelSelect
                     org={org}
-                    sshChecks={tunnelCandidates}
+                    tunnelChecks={tunnelCandidates}
                     selectedRegions={selectedRegions}
                     value={tunnelCheckUid}
                     onChange={setTunnelCheckUid}

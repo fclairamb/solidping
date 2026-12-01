@@ -565,7 +565,7 @@ func (s *Service) planUpdateConfig(
 	}
 
 	if cfgErr := s.firstConfigValidationError(
-		ctx, org.UID, existing.Type, planned, regionsForCheck,
+		withTunnelSelf(ctx, existing.UID), org.UID, existing.Type, planned, regionsForCheck,
 	); cfgErr != nil {
 		return cfgErr
 	}

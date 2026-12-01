@@ -156,7 +156,7 @@ func TestCreateCheckTunnelValidationRejections(t *testing.T) {
 				"host":                             "10.0.0.1",
 				checkerdef.TunnelCheckUIDConfigKey: bastion.UID,
 			},
-			wantErr: "cannot run through an SSH tunnel",
+			wantErr: "cannot run through a tunnel",
 		},
 		{
 			name: "referenced check does not exist", checkType: "http",
@@ -180,7 +180,7 @@ func TestCreateCheckTunnelValidationRejections(t *testing.T) {
 				"url":                              "https://example.com",
 				checkerdef.TunnelCheckUIDConfigKey: notSSH.UID,
 			},
-			wantErr: "only ssh checks can be used as a tunnel",
+			wantErr: "only ssh and socks5 checks can be used as a tunnel",
 		},
 		{
 			name: "referenced ssh check has no fingerprint", checkType: "http",
@@ -212,37 +212,177 @@ func TestCreateCheckTunnelValidationRejections(t *testing.T) {
 	}
 }
 
-// Chaining is rejected: it is what makes cycles impossible to build in v1.
-// The rule has to be enforced against a stored chained reference, which only
-// PATCH can produce (create validates the type first).
-func TestTunnelChainingIsRejected(t *testing.T) {
+// createSOCKS5 creates a socks5 check (usable as a tunnel), optionally itself
+// tunneled through parentUID.
+func createSOCKS5(t *testing.T, svc *checks.Service, ctx context.Context, //nolint:revive
+	org *models.Organization, slug, parentUID string,
+) checks.CheckResponse {
+	t.Helper()
+
+	config := map[string]any{"host": "proxy.example.com", "username": "u", "password": "p"}
+	if parentUID != "" {
+		config[checkerdef.TunnelCheckUIDConfigKey] = parentUID
+	}
+
+	created, err := svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Name: slug, Slug: slug, Type: "socks5", Config: config,
+	})
+	require.NoError(t, err)
+
+	return created
+}
+
+func setTunnel(ctx context.Context, svc *checks.Service, org *models.Organization,
+	slug, parentUID string,
+) error {
+	_, err := svc.UpdateCheck(ctx, org.Slug, slug, &checks.UpdateCheckRequest{
+		Config: &map[string]any{
+			"host": "proxy.example.com", "username": "u", checkerdef.TunnelCheckUIDConfigKey: parentUID,
+		},
+	})
+
+	return err
+}
+
+// A chained route (http → socks5 → ssh) is accepted, and the socks5 check's
+// password lands in the encrypted private config like the ssh one.
+func TestTunnelChainIsAccepted(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
 	svc, dbSvc, org := setupTunnelChecksService(t)
 	ctx := t.Context()
 
-	first := createBastion(t, svc, ctx, org, "bastion-one")
-	second := createBastion(t, svc, ctx, org, "bastion-two")
+	bastion := createBastion(t, svc, ctx, org, "bastion")
+	proxy := createSOCKS5(t, svc, ctx, org, "proxy", bastion.UID)
 
-	// Plant a chained reference directly: the API refuses to create one (ssh
-	// has no SupportsTunnel), so this simulates a hand-edited / legacy row and
-	// proves the rule is enforced at use time, not only at write time.
-	row, err := dbSvc.GetCheck(ctx, org.UID, second.UID)
+	row, err := dbSvc.GetCheck(ctx, org.UID, proxy.UID)
 	r.NoError(err)
-	row.Config[checkerdef.TunnelCheckUIDConfigKey] = first.UID
-	config := row.Config
-	r.NoError(dbSvc.UpdateCheck(ctx, second.UID, &models.CheckUpdate{Config: &config}))
+	r.NotContains(row.Config, "password", "the socks5 password is a secret field")
 
 	_, err = svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
-		Name: "chained", Slug: "chained", Type: "http",
-		Config: map[string]any{
-			"url":                              "https://example.com",
-			checkerdef.TunnelCheckUIDConfigKey: second.UID,
-		},
+		Name: "smtp", Slug: "smtp", Type: "smtp",
+		Config: map[string]any{"host": "mail.internal", checkerdef.TunnelCheckUIDConfigKey: proxy.UID},
+	})
+	r.NoError(err)
+}
+
+// A route that loops is refused at save time, naming the uids.
+func TestTunnelCycleIsRejectedAtSave(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, _, org := setupTunnelChecksService(t)
+	ctx := t.Context()
+
+	first := createSOCKS5(t, svc, ctx, org, "first", "")
+	second := createSOCKS5(t, svc, ctx, org, "second", first.UID)
+
+	err := setTunnel(ctx, svc, org, "first", second.UID)
+	r.Error(err)
+	r.Contains(err.Error(), "loops back on itself")
+	r.Contains(err.Error(), first.UID)
+	r.Contains(err.Error(), second.UID)
+
+	configErr := checkerdef.IsConfigError(err)
+	r.NotNil(configErr)
+	r.Equal(checkerdef.TunnelCheckUIDConfigKey, configErr.Parameter)
+
+	// A check referencing itself is the shortest loop.
+	err = setTunnel(ctx, svc, org, "first", first.UID)
+	r.Error(err)
+	r.Contains(err.Error(), "loops back on itself")
+}
+
+// The live validate endpoint, editing a check (excludeCheckUid), reports the
+// same loop on the tunnel field the dashboard renders under its selector.
+func TestTunnelCycleIsReportedByValidate(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, _, org := setupTunnelChecksService(t)
+	ctx := t.Context()
+
+	first := createSOCKS5(t, svc, ctx, org, "first", "")
+	second := createSOCKS5(t, svc, ctx, org, "second", first.UID)
+
+	resp, err := svc.ValidateCheck(ctx, org.Slug, &checks.ValidateCheckRequest{
+		Type: "socks5", ExcludeCheckUID: first.UID,
+		Config: map[string]any{"host": "proxy.example.com", checkerdef.TunnelCheckUIDConfigKey: second.UID},
+	})
+	r.NoError(err)
+	r.False(resp.Valid)
+
+	found := false
+
+	for _, field := range resp.Fields {
+		if field.Name == checkerdef.TunnelCheckUIDConfigKey {
+			found = true
+
+			r.Contains(field.Message, "loops back on itself")
+		}
+	}
+
+	r.True(found, "the loop is reported on the tunnel field: %+v", resp.Fields)
+}
+
+// More than four hops is refused at save time, from the dependent's side and
+// from the side of a tunnel check whose dependents would get too deep.
+func TestTunnelChainTooDeepIsRejectedAtSave(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, _, org := setupTunnelChecksService(t)
+	ctx := t.Context()
+
+	hop1 := createSOCKS5(t, svc, ctx, org, "hop1", "")
+	hop2 := createSOCKS5(t, svc, ctx, org, "hop2", hop1.UID)
+	hop3 := createSOCKS5(t, svc, ctx, org, "hop3", hop2.UID)
+	hop4 := createSOCKS5(t, svc, ctx, org, "hop4", hop3.UID)
+
+	// Four hops: fine.
+	_, err := svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Name: "deep-ok", Slug: "deep-ok", Type: "tcp",
+		Config: map[string]any{"host": "db.internal", "port": float64(5432), checkerdef.TunnelCheckUIDConfigKey: hop4.UID},
+	})
+	r.NoError(err)
+
+	// A fifth tunnel check is fine on its own (its route is four hops), but a
+	// check dialing through it would go through five: refused.
+	hop5 := createSOCKS5(t, svc, ctx, org, "hop5", hop4.UID)
+	_, err = svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Name: "too-deep", Slug: "too-deep", Type: "tcp",
+		Config: map[string]any{"host": "db.internal", "port": float64(5432), checkerdef.TunnelCheckUIDConfigKey: hop5.UID},
 	})
 	r.Error(err)
-	r.Contains(err.Error(), "chained tunnels are not supported")
+	r.Contains(err.Error(), "longer than 4 hops")
+
+	// Inserting a hop above hop1 would make deep-ok go through five.
+	extra := createSOCKS5(t, svc, ctx, org, "extra", "")
+	err = setTunnel(ctx, svc, org, "hop1", extra.UID)
+	r.Error(err)
+	r.Contains(err.Error(), "longer than 4 hops")
+	r.Contains(err.Error(), "would go through 5 hops")
+}
+
+// A socks5 check used as a tunnel cannot be deleted, like an ssh bastion.
+func TestSOCKS5TunnelDeleteGuard(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, _, org := setupTunnelChecksService(t)
+	ctx := t.Context()
+
+	proxy := createSOCKS5(t, svc, ctx, org, "proxy", "")
+	_, err := svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Name: "api", Slug: "api", Type: "http",
+		Config: map[string]any{"url": "http://api.internal/", checkerdef.TunnelCheckUIDConfigKey: proxy.UID},
+	})
+	r.NoError(err)
+
+	err = svc.DeleteCheck(ctx, org.Slug, "proxy")
+	r.ErrorIs(err, checks.ErrTunnelInUse)
+	r.Contains(err.Error(), "api")
 }
 
 // The tunnel-reference rule is a shared config validator (configValidationErrors),

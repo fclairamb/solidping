@@ -20,8 +20,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 )
 
@@ -153,7 +153,7 @@ func TestExecuteJob_EgressPolicyGuardsTheSSHBastion(t *testing.T) {
 	runner.getChecker, runner.parseConfig = stubResolvers(ttype, checker)
 
 	srv := sshtunneltest.Start(t)
-	ctx = sshtunnel.WithResolver(ctx, sshtunnel.NewResolver(
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(
 		&tunnelCheckLoader{config: srv.CheckConfig()}, nil, nil,
 	))
 

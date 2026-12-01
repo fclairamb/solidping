@@ -69,7 +69,15 @@
       "durationOverlapsWarning": "Esta duración es mayor que el intervalo de repetición, por lo que las ocurrencias se solapan.",
       "firstDayRequired": "El primer día es obligatorio",
       "untilAfterFirstDay": "La fecha de fin debe ser posterior al primer día"
-    }
+    },
+    "publishTitle": "Publicar en páginas de estado",
+    "publishDescription": "Elige las páginas de estado que anuncian esta ventana (título, descripción y horario). Nada es público si no se selecciona una página.",
+    "publishPages": "Páginas de estado",
+    "publishNoPages": "Aún no hay ninguna página de estado.",
+    "publishPagesHint": "Las páginas no se deducen de las comprobaciones afectadas: algunos mantenimientos son internos.",
+    "notifySubscribers": "Notificar a los suscriptores",
+    "notifySubscribersHint": "Enviar un correo una sola vez a los suscriptores de las páginas seleccionadas, al publicar la ventana.",
+    "notifyAlreadySent": "Los suscriptores ya fueron notificados una vez. Cambiar las fechas o las páginas no vuelve a notificar."
   },
   "summary": {
     "once": "Puntual: {{start}} – {{end}}",
@@ -99,7 +107,9 @@
     "recurrenceEnd": "Fin de recurrencia",
     "noAffected": "Ninguna comprobación ni grupo se ve afectado por esta ventana.",
     "createdBy": "Creada por",
-    "view": "Ver"
+    "view": "Ver",
+    "publishedOn": "Publicada en páginas de estado",
+    "internal": "Interna: ninguna página de estado muestra esta ventana."
   },
   "toast": {
     "created": "Ventana de mantenimiento creada",

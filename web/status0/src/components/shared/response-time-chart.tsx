@@ -27,6 +27,7 @@ import {
   formatAvailabilityPct,
 } from "@/lib/availability-status";
 import { displayLocale } from "@/lib/display-locale";
+import { regionDisplay } from "@/lib/region-display";
 
 // Height of the plot area. Shared with ResponseTimeChartPlaceholder.
 const PLOT_HEIGHT_PX = 100;
@@ -387,8 +388,11 @@ export function ResponseTimeChart({
     };
   });
 
-  const regionLabel = (region?: string) =>
-    region || t("unknownRegion", { defaultValue: "Unknown region" });
+  const regionLabel = (series: ResponseTimeSeries) =>
+    regionDisplay(
+      series,
+      t("unknownRegion", { defaultValue: "Unknown region" }),
+    );
 
   return (
     <div className="mt-3">
@@ -474,7 +478,7 @@ export function ResponseTimeChart({
                           aria-hidden="true"
                         />
                         <span className="text-muted-foreground" translate="no">
-                          {regionLabel(s.region)}
+                          {regionLabel(s)}
                         </span>
                         <span>{formatDuration(value as number)}</span>
                         {status && status !== "up" && (
@@ -545,8 +549,10 @@ function ChartLegend({
             aria-hidden="true"
           />
           <span translate="no">
-            {s.region ||
-              t("unknownRegion", { defaultValue: "Unknown region" })}
+            {regionDisplay(
+              s,
+              t("unknownRegion", { defaultValue: "Unknown region" }),
+            )}
           </span>
         </span>
       ))}

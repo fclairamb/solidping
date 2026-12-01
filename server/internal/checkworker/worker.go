@@ -48,7 +48,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
 	"github.com/fclairamb/solidping/server/internal/handlers/tracediag"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
@@ -1552,7 +1552,7 @@ func (r *CheckWorker) executeJob(
 
 	// Detaching from ctx above drops its values; carry the tunnel-resolver
 	// override across so a per-execution resolver is still honored.
-	execCtx = sshtunnel.CarryResolver(ctx, execCtx)
+	execCtx = tunnel.CarryResolver(ctx, execCtx)
 
 	// Egress policy (spec 2026-09-25-19): every outbound connection of this
 	// execution — the SSH bastion included — goes through the worker's guard,
@@ -1565,20 +1565,20 @@ func (r *CheckWorker) executeJob(
 	// down when this job finishes. Establishing it here (rather than inside the
 	// checker) is what keeps DB/credential concerns out of the checkers: they
 	// only see a dialer on their context.
-	tunnel, tunnelErr := r.setupTunnel(execCtx, checkJob)
+	activeTun, tunnelErr := r.setupTunnel(execCtx, checkJob)
 	if tunnelErr != nil {
 		// The tunnel is the prerequisite: the target probe never runs, and the
 		// result says "tunnel failed" rather than blaming the target.
 		logger.WarnContext(ctx, "Tunnel setup failed; skipping probe",
 			"check_uid", checkJob.CheckUID, "error", tunnelErr)
 
-		return r.saveTunnelFailureResult(ctx, checkJob, tunnelErr, tunnel, egressDenials)
+		return r.saveTunnelFailureResult(ctx, checkJob, tunnelErr, activeTun, egressDenials)
 	}
 
-	if tunnel != nil {
-		defer tunnel.close()
+	if activeTun != nil {
+		defer activeTun.close()
 
-		execCtx = checkerdef.WithTunnelDialer(execCtx, tunnel.dialer)
+		execCtx = checkerdef.WithTunnelDialer(execCtx, activeTun.dialer())
 	}
 
 	// Address family pinning (`ipVersion` in config, spec 2026-08-09-02). Read
@@ -1646,7 +1646,7 @@ func (r *CheckWorker) executeJob(
 	// the check's Duration — the checker times only its own probe, so latency
 	// graphs stay about the target rather than about SSH handshakes), and
 	// re-classify a failure the bastion itself caused.
-	tunnel.annotate(result)
+	activeTun.annotate(result)
 
 	// A refused destination wins over whatever the checker made of it.
 	r.applyEgressDenial(ctx, checkJob, result, egressDenials)

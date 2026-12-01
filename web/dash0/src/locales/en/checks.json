@@ -514,7 +514,9 @@
     "prometheus": "Prometheus",
     "prometheusDescription": "Alert on Prometheus metric thresholds",
     "vendor-status": "Vendor status page",
-    "vendor-statusDescription": "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage"
+    "vendor-statusDescription": "Alert when a vendor's status page (GitHub, Cloudflare, OpenAI...) reports an outage",
+    "socks5": "SOCKS5",
+    "socks5Description": "Check SOCKS5 proxy availability (and use it as a tunnel)"
   },
   "freebox": {
     "discover": "Discover from Freebox",
@@ -1167,7 +1169,7 @@
     "httpVersion2": "HTTP/2",
     "httpVersion3": "HTTP/3",
     "httpVersionHelp": "The check fails when the server answers over another version. HTTP/2 uses h2 on https:// and h2c on http://. HTTP/3 runs over UDP, with no fallback to TCP.",
-    "httpVersion3Tunneled": "HTTP/3 is not available on a tunneled check: the SSH tunnel only carries TCP.",
+    "httpVersion3Tunneled": "HTTP/3 is not available on a tunneled check: tunnels only carry TCP.",
     "captureFailingResponse": "Capture the failing response",
     "captureFailingResponseHelp": "When this check fails, the response it received (status line, headers with sensitive values redacted, and up to 16 KB of the body) is kept on the incident it opens. Response bodies can contain personal data — the capture is visible to your team only and never appears on a status page.",
     "requestBody": "Request body",
@@ -1310,7 +1312,7 @@
     "hostKeyFingerprintOptional": "Host key fingerprint (optional)",
     "sftpFingerprintHelp": "Pins the server's host key. Leave it empty to accept any key — the fingerprint the server presented is always reported in the check output, so you can copy it here afterwards.",
     "fingerprintHelpPrefix": "Verifies the server's identity on every check, and is required to use this check as a",
-    "tunnelBastionLabel": "Run through SSH tunnel",
+    "tunnelBastionLabel": "Run through a tunnel",
     "fingerprintHelpSuffix": "bastion for other checks. Get it with",
     "privateKeyOptionalPem": "Private key (optional, PEM)",
     "privateKeyEncrypted": "(encrypted — enter a new key to replace)",
@@ -1344,7 +1346,10 @@
     "targetHostPort": "Host and port",
     "targetSocket": "Unix socket",
     "socketPath": "Socket path",
-    "socketHelp": "An absolute path to a Unix socket on the host that runs the check. The server only connects to the paths its operator allowed."
+    "socketHelp": "An absolute path to a Unix socket on the host that runs the check. The server only connects to the paths its operator allowed.",
+    "socks5Help": "Other checks can reach their target through this proxy: pick it in their \"Run through a tunnel\" selector.",
+    "socks5TestTargetOptional": "Test target (optional)",
+    "socks5TestTargetHelp": "host:port the proxy is asked to connect to, to prove it forwards and not only authenticates. The proxy resolves the hostname."
   },
   "prometheus": {
     "mode": "Mode",
@@ -1407,19 +1412,19 @@
     "operatorLessThan": "Less Than"
   },
   "tunnel": {
-    "label": "Run through SSH tunnel (optional)",
+    "label": "Run through a tunnel (optional)",
     "noSshChecksYet": "No SSH checks yet.",
     "createSshCheck": "Create an SSH check for your bastion",
     "createSshCheckWarning": "— this opens a new form, so any unsaved changes here are lost.",
     "noneDirectConnection": "None (direct connection)",
     "needsHostKeyFingerprint": "needs a host key fingerprint",
     "notInRegion": "not in region {{region}}",
-    "help": "Dial this check's target through an SSH check's connection, to reach services behind a bastion. The hostname is resolved by the bastion, so private names work. Tunnel setup time is reported separately as tunnel_setup_ms and excluded from the check's response time.",
-    "viaTitle": "SSH tunnel",
-    "viaHelp": "Probes are dialed through this SSH check's connection.",
+    "help": "Dial this check's target through an ssh or socks5 check, to reach services behind a bastion or a proxy. A tunnel check can itself run through another one (up to 4 hops). The hostname is resolved on the far side, so private names work. Tunnel setup time is reported separately as tunnel_setup_ms and excluded from the check's response time.",
+    "viaTitle": "Tunnel",
+    "viaHelp": "Probes are dialed through this tunnel check's connection.",
     "dependentsTitle_one": "Used as tunnel by {{count}} check",
     "dependentsTitle_other": "Used as tunnel by {{count}} checks",
-    "dependentsHelp": "These checks dial through this bastion. Detach them before deleting this check.",
+    "dependentsHelp": "These checks dial through this tunnel. Detach them before deleting this check.",
     "viaTooltip": "via {{name}}"
   },
   "web": {

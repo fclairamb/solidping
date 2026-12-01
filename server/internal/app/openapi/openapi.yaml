@@ -12959,7 +12959,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type. Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -13631,7 +13631,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -14025,7 +14025,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -16318,6 +16318,22 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        maintenanceUpcomingDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days ahead the public page announces a published
+            maintenance window (default 7). 0 hides the upcoming block. Outside
+            0-90 is a VALIDATION_ERROR.
+        maintenancePastDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days back the public page lists a published maintenance
+            window that already ended (default 7). 0 hides the past block.
+            Outside 0-90 is a VALIDATION_ERROR.
         autoResolve:
           type: string
           enum: [always, if_untouched, never]
@@ -16442,13 +16458,43 @@ components:
             never reach this payload.
           items:
             $ref: "#/components/schemas/PublicIncident"
+        maintenance:
+          type: object
+          description: >-
+            The page's maintenance blocks, built from the windows published on
+            this page (an operator picks the pages on the window; nothing is
+            guessed from its checks). Public view paths only; absent on the
+            admin payloads.
+          required: [ongoing, upcoming, past]
+          properties:
+            ongoing:
+              type: array
+              description: Occurrences in progress now (always shown), capped at 10.
+              items:
+                $ref: "#/components/schemas/PublicMaintenance"
+            upcoming:
+              type: array
+              description: >-
+                Each window's next occurrence starting within
+                maintenanceUpcomingDays, in start order, capped at 10. Empty
+                when the setting is 0.
+              items:
+                $ref: "#/components/schemas/PublicMaintenance"
+            past:
+              type: array
+              description: >-
+                Each window's last occurrence that ended within
+                maintenancePastDays, most recent first, capped at 10. Empty
+                when the setting is 0.
+              items:
+                $ref: "#/components/schemas/PublicMaintenance"
         upcomingMaintenance:
           type: array
+          deprecated: true
           description: >-
-            Maintenance windows that are in progress or start within the next 7
-            days and target a resource this page shows, in start order, capped
-            at 10. Recurring windows contribute their next occurrences. Public
-            view paths only, like activeIncidents; absent when there are none.
+            Deprecated: ongoing + upcoming occurrences of `maintenance`, kept
+            for one minor version so a cached old status page bundle keeps
+            working. Absent when there are none.
           items:
             $ref: "#/components/schemas/PublicMaintenance"
         overallAvailabilityPct:
@@ -16490,7 +16536,8 @@ components:
           type: array
           description: >-
             Public names of the page's own resources the window targets. A
-            resource the page does not show never appears.
+            resource the page does not show never appears; may be empty (a
+            window can be published on a page that shows none of its checks).
           items:
             type: string
 
@@ -17016,6 +17063,22 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        maintenanceUpcomingDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days ahead the public page announces a published
+            maintenance window (default 7). 0 hides the upcoming block. Outside
+            0-90 is a VALIDATION_ERROR.
+        maintenancePastDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days back the public page lists a published maintenance
+            window that already ended (default 7). 0 hides the past block.
+            Outside 0-90 is a VALIDATION_ERROR.
         autoResolve:
           type: string
           enum: [always, if_untouched, never]
@@ -17119,6 +17182,22 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        maintenanceUpcomingDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days ahead the public page announces a published
+            maintenance window (default 7). 0 hides the upcoming block. Outside
+            0-90 is a VALIDATION_ERROR.
+        maintenancePastDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+          description: >-
+            How many days back the public page lists a published maintenance
+            window that already ended (default 7). 0 hides the past block.
+            Outside 0-90 is a VALIDATION_ERROR.
         autoResolve:
           type: string
           enum: [always, if_untouched, never]
@@ -18647,6 +18726,23 @@ components:
           format: date-time
         createdBy:
           type: string
+        statusPageUids:
+          type: array
+          description: >-
+            Status pages the window is published on (title, description and
+            schedule become public there). Empty means internal.
+          items:
+            type: string
+            format: uuid
+        notifySubscribers:
+          type: boolean
+          description: >-
+            Mail the subscribers of the selected pages once, when the window is
+            published (not at start or end).
+        subscribersNotifiedAt:
+          type: string
+          format: date-time
+          description: When the one-shot notification was sent; absent until then.
         status:
           type: string
           description: "Server-computed lifecycle: active, upcoming, past"
@@ -19133,6 +19229,21 @@ components:
         recurrenceEnd:
           type: string
           format: date-time
+        statusPageUids:
+          type: array
+          description: >-
+            Status pages to publish the window on. Default empty (internal).
+            Every uid must be a page of the organization, else VALIDATION_ERROR.
+          items:
+            type: string
+            format: uuid
+        notifySubscribers:
+          type: boolean
+          default: false
+          description: >-
+            Mail the subscribers of the selected pages once, when the window is
+            published. Pages added later are not notified; editing the dates
+            does not re-notify.
 
     UpdateMaintenanceWindowRequest:
       type: object
@@ -19152,6 +19263,16 @@ components:
         recurrenceEnd:
           type: string
           format: date-time
+        statusPageUids:
+          type: array
+          description: >-
+            Replaces the published-on pages when present (an empty list
+            unpublishes); omit to keep them.
+          items:
+            type: string
+            format: uuid
+        notifySubscribers:
+          type: boolean
 
     MaintenanceWindowCheck:
       type: object
@@ -19486,7 +19607,7 @@ components:
           type: integer
         supportsTunnel:
           type: boolean
-          description: The type can run through an SSH check's tunnel (`tunnelCheckUid`).
+          description: The type can run through a tunnel — an ssh or socks5 check, possibly chained (`tunnelCheckUid`).
         supportsIpVersion:
           type: boolean
           description: The type honours the shared `ipVersion` key (auto/ipv4/ipv6).

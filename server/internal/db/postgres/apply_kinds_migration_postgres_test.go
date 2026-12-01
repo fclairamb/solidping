@@ -65,7 +65,7 @@ func TestApplyKindsColumnsPostgres(t *testing.T) {
 	r.Error(svc.CreateMaintenanceWindow(ctx, winDup))
 
 	newSlug := "renamed"
-	r.NoError(svc.UpdateMaintenanceWindow(ctx, win.UID, models.MaintenanceWindowUpdate{Slug: &newSlug}))
+	r.NoError(svc.UpdateMaintenanceWindow(ctx, win.UID, &models.MaintenanceWindowUpdate{Slug: &newSlug}))
 
 	gotWin, err := svc.GetMaintenanceWindow(ctx, org.UID, win.UID)
 	r.NoError(err)
