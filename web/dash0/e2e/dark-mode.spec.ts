@@ -7,8 +7,8 @@ test.describe("Dark Mode Persistence", () => {
     const page = authenticatedPage;
     await page.waitForLoadState("networkidle");
 
-    // Click theme toggle button (in the header, not a menu)
     await page.getByTestId("theme-toggle").click();
+    await page.getByTestId("theme-option-dark").click();
 
     // Verify dark class is applied
     const isDark = await page.evaluate(() =>
