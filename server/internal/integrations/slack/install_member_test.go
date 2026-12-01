@@ -20,14 +20,12 @@ const memberTeamID = "T-MEMBER"
 // setupInstallService returns.
 const slackInstallerEmail = "installer@acme.example"
 
-// seedMemberOrg creates the org `acme` with one member whose SolidPing email
+// seedMemberOrg creates the org `acme` with one owner whose SolidPing email
 // differs from the Slack identity's (installer@acme.example).
-func seedMemberOrg(
-	ctx context.Context, t *testing.T, svc *Service, role models.MemberRole,
-) (*models.Organization, *models.User) {
+func seedMemberOrg(ctx context.Context, t *testing.T, svc *Service) (*models.Organization, *models.User) {
 	t.Helper()
 
-	return seedMemberOrgWithEmail(ctx, t, svc, role, "owner@acme.test", false)
+	return seedMemberOrgWithEmail(ctx, t, svc, models.MemberRoleOwner, "owner@acme.test", false)
 }
 
 // seedMemberOrgWithEmail is seedMemberOrg with the member's email, verified or
@@ -92,7 +90,7 @@ func TestMemberInstallKeepsInstallerSession(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, member := seedMemberOrg(ctx, t, svc)
 
 	rec := runMemberCallback(ctx, t, svc, org, member)
 
@@ -199,7 +197,7 @@ func TestMemberInstallRejectedAfterMembershipLoss(t *testing.T) {
 
 			r := require.New(t)
 			ctx, svc := setupInstallService(t, memberTeamID, nil)
-			org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+			org, member := seedMemberOrg(ctx, t, svc)
 
 			authorizeURL, binding, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 			r.NoError(err)
@@ -229,7 +227,7 @@ func TestMemberInstallKeepsExistingHomeOrg(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, member := seedMemberOrg(ctx, t, svc)
 
 	first := models.NewOrganization("first", "First")
 	r.NoError(svc.db.CreateOrganization(ctx, first))
@@ -249,7 +247,7 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, _ := seedMemberOrg(ctx, t, svc)
 
 	// Connected by an org-scoped install that predates home-org recording.
 	existing := slackConnectionFixture(org.UID, memberTeamID, time.Now().Add(-time.Hour))

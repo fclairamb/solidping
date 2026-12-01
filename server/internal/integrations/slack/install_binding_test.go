@@ -104,12 +104,12 @@ func TestMemberInstallBindingCookieOnMint(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	_, svc := setupInstallService(t, memberTeamID, nil)
+	ctx, svc := setupInstallService(t, memberTeamID, nil)
 
 	r.Equal("/api/v1/integrations/slack/oauth", svc.InstallBindingCookiePath())
 
 	writer := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/acme/integrations/slack/install-url", nil)
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/orgs/acme/integrations/slack/install-url", nil)
 	req.Header.Set("X-Forwarded-Proto", "https")
 
 	setInstallBindingCookie(writer, req, svc, "value")
@@ -132,7 +132,7 @@ func TestMemberInstallClearsCookieOnRefusal(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc := setupInstallService(t, memberTeamID, nil)
-	org, member := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
+	org, member := seedMemberOrg(ctx, t, svc)
 
 	authorizeURL, _, err := svc.BuildOrgInstallURL(ctx, org.UID, org.Slug, "", member.UID)
 	r.NoError(err)

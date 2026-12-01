@@ -29,13 +29,15 @@ const bindingLen = 32
 // NewBinding returns a fresh random binding value and the SHA-256 hash to store
 // in the state payload. Only the hash is persisted: a leaked state row cannot
 // be turned into a cookie.
-func NewBinding() (value, hash string, err error) {
+//
+// It returns the value, then the hash.
+func NewBinding() (string, string, error) {
 	raw := make([]byte, bindingLen)
 	if _, err := rand.Read(raw); err != nil {
 		return "", "", fmt.Errorf("oauthstate: generate binding: %w", err)
 	}
 
-	value = base64.RawURLEncoding.EncodeToString(raw)
+	value := base64.RawURLEncoding.EncodeToString(raw)
 
 	return value, HashBinding(value), nil
 }

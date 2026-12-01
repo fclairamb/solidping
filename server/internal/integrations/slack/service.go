@@ -426,9 +426,13 @@ func (s *Service) BuildInstallURL(ctx context.Context, source, channelUID, orgSl
 // which only the authenticated org-scoped entry point may set. When it is set,
 // a browser binding is minted too: its hash goes in the state and its value is
 // returned for the caller to set as the InstallBindingCookie.
+//
+// It returns the authorize URL, then the binding ("" when none).
 func (s *Service) buildInstallURL(
 	ctx context.Context, source, channelUID, orgSlug, installUserUID string,
-) (authorizeURL, binding string, err error) {
+) (string, string, error) {
+	var binding string
+
 	payload := map[string]any{}
 	if source != "" {
 		payload[payloadKeySource] = source
@@ -442,13 +446,12 @@ func (s *Service) buildInstallURL(
 	if installUserUID != "" {
 		payload[payloadKeyInstallUser] = installUserUID
 
-		var bindingHash string
-
-		binding, bindingHash, err = oauthstate.NewBinding()
+		value, bindingHash, err := oauthstate.NewBinding()
 		if err != nil {
 			return "", "", fmt.Errorf("generate install binding: %w", err)
 		}
 
+		binding = value
 		payload[payloadKeyBindingHash] = bindingHash
 	}
 
@@ -488,7 +491,7 @@ func (s *Service) InstallBindingCookiePath() string {
 // InstallBindingCookie: the callback refuses the member install without it.
 func (s *Service) BuildOrgInstallURL(
 	ctx context.Context, orgUID, orgSlug, channelUID, installUserUID string,
-) (authorizeURL, binding string, err error) {
+) (string, string, error) {
 	if channelUID != "" {
 		conn, getErr := s.db.GetChannel(ctx, channelUID)
 		if getErr != nil {

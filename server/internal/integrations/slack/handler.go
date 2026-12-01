@@ -216,17 +216,25 @@ func setInstallBindingCookie(writer http.ResponseWriter, req *http.Request, svc 
 		svc.InstallBindingCookiePath(), binding, installStateTTL)
 }
 
+// consumeInstallBinding returns the install binding cookie the browser sent
+// ("" when none) and clears it: the binding is single-use like the state,
+// whatever the outcome of the callback.
+func (h *Handler) consumeInstallBinding(writer http.ResponseWriter, req *http.Request) string {
+	binding := oauthstate.BindingFromRequest(req, InstallBindingCookie)
+	if binding != "" {
+		oauthstate.ClearBindingCookie(writer, req, InstallBindingCookie, h.svc.InstallBindingCookiePath())
+	}
+
+	return binding
+}
+
 // OAuthCallback handles the OAuth callback from Slack.
 func (h *Handler) OAuthCallback(writer http.ResponseWriter, req *http.Request) error {
 	code := req.URL.Query().Get("code")
 	state := req.URL.Query().Get("state")
 	errorParam := req.URL.Query().Get("error")
 
-	// The binding is single-use like the state: clear it whatever the outcome.
-	binding := oauthstate.BindingFromRequest(req, InstallBindingCookie)
-	if binding != "" {
-		oauthstate.ClearBindingCookie(writer, req, InstallBindingCookie, h.svc.InstallBindingCookiePath())
-	}
+	binding := h.consumeInstallBinding(writer, req)
 
 	if errorParam != "" {
 		slog.WarnContext(req.Context(), "OAuth error from Slack", "error", errorParam)
