@@ -220,7 +220,7 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
 
 	// Connected by an org-scoped install that predates home-org recording.
-	existing := slackConnectionFixture(org.UID, memberTeamID, time.Now().Add(-time.Hour))
+	existing := slackConnectionFixture(org.UID, time.Now().Add(-time.Hour))
 	r.NoError(svc.db.CreateChannel(ctx, existing))
 
 	result := runInstallCallback(ctx, t, svc)
@@ -239,10 +239,10 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 	r.Equal(org.UID, routed.OrganizationUID)
 }
 
-// slackConnectionFixture builds a Slack connection for teamID in orgUID whose
-// bot token genuinely belongs to teamID (see setupInstallService's auth.test).
-func slackConnectionFixture(orgUID, teamID string, createdAt time.Time) *models.Integration {
-	return slackConnectionFixtureWithToken(orgUID, teamID, authTestTokenPrefix+teamID, createdAt)
+// slackConnectionFixture builds a Slack connection for memberTeamID in orgUID
+// whose bot token genuinely belongs to it (see setupInstallService's auth.test).
+func slackConnectionFixture(orgUID string, createdAt time.Time) *models.Integration {
+	return slackConnectionFixtureWithToken(orgUID, memberTeamID, authTestTokenPrefix+memberTeamID, createdAt)
 }
 
 // slackConnectionFixtureWithToken builds a Slack connection whose team_id
@@ -292,7 +292,7 @@ func seedSplitTeamWithToken(
 	link := models.NewOrganizationProvider(dup.UID, models.ProviderTypeSlack, memberTeamID)
 	link.CreatedAt = dupAt.Add(time.Second)
 	require.NoError(t, svc.db.CreateOrganizationProvider(ctx, link))
-	require.NoError(t, svc.db.CreateChannel(ctx, slackConnectionFixture(dup.UID, memberTeamID, dupAt.Add(2*time.Second))))
+	require.NoError(t, svc.db.CreateChannel(ctx, slackConnectionFixture(dup.UID, dupAt.Add(2*time.Second))))
 
 	return acme, dup
 }
@@ -429,7 +429,7 @@ func TestPublicInstallSkipsForgedForGenuineConnection(t *testing.T) {
 	_, _ = seedForgedConnection(ctx, t, svc)
 
 	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
-	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, memberTeamID, time.Now().Add(-time.Minute))))
+	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now().Add(-time.Minute))))
 
 	result := runInstallCallback(ctx, t, svc)
 	r.Equal(org.Slug, result.OrgSlug)
@@ -467,7 +467,7 @@ func TestMismatchedTeamConnections(t *testing.T) {
 	_, forged := seedForgedConnection(ctx, t, svc)
 
 	org, _ := seedMemberOrg(ctx, t, svc, models.MemberRoleOwner)
-	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, memberTeamID, time.Now())))
+	r.NoError(svc.db.CreateChannel(ctx, slackConnectionFixture(org.UID, time.Now())))
 	r.NoError(svc.db.CreateChannel(ctx,
 		slackConnectionFixtureWithToken(org.UID, "T-UNCHECKABLE", "xoxb-revoked", time.Now())))
 

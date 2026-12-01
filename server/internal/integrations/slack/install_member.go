@@ -247,7 +247,7 @@ func (s *Service) oldestConnectedOrg(ctx context.Context, teamID string) (*model
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil // (nil, nil) means no genuine connection, as documented.
 }
 
 // oldestConnection returns the live org holding the oldest Slack connection
