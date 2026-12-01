@@ -294,6 +294,38 @@ func TestTunnelCycleIsRejectedAtSave(t *testing.T) {
 	r.Contains(err.Error(), "loops back on itself")
 }
 
+// The live validate endpoint, editing a check (excludeCheckUid), reports the
+// same loop on the tunnel field the dashboard renders under its selector.
+func TestTunnelCycleIsReportedByValidate(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	svc, _, org := setupTunnelChecksService(t)
+	ctx := t.Context()
+
+	first := createSOCKS5(t, svc, ctx, org, "first", "")
+	second := createSOCKS5(t, svc, ctx, org, "second", first.UID)
+
+	resp, err := svc.ValidateCheck(ctx, org.Slug, &checks.ValidateCheckRequest{
+		Type: "socks5", ExcludeCheckUID: first.UID,
+		Config: map[string]any{"host": "proxy.example.com", checkerdef.TunnelCheckUIDConfigKey: second.UID},
+	})
+	r.NoError(err)
+	r.False(resp.Valid)
+
+	found := false
+
+	for _, field := range resp.Fields {
+		if field.Name == checkerdef.TunnelCheckUIDConfigKey {
+			found = true
+
+			r.Contains(field.Message, "loops back on itself")
+		}
+	}
+
+	r.True(found, "the loop is reported on the tunnel field: %+v", resp.Fields)
+}
+
 // More than four hops is refused at save time, from the dependent's side and
 // from the side of a tunnel check whose dependents would get too deep.
 func TestTunnelChainTooDeepIsRejectedAtSave(t *testing.T) {
