@@ -1248,8 +1248,10 @@ func (s *Service) writerOrg(
 		return nil, err
 	}
 
-	if err := s.requireChatMember(ctx, conn.OrganizationUID, actor.UserUID, models.MemberRoleUser); err != nil {
-		return nil, err
+	if memberErr := s.requireChatMember(
+		ctx, conn.OrganizationUID, actor.UserUID, models.MemberRoleUser,
+	); memberErr != nil {
+		return nil, memberErr
 	}
 
 	org, err := s.db.GetOrganization(ctx, conn.OrganizationUID)
