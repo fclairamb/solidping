@@ -260,9 +260,12 @@ func TestPublicInstallReusesConnectedOrg(t *testing.T) {
 	r.NoError(err)
 	r.Len(orgs, 1)
 
-	home, err := svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
-	r.NoError(err)
-	r.Equal(org.UID, home.OrganizationUID)
+	// The connected org is NOT made the home org: that would arm workspace
+	// auto-join without an admin (security finding BC6), so the installer is
+	// left pending.
+	_, err = svc.db.GetOrganizationProviderByProviderID(ctx, models.ProviderTypeSlack, memberTeamID)
+	r.ErrorIs(err, sql.ErrNoRows)
+	r.True(result.Pending)
 
 	routed, err := svc.GetConnectionByTeamID(ctx, memberTeamID)
 	r.NoError(err)
@@ -329,6 +332,14 @@ func TestRepairSplitHomeOrgs(t *testing.T) {
 	routed, err = svc.GetConnectionByTeamID(ctx, memberTeamID)
 	r.NoError(err)
 	r.Equal(acme.UID, routed.OrganizationUID)
+
+	// Both orgs see the re-point in their audit log, with a system actor.
+	for _, orgUID := range []string{acme.UID, dup.UID} {
+		event := homeOrgAuditEvent(ctx, t, svc, orgUID)
+		r.Equal(homeOrgActionRepointed, event.Payload["action"])
+		r.Equal(dup.UID, event.Payload["from_org_uid"])
+		r.Equal(models.ActorTypeSystem, event.ActorType)
+	}
 
 	// Nothing deleted.
 	_, err = svc.db.GetOrganization(ctx, dup.UID)

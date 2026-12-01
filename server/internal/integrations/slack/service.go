@@ -1021,17 +1021,21 @@ func (s *Service) findOrCreateOrganizationByTeamID(
 	}
 
 	// The workspace may already be connected to an org through an org-scoped
-	// install that predates home-org recording: reuse the org that connected
-	// it first instead of creating a duplicate (spec 2026-11-30-02).
+	// install that recorded no home org (a `user`-role member's install, or
+	// one that predates home-org recording): reuse the org that connected it
+	// first instead of creating a duplicate (spec 2026-11-30-02). The home org
+	// is NOT recorded here: it arms workspace auto-join (join rule 4), and
+	// recording it from a public install would let a `user`-role member arm
+	// it by installing, then signing in from Slack (security finding BC6).
+	// Only an admin's install or an org created from Slack records it.
 	connectedOrg, err := s.oldestConnectedOrg(ctx, teamID)
 	if err != nil {
 		return nil, err
 	}
 
 	if connectedOrg != nil {
-		if err := s.ensureHomeOrg(ctx, connectedOrg.UID, teamID, orgName); err != nil {
-			return nil, err
-		}
+		slog.InfoContext(ctx, "Public Slack install reuses the connected organization without recording it as home",
+			"org_uid", connectedOrg.UID, "team_id", teamID)
 
 		return connectedOrg, nil
 	}
@@ -1110,8 +1114,8 @@ func (s *Service) findOrCreateUser(
 	if provider == nil {
 		provider = models.NewUserProvider(user.UID, models.ProviderTypeSlack, userInfo.Sub)
 		provider.Metadata = models.JSONMap{
-			settingsKeyTeamID: teamID,
-			"team_name":       teamName,
+			settingsKeyTeamID:   teamID,
+			metadataKeyTeamName: teamName,
 		}
 
 		if err := s.db.CreateUserProvider(ctx, provider); err != nil {
