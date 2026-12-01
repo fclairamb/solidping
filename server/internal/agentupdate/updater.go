@@ -81,7 +81,8 @@ func Enabled(mode config.AgentSelfUpdate, rt runtimeenv.Runtime, pinned bool, ru
 	case config.AgentSelfUpdateAuto:
 		return rt == runtimeenv.Docker || rt == runtimeenv.Podman
 	default:
-		return rt == runtimeenv.Docker || rt == runtimeenv.Podman
+		// Unset (a config not built from the environment): off.
+		return false
 	}
 }
 

@@ -3,6 +3,7 @@ package agentmode
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -179,10 +180,12 @@ func TestAgentDrainsAndExitsOnUpgrade(t *testing.T) {
 // fakeUpgradeSource and fakeLoop drive runUntilUpgrade alone.
 type fakeUpgradeSource struct {
 	ch     chan struct{}
+	target string
 	closed bool
 }
 
 func (f *fakeUpgradeSource) UpgradeRequested() <-chan struct{} { return f.ch }
+func (f *fakeUpgradeSource) UpgradeTarget() string             { return f.target }
 func (f *fakeUpgradeSource) Close()                            { f.closed = true }
 
 type fakeLoop struct{}
@@ -203,7 +206,7 @@ func TestRunUntilUpgradeKeepsShutdownError(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	err := runUntilUpgrade(ctx, bufferLogger(&bytes.Buffer{}), fakeLoop{}, source)
+	err := runUntilUpgrade(ctx, bufferLogger(&bytes.Buffer{}), fakeLoop{}, source, nil)
 	require.ErrorIs(t, err, context.Canceled)
 	require.False(t, source.closed)
 }
@@ -282,4 +285,90 @@ func TestPinnedAgentIgnoresUpgrade(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		r.FailNow("Run did not stop on shutdown")
 	}
+}
+
+// fakeUpdater records the self-update calls.
+type fakeUpdater struct {
+	mu          sync.Mutex
+	downloadErr error
+	execErr     error
+	downloaded  []string
+	execs       []string
+	closedFirst bool
+	source      *fakeUpgradeSource
+}
+
+func (f *fakeUpdater) Download(_ context.Context, target string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.downloaded = append(f.downloaded, target)
+	if f.downloadErr != nil {
+		return "", f.downloadErr
+	}
+
+	return "/tmp/solidping-" + target, nil
+}
+
+func (f *fakeUpdater) Exec(path, version string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.execs = append(f.execs, path+"@"+version)
+	f.closedFirst = f.source.closed
+
+	return f.execErr
+}
+
+var errFakeUpdate = errors.New("fake update failure")
+
+// TestRunUntilUpgradeSelfUpdates: with self-update the agent downloads the
+// target, drains, closes its socket, then execs the new binary.
+func TestRunUntilUpgradeSelfUpdates(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name        string
+		downloadErr error
+		execErr     error
+		wantExecs   int
+	}{
+		{name: "download and exec", wantExecs: 1},
+		{name: "download failure falls back to exit 0", downloadErr: errFakeUpdate},
+		{name: "exec failure falls back to exit 0", execErr: errFakeUpdate, wantExecs: 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := &fakeUpgradeSource{ch: make(chan struct{}), target: "1.3.0"}
+			updater := &fakeUpdater{downloadErr: tc.downloadErr, execErr: tc.execErr, source: source}
+
+			close(source.ch)
+
+			err := runUntilUpgrade(t.Context(), bufferLogger(&bytes.Buffer{}), fakeLoop{}, source, updater)
+			require.NoError(t, err, "an upgrade always ends in exit 0 when the exec does not happen")
+			require.True(t, source.closed)
+			require.Equal(t, []string{"1.3.0"}, updater.downloaded)
+			require.Len(t, updater.execs, tc.wantExecs)
+
+			if tc.wantExecs > 0 {
+				require.Equal(t, "/tmp/solidping-1.3.0@1.3.0", updater.execs[0])
+				require.True(t, updater.closedFirst, "the socket is closed before the exec")
+			}
+		})
+	}
+}
+
+// TestRunUntilUpgradeWithoutSelfUpdate: no updater (pinned, Kubernetes in
+// auto, a dev build): the agent only exits 0.
+func TestRunUntilUpgradeWithoutSelfUpdate(t *testing.T) {
+	t.Parallel()
+
+	source := &fakeUpgradeSource{ch: make(chan struct{}), target: "1.3.0"}
+	close(source.ch)
+
+	require.NoError(t, runUntilUpgrade(t.Context(), bufferLogger(&bytes.Buffer{}), fakeLoop{}, source, nil))
+	require.True(t, source.closed)
 }

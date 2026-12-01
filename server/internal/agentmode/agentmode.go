@@ -36,6 +36,7 @@ import (
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/agentupdate"
 	"github.com/fclairamb/solidping/server/internal/checkworker"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/checkworker/tasks"
@@ -44,6 +45,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/healthcheck"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
+	"github.com/fclairamb/solidping/server/internal/runtimeenv"
+	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // ErrNoIdentityNoToken is returned when the agent has no persisted identity
@@ -62,6 +65,20 @@ const agentTaskSlots = 1
 // Run starts agent mode and blocks until ctx is canceled.
 func Run(ctx context.Context, cfg *config.Config) error {
 	logger := slog.Default().With("component", "agent_mode")
+
+	// Self-update (spec 2026-12-01-05), before anything else: a binary this
+	// agent downloaded on an earlier upgrade request runs in place of the
+	// image's own, unless it failed to reach the server twice.
+	agentRuntime := runtimeenv.Detect()
+	updater := agentupdate.New(cfg.Agent.UpdateDir, nil, version.Get().Version)
+	selfUpdateOn := agentupdate.Enabled(
+		cfg.Agent.SelfUpdate, agentRuntime, cfg.Agent.IgnoreVersionDrift, version.Get().Version)
+
+	if selfUpdateOn {
+		if err := updater.SelectAtStartup(); err != nil {
+			logger.WarnContext(ctx, "Could not start a downloaded agent binary", "error", err)
+		}
+	}
 
 	identity, fromEnv, err := loadIdentity(cfg)
 	if err != nil {
@@ -118,7 +135,22 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		backend.WithRegionIdentities(regionIdentities),
 		// SP_AGENT_IGNORE_VERSION_DRIFT (spec 2026-11-22-04): stay on this image.
 		backend.WithIgnoreVersionDrift(cfg.Agent.IgnoreVersionDrift),
+		// Where it runs and whether it updated itself (spec 2026-12-01-05).
+		backend.WithRuntimeInfo(backend.RuntimeInfo{
+			Runtime:      string(agentRuntime),
+			SelfUpdated:  updater.SelfUpdated(),
+			ImageVersion: updater.ImageVersion,
+		}),
+		// A downloaded binary that reached its server is healthy: reset its
+		// crash counter.
+		backend.WithOnConnected(updater.MarkHealthy),
 	)
+	updater.Fetcher = wsBackend
+
+	var upgrader selfUpdater
+	if selfUpdateOn {
+		upgrader = updater
+	}
 
 	// Wire the SSH-tunnel resolver to this agent's in-memory unsealed snapshots.
 	// The cloud dispatch path wires a DB-backed resolver in app/server.go; an
@@ -132,7 +164,11 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		"enrolled", identity.AgentUID != "",
 		"region", identity.Region,
 		// SP_AGENT_IGNORE_VERSION_DRIFT: the server will not ask it to upgrade.
-		"version_pinned", cfg.Agent.IgnoreVersionDrift)
+		"version_pinned", cfg.Agent.IgnoreVersionDrift,
+		"runtime", agentRuntime,
+		"self_update", selfUpdateOn,
+		"self_updated", updater.SelfUpdated(),
+		"image_version", updater.ImageVersion)
 
 	// Peer re-wrap of sealed secrets (spec 2026-11-10-03): this agent opens a
 	// blob with its keys and seals it to the list the server sends. Registered
@@ -163,7 +199,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	// One slot: an agent runs one long task at a time.
 	worker.EnableTasks(wsBackend.TaskClient(), agentTaskSlots)
 
-	return runUntilUpgrade(ctx, logger, worker, wsBackend)
+	return runUntilUpgrade(ctx, logger, worker, wsBackend, upgrader)
 }
 
 // startHealthListener serves /api/mgmt/health on 127.0.0.1 at the port of
@@ -198,23 +234,49 @@ type workerLoop interface {
 // upgradeSource is the part of the WS backend runUntilUpgrade watches.
 type upgradeSource interface {
 	UpgradeRequested() <-chan struct{}
+	UpgradeTarget() string
 	Close()
+}
+
+// selfUpdater downloads the server's release binary and execs it (spec
+// 2026-12-01-05). Nil when self-update does not apply.
+type selfUpdater interface {
+	Download(ctx context.Context, target string) (string, error)
+	Exec(path, version string) error
+}
+
+// downloadResult is the outcome of the download started on an upgrade request.
+type downloadResult struct {
+	path string
+	err  error
 }
 
 // runUntilUpgrade runs the worker loop until ctx ends or the server asks this
 // agent to upgrade (spec 2026-11-22-04). On an upgrade request it cancels the
 // loop — which stops claiming and lets the in-flight jobs finish and submit
-// their results, each bounded by its own timeout — closes the socket, and
-// returns nil so the process exits 0 and its supervisor starts it again on the
-// server's image.
-func runUntilUpgrade(ctx context.Context, logger *slog.Logger, worker workerLoop, source upgradeSource) error {
+// their results, each bounded by its own timeout — and closes the socket.
+//
+// With self-update (spec 2026-12-01-05) the server's release binary is
+// downloaded and verified while the worker drains, then exec'd in place. On
+// any failure, or without self-update, it returns nil so the process exits 0
+// and its supervisor starts it again on the server's image.
+func runUntilUpgrade(
+	ctx context.Context, logger *slog.Logger, worker workerLoop, source upgradeSource, updater selfUpdater,
+) error {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+
+	downloaded := make(chan downloadResult, 1)
 
 	go func() {
 		select {
 		case <-source.UpgradeRequested():
 			cancel()
+
+			if updater != nil {
+				path, err := updater.Download(ctx, source.UpgradeTarget())
+				downloaded <- downloadResult{path: path, err: err}
+			}
 		case <-runCtx.Done():
 		}
 	}()
@@ -223,12 +285,51 @@ func runUntilUpgrade(ctx context.Context, logger *slog.Logger, worker workerLoop
 
 	select {
 	case <-source.UpgradeRequested():
-		source.Close()
+	default:
+		return err
+	}
+
+	source.Close()
+
+	if updater == nil {
 		logger.InfoContext(ctx, "Agent drained for its upgrade; exiting so it restarts on the server's version")
 
 		return nil
-	default:
-		return err
+	}
+
+	selfUpdate(ctx, logger, source.UpgradeTarget(), updater, downloaded)
+
+	return nil
+}
+
+// selfUpdate waits for the download and execs the new binary. It returns only
+// when that failed (or ctx ended first): the caller then exits 0.
+func selfUpdate(
+	ctx context.Context, logger *slog.Logger, target string, updater selfUpdater, downloaded <-chan downloadResult,
+) {
+	var result downloadResult
+
+	select {
+	case result = <-downloaded:
+	case <-ctx.Done():
+		logger.InfoContext(ctx, "Agent stopped while downloading its update; exiting")
+
+		return
+	}
+
+	if result.err != nil {
+		logger.WarnContext(ctx, "Agent could not download its update; exiting so its supervisor restarts it",
+			"target_version", target, "error", result.err)
+
+		return
+	}
+
+	logger.InfoContext(ctx, "Agent drained for its upgrade; starting the downloaded binary",
+		"target_version", target, "path", result.path)
+
+	if err := updater.Exec(result.path, target); err != nil {
+		logger.WarnContext(ctx, "Agent could not start its downloaded binary; exiting so its supervisor restarts it",
+			"target_version", target, "error", err)
 	}
 }
 
