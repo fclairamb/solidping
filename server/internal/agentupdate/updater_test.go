@@ -75,9 +75,11 @@ func sha(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// release builds a fake release of version with a valid checksums file.
-func release(t *testing.T, fetcher *fakeFetcher, version string, payload []byte) {
+// release builds a fake 1.1.0 release with a valid checksums file.
+func release(t *testing.T, fetcher *fakeFetcher, payload []byte) {
 	t.Helper()
+
+	const version = "1.1.0"
 
 	compressed := gz(t, payload)
 	fetcher.assets[version+"/"+BinaryAsset("amd64")] = compressed
@@ -100,7 +102,7 @@ func newTestUpdater(t *testing.T, running string) (*Updater, *fakeFetcher, *fake
 		Execer:       execer,
 		Args:         []string{"solidping"},
 		Environ:      []string{"A=1", ImageVersionEnv + "=stale"},
-		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:       slog.New(slog.DiscardHandler),
 	}, fetcher, execer
 }
 
@@ -183,7 +185,7 @@ func TestDownloadChecksumMatch(t *testing.T) {
 	t.Parallel()
 
 	updater, fetcher, _ := newTestUpdater(t, "1.0.0")
-	release(t, fetcher, "1.1.0", []byte("new binary"))
+	release(t, fetcher, []byte("new binary"))
 
 	path, err := updater.Download(context.Background(), "v1.1.0")
 	require.NoError(t, err)
@@ -203,7 +205,7 @@ func TestDownloadChecksumMismatch(t *testing.T) {
 	t.Parallel()
 
 	updater, fetcher, _ := newTestUpdater(t, "1.0.0")
-	release(t, fetcher, "1.1.0", []byte("new binary"))
+	release(t, fetcher, []byte("new binary"))
 	fetcher.assets["1.1.0/"+BinaryAsset("amd64")] = gz(t, []byte("tampered"))
 
 	_, err := updater.Download(context.Background(), "1.1.0")
@@ -215,7 +217,7 @@ func TestDownloadChecksumMissing(t *testing.T) {
 	t.Parallel()
 
 	updater, fetcher, _ := newTestUpdater(t, "1.0.0")
-	release(t, fetcher, "1.1.0", []byte("new binary"))
+	release(t, fetcher, []byte("new binary"))
 	fetcher.assets["1.1.0/"+ChecksumsAsset] = []byte("deadbeef  solidping-linux-amd64.gz\n")
 
 	_, err := updater.Download(context.Background(), "1.1.0")
@@ -227,7 +229,7 @@ func TestDownloadRefusals(t *testing.T) {
 	t.Parallel()
 
 	updater, fetcher, _ := newTestUpdater(t, "1.1.0")
-	release(t, fetcher, "1.1.0", []byte("same"))
+	release(t, fetcher, []byte("same"))
 
 	_, err := updater.Download(context.Background(), "1.1.0")
 	require.ErrorIs(t, err, ErrNotNewer)
@@ -254,7 +256,7 @@ func TestDownloadReadOnlyDir(t *testing.T) {
 	}
 
 	updater, fetcher, _ := newTestUpdater(t, "1.0.0")
-	release(t, fetcher, "1.1.0", []byte("new binary"))
+	release(t, fetcher, []byte("new binary"))
 	require.NoError(t, os.Chmod(updater.Dir, 0o500))
 	t.Cleanup(func() { _ = os.Chmod(updater.Dir, 0o700) })
 

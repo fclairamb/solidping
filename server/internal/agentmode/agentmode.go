@@ -66,19 +66,8 @@ const agentTaskSlots = 1
 func Run(ctx context.Context, cfg *config.Config) error {
 	logger := slog.Default().With("component", "agent_mode")
 
-	// Self-update (spec 2026-12-01-05), before anything else: a binary this
-	// agent downloaded on an earlier upgrade request runs in place of the
-	// image's own, unless it failed to reach the server twice.
-	agentRuntime := runtimeenv.Detect()
-	updater := agentupdate.New(cfg.Agent.UpdateDir, nil, version.Get().Version)
-	selfUpdateOn := agentupdate.Enabled(
-		cfg.Agent.SelfUpdate, agentRuntime, cfg.Agent.IgnoreVersionDrift, version.Get().Version)
-
-	if selfUpdateOn {
-		if err := updater.SelectAtStartup(); err != nil {
-			logger.WarnContext(ctx, "Could not start a downloaded agent binary", "error", err)
-		}
-	}
+	// Self-update (spec 2026-12-01-05), before anything else.
+	agentRuntime, updater, selfUpdateOn := startSelfUpdate(ctx, cfg, logger)
 
 	identity, fromEnv, err := loadIdentity(cfg)
 	if err != nil {
@@ -127,23 +116,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 
 	wsBackend := backend.NewWSBackend(
 		cfg.Agent.ServerURL, cfg.Agent.EnrollmentToken, name, identity, persist,
-		// The agent's OWN `${env:}` allowlist: per-region secrets resolve
-		// only for names this agent's operator listed (spec 2026-10-16-03).
-		backend.WithEnvRefAllow(cfg.EnvRefAllowed),
-		// Shared region keys (spec 2026-11-08-01): opened next to the agent's
-		// own key, advertised to the server by fingerprint only.
-		backend.WithRegionIdentities(regionIdentities),
-		// SP_AGENT_IGNORE_VERSION_DRIFT (spec 2026-11-22-04): stay on this image.
-		backend.WithIgnoreVersionDrift(cfg.Agent.IgnoreVersionDrift),
-		// Where it runs and whether it updated itself (spec 2026-12-01-05).
-		backend.WithRuntimeInfo(backend.RuntimeInfo{
-			Runtime:      string(agentRuntime),
-			SelfUpdated:  updater.SelfUpdated(),
-			ImageVersion: updater.ImageVersion,
-		}),
-		// A downloaded binary that reached its server is healthy: reset its
-		// crash counter.
-		backend.WithOnConnected(updater.MarkHealthy),
+		backendOptions(cfg, regionIdentities, agentRuntime, updater)...,
 	)
 	updater.Fetcher = wsBackend
 
@@ -170,6 +143,23 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		"self_updated", updater.SelfUpdated(),
 		"image_version", updater.ImageVersion)
 
+	setUpRewrap(ctx, cfg, logger, wsBackend)
+
+	startHealthListener(ctx, logger, cfg.Server.Listen, wsBackend.Connected)
+
+	worker := checkworker.NewAgentCheckWorker(cfg, wsBackend)
+	wsBackend.SetEgressGuard(worker.EgressGuard())
+
+	// Worker tasks over signed HTTP, never the WebSocket (spec 2026-10-22-02).
+	// One slot: an agent runs one long task at a time.
+	worker.EnableTasks(wsBackend.TaskClient(), agentTaskSlots)
+
+	return runUntilUpgrade(ctx, logger, worker, wsBackend, upgrader)
+}
+
+// setUpRewrap warns about a cleartext server and registers the peer re-wrap
+// executors unless SP_AGENT_REWRAP_ENABLED=false.
+func setUpRewrap(ctx context.Context, cfg *config.Config, logger *slog.Logger, wsBackend *backend.WSBackend) {
 	// Peer re-wrap of sealed secrets (spec 2026-11-10-03): this agent opens a
 	// blob with its keys and seals it to the list the server sends. Registered
 	// before the worker, so the "rewrap" capability is reported from the start.
@@ -189,17 +179,52 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		tasks.Register(rewraptask.NewVerifyExecutor(wsBackend.UnsealIdentities))
 		logger.InfoContext(ctx, "Peer re-wrap of sealed secrets enabled")
 	}
+}
 
-	startHealthListener(ctx, logger, cfg.Server.Listen, wsBackend.Connected)
+// backendOptions configures the agent's WS backend.
+func backendOptions(
+	cfg *config.Config, regionIdentities []string, agentRuntime runtimeenv.Runtime, updater *agentupdate.Updater,
+) []backend.Option {
+	return []backend.Option{
+		// The agent's OWN `${env:}` allowlist: per-region secrets resolve
+		// only for names this agent's operator listed (spec 2026-10-16-03).
+		backend.WithEnvRefAllow(cfg.EnvRefAllowed),
+		// Shared region keys (spec 2026-11-08-01): opened next to the agent's
+		// own key, advertised to the server by fingerprint only.
+		backend.WithRegionIdentities(regionIdentities),
+		// SP_AGENT_IGNORE_VERSION_DRIFT (spec 2026-11-22-04): stay on this image.
+		backend.WithIgnoreVersionDrift(cfg.Agent.IgnoreVersionDrift),
+		// Where it runs and whether it updated itself (spec 2026-12-01-05).
+		backend.WithRuntimeInfo(backend.RuntimeInfo{
+			Runtime:      string(agentRuntime),
+			SelfUpdated:  updater.SelfUpdated(),
+			ImageVersion: updater.ImageVersion,
+		}),
+		// A downloaded binary that reached its server is healthy: reset its
+		// crash counter.
+		backend.WithOnConnected(updater.MarkHealthy),
+	}
+}
 
-	worker := checkworker.NewAgentCheckWorker(cfg, wsBackend)
-	wsBackend.SetEgressGuard(worker.EgressGuard())
+// startSelfUpdate detects the runtime and, when self-update applies, runs a
+// binary this agent downloaded on an earlier upgrade request in place of the
+// image's own, unless it failed to reach the server twice. It returns only
+// when no such binary was started.
+func startSelfUpdate(
+	ctx context.Context, cfg *config.Config, logger *slog.Logger,
+) (runtimeenv.Runtime, *agentupdate.Updater, bool) {
+	agentRuntime := runtimeenv.Detect()
+	updater := agentupdate.New(cfg.Agent.UpdateDir, nil, version.Get().Version)
+	enabled := agentupdate.Enabled(
+		cfg.Agent.SelfUpdate, agentRuntime, cfg.Agent.IgnoreVersionDrift, version.Get().Version)
 
-	// Worker tasks over signed HTTP, never the WebSocket (spec 2026-10-22-02).
-	// One slot: an agent runs one long task at a time.
-	worker.EnableTasks(wsBackend.TaskClient(), agentTaskSlots)
+	if enabled {
+		if err := updater.SelectAtStartup(); err != nil {
+			logger.WarnContext(ctx, "Could not start a downloaded agent binary", "error", err)
+		}
+	}
 
-	return runUntilUpgrade(ctx, logger, worker, wsBackend, upgrader)
+	return agentRuntime, updater, enabled
 }
 
 // startHealthListener serves /api/mgmt/health on 127.0.0.1 at the port of

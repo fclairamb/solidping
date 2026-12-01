@@ -42,7 +42,9 @@ func newEnv(t *testing.T) *env {
 	keys, err := agents.GenerateAgentKeys()
 	require.NoError(t, err)
 
-	agent := &models.Agent{UID: uuid.NewString(), Status: models.AgentStatusActive, Ed25519PublicKey: keys.Ed25519PublicKey}
+	agent := &models.Agent{
+		UID: uuid.NewString(), Status: models.AgentStatusActive, Ed25519PublicKey: keys.Ed25519PublicKey,
+	}
 	handler := agentreleases.NewHandler(&config.Config{}, &fakeAgentStore{agent: agent}, agents.NewNonceCache())
 
 	router := httpx.New()

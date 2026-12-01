@@ -25,6 +25,9 @@ const releaseDownloadTimeout = 10 * time.Minute
 // ErrReleaseDownload is a release asset the server or its upstream refused.
 var ErrReleaseDownload = errors.New("release download failed")
 
+// errTooManyRedirects stops a redirect loop.
+var errTooManyRedirects = errors.New("too many redirects")
+
 // signedHeaderPrefix starts every agent signature header; none of them is
 // forwarded to the redirect's host.
 const signedHeaderPrefix = "X-Sp-"
@@ -37,7 +40,7 @@ func releaseClient() *http.Client {
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			const maxRedirects = 10
 			if len(via) >= maxRedirects {
-				return errors.New("too many redirects")
+				return errTooManyRedirects
 			}
 
 			for key := range req.Header {

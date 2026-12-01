@@ -859,8 +859,8 @@ func (s *Service) upgradeTargets(ctx context.Context) (map[string]string, error)
 	}
 
 	targets := make(map[string]string, len(candidates))
-	for _, candidate := range candidates {
-		targets[candidate.AgentUID] = candidate.TargetVersion
+	for i := range candidates {
+		targets[candidates[i].AgentUID] = candidates[i].TargetVersion
 	}
 
 	return targets, nil

@@ -64,7 +64,7 @@ var (
 // Enabled reports whether self-update applies (SP_AGENT_SELF_UPDATE): never to
 // a pinned agent nor to a dev build; auto self-updates on Docker and Podman
 // only (Kubernetes pulls the image on restart, a bare binary is pinned).
-func Enabled(mode config.AgentSelfUpdate, rt runtimeenv.Runtime, pinned bool, runningVersion string) bool {
+func Enabled(mode config.AgentSelfUpdate, agentRuntime runtimeenv.Runtime, pinned bool, runningVersion string) bool {
 	if pinned {
 		return false
 	}
@@ -79,7 +79,7 @@ func Enabled(mode config.AgentSelfUpdate, rt runtimeenv.Runtime, pinned bool, ru
 	case config.AgentSelfUpdateFalse:
 		return false
 	case config.AgentSelfUpdateAuto:
-		return rt == runtimeenv.Docker || rt == runtimeenv.Podman
+		return agentRuntime == runtimeenv.Docker || agentRuntime == runtimeenv.Podman
 	default:
 		// Unset (a config not built from the environment): off.
 		return false
@@ -102,7 +102,6 @@ type SyscallExecer struct{}
 
 // Exec replaces the process image. It only returns on failure.
 func (SyscallExecer) Exec(path string, argv, env []string) error {
-	//nolint:gosec // the path is a binary this agent downloaded and verified against the release checksum
 	if err := syscall.Exec(path, argv, env); err != nil {
 		return fmt.Errorf("exec %s: %w", path, err)
 	}
@@ -199,7 +198,6 @@ func (u *Updater) Download(ctx context.Context, target string) (string, error) {
 		return "", err
 	}
 
-	//nolint:gosec // an executable must be world-readable and executable
 	if err := os.Chmod(tmp, binaryPerm); err != nil {
 		_ = os.Remove(tmp)
 
@@ -264,7 +262,6 @@ func (u *Updater) downloadVerified(ctx context.Context, version, asset, want, tm
 	limited := &io.LimitedReader{R: body, N: maxBinaryBytes + 1}
 	compressed := io.TeeReader(limited, hasher)
 
-	//nolint:gosec // tmp is inside the agent's own update dir
 	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, tmpPerm)
 	if err != nil {
 		return fmt.Errorf("create downloaded binary: %w", err)
