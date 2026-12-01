@@ -46,9 +46,29 @@ func TestUpgradeRequestFollowsOnlyANewerServer(t *testing.T) {
 			select {
 			case <-b.UpgradeRequested():
 				require.True(t, tc.drains, "drained on an upgrade to %s", tc.target)
+				require.Equal(t, tc.target, b.UpgradeTarget(), "the target is kept for the self-update")
 			default:
 				require.False(t, tc.drains, "ignored an upgrade to %s", tc.target)
 			}
 		})
 	}
+}
+
+// TestRuntimeInfoOnFrames: the runtime report rides on the enroll and claim
+// frames; the image version only when the binary was downloaded.
+func TestRuntimeInfoOnFrames(t *testing.T) {
+	t.Parallel()
+
+	b := &WSBackend{runtimeInfo: RuntimeInfo{Runtime: "docker", ImageVersion: "1.0.0"}}
+
+	var frame agents.ClientFrame
+	b.addRuntimeInfo(&frame)
+	require.Equal(t, "docker", frame.Runtime)
+	require.False(t, frame.SelfUpdated)
+	require.Empty(t, frame.ImageVersion)
+
+	b.runtimeInfo.SelfUpdated = true
+	b.addRuntimeInfo(&frame)
+	require.True(t, frame.SelfUpdated)
+	require.Equal(t, "1.0.0", frame.ImageVersion)
 }

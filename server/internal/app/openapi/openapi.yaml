@@ -86,8 +86,64 @@ tags:
     description: Public status pages, their sections, resources, incidents and subscribers
   - name: Status Updates
     description: Status page incident updates published to subscribers
+  - name: Agents
+    description: Routes a deported agent calls with its Ed25519 signed headers
 
 paths:
+  # Deported agents
+  /api/v1/agent/releases/{version}/{asset}:
+    get:
+      tags: [Agents]
+      summary: Download a release asset for the agent self-update
+      operationId: downloadAgentRelease
+      description: >
+        A self-updating agent (SP_AGENT_SELF_UPDATE) downloads the release
+        binary of the server's version through this route, then verifies it
+        against the checksums file. Authenticated with the agent's Ed25519
+        signed headers (X-Sp-Agent-Uid, X-Sp-Timestamp, X-Sp-Nonce,
+        X-Sp-Signature, signature version 2), never a bearer token. Answers a
+        307 to the GitHub release asset.
+      security: []
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: Release version, strict x.y.z
+          schema:
+            type: string
+            pattern: '^v?[0-9]+\.[0-9]+\.[0-9]+$'
+        - name: asset
+          in: path
+          required: true
+          description: Release asset
+          schema:
+            type: string
+            enum:
+              - solidping-linux-amd64.gz
+              - solidping-linux-arm64.gz
+              - solidping-linux-riscv64.gz
+              - solidping-checksums.txt
+      responses:
+        "307":
+          description: Redirect to the GitHub release asset
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+        "400":
+          description: Not a release version, or an asset that is not forwarded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing or invalid agent signature, or a revoked agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   # Management APIs
   /api/mgmt/version:
     get:

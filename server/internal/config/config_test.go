@@ -2241,6 +2241,30 @@ func TestApplyAgentEnvIgnoreVersionDrift(t *testing.T) {
 	r.False(cfg.IgnoreVersionDrift)
 }
 
+// TestApplyAgentEnvSelfUpdate: SP_AGENT_SELF_UPDATE defaults to auto and
+// SP_AGENT_UPDATE_DIR to /tmp (spec 2026-12-01-05).
+func TestApplyAgentEnvSelfUpdate(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AgentConfig{}
+	applyAgentSecurityEnv(&cfg)
+	r.Equal(AgentSelfUpdateAuto, cfg.SelfUpdate)
+	r.Equal("/tmp", cfg.UpdateDir)
+
+	for value, want := range map[string]AgentSelfUpdate{
+		"true": AgentSelfUpdateTrue, "1": AgentSelfUpdateTrue, "false": AgentSelfUpdateFalse,
+		"0": AgentSelfUpdateFalse, "AUTO": AgentSelfUpdateAuto, "bogus": AgentSelfUpdateAuto,
+	} {
+		t.Setenv("SP_AGENT_SELF_UPDATE", value)
+		applyAgentSecurityEnv(&cfg)
+		r.Equal(want, cfg.SelfUpdate, value)
+	}
+
+	t.Setenv("SP_AGENT_UPDATE_DIR", "/data/updates")
+	applyAgentSecurityEnv(&cfg)
+	r.Equal("/data/updates", cfg.UpdateDir)
+}
+
 // TestApplyAgentEnvPinnedOutsideImage: a binary agent cannot upgrade by
 // restarting, so it is pinned unless the operator opts in (issue #1110).
 func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {

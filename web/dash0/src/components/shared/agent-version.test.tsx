@@ -9,7 +9,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import "@/i18n";
-import { AgentVersionCell, agentVersionState, isAgentOutdated, isAgentUnsupported } from "./agent-version";
+import {
+  AgentVersionCell,
+  agentVersionState,
+  isAgentOutdated,
+  isAgentUnsupported,
+  upgradeIgnoredHintKey,
+} from "./agent-version";
 
 afterEach(cleanup);
 
@@ -119,6 +125,77 @@ describe("AgentVersionCell", () => {
 
     const badge = screen.getByText("Drifted");
     expect(badge.className).not.toContain("destructive");
+  });
+});
+
+describe("AgentVersionCell self-update (spec 2026-12-01-05)", () => {
+  it("shows self-updated with the image version next to a matching version", () => {
+    render(
+      <AgentVersionCell
+        agentVersion="0.17.0"
+        serverVersion="0.17.0"
+        selfUpdated
+        imageVersion="0.16.0"
+        data-testid="v"
+      />
+    );
+
+    expect(screen.getByTestId("v").getAttribute("data-agent-version")).toBe("match");
+    expect(screen.getByTestId("v-self-updated").textContent).toBe("self-updated, image v0.16.0");
+  });
+
+  it("shows no self-update note on the image's own binary", () => {
+    render(<AgentVersionCell agentVersion="0.17.0" serverVersion="0.17.0" data-testid="v" />);
+    expect(screen.queryByTestId("v-self-updated")).toBeNull();
+  });
+
+  it("shows the runtime-specific fix when an upgrade was ignored", () => {
+    render(
+      <AgentVersionCell
+        agentVersion="0.16.2"
+        serverVersion="0.17.0"
+        runtime="kubernetes"
+        upgradeIgnored
+        data-testid="v"
+      />
+    );
+
+    const hint = screen.getByTestId("v-upgrade-ignored");
+    expect(hint.getAttribute("data-agent-runtime")).toBe("kubernetes");
+    expect(hint.textContent).toContain("imagePullPolicy: Always");
+    cleanup();
+
+    render(
+      <AgentVersionCell
+        agentVersion="0.16.2"
+        serverVersion="0.17.0"
+        runtime="docker"
+        upgradeIgnored
+        data-testid="v"
+      />
+    );
+    expect(screen.getByTestId("v-upgrade-ignored").textContent).toContain("SP_AGENT_SELF_UPDATE=true");
+  });
+
+  it("shows no fix for a pinned agent, whose drift is deliberate", () => {
+    render(
+      <AgentVersionCell
+        agentVersion="0.16.2"
+        serverVersion="0.17.0"
+        pinned
+        upgradeIgnored
+        data-testid="v"
+      />
+    );
+    expect(screen.queryByTestId("v-upgrade-ignored")).toBeNull();
+  });
+
+  it("maps each runtime to its fix", () => {
+    expect(upgradeIgnoredHintKey("docker")).toBe("agentVersion.upgradeIgnoredContainer");
+    expect(upgradeIgnoredHintKey("podman")).toBe("agentVersion.upgradeIgnoredContainer");
+    expect(upgradeIgnoredHintKey("kubernetes")).toBe("agentVersion.upgradeIgnoredKubernetes");
+    expect(upgradeIgnoredHintKey("binary")).toBe("agentVersion.upgradeIgnoredBinary");
+    expect(upgradeIgnoredHintKey(null)).toBe("agentVersion.upgradeIgnoredBinary");
   });
 });
 

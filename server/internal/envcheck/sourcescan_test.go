@@ -61,6 +61,9 @@ var sourceScanExceptions = map[string]string{
 	"SP_DISCORD_REDIRECT_URL": "internal/config/discord_oauth.go — removed, deprecation warning only",
 	// Client-side CLI flag source for `solidping seal`; never read by the server.
 	"SP_SERVER_URL": "pkg/cli/seal.go — CLI client flag, not server config",
+	// Internal hand-off between the agent's self-update exec and the replacement
+	// binary, set by the process itself; never operator configuration.
+	"SP_AGENT_IMAGE_VERSION": "internal/agentupdate/updater.go — internal exec hand-off, not config",
 }
 
 // spLiteral is one SP_*-shaped string literal found in the source tree.

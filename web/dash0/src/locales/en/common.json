@@ -163,7 +163,12 @@
     "unsupportedTitle": "Some of your agents are no longer supported",
     "unsupportedBody": "{{names}} run a version the server no longer supports: upgrade them now, they may stop working at any time.",
     "outdatedTitle": "Some of your agents are out of date",
-    "outdatedBody": "{{names}} will not upgrade on their own. For Docker, run `docker compose pull && docker compose up -d`, then switch the image to {{image}} with a pull timer. For Kubernetes, set `imagePullPolicy: Always` and the image to {{image}}."
+    "outdatedBody": "{{names}} will not upgrade on their own. For Docker, run `docker compose pull && docker compose up -d`, then switch the image to {{image}} with a pull timer. For Kubernetes, set `imagePullPolicy: Always` and the image to {{image}}.",
+    "selfUpdated": "self-updated",
+    "selfUpdatedImage": "self-updated, image v{{version}}",
+    "upgradeIgnoredContainer": "Asked to upgrade, came back on this version: pull the new image (`docker compose pull && docker compose up -d`) or set SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredKubernetes": "Asked to upgrade, came back on this version: set `imagePullPolicy: Always` on its pod, or SP_AGENT_SELF_UPDATE=true.",
+    "upgradeIgnoredBinary": "Asked to upgrade, came back on this version: upgrade it by hand, or run the SolidPing image."
   },
   "noData": "No data",
   "labelPicker": {

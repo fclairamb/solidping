@@ -108,6 +108,10 @@ function AgentsFleetPage() {
                           agentVersion={agent.version}
                           serverVersion={versionData?.version}
                           pinned={agent.versionPinned}
+                          selfUpdated={agent.selfUpdated}
+                          imageVersion={agent.imageVersion}
+                          runtime={agent.runtime}
+                          upgradeIgnored={agent.upgradeIgnored}
                           supported={agent.versionSupported !== false}
                           data-testid={`fleet-agent-version-${agent.uid}`}
                         />

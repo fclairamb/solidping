@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/uptrace/bun"
+
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
@@ -691,6 +693,20 @@ type AgentResponse struct {
 	// agents.MinSupportedAgentVersion: the dashboard shows "Unsupported" instead
 	// of "Drifted". True when the version is unknown.
 	VersionSupported bool `json:"versionSupported"`
+	// Runtime is where the agent runs: kubernetes, docker, podman or binary
+	// (spec 2026-12-01-05). Null when the agent never reported it.
+	Runtime *string `json:"runtime"`
+	// SelfUpdated is set when the agent runs a binary it downloaded on an
+	// upgrade request (SP_AGENT_SELF_UPDATE); ImageVersion is then the
+	// version of its image, still the old one until the container is
+	// recreated.
+	SelfUpdated  bool    `json:"selfUpdated"`
+	ImageVersion *string `json:"imageVersion,omitempty"`
+	// UpgradeIgnored is set when the server asked the agent to upgrade and it
+	// came back on its old version (its candidate row was asked at least once
+	// for a version it still does not run): the dashboard shows the
+	// runtime-specific fix.
+	UpgradeIgnored bool `json:"upgradeIgnored"`
 	// Online reports whether the agent is connected: active and seen within
 	// the liveness window — regions.IsAgentLive, the rule the location's
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
@@ -749,6 +765,10 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			Version:               versions[row.UID].version,
 			VersionPinned:         versions[row.UID].pinned,
 			VersionSupported:      versionSupported(versions[row.UID].version),
+			Runtime:               versions[row.UID].runtime,
+			SelfUpdated:           versions[row.UID].selfUpdated,
+			ImageVersion:          versions[row.UID].imageVersion,
+			UpgradeIgnored:        versions[row.UID].upgradeIgnored,
 			Online:                regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
 		})
 	}
@@ -757,10 +777,14 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 }
 
 // agentVersion is an agent's self-reported version and its pin
-// (workers.version_pinned).
+// (workers.version_pinned), with its runtime report (spec 2026-12-01-05).
 type agentVersion struct {
-	version *string
-	pinned  bool
+	version        *string
+	pinned         bool
+	runtime        *string
+	selfUpdated    bool
+	imageVersion   *string
+	upgradeIgnored bool
 }
 
 // agentVersions resolves each agent's self-reported build version
@@ -789,15 +813,57 @@ func (s *Service) agentVersions(ctx context.Context, rows []*models.Agent) (map[
 		bySlug[worker.Slug] = worker
 	}
 
+	asked, err := s.upgradeTargets(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	versions := make(map[string]agentVersion, len(rows))
 
 	for _, row := range rows {
 		if worker, ok := bySlug[agentcrypto.WorkerSlug(row.UID)]; ok {
-			versions[row.UID] = agentVersion{version: worker.Version, pinned: worker.VersionPinned}
+			target, wasAsked := asked[row.UID]
+			versions[row.UID] = agentVersion{
+				version:        worker.Version,
+				pinned:         worker.VersionPinned,
+				runtime:        worker.AgentRuntime,
+				selfUpdated:    worker.SelfUpdated,
+				imageVersion:   worker.ImageVersion,
+				upgradeIgnored: wasAsked && worker.Version != nil && *worker.Version != target,
+			}
 		}
 	}
 
 	return versions, nil
+}
+
+// upgradeCandidate is the part of agent_upgrade_candidates (the rolling
+// upgrade, agentws) the listing reads.
+type upgradeCandidate struct {
+	bun.BaseModel `bun:"table:agent_upgrade_candidates"`
+
+	AgentUID      string `bun:"agent_uid"`
+	TargetVersion string `bun:"target_version"`
+	Attempts      int    `bun:"attempts"`
+}
+
+// upgradeTargets maps each agent the rolling upgrade already asked to the
+// version it was asked to run.
+func (s *Service) upgradeTargets(ctx context.Context) (map[string]string, error) {
+	var candidates []upgradeCandidate
+	if err := s.db.DB().NewSelect().Model(&candidates).
+		Column("agent_uid", "target_version", "attempts").
+		Where("attempts > 0").
+		Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list upgrade candidates: %w", err)
+	}
+
+	targets := make(map[string]string, len(candidates))
+	for i := range candidates {
+		targets[candidates[i].AgentUID] = candidates[i].TargetVersion
+	}
+
+	return targets, nil
 }
 
 // ListAllAgents returns every non-deleted agent across all organizations, both
@@ -847,6 +913,10 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 			Version:          versions[row.UID].version,
 			VersionPinned:    versions[row.UID].pinned,
 			VersionSupported: versionSupported(versions[row.UID].version),
+			Runtime:          versions[row.UID].runtime,
+			SelfUpdated:      versions[row.UID].selfUpdated,
+			ImageVersion:     versions[row.UID].imageVersion,
+			UpgradeIgnored:   versions[row.UID].upgradeIgnored,
 		})
 	}
 

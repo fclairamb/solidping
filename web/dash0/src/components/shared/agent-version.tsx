@@ -59,6 +59,47 @@ export function isAgentUnsupported(agent: { status: string; versionSupported?: b
 }
 
 /**
+ * The i18n key of the fix shown when an agent asked to upgrade came back on
+ * its old version (spec 2026-12-01-05): pull the image on Docker/Podman (or
+ * enable self-update), `imagePullPolicy: Always` on Kubernetes, a hand
+ * upgrade for a binary or an unknown runtime.
+ */
+export function upgradeIgnoredHintKey(runtime?: string | null): string {
+  switch (runtime) {
+    case "kubernetes":
+      return "agentVersion.upgradeIgnoredKubernetes";
+    case "docker":
+    case "podman":
+      return "agentVersion.upgradeIgnoredContainer";
+    default:
+      return "agentVersion.upgradeIgnoredBinary";
+  }
+}
+
+/** "self-updated, image vX" next to the version of a self-updated agent. */
+function SelfUpdatedNote({
+  imageVersion,
+  testId,
+}: {
+  imageVersion?: string | null;
+  testId?: string;
+}) {
+  const { t } = useTranslation("common");
+
+  return (
+    <span
+      className="text-xs text-muted-foreground"
+      data-testid={testId ? `${testId}-self-updated` : undefined}
+      data-agent-self-updated="true"
+    >
+      {imageVersion
+        ? t("agentVersion.selfUpdatedImage", { version: imageVersion })
+        : t("agentVersion.selfUpdated")}
+    </span>
+  );
+}
+
+/**
  * Renders an agent's version against this server's own. Matching and
  * unknown render as plain text (no badge — a match is not noteworthy, and
  * "we don't know" is not a warning); only "drifted" gets an amber badge,
@@ -70,6 +111,10 @@ export function AgentVersionCell({
   serverVersion,
   pinned,
   supported = true,
+  selfUpdated,
+  imageVersion,
+  runtime,
+  upgradeIgnored,
   className,
   "data-testid": testId,
 }: {
@@ -82,6 +127,16 @@ export function AgentVersionCell({
    * agent version (spec 2026-11-26-04): red "Unsupported" instead of "Drifted".
    * Ignored when the version is unknown. */
   supported?: boolean;
+  /** The agent runs a binary it downloaded on an upgrade request
+   * (SP_AGENT_SELF_UPDATE, spec 2026-12-01-05); `imageVersion` is the one
+   * of its image, still the old one. */
+  selfUpdated?: boolean;
+  imageVersion?: string | null;
+  /** Where the agent runs, for the fix shown when `upgradeIgnored`. */
+  runtime?: string | null;
+  /** The server asked the agent to upgrade and it came back on its old
+   * version: the runtime-specific fix is shown. */
+  upgradeIgnored?: boolean;
   className?: string;
   "data-testid"?: string;
 }) {
@@ -102,20 +157,26 @@ export function AgentVersionCell({
 
   if (state === "match") {
     return (
-      <span className={`text-sm ${className ?? ""}`} data-testid={testId} data-agent-version="match">
+      <span
+        className={`inline-flex items-center gap-1.5 text-sm ${className ?? ""}`}
+        data-testid={testId}
+        data-agent-version="match"
+      >
         {agentVersion}
+        {selfUpdated && <SelfUpdatedNote imageVersion={imageVersion} testId={testId} />}
       </span>
     );
   }
 
   const unsupported = !supported;
+  const ignored = Boolean(upgradeIgnored) && !pinned;
 
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
           <span
-            className={`inline-flex items-center gap-1.5 ${className ?? ""}`}
+            className={`inline-flex flex-wrap items-center gap-1.5 ${className ?? ""}`}
             data-testid={testId}
             data-agent-version={unsupported ? "unsupported" : "drifted"}
           >
@@ -138,6 +199,16 @@ export function AgentVersionCell({
               >
                 {t("agentVersion.pinned")}
               </Badge>
+            )}
+            {selfUpdated && <SelfUpdatedNote imageVersion={imageVersion} testId={testId} />}
+            {ignored && (
+              <span
+                className="basis-full text-xs text-muted-foreground"
+                data-testid={testId ? `${testId}-upgrade-ignored` : undefined}
+                data-agent-runtime={runtime ?? "unknown"}
+              >
+                {t(upgradeIgnoredHintKey(runtime))}
+              </span>
             )}
           </span>
         </TooltipTrigger>
