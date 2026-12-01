@@ -118,6 +118,18 @@ func monthlySchedule(orgUID string) *models.ReportSchedule {
 // is what lets raw rows written "an hour ago" fall inside uptimebar's raw
 // retention clamp — exactly as they do for a real report on a period that just
 // closed.
+// testNow is the wall clock, pushed a few days into the month when it falls
+// right at a month boundary: the tests place data at now-1h and now-24h*k and
+// expect it inside the current month, which fails at 00:58 on the 1st.
+func testNow() time.Time {
+	now := time.Now().UTC()
+	if earliest := slo.MonthWindow(time.UTC, now).Start.Add(3 * 24 * time.Hour); now.Before(earliest) {
+		return earliest
+	}
+
+	return now
+}
+
 func currentMonth(now time.Time) slo.Window {
 	return slo.MonthWindow(time.UTC, now)
 }
@@ -131,7 +143,7 @@ func TestBuilderOmitsDeltasWithoutAPreviousPeriod(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	check := env.createCheck(t, "api")
@@ -162,7 +174,7 @@ func TestBuilderComparesAgainstThePreviousPeriod(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 	previous := slo.PrecedingWindow(time.UTC, window, false)
 
@@ -199,7 +211,7 @@ func TestBuilderZeroDeltaIsNeutralNeverGreen(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 	previous := slo.PrecedingWindow(time.UTC, window, false)
 
@@ -228,7 +240,7 @@ func TestBuilderDownAllPeriodSuppressesLatency(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 	previous := slo.PrecedingWindow(time.UTC, window, false)
 
@@ -275,7 +287,7 @@ func TestBuilderShowsLatencyForAHealthyPeriod(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	check := env.createCheck(t, "api")
@@ -355,7 +367,7 @@ func TestBuilderSortsWorstFirstAndReportsTruncation(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	// 55 healthy checks named so they sort alphabetically BEFORE the broken
@@ -398,7 +410,7 @@ func TestBuilderReportsAverageIncidentDuration(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	check := env.createCheck(t, "api")
@@ -460,7 +472,7 @@ func TestBuilderFillsIncidentInsights(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 	day := 24 * time.Hour
 
@@ -507,7 +519,7 @@ func TestBuilderLeavesInsightsEmptyWithoutIncidents(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 
 	check := env.createCheck(t, "api")
 	env.addRaw(t, check, now.Add(-time.Hour), 100, 100, 150)
@@ -528,7 +540,7 @@ func TestBuilderOmitsTopFailingForASingleCheckScope(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	check := env.createCheck(t, "api")
@@ -552,7 +564,7 @@ func TestBuilderInsightsCountOutagesFromBeforeThePeriod(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 	day := 24 * time.Hour
 
@@ -587,7 +599,7 @@ func TestBuilderCountsAGroupIncidentOnceAcrossMembers(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 	window := currentMonth(now)
 
 	first := env.createCheck(t, "grp-a")
@@ -665,7 +677,7 @@ func TestBuilderFailsWhenTheInsightsIncidentLoadFails(t *testing.T) {
 	r := require.New(t)
 
 	env := newBuilderEnv(t)
-	now := time.Now().UTC()
+	now := testNow()
 
 	check := env.createCheck(t, "api")
 	env.addRaw(t, check, now.Add(-time.Hour), 90, 100, 150)
