@@ -103,6 +103,14 @@ towards a refused address.
 | domain | Not guarded: it queries the registries' RDAP and WHOIS servers, not a host you choose |
 | heartbeat, email, private_location | Not guarded: passive, they make no outbound connection |
 
+### Outbound HTTP proxy
+
+An enforcing policy ignores `HTTP_PROXY` / `HTTPS_PROXY` for checks: a proxy
+would hide the destination address from the guard. SolidPing logs a warning at
+startup when they are set and ignored. Under a permissive policy checks go
+through them; see [Outbound HTTP proxy](/configuration/outbound-proxy). The
+browser's guarded egress proxy is never chained to an environment proxy.
+
 ## Notification senders
 
 A notification integration's URL is chosen the same way a check's target is —
