@@ -512,7 +512,7 @@ func TestSocketReadPerCallTimeoutKeepsPartialData(t *testing.T) {
 
 	result := runSocketScript(t, `
 var c = tcp.connect("`+fixture.addr()+`");
-var stalled = c.read({ until: "\r\n", timeout: "300ms" });
+var stalled = c.read({ until: "\r\n", timeout: "1500ms" });
 c.close();
 return { status: "up", output: { ok: stalled.ok, timedOut: stalled.timedOut, data: stalled.data } };
 `, 10*time.Second)
