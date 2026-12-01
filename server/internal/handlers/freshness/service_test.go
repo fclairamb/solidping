@@ -610,6 +610,50 @@ func caseMaintenanceStaleFailureInWindowReadsValidating(t *testing.T, newWorld w
 	r.Nil(w.activeIncident(t))
 }
 
+// A check created while its maintenance window is open shows its first real
+// status right away instead of staying `created` (Waiting) until the window
+// ends (#1169). Maintenance still suppresses everything incident-shaped.
+func caseMaintenanceNewCheckGetsFirstStatusDuringWindow(t *testing.T, newWorld worldFactory) {
+	t.Helper()
+	r := require.New(t)
+	ctx := t.Context()
+
+	w := newWorld(t, func(c *models.Check) { c.Status = models.CheckStatusCreated })
+
+	window := models.NewMaintenanceWindow(w.org.UID, "deploy", w.t0, w.t0.Add(2*time.Hour))
+	r.NoError(w.db.CreateMaintenanceWindow(ctx, window))
+	r.NoError(w.db.SetMaintenanceWindowChecks(ctx, window.UID, []string{w.check.UID}, nil))
+
+	w.submitAt(t, w.t0.Add(time.Minute), models.ResultStatusUp, "")
+	r.Equal(models.CheckStatusUp, w.reload(t).Status)
+
+	// A failure inside the window after that does not open anything.
+	w.submitAt(t, w.t0.Add(2*time.Minute), models.ResultStatusDown, "")
+	r.Equal(models.CheckStatusUp, w.reload(t).Status, "maintenance still suppresses incident processing")
+	r.Nil(w.activeIncident(t))
+}
+
+// A new check whose first result inside a window is a failure reads
+// `validating`, never `down` with no incident behind it, and arms no clock.
+func caseMaintenanceNewCheckFailureInWindowReadsValidating(t *testing.T, newWorld worldFactory) {
+	t.Helper()
+	r := require.New(t)
+	ctx := t.Context()
+
+	w := newWorld(t, func(c *models.Check) { c.Status = models.CheckStatusCreated })
+
+	window := models.NewMaintenanceWindow(w.org.UID, "deploy", w.t0, w.t0.Add(2*time.Hour))
+	r.NoError(w.db.CreateMaintenanceWindow(ctx, window))
+	r.NoError(w.db.SetMaintenanceWindowChecks(ctx, window.UID, []string{w.check.UID}, nil))
+
+	w.submitAt(t, w.t0.Add(time.Minute), models.ResultStatusDown, "")
+
+	check := w.reload(t)
+	r.Equal(models.CheckStatusValidating, check.Status)
+	r.Nil(check.FirstFailureAt, "maintenance arms no clock")
+	r.Nil(w.activeIncident(t))
+}
+
 // A multi-region check with one silent region is NOT stale: it is still being
 // checked. The per-region freshness shows the silent one.
 func caseSweepOneSilentRegionIsNotStale(t *testing.T, newWorld worldFactory) {
@@ -701,6 +745,8 @@ func freshnessCases() []freshnessCase {
 		{"Maintenance_NeverEntersStaleDuringWindow", caseMaintenanceNeverEntersStaleDuringWindow},
 		{"Maintenance_LeavesStaleDuringWindow", caseMaintenanceLeavesStaleDuringWindow},
 		{"Maintenance_StaleFailureInWindowReadsValidating", caseMaintenanceStaleFailureInWindowReadsValidating},
+		{"Maintenance_NewCheckGetsFirstStatusDuringWindow", caseMaintenanceNewCheckGetsFirstStatusDuringWindow},
+		{"Maintenance_NewCheckFailureInWindowReadsValidating", caseMaintenanceNewCheckFailureInWindowReadsValidating},
 		{"Sweep_OneSilentRegionIsNotStale", caseSweepOneSilentRegionIsNotStale},
 		{"ProcessCheckResult_AbandonedDoesNotRefreshFreshness", caseProcessCheckResultAbandonedDoesNotRefreshFreshness},
 	}
