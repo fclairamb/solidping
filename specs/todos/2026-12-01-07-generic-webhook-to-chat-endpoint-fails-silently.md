@@ -79,6 +79,11 @@ create path, the test path or the integration page tells the user.
    other keys), and it adds noise to a contract other consumers parse. The native integrations
    already format these messages properly.
 
+## Resolved open questions
+
+1. Reject a generic webhook whose URL is a known chat webhook (Discord, Slack, Teams) with a 400 `ErrInvalidSettings` naming the native integration. Apply the check on create, and on update only when the URL changes. (autopilot: recommended answer)
+2. Do not add a `content`/`text` field to the generic payload. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#135. The implementing PR body **must** carry a
