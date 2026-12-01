@@ -76,6 +76,11 @@ Pooling of tunnels; a worker-wide `ALL_PROXY`; UDP/ICMP checks; TCP checkers not
 1. Package layout: rename `sshtunnel` to a generic `tunnel` package, or add a dispatcher above it? **Recommended:** a new `internal/integrations/tunnel` dispatcher with `sshtunnel` and a `socks5tunnel` hop each; smaller diff, error names stay stable for logs. Trade-off: one more package.
 2. Agent protocol: extend the existing block or add a `hops` list? **Recommended:** add `hops` and keep filling the old single block when the chain has one hop, so old agents keep working; a multi-hop job sent to an old agent fails with `ErrNotAvailableOnAgent`-style clarity.
 
+## Resolved open questions
+
+1. Package layout: add a new `internal/integrations/tunnel` dispatcher, with an `sshtunnel` hop and a `socks5tunnel` hop; keep `sshtunnel` and its error names as they are. (autopilot: recommended answer)
+2. Agent protocol: add a `hops` list, and keep filling the old single tunnel block when the chain has one hop so old agents keep working; a multi-hop job sent to an old agent fails with an `ErrNotAvailableOnAgent`-style error. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1157. The implementing PR body **must** carry a `Closes #1157` line. When the spec is archived to `specs/done/`, verify the issue is closed and, if the merge did not close it, close it by hand:
