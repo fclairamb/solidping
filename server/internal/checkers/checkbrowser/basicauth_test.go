@@ -72,7 +72,7 @@ func TestAnswerChallengeScopesCredentials(t *testing.T) {
 	r.Empty(other.Password)
 
 	proxy := session.answerChallenge(authEvent(fetch.AuthChallengeSourceProxy, "https://staging.acme.com"))
-	r.Equal(cancel, proxy.Response, "a proxy challenge is always canceled")
+	r.Equal(cancel, proxy.Response, "Basic credentials never answer a proxy")
 	r.Empty(proxy.Password)
 
 	first := session.answerChallenge(authEvent(fetch.AuthChallengeSourceServer, "https://staging.acme.com"))

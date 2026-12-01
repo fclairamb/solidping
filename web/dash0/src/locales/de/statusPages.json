@@ -82,7 +82,12 @@
     "autoResolveAlways": "Immer beheben",
     "autoResolveNever": "Offen lassen",
     "autoResolveHint": "Sobald Sie einen veröffentlichten Vorfall bearbeiten, gehört er Ihnen: Der Standardmodus veröffentlicht dann nur noch eine Hinweis „Komponente wiederhergestellt“ und überlässt Ihnen das letzte Wort.",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "maintenanceTitle": "Wartung",
+    "maintenanceDescription": "Auf dieser Seite veröffentlichte Wartungsfenster erscheinen in den Blöcken laufend, geplant und vergangen.",
+    "maintenanceUpcomingDaysLabel": "Geplante Wartungen (Tage im Voraus)",
+    "maintenancePastDaysLabel": "Vergangene Wartungen (Tage zurück)",
+    "maintenanceDaysHint": "0 blendet den Block aus. Zwischen 0 und 90."
   },
   "detail": {
     "configuration": "Konfiguration",

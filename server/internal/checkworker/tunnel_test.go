@@ -3,6 +3,7 @@ package checkworker
 import (
 	"context"
 	"errors"
+	"net"
 	"testing"
 
 	"github.com/google/uuid"
@@ -12,8 +13,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
-	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
+	"github.com/fclairamb/solidping/server/internal/socks5/socks5test"
 )
 
 const tunnelSSHCheckUID = "ssh-bastion-uid"
@@ -107,7 +109,7 @@ func TestExecuteJob_TunnelSetupIsMeasuredSeparately(t *testing.T) {
 	runner.getChecker, runner.parseConfig = stubResolvers(ttype, checker)
 
 	srv := sshtunneltest.Start(t)
-	ctx = sshtunnel.WithResolver(ctx, sshtunnel.NewResolver(
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(
 		&tunnelCheckLoader{config: srv.CheckConfig()}, nil, nil,
 	))
 
@@ -166,7 +168,7 @@ func TestExecuteJob_TunnelFailureProducesDistinctResult(t *testing.T) {
 	config := srv.CheckConfig()
 	config["expected_fingerprint"] = "SHA256:not-the-real-one"
 
-	ctx = sshtunnel.WithResolver(ctx, sshtunnel.NewResolver(&tunnelCheckLoader{config: config}, nil, nil))
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(&tunnelCheckLoader{config: config}, nil, nil))
 
 	checkJob := setupTunnelJob(t, runner, dbSvc, ctx, ttype, models.JSONMap{
 		checkerdef.TunnelCheckUIDConfigKey: tunnelSSHCheckUID,
@@ -204,7 +206,7 @@ func TestExecuteJob_ForwardRejectionIsClassifiedAsTunnelFailure(t *testing.T) {
 		Reason: ssh.Prohibited, Message: "administratively prohibited",
 	})
 
-	ctx = sshtunnel.WithResolver(ctx, sshtunnel.NewResolver(
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(
 		&tunnelCheckLoader{config: srv.CheckConfig()}, nil, nil,
 	))
 
@@ -289,7 +291,7 @@ func TestExecuteJob_UnresolvableTunnelReferenceIsATunnelFailure(t *testing.T) {
 	config := srv.CheckConfig()
 	config["password"] = "${param:bastion-password}"
 
-	ctx = sshtunnel.WithResolver(ctx, sshtunnel.NewResolver(&tunnelCheckLoader{config: config}, nil, nil))
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(&tunnelCheckLoader{config: config}, nil, nil))
 
 	checkJob := setupTunnelJob(t, runner, dbSvc, ctx, ttype, models.JSONMap{
 		checkerdef.TunnelCheckUIDConfigKey: tunnelSSHCheckUID,
@@ -304,4 +306,137 @@ func TestExecuteJob_UnresolvableTunnelReferenceIsATunnelFailure(t *testing.T) {
 		"it is the BASTION that is misconfigured, not the service behind it")
 	require.Contains(t, result.Output[checkerdef.OutputKeyError],
 		"unresolved secret reference: param:bastion-password")
+}
+
+// chainLoader serves several tunnel check rows by uid.
+type chainLoader map[string]*models.Check
+
+func (l chainLoader) GetCheck(_ context.Context, _, checkUID string) (*models.Check, error) {
+	if check, ok := l[checkUID]; ok {
+		return check, nil
+	}
+
+	return nil, errNoSuchCheck
+}
+
+// A two-hop route (socks5 proxy, then an ssh bastion reached through it): the
+// checker gets a dialer, the result carries the hop count and one setup metric
+// covering the whole chain.
+//
+//nolint:paralleltest // Test uses shared database state
+func TestExecuteJob_ChainedTunnel(t *testing.T) {
+	runner, dbSvc, ctx := setupTestRunner(t)
+	defer func() { _ = dbSvc.Close() }()
+
+	const ttype = checkerdef.CheckType("test-tunnel-chained")
+	checker := &dialerObservingChecker{
+		checkType: ttype, status: checkerdef.StatusUp, dialTarget: "app.invalid:80",
+	}
+	runner.getChecker, runner.parseConfig = stubResolvers(ttype, checker)
+
+	proxy := socks5test.Start(t)
+	bastion := sshtunneltest.Start(t)
+	proxy.Forward("bastion.invalid:22", bastion.Addr())
+
+	app, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	defer func() { _ = app.Close() }()
+
+	bastion.Forward("app.invalid:80", app.Addr().String())
+
+	bastionConfig := bastion.CheckConfig()
+	bastionConfig["host"] = "bastion.invalid"
+	bastionConfig["port"] = float64(22)
+	bastionConfig[checkerdef.TunnelCheckUIDConfigKey] = "proxy-uid"
+
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(chainLoader{
+		"proxy-uid":       {UID: "proxy-uid", Type: string(checkerdef.CheckTypeSOCKS5), Config: proxy.CheckConfig()},
+		tunnelSSHCheckUID: {UID: tunnelSSHCheckUID, Type: string(checkerdef.CheckTypeSSH), Config: bastionConfig},
+	}, nil, nil))
+
+	checkJob := setupTunnelJob(t, runner, dbSvc, ctx, ttype, models.JSONMap{
+		checkerdef.TunnelCheckUIDConfigKey: tunnelSSHCheckUID,
+	})
+
+	require.NoError(t, runner.executeJob(ctx, runner.logger, checkJob))
+	require.True(t, checker.sawDialer)
+	require.NoError(t, checker.dialErr, "the probe crossed both hops")
+
+	result := lastResultForJob(t, dbSvc, ctx, checkJob)
+	require.Equal(t, int(checkerdef.StatusUp), *result.Status)
+	require.Contains(t, result.Metrics, checkerdef.MetricKeyTunnelSetupMs)
+	require.EqualValues(t, 2, result.Output[checkerdef.OutputKeyTunnelHops])
+}
+
+// A broken middle hop: the result is a tunnel failure naming that hop.
+//
+//nolint:paralleltest // Test uses shared database state
+func TestExecuteJob_BrokenMiddleHopIsNamed(t *testing.T) {
+	runner, dbSvc, ctx := setupTestRunner(t)
+	defer func() { _ = dbSvc.Close() }()
+
+	const ttype = checkerdef.CheckType("test-tunnel-broken-hop")
+	checker := &dialerObservingChecker{checkType: ttype, status: checkerdef.StatusUp}
+	runner.getChecker, runner.parseConfig = stubResolvers(ttype, checker)
+
+	outer := sshtunneltest.Start(t)
+	proxy := socks5test.Start(t)
+	outer.Forward("proxy.invalid:1080", proxy.Addr())
+
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(chainLoader{
+		"outer": {UID: "outer", Type: string(checkerdef.CheckTypeSSH), Config: outer.CheckConfig()},
+		"middle": {UID: "middle", Type: string(checkerdef.CheckTypeSOCKS5), Config: map[string]any{
+			"host": "proxy.invalid", "port": float64(1080), "username": proxy.Username, "password": "wrong",
+			checkerdef.TunnelCheckUIDConfigKey: "outer",
+		}},
+		tunnelSSHCheckUID: {UID: tunnelSSHCheckUID, Type: string(checkerdef.CheckTypeSOCKS5), Config: map[string]any{
+			"host": "inner.invalid", checkerdef.TunnelCheckUIDConfigKey: "middle",
+		}},
+	}, nil, nil))
+
+	checkJob := setupTunnelJob(t, runner, dbSvc, ctx, ttype, models.JSONMap{
+		checkerdef.TunnelCheckUIDConfigKey: tunnelSSHCheckUID,
+	})
+
+	require.NoError(t, runner.executeJob(ctx, runner.logger, checkJob))
+	require.False(t, checker.sawDialer)
+
+	result := lastResultForJob(t, dbSvc, ctx, checkJob)
+	require.Equal(t, int(checkerdef.StatusError), *result.Status)
+	require.Equal(t, true, result.Output[checkerdef.OutputKeyTunnelFailed])
+	require.Equal(t, tunnelSSHCheckUID, result.Output[checkerdef.TunnelCheckUIDConfigKey])
+	require.EqualValues(t, 2, result.Output[checkerdef.OutputKeyTunnelFailedHop])
+	require.Equal(t, "middle", result.Output[checkerdef.OutputKeyTunnelFailedCheckUID])
+	require.Equal(t, "socks5", result.Output[checkerdef.OutputKeyTunnelFailedCheckType])
+	require.EqualValues(t, 3, result.Output[checkerdef.OutputKeyTunnelHops])
+	require.Contains(t, result.Output[checkerdef.OutputKeyError], "hop 2 of 3 (socks5 check middle)")
+	require.Contains(t, result.Metrics, checkerdef.MetricKeyTunnelSetupMs)
+}
+
+// A single SSH tunnel keeps its output exactly as before: no hop keys.
+//
+//nolint:paralleltest // Test uses shared database state
+func TestExecuteJob_SingleTunnelOutputUnchanged(t *testing.T) {
+	runner, dbSvc, ctx := setupTestRunner(t)
+	defer func() { _ = dbSvc.Close() }()
+
+	const ttype = checkerdef.CheckType("test-tunnel-single")
+	checker := &dialerObservingChecker{checkType: ttype, status: checkerdef.StatusUp}
+	runner.getChecker, runner.parseConfig = stubResolvers(ttype, checker)
+
+	srv := sshtunneltest.Start(t)
+	ctx = tunnel.WithResolver(ctx, tunnel.NewResolver(&tunnelCheckLoader{config: srv.CheckConfig()}, nil, nil))
+
+	checkJob := setupTunnelJob(t, runner, dbSvc, ctx, ttype, models.JSONMap{
+		checkerdef.TunnelCheckUIDConfigKey: tunnelSSHCheckUID,
+	})
+
+	require.NoError(t, runner.executeJob(ctx, runner.logger, checkJob))
+
+	result := lastResultForJob(t, dbSvc, ctx, checkJob)
+	require.NotContains(t, result.Output, checkerdef.OutputKeyTunnelHops)
+	setup := result.Metrics[checkerdef.MetricKeyTunnelSetupMs]
+	require.Equal(t, map[string]any{"probe_ms": 1.0, checkerdef.MetricKeyTunnelSetupMs: setup},
+		map[string]any(result.Metrics))
 }

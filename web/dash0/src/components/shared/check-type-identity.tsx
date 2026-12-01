@@ -59,6 +59,7 @@ import {
   ShieldAlert,
   Signpost,
   SquareTerminal,
+  Waypoints,
   Wifi,
   Workflow,
   type LucideIcon,
@@ -142,6 +143,7 @@ export const CHECK_TYPE_IDENTITY: Partial<Record<string, CheckTypeIdentity>> = {
 
   // Remote access.
   ssh: { label: "SSH", tone: TONE_TEAL, icon: SquareTerminal },
+  socks5: { label: "SOCKS5", tone: TONE_TEAL, icon: Waypoints },
   sftp: { label: "SFTP", tone: TONE_TEAL, icon: FolderLock },
   ftp: { label: "FTP", tone: TONE_TEAL, icon: FolderOpen },
   rdp: { label: "RDP", tone: TONE_TEAL, icon: MonitorDot },

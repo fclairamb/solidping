@@ -47,6 +47,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/workers"
+	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/plugintypes"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
@@ -1408,20 +1409,13 @@ func (h *Handler) handleClaim(
 			}
 		}
 
-		// A tunneled job (`tunnelCheckUid` in its config) needs its SSH check's
-		// sealed endpoint attached, snapshotted from the live row at claim time.
+		// A tunneled job (`tunnelCheckUid` in its config) needs every hop of
+		// its tunnel route (ssh / socks5 checks) attached, snapshotted from the live row at claim time.
 		// If the block cannot be built the job is dropped from the batch and an
 		// explicit error result is recorded (decision 6) — never dispatched
 		// half-armed, never silently skipped.
-		if tunnelUID, tunneled := checkerdef.TunnelCheckUIDFrom(job.Config); tunneled {
-			tunnel, buildErr := h.buildTunnelBlock(ctx, state.agent, job, tunnelUID)
-			if buildErr != nil {
-				h.dropTunnelJob(ctx, state, job, buildErr)
-
-				continue
-			}
-
-			wireJob.Tunnel = tunnel
+		if !h.attachTunnel(ctx, state, job, &wireJob) {
+			continue
 		}
 
 		dispatched = append(dispatched, wireJob)
@@ -1444,68 +1438,128 @@ func retryInMs(d time.Duration) int64 {
 	return int64((d + time.Millisecond - 1) / time.Millisecond)
 }
 
-// buildTunnelBlock loads the referenced SSH check from the live row and RE-ASSERTS
-// every tunnel-eligibility rule at CLAIM time — not just at the dependent's
-// validation time, since the SSH check's region set, fingerprint, or type could
-// have changed since. It ships the SSH check's PUBLIC config plus its
-// region-sealed envelope VERBATIM; config_private is never read here (the server
-// never decrypts on the agent path). Returns an error naming the fix when the
-// block cannot be built, which the caller turns into a dropped job + error
-// result.
-func (h *Handler) buildTunnelBlock(
+// attachTunnel attaches the tunnel route of a tunneled job to its wire form (a
+// no-op for an untunneled job). It returns false when the route cannot be
+// built: the job was then dropped with an error result.
+func (h *Handler) attachTunnel(
+	ctx context.Context, state *connState, job *models.CheckJob, wireJob *agentcrypto.AgentJob,
+) bool {
+	tunnelUID, tunneled := checkerdef.TunnelCheckUIDFrom(job.Config)
+	if !tunneled {
+		return true
+	}
+
+	hops, err := h.buildTunnelHops(ctx, state.agent, job, tunnelUID)
+	if err != nil {
+		h.dropTunnelJob(ctx, state, job, err)
+
+		return false
+	}
+
+	wireJob.TunnelHops = hops
+
+	// Agents predating TunnelHops only know the single ssh block: keep filling
+	// it when that is the whole route.
+	if len(hops) == 1 && hops[0].Type == string(checkerdef.CheckTypeSSH) {
+		single := hops[0]
+		wireJob.Tunnel = &single
+	}
+
+	return true
+}
+
+// buildTunnelHops loads every hop of the job's tunnel route from the live rows
+// and RE-ASSERTS every tunnel-eligibility rule at CLAIM time — not just at the
+// dependent's validation time, since a hop's region set, fingerprint, type or
+// own `tunnelCheckUid` could have changed since. It walks the chain from the
+// job's `tunnelCheckUid` (cycle refused, at most tunnel.MaxHops hops) and ships
+// each hop's PUBLIC config plus its region-sealed envelope VERBATIM, in dial
+// order; config_private is never read here (the server never decrypts on the
+// agent path). Returns an error naming the fix when the route cannot be built,
+// which the caller turns into a dropped job + error result.
+func (h *Handler) buildTunnelHops(
 	ctx context.Context, agent *models.Agent, job *models.CheckJob, tunnelUID string,
-) (*agentcrypto.AgentJobTunnel, error) {
-	sshCheck, err := h.dbService.GetCheck(ctx, job.OrganizationUID, tunnelUID)
-	if err != nil || sshCheck == nil {
+) ([]agentcrypto.AgentJobTunnel, error) {
+	checks := map[string]*models.Check{}
+
+	uids, err := tunnel.WalkChain(tunnelUID, []string{job.CheckUID}, func(uid string) (string, error) {
+		hopCheck, hopErr := h.tunnelHopCheck(ctx, job, uid)
+		if hopErr != nil {
+			return "", hopErr
+		}
+
+		checks[uid] = hopCheck
+		parent, _ := checkerdef.TunnelCheckUIDFrom(hopCheck.Config)
+
+		return parent, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	hops := make([]agentcrypto.AgentJobTunnel, 0, len(uids))
+
+	for _, uid := range uids {
+		hopCheck := checks[uid]
+		block := agentcrypto.AgentJobTunnel{
+			Type:         hopCheck.Type,
+			CheckUID:     hopCheck.UID,
+			Config:       map[string]any(hopCheck.Config),
+			ConfigSealed: hopCheck.ConfigSealed,
+		}
+
+		// A system agent is not a recipient of any sealed-at-save envelope
+		// (cloud checks have none), so each hop's credentials are re-sealed to
+		// it here exactly like the job's own — otherwise every tunneled cloud
+		// check would fail on a platform region with "not sealed for this
+		// agent".
+		if agent.IsSystem() {
+			sealed, sealErr := h.sealSecretsFor(ctx, agent, hopCheck.OrganizationUID, hopCheck.ConfigPrivate, nil,
+				hopCheck.Type+" tunnel check", hopCheck.UID)
+			if sealErr != nil {
+				return nil, sealErr
+			}
+
+			block.ConfigSealed = sealed
+		}
+
+		hops = append(hops, block)
+	}
+
+	return hops, nil
+}
+
+// tunnelHopCheck loads one hop of a job's tunnel route and asserts it can serve
+// as a tunnel for this job.
+func (h *Handler) tunnelHopCheck(ctx context.Context, job *models.CheckJob, uid string) (*models.Check, error) {
+	hopCheck, err := h.dbService.GetCheck(ctx, job.OrganizationUID, uid)
+	if err != nil || hopCheck == nil {
 		return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic surfaced to the check's history
-			"ssh tunnel check %s no longer exists in this organization", tunnelUID)
+			"tunnel check %s no longer exists in this organization", uid)
 	}
 
-	if sshCheck.Type != string(checkerdef.CheckTypeSSH) {
+	if !tunnel.IsTunnelType(hopCheck.Type) {
 		return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic
-			"tunnel check %s is a %q check, only ssh checks can be used as a tunnel", tunnelUID, sshCheck.Type)
+			"tunnel check %s is a %q check, only ssh and socks5 checks can be used as a tunnel", uid, hopCheck.Type)
 	}
 
-	if fingerprint, _ := sshCheck.Config["expected_fingerprint"].(string); fingerprint == "" {
-		return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic
-			"ssh tunnel check %s must set expected_fingerprint to be used as a tunnel", tunnelUID)
-	}
-
-	if _, chained := checkerdef.TunnelCheckUIDFrom(sshCheck.Config); chained {
-		return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic
-			"ssh tunnel check %s is itself tunneled; chained tunnels are not supported", tunnelUID)
+	if hopCheck.Type == string(checkerdef.CheckTypeSSH) {
+		if fingerprint, _ := hopCheck.Config["expected_fingerprint"].(string); fingerprint == "" {
+			return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic
+				"ssh tunnel check %s must set expected_fingerprint to be used as a tunnel", uid)
+		}
 	}
 
 	// Region re-assertion (decision 5): an agent job runs in a private region,
-	// and that region MUST be one the SSH check is allocated to — that is what
-	// guarantees the SSH check's secrets are already sealed to this agent.
-	if job.Region != nil && regions.IsPrivateRegion(*job.Region) && !containsRegion(sshCheck.Regions, *job.Region) {
+	// and that region MUST be one every hop is allocated to — that is what
+	// guarantees the hop's secrets are already sealed to this agent.
+	if job.Region != nil && regions.IsPrivateRegion(*job.Region) && !containsRegion(hopCheck.Regions, *job.Region) {
 		return nil, fmt.Errorf( //nolint:err113 // dispatch-time diagnostic
-			"ssh tunnel check %s is not allocated to region %s; allocate it there to use it as a tunnel",
-			tunnelUID, *job.Region)
+			"tunnel check %s is not allocated to region %s; allocate it there to use it as a tunnel",
+			uid, *job.Region)
 	}
 
-	block := &agentcrypto.AgentJobTunnel{
-		CheckUID:     sshCheck.UID,
-		Config:       map[string]any(sshCheck.Config),
-		ConfigSealed: sshCheck.ConfigSealed,
-	}
-
-	// A system agent is not a recipient of any sealed-at-save envelope (cloud
-	// checks have none), so the bastion's credentials are re-sealed to it here
-	// exactly like the job's own — otherwise every tunneled cloud check would
-	// fail on a platform region with "not sealed for this agent".
-	if agent.IsSystem() {
-		sealed, sealErr := h.sealSecretsFor(ctx, agent, sshCheck.OrganizationUID, sshCheck.ConfigPrivate, nil,
-			"ssh tunnel check", sshCheck.UID)
-		if sealErr != nil {
-			return nil, sealErr
-		}
-
-		block.ConfigSealed = sealed
-	}
-
-	return block, nil
+	return hopCheck, nil
 }
 
 // sealJobForSystemAgent replaces the wire job's sealed envelope with one this

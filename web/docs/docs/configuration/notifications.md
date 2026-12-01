@@ -96,11 +96,30 @@ lose it.
 
 ### Auth Types
 
+`auth_type` (`SP_EMAIL_AUTHTYPE`) accepts these values:
+
 | Type | Description |
 |------|-------------|
+| `login` | LOGIN authentication (default, also used when the value is empty) |
 | `plain` | PLAIN authentication |
-| `login` | LOGIN authentication (default) |
 | `cram-md5` | CRAM-MD5 authentication |
+| `noauth` | No authentication: `username` and `password` are ignored |
+
+Any other value falls back to `login`.
+
+#### Unauthenticated relay
+
+Use `noauth` for a relay that accepts mail without authentication, such as a
+local Postfix or a relay that allowlists the SolidPing server's IP:
+
+```bash
+SP_EMAIL_ENABLED=true
+SP_EMAIL_HOST=relay.internal
+SP_EMAIL_PORT=25
+SP_EMAIL_FROM=noreply@example.com
+SP_EMAIL_AUTHTYPE=noauth
+SP_EMAIL_PROTOCOL=none
+```
 
 ### Protocol Options
 

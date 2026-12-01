@@ -216,12 +216,13 @@ func (s *Service) Apply(
 		mergeChecks(result, checksRes)
 	}
 
-	for _, plan := range []*kindPlan{chanPlan, winPlan, pagePlan} {
+	// Pages before windows: a window can be published on a page this manifest creates.
+	for _, plan := range []*kindPlan{chanPlan, pagePlan, winPlan} {
 		s.runUpserts(ctx, result, plan, opts.DryRun)
 	}
 
 	// Prune in reverse dependency order.
-	for _, plan := range []*kindPlan{pagePlan, winPlan, chanPlan} {
+	for _, plan := range []*kindPlan{winPlan, pagePlan, chanPlan} {
 		s.runDeletes(ctx, result, plan, opts)
 	}
 

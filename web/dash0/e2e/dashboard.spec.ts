@@ -1209,4 +1209,47 @@ test.describe("Dashboard", () => {
     await expect(banner).toContainText("1 active incident");
     await expect(banner).not.toContainText("1 active incidents");
   });
+
+  test("KPIs render while the checks list and the events feed are still loading", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: [
+        { uid: "a9999999-9999-9999-9999-999999999991", name: "Slow API", status: "up" },
+      ],
+      incidents: [],
+    });
+
+    // Hold the two slowest sections (fclairamb/solidping-business#131): the
+    // KPIs and the banner must not wait for them. Registered after
+    // mockDashboard, so these routes win; released at the end of the test.
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hold = async (route: import("@playwright/test").Route) => {
+      await gate;
+      await route.fallback();
+    };
+    await page.route((url) => /\/api\/v1\/orgs\/[^/]+\/checks$/.test(url.pathname), hold);
+    await page.route("**/api/v1/orgs/*/events*", hold);
+
+    await page.goto("orgs/test");
+
+    // Before the fix the whole page sat on one skeleton until every query had
+    // landed, so none of these were visible while the two requests hung.
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("overall-status-banner")).toBeVisible();
+    await expect(page.getByTestId("dashboard-glance-skeleton")).toBeVisible();
+    await expect(page.getByTestId("dashboard-activity-skeleton")).toBeVisible();
+    await expect(page.getByTestId("checks-glance")).toHaveCount(0);
+
+    release();
+
+    await expect(page.getByTestId("checks-glance")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("recent-activity-footer")).toBeVisible();
+    await expect(page.getByTestId("dashboard-glance-skeleton")).toHaveCount(0);
+    await expect(page.getByTestId("dashboard-activity-skeleton")).toHaveCount(0);
+  });
 });

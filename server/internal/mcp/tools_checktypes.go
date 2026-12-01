@@ -48,7 +48,7 @@ func checkTypeOutputProps() map[string]any {
 		"minPeriodSeconds":     intProp("Minimum check interval in seconds; absent when unbounded."),
 		"maxPeriodSeconds":     intProp("Maximum check interval in seconds; absent when unbounded."),
 		"defaultPeriodSeconds": intProp("Default check interval in seconds; absent when there is no default."),
-		"supportsTunnel":       boolProp("The type can run through an SSH check's tunnel."),
+		"supportsTunnel":       boolProp("The type can run through a tunnel: an ssh or socks5 check, possibly chained."),
 		"supportsIpVersion":    boolProp("The type honors the shared ipVersion config key."),
 		"secretFields":         arrayOfStringsProp("Top-level config keys the type stores encrypted."),
 		"targetFields":         arrayOfStringsProp("Config keys browser-sealed secrets are bound to."),

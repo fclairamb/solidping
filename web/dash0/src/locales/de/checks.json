@@ -514,7 +514,9 @@
     "prometheus": "Prometheus",
     "prometheusDescription": "Bei Prometheus-Metrikschwellen alarmieren",
     "vendor-status": "Anbieter-Statusseite",
-    "vendor-statusDescription": "Alarm, wenn die Statusseite eines Anbieters (GitHub, Cloudflare, OpenAI...) einen Ausfall meldet"
+    "vendor-statusDescription": "Alarm, wenn die Statusseite eines Anbieters (GitHub, Cloudflare, OpenAI...) einen Ausfall meldet",
+    "socks5": "SOCKS5",
+    "socks5Description": "Verfügbarkeit eines SOCKS5-Proxys prüfen (und ihn als Tunnel nutzen)"
   },
   "dnsChanges": {
     "detect": "Änderungen erkennen",
@@ -1167,7 +1169,7 @@
     "httpVersion2": "HTTP/2",
     "httpVersion3": "HTTP/3",
     "httpVersionHelp": "Der Check schlägt fehl, wenn der Server mit einer anderen Version antwortet. HTTP/2 nutzt h2 bei https:// und h2c bei http://. HTTP/3 läuft über UDP, ohne Rückfall auf TCP.",
-    "httpVersion3Tunneled": "HTTP/3 ist bei einem getunnelten Check nicht verfügbar: Der SSH-Tunnel überträgt nur TCP.",
+    "httpVersion3Tunneled": "HTTP/3 ist bei einem getunnelten Check nicht verfügbar: Tunnel übertragen nur TCP.",
     "captureFailingResponse": "Fehlerhafte Antwort erfassen",
     "captureFailingResponseHelp": "Wenn dieser Check fehlschlägt, wird die empfangene Antwort (Statuszeile, Header mit geschwärzten sensiblen Werten und bis zu 16 KB des Bodys) am geöffneten Vorfall gespeichert. Antwortkörper können personenbezogene Daten enthalten — die Erfassung ist nur für Ihr Team sichtbar und erscheint nie auf einer Statusseite.",
     "requestBody": "Anfrage-Body",
@@ -1310,7 +1312,7 @@
     "hostKeyFingerprintOptional": "Host-Schlüssel-Fingerabdruck (optional)",
     "sftpFingerprintHelp": "Fixiert den Host-Schlüssel des Servers. Leer lassen, um jeden Schlüssel zu akzeptieren — der vom Server vorgelegte Fingerabdruck steht immer in der Check-Ausgabe und kann von dort hierher kopiert werden.",
     "fingerprintHelpPrefix": "Überprüft die Identität des Servers bei jedem Check und ist erforderlich, um diesen Check als",
-    "tunnelBastionLabel": "Über SSH-Tunnel ausführen",
+    "tunnelBastionLabel": "Über einen Tunnel ausführen",
     "fingerprintHelpSuffix": "Bastion für andere Checks zu verwenden. Ermitteln Sie ihn mit",
     "privateKeyOptionalPem": "Privater Schlüssel (optional, PEM)",
     "privateKeyEncrypted": "(verschlüsselt — neuen Schlüssel eingeben, um zu ersetzen)",
@@ -1344,7 +1346,10 @@
     "targetHostPort": "Host und Port",
     "targetSocket": "Unix-Socket",
     "socketPath": "Socket-Pfad",
-    "socketHelp": "Absoluter Pfad eines Unix-Sockets auf dem Host, der die Prüfung ausführt. Der Server verbindet sich nur mit Pfaden, die sein Betreiber erlaubt hat."
+    "socketHelp": "Absoluter Pfad eines Unix-Sockets auf dem Host, der die Prüfung ausführt. Der Server verbindet sich nur mit Pfaden, die sein Betreiber erlaubt hat.",
+    "socks5Help": "Andere Checks können ihr Ziel über diesen Proxy erreichen: Wählen Sie ihn in deren Auswahl „Über einen Tunnel ausführen“.",
+    "socks5TestTargetOptional": "Testziel (optional)",
+    "socks5TestTargetHelp": "host:port, zu dem sich der Proxy verbinden soll, um zu beweisen, dass er weiterleitet und nicht nur authentifiziert. Der Proxy löst den Hostnamen auf."
   },
   "prometheus": {
     "mode": "Modus",
@@ -1407,19 +1412,19 @@
     "operatorLessThan": "Kleiner als"
   },
   "tunnel": {
-    "label": "Über SSH-Tunnel ausführen (optional)",
+    "label": "Über einen Tunnel ausführen (optional)",
     "noSshChecksYet": "Noch keine SSH-Checks.",
     "createSshCheck": "Erstellen Sie einen SSH-Check für Ihr Bastion",
     "createSshCheckWarning": "— dies öffnet ein neues Formular, sodass alle nicht gespeicherten Änderungen hier verloren gehen.",
     "noneDirectConnection": "Keiner (direkte Verbindung)",
     "needsHostKeyFingerprint": "benötigt einen Host-Schlüssel-Fingerabdruck",
     "notInRegion": "nicht in Region {{region}}",
-    "help": "Leiten Sie das Ziel dieses Checks über die Verbindung eines SSH-Checks, um Dienste hinter einem Bastion zu erreichen. Der Hostname wird vom Bastion aufgelöst, sodass private Namen funktionieren. Die Tunnel-Einrichtungszeit wird separat als tunnel_setup_ms gemeldet und von der Antwortzeit des Checks ausgeschlossen.",
-    "viaTitle": "SSH-Tunnel",
-    "viaHelp": "Die Checks laufen über die Verbindung dieses SSH-Checks.",
+    "help": "Leiten Sie das Ziel dieses Checks über einen ssh- oder socks5-Check, um Dienste hinter einem Bastion oder Proxy zu erreichen. Ein Tunnel-Check kann selbst über einen anderen laufen (bis zu 4 Hops). Der Hostname wird auf der Gegenseite aufgelöst, sodass private Namen funktionieren. Die Tunnel-Einrichtungszeit wird separat als tunnel_setup_ms gemeldet und von der Antwortzeit des Checks ausgeschlossen.",
+    "viaTitle": "Tunnel",
+    "viaHelp": "Die Checks laufen über die Verbindung dieses Tunnel-Checks.",
     "dependentsTitle_one": "Als Tunnel von {{count}} Check verwendet",
     "dependentsTitle_other": "Als Tunnel von {{count}} Checks verwendet",
-    "dependentsHelp": "Diese Checks laufen über diesen Bastion-Host. Trennen Sie sie, bevor Sie diesen Check löschen.",
+    "dependentsHelp": "Diese Checks laufen über diesen Tunnel. Trennen Sie sie, bevor Sie diesen Check löschen.",
     "viaTooltip": "über {{name}}"
   },
   "web": {

@@ -54,6 +54,9 @@ interface StatusPageFormData {
   autoPublish: boolean;
   autoPublishDelaySeconds: number;
   autoResolve: "always" | "if_untouched" | "never";
+  // Horizons of the public maintenance blocks, in days (0 hides the block).
+  maintenanceUpcomingDays: number;
+  maintenancePastDays: number;
   // Edit mode only (see StatusPageForm's mode==="edit" gate below). No deep
   // merge: null resets the section to the platform defaults (99.9/99.0),
   // an object replaces it wholly.
@@ -62,6 +65,14 @@ interface StatusPageFormData {
   // ever populated (and only ever sent) in create mode — editing a page's
   // resources happens on the page detail route, not here.
   checkUids: string[];
+}
+
+// Clamps a maintenance-horizon input to the API's 0..90 range; blank or
+// unparseable input falls back to the default of 7 days.
+function parseDays(input: string): number {
+  const n = Number(input);
+  if (input.trim() === "" || !Number.isFinite(n)) return 7;
+  return Math.min(90, Math.max(0, Math.trunc(n)));
 }
 
 export function StatusPageForm({
@@ -142,6 +153,12 @@ export function StatusPageForm({
   );
   const [autoPublishDelayInput, setAutoPublishDelayInput] = useState(
     (initialData?.autoPublishDelaySeconds ?? 60).toString()
+  );
+  const [upcomingDaysInput, setUpcomingDaysInput] = useState(
+    (initialData?.maintenanceUpcomingDays ?? 7).toString()
+  );
+  const [pastDaysInput, setPastDaysInput] = useState(
+    (initialData?.maintenancePastDays ?? 7).toString()
   );
   const [autoResolve, setAutoResolve] = useState<
     "always" | "if_untouched" | "never"
@@ -245,6 +262,8 @@ export function StatusPageForm({
         ? Math.max(0, Math.trunc(Number(autoPublishDelayInput)))
         : 60,
       autoResolve,
+      maintenanceUpcomingDays: parseDays(upcomingDaysInput),
+      maintenancePastDays: parseDays(pastDaysInput),
       settings,
       checkUids,
     });
@@ -636,6 +655,49 @@ export function StatusPageForm({
             </Select>
             <p className="text-xs text-muted-foreground">
               {t("form.autoResolveHint")}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="status-page-maintenance-card">
+        <CardHeader>
+          <CardTitle>{t("form.maintenanceTitle")}</CardTitle>
+          <CardDescription>{t("form.maintenanceDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="maintenanceUpcomingDays">
+              {t("form.maintenanceUpcomingDaysLabel")}
+            </Label>
+            <Input
+              id="maintenanceUpcomingDays"
+              type="number"
+              min={0}
+              max={90}
+              value={upcomingDaysInput}
+              onChange={(e) => setUpcomingDaysInput(e.target.value)}
+              data-testid="status-page-maintenance-upcoming-days"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("form.maintenanceDaysHint")}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="maintenancePastDays">
+              {t("form.maintenancePastDaysLabel")}
+            </Label>
+            <Input
+              id="maintenancePastDays"
+              type="number"
+              min={0}
+              max={90}
+              value={pastDaysInput}
+              onChange={(e) => setPastDaysInput(e.target.value)}
+              data-testid="status-page-maintenance-past-days"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("form.maintenanceDaysHint")}
             </p>
           </div>
         </CardContent>

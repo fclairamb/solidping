@@ -147,7 +147,9 @@ func (h *wsHandle) dialOptions(opts map[string]any, dropped *[]string) (*websock
 		tlsVerify = verify
 	}
 
-	transport := &http.Transport{}
+	// The environment's HTTP proxy, like the websocket check (spec
+	// 2026-12-01-01): nil when tunneled or under an enforcing policy.
+	transport := &http.Transport{Proxy: checkerdef.ProxyFor(h.runtime.execCtx)}
 	needClient := false
 
 	if !tlsVerify {

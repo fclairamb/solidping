@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"io"
 	"net"
 	"testing"
 
@@ -11,7 +12,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel"
 	"github.com/fclairamb/solidping/server/internal/integrations/sshtunnel/sshtunneltest"
+	tunnelpkg "github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/secretref"
+	"github.com/fclairamb/solidping/server/internal/socks5/socks5test"
 )
 
 func newTunnelTestBackend() *WSBackend {
@@ -59,12 +62,12 @@ func TestResolveTunnelUnsealsAndDials(t *testing.T) {
 	r.Equal(srv.Username, cfg.Username)
 
 	b := newTunnelTestBackend()
-	b.registerTunnel(tunnel.CheckUID, cfg)
+	b.registerTunnel(tunnel.CheckUID, []tunnelpkg.HopConfig{{UID: tunnel.CheckUID, Type: "ssh", SSH: cfg}})
 
-	dialer, closer, err := b.ResolveTunnel(t.Context(), "org", tunnel.CheckUID)
+	dialer, err := b.ResolveTunnel(t.Context(), "org", tunnel.CheckUID)
 	r.NoError(err)
 
-	defer func() { _ = closer.Close() }()
+	defer func() { _ = dialer.Close() }()
 
 	conn, err := dialer.DialContext(t.Context(), "tcp", "private.invalid:9000")
 	r.NoError(err)
@@ -149,7 +152,7 @@ func TestResolveTunnelMissingSnapshot(t *testing.T) {
 
 	b := newTunnelTestBackend()
 
-	_, _, err := b.ResolveTunnel(t.Context(), "org", "unknown-ssh")
+	_, err := b.ResolveTunnel(t.Context(), "org", "unknown-ssh")
 	r.Error(err)
 	r.ErrorIs(err, sshtunnel.ErrNotAvailableOnAgent)
 	r.True(sshtunnel.IsTunnelError(err), "the missing-block error must classify as a tunnel failure")
@@ -162,10 +165,10 @@ func TestTunnelRegistryRefcount(t *testing.T) {
 	r := require.New(t)
 
 	b := newTunnelTestBackend()
-	cfg := &checkssh.SSHConfig{Username: "u", Password: "p"}
+	hops := []tunnelpkg.HopConfig{{UID: "ssh-1", Type: "ssh", SSH: &checkssh.SSHConfig{Username: "u", Password: "p"}}}
 
-	b.registerTunnel("ssh-1", cfg)
-	b.registerTunnel("ssh-1", cfg)
+	b.registerTunnel("ssh-1", hops)
+	b.registerTunnel("ssh-1", hops)
 
 	_, ok := b.lookupTunnel("ssh-1")
 	r.True(ok)
@@ -304,4 +307,103 @@ func TestBuildTunnelConfigRefusesRetargetedBastion(t *testing.T) {
 	_, err = buildTunnelConfig(t.Context(), []string{keys.X25519Identity},
 		&agents.AgentJobTunnel{CheckUID: "ssh-1", Config: moved, ConfigSealed: &sealed}, nil)
 	r.ErrorIs(err, credentials.ErrSealedForAnotherTarget)
+}
+
+// TestResolveTunnelChainOnAgent: a dispatched two-hop route (socks5 proxy,
+// then an ssh bastion only reachable through it) unseals hop by hop and dials
+// end to end on the agent.
+func TestResolveTunnelChainOnAgent(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	keys, err := agents.GenerateAgentKeys()
+	r.NoError(err)
+
+	proxy := socks5test.Start(t)
+	bastion := sshtunneltest.Start(t)
+	proxy.Forward("bastion.invalid:22", bastion.Addr())
+	greeting := echoTarget(t, bastion, "private.invalid:9000")
+
+	proxySealed, err := credentials.SealForRecipients(
+		[]string{keys.X25519Recipient}, map[string]any{"password": proxy.Password})
+	r.NoError(err)
+
+	bastionSealed, err := credentials.SealForRecipients(
+		[]string{keys.X25519Recipient}, map[string]any{"password": bastion.Password})
+	r.NoError(err)
+
+	bastionConfig := tunnelPublicConfig(bastion)
+	bastionConfig["host"] = "bastion.invalid"
+	bastionConfig["port"] = float64(22)
+
+	wireJob := &agents.AgentJob{TunnelHops: []agents.AgentJobTunnel{
+		{
+			Type: "socks5", CheckUID: "proxy-1", ConfigSealed: &proxySealed,
+			Config: map[string]any{"host": proxy.Host, "port": float64(proxy.Port), "username": proxy.Username},
+		},
+		{Type: "ssh", CheckUID: "ssh-1", Config: bastionConfig, ConfigSealed: &bastionSealed},
+	}}
+
+	hops, err := buildTunnelHops(t.Context(), []string{keys.X25519Identity}, wireJob, nil)
+	r.NoError(err)
+	r.Len(hops, 2)
+	r.Equal(proxy.Password, hops[0].SOCKS5.Password, "the sealed proxy password merges over its public config")
+
+	b := newTunnelTestBackend()
+	b.registerTunnel("ssh-1", hops)
+
+	chain, err := b.ResolveTunnel(t.Context(), "org", "ssh-1")
+	r.NoError(err)
+
+	defer func() { _ = chain.Close() }()
+
+	conn, err := chain.DialContext(t.Context(), "tcp", "private.invalid:9000")
+	r.NoError(err)
+
+	defer func() { _ = conn.Close() }()
+
+	buf := make([]byte, len(greeting))
+	_, err = io.ReadFull(conn, buf)
+	r.NoError(err)
+	r.Equal(greeting, string(buf))
+	r.Equal([]string{"bastion.invalid:22"}, proxy.Requested())
+}
+
+// TestBuildTunnelHopsLegacySingleBlock: a server that only sends the legacy
+// single ssh block is still understood.
+func TestBuildTunnelHopsLegacySingleBlock(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	srv := sshtunneltest.Start(t)
+	config := tunnelPublicConfig(srv)
+	config["password"] = srv.Password
+
+	hops, err := buildTunnelHops(t.Context(), nil, &agents.AgentJob{
+		Tunnel: &agents.AgentJobTunnel{CheckUID: "ssh-1", Config: config},
+	}, nil)
+	r.NoError(err)
+	r.Len(hops, 1)
+	r.Equal("ssh", string(hops[0].Type))
+	r.Equal(srv.Password, hops[0].SSH.Password)
+}
+
+// TestBuildTunnelHopsNamesTheBrokenHop: a hop sealed for another agent fails
+// the route, naming the hop.
+func TestBuildTunnelHopsNamesTheBrokenHop(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	other, err := agents.GenerateAgentKeys()
+	r.NoError(err)
+
+	sealed, err := credentials.SealForRecipients([]string{other.X25519Recipient}, map[string]any{"password": "x"})
+	r.NoError(err)
+
+	_, err = buildTunnelHops(t.Context(), nil, &agents.AgentJob{TunnelHops: []agents.AgentJobTunnel{
+		{Type: "socks5", CheckUID: "proxy-1", Config: map[string]any{"host": "p"}},
+		{Type: "ssh", CheckUID: "ssh-1", Config: map[string]any{"host": "b"}, ConfigSealed: &sealed},
+	}}, nil)
+	r.ErrorIs(err, ErrTunnelSealedForOthers)
+	r.Contains(err.Error(), "hop 2 of 2 (ssh check ssh-1)")
 }

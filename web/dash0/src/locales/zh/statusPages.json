@@ -82,7 +82,12 @@
     "autoResolveAlways": "始终自动解决",
     "autoResolveNever": "保持未解决",
     "autoResolveHint": "一旦你编辑了已发布的故障，它就归你管：默认只发布一条“组件已恢复”的说明，最终结论留给你。",
-    "cancel": "取消"
+    "cancel": "取消",
+    "maintenanceTitle": "维护",
+    "maintenanceDescription": "发布到此页面的维护窗口会显示在进行中、即将进行和已结束的区块中。",
+    "maintenanceUpcomingDaysLabel": "即将进行的维护（提前天数）",
+    "maintenancePastDaysLabel": "已结束的维护（回溯天数）",
+    "maintenanceDaysHint": "0 表示隐藏该区块。范围 0 到 90。"
   },
   "detail": {
     "configuration": "配置",

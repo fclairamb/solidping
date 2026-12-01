@@ -50,6 +50,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   pop3: "pop3",
   email: "email-reception-passive-inbox",
   ssh: "ssh",
+  socks5: "socks5",
   ftp: "ftp",
   sftp: "sftp",
   grpc: "grpc",
