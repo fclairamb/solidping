@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
   Check,
@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RecipientsInput } from "@/components/shared/recipients-input";
 import { TokenChipsInput } from "@/components/shared/token-chips-input";
 import { isValidEmail } from "@/lib/email";
+import { detectChatWebhookUrl } from "@/lib/chat-webhook-url";
 import { isDiscordDestinationSaved } from "@/lib/discord-destination";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,8 @@ interface IntegrationFormProps {
   type: ConnectionType;
   initial?: Integration | null;
   initialName?: string;
+  /** Pre-filled settings for the create flow (e.g. a URL carried over from another type). */
+  initialSettings?: Record<string, unknown>;
   onChange: (state: IntegrationFormState) => void;
   /** Org slug — passed through to the Slack destination picker */
   org?: string;
@@ -114,7 +117,7 @@ interface IntegrationFormProps {
 // once; a per-type panel slots in below for the channel-specific
 // settings. Each panel keeps its own narrow shape — no anything-goes
 // JSON editor.
-export function IntegrationForm({ type, initial, initialName, onChange, org, channelUid, canTest = true }: IntegrationFormProps) {
+export function IntegrationForm({ type, initial, initialName, initialSettings, onChange, org, channelUid, canTest = true }: IntegrationFormProps) {
   const { t } = useTranslation("integrations");
   const [name, setName] = useState(initial?.name || initialName || "");
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
@@ -123,7 +126,7 @@ export function IntegrationForm({ type, initial, initialName, onChange, org, cha
   // pass a real `initial`, so the stored value is respected.
   const [isDefault, setIsDefault] = useState(initial?.isDefault ?? true);
   const [settings, setSettings] = useState<Record<string, unknown>>(
-    initial?.settings || {},
+    initial?.settings || initialSettings || {},
   );
 
   // Sync settings when the server-side channel data changes (e.g. after
@@ -365,6 +368,7 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
             value={(settings.url as string) || ""}
             onChange={(v) => update("url", v)}
           />
+          <ChatWebhookHint url={(settings.url as string) || ""} org={org} />
           {org && channelUid && (
             <WebhookSigningPanel
               settings={settings}
@@ -2728,6 +2732,40 @@ function SlackUserCombobox({
         </p>
       )}
     </div>
+  );
+}
+
+function ChatWebhookHint({ url, org }: { url: string; org?: string }) {
+  const { t } = useTranslation("integrations");
+  const params = useParams({ strict: false }) as { org?: string };
+  const orgSlug = org ?? params.org;
+  const match = detectChatWebhookUrl(url);
+  if (!match) return null;
+
+  return (
+    <Alert variant="destructive" data-testid="webhook-native-integration-hint">
+      <AlertTitle>
+        {t("form.nativeHint.title", "This is a {{label}} webhook URL", { label: match.label })}
+      </AlertTitle>
+      <AlertDescription>
+        {t(
+          "form.nativeHint.body",
+          "A generic webhook cannot deliver to this endpoint: it rejects the SolidPing payload. Use the {{label}} integration instead.",
+          { label: match.label },
+        )}{" "}
+        {orgSlug && (
+          <Link
+            className="underline"
+            data-testid="webhook-native-integration-link"
+            to="/orgs/$org/integrations/new"
+            params={{ org: orgSlug }}
+            search={{ type: match.native, url }}
+          >
+            {t("form.nativeHint.link", "Open the {{label}} form", { label: match.label })}
+          </Link>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 }
 

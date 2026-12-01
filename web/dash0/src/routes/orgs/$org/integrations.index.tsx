@@ -450,6 +450,15 @@ function IntegrationStatus({
       >
         {integration.enabled ? t("status.enabled", "Enabled") : t("status.disabled", "Disabled")}
       </Badge>
+      {integration.lastDeliveryError && (
+        <Badge
+          variant="destructive"
+          data-testid="integration-last-error"
+          title={integration.lastDeliveryError.error}
+        >
+          {t("lastError.badge", "Last delivery failed")}
+        </Badge>
+      )}
       {integration.isDefault && (
         <span title={t("default", "Default")} className="flex items-center">
           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />

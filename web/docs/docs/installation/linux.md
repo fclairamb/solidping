@@ -48,6 +48,40 @@ sha256sum -c --ignore-missing solidping-checksums.txt
 `--ignore-missing` skips the checksum lines for archives you didn't download,
 so this works no matter which platform's file you fetched.
 
+## Arch Linux
+
+On Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro, Arch Linux ARM), install the
+`solidping-bin` package from the SolidPing pacman repository
+([fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch)). It ships the
+release binary, a systemd unit and a `solidping` system user, for `x86_64`, `aarch64` and
+`riscv64`. Packages and the repository database are signed.
+
+Trust the signing key (fingerprint `5750 3231 B9BC 8463 C99B  C310 87F4 C87E 4672 3C31`):
+
+```bash
+curl -fsSL https://fclairamb.github.io/solidping-arch/solidping.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
+```
+
+Add the repository to `/etc/pacman.conf`:
+
+```ini
+[solidping]
+Server = https://fclairamb.github.io/solidping-arch/$arch
+```
+
+Install and start it:
+
+```bash
+sudo pacman -Sy solidping-bin
+sudo systemctl enable --now solidping
+```
+
+The data lives in `/var/lib/solidping`, and the first login is printed in
+`sudo journalctl -u solidping`. `sudo pacman -Syu` upgrades SolidPing with the rest of the
+system. The package already installs the unit: skip `solidping service install` and the
+[systemd Service](#systemd-service) section below.
+
 ## macOS
 
 See the [macOS guide](./macos.md) (Homebrew, binary download, Gatekeeper, launchd).

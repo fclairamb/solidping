@@ -221,7 +221,12 @@
     "discordDmNoneFound": "Aucun membre trouvé",
     "twilioRegionUs1": "US1 (par défaut)",
     "twilioRegionIe1": "Irlande (ie1)",
-    "twilioRegionAu1": "Australie (au1)"
+    "twilioRegionAu1": "Australie (au1)",
+    "nativeHint": {
+      "title": "Ceci est une URL de webhook {{label}}",
+      "body": "Un webhook générique ne peut pas livrer sur ce point d'accès : il refuse le format SolidPing. Utilisez plutôt l'intégration {{label}}.",
+      "link": "Ouvrir le formulaire {{label}}"
+    }
   },
   "freebox": {
     "name": "Freebox",
@@ -437,5 +442,10 @@
     "finishing": "Finalisation de l'installation Slack…",
     "unexpectedError": "Erreur inattendue"
   },
-  "teamsPackageDownloadFailed": "Échec du téléchargement du paquet d'application Teams"
+  "teamsPackageDownloadFailed": "Échec du téléchargement du paquet d'application Teams",
+  "lastError": {
+    "badge": "Dernier envoi en échec",
+    "title": "La dernière notification n'a pas pu être livrée",
+    "status": ", code HTTP {{code}}"
+  }
 }

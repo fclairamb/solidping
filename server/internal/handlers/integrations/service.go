@@ -260,6 +260,18 @@ type IntegrationResponse struct {
 	SettingsPrivateKeys []string  `json:"settingsPrivateKeys,omitempty"`
 	CreatedAt           time.Time `json:"createdAt"`
 	UpdatedAt           time.Time `json:"updatedAt"`
+	// LastDeliveryError is set when the most recent finished notification
+	// delivery through this integration failed (cleared by a later success).
+	LastDeliveryError *LastDeliveryError `json:"lastDeliveryError,omitempty"`
+}
+
+// LastDeliveryError describes the latest failed notification delivery of an
+// integration, so a channel that silently fails is visible to its owner.
+type LastDeliveryError struct {
+	At             time.Time `json:"at"`
+	EventType      string    `json:"eventType"`
+	Error          string    `json:"error"`
+	HTTPStatusCode int       `json:"httpStatusCode,omitempty"`
 }
 
 // ListConnectionsResponse represents the response for listing connections.
@@ -388,7 +400,9 @@ func (s *Service) ListIntegrations(
 	}
 
 	for _, conn := range connections {
-		response.Data = append(response.Data, toResponse(conn, false))
+		item := toResponse(conn, false)
+		item.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+		response.Data = append(response.Data, item)
 	}
 
 	return response, nil
@@ -422,6 +436,7 @@ func (s *Service) GetIntegration(
 	}
 
 	resp := toResponse(conn, true)
+	resp.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
 
 	// Webhook signing secrets are intentionally retrievable (not one-time
 	// reveals) so the dashboard can show them. Decrypt and surface them on the
@@ -639,6 +654,13 @@ func (s *Service) checkCreateTypeConstraints(
 	// senderURLSettingsKey (Slack/Teams-bot bot delivery, Twilio, SMS Factor,
 	// PagerDuty, Pushover, …, which POST to a fixed vendor host, never a URL the caller
 	// supplies).
+	if connType == models.ConnectionTypeWebhook {
+		rawURL, _ := settings["url"].(string)
+		if err := rejectChatWebhookURL(connType, rawURL); err != nil {
+			return err
+		}
+	}
+
 	if err := s.validateSenderURLSettings(ctx, connType, settings); err != nil {
 		return err
 	}
@@ -1359,6 +1381,10 @@ func (s *Service) applyUpdateSettings(
 
 	// Same rule as creation: a PATCH that leaves (or newly sets) a non-public
 	// sender URL on the merged settings is rejected before it is persisted.
+	if vErr := rejectChatWebhookURLOnUpdate(conn.Type, existing, merged); vErr != nil {
+		return vErr
+	}
+
 	if vErr := s.validateSenderURLSettings(ctx, conn.Type, models.JSONMap(merged)); vErr != nil {
 		return vErr
 	}

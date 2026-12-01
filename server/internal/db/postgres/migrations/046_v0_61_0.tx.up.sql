@@ -65,3 +65,10 @@ alter table workers add column image_version text;
 comment on column workers.agent_runtime is 'Where the agent runs: kubernetes, docker, podman or binary. NULL = not reported.';
 comment on column workers.self_updated is 'The agent runs a binary it downloaded on an upgrade request, not its image''s own.';
 comment on column workers.image_version is 'Version of the image under a self-updated agent. NULL otherwise.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: integration-last-delivery-error
+-- ==========================================================================
+create index if not exists idx_in_connection on incident_notifications (connection_uid, created_at desc) where connection_uid is not null;
