@@ -66,8 +66,13 @@ func (h *harness) previousKey(agentUID string) *string {
 func TestRotation_SingleAgentRegion(t *testing.T) {
 	t.Parallel()
 
+	runSingleAgentRotation(t, newHarness(t))
+}
+
+func runSingleAgentRotation(t *testing.T, h *harness) {
+	t.Helper()
+
 	r := require.New(t)
-	h := newHarness(t)
 	ctx := t.Context()
 
 	only := h.enroll("only", true)
