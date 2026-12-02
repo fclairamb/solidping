@@ -3,6 +3,7 @@ package tunnel
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/checksocks5"
@@ -19,11 +20,27 @@ import (
 // works as a tunnel.
 type Resolver func(ctx context.Context, orgUID, tunnelCheckUID string) (*Chain, error)
 
-// ResolverFunc is the active resolver, wired once at startup (server: the DB
+// activeResolver holds the active resolver, wired once at startup (server: the DB
 // resolver; agent: the dispatched-hops resolver). Tests prefer WithResolver.
 //
 //nolint:gochecknoglobals // Mirrors sshtunnel.ResolverFunc.
-var ResolverFunc Resolver
+var activeResolver atomic.Pointer[Resolver]
+
+// SetResolver installs the active resolver, once per server or agent at startup.
+// Atomic: a test process builds several servers while checks of another one
+// run (issue #1188).
+func SetResolver(resolver Resolver) {
+	activeResolver.Store(&resolver)
+}
+
+// ResolverFunc returns the active resolver, nil when none is wired.
+func ResolverFunc() Resolver {
+	if resolver := activeResolver.Load(); resolver != nil {
+		return *resolver
+	}
+
+	return nil
+}
 
 type resolverCtxKeyType struct{}
 
@@ -42,7 +59,7 @@ func ResolverFrom(ctx context.Context) Resolver {
 		return resolver
 	}
 
-	return ResolverFunc
+	return ResolverFunc()
 }
 
 // CarryResolver copies a per-context resolver override from src onto dst: the

@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -30,13 +31,17 @@ type demoEnv struct {
 	plainToken string
 }
 
-func newDemoEnv(t *testing.T) *demoEnv {
+// newDemoEnv builds the demo-guard test server. hooks are bun query hooks
+// installed when the database is opened: one added to the live DB afterwards
+// races with the queries in flight.
+func newDemoEnv(t *testing.T, hooks ...bun.QueryHook) *demoEnv {
 	t.Helper()
 	r := require.New(t)
 	ctx := context.Background()
 
 	cfg := &config.Config{}
 	cfg.Database.Type = dbTypeSQLiteMemory
+	cfg.Database.QueryHooks = hooks
 	cfg.Auth.JWTSecret = "demo-guard-secret"
 	cfg.Auth.AccessTokenExpiry = time.Hour
 	cfg.Auth.RefreshTokenExpiry = 24 * time.Hour

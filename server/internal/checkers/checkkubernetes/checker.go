@@ -15,6 +15,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -50,7 +51,7 @@ var ErrUnsupportedKind = errors.New("kubernetes: unsupported workload kind")
 // wired by the API server at startup (see internal/app/server.go).
 type ClientsetResolver func(ctx context.Context, clusterUID string) (kubernetes.Interface, error)
 
-// ClientsetResolverFunc is the active resolver. Production wires it once at
+// clientsetResolver holds the active resolver. Production wires it once at
 // startup; tests should prefer WithResolver(ctx, …) so parallel tests don't
 // race over a single global. It is a package-level variable (not a checker
 // field) so the registry-built checker (a zero-valued struct) still has access
@@ -58,7 +59,23 @@ type ClientsetResolver func(ctx context.Context, clusterUID string) (kubernetes.
 // indirection checkfreeboxline uses.
 //
 //nolint:gochecknoglobals // Mirrors the checkfreeboxline.ConnectionResolverFunc pattern.
-var ClientsetResolverFunc ClientsetResolver
+var clientsetResolver atomic.Pointer[ClientsetResolver]
+
+// SetClientsetResolver installs the active resolver, once per server or agent at startup.
+// Atomic: a test process builds several servers while checks of another one
+// run (issue #1188).
+func SetClientsetResolver(resolver ClientsetResolver) {
+	clientsetResolver.Store(&resolver)
+}
+
+// ClientsetResolverFunc returns the active resolver, nil when none is wired.
+func ClientsetResolverFunc() ClientsetResolver {
+	if resolver := clientsetResolver.Load(); resolver != nil {
+		return *resolver
+	}
+
+	return nil
+}
 
 // resolverCtxKeyType makes the context-key unique within the binary.
 type resolverCtxKeyType struct{}
@@ -79,7 +96,7 @@ func resolverFromContext(ctx context.Context) ClientsetResolver {
 		return v
 	}
 
-	return ClientsetResolverFunc
+	return ClientsetResolverFunc()
 }
 
 // ErrResolverNotConfigured is returned when Execute is called without a

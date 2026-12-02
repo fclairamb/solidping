@@ -59,16 +59,52 @@ var ResolveChecker CheckerResolver //nolint:gochecknoglobals // Required to brea
 // the signature says so rather than pretending otherwise.
 type TypeEnabledFunc func(checkType checkerdef.CheckType) bool
 
-// TypeEnabled is the server-level activation gate consulted before a sub-check
-// runs. It mirrors the ResolveChecker indirection above — checkjs cannot import
-// registry or config-derived resolvers without an import cycle — and is wired
-// in checkworker.newCheckWorker, the one constructor both the embedded worker
-// and the standalone agent funnel through.
+// typeEnabled holds the server-level activation gate consulted before a
+// sub-check runs. It mirrors the ResolveChecker indirection above — checkjs
+// cannot import registry or config-derived resolvers without an import cycle —
+// and is installed by checkworker.newCheckWorker (SetTypeEnabled), the one
+// constructor both the embedded worker and the standalone agent funnel through.
+// Atomic because a worker may be constructed while checks of another one run
+// (tests, a restart), and a plain variable raced there (issue #1188).
 //
 // nil means "no gate configured": every type is allowed. That keeps this
 // package usable standalone and in unit tests, and keeps the JS checker's
 // behavior unchanged for any caller that never installs a gate.
-var TypeEnabled TypeEnabledFunc //nolint:gochecknoglobals // Mirrors ResolveChecker: same import-cycle break
+//
+//nolint:gochecknoglobals // Mirrors ResolveChecker: same import-cycle break
+var typeEnabled atomic.Pointer[TypeEnabledFunc]
+
+// SetTypeEnabled installs the server-level activation gate (nil: no gate) and
+// returns the previous one.
+func SetTypeEnabled(fn TypeEnabledFunc) TypeEnabledFunc {
+	var next *TypeEnabledFunc
+	if fn != nil {
+		next = &fn
+	}
+
+	if prev := typeEnabled.Swap(next); prev != nil {
+		return *prev
+	}
+
+	return nil
+}
+
+// TypeEnabled returns the installed server-level activation gate, nil when
+// none is.
+func TypeEnabled() TypeEnabledFunc {
+	if fn := typeEnabled.Load(); fn != nil {
+		return *fn
+	}
+
+	return nil
+}
+
+// typeAllowed reports whether the activation gate lets checkType run.
+func typeAllowed(checkType checkerdef.CheckType) bool {
+	fn := TypeEnabled()
+
+	return fn == nil || fn(checkType)
+}
 
 // DeploymentGateFunc returns a non-empty refusal when THIS process must not run
 // checkType as a sub-check for a deployment reason (not because the operator
@@ -77,16 +113,52 @@ var TypeEnabled TypeEnabledFunc //nolint:gochecknoglobals // Mirrors ResolveChec
 // host-local (a Unix socket target, spec 2026-11-24-01).
 type DeploymentGateFunc func(checkType checkerdef.CheckType, cfg checkerdef.Config) string
 
-// DeploymentGate is the deployment-level gate consulted before a sub-check
-// runs, after TypeEnabled. It is separate from TypeEnabled so its refusal reads
+// deploymentGate holds the deployment-level gate consulted before a sub-check
+// runs, after the activation gate. It is separate from it so its refusal reads
 // as what it is — "docker checks are not available on this deployment" on a
 // SaaS shared worker (spec 2026-10-16-09) — rather than "disabled on this
-// server". Wired, like TypeEnabled, in checkworker.newCheckWorker, and in the
-// API process for the script-authoring runner (app.buildAIChecks), both from
-// checkworker.NewDeploymentGate over the same config.
+// server". Installed (SetDeploymentGate), like the activation gate, in
+// checkworker.newCheckWorker, and in the API process for the script-authoring
+// runner (app.buildAIChecks), both from checkworker.NewDeploymentGate over the
+// same config. Atomic for the same reason as typeEnabled.
 //
 // nil means "no deployment gate": every type passes.
-var DeploymentGate DeploymentGateFunc //nolint:gochecknoglobals // Mirrors TypeEnabled: same import-cycle break
+//
+//nolint:gochecknoglobals // Mirrors typeEnabled: same import-cycle break
+var deploymentGate atomic.Pointer[DeploymentGateFunc]
+
+// SetDeploymentGate installs the deployment-level gate (nil: no gate) and
+// returns the previous one.
+func SetDeploymentGate(fn DeploymentGateFunc) DeploymentGateFunc {
+	var next *DeploymentGateFunc
+	if fn != nil {
+		next = &fn
+	}
+
+	if prev := deploymentGate.Swap(next); prev != nil {
+		return *prev
+	}
+
+	return nil
+}
+
+// DeploymentGate returns the installed deployment-level gate, nil when none is.
+func DeploymentGate() DeploymentGateFunc {
+	if fn := deploymentGate.Load(); fn != nil {
+		return *fn
+	}
+
+	return nil
+}
+
+// deploymentRefusal applies the deployment gate, "" when it lets checkType run.
+func deploymentRefusal(checkType checkerdef.CheckType, cfg checkerdef.Config) string {
+	if gate := DeploymentGate(); gate != nil {
+		return gate(checkType, cfg)
+	}
+
+	return ""
+}
 
 const (
 	maxSubChecks     = 20
@@ -820,17 +892,15 @@ func jsCheckError(msg string) map[string]any {
 // subCheckGateRefusal applies the activation, deployment and tunnel gates to
 // a sub-check of checkType, returning the refusal or "" to let it run.
 func subCheckGateRefusal(execCtx context.Context, typeStr string, checkType checkerdef.CheckType) string {
-	if TypeEnabled != nil && !TypeEnabled(checkType) {
+	if !typeAllowed(checkType) {
 		return "check type \"" + typeStr + "\" is disabled on this server"
 	}
 
 	// Deployment gate: the top-level refusal of a docker job on a SaaS shared
 	// worker (checkworker.executeJob) never sees a type buried in a script, so
 	// without this a JS check would read the worker's local Docker socket.
-	if DeploymentGate != nil {
-		if refusal := DeploymentGate(checkType, nil); refusal != "" {
-			return refusal
-		}
+	if refusal := deploymentRefusal(checkType, nil); refusal != "" {
+		return refusal
 	}
 
 	// A tunneled script cannot let a sub-check of a type that itself lacks
@@ -927,10 +997,8 @@ func (r *jsRuntime) check(typeStr string, configMap map[string]any) map[string]a
 
 	// Second deployment pass, on the parsed config: a socket target makes
 	// any socket-capable type host-local.
-	if DeploymentGate != nil {
-		if refusal := DeploymentGate(checkType, cfg); refusal != "" {
-			return jsCheckError(refusal)
-		}
+	if refusal := deploymentRefusal(checkType, cfg); refusal != "" {
+		return jsCheckError(refusal)
 	}
 
 	result, err := checker.Execute(r.execCtx, cfg)

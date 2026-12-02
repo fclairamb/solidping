@@ -679,11 +679,6 @@ func TestHTTPChecker_Validate(t *testing.T) {
 func TestHTTPChecker_Execute(t *testing.T) {
 	t.Parallel()
 
-	// Ensure UserAgent is set (normally done at startup)
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
-
 	tests := []struct {
 		name           string
 		config         *HTTPConfig
@@ -1551,11 +1546,6 @@ func TestHTTPChecker_Execute_ExpectedStatusCodes(t *testing.T) {
 func TestHTTPChecker_Execute_SecretHeaderSent(t *testing.T) {
 	t.Parallel()
 
-	// Ensure UserAgent is set
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
-
 	r := require.New(t)
 	var receivedAPIKey string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -1581,11 +1571,6 @@ func TestHTTPChecker_Execute_SecretHeaderSent(t *testing.T) {
 // an explicit Authorization secret header.
 func TestHTTPChecker_Execute_BasicAuth(t *testing.T) {
 	t.Parallel()
-
-	// Ensure UserAgent is set
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
 
 	tests := []struct {
 		name         string
@@ -1679,11 +1664,6 @@ func TestHTTPChecker_Execute_BasicAuth(t *testing.T) {
 func TestHTTPChecker_Execute_SecretHeaderWinsOnConflict(t *testing.T) {
 	t.Parallel()
 
-	// Ensure UserAgent is set
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
-
 	r := require.New(t)
 	var receivedAuth string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -1710,10 +1690,6 @@ func TestHTTPChecker_Execute_SecretHeaderWinsOnConflict(t *testing.T) {
 // tls_verify_skipped output marker only appears in the latter case.
 func TestHTTPChecker_Execute_VerifySsl(t *testing.T) {
 	t.Parallel()
-
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
 
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -1788,10 +1764,6 @@ func newRedirectingServers(t *testing.T) (*httptest.Server, *httptest.Server, *b
 // response instead.
 func TestHTTPChecker_Execute_FollowRedirects(t *testing.T) {
 	t.Parallel()
-
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
 
 	t.Run("redirects are followed by default", func(t *testing.T) {
 		t.Parallel()
@@ -1885,10 +1857,6 @@ func TestHTTPChecker_Execute_RedirectHostPolicy(t *testing.T) {
 // ever reaching the final destination.
 func TestHTTPChecker_Execute_QueryMethodRedirect(t *testing.T) {
 	t.Parallel()
-
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
 
 	const requestBody = "search-term=widgets"
 
@@ -2415,10 +2383,6 @@ func TestHTTPChecker_Execute_DefaultExpectedStatus(t *testing.T) {
 // TestHTTPChecker_Execute_ExpectedFinalURL covers the final-URL assertion.
 func TestHTTPChecker_Execute_ExpectedFinalURL(t *testing.T) {
 	t.Parallel()
-
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
 
 	t.Run("redirect lands on expected URL", func(t *testing.T) {
 		t.Parallel()

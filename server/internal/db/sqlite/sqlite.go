@@ -90,6 +90,11 @@ type Config struct {
 	// least this long (see internal/db/sloghook). 0 disables slow-query
 	// logging.
 	SlowQueryThreshold time.Duration
+
+	// QueryHooks are extra query hooks installed with the logging one, when
+	// the connection is opened: adding one later to the live *bun.DB races
+	// with the queries in flight (issue #1188). Tests only.
+	QueryHooks []bun.QueryHook
 }
 
 // Service implements db.Service for SQLite.
@@ -140,7 +145,7 @@ func DatabaseFilename(runMode string) string {
 }
 
 // resolveDatabasePath determines the database path and handles reset if needed.
-func resolveDatabasePath(cfg Config) (string, error) {
+func resolveDatabasePath(cfg *Config) (string, error) {
 	if cfg.InMemory {
 		return ":memory:", nil
 	}
@@ -167,6 +172,8 @@ func resolveDatabasePath(cfg Config) (string, error) {
 // (solidping.db.init), fully migrated, and only then renamed to its real name:
 // a process stopped during the first start leaves no half-migrated solidping.db
 // behind (spec 2026-10-13-01).
+//
+//nolint:gocritic // hugeParam: by value for its 500+ callers; copied once per database.
 func New(ctx context.Context, cfg Config) (*Service, error) {
 	return newService(ctx, &cfg, nil)
 }
@@ -175,7 +182,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 // same-package tests use to run failing migrations. Files live under a
 // "migrations/" directory, like the embedded FS. nil means the embedded set.
 func newService(ctx context.Context, cfg *Config, migrations fs.FS) (*Service, error) {
-	dbPath, err := resolveDatabasePath(*cfg)
+	dbPath, err := resolveDatabasePath(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -279,6 +286,10 @@ func openPool(ctx context.Context, cfg *Config, dbPath string, vacuum bool) (*bu
 	// (solidping_db_query_duration_seconds) regardless of cfg.LogSQL.
 	// Verbose slog logging stays opt-in to avoid leaking secrets.
 	bunDB.AddQueryHook(sloghook.New(cfg.LogSQL, backendLabel, cfg.SlowQueryThreshold))
+
+	for _, hook := range cfg.QueryHooks {
+		bunDB.AddQueryHook(hook)
+	}
 
 	return bunDB, nil
 }
