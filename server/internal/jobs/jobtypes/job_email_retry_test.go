@@ -2,6 +2,7 @@ package jobtypes
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -126,4 +127,20 @@ func TestEmailJob_SurvivesTenMinutesOfDialEOF(t *testing.T) {
 	require.NoError(t, dbSvc.DB().NewSelect().Model(&final).Where("uid = ?", job.UID).Scan(ctx))
 	require.Equal(t, models.JobStatusSuccess, final.Status)
 	require.GreaterOrEqual(t, elapsed, 10*time.Minute)
+}
+
+// TestNotificationConfigKeysMatchRetryPolicy guards the key jobsvc reads to
+// give email notifications the long retry budget.
+func TestNotificationConfigKeysMatchRetryPolicy(t *testing.T) {
+	t.Parallel()
+
+	raw, err := json.Marshal(NotificationJobConfig{ChannelType: string(models.ConnectionTypeEmail)})
+	require.NoError(t, err)
+
+	var config models.JSONMap
+	require.NoError(t, json.Unmarshal(raw, &config))
+
+	job := models.NewJob(nil, string(jobdef.JobTypeNotification))
+	job.Config = config
+	require.Equal(t, jobsvc.EmailRetryPolicy, jobsvc.RetryPolicyForJob(job))
 }

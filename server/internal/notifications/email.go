@@ -298,6 +298,14 @@ func extractRecipients(raw any) ([]string, bool) {
 type emailDelivery struct {
 	firstMessageID string
 	transcript     []string
+	// prior is the transcript of the earlier attempts of the retry chain.
+	prior string
+}
+
+// recordFailure appends a failed send to the transcript, so the audit row
+// shows which recipient was refused and why.
+func (d *emailDelivery) recordFailure(address string, err error) {
+	d.transcript = append(d.transcript, fmt.Sprintf("recipients: %s\nfailed: %s", address, err.Error()))
 }
 
 // record appends one send's outcome. res is nil when Send errored before
@@ -335,10 +343,15 @@ func (d *emailDelivery) apply(payload *Payload, elapsed time.Duration) {
 		return
 	}
 
+	entries := d.transcript
+	if d.prior != "" {
+		entries = append([]string{d.prior}, entries...)
+	}
+
 	payload.MessageID = d.firstMessageID
 	payload.DeliveryDetails = &models.DeliveryDetails{
 		DurationMs:   elapsed.Milliseconds(),
-		ResponseBody: models.CapBody([]byte(strings.Join(d.transcript, "\n\n"))),
+		ResponseBody: models.CapBody([]byte(strings.Join(entries, "\n\n"))),
 	}
 }
 
@@ -376,7 +389,7 @@ func (s *EmailSender) Send(ctx context.Context, jctx *jobdef.JobContext, payload
 	// Surface what we actually sent on the audit row — the first Message-ID and a
 	// per-send transcript with each SMTP server response — regardless of how the
 	// send below returns (success, or a partial batch that then failed).
-	del := &emailDelivery{}
+	del := &emailDelivery{prior: payload.PriorTranscript}
 	start := time.Now()
 
 	defer func() { del.apply(payload, time.Since(start)) }()
@@ -438,12 +451,16 @@ func retryableSendError(err error) error {
 // never receives another alert for that check, while the rest of the
 // recipient list is unaffected.
 //
-// The first send error to a NON-suppressed recipient short-circuits — the
-// job runner will retry the whole batch, which is fine because email
-// delivery itself is idempotent at the recipient level (worst case: a
-// duplicate notification). Each send's outcome is recorded into del before a
-// failure short-circuits, so the audit row still reflects the recipients
-// that were delivered.
+// A failure on one recipient does not stop the others. A transient failure
+// is remembered and the loop goes on, except on a rate-limit reply, which
+// ends the attempt: hammering the relay would only make it worse, the
+// remaining recipients are left for the retry (which waits the retry
+// policy's backoff). A permanent refusal (5xx) abandons that address, which is
+// recorded in the transcript and never retried. The addresses served or
+// abandoned are reported on payload.DeliveredRecipients, so the retry only
+// targets the others. After the loop the first transient error is returned
+// (the job retries); the permanent error is returned only when no recipient
+// was served at all.
 func (s *EmailSender) sendPerRecipient(
 	ctx context.Context,
 	jctx *jobdef.JobContext,
@@ -452,17 +469,15 @@ func (s *EmailSender) sendPerRecipient(
 	prefix string,
 	del *emailDelivery,
 ) error {
-	ackExp := payload.Incident.StartedAt.Add(ackTokenTTL)
-	unsubExp := payload.Incident.StartedAt.Add(unsubscribeTokenTTL)
-	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
-	baseURL := jctx.AppConfig.Server.BaseURL
-
-	// Each mail is written in its reader's language and timezone: the account
-	// of the address, else (an address with no account, such as a team list)
-	// the organization owner's preferences, else English/UTC.
 	locales := recipient.NewResolver(jctx.DBService)
 
+	batch := newRecipientBatch(payload)
+
 	for _, address := range recipients {
+		if batch.done[normalizeRecipient(address)] {
+			continue
+		}
+
 		suppressed, err := s.isRecipientSuppressed(ctx, jctx, payload, address)
 		if err != nil {
 			return fmt.Errorf("checking suppression for %s: %w", address, err)
@@ -474,46 +489,175 @@ func (s *EmailSender) sendPerRecipient(
 			continue
 		}
 
-		loc := locales.ForAddress(ctx, payload.Integration.OrganizationUID, address, recipient.Hint{})
-
-		var ackURL string
-		if canAckEvent(payload.EventType) {
-			ackURL = buildAckURL(baseURL, payload.OrgSlug, payload.Incident.UID, address, secret, ackExp)
-		}
-
-		unsubURL := buildUnsubscribeURL(baseURL, payload.OrgSlug, address, payload.Check.UID, secret, unsubExp)
-
-		content, err := s.buildEmailContent(jctx, loc, payload, ackURL, unsubURL)
+		sendErr, err := s.sendOne(ctx, jctx, payload, address, prefix, locales, del)
 		if err != nil {
-			return fmt.Errorf("building email content for %s: %w", address, err)
+			return err
 		}
 
-		if prefix != "" {
-			content.subject = prefix + " " + content.subject
+		stop, fatal := batch.record(address, sendErr, del)
+		if fatal != nil {
+			return fatal
 		}
 
-		msg := &email.Message{
-			Recipients:                  email.Recipients{To: []string{address}},
-			Subject:                     content.subject,
-			HTML:                        content.htmlBody,
-			Text:                        content.textBody,
-			ListUnsubscribeURL:          unsubURL,
-			ListUnsubscribePostOneClick: unsubURL != "",
-			SupportReplyable:            email.SupportReplyable(content.template),
-			ThreadID:                    email.IncidentThreadID(payload.Incident.UID),
-			Locale:                      loc.Lang(),
-			Timezone:                    loc.Timezone(),
-		}
-
-		res, sendErr := jctx.Services.EmailSender.Send(ctx, msg)
-		del.record([]string{address}, res)
-
-		if sendErr != nil {
-			return retryableSendError(sendErr)
+		if stop {
+			break
 		}
 	}
 
-	return nil
+	return batch.result()
+}
+
+// recipientBatch tracks the outcome of one attempt over the recipients.
+type recipientBatch struct {
+	payload *Payload
+	// done holds the normalized addresses needing no delivery: served by an
+	// earlier or this attempt, or abandoned after a permanent refusal.
+	done map[string]bool
+	// prior counts the addresses actually served by earlier attempts
+	// (abandoned ones excluded).
+	prior          int
+	served         int
+	firstTransient error
+	lastPermanent  error
+}
+
+func newRecipientBatch(payload *Payload) *recipientBatch {
+	done := make(map[string]bool, len(payload.DeliveredRecipients))
+	for _, address := range payload.DeliveredRecipients {
+		done[normalizeRecipient(address)] = true
+	}
+
+	abandoned := make(map[string]bool, len(payload.AbandonedRecipients))
+	for _, address := range payload.AbandonedRecipients {
+		abandoned[normalizeRecipient(address)] = true
+	}
+
+	prior := 0
+
+	for key := range done {
+		if !abandoned[key] {
+			prior++
+		}
+	}
+
+	return &recipientBatch{payload: payload, done: done, prior: prior}
+}
+
+// record books the outcome of one send. The bool asks the caller to end the
+// attempt (rate limit); the error ends the job (a failure that is not about the
+// address).
+func (b *recipientBatch) record(
+	address string, sendErr error, del *emailDelivery,
+) (bool, error) {
+	if sendErr == nil {
+		b.served++
+		markDelivered(b.payload, b.done, address)
+
+		return false, nil
+	}
+
+	del.recordFailure(address, sendErr)
+
+	if retryErr := retryableSendError(sendErr); jobdef.IsRetryable(retryErr) {
+		if b.firstTransient == nil {
+			b.firstTransient = retryErr
+		}
+
+		return email.IsRateLimitSendError(sendErr), nil
+	} else if !email.IsPermanentSendError(sendErr) {
+		// Neither transient nor a 5xx refusal (a local failure, bad
+		// credentials): not about this address, it ends the job as before.
+		return false, retryErr
+	}
+
+	// Permanent refusal: give up on this address only.
+	b.lastPermanent = sendErr
+
+	if !b.done[normalizeRecipient(address)] {
+		b.payload.AbandonedRecipients = append(b.payload.AbandonedRecipients, normalizeRecipient(address))
+	}
+
+	markDelivered(b.payload, b.done, address)
+
+	return false, nil
+}
+
+// result is what the attempt returns once the loop ended.
+func (b *recipientBatch) result() error {
+	switch {
+	case b.firstTransient != nil:
+		return b.firstTransient
+	case b.lastPermanent != nil && b.served == 0 && b.prior == 0:
+		return b.lastPermanent
+	default:
+		return nil
+	}
+}
+
+// sendOne builds and sends the personalized mail of one recipient: its own
+// ack and unsubscribe links, in the language and timezone of its reader (the
+// account of the address, else, for an address with no account such as a team
+// list, the organization owner's preferences, else English/UTC). sendErr is
+// the SMTP outcome; err is a failure to build the mail, which ends the batch.
+func (s *EmailSender) sendOne(
+	ctx context.Context, jctx *jobdef.JobContext, payload *Payload, address, prefix string,
+	locales *recipient.Resolver, del *emailDelivery,
+) (error, error) {
+	secret := []byte(jctx.AppConfig.Auth.JWTSecret)
+	baseURL := jctx.AppConfig.Server.BaseURL
+	loc := locales.ForAddress(ctx, payload.Integration.OrganizationUID, address, recipient.Hint{})
+
+	var ackURL string
+	if canAckEvent(payload.EventType) {
+		ackExp := payload.Incident.StartedAt.Add(ackTokenTTL)
+		ackURL = buildAckURL(baseURL, payload.OrgSlug, payload.Incident.UID, address, secret, ackExp)
+	}
+
+	unsubExp := payload.Incident.StartedAt.Add(unsubscribeTokenTTL)
+	unsubURL := buildUnsubscribeURL(baseURL, payload.OrgSlug, address, payload.Check.UID, secret, unsubExp)
+
+	content, err := s.buildEmailContent(jctx, loc, payload, ackURL, unsubURL)
+	if err != nil {
+		return nil, fmt.Errorf("building email content for %s: %w", address, err)
+	}
+
+	if prefix != "" {
+		content.subject = prefix + " " + content.subject
+	}
+
+	msg := &email.Message{
+		Recipients:                  email.Recipients{To: []string{address}},
+		Subject:                     content.subject,
+		HTML:                        content.htmlBody,
+		Text:                        content.textBody,
+		ListUnsubscribeURL:          unsubURL,
+		ListUnsubscribePostOneClick: unsubURL != "",
+		SupportReplyable:            email.SupportReplyable(content.template),
+		ThreadID:                    email.IncidentThreadID(payload.Incident.UID),
+		Locale:                      loc.Lang(),
+		Timezone:                    loc.Timezone(),
+	}
+
+	res, sendErr := jctx.Services.EmailSender.Send(ctx, msg)
+	del.record([]string{address}, res)
+
+	return sendErr, nil
+}
+
+// normalizeRecipient is the form addresses are compared in.
+func normalizeRecipient(address string) string {
+	return strings.ToLower(strings.TrimSpace(address))
+}
+
+// markDelivered records address as needing no further delivery.
+func markDelivered(payload *Payload, done map[string]bool, address string) {
+	key := normalizeRecipient(address)
+	if done[key] {
+		return
+	}
+
+	done[key] = true
+	payload.DeliveredRecipients = append(payload.DeliveredRecipients, key)
 }
 
 // isRecipientSuppressed reports whether address has unsubscribed from

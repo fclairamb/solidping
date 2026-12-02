@@ -170,9 +170,10 @@ func TestRotateKeyRefusals(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	e := newEnvConfigured(t, nil, func(h *agentws.Handler) {
-		h.SetRotationTTL(500 * time.Millisecond)
-	})
+	// The default challenge TTL: a refusal must never race the challenge's
+	// expiry on a loaded scheduler (a 500 ms TTL here made "wrong proof for
+	// the new key" answer ROTATION_NO_CHALLENGE). Expiry has its own test.
+	e := newEnv(t)
 
 	conn, keys, enrolled := e.enroll(e.mintToken(), "refused")
 	_, otherKeys, _ := e.enroll(e.mintToken(), "other")
@@ -254,17 +255,6 @@ func TestRotateKeyRefusals(t *testing.T) {
 		}), agentcrypto.RotationNoChallenge)
 	})
 
-	t.Run("expired challenge", func(t *testing.T) {
-		next := newRotationKey(t)
-		challenge := askRotation(t, conn, "expired", next.recipient)
-		require.Equal(t, agentcrypto.MsgTypeRotateKeyChallenge, challenge.Type)
-
-		time.Sleep(700 * time.Millisecond)
-
-		refused(t, proveRotation(t, conn, "proof-expired", challenge, keys.X25519Identity, next.identity),
-			agentcrypto.RotationNoChallenge)
-	})
-
 	t.Run("the key changed meanwhile", func(t *testing.T) {
 		next := newRotationKey(t)
 		challenge := askRotation(t, conn, "conflict", next.recipient)
@@ -287,6 +277,36 @@ func TestRotateKeyRefusals(t *testing.T) {
 			Set("sealing_public_key = ?", before.SealingPublicKey).Where("uid = ?", enrolled.AgentUID).Exec(t.Context())
 		require.NoError(t, err)
 	})
+}
+
+// TestRotateKeyRefusesAnExpiredChallenge: a proof arriving after the
+// challenge's TTL is refused as no challenge, and changes nothing. A slow
+// scheduler only makes the challenge older, so the short TTL cannot flake.
+func TestRotateKeyRefusesAnExpiredChallenge(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	e := newEnvConfigured(t, nil, func(h *agentws.Handler) {
+		h.SetRotationTTL(500 * time.Millisecond)
+	})
+
+	conn, keys, enrolled := e.enroll(e.mintToken(), "expired")
+	before := e.agentRow(enrolled.AgentUID)
+
+	next := newRotationKey(t)
+	challenge := askRotation(t, conn, "expired", next.recipient)
+	r.Equal(agentcrypto.MsgTypeRotateKeyChallenge, challenge.Type)
+
+	time.Sleep(700 * time.Millisecond)
+
+	frame := proveRotation(t, conn, "proof-expired", challenge, keys.X25519Identity, next.identity)
+	r.Equal(agentcrypto.MsgTypeError, frame.Type)
+	r.Equal(agentcrypto.RotationNoChallenge, frame.Code, frame.Title)
+
+	after := e.agentRow(enrolled.AgentUID)
+	r.Equal(before.SealingPublicKey, after.SealingPublicKey)
+	r.Nil(after.PreviousSealingPublicKey)
+	r.Empty(e.rotationEvents())
 }
 
 // TestRotateKeyRefusesAWeakerKey: a key ranked below the current one is
