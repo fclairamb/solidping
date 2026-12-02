@@ -125,7 +125,7 @@ func (r *jsRuntime) openPage() (*goja.Object, error) {
 	// back through a script. Like the sub-check gate it is not org-aware, for
 	// the reason documented on jsRuntime.check — that follow-up covers both
 	// paths and is not widened here.
-	if TypeEnabled != nil && !TypeEnabled(checkerdef.CheckTypeBrowser) {
+	if !typeAllowed(checkerdef.CheckTypeBrowser) {
 		return nil, errBrowserTypeDisabled
 	}
 

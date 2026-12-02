@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -38,7 +39,7 @@ type ResolvedConnection struct {
 // startup (see internal/app/server.go).
 type ConnectionResolver func(ctx context.Context, connectionUID string) (*ResolvedConnection, error)
 
-// ConnectionResolverFunc is the active resolver. Production code wires
+// connectionResolver holds the active resolver. Production code wires
 // it once at startup; tests should prefer WithResolver(ctx, …) so
 // parallel tests don't race over a single global. It is intentionally a
 // package-level variable rather than a checker-field so the
@@ -46,7 +47,23 @@ type ConnectionResolver func(ctx context.Context, connectionUID string) (*Resolv
 // plumbing services through the checkerdef interface.
 //
 //nolint:gochecknoglobals // Mirrors the checkjs.ResolveChecker indirection pattern.
-var ConnectionResolverFunc ConnectionResolver
+var connectionResolver atomic.Pointer[ConnectionResolver]
+
+// SetConnectionResolver installs the active resolver, once per server or agent at startup.
+// Atomic: a test process builds several servers while checks of another one
+// run (issue #1188).
+func SetConnectionResolver(resolver ConnectionResolver) {
+	connectionResolver.Store(&resolver)
+}
+
+// ConnectionResolverFunc returns the active resolver, nil when none is wired.
+func ConnectionResolverFunc() ConnectionResolver {
+	if resolver := connectionResolver.Load(); resolver != nil {
+		return *resolver
+	}
+
+	return nil
+}
 
 // resolverCtxKeyType makes the context-key unique within the binary.
 type resolverCtxKeyType struct{}
@@ -68,7 +85,7 @@ func resolverFromContext(ctx context.Context) ConnectionResolver {
 		return v
 	}
 
-	return ConnectionResolverFunc
+	return ConnectionResolverFunc()
 }
 
 // Default per-execution timeout. The freebox HTTP client itself has a

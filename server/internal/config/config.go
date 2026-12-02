@@ -19,6 +19,7 @@ import (
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/providers/structs"
 	"github.com/knadh/koanf/v2"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/domainverify"
 )
@@ -2468,6 +2469,12 @@ type DatabaseConfig struct {
 	// (SP_DB_SLOW_QUERY_THRESHOLD), not the auto env loader. See
 	// project_koanf_env_quirk.
 	SlowQueryThreshold time.Duration `koanf:"slow_query_threshold"`
+
+	// QueryHooks are extra bun query hooks installed when the SQLite
+	// connection is opened, before any goroutine can query it. Set by tests
+	// only (fault injection): adding a hook to a live *bun.DB races with the
+	// queries in flight (issue #1188). Not configurable.
+	QueryHooks []bun.QueryHook `koanf:"-"`
 }
 
 // Load reads configuration from defaults, config file, and environment variables.

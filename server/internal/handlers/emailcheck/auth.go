@@ -77,9 +77,21 @@ type senderAuth struct {
 	// Failures says which requirements failed, in the order they are reported.
 	Failures []string
 	// TempErrors lists the evaluations that could not complete (logged at WARN).
+	// SPF, DKIM and the blocklists run concurrently and may each add one, so
+	// it is only appended through addTempError.
 	TempErrors []string
+	tempMu     sync.Mutex
 	// ran records which parts were evaluated, so the output only carries those.
 	ran struct{ spf, dkim, dmarc, blocklists bool }
+}
+
+// addTempError records an evaluation that could not complete. Safe for the
+// concurrent SPF, DKIM and blocklist evaluations.
+func (a *senderAuth) addTempError(reason string) {
+	a.tempMu.Lock()
+	defer a.tempMu.Unlock()
+
+	a.TempErrors = append(a.TempErrors, reason)
 }
 
 // output renders the "auth" object of the result.
@@ -344,7 +356,7 @@ func (h *Handler) evalSPF(ctx context.Context, auth *senderAuth, email *jmap.Ema
 		spf.WithContext(ctx), spf.WithResolver(h.resolver()))
 	if err != nil && (res == spf.TempError || ctx.Err() != nil) {
 		auth.SPF = verdictTempError
-		auth.TempErrors = append(auth.TempErrors, "spf")
+		auth.addTempError("spf")
 
 		return
 	}
@@ -358,7 +370,7 @@ func (h *Handler) evalDKIM(ctx context.Context, auth *senderAuth, email *jmap.Em
 	raw, err := h.rawMessage(ctx, email)
 	if err != nil {
 		auth.DKIM = verdictTempError
-		auth.TempErrors = append(auth.TempErrors, "dkim: "+err.Error())
+		auth.addTempError("dkim: " + err.Error())
 
 		return
 	}
@@ -375,7 +387,7 @@ func (h *Handler) evalDKIM(ctx context.Context, auth *senderAuth, email *jmap.Em
 		auth.DKIM = verdictFail
 		if ctx.Err() != nil {
 			auth.DKIM = verdictTempError
-			auth.TempErrors = append(auth.TempErrors, "dkim")
+			auth.addTempError("dkim")
 		}
 
 		return
@@ -411,7 +423,7 @@ func classifyDKIM(auth *senderAuth, verifs []*dkim.Verification, fromDomain stri
 	case len(auth.DKIMDomains) > 0:
 		return verdictPass
 	case temp:
-		auth.TempErrors = append(auth.TempErrors, "dkim")
+		auth.addTempError("dkim")
 
 		return verdictTempError
 	default:
@@ -435,7 +447,7 @@ func (h *Handler) evalBlocklists(ctx context.Context, auth *senderAuth, cfg *ema
 	auth.BlocklistedOn = res.Listed
 
 	if len(res.Listed) == 0 && len(res.Clean) == 0 && len(res.Inconclusive) > 0 {
-		auth.TempErrors = append(auth.TempErrors, "blocklists")
+		auth.addTempError("blocklists")
 	}
 }
 
@@ -487,7 +499,7 @@ func (h *Handler) lookupDMARC(
 		// SPF, DKIM or the blocklists already spent the deadline: no DNS query
 		// was even sent, which is not a resolver problem.
 		auth.DMARCDomain = fromDomain
-		auth.TempErrors = append(auth.TempErrors, "dmarc: deadline exceeded before the lookup")
+		auth.addTempError("dmarc: deadline exceeded before the lookup")
 
 		return nil, verdictTempError
 	}
@@ -516,7 +528,7 @@ func (h *Handler) lookupDMARC(
 		// go-msgauth errors already start with "dmarc: " and carry the DNS
 		// cause (timeout, SERVFAIL, canceled context), like the DKIM entry.
 		auth.DMARCDomain = queried
-		auth.TempErrors = append(auth.TempErrors, dmarcTempError(err))
+		auth.addTempError(dmarcTempError(err))
 
 		return nil, verdictTempError
 	default:
@@ -578,7 +590,7 @@ func (a *senderAuth) collectFailures(cfg *emailconfig.EmailConfig, expired bool)
 	}
 
 	if expired && len(a.TempErrors) == 0 {
-		a.TempErrors = append(a.TempErrors, "deadline exceeded")
+		a.addTempError("deadline exceeded")
 	}
 }
 

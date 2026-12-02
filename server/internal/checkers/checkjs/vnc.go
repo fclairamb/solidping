@@ -74,7 +74,7 @@ func (r *jsRuntime) openVNCSession(opts map[string]any) (*goja.Object, map[strin
 		return nil, nil, errVNCAlreadyOpen
 	}
 
-	if TypeEnabled != nil && !TypeEnabled(checkerdef.CheckTypeVNC) {
+	if !typeAllowed(checkerdef.CheckTypeVNC) {
 		return nil, nil, errVNCTypeDisabled
 	}
 

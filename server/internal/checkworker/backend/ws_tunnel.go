@@ -240,7 +240,7 @@ func (b *WSBackend) lookupTunnel(checkUID string) ([]tunnel.HopConfig, bool) {
 }
 
 // ResolveTunnel is the agent-side tunnel.Resolver (wired into
-// tunnel.ResolverFunc at agent startup). It looks up the unsealed route for the
+// tunnel.SetResolver at agent startup). It looks up the unsealed route for the
 // tunnel check and dials a fresh chain through it — the exact
 // dial/handshake/host-key/classification machinery the server path uses. A
 // missing snapshot yields decision 7's clearer error, wrapped as a tunnel

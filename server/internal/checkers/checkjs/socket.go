@@ -167,7 +167,7 @@ func (r *jsRuntime) openSocket(kind socketKind, address string, opts map[string]
 	// browser.open() consult, with the same message. An operator who turned a
 	// transport off does not get it back through a script — so this THROWS
 	// (reported as `error`) rather than handing back a verdict.
-	if TypeEnabled != nil && !TypeEnabled(checkType) {
+	if !typeAllowed(checkType) {
 		panic(r.vm.NewGoError(typeDisabledError(checkType)))
 	}
 

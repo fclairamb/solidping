@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -310,7 +311,9 @@ func TestMCPStdioCommandRunsChecks(t *testing.T) {
 	stdout, err := cmd.StdoutPipe()
 	r.NoError(err)
 
-	var stderr bytes.Buffer
+	// Locked: the child's stderr is copied in by an os/exec goroutine while
+	// the assertions below read it (issue #1188).
+	var stderr lockedBuffer
 
 	cmd.Stderr = &stderr
 
@@ -558,4 +561,25 @@ func TestMCPCommandToolsetsFlag(t *testing.T) {
 		r.NoError(root.Run(t.Context(), append([]string{"solidping"}, strings.Fields(args)...)))
 		r.Equal(want, got, args)
 	}
+}
+
+// lockedBuffer is a bytes.Buffer safe for one writer (an os/exec copy
+// goroutine) and concurrent readers.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.buf.String()
 }

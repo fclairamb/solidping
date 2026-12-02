@@ -1095,7 +1095,7 @@ func TestTunnelEndToEndThroughAgent(t *testing.T) {
 	r.NotNil(depJob, "the tunneled dependent must be claimed")
 
 	// Resolve the tunnel through the AGENT's resolver (the seam agent mode wires
-	// into tunnel.ResolverFunc) and run the real HTTP checker through it —
+	// with tunnel.SetResolver) and run the real HTTP checker through it —
 	// mirroring the worker's executeJob, which times tunnel setup separately from
 	// the probe's own duration.
 	tunnelUID, ok := checkerdef.TunnelCheckUIDFrom(depJob.Config)

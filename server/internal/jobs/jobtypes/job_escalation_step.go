@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -1891,14 +1892,24 @@ func ScheduleEscalationCycle(
 	return nil
 }
 
-// resolveOnCallUser is the on-call resolver seam — exposed as a package
-// variable so tests can stub it without dragging in the real schedule
-// service. Default implementation is wired in escalationruntime.
+// onCallResolver is the on-call resolver seam — a package-level hook so tests
+// can stub it without dragging in the real schedule service. The real one is
+// installed by SetOnCallResolver at server startup. Atomic: every server built
+// in a test process installs its own while escalation jobs of another may be
+// resolving (issue #1188). nil means not wired.
 //
 //nolint:gochecknoglobals // pluggable seam for cross-package wiring
-var resolveOnCallUser OnCallResolverFn = func(
-	_ context.Context, _ *jobdef.JobContext, _ string, _ time.Time,
+var onCallResolver atomic.Pointer[OnCallResolverFn]
+
+// resolveOnCallUser calls the installed on-call resolver, or answers
+// ErrOnCallResolverNotWired when none is.
+func resolveOnCallUser(
+	ctx context.Context, jctx *jobdef.JobContext, scheduleUID string, at time.Time,
 ) (*models.User, error) {
+	if fn := onCallResolver.Load(); fn != nil && *fn != nil {
+		return (*fn)(ctx, jctx, scheduleUID, at)
+	}
+
 	return nil, ErrOnCallResolverNotWired
 }
 
@@ -1912,5 +1923,5 @@ type OnCallResolverFn func(
 // step jobs. Called once at server startup with a closure that knows
 // how to reach oncallschedules.Service without an import cycle.
 func SetOnCallResolver(fn OnCallResolverFn) {
-	resolveOnCallUser = fn
+	onCallResolver.Store(&fn)
 }

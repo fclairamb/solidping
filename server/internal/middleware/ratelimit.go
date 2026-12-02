@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -60,7 +61,10 @@ type ipEntry struct {
 	sem         chan struct{}
 	rateQueue   chan struct{}
 	concurQueue chan struct{}
-	lastSeen    time.Time
+	// lastSeenNano is the last access time (Unix nanoseconds). Every request
+	// of the bucket refreshes it, concurrently with the cleanup loop reading
+	// it, hence atomic.
+	lastSeenNano atomic.Int64
 }
 
 // entryIdleTTL is how long an idle bucket (and an IP's token-key registry)
@@ -99,7 +103,7 @@ func (rl *RateLimiter) getEntry(key string) *ipEntry {
 	if val, ok := rl.entries.Load(key); ok {
 		entry, ok2 := val.(*ipEntry)
 		if ok2 {
-			entry.lastSeen = time.Now()
+			entry.lastSeenNano.Store(time.Now().UnixNano())
 			return entry
 		}
 	}
@@ -130,8 +134,8 @@ func (rl *RateLimiter) getEntry(key string) *ipEntry {
 		sem:         sem,
 		rateQueue:   rateQueue,
 		concurQueue: concurQueue,
-		lastSeen:    time.Now(),
 	}
+	entry.lastSeenNano.Store(time.Now().UnixNano())
 	actual, _ := rl.entries.LoadOrStore(key, entry)
 	if typedEntry, ok := actual.(*ipEntry); ok {
 		return typedEntry
@@ -151,7 +155,7 @@ func (rl *RateLimiter) cleanupLoop(ctx context.Context) {
 		case <-ticker.C:
 			cutoff := time.Now().Add(-entryIdleTTL)
 			rl.entries.Range(func(k, val any) bool {
-				if entry, ok := val.(*ipEntry); ok && entry.lastSeen.Before(cutoff) {
+				if entry, ok := val.(*ipEntry); ok && entry.lastSeenNano.Load() < cutoff.UnixNano() {
 					rl.entries.Delete(k)
 				}
 				return true
