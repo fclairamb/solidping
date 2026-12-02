@@ -551,6 +551,18 @@
       "notFound": "Dieser private Standort existiert nicht oder wurde gelöscht.",
       "saved": "Privater Standort aktualisiert",
       "saveFailed": "Privater Standort konnte nicht aktualisiert werden"
+    },
+    "rotateKey": {
+      "button": "Schlüssel wechseln",
+      "title": "Den Versiegelungsschlüssel dieses Agents wechseln?",
+      "description": "Der Agent erzeugt einen neuen Versiegelungsschlüssel, beweist, dass er beide Schlüssel besitzt, und versiegelt die gespeicherten Zugangsdaten mit dem neuen neu. Ein neu versiegeltes Geheimnis schützt keine Kopien des alten: Ändern Sie nach einem Leck auch die Zugangsdaten.",
+      "confirm": "Wechseln",
+      "requested": "Wechsel angefordert: Der Agent wechselt seinen Schlüssel im Hintergrund",
+      "failed": "Der Wechsel konnte nicht angefordert werden",
+      "revoked": "Ein widerrufener Agent hat keinen Schlüssel mehr zu wechseln",
+      "offline": "Der Agent ist offline: Starten Sie ihn und versuchen Sie es erneut",
+      "cannotRotate": "Dieser Agent kann seinen Schlüssel nicht selbst wechseln (seine Identität stammt aus SP_AGENT_KEYS, oder er ist zu alt): Führen Sie solidping agent keys rotate aus",
+      "inProgress": "Sein vorheriger Schlüsselwechsel versiegelt noch Zugangsdaten neu"
     }
   },
   "accessRedirect": {

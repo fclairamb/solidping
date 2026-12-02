@@ -93,6 +93,7 @@
     "agent.connected": "代理连接",
     "agent.disconnected": "代理断开",
     "agent.outdated": "代理已过期",
+    "agent.sealing_key_rotated": "代理封装密钥已轮换",
     "discovery.scan_started": "发现扫描开始",
     "discovery.scan_canceled": "发现扫描取消",
     "discovery.chunk_refused": "拒绝发现分块"

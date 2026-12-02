@@ -551,6 +551,18 @@
       "notFound": "Esta ubicación privada no existe o fue eliminada.",
       "saved": "Ubicación privada actualizada",
       "saveFailed": "No se pudo actualizar la ubicación privada"
+    },
+    "rotateKey": {
+      "button": "Cambiar clave",
+      "title": "¿Cambiar la clave de sellado de este agente?",
+      "description": "El agente genera una nueva clave de sellado, demuestra que posee ambas claves y vuelve a sellar las credenciales almacenadas con la nueva. Un secreto vuelto a sellar no protege las copias del antiguo: tras una filtración, cambie también las credenciales.",
+      "confirm": "Cambiar",
+      "requested": "Cambio solicitado: el agente cambia su clave en segundo plano",
+      "failed": "No se pudo solicitar el cambio de clave",
+      "revoked": "Un agente revocado ya no tiene clave que cambiar",
+      "offline": "El agente está desconectado: inícielo y vuelva a intentarlo",
+      "cannotRotate": "Este agente no puede cambiar su clave por sí mismo (su identidad viene de SP_AGENT_KEYS, o es demasiado antiguo): ejecute solidping agent keys rotate",
+      "inProgress": "Su cambio de clave anterior todavía está volviendo a sellar credenciales"
     }
   },
   "accessRedirect": {

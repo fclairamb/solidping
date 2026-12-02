@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorView } from "@/components/shared/error-views";
+import { AgentRotateKeyAction } from "@/components/shared/agent-rotate-key";
 
 // Agent edit page: the name is display only (the agent's SP_AGENT_NAME is
 // only read at enrollment).
@@ -151,7 +152,18 @@ function AgentEditForm({ org, agent }: { org: string; agent: AgentInfo }) {
                 {agent.fingerprint}
               </code>
             </p>
+            {agent.recipientFingerprint && (
+              <p data-testid="agent-edit-sealing-key">
+                {t("privateLocations.agents.sealingKey")}{" "}
+                <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                  {agent.recipientFingerprint}
+                </code>
+              </p>
+            )}
           </div>
+          {agent.status === "active" && (
+            <AgentRotateKeyAction org={org} agent={agent} variant="button" />
+          )}
         </CardContent>
       </Card>
       <div className="flex justify-end gap-2">

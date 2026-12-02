@@ -551,6 +551,18 @@
       "notFound": "该私有位置不存在或已被删除。",
       "saved": "私有位置已更新",
       "saveFailed": "无法更新私有位置"
+    },
+    "rotateKey": {
+      "button": "轮换密钥",
+      "title": "轮换此代理的封装密钥？",
+      "description": "代理会生成新的封装密钥，证明自己同时持有两把密钥，然后用新密钥重新封装已存储的凭据。重新封装的密钥无法保护旧数据的副本：发生泄露后，请同时更换凭据。",
+      "confirm": "轮换",
+      "requested": "已请求轮换：代理将在后台轮换其密钥",
+      "failed": "无法请求轮换",
+      "revoked": "已吊销的代理没有可轮换的密钥",
+      "offline": "代理已离线：请先启动它，然后重试",
+      "cannotRotate": "此代理无法自行轮换密钥（其身份来自 SP_AGENT_KEYS，或版本过旧）：请运行 solidping agent keys rotate",
+      "inProgress": "其上一次轮换仍在重新封装凭据"
     }
   },
   "accessRedirect": {

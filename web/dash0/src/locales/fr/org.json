@@ -551,6 +551,18 @@
       "notFound": "Cet emplacement privé n'existe pas, ou il a été supprimé.",
       "saved": "Emplacement privé mis à jour",
       "saveFailed": "Impossible de mettre à jour l'emplacement privé"
+    },
+    "rotateKey": {
+      "button": "Changer de clé",
+      "title": "Changer la clé de chiffrement de cet agent ?",
+      "description": "L'agent génère une nouvelle clé de chiffrement, prouve qu'il détient les deux clés, puis rechiffre les identifiants stockés avec la nouvelle. Un secret rechiffré ne protège pas les copies de l'ancien : après une fuite, changez aussi les identifiants.",
+      "confirm": "Changer",
+      "requested": "Changement demandé : l'agent change sa clé en arrière-plan",
+      "failed": "Impossible de demander le changement de clé",
+      "revoked": "Un agent révoqué n'a plus de clé à changer",
+      "offline": "L'agent est hors ligne : démarrez-le, puis réessayez",
+      "cannotRotate": "Cet agent ne peut pas changer sa clé lui-même (son identité vient de SP_AGENT_KEYS, ou il est trop ancien) : lancez solidping agent keys rotate",
+      "inProgress": "Son changement de clé précédent rechiffre encore des identifiants"
     }
   },
   "accessRedirect": {

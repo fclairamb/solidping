@@ -79,6 +79,7 @@ export const ALL_EVENT_TYPES = [
   "agent.connected",
   "agent.disconnected",
   "agent.outdated",
+  "agent.sealing_key_rotated",
 
   "discovery.scan_started",
   "discovery.scan_canceled",

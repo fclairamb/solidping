@@ -93,6 +93,7 @@
     "agent.connected": "Agent Connected",
     "agent.disconnected": "Agent Disconnected",
     "agent.outdated": "Agent Outdated",
+    "agent.sealing_key_rotated": "Agent Sealing Key Rotated",
     "discovery.scan_started": "Discovery Scan Started",
     "discovery.scan_canceled": "Discovery Scan Canceled",
     "discovery.chunk_refused": "Discovery Chunk Refused"

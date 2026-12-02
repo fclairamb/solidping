@@ -93,6 +93,7 @@
     "agent.connected": "Agente conectado",
     "agent.disconnected": "Agente desconectado",
     "agent.outdated": "Agente desactualizado",
+    "agent.sealing_key_rotated": "Clave de sellado del agente cambiada",
     "discovery.scan_started": "Escaneo de descubrimiento iniciado",
     "discovery.scan_canceled": "Escaneo de descubrimiento cancelado",
     "discovery.chunk_refused": "Lote de descubrimiento rechazado"

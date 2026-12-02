@@ -137,6 +137,7 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   "agent.connected": { emoji: "🔌", tone: TONE_EMERALD },
   "agent.disconnected": { emoji: "🪫", tone: TONE_AMBER },
   "agent.outdated": { emoji: "⏳", tone: TONE_AMBER },
+  "agent.sealing_key_rotated": { emoji: "🗝️", tone: TONE_SLATE },
   // Discovery scans run from a private location (spec 2026-10-22-04). A refused
   // chunk is amber: the agent's allow-list said no, nothing is broken.
   "discovery.scan_started": { emoji: "📡", tone: TONE_SLATE },
@@ -405,6 +406,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "agent.connected": { icon: Plug, tone: MARK_SUCCESS },
   "agent.disconnected": { icon: Unplug, tone: MARK_WARNING },
   "agent.outdated": { icon: Clock, tone: MARK_WARNING },
+  "agent.sealing_key_rotated": { icon: KeyRound, tone: MARK_QUIET },
   "discovery.scan_started": { icon: Radar, tone: MARK_QUIET },
   "discovery.scan_canceled": { icon: Radar, tone: MARK_QUIET },
   "discovery.chunk_refused": { icon: ShieldX, tone: MARK_WARNING },

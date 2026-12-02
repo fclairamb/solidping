@@ -551,6 +551,18 @@
       "notFound": "This private location does not exist, or it was deleted.",
       "saved": "Private location updated",
       "saveFailed": "Could not update the private location"
+    },
+    "rotateKey": {
+      "button": "Rotate key",
+      "title": "Rotate this agent's sealing key?",
+      "description": "The agent generates a new sealing key, proves it holds both keys, and re-seals the stored credentials to the new one. A re-sealed secret does not protect copies of the old one: after a leak, change the credentials too.",
+      "confirm": "Rotate",
+      "requested": "Rotation requested: the agent rotates its key in the background",
+      "failed": "Could not request the rotation",
+      "revoked": "A revoked agent has no key to rotate",
+      "offline": "The agent is offline: start it, then retry",
+      "cannotRotate": "This agent cannot rotate its key itself (its identity comes from SP_AGENT_KEYS, or it is too old): run solidping agent keys rotate",
+      "inProgress": "Its previous rotation is still re-sealing credentials"
     }
   },
   "accessRedirect": {

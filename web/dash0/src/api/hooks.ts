@@ -8664,6 +8664,12 @@ export interface AgentInfo {
   fingerprint: string;
   /** Fingerprint of the agent's X25519 sealing key (spec 2026-11-08-01). */
   recipientFingerprint?: string;
+  /** Fingerprint of the sealing key the agent replaced by a rotation, while
+   * sealed secrets still list it (issue #1177 part B). */
+  previousRecipientFingerprint?: string;
+  /** The agent reports the rotate-key capability (a writable keys file): an
+   * admin can ask it to rotate its sealing key. */
+  canRotateKey?: boolean;
   /** Shared region keys the agent reports holding, by fingerprint. */
   regionKeyFingerprints?: string[];
   status: "active" | "revoked";
@@ -8839,6 +8845,23 @@ export function useRevokeAgent(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agents", org] });
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });
+    },
+  });
+}
+
+/** Asks a connected agent to rotate its sealing key (issue #1177 part B).
+ * The server answers 202; the agent rotates in the background. */
+export function useRotateAgentSealingKey(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (uid: string) =>
+      apiFetch<{ status: string }>(
+        `/api/v1/orgs/${org}/agents/${uid}/rotate-sealing-key`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["agents", org] });
     },
   });
 }
