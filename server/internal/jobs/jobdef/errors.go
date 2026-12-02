@@ -1,6 +1,7 @@
 package jobdef
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -15,6 +16,10 @@ type RetryableError struct {
 	// After is an optional hint (e.g. a Retry-After header) for the minimum
 	// delay before the retry. Zero means "use the default backoff".
 	After time.Duration
+	// Config, when set, replaces the job config on the retry clone. A job that
+	// delivers to several targets uses it to record the ones already served,
+	// so the retry only addresses the others.
+	Config json.RawMessage
 }
 
 func (e *RetryableError) Error() string {
@@ -28,6 +33,17 @@ func (e *RetryableError) Unwrap() error {
 // NewRetryableError creates a new retryable error.
 func NewRetryableError(err error) *RetryableError {
 	return &RetryableError{Err: err}
+}
+
+// RetryConfigPatch returns the config the retry clone must carry instead of
+// the failed job's own, or nil when the error has none.
+func RetryConfigPatch(err error) json.RawMessage {
+	var retryable *RetryableError
+	if errors.As(err, &retryable) {
+		return retryable.Config
+	}
+
+	return nil
 }
 
 // IsRetryable checks if an error should trigger a retry.

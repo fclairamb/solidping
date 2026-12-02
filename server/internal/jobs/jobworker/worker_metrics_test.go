@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -459,16 +460,42 @@ func TestHandleResultRetryBudgetPerType(t *testing.T) {
 		{"email", jobsvc.EmailRetryPolicy.MaxRetries, outcomeFailed},
 		{"webhook", jobsvc.MaxRetryCount - 1, outcomeRetried},
 		{"webhook", jobsvc.MaxRetryCount, outcomeFailed},
+		{"notification:email", jobsvc.MaxRetryCount, outcomeRetried},
+		{"notification:email", jobsvc.EmailRetryPolicy.MaxRetries, outcomeFailed},
+		{"notification:slack", jobsvc.MaxRetryCount, outcomeFailed},
 	}
 
 	for _, tt := range tests {
 		svc := &fakeJobSvc{}
 		w := newTestWorker(svc)
-		job := models.NewJob(nil, tt.jobType)
+		jobType, channel, _ := strings.Cut(tt.jobType, ":")
+		job := models.NewJob(nil, jobType)
 		job.RetryCount = tt.retryCount
+
+		if channel != "" {
+			job.Config = models.JSONMap{"channelType": channel}
+		}
 
 		outcome, err := w.handleResult(context.Background(), w.logger, job, retryableErr())
 		require.NoError(t, err)
 		require.Equal(t, tt.wantOutcome, outcome, "%s at retry %d", tt.jobType, tt.retryCount)
 	}
+}
+
+func TestApplyRetryConfig(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	job := models.NewJob(nil, "notification")
+	job.Config = models.JSONMap{"a": "old"}
+
+	applyRetryConfig(ctx, slog.Default(), job, jobdef.NewRetryableError(errTransient))
+	require.Equal(t, models.JSONMap{"a": "old"}, job.Config, "no patch: config untouched")
+
+	applyRetryConfig(ctx, slog.Default(), job, &jobdef.RetryableError{Err: errTransient, Config: json.RawMessage(`{`)})
+	require.Equal(t, models.JSONMap{"a": "old"}, job.Config, "invalid patch: config untouched")
+
+	applyRetryConfig(ctx, slog.Default(), job,
+		&jobdef.RetryableError{Err: errTransient, Config: json.RawMessage(`{"a":"new"}`)})
+	require.Equal(t, models.JSONMap{"a": "new"}, job.Config)
 }

@@ -21,7 +21,7 @@ import (
 const (
 	// MaxRetryCount is the default retry budget of a job type (so 3 attempts
 	// total: original + 2 retries). A job type may declare its own budget
-	// (RetryPolicyFor); the worker and the stuck-job reaper both read
+	// (RetryPolicyForJob); the worker and the stuck-job reaper both read
 	// it from there.
 	MaxRetryCount = DefaultMaxRetries
 
@@ -980,7 +980,7 @@ func (s *serviceImpl) writeJobStatus(
 // (Retry-After) lengthens the backoff, capped at its last step.
 // Copies config, increments retry_count, sets previous_job_uid.
 func (s *serviceImpl) RetryJob(ctx context.Context, job *models.Job, after time.Duration) (*models.Job, error) {
-	if job.RetryCount >= RetryPolicyFor(job.Type).MaxRetries {
+	if job.RetryCount >= RetryPolicyForJob(job).MaxRetries {
 		return nil, ErrMaxRetriesReached
 	}
 
@@ -1005,7 +1005,7 @@ func (s *serviceImpl) createRetryClone(
 	retryJob.PreviousJobUID = &job.UID
 
 	retryJob.ScheduledAt = time.Now().Add(
-		retryDelay(RetryPolicyFor(job.Type), job.RetryCount, after))
+		retryDelay(RetryPolicyForJob(job), job.RetryCount, after))
 
 	if _, err := s.db.NewInsert().Model(retryJob).Exec(ctx); err != nil {
 		return nil, fmt.Errorf("failed to create retry job: %w", err)
@@ -1136,7 +1136,7 @@ func (s *serviceImpl) ReapStuckJobs(ctx context.Context, timeout time.Duration) 
 func (s *serviceImpl) reapOneStuckJob(
 	ctx context.Context, job *models.Job, cutoff time.Time, timeout time.Duration,
 ) (models.JobStatus, error) {
-	if job.RetryCount < RetryPolicyFor(job.Type).MaxRetries {
+	if job.RetryCount < RetryPolicyForJob(job).MaxRetries {
 		// Retries remain: atomically claim the row by flipping running -> retried,
 		// re-asserting the stuck condition so a concurrent transition is a no-op.
 		claimed, err := s.claimStuckJob(ctx, job, models.JobStatusRetried, cutoff, nil)

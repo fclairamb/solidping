@@ -2,7 +2,10 @@ package jobsvc
 
 import (
 	"math/rand/v2"
+	"strings"
 	"time"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
 // DefaultMaxRetries is the retry budget of a job type that does not declare
@@ -56,8 +59,11 @@ var defaultRetryPolicy = RetryPolicy{
 }
 
 // EmailRetryPolicy keeps an email job retrying for about an hour: an SMTP
-// relay that refuses connections for a while (per-IP throttling, a restart)
-// must not drop the message after a few minutes.
+// relay that refuses connections for a while (per-IP throttling, a restart,
+// a rate limit) must not drop the message after a few minutes. It applies to
+// `email` jobs and to `notification` jobs whose channel is an email channel
+// (see RetryPolicyForJob). Slack, webhook and chat alerts keep the default
+// budget: an alert an hour late is noise.
 //
 //nolint:gochecknoglobals // static policy, treated as a constant.
 var EmailRetryPolicy = RetryPolicy{
@@ -71,9 +77,15 @@ var EmailRetryPolicy = RetryPolicy{
 // it cannot be imported here); a jobtypes test asserts they match.
 const jobTypeEmail = "email"
 
+// jobTypeNotification mirrors jobdef.JobTypeNotification, for the same reason.
+const jobTypeNotification = "notification"
+
+// channelTypeEmail is the channel type of an email integration.
+const channelTypeEmail = "email"
+
 // retryPolicies holds the job types that declare their own retry budget. The
 // worker (RetryJob) and the stuck-job reaper both read it through
-// RetryPolicyFor, so the two paths can never disagree on the cap.
+// RetryPolicyForJob, so the paths can never disagree on the cap.
 //
 //nolint:gochecknoglobals // static lookup table, treated as a constant.
 var retryPolicies = map[string]RetryPolicy{
@@ -87,6 +99,26 @@ func RetryPolicyFor(jobType string) RetryPolicy {
 	}
 
 	return defaultRetryPolicy
+}
+
+// RetryPolicyForJob returns the retry budget of a job. It is RetryPolicyFor
+// of its type, except that a notification job delivered over an email channel
+// gets EmailRetryPolicy. The channel type is read from the job config's
+// "channelType" key (jobtypes.NotificationJobConfig.ChannelType; a jobtypes
+// test asserts the key matches). Jobs queued before it was recorded keep the
+// default budget.
+func RetryPolicyForJob(job *models.Job) RetryPolicy {
+	if job == nil {
+		return defaultRetryPolicy
+	}
+
+	if job.Type == jobTypeNotification {
+		if channelType, _ := job.Config["channelType"].(string); strings.EqualFold(channelType, channelTypeEmail) {
+			return EmailRetryPolicy
+		}
+	}
+
+	return RetryPolicyFor(job.Type)
 }
 
 // RetryJitter is the relative spread applied to every backoff delay, so the

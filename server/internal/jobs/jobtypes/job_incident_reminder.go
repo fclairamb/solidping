@@ -212,15 +212,32 @@ func queueNotificationWithAudit(
 	incident *models.Incident, cfg *NotificationJobConfig, conn *models.Integration,
 	source string, stepUID *string, repeatIndex *int,
 ) bool {
+	if jctx.Services == nil || jctx.Services.Jobs == nil {
+		return false
+	}
+
+	// The channel type rides in the job config: the retry policy reads it from
+	// the job row alone. A connection that cannot be loaded still gets its job
+	// (on the default retry budget), as before.
+	var connErr error
+
+	if conn == nil {
+		conn, connErr = jctx.DBService.GetChannel(ctx, cfg.ConnectionUID)
+		if connErr != nil {
+			log.WarnContext(ctx, "failed to load connection for audit row",
+				"connectionUid", cfg.ConnectionUID, "error", connErr)
+		}
+	}
+
+	if conn != nil {
+		cfg.ChannelType = string(conn.Type)
+	}
+
 	raw, err := json.Marshal(cfg)
 	if err != nil {
 		log.WarnContext(ctx, "failed to marshal notification config",
 			"connectionUid", cfg.ConnectionUID, "error", err)
 
-		return false
-	}
-
-	if jctx.Services == nil || jctx.Services.Jobs == nil {
 		return false
 	}
 
@@ -235,15 +252,7 @@ func queueNotificationWithAudit(
 	}
 
 	if conn == nil {
-		loaded, connErr := jctx.DBService.GetChannel(ctx, cfg.ConnectionUID)
-		if connErr != nil {
-			log.WarnContext(ctx, "failed to load connection for audit row",
-				"connectionUid", cfg.ConnectionUID, "error", connErr)
-
-			return true
-		}
-
-		conn = loaded
+		return true
 	}
 
 	if auditErr := jctx.DBService.CreateIncidentNotification(ctx, models.NewIncidentNotificationForJob(

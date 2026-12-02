@@ -453,6 +453,35 @@ func IsRetryableSendError(err error) bool {
 		strings.Contains(msg, "connection refused")
 }
 
+// IsRateLimitSendError reports whether err is an SMTP rate-limit reply: 421
+// or 452, or an enhanced status 4.4.5 / 4.7.x. Sending more mail right after
+// one only makes the relay refuse longer.
+func IsRateLimitSendError(err error) bool {
+	reply := smtpReply(err)
+
+	switch reply.code {
+	case smtpServiceUnavailable, smtpInsufficientStorage:
+		return true
+	}
+
+	return reply.code >= smtpTransientMin && reply.code < smtpPermanentMin &&
+		(reply.enhanced == "4.4.5" || strings.HasPrefix(reply.enhanced, "4.7."))
+}
+
+// IsPermanentSendError reports whether err is a 5xx SMTP refusal that retrying
+// cannot fix. A 535 (our own credentials) is not: it says nothing about the
+// recipient and fails every send.
+func IsPermanentSendError(err error) bool {
+	code := smtpReply(err).code
+
+	return code >= smtpPermanentMin && code < smtpReplyMax && code != smtpAuthFailedCode
+}
+
+const (
+	smtpServiceUnavailable  = 421
+	smtpInsufficientStorage = 452
+)
+
 // affectedRecipientsRe matches the recipient list go-mail appends to a
 // SendError text, up to the optional message ID part.
 var affectedRecipientsRe = regexp.MustCompile(`, affected recipient\(s\): .*?(, affected message ID: |$)`)

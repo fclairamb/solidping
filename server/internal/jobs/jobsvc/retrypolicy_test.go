@@ -216,3 +216,56 @@ func TestDeferRunningJob(t *testing.T) {
 	done := insertJob(ctx, t, dbSvc, "email", models.JobStatusFailed, 0)
 	require.ErrorIs(t, svc.DeferRunningJob(ctx, done, time.Second), jobsvc.ErrJobLeaseLost)
 }
+
+func TestRetryPolicyForJob(t *testing.T) {
+	t.Parallel()
+
+	notification := func(config models.JSONMap) *models.Job {
+		job := models.NewJob(nil, "notification")
+		job.Config = config
+
+		return job
+	}
+
+	email := notification(models.JSONMap{"channelType": "email"})
+	require.Equal(t, jobsvc.EmailRetryPolicy, jobsvc.RetryPolicyForJob(email))
+	require.Equal(t, jobsvc.EmailRetryPolicy,
+		jobsvc.RetryPolicyForJob(notification(models.JSONMap{"channelType": "Email"})))
+	require.Equal(t, jobsvc.EmailRetryPolicy, jobsvc.RetryPolicyForJob(models.NewJob(nil, "email")))
+
+	def := jobsvc.RetryPolicyFor("webhook")
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(notification(models.JSONMap{"channelType": "slack"})))
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(notification(models.JSONMap{"channelType": "webhook"})))
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(notification(nil)), "queued before the field existed")
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(notification(models.JSONMap{"channelType": 3})))
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(nil))
+
+	other := models.NewJob(nil, "webhook")
+	other.Config = models.JSONMap{"channelType": "email"}
+	require.Equal(t, def, jobsvc.RetryPolicyForJob(other), "only notification jobs read the channel type")
+}
+
+// An email notification job is retried past the default budget, and the clone
+// keeps its config.
+func TestRetryJob_EmailNotificationBudget(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	dbSvc, svc := newSQLiteJobSvc(t)
+
+	job := models.NewJob(nil, "notification")
+	job.Status = models.JobStatusRunning
+	job.RetryCount = jobsvc.MaxRetryCount
+	job.Config = models.JSONMap{"channelType": "email"}
+	_, err := dbSvc.DB().NewInsert().Model(job).Exec(ctx)
+	require.NoError(t, err)
+
+	clone, err := svc.RetryJob(ctx, job, 0)
+	require.NoError(t, err)
+	require.Equal(t, jobsvc.MaxRetryCount+1, clone.RetryCount)
+	require.Equal(t, "email", clone.Config["channelType"])
+
+	job.RetryCount = jobsvc.EmailRetryPolicy.MaxRetries
+	_, err = svc.RetryJob(ctx, job, 0)
+	require.ErrorIs(t, err, jobsvc.ErrMaxRetriesReached)
+}
