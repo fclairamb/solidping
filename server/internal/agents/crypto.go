@@ -27,6 +27,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -209,7 +210,111 @@ type AgentKeys struct {
 	// X25519Recipient is the age recipient ("age1…") credentials are sealed to.
 	X25519Recipient string `json:"x25519Recipient"`
 	// X25519Identity is the age identity ("AGE-SECRET-KEY-1…", agent-only).
+	// With SealingIdentities, it is the classic identity the server currently
+	// seals to, so an older binary reading the file still starts.
 	X25519Identity string `json:"x25519Identity"`
+	// SealingIdentities are every sealing identity the agent holds, newest
+	// first (issue #1177 part B): the newest is the one it registers, the
+	// older ones open the blobs not yet re-wrapped. A file written before it
+	// existed reads as [X25519Identity] (NormalizeSealing).
+	SealingIdentities []string `json:"sealingIdentities,omitempty"`
+}
+
+// NormalizeSealing fills SealingIdentities from X25519Identity on keys
+// written before it existed.
+func (k *AgentKeys) NormalizeSealing() {
+	if len(k.SealingIdentities) == 0 && k.X25519Identity != "" {
+		k.SealingIdentities = []string{k.X25519Identity}
+	}
+}
+
+// SealingIdentityList returns every sealing identity, newest first.
+func (k *AgentKeys) SealingIdentityList() []string {
+	if len(k.SealingIdentities) == 0 {
+		if k.X25519Identity == "" {
+			return nil
+		}
+
+		return []string{k.X25519Identity}
+	}
+
+	return append([]string(nil), k.SealingIdentities...)
+}
+
+// NewestSealingRecipient returns the public key of the newest sealing
+// identity: the one the agent registers.
+func (k *AgentKeys) NewestSealingRecipient() (string, error) {
+	identities := k.SealingIdentityList()
+	if len(identities) == 0 {
+		return "", credentials.ErrInvalidIdentity
+	}
+
+	return credentials.X25519RecipientOf(identities[0])
+}
+
+// AddSealingIdentity generates a new sealing identity and puts it first. The
+// classic fields keep the key the server seals to until it confirms the new
+// one (SetServerSealingKey).
+func (k *AgentKeys) AddSealingIdentity() (string, error) {
+	k.NormalizeSealing()
+
+	identity, recipient, err := credentials.GenerateX25519Keypair()
+	if err != nil {
+		return "", err
+	}
+
+	k.SealingIdentities = append([]string{identity}, k.SealingIdentities...)
+
+	return recipient, nil
+}
+
+// SetServerSealingKey points the classic fields at the held identity whose
+// fingerprint is the one the server currently seals to. It reports whether it
+// changed anything.
+func (k *AgentKeys) SetServerSealingKey(fingerprint string) bool {
+	for _, identity := range k.SealingIdentityList() {
+		recipient, err := credentials.X25519RecipientOf(identity)
+		if err != nil || credentials.RecipientFingerprint(recipient) != fingerprint {
+			continue
+		}
+
+		if k.X25519Identity == identity && k.X25519Recipient == recipient {
+			return false
+		}
+
+		k.X25519Identity = identity
+		k.X25519Recipient = recipient
+
+		return true
+	}
+
+	return false
+}
+
+// KeepSealingIdentities drops the sealing identities whose fingerprint is not
+// in keep, never the newest one. It reports whether it dropped any.
+func (k *AgentKeys) KeepSealingIdentities(keep ...string) bool {
+	identities := k.SealingIdentityList()
+	if len(identities) <= 1 {
+		return false
+	}
+
+	kept := identities[:1:1]
+
+	for _, identity := range identities[1:] {
+		recipient, err := credentials.X25519RecipientOf(identity)
+		if err == nil && slices.Contains(keep, credentials.RecipientFingerprint(recipient)) {
+			kept = append(kept, identity)
+		}
+	}
+
+	if len(kept) == len(identities) {
+		return false
+	}
+
+	k.SealingIdentities = kept
+
+	return true
 }
 
 // GenerateAgentKeys generates a fresh Ed25519 identity keypair and an X25519
@@ -230,6 +335,7 @@ func GenerateAgentKeys() (*AgentKeys, error) {
 		Ed25519PrivateKey: base64.StdEncoding.EncodeToString(priv),
 		X25519Recipient:   recipient,
 		X25519Identity:    identity,
+		SealingIdentities: []string{identity},
 	}, nil
 }
 

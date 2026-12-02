@@ -164,6 +164,12 @@ func (s *Service) EnrollAgent(
 			return fmt.Errorf("failed to create agent: %w", err)
 		}
 
+		// The key history backs the "never reuse a sealing key" rule of a
+		// rotation (issue #1177 part B).
+		if err := db.RecordAgentSealingKey(ctx, tx, newAgent.UID, x25519Pub, now); err != nil {
+			return err
+		}
+
 		// A system agent that reappears with the same (region, name) is a
 		// machine replacement, not a fleet peer: retire the row it replaces
 		// here rather than leaving it to the agent_gc job's 7-day silence

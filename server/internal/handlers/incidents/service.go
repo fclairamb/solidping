@@ -2047,7 +2047,7 @@ func (s *Service) queueLifecycleNotifications(
 		// them to ignore theirs.
 		models.EventTypeRegionOffline, models.EventTypeRegionRecovered,
 		models.EventTypeAgentConnected, models.EventTypeAgentDisconnected,
-		models.EventTypeAgentOutdated,
+		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
 		models.EventTypeOrgActivationSignupCompleted,
 		models.EventTypeOrgActivationFirstCheckCreated,
 		models.EventTypeOrgActivationFirstResultReceived,

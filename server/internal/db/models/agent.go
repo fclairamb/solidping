@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 )
 
 // Agent status values.
@@ -52,9 +53,13 @@ type Agent struct {
 	// Ed25519PublicKey is the base64 identity public key used to verify reconnect
 	// signatures.
 	Ed25519PublicKey string `bun:"ed25519_public_key,notnull"`
-	// X25519PublicKey is the age recipient string ("age1…") credentials are
-	// sealed to.
-	X25519PublicKey string `bun:"x25519_public_key,notnull"`
+	// SealingPublicKey is the age recipient string ("age1…") credentials are
+	// sealed to: the agent's current sealing key (issue #1177 part B).
+	SealingPublicKey string `bun:"sealing_public_key,notnull"`
+	// PreviousSealingPublicKey is the sealing key the agent replaced by a
+	// rotation, kept while a sealed blob still lists it: the agent re-wraps
+	// those blobs with it. Nil once every blob moved to the current key.
+	PreviousSealingPublicKey *string `bun:"previous_sealing_public_key"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -105,7 +110,7 @@ func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 		Region:           region,
 		Name:             name,
 		Ed25519PublicKey: ed25519Pub,
-		X25519PublicKey:  x25519Pub,
+		SealingPublicKey: x25519Pub,
 		Fingerprint:      fingerprint,
 		Status:           AgentStatusActive,
 		EnrolledAt:       now,
@@ -217,4 +222,15 @@ type AgentNonce struct {
 	AgentUID string    `bun:"agent_uid,pk"`
 	Nonce    string    `bun:"nonce,pk"`
 	SeenAt   time.Time `bun:"seen_at,notnull"`
+}
+
+// AgentSealingKeyHistory records the fingerprint of every sealing key an
+// agent registered (enrollment and each rotation): an agent never registers
+// one of them again. Fingerprints only, never the keys.
+type AgentSealingKeyHistory struct {
+	bun.BaseModel `bun:"table:agent_sealing_key_history"`
+
+	AgentUID    string    `bun:"agent_uid,pk"`
+	Fingerprint string    `bun:"fingerprint,pk"`
+	CreatedAt   time.Time `bun:"created_at,notnull,default:current_timestamp"`
 }

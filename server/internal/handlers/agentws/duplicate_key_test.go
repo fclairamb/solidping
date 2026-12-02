@@ -96,7 +96,7 @@ func TestEnrollRefusesADuplicateKey(t *testing.T) {
 	holders := 0
 
 	for _, row := range rows {
-		if row.X25519PublicKey == firstKeys.X25519Recipient {
+		if row.SealingPublicKey == firstKeys.X25519Recipient {
 			holders++
 		}
 	}

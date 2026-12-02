@@ -265,7 +265,27 @@ func (s *Server) store(ctx context.Context, check *models.Check, oldEnvelope, ne
 		return nil
 	})
 
+	if stored && err == nil {
+		s.clearPreviousKeys(ctx, check.OrganizationUID)
+	}
+
 	return stored, err
+}
+
+// clearPreviousKeys clears the previous sealing key of the org's agents once
+// no blob lists it (issue #1177 part B): the agent then drops that identity
+// at its next connect. Best effort, the hourly sweep retries.
+func (s *Server) clearPreviousKeys(ctx context.Context, orgUID string) {
+	cleared, err := db.ClearUnusedPreviousSealingKeys(ctx, s.db.DB(), orgUID)
+	if err != nil {
+		s.logger.WarnContext(ctx, "Could not clear unused previous sealing keys", "error", err)
+
+		return
+	}
+
+	for _, agentUID := range cleared {
+		s.logger.InfoContext(ctx, "Agent's previous sealing key no longer used: cleared", "agent", agentUID)
+	}
 }
 
 // Start sends one re-wrap per check to an online agent that can open its
@@ -279,7 +299,7 @@ func (s *Server) Start(ctx context.Context, orgUID string, checks []*models.Chec
 	out := make([]Outcome, 0, len(checks))
 
 	for _, check := range checks {
-		outcome, err := s.startOne(ctx, orgUID, check)
+		outcome, err := s.startOne(ctx, orgUID, check, "")
 		if err != nil {
 			return nil, err
 		}
@@ -290,7 +310,65 @@ func (s *Server) Start(ctx context.Context, orgUID string, checks []*models.Chec
 	return out, nil
 }
 
-func (s *Server) startOne(ctx context.Context, orgUID string, check *models.Check) (Outcome, error) {
+// StartForAgent is Start with every re-wrap targeted at one agent: the one
+// that rotated its sealing key and still holds the old one (issue #1177 part B).
+func (s *Server) StartForAgent(
+	ctx context.Context, orgUID, agentUID string, checks []*models.Check,
+) ([]Outcome, error) {
+	if err := s.expire(ctx, orgUID); err != nil {
+		return nil, err
+	}
+
+	out := make([]Outcome, 0, len(checks))
+
+	for _, check := range checks {
+		outcome, err := s.startOne(ctx, orgUID, check, agentUID)
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, outcome)
+	}
+
+	return out, nil
+}
+
+// RewrapAfterRotation starts the re-wrap of every check of the org whose blob
+// lists the agent's old sealing key, on that agent (issue #1177 part B).
+// It implements agentws.RotationRewrapper.
+func (s *Server) RewrapAfterRotation(ctx context.Context, orgUID, agentUID, oldFingerprint string) error {
+	checks, err := db.ChecksSealedToFingerprint(ctx, s.db.DB(), orgUID, oldFingerprint)
+	if err != nil {
+		return err
+	}
+
+	if len(checks) == 0 {
+		_, err = db.ClearUnusedPreviousSealingKeys(ctx, s.db.DB(), orgUID)
+
+		return err
+	}
+
+	outcomes, err := s.StartForAgent(ctx, orgUID, agentUID, checks)
+	if err != nil {
+		return err
+	}
+
+	started := 0
+
+	for i := range outcomes {
+		if outcomes[i].Status != statusRefused {
+			started++
+		}
+	}
+
+	s.logger.InfoContext(ctx, "Re-wrap started after a sealing key rotation",
+		"agent", agentUID, "checks", len(checks), "started", started)
+
+	return nil
+}
+
+// startOne starts the re-wrap of one check, on agent only when set.
+func (s *Server) startOne(ctx context.Context, orgUID string, check *models.Check, only string) (Outcome, error) {
 	refused := func(code string) Outcome {
 		return Outcome{CheckUID: check.UID, Status: statusRefused, ErrorCode: code}
 	}
@@ -325,7 +403,7 @@ func (s *Server) startOne(ctx context.Context, orgUID string, check *models.Chec
 	// An agent that runs the confirmation also answers the possession
 	// challenge (0.48 and later); an older one would always be refused.
 	pick, err := s.pickAgent(ctx, orgUID, privateRegionsOf(check), sealedTo,
-		[]string{Capability, VerifyCapability}, "")
+		[]string{Capability, VerifyCapability}, agentFilter{only: only})
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -400,12 +478,24 @@ func (p *agentPick) refusal() string {
 	}
 }
 
+// agentFilter narrows pickAgent: exclude is an agent never picked, only (when
+// set) the one agent that may be.
+type agentFilter struct {
+	exclude string
+	only    string
+}
+
+// skips reports whether the filter rules an agent out.
+func (f agentFilter) skips(agentUID string) bool {
+	return agentUID == f.exclude || (f.only != "" && agentUID != f.only)
+}
+
 // pickAgent returns the online agent of the regions, most recently seen
 // first, that reports every capability of wantCaps and holds one of the keys
 // keyFingerprints (its own, or a region key it advertises) the server can
-// seal a challenge to. exclude is an agent never picked.
+// seal a challenge to.
 func (s *Server) pickAgent(
-	ctx context.Context, orgUID string, privateRegions, keyFingerprints, wantCaps []string, exclude string,
+	ctx context.Context, orgUID string, privateRegions, keyFingerprints, wantCaps []string, filter agentFilter,
 ) (agentPick, error) {
 	cutoff := regions.LivenessCutoff(s.now())
 
@@ -423,7 +513,7 @@ func (s *Server) pickAgent(
 		}
 
 		for _, agent := range agents {
-			if agent.UID == exclude || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+			if filter.skips(agent.UID) || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
 				continue
 			}
 
@@ -463,17 +553,26 @@ type keyAccess struct {
 
 // agentKey reports whether an agent holds one of the keys keyFingerprints,
 // which public key to challenge it on, and whether it reports every
-// capability of wantCaps. Its own enrolled key comes first; a region key it
+// capability of wantCaps. Its own current key comes first, then the key it
+// replaced by a rotation; a region key it
 // advertises is challenged on the stored public key (current or retired).
 func (s *Server) agentKey(
 	ctx context.Context, agent *models.Agent, keyFingerprints []string, known map[string]string, wantCaps []string,
 ) keyAccess {
 	var access keyAccess
 
-	if agent.X25519PublicKey != "" &&
-		slices.Contains(keyFingerprints, credentials.RecipientFingerprint(agent.X25519PublicKey)) {
+	if agent.SealingPublicKey != "" &&
+		slices.Contains(keyFingerprints, credentials.RecipientFingerprint(agent.SealingPublicKey)) {
 		access.holdsKey = true
-		access.recipient = agent.X25519PublicKey
+		access.recipient = agent.SealingPublicKey
+	}
+
+	// The key it replaced by a rotation: it keeps it until every blob that
+	// lists it is re-wrapped (issue #1177 part B).
+	if previous := agent.PreviousSealingPublicKey; access.recipient == "" && previous != nil &&
+		slices.Contains(keyFingerprints, credentials.RecipientFingerprint(*previous)) {
+		access.holdsKey = true
+		access.recipient = *previous
 	}
 
 	worker, err := s.db.GetWorkerBySlug(ctx, agentcrypto.WorkerSlug(agent.UID))

@@ -43,6 +43,14 @@ const (
 	MsgTypeEnroll = "enroll"
 	MsgTypeClaim  = "claim"
 	MsgTypeResult = "result"
+	// MsgTypeRotateKey asks the server to replace the agent's sealing key by
+	// NewSealingPublicKey (issue #1177 part B). The server answers `ack` when
+	// it already is the current key, a rotate-key-challenge, or an `error`
+	// with one of the Rotation* codes.
+	MsgTypeRotateKey = "rotate-key"
+	// MsgTypeRotateKeyProof answers a rotate-key-challenge: the values sealed
+	// to the current and to the new key (CurrentAnswer, NewAnswer).
+	MsgTypeRotateKeyProof = "rotate-key-proof"
 )
 
 // Server -> client frame types.
@@ -86,7 +94,57 @@ const (
 	// UNSOLICITED AND UNCORRELATED, like the two frames above: an agent that
 	// predates it ignores it, which is what keeps the rollout order free.
 	MsgTypeUpgrade = "upgrade"
+	// MsgTypeRotateKeyChallenge answers a rotate-key frame (correlated by
+	// ID): one value sealed to the agent's current sealing key, one to the
+	// new key (CurrentChallenge, NewChallenge). The agent proves it holds
+	// both with a rotate-key-proof within RotationChallengeTTL.
+	MsgTypeRotateKeyChallenge = "rotate-key-challenge"
+	// MsgTypeRotateKeyRequest asks the agent to rotate its sealing key (an
+	// admin asked for it). UNSOLICITED AND UNCORRELATED: it is only sent to
+	// an agent reporting RotateKeyCapability.
+	MsgTypeRotateKeyRequest = "rotate-key-request"
 )
+
+// RotateKeyCapability is what an agent able to rotate its sealing key
+// reports: its keys file is writable (an agent started with SP_AGENT_KEYS
+// cannot save a new identity, its operator runs `solidping agent keys rotate`).
+const RotateKeyCapability = "rotate-key"
+
+// RotationChallengeTTL is how long the server waits for a rotate-key-proof.
+const RotationChallengeTTL = 60 * time.Second
+
+// Error codes of a refused sealing key rotation (issue #1177 part B).
+const (
+	// RotationInvalidKey is a new key that is not an age recipient of a
+	// supported kind.
+	RotationInvalidKey = "ROTATION_INVALID_KEY"
+	// RotationInProgress is a rotation while blobs still list the agent's
+	// previous key: their re-wrap has not finished.
+	RotationInProgress = "ROTATION_IN_PROGRESS"
+	// RotationWeakerKey is a new key weaker than the current one.
+	RotationWeakerKey = "ROTATION_WEAKER_KEY"
+	// RotationDuplicateKey is a new key equal to another live agent's key, a
+	// region key of the organization (current or retired), or a key this
+	// agent already used.
+	RotationDuplicateKey = "ROTATION_DUPLICATE_KEY"
+	// RotationNoChallenge is a proof without a pending challenge, or after
+	// it expired.
+	RotationNoChallenge = "ROTATION_NO_CHALLENGE"
+	// RotationInvalidProof is a proof that does not open both challenges.
+	RotationInvalidProof = "ROTATION_INVALID_PROOF"
+	// RotationConflict is a rotation another one overtook: the current key
+	// changed meanwhile.
+	RotationConflict = "ROTATION_CONFLICT"
+)
+
+// SealingFingerprints are the agent's sealing key fingerprints the server
+// holds, on the identity hello: the current one, and the previous one while
+// a blob still lists it. An agent drops an older identity only when neither
+// names it.
+type SealingFingerprints struct {
+	Current  string `json:"current,omitempty"`
+	Previous string `json:"previous,omitempty"`
+}
 
 // ClientFrame is the envelope every agent->server frame decodes into. Fields
 // irrelevant to the frame's type are left zero.
@@ -105,6 +163,12 @@ type ClientFrame struct {
 	// process cannot finish the runs the old one leased. OPTIONAL: an older
 	// agent omits it and its leases wait for expiry, as before.
 	BootID string `json:"bootId,omitempty"`
+
+	// rotate-key
+	NewSealingPublicKey string `json:"newSealingPublicKey,omitempty"`
+	// rotate-key-proof
+	CurrentAnswer string `json:"currentAnswer,omitempty"`
+	NewAnswer     string `json:"newAnswer,omitempty"`
 
 	// claim
 	MaxJobs  int    `json:"maxJobs,omitempty"`
@@ -304,6 +368,14 @@ type ServerFrame struct {
 	// outdated (MinAgentVersion), carried on every hello so the agent can log
 	// that it is. Older servers omit it.
 	MinAgentVersion string `json:"minAgentVersion,omitempty"`
+	// SealingFingerprints, on the identity hello, are this agent's sealing
+	// key fingerprints as the server holds them (issue #1177 part B). Older
+	// servers omit it: the agent then never rotates nor drops an identity.
+	SealingFingerprints *SealingFingerprints `json:"sealingFingerprints,omitempty"`
+
+	// rotate-key-challenge
+	CurrentChallenge string `json:"currentChallenge,omitempty"`
+	NewChallenge     string `json:"newChallenge,omitempty"`
 
 	// jobs
 	Jobs []AgentJob `json:"jobs,omitempty"`

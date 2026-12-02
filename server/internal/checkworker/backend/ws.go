@@ -172,6 +172,13 @@ type WSBackend struct {
 	// onIdentityChange persists the identity after enrollment.
 	onIdentityChange func(*Identity)
 
+	// sealingFingerprints are the agent's sealing keys as the server holds
+	// them, from the last identity hello (nil from an older server). Guarded
+	// by mu.
+	sealingFingerprints *agents.SealingFingerprints
+	// rotation is the sealing key rotation (ws_rotate.go).
+	rotation rotation
+
 	// tunnelMu guards the in-memory unsealed SSH-tunnel snapshots. They exist
 	// ONLY in memory, keyed by tunnel check UID, lifecycle-bound to the claimed
 	// jobs that carry them (registered on claim, released on result submission).
@@ -555,7 +562,8 @@ func (b *WSBackend) Hints() <-chan string {
 }
 
 // UnsealIdentities returns every age identity this agent opens sealed blobs
-// with: its own key, then the shared region keys it holds (spec 2026-11-08-01).
+// with: its own sealing keys, newest first (several during a rotation, issue
+// #1177 part B), then the shared region keys it holds (spec 2026-11-08-01).
 // The peer re-wrap executor opens blobs with them (spec 2026-11-10-03).
 func (b *WSBackend) UnsealIdentities() []string {
 	return b.unsealIdentities()
@@ -566,7 +574,7 @@ func (b *WSBackend) unsealIdentities() []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	return append([]string{b.identity.X25519Identity}, b.regionIdentities...)
+	return append(b.identity.SealingIdentityList(), b.regionIdentities...)
 }
 
 // capabilityReport is what a claim carries of caps (the set just computed) and
@@ -598,6 +606,12 @@ func (b *WSBackend) claimCapabilities(ctx context.Context) []string {
 
 	for _, fp := range b.regionKeyFingerprints {
 		caps = append(caps, sealing.RegionKeyCapability(fp))
+	}
+
+	// A writable keys file: the server may ask this agent to rotate its
+	// sealing key (issue #1177 part B).
+	if b.CanRotateKey() {
+		caps = append(caps, agents.RotateKeyCapability)
 	}
 
 	return caps
@@ -865,11 +879,21 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		return fmt.Errorf("read hello: %w", err)
 	}
 
+	// The newest sealing key: a re-enrollment registers the key a pending
+	// rotation was for.
+	b.mu.Lock()
+	sealingKey, keyErr := b.identity.NewestSealingRecipient()
+	b.mu.Unlock()
+
+	if keyErr != nil {
+		sealingKey = b.identity.X25519Recipient
+	}
+
 	enroll := agents.ClientFrame{
 		Type:             agents.MsgTypeEnroll,
 		Name:             b.name,
 		Ed25519PublicKey: b.identity.Ed25519PublicKey,
-		X25519PublicKey:  b.identity.X25519Recipient,
+		X25519PublicKey:  sealingKey,
 		BootID:           b.bootID,
 		Version:          version.Get().Version,
 		AutoUpgrade:      b.autoUpgrade(),
@@ -955,12 +979,20 @@ func (b *WSBackend) activateConn(
 	b.reportsOnce = hello.ReportsOnce
 	b.conn = conn
 	b.connectedAt = time.Now()
+	b.sealingFingerprints = hello.SealingFingerprints
 	b.mu.Unlock()
 
 	b.warnIfBelowMinimum(ctx, hello.MinAgentVersion)
 
 	go b.readPump(pumpCtx, conn)
 	go b.pingLoop(pumpCtx, conn)
+
+	// Complete a pending sealing key rotation, or drop the identities the
+	// server no longer names (issue #1177 part B). Off this goroutine: it
+	// talks to the server over the connection just published.
+	if hello.SealingFingerprints != nil {
+		go b.syncSealingKey(pumpCtx)
+	}
 
 	if b.onConnected != nil {
 		b.onConnected()
@@ -1087,22 +1119,7 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 				}
 			}
 			b.mu.Unlock()
-		case frame.Type == agents.MsgTypeUploadRequest:
-			// Unsolicited and uncorrelated: the server is asking for a capture
-			// this agent advertised. Off the pump's goroutine so a slow upload
-			// cannot stall claim/result frame dispatch, and with the pump's
-			// (uncancellable) context so it outlives the request that produced
-			// the capture.
-			go b.handleUploadRequest(ctx, &frame)
-		case frame.Type == agents.MsgTypeUpgrade:
-			// The server wants this agent on its version: drain and exit
-			// (agentmode.Run watches UpgradeRequested).
-			b.handleUpgradeRequest(ctx, &frame)
-		case frame.Type == agents.MsgTypeTraceRequest:
-			// The server wants a path trace run FROM HERE — this agent's route
-			// to the target is the one that failed. Same posture as the upload
-			// request: off the pump's goroutine, best-effort, never retried.
-			go b.handleTraceRequest(ctx, &frame)
+		case b.dispatchUnsolicited(ctx, &frame):
 		case frame.ID != "":
 			b.mu.Lock()
 			waiter, ok := b.pending[frame.ID]
@@ -1118,6 +1135,37 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 			// Unsolicited frame without correlation (e.g. hello echo) — ignore.
 		}
 	}
+}
+
+// dispatchUnsolicited runs the server's unsolicited, uncorrelated requests
+// (upload, upgrade, trace, sealing key rotation) and reports whether frame
+// was one.
+func (b *WSBackend) dispatchUnsolicited(ctx context.Context, frame *agents.ServerFrame) bool {
+	switch frame.Type {
+	case agents.MsgTypeUploadRequest:
+		// Unsolicited and uncorrelated: the server is asking for a capture
+		// this agent advertised. Off the pump's goroutine so a slow upload
+		// cannot stall claim/result frame dispatch, and with the pump's
+		// (uncancellable) context so it outlives the request that produced
+		// the capture.
+		go b.handleUploadRequest(ctx, frame)
+	case agents.MsgTypeUpgrade:
+		// The server wants this agent on its version: drain and exit
+		// (agentmode.Run watches UpgradeRequested).
+		b.handleUpgradeRequest(ctx, frame)
+	case agents.MsgTypeTraceRequest:
+		// The server wants a path trace run FROM HERE — this agent's route
+		// to the target is the one that failed. Same posture as the upload
+		// request: off the pump's goroutine, best-effort, never retried.
+		go b.handleTraceRequest(ctx, frame)
+	case agents.MsgTypeRotateKeyRequest:
+		// An admin asked this agent to rotate its sealing key.
+		go b.handleRotateKeyRequest(ctx)
+	default:
+		return false
+	}
+
+	return true
 }
 
 // pingLoop keepalives one connection: a ping every pingInterval with a short

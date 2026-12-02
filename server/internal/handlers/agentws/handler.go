@@ -128,6 +128,9 @@ type Handler struct {
 	logger *slog.Logger
 	// outdated is the email side of the outdated-agent notice (outdated.go).
 	outdated OutdatedNotifier
+	// rotationRewrap re-wraps the blobs a sealing key rotation left on the
+	// old key (rotate.go). Optional; nil skips it.
+	rotationRewrap RotationRewrapper
 	// traceRounds / traceMaxHops / traceBudget are the path-trace settings the
 	// server hands to an agent on a trace-request frame (spec 2026-08-21-10).
 	// They live here rather than on the agent so an operator tunes them in one
@@ -454,7 +457,7 @@ func (h *Handler) isDuplicateKey(
 	}
 
 	for _, agent := range agents {
-		if agent.Status == models.AgentStatusActive && agent.X25519PublicKey == recipient {
+		if agent.Status == models.AgentStatusActive && agent.SealingPublicKey == recipient {
 			return true, nil
 		}
 	}
@@ -774,6 +777,11 @@ type connState struct {
 	// runtimeStored is the runtime report the workers row holds, written
 	// once per connection and again when it changes (runtime_info.go).
 	runtimeStored *runtimeReport
+	// rotation is the sealing key rotation waiting for its proof (rotate.go).
+	rotation *pendingRotation
+	// rotationRequested is set once a rotate-key-request went down this
+	// connection: the rotation that follows is the admin's.
+	rotationRequested bool
 }
 
 // agentEgressReportInterval bounds how often a claim frame refreshes the
@@ -1031,10 +1039,11 @@ func (h *Handler) runAgentConnection(
 		WorkerUID:  workerUID,
 		Region:     agent.Region,
 		// Same rule as the agenttasks routes, which answer a system agent 403.
-		NoWorkerTasks:   agent.IsSystem(),
-		ServerVersion:   version.Get().Version,
-		MinAgentVersion: agentcrypto.MinAgentVersion,
-		ReportsOnce:     true, // connState keeps the agent's capability set and version.
+		NoWorkerTasks:       agent.IsSystem(),
+		ServerVersion:       version.Get().Version,
+		MinAgentVersion:     agentcrypto.MinAgentVersion,
+		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
 	}); err != nil {
 		return
 	}
@@ -1225,6 +1234,10 @@ func (h *Handler) serveConnEvents(
 		case <-chans.observed:
 			h.handleObserved(ctx, state)
 		case frame := <-chans.outbound:
+			if frame.Type == agentcrypto.MsgTypeRotateKeyRequest {
+				state.rotationRequested = true
+			}
+
 			if err := wsjson.Write(ctx, conn, frame); err != nil {
 				return disconnectReason(ctx, state)
 			}
@@ -1310,6 +1323,14 @@ func (h *Handler) handleFrame(
 		return true
 	case agentcrypto.MsgTypeResult:
 		h.handleResult(ctx, conn, state, frame)
+
+		return true
+	case agentcrypto.MsgTypeRotateKey:
+		h.handleRotateKey(ctx, conn, state, frame)
+
+		return true
+	case agentcrypto.MsgTypeRotateKeyProof:
+		h.handleRotateKeyProof(ctx, conn, state, frame)
 
 		return true
 	default:
@@ -1661,7 +1682,7 @@ func (h *Handler) sealSecretsFor(
 		secrets[key] = value
 	}
 
-	sealed, sealErr := credentials.SealForRecipients([]string{agent.X25519PublicKey}, secrets)
+	sealed, sealErr := credentials.SealForRecipients([]string{agent.SealingPublicKey}, secrets)
 	if sealErr != nil {
 		h.logger.ErrorContext(ctx, "failed to seal credentials for system agent",
 			"error", sealErr, "kind", kind, "uid", uid, "agent", agent.UID)
@@ -1941,11 +1962,11 @@ func oversized(payload map[string]any) bool {
 // open: its own X25519 key or a region key it advertises (spec 2026-11-08-01
 // §7). A system agent gets a per-claim re-seal instead (sealJobForSystemAgent).
 func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabilities []string) context.Context {
-	if agent.IsSystem() || agent.X25519PublicKey == "" {
+	if agent.IsSystem() || agent.SealingPublicKey == "" {
 		return ctx
 	}
 
 	return checkjobsvc.WithSealFingerprints(ctx, append(
-		[]string{credentials.RecipientFingerprint(agent.X25519PublicKey)},
+		[]string{credentials.RecipientFingerprint(agent.SealingPublicKey)},
 		sealing.RegionKeyFingerprints(capabilities)...))
 }

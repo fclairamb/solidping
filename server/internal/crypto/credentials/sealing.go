@@ -253,6 +253,24 @@ func ValidateRecipient(recipient string) error {
 	return nil
 }
 
+// Sealing key strengths, ordered: a rotation never replaces a key by a weaker
+// one (issue #1177 part B). Part C adds the hybrid (post-quantum) kind above
+// the classic one.
+const (
+	// SealingKeyClassic is an age X25519 recipient.
+	SealingKeyClassic = 1
+)
+
+// SealingKeyStrength returns the strength of a sealing recipient of a
+// supported kind, or ErrInvalidRecipient.
+func SealingKeyStrength(recipient string) (int, error) {
+	if err := ValidateRecipient(recipient); err != nil {
+		return 0, err
+	}
+
+	return SealingKeyClassic, nil
+}
+
 // ValidateSealedCiphertext sanity-checks a client-sealed age file before it is
 // stored (spec 2026-11-08-01 §4.3): valid base64, at most 64 KiB, and an age
 // header holding exactly wantStanzas X25519 stanzas and nothing else. age hides

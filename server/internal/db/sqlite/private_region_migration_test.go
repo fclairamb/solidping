@@ -77,7 +77,7 @@ func TestPrivateRegionMigrationCollapsesBothSpellings(t *testing.T) {
 	      values ('job-other', 'org-other', 'chk-other', '@other/aws-paris', '00:01:00', '2026-08-01T00:00:00Z')`)
 
 	// The agent frozen on the pre-rename spelling, plus a pending token.
-	exec(`insert into agents (uid, organization_uid, region, name, ed25519_public_key, x25519_public_key, fingerprint)
+	exec(`insert into agents (uid, organization_uid, region, name, ed25519_public_key, sealing_public_key, fingerprint)
 	      values ('agt-1', 'org-renamed', '@oldname/aws-paris', 'a', 'ed', 'age1', 'fp')`)
 	exec(`insert into agent_enrollment_tokens (uid, organization_uid, region, token_hash, expires_at)
 	      values ('tok-1', 'org-renamed', '@newname/aws-paris', 'hash', '2099-01-01T00:00:00Z')`)

@@ -37,8 +37,15 @@ func (s *Server) confirmOrStore(
 		exclude = *task.TargetWorkerUID
 	}
 
+	// A blob sealed only to the re-wrapping agent's own keys needs no second
+	// agent: it can only lock that agent out of it (issue #1177 part B, the
+	// re-wrap after a rotation in a single-agent region).
+	if s.sealedOnlyToAgent(ctx, exclude, envelope) {
+		return s.storeConfirmed(ctx, task, check, envelope)
+	}
+
 	pick, err := s.pickAgent(ctx, check.OrganizationUID, privateRegionsOf(check),
-		sealing.SortedFingerprints(recipients), []string{VerifyCapability}, exclude)
+		sealing.SortedFingerprints(recipients), []string{VerifyCapability}, agentFilter{exclude: exclude})
 	if err != nil {
 		return "", err
 	}
@@ -66,6 +73,62 @@ func (s *Server) confirmOrStore(
 
 	s.logger.InfoContext(ctx, "Re-wrapped secrets sent to a second agent to confirm",
 		"check", check.UID, "task", task.UID, "verifier", pick.agent.UID)
+
+	return "", nil
+}
+
+// sealedOnlyToAgent reports whether every recipient of the envelope is the
+// agent's current or previous sealing key.
+func (s *Server) sealedOnlyToAgent(ctx context.Context, agentUID, envelope string) bool {
+	if agentUID == "" {
+		return false
+	}
+
+	fingerprints, err := credentials.SealedRecipientFingerprints(envelope)
+	if err != nil || len(fingerprints) == 0 {
+		return false
+	}
+
+	agent, err := s.db.GetAgent(ctx, agentUID)
+	if err != nil || agent == nil || agent.SealingPublicKey == "" {
+		return false
+	}
+
+	own := []string{credentials.RecipientFingerprint(agent.SealingPublicKey)}
+	if agent.PreviousSealingPublicKey != nil {
+		own = append(own, credentials.RecipientFingerprint(*agent.PreviousSealingPublicKey))
+	}
+
+	for _, fingerprint := range fingerprints {
+		if !slices.Contains(own, fingerprint) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// storeConfirmed stores a passed re-wrap that needs no second agent.
+func (s *Server) storeConfirmed(
+	ctx context.Context, task *models.WorkerTask, check *models.Check, envelope string,
+) (string, error) {
+	stored, err := s.store(ctx, check, *check.ConfigSealed, envelope)
+	if err != nil {
+		return "", err
+	}
+
+	if !stored {
+		return CodeCheckChanged, nil
+	}
+
+	task.Payload[payloadConfirm] = confirmSelf
+
+	if err := s.savePayload(ctx, task); err != nil {
+		return "", err
+	}
+
+	s.logger.InfoContext(ctx, "Sealed secrets re-wrapped by the only agent they are sealed to",
+		"check", check.UID, "task", task.UID)
 
 	return "", nil
 }

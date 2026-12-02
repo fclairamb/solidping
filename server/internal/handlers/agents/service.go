@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -60,6 +61,9 @@ type Service struct {
 	monitors LivenessMonitors
 	// now is the clock the per-agent online flag is computed against.
 	now func() time.Time
+	// rotation sends a sealing key rotation request to a connected agent
+	// (rotate_key.go). Nil: every request answers AGENT_OFFLINE.
+	rotation RotationRequester
 }
 
 // LivenessMonitors is the slice of the checks service this package drives: a
@@ -673,11 +677,17 @@ type AgentResponse struct {
 	RecipientFingerprint string `json:"recipientFingerprint,omitempty"`
 	// RegionKeyFingerprints are the shared region keys the agent reports
 	// holding (spec 2026-11-08-01 §2). Never the keys themselves.
-	RegionKeyFingerprints []string   `json:"regionKeyFingerprints,omitempty"`
-	Status                string     `json:"status"`
-	LastSeenAt            *time.Time `json:"lastSeenAt,omitempty"`
-	EnrolledAt            time.Time  `json:"enrolledAt"`
-	RevokedAt             *time.Time `json:"revokedAt,omitempty"`
+	RegionKeyFingerprints []string `json:"regionKeyFingerprints,omitempty"`
+	// PreviousRecipientFingerprint is the sealing key the agent replaced by a
+	// rotation, while sealed blobs still list it (issue #1177 part B).
+	PreviousRecipientFingerprint string `json:"previousRecipientFingerprint,omitempty"`
+	// CanRotateKey is set when the agent reports the rotate-key capability:
+	// an admin can ask it to rotate its sealing key.
+	CanRotateKey bool       `json:"canRotateKey"`
+	Status       string     `json:"status"`
+	LastSeenAt   *time.Time `json:"lastSeenAt,omitempty"`
+	EnrolledAt   time.Time  `json:"enrolledAt"`
+	RevokedAt    *time.Time `json:"revokedAt,omitempty"`
 	// Version is the agent's self-reported build version (spec 2026-08-19-07),
 	// resolved from its workers row — the single source of truth, never
 	// duplicated onto the agents table. NO omitempty: the dashboard's
@@ -752,31 +762,38 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 
 	for _, row := range rows {
 		recipientFP := ""
-		if row.X25519PublicKey != "" {
-			recipientFP = credentials.RecipientFingerprint(row.X25519PublicKey)
+		if row.SealingPublicKey != "" {
+			recipientFP = credentials.RecipientFingerprint(row.SealingPublicKey)
+		}
+
+		previousFP := ""
+		if row.PreviousSealingPublicKey != nil {
+			previousFP = credentials.RecipientFingerprint(*row.PreviousSealingPublicKey)
 		}
 
 		data = append(data, AgentResponse{
-			UID:                   row.UID,
-			Name:                  row.Name,
-			Region:                row.Region,
-			RecipientFingerprint:  recipientFP,
-			RegionKeyFingerprints: sealing.RegionKeyFingerprints(caps[row.UID]),
-			Fingerprint:           row.Fingerprint,
-			Status:                row.Status,
-			LastSeenAt:            row.LastSeenAt,
-			EnrolledAt:            row.EnrolledAt,
-			RevokedAt:             row.RevokedAt,
-			Version:               versions[row.UID].version,
-			VersionPinned:         versions[row.UID].pinned,
-			VersionSupported:      versionSupported(versions[row.UID].version),
-			Outdated:              versionOutdated(versions[row.UID].version),
-			MinVersion:            agentcrypto.MinAgentVersion,
-			Runtime:               versions[row.UID].runtime,
-			SelfUpdated:           versions[row.UID].selfUpdated,
-			ImageVersion:          versions[row.UID].imageVersion,
-			UpgradeIgnored:        versions[row.UID].upgradeIgnored,
-			Online:                regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
+			UID:                          row.UID,
+			Name:                         row.Name,
+			Region:                       row.Region,
+			RecipientFingerprint:         recipientFP,
+			PreviousRecipientFingerprint: previousFP,
+			CanRotateKey:                 slices.Contains(caps[row.UID], agentcrypto.RotateKeyCapability),
+			RegionKeyFingerprints:        sealing.RegionKeyFingerprints(caps[row.UID]),
+			Fingerprint:                  row.Fingerprint,
+			Status:                       row.Status,
+			LastSeenAt:                   row.LastSeenAt,
+			EnrolledAt:                   row.EnrolledAt,
+			RevokedAt:                    row.RevokedAt,
+			Version:                      versions[row.UID].version,
+			VersionPinned:                versions[row.UID].pinned,
+			VersionSupported:             versionSupported(versions[row.UID].version),
+			Outdated:                     versionOutdated(versions[row.UID].version),
+			MinVersion:                   agentcrypto.MinAgentVersion,
+			Runtime:                      versions[row.UID].runtime,
+			SelfUpdated:                  versions[row.UID].selfUpdated,
+			ImageVersion:                 versions[row.UID].imageVersion,
+			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
+			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
 		})
 	}
 

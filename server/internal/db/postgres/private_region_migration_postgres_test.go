@@ -70,7 +70,7 @@ func TestPrivateRegionMigrationCollapsesBothSpellings_Postgres(t *testing.T) {
 	      values (gen_random_uuid(), ?, ?, '@other/aws-paris', '1 minute', '2026-08-01T00:00:00Z')`,
 		orgOther, chkOther)
 
-	exec(`insert into agents (uid, organization_uid, region, name, ed25519_public_key, x25519_public_key, fingerprint)
+	exec(`insert into agents (uid, organization_uid, region, name, ed25519_public_key, sealing_public_key, fingerprint)
 	      values (gen_random_uuid(), ?, '@oldname/aws-paris', 'a', 'ed', 'age1', 'fp')`, orgRenamed)
 	exec(`insert into agent_enrollment_tokens (uid, organization_uid, region, token_hash, expires_at)
 	      values (gen_random_uuid(), ?, '@newname/aws-paris', 'hash', now() + interval '1 year')`, orgRenamed)

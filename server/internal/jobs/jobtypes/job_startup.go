@@ -117,6 +117,9 @@ func (r *StartupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 	// Ensure the hourly outdated-agent sweep exists (global).
 	r.ensureAgentOutdatedSweepJob(ctx, jctx)
 
+	// Ensure the hourly previous-sealing-key sweep exists (global).
+	r.ensureGlobalJob(ctx, jctx, jobdef.JobTypeAgentSealingKeySweep)
+
 	// Ensure the abandoned-result reaper exists (global, not per-org). Running
 	// it at startup gives an immediate first sweep after a deploy — exactly
 	// when a check that's been quietly stuck on its creation marker for weeks
@@ -824,6 +827,18 @@ func (r *StartupJobRun) ensureAgentOutdatedSweepJob(ctx context.Context, jctx *j
 		ctx, "", string(jobdef.JobTypeAgentOutdatedSweep), nil, nil,
 	); err != nil {
 		jctx.Logger.WarnContext(ctx, "Failed to create agent outdated sweep job (non-fatal)", "error", err)
+	}
+}
+
+// ensureGlobalJob provisions the first run of a global self-rescheduling job.
+// CreateJob dedupes on type+config+org+pending.
+func (r *StartupJobRun) ensureGlobalJob(ctx context.Context, jctx *jobdef.JobContext, jobType jobdef.JobType) {
+	if jctx.Services == nil || jctx.Services.Jobs == nil {
+		return
+	}
+
+	if _, err := jctx.Services.Jobs.CreateJob(ctx, "", string(jobType), nil, nil); err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to create global job (non-fatal)", "type", string(jobType), "error", err)
 	}
 }
 

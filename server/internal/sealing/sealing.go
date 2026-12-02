@@ -346,19 +346,19 @@ func RecipientsForRegions(
 		}
 
 		for _, agent := range agents {
-			if agent.X25519PublicKey == "" {
+			if agent.SealingPublicKey == "" {
 				continue
 			}
 
-			if _, dup := seen[agent.X25519PublicKey]; dup {
+			if _, dup := seen[agent.SealingPublicKey]; dup {
 				continue
 			}
 
-			seen[agent.X25519PublicKey] = struct{}{}
+			seen[agent.SealingPublicKey] = struct{}{}
 			out = append(out, Recipient{
 				Kind: RecipientKindAgent, Region: region,
 				AgentUID: agent.UID, AgentName: agent.Name,
-				Recipient: agent.X25519PublicKey, Fingerprint: credentials.RecipientFingerprint(agent.X25519PublicKey),
+				Recipient: agent.SealingPublicKey, Fingerprint: credentials.RecipientFingerprint(agent.SealingPublicKey),
 			})
 		}
 	}

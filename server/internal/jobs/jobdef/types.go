@@ -154,6 +154,11 @@ const (
 	// org's admins one digest (issue #1177 part A). Global, self-rescheduling
 	// hourly.
 	JobTypeAgentOutdatedSweep JobType = "agent_outdated_sweep"
+	// JobTypeAgentSealingKeySweep clears the previous sealing key of the
+	// agents no sealed blob lists any more (issue #1177 part B): blobs removed
+	// or re-sealed by another path than the re-wrap. Global,
+	// self-rescheduling hourly.
+	JobTypeAgentSealingKeySweep JobType = "agent_sealing_key_sweep"
 	// JobTypeUptimeReport emits the scheduled uptime-report digests
 	// (spec 2026-08-20-01). Global and self-rescheduling hourly; each run
 	// looks for schedules whose weekly/monthly period has just closed in

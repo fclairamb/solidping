@@ -145,6 +145,9 @@ const (
 const (
 	confirmPending = "pending"
 	confirmNone    = "none"
+	// confirmSelf: stored without a confirmation, sealed only to the
+	// re-wrapping agent's own keys (issue #1177 part B).
+	confirmSelf = "self"
 )
 
 // Input is the claim input: the sealed blob, the recipients to seal to, the

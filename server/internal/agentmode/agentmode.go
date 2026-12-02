@@ -114,9 +114,13 @@ func Run(ctx context.Context, cfg *config.Config) error {
 		persistIdentity(ctx, cfg, id, fromEnv, logger, os.Stdout)
 	}
 
+	opts := backendOptions(cfg, regionIdentities, agentRuntime, updater)
+	// A writable keys file lets the agent rotate its sealing key (issue #1177
+	// part B); with SP_AGENT_KEYS the operator runs `solidping agent keys rotate`.
+	opts = append(opts, backend.WithKeysSaver(keysSaver(cfg, fromEnv)))
+
 	wsBackend := backend.NewWSBackend(
-		cfg.Agent.ServerURL, cfg.Agent.EnrollmentToken, name, identity, persist,
-		backendOptions(cfg, regionIdentities, agentRuntime, updater)...,
+		cfg.Agent.ServerURL, cfg.Agent.EnrollmentToken, name, identity, persist, opts...,
 	)
 	updater.Fetcher = wsBackend
 
@@ -372,6 +376,8 @@ func loadIdentity(cfg *config.Config) (*backend.Identity, bool, error) {
 			return nil, false, fmt.Errorf("parse SP_AGENT_KEYS: %w", err)
 		}
 
+		identity.NormalizeSealing()
+
 		return &identity, true, nil
 	}
 
@@ -385,6 +391,9 @@ func loadIdentity(cfg *config.Config) (*backend.Identity, bool, error) {
 		if err := json.Unmarshal(raw, &identity); err != nil {
 			return nil, false, fmt.Errorf("parse %s: %w", path, err)
 		}
+
+		// A file written before sealing identities existed: its one key.
+		identity.NormalizeSealing()
 
 		return &identity, false, nil
 	}
@@ -415,25 +424,9 @@ func persistIdentity(
 	}
 
 	if !fromEnv {
-		written := false
-
-		for _, path := range []string{cfg.Agent.KeysFile, fallbackKeysFile} {
-			if path == "" {
-				continue
-			}
-
-			_ = os.MkdirAll(filepath.Dir(path), 0o700)
-
-			if writeErr := os.WriteFile(path, raw, 0o600); writeErr == nil {
-				logger.InfoContext(ctx, "Agent identity persisted", "path", path)
-
-				written = true
-
-				break
-			}
-		}
-
-		if !written {
+		if path, writeErr := writeKeysFile(cfg, raw); writeErr == nil {
+			logger.InfoContext(ctx, "Agent identity persisted", "path", path)
+		} else {
 			logger.WarnContext(ctx,
 				"Could not write the agent keys file anywhere — this identity will be lost on restart. "+
 					"Mount a writable volume, or start once with SP_AGENT_PRINT_KEYS=true to print the "+
@@ -442,6 +435,81 @@ func persistIdentity(
 	}
 
 	printKeyMaterial(ctx, cfg, raw, logger, out)
+}
+
+// errNoWritableKeysFile is returned when no keys file location is writable.
+var errNoWritableKeysFile = errors.New("no writable agent keys file")
+
+// keysFilePaths are where the keys file is written, in order.
+func keysFilePaths(cfg *config.Config) []string {
+	out := make([]string, 0, 2)
+
+	for _, path := range []string{cfg.Agent.KeysFile, fallbackKeysFile} {
+		if path != "" {
+			out = append(out, path)
+		}
+	}
+
+	return out
+}
+
+// writeKeysFile writes the identity JSON atomically to the first writable
+// keys file location and returns it.
+func writeKeysFile(cfg *config.Config, raw []byte) (string, error) {
+	var lastErr error
+
+	for _, path := range keysFilePaths(cfg) {
+		_ = os.MkdirAll(filepath.Dir(path), 0o700)
+
+		if lastErr = agents.WriteFileAtomic(path, raw); lastErr == nil {
+			return path, nil
+		}
+	}
+
+	if lastErr == nil {
+		lastErr = errNoWritableKeysFile
+	}
+
+	return "", lastErr
+}
+
+// keysFileWritable reports whether a keys file location accepts a new file:
+// the condition to report the rotate-key capability.
+func keysFileWritable(cfg *config.Config) bool {
+	for _, path := range keysFilePaths(cfg) {
+		_ = os.MkdirAll(filepath.Dir(path), 0o700)
+
+		probe, err := os.CreateTemp(filepath.Dir(path), ".agent-keys-probe-*")
+		if err != nil {
+			continue
+		}
+
+		_ = probe.Close()
+		_ = os.Remove(probe.Name())
+
+		return true
+	}
+
+	return false
+}
+
+// keysSaver returns the function a rotation saves the identity with, or nil
+// when the identity comes from SP_AGENT_KEYS or no keys file is writable.
+func keysSaver(cfg *config.Config, fromEnv bool) func(*backend.Identity) error {
+	if fromEnv || !keysFileWritable(cfg) {
+		return nil
+	}
+
+	return func(identity *backend.Identity) error {
+		raw, err := json.MarshalIndent(identity, "", "  ")
+		if err != nil {
+			return fmt.Errorf("serialize agent identity: %w", err)
+		}
+
+		_, err = writeKeysFile(cfg, raw)
+
+		return err
+	}
 }
 
 // printIdentityKeys serializes an already-loaded identity and hands it to
