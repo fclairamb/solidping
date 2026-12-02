@@ -511,10 +511,12 @@ func TestSetDefaultChannel_RejectsForeignChannelID(t *testing.T) {
 	_, err := completeInstall(ctx, t, svc, org.Slug)
 	r.NoError(err)
 
-	r.ErrorIs(svc.SetDefaultChannel(ctx, fake.guild.ID, "C-SOMEONE-ELSES", false), ErrConnectionNotFound)
+	_, err = svc.setDefaultChannel(ctx, fake.guild.ID, "C-SOMEONE-ELSES", false)
+	r.ErrorIs(err, ErrConnectionNotFound)
 
 	// A real one is accepted and recorded with its name.
-	r.NoError(svc.SetDefaultChannel(ctx, fake.guild.ID, "C-ALERTS", false))
+	_, err = svc.setDefaultChannel(ctx, fake.guild.ID, "C-ALERTS", false)
+	r.NoError(err)
 
 	conn, err := svc.GetConnectionByGuildID(ctx, fake.guild.ID)
 	r.NoError(err)

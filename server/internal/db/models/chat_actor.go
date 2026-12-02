@@ -10,4 +10,9 @@ type ChatActor struct {
 	SlackUserID   string
 	SlackUsername string
 	SlackTeamID   string
+	// DiscordUserID, DiscordUsername and DiscordGuildID are the Discord-side
+	// author of a Discord command (security finding BD2).
+	DiscordUserID   string
+	DiscordUsername string
+	DiscordGuildID  string
 }

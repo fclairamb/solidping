@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -24,8 +25,10 @@ const (
 	cmdCheck     = "check"
 	cmdHelp      = "help"
 
-	subAdd  = "add"
-	subList = "list"
+	subAdd            = "add"
+	subList           = "list"
+	subRm             = "rm"
+	subDefaultChannel = "default-channel"
 )
 
 // Command is a transport-agnostic SolidPing command invocation.
@@ -68,15 +71,33 @@ func DispatchCommand(ctx context.Context, svc *Service, cmd *Command) (*CommandR
 		"command", cmd.Command, "subcommand", cmd.Subcommand,
 		"guild_id", cmd.GuildID, "user_id", cmd.UserID)
 
+	// Commands that change the org act as the SolidPing member the Discord
+	// account is bound to, with that member's role (security finding BD2).
+	// Read-only commands stay open to anyone in the guild.
+	var actor models.ChatActor
+
+	if minRole, action := commandFloor(cmd); minRole != "" {
+		member, refusal := chatMember(ctx, svc, cmd, minRole, action)
+		if refusal != nil {
+			slog.InfoContext(ctx, "Discord command refused by the role floor",
+				"command", cmd.Command, "subcommand", cmd.Subcommand,
+				"guild_id", cmd.GuildID, "user_id", cmd.UserID)
+
+			return refusal, nil
+		}
+
+		actor = member
+	}
+
 	switch cmd.Command {
 	case cmdChecks:
-		return dispatchChecks(ctx, svc, cmd)
+		return dispatchChecks(ctx, svc, cmd, actor)
 	case cmdCheck:
-		return checksAdd(ctx, svc, cmd)
+		return checksAdd(ctx, svc, cmd, actor)
 	case cmdIncidents:
 		return incidentsList(ctx, svc, cmd)
 	case cmdConfig:
-		return dispatchConfig(ctx, svc, cmd)
+		return dispatchConfig(ctx, svc, cmd, actor)
 	case cmdComment:
 		return commentCommand(ctx, svc, cmd)
 	case cmdHelp, "":
@@ -87,23 +108,27 @@ func DispatchCommand(ctx context.Context, svc *Service, cmd *Command) (*CommandR
 	}
 }
 
-func dispatchChecks(ctx context.Context, svc *Service, cmd *Command) (*CommandResponse, error) {
+func dispatchChecks(
+	ctx context.Context, svc *Service, cmd *Command, actor models.ChatActor,
+) (*CommandResponse, error) {
 	switch cmd.Subcommand {
 	case subAdd:
-		return checksAdd(ctx, svc, cmd)
+		return checksAdd(ctx, svc, cmd, actor)
 	case subList, "ls", "":
 		return checksList(ctx, svc, cmd)
-	case "rm", "remove", "delete":
-		return checksRemove(ctx, svc, cmd)
+	case subRm, "remove", "delete":
+		return checksRemove(ctx, svc, cmd, actor)
 	default:
 		return ephemeral(fmt.Sprintf(
 			"Unknown checks subcommand: `%s`. Available: `add`, `list`, `rm`.", cmd.Subcommand)), nil
 	}
 }
 
-func dispatchConfig(ctx context.Context, svc *Service, cmd *Command) (*CommandResponse, error) {
-	if cmd.Subcommand == "default-channel" {
-		return configDefaultChannel(ctx, svc, cmd)
+func dispatchConfig(
+	ctx context.Context, svc *Service, cmd *Command, actor models.ChatActor,
+) (*CommandResponse, error) {
+	if cmd.Subcommand == subDefaultChannel {
+		return configDefaultChannel(ctx, svc, cmd, actor)
 	}
 
 	return ephemeral("Usage: `/solidping config default-channel #channel`"), nil
@@ -128,7 +153,7 @@ const notConnectedMessage = "This Discord server is not connected to SolidPing. 
 	"Install the SolidPing bot from your organization's dashboard."
 
 // checksAdd implements `checks add <url>` and the `check <url>` shorthand.
-func checksAdd(ctx context.Context, svc *Service, cmd *Command) (*CommandResponse, error) {
+func checksAdd(ctx context.Context, svc *Service, cmd *Command, actor models.ChatActor) (*CommandResponse, error) {
 	if len(cmd.Args) == 0 {
 		return ephemeral("Missing URL. Usage: `/solidping checks add <url>`"), nil
 	}
@@ -138,8 +163,12 @@ func checksAdd(ctx context.Context, svc *Service, cmd *Command) (*CommandRespons
 		return ephemeral("Invalid URL. Please provide a valid HTTP or HTTPS URL."), nil
 	}
 
-	result, err := svc.CreateCheck(ctx, cmd.GuildID, target)
+	result, err := svc.CreateCheck(ctx, cmd.GuildID, actor, target)
 	if err != nil {
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return ephemeral("🔒 You can no longer add checks in this organization."), nil
+		}
+
 		slog.ErrorContext(ctx, "Discord: failed to create check",
 			"url", checkhttp.RedactURL(target), "error", checkhttp.RedactURL(err.Error()))
 
@@ -217,20 +246,22 @@ func checksList(ctx context.Context, svc *Service, cmd *Command) (*CommandRespon
 	return reply(fmt.Sprintf("**%d checks**\n%s", len(resp.Data), strings.Join(lines, "\n"))), nil
 }
 
-func checksRemove(ctx context.Context, svc *Service, cmd *Command) (*CommandResponse, error) {
+func checksRemove(ctx context.Context, svc *Service, cmd *Command, actor models.ChatActor) (*CommandResponse, error) {
 	if len(cmd.Args) == 0 {
 		return ephemeral("Missing check slug. Usage: `/solidping checks rm <slug>`"), nil
 	}
 
-	org, err := resolveOrg(ctx, svc, cmd.GuildID)
-	if err != nil {
-		//nolint:nilerr // an unconnected guild gets an explanation, not an error
-		return ephemeral(notConnectedMessage), nil
-	}
-
 	slug := cmd.Args[0]
 
-	if err := svc.checksService.DeleteCheck(ctx, org.Slug, slug); err != nil {
+	if err := svc.DeleteCheck(ctx, cmd.GuildID, actor, slug); err != nil {
+		if errors.Is(err, ErrConnectionNotFound) {
+			return ephemeral(notConnectedMessage), nil
+		}
+
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return ephemeral("🔒 You can no longer remove checks in this organization."), nil
+		}
+
 		slog.ErrorContext(ctx, "Discord: failed to delete check", "slug", slug, "error", err)
 
 		return ephemeral("Failed to remove check: " + err.Error()), nil
@@ -320,7 +351,9 @@ func derefTime(t *time.Time) time.Time {
 }
 
 // configDefaultChannel implements `config default-channel #channel`.
-func configDefaultChannel(ctx context.Context, svc *Service, cmd *Command) (*CommandResponse, error) {
+func configDefaultChannel(
+	ctx context.Context, svc *Service, cmd *Command, actor models.ChatActor,
+) (*CommandResponse, error) {
 	if len(cmd.Args) == 0 {
 		return ephemeral("Usage: `/solidping config default-channel #channel`"), nil
 	}
@@ -330,7 +363,11 @@ func configDefaultChannel(ctx context.Context, svc *Service, cmd *Command) (*Com
 		return ephemeral("That does not look like a channel. Usage: `/solidping config default-channel #channel`"), nil
 	}
 
-	if err := svc.SetDefaultChannel(ctx, cmd.GuildID, channelID, true); err != nil {
+	if err := svc.SetDefaultChannel(ctx, cmd.GuildID, actor, channelID, true); err != nil {
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return ephemeral("🔒 You can no longer change where alerts go in this organization."), nil
+		}
+
 		slog.WarnContext(ctx, "Discord: failed to set default channel",
 			"guild_id", cmd.GuildID, "channel_id", channelID, "error", err)
 

@@ -863,3 +863,26 @@ func TestRedactTruncatesThroughPointers(t *testing.T) {
 	r.True(ok)
 	r.Len(stored, 256)
 }
+
+// TestRecordStampsChatOrigin: an event caused by a chat command names the chat
+// account that typed it next to the SolidPing actor (security finding BD2).
+func TestRecordStampsChatOrigin(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	ctx := audit.WithUser(t.Context(), "user-1", models.ActorTypeUser)
+	ctx = audit.WithChatOrigin(ctx, models.JSONMap{"platform": "discord", "user_id": "SNOW-1"})
+
+	event := audit.Record(ctx, &fakeStore{}, testOrg,
+		models.EventTypeCheckDeleted, audit.Target{Type: "check", UID: "c1"}, nil)
+
+	r.NotNil(event)
+	r.Equal("user-1", *event.ActorUID)
+	r.Equal(map[string]any{"platform": "discord", "user_id": "SNOW-1"},
+		event.Payload[audit.PayloadKeyChatOrigin])
+
+	plain := audit.Record(t.Context(), &fakeStore{}, testOrg,
+		models.EventTypeCheckDeleted, audit.Target{}, nil)
+	r.NotContains(plain.Payload, audit.PayloadKeyChatOrigin)
+}
