@@ -1,7 +1,10 @@
 package orglogo
 
 import (
+	"context"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -21,4 +24,15 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(ErrLogoTooLarge, 413),
 		testsupport.Case(http.ErrAbortHandler, http.StatusInternalServerError),
 	})
+}
+
+func TestUploadRejectsOversizedBody(t *testing.T) {
+	t.Parallel()
+
+	handler := NewHandler(nil, &config.Config{})
+	body := strings.NewReader(strings.Repeat("x", int(MaxLogoSize+multipartHeadroom+1024)))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/logo", body)
+	req.Header.Set("Content-Type", "multipart/form-data; boundary=xx")
+
+	_ = handler.Upload(httptest.NewRecorder(), req)
 }

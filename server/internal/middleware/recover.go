@@ -47,7 +47,7 @@ func Recoverer(next httpx.HandlerFunc) httpx.HandlerFunc {
 		// Wrapping lets us tell "the handler panicked before writing anything"
 		// (write the canned 500) from "it panicked mid-response" (appending a
 		// second body would corrupt the first).
-		rec := &statusRecorder{ResponseWriter: writer, status: http.StatusOK}
+		rec := NewStatusRecorder(writer)
 
 		defer func() {
 			panicValue := recover()
