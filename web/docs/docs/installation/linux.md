@@ -100,15 +100,15 @@ SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`
 ## Arch Linux
 
 On Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro, Arch Linux ARM), install the
-`solidping-bin` package from the SolidPing pacman repository
-([fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch)). It ships the
+`solidping-bin` package from the SolidPing pacman repository at `pkg.solidping.io/arch`
+([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)). It ships the
 release binary, a systemd unit and a `solidping` system user, for `x86_64`, `aarch64` and
 `riscv64`. Packages and the repository database are signed.
 
 Trust the signing key (fingerprint `5750 3231 B9BC 8463 C99B  C310 87F4 C87E 4672 3C31`):
 
 ```bash
-curl -fsSL https://arch.solidping.io/solidping.gpg | sudo pacman-key --add -
+curl -fsSL https://pkg.solidping.io/solidping-arch.gpg | sudo pacman-key --add -
 sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
 ```
 
@@ -116,7 +116,7 @@ Add the repository to `/etc/pacman.conf`:
 
 ```ini
 [solidping]
-Server = https://arch.solidping.io/$arch
+Server = https://pkg.solidping.io/arch/$arch
 ```
 
 Install and start it:
@@ -130,6 +130,10 @@ The data lives in `/var/lib/solidping`, and the first login is printed in
 `sudo journalctl -u solidping`. `sudo pacman -Syu` upgrades SolidPing with the rest of the
 system. The package already installs the unit: skip `solidping service install` and the
 [systemd Service](#systemd-service) section below.
+
+Already using `Server = https://arch.solidping.io/$arch`? It keeps working with the same key
+and package. To move to the canonical repository, replace that line with the one above and run
+`sudo pacman -Sy`.
 
 ## macOS
 
