@@ -304,7 +304,8 @@ func TestRewrap_NoProvableKey(t *testing.T) {
 
 	check := h.sealedCheck("acme-db", map[string]any{"password": "pw"}, oldRecipient)
 
-	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: newRecipient, Force: true})
+	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1",
+		&agents.SetRegionKeyRequest{Recipient: newRecipient, Force: true})
 	r.NoError(err)
 
 	h.enroll("holder", true, "region-key-"+credentials.RecipientFingerprint(oldRecipient))

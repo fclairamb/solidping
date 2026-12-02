@@ -204,7 +204,8 @@ func TestMarkSealedBound(t *testing.T) {
 	withFields, err := credentials.MarkSealedBound(envelope, []string{"script", "env", "tunnelCheckUid", "env"})
 	require.NoError(t, err)
 	require.Equal(t, []string{"env", "script", "tunnelCheckUid"}, credentials.SealedBoundTargetFields(withFields))
-	rewrapped, err = credentials.RewrapSealedEnvelope(withFields, credentials.KindClassic, []string{fix.Fingerprint}, fix.CT)
+	rewrapped, err = credentials.RewrapSealedEnvelope(
+		withFields, credentials.KindClassic, []string{fix.Fingerprint}, fix.CT)
 	require.NoError(t, err)
 	require.Equal(t, []string{"env", "script", "tunnelCheckUid"}, credentials.SealedBoundTargetFields(rewrapped))
 }

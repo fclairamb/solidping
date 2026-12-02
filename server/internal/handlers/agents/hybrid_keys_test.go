@@ -90,7 +90,10 @@ func TestRegionKeyDistributionCheck(t *testing.T) {
 	listed, ok := body["agents"].([]any)
 	r.True(ok)
 	r.Len(listed, 1)
-	r.Equal(missing.UID, listed[0].(map[string]any)["uid"])
+
+	first, ok := listed[0].(map[string]any)
+	r.True(ok)
+	r.Equal(missing.UID, first["uid"])
 
 	keys, err := sealing.RegionKeys(ctx, s.dbSvc, s.org.UID)
 	r.NoError(err)
@@ -109,7 +112,7 @@ func TestRegionKeyDistributionCheck(t *testing.T) {
 		Set("capabilities = ?", []string{rotatedCap}).Where("slug = ?", agentcrypto.WorkerSlug(missing.UID)).Exec(ctx)
 	r.NoError(err)
 
-	r.NoError(s.dbSvc.RevokeAgent(ctx, s.org.UID, listed[0].(map[string]any)["uid"].(string)))
+	r.NoError(s.dbSvc.RevokeAgent(ctx, s.org.UID, missing.UID))
 
 	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: rotated})
 	var notDistributed *agents.RegionKeyNotDistributedError

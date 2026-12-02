@@ -123,21 +123,27 @@ func (s *Service) countChecksNotSealedTo(ctx context.Context, orgUID, region, fi
 	return count, nil
 }
 
-// regionKeyState reads the org's region keys and the workers' capabilities.
+// regionKeyState reads the org's region keys, the workers' capabilities and
+// the open switch windows (issue #1177 part C).
 func (s *Service) regionKeyState(
 	ctx context.Context, orgUID string,
-) (map[string]sealing.RegionKey, map[string][]string, error) {
+) (map[string]sealing.RegionKey, map[string][]string, map[string]sealing.RegionWindow, error) {
 	keys, err := sealing.RegionKeys(ctx, s.db, orgUID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	caps, err := s.workerCapabilities(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	return keys, caps, nil
+	windows, err := sealing.RegionWindows(ctx, s.db, orgUID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	return keys, caps, windows, nil
 }
 
 // workerCapabilities maps each agent UID to its worker row's capabilities.

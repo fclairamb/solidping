@@ -212,7 +212,8 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, request *http.Re
 		// fields carries the same list as agents, in the shape the clients
 		// already read from an error (uid as name, agent name as message).
 		fields := make([]base.ValidationErrorField, 0, len(notDistributed.Agents))
-		for _, agent := range notDistributed.Agents {
+		for i := range notDistributed.Agents {
+			agent := &notDistributed.Agents[i]
 			fields = append(fields, base.ValidationErrorField{Name: agent.UID, Message: agent.Name})
 		}
 

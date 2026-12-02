@@ -56,7 +56,8 @@ func TestRegionKeyLifecycle(t *testing.T) {
 	r.NoError(err)
 	r.Equal(rotated, stored["@dc1"].Recipient)
 
-	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: "AGE-SECRET-KEY-1NOPE", Force: true})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1",
+		&agents.SetRegionKeyRequest{Recipient: "AGE-SECRET-KEY-1NOPE", Force: true})
 	r.ErrorIs(err, agents.ErrInvalidRegionKey)
 
 	_, err = s.svc.SetRegionKey(ctx, "acme", "nowhere", &agents.SetRegionKeyRequest{Recipient: rotated, Force: true})

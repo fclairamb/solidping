@@ -43,8 +43,8 @@ func TestKeyKind(t *testing.T) {
 
 	// A prefix match alone never validates.
 	for _, bad := range []string{"age1pq1", "age1pq1qqqq", hybrid[:len(hybrid)-1], "age1zzz", "", "AGE-SECRET-KEY-PQ-1X"} {
-		_, err := credentials.KeyKind(bad)
-		r.ErrorIs(err, credentials.ErrInvalidRecipient, bad)
+		_, badErr := credentials.KeyKind(bad)
+		r.ErrorIs(badErr, credentials.ErrInvalidRecipient, bad)
 	}
 
 	_, err = credentials.IdentityKind("AGE-SECRET-KEY-PQ-1QQQ")
@@ -173,7 +173,7 @@ func TestNoClassicKeyGeneration(t *testing.T) {
 			return nil
 		}
 
-		raw, readErr := os.ReadFile(path) //nolint:gosec // walking the repository's own sources
+		raw, readErr := os.ReadFile(path)
 		if readErr != nil {
 			return readErr
 		}

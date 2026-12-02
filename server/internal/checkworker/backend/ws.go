@@ -863,6 +863,30 @@ func jitterDuration(base time.Duration) time.Duration {
 	return base + time.Duration(delta)
 }
 
+// readEnrollHello reads the hello of an enrollment connection (no identity
+// yet). A server that does not announce hybrid keys cannot seal to one: a
+// new agent enrolls there with a classic key (issue #1177 part C).
+func (b *WSBackend) readEnrollHello(ctx context.Context, conn *websocket.Conn) error {
+	var hello agents.ServerFrame
+	if err := wsjson.Read(ctx, conn, &hello); err != nil {
+		_ = conn.Close(websocket.StatusProtocolError, "no hello")
+
+		return fmt.Errorf("read hello: %w", err)
+	}
+
+	if slices.Contains(hello.SealingKinds, agents.SealingKindHybrid) {
+		return nil
+	}
+
+	if err := b.useClassicKeyForLegacyServer(ctx); err != nil {
+		_ = conn.Close(websocket.StatusInternalError, "key generation failed")
+
+		return err
+	}
+
+	return nil
+}
+
 // dialEnroll performs the first connection: enrollment bearer, keypair public
 // halves in the enroll frame, identity persisted on success.
 func (b *WSBackend) dialEnroll(ctx context.Context) error {
@@ -878,22 +902,8 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		return err
 	}
 
-	// hello (no identity yet)
-	var hello agents.ServerFrame
-	if err := wsjson.Read(ctx, conn, &hello); err != nil {
-		_ = conn.Close(websocket.StatusProtocolError, "no hello")
-
-		return fmt.Errorf("read hello: %w", err)
-	}
-
-	// A server that does not announce hybrid keys cannot seal to one: a new
-	// agent enrolls there with a classic key (issue #1177 part C).
-	if !slices.Contains(hello.SealingKinds, agents.SealingKindHybrid) {
-		if err := b.useClassicKeyForLegacyServer(ctx); err != nil {
-			_ = conn.Close(websocket.StatusInternalError, "key generation failed")
-
-			return err
-		}
+	if err := b.readEnrollHello(ctx, conn); err != nil {
+		return err
 	}
 
 	// The newest sealing key: a re-enrollment registers the key a pending

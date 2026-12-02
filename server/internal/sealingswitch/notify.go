@@ -55,7 +55,9 @@ type AgentRow struct {
 
 // EmailData is the agents-sealing-keys.html view model, without the org
 // branding. The email preview builds its fixture through it too.
-func EmailData(variant string, agents []AgentRow, regionKeys []string, switchAt time.Time, locationsURL string) map[string]any {
+func EmailData(
+	variant string, agents []AgentRow, regionKeys []string, switchAt time.Time, locationsURL string,
+) map[string]any {
 	items := make([]map[string]any, 0, len(agents))
 	for i := range agents {
 		items = append(items, map[string]any{"Name": agents[i].Name, "Region": agents[i].Region})
@@ -157,10 +159,11 @@ func (s *Service) sendWindowEmails(ctx context.Context, orgUID string) error {
 	now := s.Now()
 	changed := false
 
-	for region, window := range windows {
+	for region := range windows {
+		window := windows[region]
 		switchAt := window.StartedAt.Add(s.Window)
 
-		variant := ""
+		var variant string
 
 		switch {
 		case window.EmailsSent < 2 && !now.Before(switchAt.Add(-closingEmailLead)):
@@ -250,8 +253,8 @@ func (s *Service) maybeClassicNotice(
 
 	var classicKeys []string
 
-	for region, key := range keys {
-		if models.IsClassicSealingKey(key.Recipient) {
+	for region := range keys {
+		if models.IsClassicSealingKey(keys[region].Recipient) {
 			classicKeys = append(classicKeys, region)
 		}
 	}

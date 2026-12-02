@@ -153,6 +153,7 @@ func (h *Handler) checkRotation(
 
 	// Only a hybrid key may be registered now (issue #1177 part C).
 	if credentials.ValidateHybridRecipient(newKey) != nil {
+		//nolint:nilerr // a classic key is a refusal answered to the agent, not an error
 		return agentcrypto.RotationWeakerKey,
 			"the new sealing key must be a hybrid (post-quantum, age1pq1…) key", nil
 	}
@@ -252,15 +253,7 @@ func (h *Handler) handleRotateKeyProof(
 		return
 	}
 
-	trigger := models.AgentRotationTriggerAgent
-	if state.rotationRequested {
-		trigger = models.AgentRotationTriggerAdmin
-	}
-
-	// A classic key replaced by a hybrid one is the conversion (part C).
-	if models.IsClassicSealingKey(pending.oldKey) && models.IsHybridSealingKey(pending.newKey) {
-		trigger = models.AgentRotationTriggerConversion
-	}
+	trigger := rotationTrigger(state, pending)
 
 	mode, err := h.rotationMode(ctx, state.agent, pending)
 	if err != nil {
@@ -286,19 +279,7 @@ func (h *Handler) handleRotateKeyProof(
 	}
 
 	state.rotationRequested = false
-
-	switch mode {
-	case rotationToNext:
-		newKey := pending.newKey
-		state.agent.NextSealingPublicKey = &newKey
-	case rotationAdopt:
-		state.agent.SealingPublicKey = pending.newKey
-		state.agent.NextSealingPublicKey = nil
-	default:
-		state.agent.SealingPublicKey = pending.newKey
-		oldKey := pending.oldKey
-		state.agent.PreviousSealingPublicKey = &oldKey
-	}
+	applyRotation(state.agent, pending, mode)
 
 	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
 		Type: agentcrypto.MsgTypeAck, ID: frame.ID, SealingFingerprints: sealingFingerprintsOf(state.agent),
@@ -318,6 +299,36 @@ func (h *Handler) handleRotateKeyProof(
 	default:
 		h.startRotationRewrap(ctx, state.agent, credentials.RecipientFingerprint(pending.oldKey))
 		h.evaluateRegion(ctx, state.agent)
+	}
+}
+
+// rotationTrigger is what started a rotation: the conversion of a classic
+// key to a hybrid one (part C), an admin request, or the agent itself.
+func rotationTrigger(state *connState, pending *pendingRotation) string {
+	if models.IsClassicSealingKey(pending.oldKey) && models.IsHybridSealingKey(pending.newKey) {
+		return models.AgentRotationTriggerConversion
+	}
+
+	if state.rotationRequested {
+		return models.AgentRotationTriggerAdmin
+	}
+
+	return models.AgentRotationTriggerAgent
+}
+
+// applyRotation mirrors a committed rotation on the connection's agent.
+func applyRotation(agent *models.Agent, pending *pendingRotation, mode string) {
+	switch mode {
+	case rotationToNext:
+		newKey := pending.newKey
+		agent.NextSealingPublicKey = &newKey
+	case rotationAdopt:
+		agent.SealingPublicKey = pending.newKey
+		agent.NextSealingPublicKey = nil
+	default:
+		agent.SealingPublicKey = pending.newKey
+		oldKey := pending.oldKey
+		agent.PreviousSealingPublicKey = &oldKey
 	}
 }
 

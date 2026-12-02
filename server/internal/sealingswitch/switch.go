@@ -228,28 +228,8 @@ func (s *Service) Evaluate(ctx context.Context, orgUID, region string) (*Outcome
 func (s *Service) afterEvaluate(
 	ctx context.Context, orgUID, region string, window *sealing.RegionWindow, outcome *Outcome,
 ) error {
-	classic, err := sealing.IsClassicPerAgentRegion(ctx, s.db, orgUID, region)
-	if err != nil {
+	if err := s.updateWindow(ctx, orgUID, region, window); err != nil {
 		return err
-	}
-
-	if !classic {
-		if err := sealing.CloseRegionWindow(ctx, s.db, orgUID, region); err != nil {
-			return err
-		}
-	} else if window == nil {
-		waiting, err := s.hasWaitingKey(ctx, orgUID, region)
-		if err != nil {
-			return err
-		}
-
-		if waiting {
-			if _, err := sealing.OpenRegionWindow(ctx, s.db, orgUID, region, s.Now()); err != nil {
-				return err
-			}
-
-			s.logger.InfoContext(ctx, "Hybrid sealing key switch window opened", "org", orgUID, "region", region)
-		}
 	}
 
 	if !outcome.Switched {
@@ -260,11 +240,41 @@ func (s *Service) afterEvaluate(
 		"org", orgUID, "region", region, "reason", outcome.Reason,
 		"converted", len(outcome.Converted), "out_of_sync", len(outcome.OutOfSync))
 
-	s.startRewraps(ctx, orgUID, region, outcome)
+	s.startRewraps(ctx, orgUID, outcome)
 
 	if len(outcome.OutOfSync) > 0 {
 		s.sendOutOfSyncEmail(ctx, orgUID, region, outcome)
 	}
+
+	return nil
+}
+
+// updateWindow closes the window of a region that is no longer classic, and
+// opens one for a classic region with a waiting hybrid key.
+func (s *Service) updateWindow(ctx context.Context, orgUID, region string, window *sealing.RegionWindow) error {
+	classic, err := sealing.IsClassicPerAgentRegion(ctx, s.db, orgUID, region)
+	if err != nil {
+		return err
+	}
+
+	if !classic {
+		return sealing.CloseRegionWindow(ctx, s.db, orgUID, region)
+	}
+
+	if window != nil {
+		return nil
+	}
+
+	waiting, err := s.hasWaitingKey(ctx, orgUID, region)
+	if err != nil || !waiting {
+		return err
+	}
+
+	if _, err := sealing.OpenRegionWindow(ctx, s.db, orgUID, region, s.Now()); err != nil {
+		return err
+	}
+
+	s.logger.InfoContext(ctx, "Hybrid sealing key switch window opened", "org", orgUID, "region", region)
 
 	return nil
 }
@@ -288,7 +298,7 @@ func (s *Service) hasWaitingKey(ctx context.Context, orgUID, region string) (boo
 // startRewraps re-wraps the region's blobs on each converted agent, then the
 // ones still stale on any agent. Detached and best effort: the region's
 // re-wrap action covers a failure.
-func (s *Service) startRewraps(ctx context.Context, orgUID, region string, outcome *Outcome) {
+func (s *Service) startRewraps(ctx context.Context, orgUID string, outcome *Outcome) {
 	if s.rewrap == nil {
 		return
 	}

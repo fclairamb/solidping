@@ -242,12 +242,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		monitors = found
 	}
 
-	regionKeys, workerCaps, err := s.regionKeyState(ctx, org.UID)
-	if err != nil {
-		return nil, err
-	}
-
-	windows, err := sealing.RegionWindows(ctx, s.db, org.UID)
+	regionKeys, workerCaps, windows, err := s.regionKeyState(ctx, org.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -263,13 +258,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 			return nil, listErr
 		}
 
-		online := 0
-
-		for _, agent := range active {
-			if regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
-				online++
-			}
-		}
+		online := onlineAgents(active, cutoff)
 
 		row := PrivateRegionResponse{
 			Slug:               defs[i].Slug,
@@ -297,12 +286,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 			return nil, keyErr
 		}
 
-		var window *sealing.RegionWindow
-		if found, open := windows[full]; open {
-			window = &found
-		}
-
-		sealingKindRow(&row, key, active, window)
+		sealingKindRow(&row, key, active, windows)
 
 		data = append(data, row)
 	}
@@ -1194,7 +1178,7 @@ func versionOutdated(version *string) bool {
 // sealingKindRow fills the hybrid key fields of a private region row (issue
 // #1177 part C).
 func sealingKindRow(
-	row *PrivateRegionResponse, key *sealing.RegionKey, active []*models.Agent, window *sealing.RegionWindow,
+	row *PrivateRegionResponse, key *sealing.RegionKey, active []*models.Agent, windows map[string]sealing.RegionWindow,
 ) {
 	if key != nil {
 		row.RegionKeyClassic = models.IsClassicSealingKey(key.Recipient)
@@ -1209,7 +1193,7 @@ func sealingKindRow(
 
 	row.SealingKind = string(sealing.PerAgentRegionKind(active))
 
-	if window != nil && row.SealingKind == string(credentials.KindClassic) {
+	if window, open := windows[row.Region]; open && row.SealingKind == string(credentials.KindClassic) {
 		started := window.StartedAt
 		switchAt := started.Add(sealing.SwitchWindow)
 		row.SwitchWindowStartedAt = &started
@@ -1234,4 +1218,17 @@ func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]se
 			out.SealingSwitchAt = &switchAt
 		}
 	}
+}
+
+// onlineAgents counts the agents seen within the liveness window.
+func onlineAgents(active []*models.Agent, cutoff time.Time) int {
+	online := 0
+
+	for _, agent := range active {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+			online++
+		}
+	}
+
+	return online
 }

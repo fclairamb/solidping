@@ -67,17 +67,17 @@ func newHybridEnv(t *testing.T) (*env, *lazySwitch) {
 
 // addClassicAgent inserts an active agent of the test region holding a
 // classic key, enrolled before hybrid keys existed.
-func (e *env) addClassicAgent(name string) (*models.Agent, string) {
+func (e *env) addClassicAgent(name string) *models.Agent {
 	e.t.Helper()
 
-	identity, recipient, err := credentials.GenerateClassicKeypairForLegacyServer()
+	_, recipient, err := credentials.GenerateClassicKeypairForLegacyServer()
 	require.NoError(e.t, err)
 
 	agent := models.NewAgent(e.org.UID, testRegion, name, "ed-"+name, recipient, "fp-"+name)
 	_, err = e.dbSvc.DB().NewInsert().Model(agent).Exec(e.t.Context())
 	require.NoError(e.t, err)
 
-	return agent, identity
+	return agent
 }
 
 // TestEnrollRefusesAClassicKey: an old binary sending a classic key is
@@ -189,7 +189,7 @@ func TestClassicAgentConvertsAndTheRegionSwitches(t *testing.T) {
 		Set("sealing_public_key = ?", classicRecipient).Where("uid = ?", uid).Exec(ctx)
 	r.NoError(err)
 
-	other, _ := e.addClassicAgent("read-only")
+	other := e.addClassicAgent("read-only")
 
 	classicKeys := agent.Identity()
 	classicKeys.X25519Identity = classicIdentity

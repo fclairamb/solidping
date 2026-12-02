@@ -994,6 +994,25 @@ func isDevBuild(v string) bool {
 // clobber what the enroll frame (or a subsequent claim) already stored.
 //
 // bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
+// identityHello is the hello greeting an identified agent.
+func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
+	return agentcrypto.ServerFrame{
+		Type:       agentcrypto.MsgTypeHello,
+		Protocol:   agentcrypto.ProtocolVersion,
+		ServerTime: time.Now().UTC().Format(time.RFC3339),
+		AgentUID:   agent.UID,
+		WorkerUID:  workerUID,
+		Region:     agent.Region,
+		// Same rule as the agenttasks routes, which answer a system agent 403.
+		NoWorkerTasks:       agent.IsSystem(),
+		ServerVersion:       version.Get().Version,
+		MinAgentVersion:     agentcrypto.MinAgentVersion,
+		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
+		SealingKinds:        credentials.SupportedSealingKinds(),
+	}
+}
+
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
 func (h *Handler) runAgentConnection(
 	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport versionReport,
@@ -1052,21 +1071,7 @@ func (h *Handler) runAgentConnection(
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
-	if err := wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
-		Type:       agentcrypto.MsgTypeHello,
-		Protocol:   agentcrypto.ProtocolVersion,
-		ServerTime: time.Now().UTC().Format(time.RFC3339),
-		AgentUID:   agent.UID,
-		WorkerUID:  workerUID,
-		Region:     agent.Region,
-		// Same rule as the agenttasks routes, which answer a system agent 403.
-		NoWorkerTasks:       agent.IsSystem(),
-		ServerVersion:       version.Get().Version,
-		MinAgentVersion:     agentcrypto.MinAgentVersion,
-		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
-		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
-		SealingKinds:        credentials.SupportedSealingKinds(),
-	}); err != nil {
+	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID)); err != nil {
 		return
 	}
 

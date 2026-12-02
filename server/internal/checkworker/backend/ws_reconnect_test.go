@@ -111,13 +111,17 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 
 	if !isEnroll {
 		return wsjson.Write(ctx, conn, agents.ServerFrame{
-			Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, AgentUID: "agent-1", WorkerUID: "worker-1", Region: f.region,
+			Type:         agents.MsgTypeHello,
+			SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks,
 		}) == nil
 	}
 
 	if err := wsjson.Write(ctx, conn, agents.ServerFrame{
-		Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, Protocol: agents.ProtocolVersion, ServerTime: now,
+		Type:         agents.MsgTypeHello,
+		SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+		Protocol:     agents.ProtocolVersion, ServerTime: now,
 	}); err != nil {
 		return false
 	}
@@ -137,7 +141,9 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 	}
 
 	return wsjson.Write(ctx, conn, agents.ServerFrame{
-		Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, AgentUID: "agent-1", WorkerUID: "worker-1", Region: f.region,
+		Type:         agents.MsgTypeHello,
+		SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks,
 	}) == nil
 }

@@ -272,16 +272,16 @@ func RecipientsKind(recipients []string) (Kind, error) {
 	var kind Kind
 
 	for _, recipient := range recipients {
-		k, err := KeyKind(recipient)
+		recKind, err := KeyKind(recipient)
 		if err != nil {
 			return "", err
 		}
 
-		if kind != "" && k != kind {
+		if kind != "" && recKind != kind {
 			return "", ErrMixedRecipientKinds
 		}
 
-		kind = k
+		kind = recKind
 	}
 
 	if kind == "" {
@@ -396,16 +396,16 @@ func UnsealWithIdentities(envelope string, identities ...string) (map[string]any
 		return nil, ErrInvalidIdentity
 	}
 
-	ct, err := base64.StdEncoding.DecodeString(env.CT)
+	raw, err := base64.StdEncoding.DecodeString(env.CT)
 	if err != nil {
 		return nil, fmt.Errorf("decode sealed ciphertext: %w", err)
 	}
 
-	if kindErr := checkStanzaKind(ct, env.kind()); kindErr != nil {
+	if kindErr := checkStanzaKind(raw, env.kind()); kindErr != nil {
 		return nil, kindErr
 	}
 
-	rdr, err := age.Decrypt(bytes.NewReader(ct), parsed...)
+	rdr, err := age.Decrypt(bytes.NewReader(raw), parsed...)
 	if err != nil {
 		return nil, fmt.Errorf("age decrypt: %w", err)
 	}
@@ -542,22 +542,22 @@ func stanzasKind(stanzas []string) (Kind, error) {
 	var kind Kind
 
 	for _, stanza := range stanzas {
-		var k Kind
+		var stanzaKind Kind
 
 		switch stanza {
 		case stanzaTypeClassic:
-			k = KindClassic
+			stanzaKind = KindClassic
 		case stanzaTypeHybrid:
-			k = KindHybrid
+			stanzaKind = KindHybrid
 		default:
 			return "", fmt.Errorf("%w: unknown stanza %q", ErrSealedCiphertextHeader, stanza)
 		}
 
-		if kind != "" && k != kind {
+		if kind != "" && stanzaKind != kind {
 			return "", fmt.Errorf("%w: stanzas mix classic and hybrid keys", ErrSealedCiphertextHeader)
 		}
 
-		kind = k
+		kind = stanzaKind
 	}
 
 	if kind == "" {
