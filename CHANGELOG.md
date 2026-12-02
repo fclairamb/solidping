@@ -5,17 +5,16 @@
 
 ### Features
 
-* **agents:** post-quantum hybrid sealing keys, key rotation and minimum agent version ([#1179](https://github.com/fclairamb/solidping/issues/1179)) ([b09cabb](https://github.com/fclairamb/solidping/commit/b09cabbf70f1c4b35a47682c42a6b0d5a0fc1ff1))
-* **dash0:** Dark gray theme and System option on the theme switch ([#1175](https://github.com/fclairamb/solidping/issues/1175)) ([3e9d4c4](https://github.com/fclairamb/solidping/commit/3e9d4c4cd7cf6ba4a2a896ae3a55eb6740cf7bf8))
-* **release:** ship a vendored source tarball for distribution packagers ([#1180](https://github.com/fclairamb/solidping/issues/1180)) ([a833108](https://github.com/fclairamb/solidping/commit/a833108168292b207218d19dfc61e3f0924d847b))
+* **agents:** agent sealing keys are now post-quantum hybrid keys, can be rotated, and the server can require a minimum agent version ([#1179](https://github.com/fclairamb/solidping/issues/1179)) ([b09cabb](https://github.com/fclairamb/solidping/commit/b09cabbf70f1c4b35a47682c42a6b0d5a0fc1ff1))
+* **dashboard:** a dark gray theme, and a System option on the theme switch that follows the OS setting ([#1175](https://github.com/fclairamb/solidping/issues/1175)) ([3e9d4c4](https://github.com/fclairamb/solidping/commit/3e9d4c4cd7cf6ba4a2a896ae3a55eb6740cf7bf8))
+* **release:** each release ships a vendored source tarball, so distribution packagers can build offline ([#1180](https://github.com/fclairamb/solidping/issues/1180)) ([a833108](https://github.com/fclairamb/solidping/commit/a833108168292b207218d19dfc61e3f0924d847b))
 
 
 ### Bug Fixes
 
-* **deps:** update go dependencies (non-major) ([#1174](https://github.com/fclairamb/solidping/issues/1174)) ([3c19450](https://github.com/fclairamb/solidping/commit/3c19450bd83bed056d72c35eccf38ce03a3dadb0))
-* **deps:** update module github.com/fclairamb/vortex-go to v0.3.0 ([#1182](https://github.com/fclairamb/solidping/issues/1182)) ([2b045eb](https://github.com/fclairamb/solidping/commit/2b045ebeb40df56bc3ed29d4012bd69df2b2971a))
-* let a new check get its first status during a maintenance window ([#1170](https://github.com/fclairamb/solidping/issues/1170)) ([07c8dc1](https://github.com/fclairamb/solidping/commit/07c8dc162f4540673029c00ed52edcc994e0c686))
-* **security:** Discord/Teams command role floor, sealing-recipients region cap, agent update dir provenance ([#1178](https://github.com/fclairamb/solidping/issues/1178)) ([b04a813](https://github.com/fclairamb/solidping/commit/b04a8139fd3da8502d72db172593114ae52c4aaf))
+* **maintenance:** a check created during a maintenance window gets its first status right away instead of staying Waiting until the window ends ([#1170](https://github.com/fclairamb/solidping/issues/1170)) ([07c8dc1](https://github.com/fclairamb/solidping/commit/07c8dc162f4540673029c00ed52edcc994e0c686))
+* **security:** enforce a minimum role for Discord and Teams commands, cap the number of regions in a sealing-recipients request, and check where the agent's update directory comes from ([#1178](https://github.com/fclairamb/solidping/issues/1178)) ([b04a813](https://github.com/fclairamb/solidping/commit/b04a8139fd3da8502d72db172593114ae52c4aaf))
+* **deps:** update Go dependencies, including `filippo.io/age` v1.4.0, `clickhouse-go/v2` v2.52.0, `posthog-go/v2` v2.8.0 and `vortex-go` v0.3.0 ([#1174](https://github.com/fclairamb/solidping/issues/1174)) ([3c19450](https://github.com/fclairamb/solidping/commit/3c19450bd83bed056d72c35eccf38ce03a3dadb0)) ([#1182](https://github.com/fclairamb/solidping/issues/1182)) ([2b045eb](https://github.com/fclairamb/solidping/commit/2b045ebeb40df56bc3ed29d4012bd69df2b2971a))
 
 ## [0.61.0](https://github.com/fclairamb/solidping/compare/v0.60.0...v0.61.0) (2026-12-01)
 
