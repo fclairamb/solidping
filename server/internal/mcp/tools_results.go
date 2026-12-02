@@ -33,8 +33,8 @@ func listResultsDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListResults,
 		Description: "Query monitoring results for trend analysis or a specific time window. periodType picks " +
-			"the rows: raw returns single executions, and hour, day and month return rollups. The " +
-			"bucket-only with fields apply to rollups only. All filters combine with AND. Pages hold " +
+			"the rows: raw returns single executions, and hour, day and month return rollups. " +
+			"Raw rows leave out durationMinMs, durationMaxMs and availabilityPct. All filters combine with AND. Pages hold " +
 			"20 rows by default and 100 at most; pass pagination.cursor back as cursor for the next " +
 			"one. window and effectiveFilter show what the server queried after defaulting. Use " +
 			"diagnose_check for one check's current state, and list_incidents for outages rather than " +
