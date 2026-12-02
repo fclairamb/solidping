@@ -528,6 +528,7 @@ func TestGateway_MentionCommandInsideThreadCarriesContext(t *testing.T) {
 	h.start(t)
 
 	incident := h.trackThread(t, "T-6")
+	linkDiscordMember(t, h.svc, h.org.UID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	h.conn.push(t, "MESSAGE_CREATE", 2, GatewayMessage{
 		ID: "M-600", ChannelID: "T-6", GuildID: h.guild,

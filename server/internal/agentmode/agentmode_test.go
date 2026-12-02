@@ -241,3 +241,23 @@ func TestPersistIdentityWritesNothingToRealStdout(t *testing.T) { //nolint:paral
 	r.Empty(string(captured))
 	requireNoKeyMaterial(t, identity, encoded, logs.String(), "logs")
 }
+
+// TestIdentityFile: the default update directory goes next to the keys file
+// the identity is really kept in (spec 2026-12-02-01).
+func TestIdentityFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+
+	cfg := &config.Config{}
+	cfg.Agent.KeysFile = filepath.Join(dir, "missing", "agent-keys.json")
+	require.Equal(t, cfg.Agent.KeysFile, identityFile(cfg), "nothing persisted yet: the configured file")
+
+	require.NoError(t, os.WriteFile(fallbackKeysFile, []byte("{}"), 0o600))
+
+	got := identityFile(cfg)
+	resolved, err := filepath.EvalSymlinks(filepath.Dir(got))
+	require.NoError(t, err)
+	want, err := filepath.EvalSymlinks(dir)
+	require.NoError(t, err)
+	require.Equal(t, want, resolved, "only the fallback exists: next to it")
+}
