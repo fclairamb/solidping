@@ -48,18 +48,67 @@ sha256sum -c --ignore-missing solidping-checksums.txt
 `--ignore-missing` skips the checksum lines for archives you didn't download,
 so this works no matter which platform's file you fetched.
 
+## Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine
+
+SolidPing publishes signed package repositories at `pkg.solidping.io` ([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)), for amd64, arm64 and riscv64. APT and RPM metadata are signed with the key `9426 5728 EAFC A6B5 DF73  EC44 4C41 56A6 E8CD FEA4`.
+
+### Debian, Ubuntu
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/solidping.gpg https://pkg.solidping.io/solidping.gpg
+echo "deb [signed-by=/etc/apt/keyrings/solidping.gpg] https://pkg.solidping.io/deb stable main" | sudo tee /etc/apt/sources.list.d/solidping.list
+sudo apt update
+sudo apt install solidping
+sudo systemctl enable --now solidping
+```
+
+### Fedora, RHEL, Rocky Linux, AlmaLinux
+
+```bash
+sudo curl -fsSL -o /etc/yum.repos.d/solidping.repo https://pkg.solidping.io/solidping.repo
+sudo dnf install solidping
+sudo systemctl enable --now solidping
+```
+
+dnf asks to import the key on the first install: check the fingerprint above.
+
+### openSUSE
+
+```bash
+sudo rpm --import https://pkg.solidping.io/solidping.asc
+sudo zypper addrepo https://pkg.solidping.io/solidping.repo
+sudo zypper install solidping
+sudo systemctl enable --now solidping
+```
+
+### Alpine Linux
+
+```sh
+sudo wget -O /etc/apk/keys/solidping-packages.rsa.pub https://pkg.solidping.io/solidping-packages.rsa.pub
+echo "https://pkg.solidping.io/apk" | sudo tee -a /etc/apk/repositories
+sudo apk update
+sudo apk add solidping
+sudo rc-update add solidping
+sudo rc-service solidping start
+```
+
+### After installing
+
+SolidPing listens on http://localhost:4000. Its data (`config.yml`, `config.env`, the SQLite database) lives in `/var/lib/solidping`, and the first login is printed in `sudo journalctl -u solidping` (`/var/log/solidping.log` on Alpine). The usual system upgrade (`apt upgrade`, `dnf upgrade`, `zypper up`, `apk upgrade`) moves it to new releases; restart the service afterwards. Don't run `solidping service install`: the package already ships the service. Removing the package stops the service and keeps the data and the account.
+
 ## Arch Linux
 
 On Arch Linux and its derivatives (CachyOS, EndeavourOS, Manjaro, Arch Linux ARM), install the
-`solidping-bin` package from the SolidPing pacman repository
-([fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch)). It ships the
+`solidping-bin` package from the SolidPing pacman repository at `pkg.solidping.io/arch`
+([fclairamb/solidping-packages](https://github.com/fclairamb/solidping-packages)). It ships the
 release binary, a systemd unit and a `solidping` system user, for `x86_64`, `aarch64` and
 `riscv64`. Packages and the repository database are signed.
 
 Trust the signing key (fingerprint `5750 3231 B9BC 8463 C99B  C310 87F4 C87E 4672 3C31`):
 
 ```bash
-curl -fsSL https://arch.solidping.io/solidping.gpg | sudo pacman-key --add -
+curl -fsSL https://pkg.solidping.io/solidping-arch.gpg | sudo pacman-key --add -
 sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
 ```
 
@@ -67,7 +116,7 @@ Add the repository to `/etc/pacman.conf`:
 
 ```ini
 [solidping]
-Server = https://arch.solidping.io/$arch
+Server = https://pkg.solidping.io/arch/$arch
 ```
 
 Install and start it:
@@ -81,6 +130,10 @@ The data lives in `/var/lib/solidping`, and the first login is printed in
 `sudo journalctl -u solidping`. `sudo pacman -Syu` upgrades SolidPing with the rest of the
 system. The package already installs the unit: skip `solidping service install` and the
 [systemd Service](#systemd-service) section below.
+
+Already using `Server = https://arch.solidping.io/$arch`? It keeps working with the same key
+and package. To move to the canonical repository, replace that line with the one above and run
+`sudo pacman -Sy`.
 
 ## macOS
 
