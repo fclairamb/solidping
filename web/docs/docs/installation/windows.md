@@ -22,6 +22,15 @@ Upgrade it later with `winget upgrade fclairamb.SolidPing`.
 To install it for all users, which suits a Windows Service, add
 `--scope machine` from an administrator prompt.
 
+## Scoop
+
+```powershell
+scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop install solidping
+```
+
+Upgrade it later with `scoop update solidping`.
+
 ## Download
 
 Download the latest Windows release from GitHub:
