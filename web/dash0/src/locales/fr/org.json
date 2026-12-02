@@ -19,7 +19,10 @@
       "useExternalUrl": "Utiliser une URL externe à la place",
       "upload": "Téléverser",
       "replace": "Remplacer",
-      "removeLogo": "Supprimer le logo"
+      "removeLogo": "Supprimer le logo",
+      "unsupportedType": "Ce type de fichier n'est pas pris en charge. Utilisez un PNG, JPEG, WebP, GIF ou SVG.",
+      "tooLarge": "Cette image dépasse 1 Mo, même après redimensionnement. Choisissez-en une plus petite.",
+      "logoUploadedResized": "Logo redimensionné et mis à jour."
     },
     "autoJoin": "Inscription automatique",
     "autoJoinDescription": "Ajouter automatiquement les utilisateurs correspondant à ce modèle d'e-mail à l'organisation.",

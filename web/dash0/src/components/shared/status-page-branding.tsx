@@ -9,6 +9,7 @@ import {
   type StatusPageAssetKind,
 } from "@/api/hooks";
 import { ApiError } from "@/api/client";
+import { checkBrandImage, downscaleBrandImage } from "@/lib/brand-image";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -27,6 +28,12 @@ const LOGO_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml";
 const FAVICON_ACCEPT =
   "image/x-icon,image/vnd.microsoft.icon,image/png,image/webp,image/gif,image/svg+xml";
 
+// Client-side limits, mirroring the server caps in handlers/statuspageassets
+// (MaxLogoSize 1 MB, MaxFaviconSize 256 KB). A bigger raster is downscaled to
+// at most maxHeight px high before the upload.
+const LOGO_LIMITS = { maxBytes: 1 << 20, maxHeight: 512 };
+const FAVICON_LIMITS = { maxBytes: 256 << 10, maxHeight: 256 };
+
 interface AssetSlotProps {
   org: string;
   page: StatusPage;
@@ -34,6 +41,7 @@ interface AssetSlotProps {
   label: string;
   hint: string;
   accept: string;
+  limits: { maxBytes: number; maxHeight: number };
   currentUrl?: string;
   /** Preview box size in px — a favicon is shown at icon scale, not logo scale. */
   previewSize: number;
@@ -46,13 +54,14 @@ interface AssetSlotProps {
  * than being written twice — the only real differences are the MIME allowlist,
  * the size of the preview, and the copy.
  */
-function AssetSlot({
+export function AssetSlot({
   org,
   page,
   kind,
   label,
   hint,
   accept,
+  limits,
   currentUrl,
   previewSize,
 }: AssetSlotProps) {
@@ -79,9 +88,34 @@ function AssetSlot({
     if (!file) return;
 
     setError(null);
+    const limit =
+      limits.maxBytes >= 1 << 20
+        ? `${limits.maxBytes / (1 << 20)} MB`
+        : `${limits.maxBytes / 1024} KB`;
+    const type = checkBrandImage(file, {
+      maxBytes: Infinity,
+      allowedTypes: accept.split(","),
+    });
+    if (type === "unsupportedType") {
+      const message = t("branding.unsupportedType");
+      setError(message);
+      toast.error(message);
+      return;
+    }
     try {
-      await upload.mutateAsync(file);
-      toast.success(t("branding.uploaded"));
+      const prepared = await downscaleBrandImage(file, limits);
+      if (prepared.status === "tooLarge") {
+        const message = t("branding.tooLarge", { limit });
+        setError(message);
+        toast.error(message);
+        return;
+      }
+      await upload.mutateAsync(prepared.file);
+      toast.success(
+        prepared.status === "resized"
+          ? t("branding.uploadedResized")
+          : t("branding.uploaded"),
+      );
     } catch (err) {
       report(err);
     }
@@ -201,6 +235,7 @@ export function StatusPageBranding({
           label={t("branding.logo")}
           hint={t("branding.logoHint")}
           accept={LOGO_ACCEPT}
+          limits={LOGO_LIMITS}
           currentUrl={page.logoUrl}
           previewSize={64}
         />
@@ -211,6 +246,7 @@ export function StatusPageBranding({
           label={t("branding.favicon")}
           hint={t("branding.faviconHint")}
           accept={FAVICON_ACCEPT}
+          limits={FAVICON_LIMITS}
           currentUrl={page.faviconUrl}
           previewSize={40}
         />
