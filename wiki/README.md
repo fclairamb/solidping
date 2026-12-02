@@ -135,6 +135,7 @@ Operational procedures for diagnosing the running system.
 - [distribution/yunohost.md](distribution/yunohost.md) — YunoHost native package (`solidping_ynh`, an external repo, not created yet): catalog/`package_check` route, who merges the autoupdate bot's PRs, and why renaming the `solidping-linux-*` release assets silently breaks the package
 - [distribution/coolify.md](distribution/coolify.md) — Coolify one-click template (`deploy/coolify/solidping.yaml`, ready for direct "Docker Compose Empty" use): the 1,000-star catalog gate blocking `coollabsio/coolify`, and the three-part upstream PR recipe to run once it's crossed
 - [distribution/aur.md](distribution/aur.md) — Arch Linux AUR package `solidping-bin` (`deploy/aur/`, issue #945): `update.sh` renders PKGBUILD/.SRCINFO per release, `test.sh` builds it in an Arch container, the `aur-publish` job pushes it once the `AUR_SSH_PRIVATE_KEY` secret exists
+- [distribution/source-tarball.md](distribution/source-tarball.md) — `solidping-<version>-src.tar.gz` release asset for offline distro builds: contents (tree + built web dists + `server/vendor/`), the tag-only `server-release` step that builds it, and the exact build command and `-X` ldflags a packager sets
 
 ## Research
 

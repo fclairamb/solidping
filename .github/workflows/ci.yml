@@ -1884,6 +1884,34 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
 
+      # Source tarball for distributions that build offline (nixpkgs, Alpine
+      # aports, MacPorts, Void, FreeBSD ports...): the tagged tree, plus the
+      # three built web dists the server embeds (gitignored, so `git archive`
+      # lacks them), plus server/vendor/. Staged in a scratch copy so the
+      # checkout stays clean. Its sha256 line comes from the checksums step
+      # below (the solidping-*.gz glob). See wiki/distribution/source-tarball.md.
+      - name: Build the source tarball
+        run: |
+          set -euo pipefail
+          TAG_NAME="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG_NAME#v}"
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          NAME="solidping-${VERSION}"
+          STAGE=$(mktemp -d)
+
+          mkdir -p dist
+          git archive --prefix="${NAME}/" HEAD | tar -x -C "$STAGE"
+          for res in dash0res status0res docsres; do
+            cp -r "server/internal/app/${res}/." "${STAGE}/${NAME}/server/internal/app/${res}/"
+          done
+          (cd "${STAGE}/${NAME}/server" && go mod vendor)
+
+          tar --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@${SOURCE_DATE_EPOCH}" -C "$STAGE" -cf - "$NAME" \
+            | gzip -9 -n > "dist/${NAME}-src.tar.gz"
+          rm -rf "$STAGE"
+          ls -l "dist/${NAME}-src.tar.gz"
+
       # Fixed, version-free names: these are the exact URLs the install docs
       # already reference (web/docs/docs/installation/{linux,windows}.md), so
       # releases/latest/download/<name> is a stable contract no matter which
