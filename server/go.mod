@@ -234,13 +234,13 @@ require (
 	github.com/crewjam/saml v0.6.3
 	github.com/dlclark/regexp2/v2 v2.14.0
 	github.com/docker/go-units v0.5.0
-	github.com/dop251/goja v0.0.0-20261127213540-516d13cfa287
+	github.com/dop251/goja v0.0.0-20261202220427-71e94f4462ff
 	github.com/dreamscached/minequery/v2 v2.5.0
 	github.com/dustin/go-humanize v1.1.0
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/emersion/go-msgauth v0.7.1
 	github.com/fclairamb/solidping/server/third_party/grdp v0.42.0
-	github.com/fclairamb/vortex-go v0.3.0
+	github.com/fclairamb/vortex-go v0.4.1
 	github.com/fergusstrange/embedded-postgres/v2 v2.0.1
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/getsentry/sentry-go v0.50.0
@@ -294,7 +294,7 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/sijms/go-ora/v3 v3.0.1
 	github.com/slack-go/slack v0.36.0
-	github.com/standard-webhooks/standard-webhooks/libraries v1.4.0
+	github.com/standard-webhooks/standard-webhooks/libraries v1.4.1
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/uptrace/bun v1.2.18
