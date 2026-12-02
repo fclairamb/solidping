@@ -52,6 +52,10 @@ type Payload struct {
 	// listed targets, so a retry only addresses the others. Addresses are
 	// stored lower-cased.
 	DeliveredRecipients []string
+	// AbandonedRecipients is the subset of DeliveredRecipients given up on after
+	// a permanent refusal (never served). It is kept apart so that a chain
+	// where nobody was actually served still ends with the permanent error.
+	AbandonedRecipients []string
 	// PriorTranscript is the delivery transcript of the earlier attempts of the
 	// retry chain; a sender that keeps a transcript prepends it to its own so
 	// the audit row lists every attempt.

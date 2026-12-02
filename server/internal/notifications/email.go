@@ -512,7 +512,9 @@ type recipientBatch struct {
 	payload *Payload
 	// done holds the normalized addresses needing no delivery: served by an
 	// earlier or this attempt, or abandoned after a permanent refusal.
-	done           map[string]bool
+	done map[string]bool
+	// prior counts the addresses actually served by earlier attempts
+	// (abandoned ones excluded).
 	prior          int
 	served         int
 	firstTransient error
@@ -525,7 +527,20 @@ func newRecipientBatch(payload *Payload) *recipientBatch {
 		done[normalizeRecipient(address)] = true
 	}
 
-	return &recipientBatch{payload: payload, done: done, prior: len(done)}
+	abandoned := make(map[string]bool, len(payload.AbandonedRecipients))
+	for _, address := range payload.AbandonedRecipients {
+		abandoned[normalizeRecipient(address)] = true
+	}
+
+	prior := 0
+
+	for key := range done {
+		if !abandoned[key] {
+			prior++
+		}
+	}
+
+	return &recipientBatch{payload: payload, done: done, prior: prior}
 }
 
 // record books the outcome of one send. The bool asks the caller to end the
@@ -557,6 +572,11 @@ func (b *recipientBatch) record(
 
 	// Permanent refusal: give up on this address only.
 	b.lastPermanent = sendErr
+
+	if !b.done[normalizeRecipient(address)] {
+		b.payload.AbandonedRecipients = append(b.payload.AbandonedRecipients, normalizeRecipient(address))
+	}
+
 	markDelivered(b.payload, b.done, address)
 
 	return false, nil

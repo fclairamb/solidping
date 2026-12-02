@@ -237,3 +237,38 @@ func TestMarkDeliveredIsIdempotent(t *testing.T) {
 
 	require.Equal(t, []string{retryAlice}, payload.DeliveredRecipients)
 }
+
+// Alice is refused (5xx) while bob is rate limited; on the retry bob is refused
+// (5xx) too. Nobody was served in the whole chain, so the job fails instead of
+// ending as a success.
+func TestEmailSender_AbandonedAcrossChainIsNotServed(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	sender := &scriptedEmailSender{}
+	permanent := &textproto.Error{Code: 550, Msg: "5.1.1 No such user"}
+
+	sender.fn = func(to string) error {
+		if to == retryAlice {
+			return permanent
+		}
+
+		return rateLimited()
+	}
+
+	first, jctx := newRetryHarness(t, sender, retryAlice, retryBob)
+	err := (&EmailSender{}).Send(t.Context(), jctx, first)
+	r.True(jobdef.IsRetryable(err))
+	r.Equal([]string{retryAlice}, first.AbandonedRecipients)
+
+	sender.fn = func(string) error { return permanent }
+
+	second, jctx := newRetryHarness(t, sender, retryAlice, retryBob)
+	second.DeliveredRecipients = first.DeliveredRecipients
+	second.AbandonedRecipients = first.AbandonedRecipients
+
+	err = (&EmailSender{}).Send(t.Context(), jctx, second)
+	r.Error(err)
+	r.False(jobdef.IsRetryable(err))
+	r.Empty(sender.accepted)
+}

@@ -82,6 +82,9 @@ type NotificationJobConfig struct {
 	// this notification (see notifications.Payload.DeliveredRecipients). The
 	// failed attempt writes them into the config of its retry clone.
 	DeliveredRecipients []string `json:"deliveredRecipients,omitempty"`
+	// AbandonedRecipients are the targets given up on after a permanent refusal
+	// (see notifications.Payload.AbandonedRecipients).
+	AbandonedRecipients []string `json:"abandonedRecipients,omitempty"`
 	// DeliveryTranscript is the capped transcript of the earlier attempts,
 	// carried so the audit row lists every attempt.
 	DeliveryTranscript string `json:"deliveryTranscript,omitempty"`
@@ -263,6 +266,7 @@ func (r *NotificationJobRun) buildPayload(
 		EventKey: rootJobUID(ctx, jctx),
 		// What earlier attempts of this delivery already served.
 		DeliveredRecipients: slices.Clone(r.config.DeliveredRecipients),
+		AbandonedRecipients: slices.Clone(r.config.AbandonedRecipients),
 		PriorTranscript:     r.config.DeliveryTranscript,
 	}
 }
@@ -436,6 +440,7 @@ func (r *NotificationJobRun) sendAndAudit(
 func (r *NotificationJobRun) retryableWithConfig(err error, payload *notifications.Payload) error {
 	next := r.config
 	next.DeliveredRecipients = slices.Clone(payload.DeliveredRecipients)
+	next.AbandonedRecipients = slices.Clone(payload.AbandonedRecipients)
 
 	if payload.Integration != nil && payload.DeliveryDetails != nil &&
 		payload.Integration.Type == models.ConnectionTypeEmail {

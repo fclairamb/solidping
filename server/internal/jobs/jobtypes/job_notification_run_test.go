@@ -505,6 +505,7 @@ func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
 	payload := &notifications.Payload{
 		Integration:         &models.Integration{Type: models.ConnectionTypeEmail},
 		DeliveredRecipients: []string{"alice@acme.example"},
+		AbandonedRecipients: []string{"alice@acme.example"},
 		DeliveryDetails:     &models.DeliveryDetails{ResponseBody: "recipients: alice@acme.example"},
 	}
 
@@ -515,6 +516,7 @@ func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
 	var next NotificationJobConfig
 	r.NoError(json.Unmarshal(jobdef.RetryConfigPatch(err), &next))
 	r.Equal([]string{"alice@acme.example"}, next.DeliveredRecipients)
+	r.Equal([]string{"alice@acme.example"}, next.AbandonedRecipients)
 	r.Equal("recipients: alice@acme.example", next.DeliveryTranscript)
 	r.Equal("c", next.ConnectionUID)
 
@@ -522,6 +524,7 @@ func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
 	built := (&NotificationJobRun{config: next}).buildPayload(
 		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{})
 	r.Equal([]string{"alice@acme.example"}, built.DeliveredRecipients)
+	r.Equal([]string{"alice@acme.example"}, built.AbandonedRecipients)
 	r.Equal("recipients: alice@acme.example", built.PriorTranscript)
 }
 
