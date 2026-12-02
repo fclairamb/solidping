@@ -30,6 +30,9 @@ type fakeAgentServer struct {
 	// legacySealing makes the hellos omit sealingKinds (a server predating
 	// hybrid keys, issue #1177 part C).
 	legacySealing bool
+	// sealingFingerprints are the agent's sealing keys announced on the
+	// identity hellos (nil: a server predating rotations, issue #1177 part B).
+	sealingFingerprints *agents.SealingFingerprints
 
 	mu     sync.Mutex
 	conns  int
@@ -136,7 +139,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			Type:         agents.MsgTypeHello,
 			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
-			NoWorkerTasks: f.noWorkerTasks,
+			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
 		}) == nil
 	}
 
@@ -169,7 +172,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		Type:         agents.MsgTypeHello,
 		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
-		NoWorkerTasks: f.noWorkerTasks,
+		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
 	}) == nil
 }
 

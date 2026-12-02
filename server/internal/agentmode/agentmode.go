@@ -468,10 +468,8 @@ func persistIdentity(
 	printKeyMaterial(ctx, cfg, raw, logger, out)
 }
 
-// errNoWritableKeysFile is returned when no keys file location is writable.
-var errNoWritableKeysFile = errors.New("no writable agent keys file")
-
-// keysFilePaths are where the keys file is written, in order.
+// keysFilePaths are where the keys file is written, in order. Never empty:
+// the fallback location is always listed.
 func keysFilePaths(cfg *config.Config) []string {
 	out := make([]string, 0, 2)
 
@@ -495,10 +493,6 @@ func writeKeysFile(cfg *config.Config, raw []byte) (string, error) {
 		if lastErr = agents.WriteFileAtomic(path, raw); lastErr == nil {
 			return path, nil
 		}
-	}
-
-	if lastErr == nil {
-		lastErr = errNoWritableKeysFile
 	}
 
 	return "", lastErr

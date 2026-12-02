@@ -111,3 +111,66 @@ func TestAgentKeysRotateNeedsAnIdentity(t *testing.T) {
 	require.ErrorIs(t, rotateAgentKeys("", base64.StdEncoding.EncodeToString([]byte(`{}`)), &bytes.Buffer{}),
 		ErrAgentKeysInvalid)
 }
+
+// TestAgentKeysRotateErrors: unreadable or malformed identities, and a keys
+// file the rotation cannot rewrite, fail without touching anything.
+func TestAgentKeysRotateErrors(t *testing.T) {
+	t.Parallel()
+
+	_, raw := agentIdentityJSON(t)
+
+	for _, tc := range []struct {
+		name, file, env, wantErr string
+	}{
+		{name: "missing file", file: filepath.Join(t.TempDir(), "missing.json"), wantErr: "read "},
+		{name: "env not base64", env: "%%%", wantErr: "decode SP_AGENT_KEYS"},
+		{name: "env not JSON", env: base64.StdEncoding.EncodeToString([]byte("nope")), wantErr: "parse the agent identity"},
+		{
+			name:    "env with a mistyped field",
+			env:     base64.StdEncoding.EncodeToString([]byte(`{"x25519Identity":5}`)),
+			wantErr: "parse the agent identity",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var out bytes.Buffer
+			require.ErrorContains(t, rotateAgentKeys(tc.file, tc.env, &out), tc.wantErr)
+			require.Empty(t, out.String())
+		})
+	}
+
+	t.Run("read-only directory", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		dir := t.TempDir()
+		path := filepath.Join(dir, "agent-keys.json")
+		r.NoError(os.WriteFile(path, raw, 0o600))
+		r.NoError(os.Chmod(dir, 0o500))
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+
+		r.ErrorContains(rotateAgentKeys(path, "", &bytes.Buffer{}), "create temporary keys file")
+
+		unchanged, err := os.ReadFile(path)
+		r.NoError(err)
+		r.Equal(raw, unchanged)
+	})
+}
+
+// TestAgentKeysRotateCommand runs `agent keys rotate --file` end to end.
+func TestAgentKeysRotateCommand(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	keys, raw := agentIdentityJSON(t)
+	path := filepath.Join(t.TempDir(), "agent-keys.json")
+	r.NoError(os.WriteFile(path, raw, 0o600))
+
+	r.NoError(agentKeysCommand().Run(t.Context(), []string{"keys", "rotate", "--file", path}))
+
+	rotated, err := os.ReadFile(path)
+	r.NoError(err)
+	assertRotated(t, keys, rotated)
+}

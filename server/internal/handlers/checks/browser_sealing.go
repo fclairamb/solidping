@@ -364,10 +364,9 @@ func (s *Service) applyClientSealing(
 
 	secretFields := s.secretFieldsForType(ctx, check.OrganizationUID, check.Type)
 
-	kind, err := credentials.CiphertextKind(sealed.CT)
-	if err != nil {
-		return err
-	}
+	// validateClientSealing already read the kind (and refused a blob it
+	// could not read), so this cannot fail.
+	kind, _ := credentials.CiphertextKind(sealed.CT)
 
 	envelope, err := credentials.BuildClientSealedEnvelope(kind, got, sealed.CT)
 	if err != nil {
