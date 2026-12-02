@@ -15,6 +15,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 )
 
 // fakeAgentServer is a controllable stand-in for the agentws handler: it speaks
@@ -26,6 +27,9 @@ type fakeAgentServer struct {
 	region string
 	// noWorkerTasks is the identity hello's flag (a system agent).
 	noWorkerTasks bool
+	// legacySealing makes the hellos omit sealingKinds (a server predating
+	// hybrid keys, issue #1177 part C).
+	legacySealing bool
 
 	mu     sync.Mutex
 	conns  int
@@ -34,6 +38,24 @@ type fakeAgentServer struct {
 	// bootIDs is the boot ID of each handshake, in order: the enroll frame's
 	// or the reconnect header's (spec 2026-11-14-03).
 	bootIDs []string
+	// enrolledKeys is the sealing key of each enroll frame.
+	enrolledKeys []string
+}
+
+// sealingKinds is what the fake's hellos announce.
+func (f *fakeAgentServer) sealingKinds() []string {
+	if f.legacySealing {
+		return nil
+	}
+
+	return []string{"x25519", agents.SealingKindHybrid}
+}
+
+func (f *fakeAgentServer) seenEnrolledKeys() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.enrolledKeys...)
 }
 
 func (f *fakeAgentServer) recordBootID(bootID string) {
@@ -112,7 +134,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 	if !isEnroll {
 		return wsjson.Write(ctx, conn, agents.ServerFrame{
 			Type:         agents.MsgTypeHello,
-			SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks,
 		}) == nil
@@ -120,7 +142,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 
 	if err := wsjson.Write(ctx, conn, agents.ServerFrame{
 		Type:         agents.MsgTypeHello,
-		SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+		SealingKinds: f.sealingKinds(),
 		Protocol:     agents.ProtocolVersion, ServerTime: now,
 	}); err != nil {
 		return false
@@ -132,6 +154,9 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 	}
 
 	f.recordBootID(enroll.BootID)
+	f.mu.Lock()
+	f.enrolledKeys = append(f.enrolledKeys, enroll.X25519PublicKey)
+	f.mu.Unlock()
 
 	if err := wsjson.Write(ctx, conn, agents.ServerFrame{
 		Type: agents.MsgTypeEnrolled, ID: enroll.ID,
@@ -142,7 +167,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 
 	return wsjson.Write(ctx, conn, agents.ServerFrame{
 		Type:         agents.MsgTypeHello,
-		SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks,
 	}) == nil
@@ -377,4 +402,39 @@ func TestWSBackendRequestFailsFastOnDrop(t *testing.T) {
 
 	r.Error(claimErr, "a claim whose connection drops mid-flight must fail")
 	r.Less(elapsed, 5*time.Second, "the in-flight request must fail fast, not wait out the 30s requestTimeout")
+}
+
+// TestWSBackendEnrollsWithTheKeyKindTheServerSeals: a new agent enrolls with
+// a hybrid key when the hello lists mlkem768x25519, and with a classic key
+// against a server that predates hybrid keys (issue #1177 part C).
+func TestWSBackendEnrollsWithTheKeyKindTheServerSeals(t *testing.T) {
+	t.Parallel()
+
+	for _, legacy := range []bool{false, true} {
+		fake := newFakeAgentServer(t, "@acme/dc1")
+		fake.legacySealing = legacy
+		fake.handle(func(_ int, conn *websocket.Conn) { fake.serveReads(conn) })
+
+		wsBackend := newWSBackend(t, fake)
+		_, err := wsBackend.Register(t.Context(), nil)
+		require.NoError(t, err)
+		wsBackend.Close()
+
+		keys := fake.seenEnrolledKeys()
+		require.Len(t, keys, 1)
+
+		kind, err := credentials.KeyKind(keys[0])
+		require.NoError(t, err)
+
+		want := credentials.KindHybrid
+		if legacy {
+			want = credentials.KindClassic
+		}
+
+		require.Equal(t, want, kind, "legacy server: %v", legacy)
+
+		identity := wsBackend.Identity()
+		require.Len(t, identity.SealingIdentities, 1)
+		require.Equal(t, keys[0], identity.X25519Recipient)
+	}
 }

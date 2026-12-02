@@ -1,6 +1,8 @@
 package credentials_test
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"io/fs"
 	"os"
@@ -8,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"filippo.io/age"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
@@ -193,4 +196,49 @@ func TestNoClassicKeyGeneration(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Empty(t, offenders, "only GenerateClassicKeypairForLegacyServer may generate a classic key")
+}
+
+// wrapOnly hides WrapWithLabels, the only way to make age seal to a hybrid
+// and a classic key at once: what a hostile client could send.
+type wrapOnly struct{ recipient age.Recipient }
+
+func (w wrapOnly) Wrap(fileKey []byte) ([]*age.Stanza, error) {
+	return w.recipient.Wrap(fileKey)
+}
+
+// TestValidateSealedCiphertextRefusesMixedStanzas: a client-sealed file
+// mixing classic and hybrid stanzas is refused whatever the kind asked.
+func TestValidateSealedCiphertextRefusesMixedStanzas(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	_, hybrid, err := credentials.GenerateSealingKeypair()
+	r.NoError(err)
+
+	_, classic, err := credentials.GenerateClassicKeypairForLegacyServer()
+	r.NoError(err)
+
+	hybridRec, err := age.ParseHybridRecipient(hybrid)
+	r.NoError(err)
+
+	//nolint:staticcheck // a classic key, on purpose
+	classicRec, err := age.ParseX25519Recipient(classic)
+	r.NoError(err)
+
+	var buf bytes.Buffer
+
+	writer, err := age.Encrypt(&buf, wrapOnly{hybridRec}, classicRec)
+	r.NoError(err)
+	_, err = writer.Write([]byte(`{"a":"b"}`))
+	r.NoError(err)
+	r.NoError(writer.Close())
+
+	ct := base64.StdEncoding.EncodeToString(buf.Bytes())
+
+	for _, kind := range []credentials.Kind{credentials.KindClassic, credentials.KindHybrid} {
+		r.ErrorIs(credentials.ValidateSealedCiphertext(ct, kind, 2), credentials.ErrSealedCiphertextHeader, kind)
+	}
+
+	_, err = credentials.CiphertextKind(ct)
+	r.ErrorIs(err, credentials.ErrSealedCiphertextHeader)
 }
