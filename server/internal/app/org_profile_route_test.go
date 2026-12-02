@@ -250,6 +250,18 @@ func TestOrgLogoUploadValidationAndServing(t *testing.T) {
 	defer func() { _ = oversized.Body.Close() }()
 	r.Equal(http.StatusRequestEntityTooLarge, oversized.StatusCode)
 
+	// The multipart framing must not eat into the file cap: exactly
+	// MaxLogoSize bytes is accepted, one more is refused.
+	exact := env.uploadLogo(env.ownerJWT, "exact.png", "image/png",
+		bytes.Repeat([]byte("A"), int(orglogo.MaxLogoSize)))
+	defer func() { _ = exact.Body.Close() }()
+	r.Equal(http.StatusOK, exact.StatusCode)
+
+	justOver := env.uploadLogo(env.ownerJWT, "over.png", "image/png",
+		bytes.Repeat([]byte("A"), int(orglogo.MaxLogoSize)+1))
+	defer func() { _ = justOver.Body.Close() }()
+	r.Equal(http.StatusRequestEntityTooLarge, justOver.StatusCode)
+
 	// Accepted: a PNG. Positive control for both refusals above.
 	png := env.uploadLogo(env.ownerJWT, "logo.png", "image/png", []byte("\x89PNG\r\n\x1a\nfake"))
 	defer func() { _ = png.Body.Close() }()

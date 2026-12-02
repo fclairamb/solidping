@@ -2949,21 +2949,39 @@ func (s *Server) corsMiddleware(next httpx.HandlerFunc) httpx.HandlerFunc {
 }
 
 func (s *Server) loggingMiddleware(next httpx.HandlerFunc) httpx.HandlerFunc {
-	return func(w http.ResponseWriter, req *http.Request) error {
-		start := time.Now()
-		err := next(w, req)
-		duration := time.Since(start)
+	return accessLogMiddleware(slog.Default)(next)
+}
 
-		attrs := []any{"method", req.Method, "path", req.URL.Path, "duration", duration}
-		// Only a failed request carries an error: "error=<nil>" on every
-		// healthcheck reads as a failure in a colored terminal.
-		if err != nil {
-			attrs = append(attrs, "error", err)
+// accessLogMiddleware writes one "HTTP request" line per request, with the
+// response status and body size. Without the status, a 4xx answered through
+// WriteValidationError / WriteErrorErr (which return nil to the chain) looked
+// exactly like a 200: a refused upload left no trace of why. The logger is
+// resolved per request so tests can inject one.
+func accessLogMiddleware(logger func() *slog.Logger) httpx.Middleware {
+	return func(next httpx.HandlerFunc) httpx.HandlerFunc {
+		return func(w http.ResponseWriter, req *http.Request) error {
+			start := time.Now()
+			rec := middleware.NewStatusRecorder(w)
+			err := next(rec, req)
+			duration := time.Since(start)
+
+			attrs := []any{
+				"method", req.Method,
+				"path", req.URL.Path,
+				"status", rec.Status(err),
+				"size", rec.Bytes(),
+				"duration", duration,
+			}
+			// Only a failed request carries an error: "error=<nil>" on every
+			// healthcheck reads as a failure in a colored terminal.
+			if err != nil {
+				attrs = append(attrs, "error", err)
+			}
+
+			logger().InfoContext(req.Context(), "HTTP request", attrs...)
+
+			return err
 		}
-
-		slog.InfoContext(req.Context(), "HTTP request", attrs...)
-
-		return err
 	}
 }
 

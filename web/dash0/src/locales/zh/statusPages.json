@@ -402,7 +402,10 @@
     "unexpectedError": "出错了。请重试。",
     "hideBranding": "隐藏“由 SolidPing 提供支持”",
     "hideBrandingHint": "从公开页面移除 SolidPing 页脚链接。",
-    "hideBrandingLocked": "当前套餐不包含白标功能。该设置已保存，套餐包含后会立即生效。"
+    "hideBrandingLocked": "当前套餐不包含白标功能。该设置已保存，套餐包含后会立即生效。",
+    "unsupportedType": "不支持此文件类型。请使用 PNG、JPEG、WebP、GIF 或 SVG。",
+    "tooLarge": "即使缩小后，此图片仍超过 {{limit}}。请选择更小的图片。",
+    "uploadedResized": "图片已缩放并更新"
   },
   "visibilityField": {
     "label": "可见性",

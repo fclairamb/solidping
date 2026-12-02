@@ -1,4 +1,12 @@
-import { test, expect, API_BASE, disableHttpCache, type Page, STATUS_BASE } from "./fixtures";
+import { deflateSync } from "node:zlib";
+import {
+  test,
+  expect,
+  API_BASE,
+  disableHttpCache,
+  type Page,
+  STATUS_BASE,
+} from "./fixtures";
 
 // End-to-end proof that spec 2026-08-22-03 is a refactor and not a regression.
 //
@@ -130,5 +138,79 @@ test.describe("Status page branding", () => {
     await expect(publicPage.getByTestId("status-page-logo")).toHaveCount(0);
 
     await publicPage.close();
+  });
+});
+
+// A valid RGB PNG of roughly 3 MB: low-entropy noise (4 random bits per
+// channel) keeps it decodable by the browser but incompressible enough to
+// exceed the 1 MB logo cap.
+function bigPng(side: number): Buffer {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf: Buffer) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(side, 0);
+  ihdr.writeUInt32BE(side, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const row = side * 3 + 1;
+  const raw = Buffer.alloc(row * side);
+  for (let y = 0; y < side; y++) {
+    for (let i = 1; i < row; i++) {
+      raw[y * row + i] = Math.floor(Math.random() * 16) * 17;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 1 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+test.describe("Status page branding pre-check", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test("downscales an oversized PNG in the browser and uploads it", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await createStatusPage(page, Date.now().toString().slice(-9));
+    const pageUid = new URL(page.url()).pathname.split("/").pop() ?? "";
+    await page.goto(`orgs/test/status-pages/${pageUid}/edit`);
+    await expect(page.getByTestId("status-page-branding-card")).toBeVisible({
+      timeout: 30000,
+    });
+
+    const png = bigPng(1600);
+    expect(png.length).toBeGreaterThan(1 << 20);
+
+    await page.getByTestId("status-page-asset-input-logo").setInputFiles({
+      name: "big-logo.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
+
+    await expect(
+      page.getByTestId("status-page-asset-preview-logo"),
+    ).toBeVisible({ timeout: 60000 });
+    await expect(page.getByTestId("status-page-asset-error-logo")).toHaveCount(
+      0,
+    );
   });
 });

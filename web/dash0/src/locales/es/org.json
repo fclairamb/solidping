@@ -19,7 +19,10 @@
       "useExternalUrl": "Usar una URL externa en su lugar",
       "upload": "Subir",
       "replace": "Reemplazar",
-      "removeLogo": "Quitar logotipo"
+      "removeLogo": "Quitar logotipo",
+      "unsupportedType": "Este tipo de archivo no es compatible. Usa PNG, JPEG, WebP, GIF o SVG.",
+      "tooLarge": "Esta imagen supera 1 MB, incluso tras redimensionarla. Elige una más pequeña.",
+      "logoUploadedResized": "Logo redimensionado y actualizado."
     },
     "autoJoin": "Adhesión automática",
     "autoJoinDescription": "Añade automáticamente a la organización a los usuarios cuyo correo coincida con este patrón.",
