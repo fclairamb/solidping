@@ -19,7 +19,10 @@
       "useExternalUrl": "Use an external URL instead",
       "upload": "Upload",
       "replace": "Replace",
-      "removeLogo": "Remove logo"
+      "removeLogo": "Remove logo",
+      "unsupportedType": "This file type isn't supported. Use a PNG, JPEG, WebP, GIF or SVG.",
+      "tooLarge": "This image is larger than 1 MB, even after resizing. Pick a smaller one.",
+      "logoUploadedResized": "Logo resized and updated."
     },
     "autoJoin": "Auto-join",
     "autoJoinDescription": "Automatically add users matching this email pattern to the organization.",

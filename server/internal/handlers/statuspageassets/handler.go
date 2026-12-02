@@ -74,6 +74,11 @@ func (h *Handler) DeleteFavicon(writer http.ResponseWriter, req *http.Request) e
 	return h.clear(writer, req, KindFavicon)
 }
 
+// multipartHeadroom is the room left in the body bound for the multipart framing
+// (boundary, part headers, file name) so a file just under its cap is accepted.
+// The per-file check in the service remains the real cap.
+const multipartHeadroom int64 = 64 << 10
+
 // upload parses the multipart body and stores the asset.
 //
 // The body is bounded by http.MaxBytesReader BEFORE parsing: the declared part
@@ -84,7 +89,7 @@ func (h *Handler) upload(writer http.ResponseWriter, req *http.Request, kind Kin
 	maxSize := MaxSizeFor(kind)
 	field := formField(kind)
 
-	req.Body = http.MaxBytesReader(writer, req.Body, maxSize)
+	req.Body = http.MaxBytesReader(writer, req.Body, maxSize+multipartHeadroom)
 
 	if err := req.ParseMultipartForm(maxSize); err != nil {
 		var maxBytesErr *http.MaxBytesError
