@@ -3,10 +3,12 @@ package jobtypes
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -426,4 +428,126 @@ func TestRootJobUID_StopsAtAnUnreadableLink(t *testing.T) {
 
 	delete(jobs.rows, "second")
 	r.Equal("second", rootJobUID(t.Context(), jctx))
+}
+
+// retryAttempt makes the job context run as the retry clone of env.job.
+func (e *notificationEnv) retryAttempt(retryCount int, channelType string) {
+	rootUID := e.job.UID
+	e.jctx.Job = &models.Job{
+		UID:            "clone-" + rootUID,
+		Type:           string(jobdef.JobTypeNotification),
+		RetryCount:     retryCount,
+		PreviousJobUID: &rootUID,
+		Config:         models.JSONMap{"channelType": channelType},
+	}
+}
+
+// The audit row is created with the UID of the first job of the chain: a
+// delivery made by a retry clone settles that row, and a retry chain that runs
+// out of attempts marks it failed instead of leaving it pending.
+func TestNotificationJob_AuditRowFollowsTheRetryChain(t *testing.T) {
+	t.Parallel()
+
+	t.Run("delivered by a retry", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.retryAttempt(1, "webhook")
+
+		r.NoError(env.run(t, env.webhook.UID, env.incident.UID))
+
+		status, _, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusSent, status)
+	})
+
+	t.Run("retry budget exhausted", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.status.Store(http.StatusServiceUnavailable)
+		env.retryAttempt(jobsvc.DefaultMaxRetries, "webhook")
+
+		err := env.run(t, env.webhook.UID, env.incident.UID)
+		r.True(jobdef.IsRetryable(err))
+
+		status, errMsg, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusFailed, status)
+		r.NotEmpty(errMsg)
+	})
+
+	t.Run("an email channel still has retries left at the default cap", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newNotificationEnv(t)
+		env.status.Store(http.StatusServiceUnavailable)
+		env.retryAttempt(jobsvc.DefaultMaxRetries, "email")
+
+		r.True(jobdef.IsRetryable(env.run(t, env.webhook.UID, env.incident.UID)))
+
+		status, _, _ := env.audit(t)
+		r.Equal(models.IncidentNotificationStatusPending, status)
+	})
+}
+
+// A retryable failure hands the next attempt what this one delivered, and
+// keeps the Retry-After hint.
+func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+	run := &NotificationJobRun{config: NotificationJobConfig{
+		ConnectionUID: "c", IncidentUID: "i", EventType: "incident.created", ChannelType: "email",
+	}}
+	payload := &notifications.Payload{
+		Integration:         &models.Integration{Type: models.ConnectionTypeEmail},
+		DeliveredRecipients: []string{"alice@acme.example"},
+		DeliveryDetails:     &models.DeliveryDetails{ResponseBody: "recipients: alice@acme.example"},
+	}
+
+	err := run.retryableWithConfig(&jobdef.RetryableError{Err: errTestBoom, After: time.Minute}, payload)
+	r.True(jobdef.IsRetryable(err))
+	r.Equal(time.Minute, jobdef.RetryAfterHint(err))
+
+	var next NotificationJobConfig
+	r.NoError(json.Unmarshal(jobdef.RetryConfigPatch(err), &next))
+	r.Equal([]string{"alice@acme.example"}, next.DeliveredRecipients)
+	r.Equal("recipients: alice@acme.example", next.DeliveryTranscript)
+	r.Equal("c", next.ConnectionUID)
+
+	// The next attempt starts from it.
+	built := (&NotificationJobRun{config: next}).buildPayload(
+		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{})
+	r.Equal([]string{"alice@acme.example"}, built.DeliveredRecipients)
+	r.Equal("recipients: alice@acme.example", built.PriorTranscript)
+}
+
+// The channel type is recorded on the queued job: it is how the retry policy
+// knows an alert is an email.
+func TestQueueNotificationWithAudit_RecordsChannelType(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+	env.jctx.Services.Jobs = env.jobs
+
+	cfg := &NotificationJobConfig{
+		ConnectionUID: env.webhook.UID, IncidentUID: env.incident.UID,
+		EventType: string(models.EventTypeIncidentCreated),
+	}
+	r.True(queueNotificationWithAudit(t.Context(), env.jctx, env.jctx.Logger, env.incident, cfg, nil,
+		models.IncidentNotificationSourceCheckConnection, nil, nil))
+	r.Equal("webhook", cfg.ChannelType)
+
+	// A connection that cannot be loaded still gets its job.
+	missing := &NotificationJobConfig{
+		ConnectionUID: "00000000-0000-0000-0000-000000000000", IncidentUID: env.incident.UID,
+		EventType: string(models.EventTypeIncidentCreated),
+	}
+	r.True(queueNotificationWithAudit(t.Context(), env.jctx, env.jctx.Logger, env.incident, missing, nil,
+		models.IncidentNotificationSourceCheckConnection, nil, nil))
+	r.Empty(missing.ChannelType)
 }

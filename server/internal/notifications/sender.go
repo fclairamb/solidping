@@ -45,6 +45,17 @@ type Payload struct {
 	// the audit row. Nil for senders/attempts that produce no artifacts.
 	// Senders MUST never place secrets (signing secret, auth header) here.
 	DeliveryDetails *models.DeliveryDetails
+	// DeliveredRecipients lists the targets that need no (more) delivery: the
+	// ones served by earlier attempts of this notification's retry chain on
+	// input, and that set plus the ones this attempt served (or gave up on,
+	// after a permanent refusal) on output. A multi-target sender skips the
+	// listed targets, so a retry only addresses the others. Addresses are
+	// stored lower-cased.
+	DeliveredRecipients []string
+	// PriorTranscript is the delivery transcript of the earlier attempts of the
+	// retry chain; a sender that keeps a transcript prepends it to its own so
+	// the audit row lists every attempt.
+	PriorTranscript string
 	// OnCallMentions names the humans the incident's escalation policy would
 	// page first, so a channel message can tell them it is theirs. Populated by
 	// the notification job runner only for `incident.created` and

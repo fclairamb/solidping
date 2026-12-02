@@ -6,12 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/activation"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/regions"
 )
@@ -72,6 +74,17 @@ type NotificationJobConfig struct {
 	// reminder into an earlier one still pending, and senders can say
 	// "reminder 3". Zero for every other event.
 	ReminderSeq int `json:"reminderSeq,omitempty"`
+	// ChannelType is the type of the connection ("email", "slack"...), set at
+	// enqueue time. The retry policy reads it from the job row alone (it has
+	// no connection at hand): an email alert gets the long retry budget.
+	ChannelType string `json:"channelType,omitempty"`
+	// DeliveredRecipients are the targets already served by earlier attempts of
+	// this notification (see notifications.Payload.DeliveredRecipients). The
+	// failed attempt writes them into the config of its retry clone.
+	DeliveredRecipients []string `json:"deliveredRecipients,omitempty"`
+	// DeliveryTranscript is the capped transcript of the earlier attempts,
+	// carried so the audit row lists every attempt.
+	DeliveryTranscript string `json:"deliveryTranscript,omitempty"`
 }
 
 // NotificationJobDefinition is the factory for notification jobs.
@@ -248,6 +261,9 @@ func (r *NotificationJobRun) buildPayload(
 		Regions: resolveRegionInfo(ctx, jctx, log, incident),
 		// Stable across retries of this delivery (spec 2026-10-18-02).
 		EventKey: rootJobUID(ctx, jctx),
+		// What earlier attempts of this delivery already served.
+		DeliveredRecipients: slices.Clone(r.config.DeliveredRecipients),
+		PriorTranscript:     r.config.DeliveryTranscript,
 	}
 }
 
@@ -373,44 +389,66 @@ func appBaseURL(jctx *jobdef.JobContext) string {
 	return jctx.AppConfig.Server.BaseURL
 }
 
-// sendAndAudit delivers the notification and updates the audit row by job UID.
+// sendAndAudit delivers the notification and updates the audit row, which is
+// keyed by the UID of the first job of the retry chain (the one the row was
+// created with), whichever attempt this is.
 func (r *NotificationJobRun) sendAndAudit(
 	ctx context.Context,
 	jctx *jobdef.JobContext,
 	sender notifications.Sender,
 	payload *notifications.Payload,
 ) error {
+	auditUID := rootJobUID(ctx, jctx)
+
 	if err := sender.Send(ctx, jctx, payload); err != nil {
-		// Network errors should be retryable — leave the audit row at pending
-		// so a subsequent retry can update it.
+		// Network errors should be retryable. The audit row stays pending while
+		// a retry remains, and is marked failed on the last attempt.
 		if notifications.IsNetworkError(err) || jobdef.IsRetryable(err) {
+			lastAttempt := jctx.Job.RetryCount >= jobsvc.RetryPolicyForJob(jctx.Job).MaxRetries
+
 			_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-				ctx, jctx.Job.UID, time.Now(), err.Error(), true, payload.DeliveryDetails,
+				ctx, auditUID, time.Now(), err.Error(), !lastAttempt, payload.DeliveryDetails,
 			)
 
-			if jobdef.IsRetryable(err) {
-				// Keep the typed error: it may carry a Retry-After hint.
-				return err
-			}
-
-			return jobdef.NewRetryableError(err)
+			return r.retryableWithConfig(err, payload)
 		}
 
 		_ = jctx.DBService.MarkIncidentNotificationFailedByJob(
-			ctx, jctx.Job.UID, time.Now(), err.Error(), false, payload.DeliveryDetails,
+			ctx, auditUID, time.Now(), err.Error(), false, payload.DeliveryDetails,
 		)
 
 		return err
 	}
 
 	// Most senders have no message_id. Webhook senders set the Standard
-	// Webhooks `webhook-id` on the payload; surface it on the audit row, along
-	// with any captured delivery artifacts.
+	// Webhooks `webhook-id`; surface it on the audit row, along with any
+	// captured delivery artifacts.
 	_ = jctx.DBService.MarkIncidentNotificationSentByJob(
-		ctx, jctx.Job.UID, time.Now(), payload.MessageID, payload.DeliveryDetails,
+		ctx, auditUID, time.Now(), payload.MessageID, payload.DeliveryDetails,
 	)
 
 	return nil
+}
+
+// retryableWithConfig returns err as a retryable error that carries, for the
+// retry clone, this job's config updated with what the attempt delivered. A
+// Retry-After hint on err is kept.
+func (r *NotificationJobRun) retryableWithConfig(err error, payload *notifications.Payload) error {
+	next := r.config
+	next.DeliveredRecipients = slices.Clone(payload.DeliveredRecipients)
+
+	if payload.Integration != nil && payload.DeliveryDetails != nil &&
+		payload.Integration.Type == models.ConnectionTypeEmail {
+		next.DeliveryTranscript = payload.DeliveryDetails.ResponseBody
+	}
+
+	patch, marshalErr := json.Marshal(next)
+	if marshalErr != nil {
+		// Unreachable (plain fields); retry with the unchanged config.
+		return jobdef.NewRetryableError(err)
+	}
+
+	return &jobdef.RetryableError{Err: err, After: jobdef.RetryAfterHint(err), Config: patch}
 }
 
 // webhookChannelUpdater returns a callback that re-encrypts a webhook
