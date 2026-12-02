@@ -506,14 +506,16 @@ in the Teams admin center.
   one incident as one grouped conversation.
 - Answers `@SolidPing` commands in a channel:
   - `@SolidPing help`
-  - `@SolidPing checks add <url>` / `checks list` / `checks rm <slug>`
+  - `@SolidPing checks list`
   - `@SolidPing results -check <slug>`
   - `@SolidPing incidents list [-check <slug>]`
-  - `@SolidPing config default-channel` — makes the current channel the default
-    notification target (Teams has no cross-team channel reference, so the
-    command is scoped to the team it is issued in)
   - `@SolidPing link <code>` — connects this Microsoft 365 tenant to a
     SolidPing organization (see step 5 above)
+- Refuses the commands that change the organization (`checks add`, `checks rm`,
+  `config default-channel`) with a pointer to the dashboard. Anyone in the
+  tenant can message the bot, and SolidPing cannot yet tell which SolidPing
+  user a Teams sender is, so it cannot apply your role: add and remove checks,
+  and pick the default channel, in the dashboard.
 - Stops routing when the app is removed from the tenant, and resumes on
   reinstall without losing the org's notification wiring.
 
@@ -753,6 +755,14 @@ Available as slash commands (`/solidping …`) and as bot mentions
 | `comment [#N] <text>` | Add a note to an incident — inside an incident thread the number is optional |
 | `config default-channel #channel` | Change where alerts go |
 | `help` | Command reference |
+
+`checks add`, `checks rm` and `comment` act as **your SolidPing user**, with
+your role: connect your Discord account first (Account → Notifications, or sign
+in with Discord), and hold the `user` role or above. `config default-channel`
+needs the `admin` role. Anyone else in the server, an unlinked user, a removed
+member or a `viewer`, gets a private refusal and nothing changes. `checks
+list`, `incidents list` and `help` stay open to everyone in the server. The
+audit log records both your SolidPing user and your Discord account.
 
 ### Setting up a webhook instead
 

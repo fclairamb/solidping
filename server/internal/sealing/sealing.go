@@ -315,7 +315,8 @@ func NewRegionKey(recipient string, now time.Time) (RegionKey, error) {
 
 // RecipientsForRegions returns what a blob for these private regions must be
 // sealed to: the region key of a shared region, the active agents of a
-// per-agent one. Duplicate recipients are listed once.
+// per-agent one. Duplicate regions are looked up once and duplicate
+// recipients are listed once.
 func RecipientsForRegions(
 	ctx context.Context, store Store, orgUID string, privateRegions []string,
 ) ([]Recipient, error) {
@@ -326,8 +327,15 @@ func RecipientsForRegions(
 
 	out := make([]Recipient, 0, len(privateRegions))
 	seen := make(map[string]struct{})
+	visited := make(map[string]struct{}, len(privateRegions))
 
 	for _, region := range privateRegions {
+		if _, dup := visited[region]; dup {
+			continue
+		}
+
+		visited[region] = struct{}{}
+
 		if key, shared := keys[region]; shared {
 			if _, dup := seen[key.Recipient]; !dup {
 				seen[key.Recipient] = struct{}{}

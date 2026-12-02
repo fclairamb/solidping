@@ -218,9 +218,20 @@ func startSelfUpdate(
 	ctx context.Context, cfg *config.Config, logger *slog.Logger,
 ) (runtimeenv.Runtime, *agentupdate.Updater, bool) {
 	agentRuntime := runtimeenv.Detect()
-	updater := agentupdate.New(cfg.Agent.UpdateDir, nil, version.Get().Version)
 	enabled := agentupdate.Enabled(
 		cfg.Agent.SelfUpdate, agentRuntime, cfg.Agent.IgnoreVersionDrift, version.Get().Version)
+
+	updateDir := cfg.Agent.UpdateDir
+	if updateDir == "" && enabled {
+		updateDir = agentupdate.DefaultDir(identityFile(cfg))
+		if updateDir == "" {
+			logger.WarnContext(ctx, "No private directory for downloaded agent binaries; "+
+				"set SP_AGENT_UPDATE_DIR. Upgrades fall back to a plain restart",
+				"keys_file", cfg.Agent.KeysFile)
+		}
+	}
+
+	updater := agentupdate.New(updateDir, nil, version.Get().Version)
 
 	if enabled {
 		if err := updater.SelectAtStartup(); err != nil {
@@ -229,6 +240,26 @@ func startSelfUpdate(
 	}
 
 	return agentRuntime, updater, enabled
+}
+
+// identityFile is the keys file the agent's identity is kept in: the
+// configured one, or the fallback next to the binary when only that exists.
+func identityFile(cfg *config.Config) string {
+	for _, path := range []string{cfg.Agent.KeysFile, fallbackKeysFile} {
+		if path == "" {
+			continue
+		}
+
+		if _, err := os.Stat(path); err == nil {
+			if abs, absErr := filepath.Abs(path); absErr == nil {
+				return abs
+			}
+
+			return path
+		}
+	}
+
+	return cfg.Agent.KeysFile
 }
 
 // startHealthListener serves /api/mgmt/health on 127.0.0.1 at the port of

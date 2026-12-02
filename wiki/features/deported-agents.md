@@ -309,7 +309,7 @@ No separate binary. Same container, different role:
 | `SP_AGENT_NAME` | hostname | Display name |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the image, `true` without `SP_RUNS_IN_IMAGE` | Pins the agent to its image: announces `autoUpgrade: false`, ignores `upgrade` frames ([agent-auto-upgrade.md](agent-auto-upgrade.md)) |
 | `SP_AGENT_SELF_UPDATE` | `auto` | On an upgrade request, download, verify and exec the server's release binary: `auto` on Docker/Podman, `true` everywhere, `false` never ([agent-auto-upgrade.md](agent-auto-upgrade.md)) |
-| `SP_AGENT_UPDATE_DIR` | `/tmp` | Where the self-update keeps its downloaded binaries (two at most) |
+| `SP_AGENT_UPDATE_DIR` | `solidping-updates` next to the keys file (`/data/solidping-updates` in the image), else `<user cache dir>/solidping/updates` | Where the self-update keeps its downloaded binaries (two at most). Must be owned by the agent's user and not group- or world-writable (never `/tmp`), or self-update falls back to a restart. Only a binary the agent downloaded itself, with its `.sha256`, is started |
 | `SP_AGENT_PRINT_KEYS` | `false` | **Prints private key material to stdout** — opt-in bootstrap only, honoured on every start; unset it again afterwards |
 
 > These are read by a hand-rolled reader rather than koanf, because koanf

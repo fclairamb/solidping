@@ -70,14 +70,55 @@ func (h *Handler) writeConfigOrSealingError(
 	return h.writeSealingError(writer, request, err)
 }
 
+// MaxSealingRecipientRegions caps the raw entries of the `region` list of
+// GET /orgs/:org/sealing-recipients. It sits far above any real check's region
+// count; each region costs store reads, so the list must stay bounded.
+const MaxSealingRecipientRegions = 50
+
+// errTooManySealingRegions is the message of the 400 for a too-long list,
+// the same 400 VALIDATION_ERROR as a region the org does not own.
+// Keep the number in sync with MaxSealingRecipientRegions.
+const errTooManySealingRegions = "region lists more than 50 regions"
+
+// splitSealingRegions splits the `region` query value into trimmed, non-empty,
+// distinct regions in first-seen order. It reports false when the value holds
+// more than MaxSealingRecipientRegions raw entries, counted before splitting
+// so an oversized value is refused without allocating the split.
+func splitSealingRegions(raw string) ([]string, bool) {
+	if raw == "" {
+		return nil, true
+	}
+
+	if strings.Count(raw, ",")+1 > MaxSealingRecipientRegions {
+		return nil, false
+	}
+
+	var out []string
+
+	seen := make(map[string]struct{})
+
+	for _, region := range strings.Split(raw, ",") {
+		region = strings.TrimSpace(region)
+		if region == "" {
+			continue
+		}
+
+		if _, dup := seen[region]; dup {
+			continue
+		}
+
+		seen[region] = struct{}{}
+		out = append(out, region)
+	}
+
+	return out, true
+}
+
 // SealingRecipients handles GET /orgs/:org/sealing-recipients?region=@a,@b.
 func (h *Handler) SealingRecipients(writer http.ResponseWriter, req *http.Request) error {
-	var regionList []string
-
-	for _, region := range strings.Split(req.URL.Query().Get("region"), ",") {
-		if region = strings.TrimSpace(region); region != "" {
-			regionList = append(regionList, region)
-		}
+	regionList, ok := splitSealingRegions(req.URL.Query().Get("region"))
+	if !ok {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, errTooManySealingRegions)
 	}
 
 	resp, err := h.svc.SealingRecipients(req.Context(), httpx.Param(req, "org"), regionList)

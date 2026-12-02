@@ -182,7 +182,7 @@ drain.
 | `SP_AGENT_REWRAP_ENABLED` | `true` | Lets this agent [re-seal sealed secrets](./browser-sealed-secrets.md#re-sealing-on-an-agent) for the recipients the server sends. Set `false` on every agent of a location to keep the server out of that loop entirely |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `false` in the container image, `true` for a binary | Pins this agent to the version it runs: it tells the server it does not auto-upgrade and ignores upgrade requests. It still reports its version, so it keeps its "Drifted" badge, labelled "Pinned". See [Keeping agents on the server's version](#keeping-agents-on-the-servers-version) |
 | `SP_AGENT_SELF_UPDATE` | `auto` | On an upgrade request, download the server's release binary, verify it and run it in place instead of only exiting. `auto` does it on Docker and Podman, `true` everywhere (Kubernetes included), `false` never. See [Self-update](#self-update) |
-| `SP_AGENT_UPDATE_DIR` | `/tmp` | Where a self-updating agent keeps the binaries it downloaded (two at most) |
+| `SP_AGENT_UPDATE_DIR` | `solidping-updates` next to the keys file (`/data/solidping-updates` in the image), else `<user cache dir>/solidping/updates` | Where a self-updating agent keeps the binaries it downloaded (two at most). Must be owned by the agent's user and not group- or world-writable (never `/tmp`), or self-update falls back to a restart. Only a binary the agent downloaded itself, with its `.sha256`, is started |
 | `SP_AGENT_PRINT_KEYS` | `false` | Prints the agent's **private key material** to stdout — opt-in bootstrap only (honoured on every start); unset it again afterwards |
 | `SP_SERVER_LISTEN` | `:4000` | Only its port is used: the agent answers its [container healthcheck](#container-healthcheck) on `127.0.0.1` at that port |
 
@@ -332,9 +332,10 @@ next to its version.
 - **It never applies** to a pinned agent (`SP_AGENT_IGNORE_VERSION_DRIFT=true`,
   the default for a binary) nor to a development build.
 - **Any failure falls back to the exit**: a failed download, a checksum
-  mismatch, a read-only or `noexec` `SP_AGENT_UPDATE_DIR`, an exec error. The
-  agent then exits 0 as described above. Point `SP_AGENT_UPDATE_DIR` at a
-  writable volume that allows execution if `/tmp` does not.
+  mismatch, a read-only or `noexec` `SP_AGENT_UPDATE_DIR`, an update directory
+  another account can write to, an exec error. The agent then exits 0 as
+  described above. Point `SP_AGENT_UPDATE_DIR` at a private, writable directory
+  that allows execution if the default does not.
 - **Restarts keep the new version**: when the container restarts, the agent
   starts the highest binary it downloaded that is newer than the image's own.
   A downloaded binary that fails to reach the server twice in a row is

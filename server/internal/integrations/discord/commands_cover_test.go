@@ -18,6 +18,8 @@ func TestDispatchCommandCover(t *testing.T) {
 	ctx, svc, _, orgUID, fake := installedServiceWithDiscord(t)
 	guild := fake.guild.ID
 
+	linkDiscordMember(t, svc, orgUID, "admin@acme.com", "U-ADMIN", models.MemberRoleAdmin)
+
 	checkUID := seedCheck(ctx, t, svc, orgUID, "api")
 	seedCheck(ctx, t, svc, orgUID, "quiet")
 	seedCheck(ctx, t, svc, orgUID, "gone")
@@ -47,7 +49,7 @@ func TestDispatchCommandCover(t *testing.T) {
 		{
 			"checks add unconnected",
 			Command{Command: "check", GuildID: "G-NOPE", Args: []string{"acme.com"}},
-			"Failed to create",
+			"not connected",
 		},
 		{"checks list", Command{Command: "checks", Subcommand: "ls"}, "checks"},
 		{"checks list unconnected", Command{Command: "checks", GuildID: "G-NOPE"}, "not connected"},
@@ -85,6 +87,8 @@ func TestDispatchCommandCover(t *testing.T) {
 			if cmd.GuildID == "" {
 				cmd.GuildID = guild
 			}
+
+			cmd.UserID = "U-ADMIN"
 
 			resp, err := DispatchCommand(t.Context(), svc, &cmd)
 			require.NoError(t, err)

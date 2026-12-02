@@ -9080,6 +9080,76 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/sealing-recipients:
+    get:
+      tags: [Regions]
+      summary: List what a browser-sealed secret for private regions must be sealed to
+      description: >-
+        Returns the age recipients a browser must seal a check's secrets to
+        for the listed private regions: the region key of a shared region, the
+        active agents of a per-agent one. Any member of the org can call it.
+        Without `region`, the list is empty and only the org's
+        `browserSealingMode` is returned.
+      operationId: listSealingRecipients
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: region
+          in: query
+          required: false
+          description: >-
+            Comma-separated private regions of the org (`@dc1,@dc2`). At most
+            50 entries, counted before duplicates are removed; a longer list
+            is refused with `400 VALIDATION_ERROR`. Duplicates are looked up
+            once. A region that is not a private region of the org is refused
+            with `400 VALIDATION_ERROR` too.
+          schema:
+            type: string
+          example: "@dc1,@dc2"
+      responses:
+        "200":
+          description: Recipients for the regions, plus the org's browser sealing mode
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, browserSealingMode]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, region, recipient, fingerprint]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [region, agent]
+                        region:
+                          type: string
+                        agentUid:
+                          type: string
+                        agentName:
+                          type: string
+                        recipient:
+                          type: string
+                          description: age X25519 recipient (`age1…`)
+                        fingerprint:
+                          type: string
+                  browserSealingMode:
+                    type: string
+                    enum: [optional, required]
+        "400":
+          description: Too many regions, or a region that is not a private region of the org
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/check-types:
     get:
       tags: [Check Types]
