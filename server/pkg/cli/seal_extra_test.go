@@ -35,7 +35,7 @@ func sealServer(t *testing.T, checkTypes, recipients string) *httptest.Server {
 func TestSealCommand_CheckTypeLookup(t *testing.T) {
 	t.Parallel()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	good := `{"data":[{"recipient":"` + recipient + `"}]}`
@@ -101,7 +101,7 @@ func TestSealCommand_StdinTooLarge(t *testing.T) {
 func TestSealCommand_ConfigFromFile(t *testing.T) {
 	t.Parallel()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	server := sealServer(t, `{"data":[{"type":"http","targetFields":["url"]}]}`,
@@ -129,7 +129,7 @@ func TestSealCommand_ConfigFromFile(t *testing.T) {
 func TestSealSecrets_Refusals(t *testing.T) {
 	t.Parallel()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	_, err = SealSecrets([]string{recipient}, nil, nil)

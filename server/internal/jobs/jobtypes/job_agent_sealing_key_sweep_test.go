@@ -30,7 +30,7 @@ func TestAgentSealingKeySweep(t *testing.T) {
 	}
 
 	seed := func(name string) (*models.Agent, string) {
-		_, oldKey, err := credentials.GenerateX25519Keypair()
+		_, oldKey, err := credentials.GenerateSealingKeypair()
 		r.NoError(err)
 
 		agent := models.NewAgent(orgUID, "paris", name, "ed-"+name, "x-"+name, "fp-"+name)

@@ -117,7 +117,7 @@ func (h *harness) sealedCheck(slug string, secrets map[string]any, recipients ..
 	fps, ct, err := credentials.SealForClient(recipients, secrets)
 	r.NoError(err)
 
-	envelope, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	envelope, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 
 	return h.checkWithBlob(slug, envelope)
@@ -374,9 +374,9 @@ func TestRewrap_RegionKeyRotation(t *testing.T) {
 	ctx := t.Context()
 	h := newHarness(t)
 
-	oldID, oldRecipient, err := credentials.GenerateX25519Keypair()
+	oldID, oldRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	newID, newRecipient, err := credentials.GenerateX25519Keypair()
+	newID, newRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: oldRecipient})
@@ -441,7 +441,7 @@ func TestRewrap_AgentCannotOpen(t *testing.T) {
 	r.NotNil(claim)
 
 	// The agent lost its key (a fresh identity): it cannot open the blob.
-	otherID, _, err := credentials.GenerateX25519Keypair()
+	otherID, _, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	body := h.run(claim, agent.agent, otherID)

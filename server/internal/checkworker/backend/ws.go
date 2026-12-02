@@ -261,7 +261,7 @@ func WithRegionIdentities(identities []string) Option {
 		backend.regionKeyFingerprints = nil
 
 		for _, identity := range identities {
-			if recipient, err := credentials.X25519RecipientOf(identity); err == nil {
+			if recipient, err := credentials.RecipientOf(identity); err == nil {
 				backend.regionKeyFingerprints = append(
 					backend.regionKeyFingerprints, credentials.RecipientFingerprint(recipient))
 			}

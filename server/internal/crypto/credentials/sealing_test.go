@@ -13,7 +13,7 @@ import (
 func newAgentKeypair(t *testing.T) (string, string) {
 	t.Helper()
 
-	id, rec, err := credentials.GenerateX25519Keypair()
+	id, rec, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 	require.NotEmpty(t, id)
 	require.NotEmpty(t, rec)

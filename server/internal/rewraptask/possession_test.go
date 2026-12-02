@@ -71,7 +71,7 @@ func TestRewrap_ImpostorIsRefused(t *testing.T) {
 			return h.enrollWithKey("impostor", holder.keys.X25519Recipient)
 		},
 		"advertised region key": func(h *harness, _ enrolled, regionRecipient string) *models.Agent {
-			_, own, err := credentials.GenerateX25519Keypair()
+			_, own, err := credentials.GenerateSealingKeypair()
 			require.NoError(t, err)
 
 			return h.enrollWithKey("impostor", own, "region-key-"+credentials.RecipientFingerprint(regionRecipient))
@@ -88,7 +88,7 @@ func TestRewrap_ImpostorIsRefused(t *testing.T) {
 
 			holder := h.enroll("holder", false)
 
-			_, regionRecipient, err := credentials.GenerateX25519Keypair()
+			_, regionRecipient, err := credentials.GenerateSealingKeypair()
 			r.NoError(err)
 
 			recipients := []string{holder.keys.X25519Recipient}
@@ -105,7 +105,7 @@ func TestRewrap_ImpostorIsRefused(t *testing.T) {
 
 			if name == "advertised region key" {
 				// Rotate, so the check needs a re-seal.
-				_, newRecipient, keyErr := credentials.GenerateX25519Keypair()
+				_, newRecipient, keyErr := credentials.GenerateSealingKeypair()
 				r.NoError(keyErr)
 				_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1",
 					&agents.SetRegionKeyRequest{Recipient: newRecipient})
@@ -161,7 +161,7 @@ func TestRewrap_SecondHolderCannotOpen(t *testing.T) {
 
 	// The key holder seals to itself and to a stranger, and claims the new
 	// agent's fingerprint: the stanza count passes.
-	_, stranger, err := credentials.GenerateX25519Keypair()
+	_, stranger, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	_, ct, err := credentials.SealForClient([]string{oldAgent.keys.X25519Recipient, stranger},
@@ -297,9 +297,9 @@ func TestRewrap_NoProvableKey(t *testing.T) {
 	ctx := t.Context()
 	h := newHarness(t)
 
-	_, oldRecipient, err := credentials.GenerateX25519Keypair()
+	_, oldRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	_, newRecipient, err := credentials.GenerateX25519Keypair()
+	_, newRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	check := h.sealedCheck("acme-db", map[string]any{"password": "pw"}, oldRecipient)

@@ -293,7 +293,7 @@ func TestBuildTunnelConfigRefusesRetargetedBastion(t *testing.T) {
 		credentials.WithBinding(map[string]any{"password": "hunter2"}, "ssh", fields, public))
 	r.NoError(err)
 
-	sealed, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	sealed, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 
 	cfg, err := buildTunnelConfig(t.Context(), []string{keys.X25519Identity},

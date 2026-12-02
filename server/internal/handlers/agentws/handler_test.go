@@ -1368,7 +1368,7 @@ func TestClaimFilterRegionKeyCapability(t *testing.T) {
 	e := newEnv(t)
 	ctx := t.Context()
 
-	regionIdentity, regionRecipient, err := credentials.GenerateX25519Keypair()
+	regionIdentity, regionRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	sealed, err := credentials.SealForRecipients([]string{regionRecipient}, map[string]any{"password": "s3cret"})

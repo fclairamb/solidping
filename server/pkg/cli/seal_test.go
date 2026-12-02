@@ -42,7 +42,7 @@ func TestSealCommand_SealsForTheServerRecipients(t *testing.T) {
 
 	r := require.New(t)
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	var gotPath, gotQuery, gotAuth string
@@ -76,9 +76,9 @@ func TestSealCommand_SealsForTheServerRecipients(t *testing.T) {
 	r.NoError(json.Unmarshal([]byte(out), &sealed))
 	r.Equal([]string{"password", "token"}, sealed.Keys)
 	r.Equal([]string{credentials.RecipientFingerprint(recipient)}, sealed.Fingerprints)
-	r.NoError(credentials.ValidateSealedCiphertext(sealed.CT, 1))
+	r.NoError(credentials.ValidateSealedCiphertext(sealed.CT, credentials.KindHybrid, 1))
 
-	envelope, err := credentials.BuildClientSealedEnvelope(sealed.Fingerprints, sealed.CT)
+	envelope, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, sealed.Fingerprints, sealed.CT)
 	r.NoError(err)
 
 	secrets, err := credentials.UnsealWithIdentity(identity, envelope)
@@ -169,9 +169,10 @@ func TestRegionKeyGenerate_PrintsMatchingRecipientAndFingerprint(t *testing.T) {
 	r.True(ok)
 	identity := lines[2]
 
-	r.True(strings.HasPrefix(identity, "AGE-SECRET-KEY-1"))
+	r.True(strings.HasPrefix(identity, "AGE-SECRET-KEY-PQ-1"), "region keys are hybrid")
+	r.True(strings.HasPrefix(recipient, "age1pq1"))
 
-	derived, err := credentials.X25519RecipientOf(identity)
+	derived, err := credentials.RecipientOf(identity)
 	r.NoError(err)
 	r.Equal(recipient, derived)
 	r.Equal(credentials.RecipientFingerprint(recipient), fingerprint)

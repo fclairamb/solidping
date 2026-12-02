@@ -52,7 +52,7 @@ type rotationKey struct {
 func newRotationKey(t *testing.T) rotationKey {
 	t.Helper()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	return rotationKey{identity: identity, recipient: recipient}

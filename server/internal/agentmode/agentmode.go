@@ -604,8 +604,8 @@ func loadRegionIdentities(cfg *config.Config) ([]string, error) {
 	}
 
 	for i, identity := range identities {
-		if _, err := credentials.X25519RecipientOf(identity); err != nil {
-			return nil, fmt.Errorf("region key #%d is not an age X25519 identity: %w", i+1, err)
+		if _, err := credentials.RecipientOf(identity); err != nil {
+			return nil, fmt.Errorf("region key #%d is not an age identity: %w", i+1, err)
 		}
 	}
 
@@ -618,13 +618,13 @@ func loadRegionIdentities(cfg *config.Config) ([]string, error) {
 func logSealingFingerprints(
 	ctx context.Context, logger *slog.Logger, identity *backend.Identity, regionIdentities []string,
 ) {
-	if recipient, err := credentials.X25519RecipientOf(identity.X25519Identity); err == nil {
+	if recipient, err := credentials.RecipientOf(identity.X25519Identity); err == nil {
 		logger.InfoContext(ctx, "Agent sealing key",
 			"recipientFingerprint", credentials.RecipientFingerprint(recipient))
 	}
 
 	for _, regionIdentity := range regionIdentities {
-		if recipient, err := credentials.X25519RecipientOf(regionIdentity); err == nil {
+		if recipient, err := credentials.RecipientOf(regionIdentity); err == nil {
 			logger.InfoContext(ctx, "Region sealing key loaded",
 				"regionKeyFingerprint", credentials.RecipientFingerprint(recipient))
 		}

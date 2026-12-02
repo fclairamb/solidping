@@ -81,7 +81,7 @@ func browserBlob(t *testing.T, recipient string, plain map[string]any) string {
 	fps, ct, err := credentials.SealForClient([]string{recipient}, plain)
 	require.NoError(t, err)
 
-	envelope, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	envelope, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	require.NoError(t, err)
 
 	return envelope
@@ -246,7 +246,7 @@ func agentBlob(t *testing.T, recipient string, plain map[string]any) string {
 	fps, ct, err := credentials.SealForClient([]string{recipient}, plain)
 	require.NoError(t, err)
 
-	envelope, err := credentials.RewrapSealedEnvelope(serverEnvelope, fps, ct)
+	envelope, err := credentials.RewrapSealedEnvelope(serverEnvelope, credentials.KindHybrid, fps, ct)
 	require.NoError(t, err)
 	require.Equal(t, credentials.SealOriginAgent, credentials.SealedOrigin(envelope))
 

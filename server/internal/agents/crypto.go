@@ -249,7 +249,7 @@ func (k *AgentKeys) NewestSealingRecipient() (string, error) {
 		return "", credentials.ErrInvalidIdentity
 	}
 
-	return credentials.X25519RecipientOf(identities[0])
+	return credentials.RecipientOf(identities[0])
 }
 
 // AddSealingIdentity generates a new sealing identity and puts it first. The
@@ -258,7 +258,7 @@ func (k *AgentKeys) NewestSealingRecipient() (string, error) {
 func (k *AgentKeys) AddSealingIdentity() (string, error) {
 	k.NormalizeSealing()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	if err != nil {
 		return "", err
 	}
@@ -273,7 +273,7 @@ func (k *AgentKeys) AddSealingIdentity() (string, error) {
 // changed anything.
 func (k *AgentKeys) SetServerSealingKey(fingerprint string) bool {
 	for _, identity := range k.SealingIdentityList() {
-		recipient, err := credentials.X25519RecipientOf(identity)
+		recipient, err := credentials.RecipientOf(identity)
 		if err != nil || credentials.RecipientFingerprint(recipient) != fingerprint {
 			continue
 		}
@@ -302,7 +302,7 @@ func (k *AgentKeys) KeepSealingIdentities(keep ...string) bool {
 	kept := identities[:1:1]
 
 	for _, identity := range identities[1:] {
-		recipient, err := credentials.X25519RecipientOf(identity)
+		recipient, err := credentials.RecipientOf(identity)
 		if err == nil && slices.Contains(keep, credentials.RecipientFingerprint(recipient)) {
 			kept = append(kept, identity)
 		}
@@ -317,15 +317,49 @@ func (k *AgentKeys) KeepSealingIdentities(keep ...string) bool {
 	return true
 }
 
-// GenerateAgentKeys generates a fresh Ed25519 identity keypair and an X25519
-// (age) encryption keypair for a new agent. Used agent-side at enrollment.
+// UseClassicSealingKey replaces the sealing identity of a new agent, never
+// enrolled, by a classic X25519 one: its server does not announce hybrid keys
+// (no sealingKinds on the hello) and could not seal to a hybrid key.
+func (k *AgentKeys) UseClassicSealingKey() error {
+	identity, recipient, err := credentials.GenerateClassicKeypairForLegacyServer()
+	if err != nil {
+		return err
+	}
+
+	k.X25519Identity = identity
+	k.X25519Recipient = recipient
+	k.SealingIdentities = []string{identity}
+
+	return nil
+}
+
+// HasOnlyClassicSealingKey reports whether every sealing identity the agent
+// holds is classic (X25519): it holds no hybrid key yet.
+func (k *AgentKeys) HasOnlyClassicSealingKey() bool {
+	identities := k.SealingIdentityList()
+	if len(identities) == 0 {
+		return false
+	}
+
+	for _, identity := range identities {
+		if kind, err := credentials.IdentityKind(identity); err != nil || kind != credentials.KindClassic {
+			return false
+		}
+	}
+
+	return true
+}
+
+// GenerateAgentKeys generates a fresh Ed25519 identity keypair and a hybrid
+// (post-quantum) age sealing keypair for a new agent. Used agent-side at
+// enrollment.
 func GenerateAgentKeys() (*AgentKeys, error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("generate ed25519 key: %w", err)
 	}
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	if err != nil {
 		return nil, err
 	}

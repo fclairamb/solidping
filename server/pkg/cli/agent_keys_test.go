@@ -48,7 +48,7 @@ func assertRotated(t *testing.T, keys *agents.AgentKeys, raw []byte) {
 	r.Equal(keys.X25519Identity, loaded.X25519Identity, "the server still seals to the old key")
 	r.Equal(keys.Ed25519PrivateKey, loaded.Ed25519PrivateKey)
 
-	_, err := credentials.X25519RecipientOf(loaded.SealingIdentities[0])
+	_, err := credentials.RecipientOf(loaded.SealingIdentities[0])
 	r.NoError(err)
 
 	var fields map[string]any

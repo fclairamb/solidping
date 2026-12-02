@@ -32,7 +32,7 @@ func (h *harness) rotate(e enrolled) rotated {
 	r := require.New(h.t)
 	ctx := h.t.Context()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	ok, err := db.RotateAgentSealingKey(ctx, h.db.DB(), e.agent.UID, e.keys.X25519Recipient, recipient, time.Now())

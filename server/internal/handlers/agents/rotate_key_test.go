@@ -47,7 +47,7 @@ func seedRotationAgent(t *testing.T, env *setup, lastSeen *time.Time, caps ...st
 	r := require.New(t)
 	ctx := t.Context()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	agent := models.NewAgent(env.org.UID, regions.PrivateRegionSlug("hq"), "hq-agent", "ed", recipient, "fp")
@@ -159,7 +159,7 @@ func TestRotateSealingKeyEndpoint(t *testing.T) {
 		agent := seedRotationAgent(t, env, &now, agentcrypto.RotateKeyCapability)
 		ctx := t.Context()
 
-		_, newKey, err := credentials.GenerateX25519Keypair()
+		_, newKey, err := credentials.GenerateSealingKeypair()
 		require.NoError(t, err)
 
 		ok, err := db.RotateAgentSealingKey(ctx, env.dbSvc.DB(), agent.UID, agent.SealingPublicKey, newKey, now)

@@ -15,9 +15,9 @@ func TestSealedChallenge(t *testing.T) {
 
 	r := require.New(t)
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	other, _, err := credentials.GenerateX25519Keypair()
+	other, _, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	sealed, sum, err := credentials.NewSealedChallenge(recipient)
@@ -48,12 +48,12 @@ func TestUnconfirmedBlobNeedsReseal(t *testing.T) {
 
 	r := require.New(t)
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	fps, ct, err := credentials.SealForClient([]string{recipient}, map[string]any{"password": "pw"})
 	r.NoError(err)
-	envelope, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	envelope, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 
 	need, err := credentials.NeedsReseal(envelope, fps)
@@ -69,7 +69,7 @@ func TestUnconfirmedBlobNeedsReseal(t *testing.T) {
 	r.NoError(err)
 	r.True(need)
 
-	rewrapped, err := credentials.RewrapSealedEnvelope(marked, fps, ct)
+	rewrapped, err := credentials.RewrapSealedEnvelope(marked, credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 	r.False(credentials.IsSealedUnconfirmed(rewrapped))
 }

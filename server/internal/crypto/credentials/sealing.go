@@ -20,19 +20,90 @@ import (
 // the SAME `config_private` TEXT column as the v1 symmetric envelope, but with a
 // distinct version/alg marker so the two never collide and either side can tell
 // which decrypt path applies. Credentials destined only for an org-private
-// region are sealed to the region's agents' X25519 keys — the server cannot
-// recover them after write (it holds no matching identity).
+// region are sealed to the region's agents' keys — the server cannot recover
+// them after write (it holds no matching identity).
+//
+// Two key kinds exist (issue #1177 part C): classic age X25519 keys, which
+// still open the blobs sealed before, and hybrid post-quantum keys
+// (ML-KEM-768 + X25519), the only kind generated now. A blob is sealed to keys
+// of one kind; its envelope `alg` names that kind.
 const (
 	sealedEnvelopeVersion = 2
-	sealedEnvelopeAlg     = "age-x25519"
+	// SealedAlgClassic is the envelope alg of a blob sealed to X25519 keys.
+	SealedAlgClassic = "age-x25519"
+	// SealedAlgHybrid is the envelope alg of a blob sealed to hybrid keys.
+	SealedAlgHybrid = "age-mlkem768x25519"
 )
+
+// Kind is the kind of a sealing key (recipient or identity).
+type Kind string
+
+// Sealing key kinds. The values are the ones the hellos carry in sealingKinds.
+const (
+	// KindClassic is an age X25519 key ("age1…", "AGE-SECRET-KEY-1…").
+	KindClassic Kind = "x25519"
+	// KindHybrid is an age ML-KEM-768 + X25519 key ("age1pq1…",
+	// "AGE-SECRET-KEY-PQ-1…").
+	KindHybrid Kind = "mlkem768x25519"
+)
+
+// Key string prefixes. A prefix only routes to a parser: it never validates.
+const (
+	hybridRecipientPrefix  = "age1pq1"
+	classicRecipientPrefix = "age1"
+	hybridIdentityPrefix   = "AGE-SECRET-KEY-PQ-1"
+	classicIdentityPrefix  = "AGE-SECRET-KEY-1"
+)
+
+// Age header stanza types of each kind.
+const (
+	stanzaTypeClassic = "X25519"
+	stanzaTypeHybrid  = "mlkem768x25519"
+)
+
+// Alg returns the envelope alg of a blob sealed to keys of this kind.
+func (k Kind) Alg() string {
+	if k == KindHybrid {
+		return SealedAlgHybrid
+	}
+
+	return SealedAlgClassic
+}
+
+// stanzaType returns the age stanza type of this kind.
+func (k Kind) stanzaType() string {
+	if k == KindHybrid {
+		return stanzaTypeHybrid
+	}
+
+	return stanzaTypeClassic
+}
+
+// kindOfAlg returns the kind of an envelope alg.
+func kindOfAlg(alg string) (Kind, bool) {
+	switch alg {
+	case SealedAlgClassic:
+		return KindClassic, true
+	case SealedAlgHybrid:
+		return KindHybrid, true
+	default:
+		return "", false
+	}
+}
+
+// SupportedSealingKinds is what the server announces on both hellos.
+func SupportedSealingKinds() []string {
+	return []string{string(KindClassic), string(KindHybrid)}
+}
 
 // Errors returned by the sealing primitive.
 var (
-	ErrNoRecipients      = errors.New("no recipients to seal credentials to")
-	ErrNotSealedEnvelope = errors.New("envelope is not an age-x25519 sealed blob")
-	ErrInvalidRecipient  = errors.New("invalid age X25519 recipient")
-	ErrInvalidIdentity   = errors.New("invalid age X25519 identity")
+	ErrNoRecipients        = errors.New("no recipients to seal credentials to")
+	ErrNotSealedEnvelope   = errors.New("envelope is not an age sealed blob")
+	ErrInvalidRecipient    = errors.New("invalid age recipient")
+	ErrInvalidIdentity     = errors.New("invalid age identity")
+	ErrMixedRecipientKinds = errors.New("recipients mix classic and hybrid keys: a blob is sealed to keys of one kind")
+	ErrSealedAlgMismatch   = errors.New("sealed envelope alg does not match its ciphertext")
 )
 
 // sealedEnvelopeJSON is the on-disk shape of a region-sealed blob. `CT` is the
@@ -88,8 +159,12 @@ const MaxSealedCiphertextBytes = 64 * 1024
 var (
 	ErrSealedCiphertextEncoding = errors.New("ct is not valid base64")
 	ErrSealedCiphertextTooLarge = errors.New("ct is larger than 64 KiB")
-	ErrSealedCiphertextHeader   = errors.New("ct is not an age file sealed only to X25519 recipients")
-	ErrSealedStanzaCount        = errors.New("ct does not hold one X25519 stanza per fingerprint")
+	ErrSealedCiphertextHeader   = errors.New("ct is not an age file sealed only to recipients of one supported kind")
+	ErrSealedStanzaCount        = errors.New("ct does not hold one stanza per fingerprint")
+	// ErrSealedTooLargeForRecipients is a blob sealed to so many agents that
+	// it exceeds MaxSealedCiphertextBytes (hybrid stanzas weigh ~1.5 KB each).
+	ErrSealedTooLargeForRecipients = errors.New("the sealed secrets exceed 64 KiB for this many agent keys: " +
+		"give the private region a shared region key")
 )
 
 // RecipientFingerprint returns a short, stable, non-secret fingerprint of an age
@@ -101,18 +176,119 @@ func RecipientFingerprint(recipient string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// GenerateX25519Keypair generates a fresh age X25519 identity. It returns the
-// secret identity string ("AGE-SECRET-KEY-1…", kept by the agent) and the public
-// recipient string ("age1…", stored on the server so credentials can be sealed
-// to it), in that order. The server never holds the identity.
-func GenerateX25519Keypair() (string, string, error) {
-	//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
+// GenerateSealingKeypair generates a fresh hybrid (post-quantum) age
+// identity. It returns the secret identity string ("AGE-SECRET-KEY-PQ-1…",
+// kept by the agent or the operator) and the public recipient string
+// ("age1pq1…", stored on the server so credentials can be sealed to it), in
+// that order. The server never holds the identity.
+func GenerateSealingKeypair() (string, string, error) {
+	id, err := age.GenerateHybridIdentity()
+	if err != nil {
+		return "", "", fmt.Errorf("generate hybrid identity: %w", err)
+	}
+
+	return id.String(), id.Recipient().String(), nil
+}
+
+// GenerateClassicKeypairForLegacyServer generates a classic age X25519
+// identity, in the order of GenerateSealingKeypair. Its only non-test caller
+// is a new agent enrolling with a server that does not announce hybrid keys
+// (no sealingKinds on its hello): such a server cannot seal to a hybrid key.
+// TestNoClassicKeyGeneration keeps it the only place that generates one.
+func GenerateClassicKeypairForLegacyServer() (string, string, error) {
+	//nolint:staticcheck // classic keys only for servers that predate hybrid keys
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
 		return "", "", fmt.Errorf("generate x25519 identity: %w", err)
 	}
 
 	return id.String(), id.Recipient().String(), nil
+}
+
+// KeyKind returns the kind of an age recipient: an `age1pq1` prefix is
+// hybrid, any other `age1` is classic. The key is then parsed with the parser
+// of its kind: a prefix match alone never validates.
+func KeyKind(recipient string) (Kind, error) {
+	_, kind, err := parseRecipient(recipient)
+
+	return kind, err
+}
+
+// IdentityKind returns the kind of an age identity, parsed like KeyKind.
+func IdentityKind(identity string) (Kind, error) {
+	_, kind, err := parseIdentity(identity)
+
+	return kind, err
+}
+
+// parseRecipient parses a recipient of either kind.
+func parseRecipient(recipient string) (age.Recipient, Kind, error) {
+	switch {
+	case strings.HasPrefix(recipient, hybridRecipientPrefix):
+		rec, err := age.ParseHybridRecipient(recipient)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: %w", ErrInvalidRecipient, err)
+		}
+
+		return rec, KindHybrid, nil
+	case strings.HasPrefix(recipient, classicRecipientPrefix):
+		//nolint:staticcheck // classic keys still open existing blobs
+		rec, err := age.ParseX25519Recipient(recipient)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: %w", ErrInvalidRecipient, err)
+		}
+
+		return rec, KindClassic, nil
+	default:
+		return nil, "", fmt.Errorf("%w: not an age recipient (age1…)", ErrInvalidRecipient)
+	}
+}
+
+// parseIdentity parses an identity of either kind.
+func parseIdentity(identity string) (age.Identity, Kind, error) {
+	switch {
+	case strings.HasPrefix(identity, hybridIdentityPrefix):
+		id, err := age.ParseHybridIdentity(identity)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: %w", ErrInvalidIdentity, err)
+		}
+
+		return id, KindHybrid, nil
+	case strings.HasPrefix(identity, classicIdentityPrefix):
+		id, err := age.ParseX25519Identity(identity)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: %w", ErrInvalidIdentity, err)
+		}
+
+		return id, KindClassic, nil
+	default:
+		return nil, "", fmt.Errorf("%w: not an age identity (AGE-SECRET-KEY-…)", ErrInvalidIdentity)
+	}
+}
+
+// RecipientsKind returns the common kind of a recipient list, or
+// ErrMixedRecipientKinds when it mixes kinds.
+func RecipientsKind(recipients []string) (Kind, error) {
+	var kind Kind
+
+	for _, recipient := range recipients {
+		k, err := KeyKind(recipient)
+		if err != nil {
+			return "", err
+		}
+
+		if kind != "" && k != kind {
+			return "", ErrMixedRecipientKinds
+		}
+
+		kind = k
+	}
+
+	if kind == "" {
+		return "", ErrNoRecipients
+	}
+
+	return kind, nil
 }
 
 // SealForRecipients seals a map of secret fields to one or more age X25519
@@ -127,12 +303,19 @@ func SealForRecipients(recipients []string, secrets map[string]any) (string, err
 	parsed := make([]age.Recipient, 0, len(recipients))
 	fingerprints := make([]string, 0, len(recipients))
 
+	var kind Kind
+
 	for _, recipient := range recipients {
-		//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
-		rec, parseErr := age.ParseX25519Recipient(recipient)
+		rec, recKind, parseErr := parseRecipient(recipient)
 		if parseErr != nil {
-			return "", fmt.Errorf("%w: %w", ErrInvalidRecipient, parseErr)
+			return "", parseErr
 		}
+
+		if kind != "" && recKind != kind {
+			return "", ErrMixedRecipientKinds
+		}
+
+		kind = recKind
 
 		parsed = append(parsed, rec)
 		fingerprints = append(fingerprints, RecipientFingerprint(recipient))
@@ -160,9 +343,13 @@ func SealForRecipients(recipients []string, secrets map[string]any) (string, err
 		return "", fmt.Errorf("age close: %w", closeErr)
 	}
 
+	if buf.Len() > MaxSealedCiphertextBytes {
+		return "", fmt.Errorf("%w (%d recipients)", ErrSealedTooLargeForRecipients, len(recipients))
+	}
+
 	envelope := sealedEnvelopeJSON{
 		Version:      sealedEnvelopeVersion,
-		Alg:          sealedEnvelopeAlg,
+		Alg:          kind.Alg(),
 		Fingerprints: fingerprints,
 		CT:           base64.StdEncoding.EncodeToString(buf.Bytes()),
 		Origin:       SealOriginServer,
@@ -176,7 +363,7 @@ func SealForRecipients(recipients []string, secrets map[string]any) (string, err
 	return string(out), nil
 }
 
-// UnsealWithIdentity unseals a region-sealed envelope with an age X25519 identity
+// UnsealWithIdentity unseals a region-sealed envelope with an age identity
 // string. Returns ErrNotSealedEnvelope when the blob is not a v2 age envelope
 // (e.g. it is the v1 symmetric envelope); the caller can then fall back to the
 // symmetric path. A wrong/removed identity yields a decrypt error — the agent
@@ -186,7 +373,7 @@ func UnsealWithIdentity(identity, envelope string) (map[string]any, error) {
 }
 
 // UnsealWithIdentities unseals a region-sealed envelope with any of several age
-// X25519 identities: the agent's own key and the shared region keys it holds
+// identities of either kind: the agent's own keys and the shared region keys it holds
 // (spec 2026-11-08-01 §2). age tries each identity against each stanza.
 func UnsealWithIdentities(envelope string, identities ...string) (map[string]any, error) {
 	env, err := parseSealedEnvelope(envelope)
@@ -197,9 +384,9 @@ func UnsealWithIdentities(envelope string, identities ...string) (map[string]any
 	parsed := make([]age.Identity, 0, len(identities))
 
 	for _, identity := range identities {
-		id, parseErr := age.ParseX25519Identity(identity)
+		id, _, parseErr := parseIdentity(identity)
 		if parseErr != nil {
-			return nil, fmt.Errorf("%w: %w", ErrInvalidIdentity, parseErr)
+			return nil, parseErr
 		}
 
 		parsed = append(parsed, id)
@@ -212,6 +399,10 @@ func UnsealWithIdentities(envelope string, identities ...string) (map[string]any
 	ct, err := base64.StdEncoding.DecodeString(env.CT)
 	if err != nil {
 		return nil, fmt.Errorf("decode sealed ciphertext: %w", err)
+	}
+
+	if kindErr := checkStanzaKind(ct, env.kind()); kindErr != nil {
+		return nil, kindErr
 	}
 
 	rdr, err := age.Decrypt(bytes.NewReader(ct), parsed...)
@@ -232,40 +423,70 @@ func UnsealWithIdentities(envelope string, identities ...string) (map[string]any
 	return out, nil
 }
 
-// X25519RecipientOf returns the public recipient ("age1…") of an age X25519
-// identity string.
-func X25519RecipientOf(identity string) (string, error) {
-	id, err := age.ParseX25519Identity(identity)
+// RecipientOf returns the public recipient ("age1…" or "age1pq1…") of an age
+// identity string of either kind.
+func RecipientOf(identity string) (string, error) {
+	id, kind, err := parseIdentity(identity)
 	if err != nil {
-		return "", fmt.Errorf("%w: %w", ErrInvalidIdentity, err)
+		return "", err
 	}
 
-	return id.Recipient().String(), nil
+	if kind == KindHybrid {
+		hybrid, _ := id.(*age.HybridIdentity)
+
+		return hybrid.Recipient().String(), nil
+	}
+
+	classic, _ := id.(*age.X25519Identity)
+
+	return classic.Recipient().String(), nil
 }
 
-// ValidateRecipient reports whether recipient is a valid age X25519 recipient.
+// ValidateRecipient reports whether recipient is a valid age recipient of a
+// supported kind (classic or hybrid).
 func ValidateRecipient(recipient string) error {
-	//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
-	if _, err := age.ParseX25519Recipient(recipient); err != nil {
-		return fmt.Errorf("%w: %w", ErrInvalidRecipient, err)
+	_, _, err := parseRecipient(recipient)
+
+	return err
+}
+
+// ValidateHybridRecipient reports whether recipient is a valid hybrid age
+// recipient: the only kind a new key may be (enrollment, rotation, region key).
+func ValidateHybridRecipient(recipient string) error {
+	kind, err := KeyKind(recipient)
+	if err != nil {
+		return err
+	}
+
+	if kind != KindHybrid {
+		return ErrClassicKey
 	}
 
 	return nil
 }
 
+// ErrClassicKey is a classic (X25519) key where only a hybrid one is accepted.
+var ErrClassicKey = errors.New("classic age X25519 keys are no longer accepted: use a hybrid (age1pq1…) key")
+
 // Sealing key strengths, ordered: a rotation never replaces a key by a weaker
-// one (issue #1177 part B). Part C adds the hybrid (post-quantum) kind above
-// the classic one.
+// one (issue #1177 part B).
 const (
 	// SealingKeyClassic is an age X25519 recipient.
 	SealingKeyClassic = 1
+	// SealingKeyHybrid is an age ML-KEM-768 + X25519 recipient.
+	SealingKeyHybrid = 2
 )
 
 // SealingKeyStrength returns the strength of a sealing recipient of a
 // supported kind, or ErrInvalidRecipient.
 func SealingKeyStrength(recipient string) (int, error) {
-	if err := ValidateRecipient(recipient); err != nil {
+	kind, err := KeyKind(recipient)
+	if err != nil {
 		return 0, err
+	}
+
+	if kind == KindHybrid {
+		return SealingKeyHybrid, nil
 	}
 
 	return SealingKeyClassic, nil
@@ -273,58 +494,150 @@ func SealingKeyStrength(recipient string) (int, error) {
 
 // ValidateSealedCiphertext sanity-checks a client-sealed age file before it is
 // stored (spec 2026-11-08-01 §4.3): valid base64, at most 64 KiB, and an age
-// header holding exactly wantStanzas X25519 stanzas and nothing else. age hides
+// header holding exactly wantStanzas stanzas, all of kind, and nothing else. age hides
 // who a stanza is for, so this is a sanity check, not proof of the recipients.
-func ValidateSealedCiphertext(ct string, wantStanzas int) error {
-	if base64.StdEncoding.DecodedLen(len(ct)) > MaxSealedCiphertextBytes+3 {
-		return ErrSealedCiphertextTooLarge
-	}
-
-	raw, err := base64.StdEncoding.DecodeString(ct)
+func ValidateSealedCiphertext(ct string, kind Kind, wantStanzas int) error {
+	raw, err := decodeSealedCiphertext(ct)
 	if err != nil {
-		return ErrSealedCiphertextEncoding
+		return err
 	}
 
-	if len(raw) > MaxSealedCiphertextBytes {
-		return ErrSealedCiphertextTooLarge
-	}
-
-	header, err := age.ExtractHeader(bytes.NewReader(raw))
+	stanzas, err := headerStanzaTypes(raw)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrSealedCiphertextHeader, err)
+		return err
 	}
 
-	x25519 := 0
-
-	for _, line := range strings.Split(string(header), "\n") {
-		if !strings.HasPrefix(line, "-> ") {
-			continue
+	for _, stanza := range stanzas {
+		if stanza != kind.stanzaType() {
+			return fmt.Errorf("%w: a %s stanza in a %s blob", ErrSealedCiphertextHeader, stanza, kind)
 		}
-
-		if !strings.HasPrefix(line, "-> X25519 ") {
-			return ErrSealedCiphertextHeader
-		}
-
-		x25519++
 	}
 
-	if x25519 != wantStanzas {
-		return fmt.Errorf("%w: header has %d, fingerprints list %d", ErrSealedStanzaCount, x25519, wantStanzas)
+	if len(stanzas) != wantStanzas {
+		return fmt.Errorf("%w: header has %d, fingerprints list %d", ErrSealedStanzaCount, len(stanzas), wantStanzas)
 	}
 
 	return nil
 }
 
+// CiphertextKind returns the kind of a client-sealed age file (base64): the
+// kind of its stanzas, ErrSealedCiphertextHeader when they mix kinds or are
+// of an unknown type.
+func CiphertextKind(ct string) (Kind, error) {
+	raw, err := decodeSealedCiphertext(ct)
+	if err != nil {
+		return "", err
+	}
+
+	stanzas, err := headerStanzaTypes(raw)
+	if err != nil {
+		return "", err
+	}
+
+	return stanzasKind(stanzas)
+}
+
+// stanzasKind returns the common kind of a list of stanza types.
+func stanzasKind(stanzas []string) (Kind, error) {
+	var kind Kind
+
+	for _, stanza := range stanzas {
+		var k Kind
+
+		switch stanza {
+		case stanzaTypeClassic:
+			k = KindClassic
+		case stanzaTypeHybrid:
+			k = KindHybrid
+		default:
+			return "", fmt.Errorf("%w: unknown stanza %q", ErrSealedCiphertextHeader, stanza)
+		}
+
+		if kind != "" && k != kind {
+			return "", fmt.Errorf("%w: stanzas mix classic and hybrid keys", ErrSealedCiphertextHeader)
+		}
+
+		kind = k
+	}
+
+	if kind == "" {
+		return "", fmt.Errorf("%w: no recipient stanza", ErrSealedCiphertextHeader)
+	}
+
+	return kind, nil
+}
+
+// checkStanzaKind refuses an age file whose stanzas are not all of kind (an
+// envelope whose alg does not match its ciphertext).
+func checkStanzaKind(raw []byte, kind Kind) error {
+	stanzas, err := headerStanzaTypes(raw)
+	if err != nil {
+		return err
+	}
+
+	got, err := stanzasKind(stanzas)
+	if err != nil {
+		return err
+	}
+
+	if got != kind {
+		return fmt.Errorf("%w: alg %s, stanzas %s", ErrSealedAlgMismatch, kind.Alg(), got)
+	}
+
+	return nil
+}
+
+// decodeSealedCiphertext decodes a base64 age file of at most 64 KiB.
+func decodeSealedCiphertext(ct string) ([]byte, error) {
+	if base64.StdEncoding.DecodedLen(len(ct)) > MaxSealedCiphertextBytes+3 {
+		return nil, ErrSealedCiphertextTooLarge
+	}
+
+	raw, err := base64.StdEncoding.DecodeString(ct)
+	if err != nil {
+		return nil, ErrSealedCiphertextEncoding
+	}
+
+	if len(raw) > MaxSealedCiphertextBytes {
+		return nil, ErrSealedCiphertextTooLarge
+	}
+
+	return raw, nil
+}
+
+// headerStanzaTypes returns the type of every recipient stanza of an age
+// file's header.
+func headerStanzaTypes(raw []byte) ([]string, error) {
+	header, err := age.ExtractHeader(bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrSealedCiphertextHeader, err)
+	}
+
+	var out []string
+
+	for _, line := range strings.Split(string(header), "\n") {
+		rest, ok := strings.CutPrefix(line, "-> ")
+		if !ok {
+			continue
+		}
+
+		stanza, _, _ := strings.Cut(rest, " ")
+		out = append(out, stanza)
+	}
+
+	return out, nil
+}
+
 // BuildClientSealedEnvelope wraps a client-sealed age file into the stored v2
 // envelope, with origin SealOriginBrowser. The fingerprints are sorted so the
 // stored shape matches what SealForRecipients writes.
-func BuildClientSealedEnvelope(fingerprints []string, ciphertext string) (string, error) {
+func BuildClientSealedEnvelope(kind Kind, fingerprints []string, ciphertext string) (string, error) {
 	sorted := append([]string(nil), fingerprints...)
 	sort.Strings(sorted)
 
 	out, err := json.Marshal(sealedEnvelopeJSON{
 		Version:      sealedEnvelopeVersion,
-		Alg:          sealedEnvelopeAlg,
+		Alg:          kind.Alg(),
 		Fingerprints: sorted,
 		CT:           ciphertext,
 		Origin:       SealOriginBrowser,
@@ -450,7 +763,7 @@ func SealForClient(recipients []string, secrets map[string]any) ([]string, strin
 // 2026-11-10-03): a blob re-sealed by an agent stays a browser blob when the
 // browser sealed it. A server blob becomes an agent blob (spec 2026-11-12-03):
 // its new plaintext came from an agent, not from the server.
-func RewrapSealedEnvelope(envelope string, fingerprints []string, ciphertext string) (string, error) {
+func RewrapSealedEnvelope(envelope string, kind Kind, fingerprints []string, ciphertext string) (string, error) {
 	env, err := parseSealedEnvelope(envelope)
 	if err != nil {
 		return "", err
@@ -465,6 +778,8 @@ func RewrapSealedEnvelope(envelope string, fingerprints []string, ciphertext str
 
 	env.Fingerprints = sorted
 	env.CT = ciphertext
+	// A re-wrap may move a classic blob to hybrid keys (region switch).
+	env.Alg = kind.Alg()
 	// A new ciphertext starts confirmed: the re-wrap marks it otherwise.
 	env.Unconfirmed = false
 
@@ -562,9 +877,30 @@ func parseSealedEnvelope(envelope string) (*sealedEnvelopeJSON, error) {
 		return nil, fmt.Errorf("%w: %w", ErrNotSealedEnvelope, err)
 	}
 
-	if env.Version != sealedEnvelopeVersion || env.Alg != sealedEnvelopeAlg {
+	if env.Version != sealedEnvelopeVersion {
+		return nil, ErrNotSealedEnvelope
+	}
+
+	if _, ok := kindOfAlg(env.Alg); !ok {
 		return nil, ErrNotSealedEnvelope
 	}
 
 	return &env, nil
+}
+
+// kind returns the kind of a parsed envelope (its alg).
+func (e *sealedEnvelopeJSON) kind() Kind {
+	kind, _ := kindOfAlg(e.Alg)
+
+	return kind
+}
+
+// SealedKind returns the kind of a stored sealed envelope.
+func SealedKind(envelope string) (Kind, error) {
+	env, err := parseSealedEnvelope(envelope)
+	if err != nil {
+		return "", err
+	}
+
+	return env.kind(), nil
 }

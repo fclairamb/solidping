@@ -60,7 +60,7 @@ func TestRotation_Postgres(t *testing.T) {
 		testsupport.PostgresInitFailed(t, initErr)
 	}
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	var fingerprint string

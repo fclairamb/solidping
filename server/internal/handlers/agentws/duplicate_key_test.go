@@ -60,9 +60,9 @@ func TestEnrollRefusesADuplicateKey(t *testing.T) {
 
 	firstConn, firstKeys, _ := e.enroll(e.mintToken(), "first")
 
-	_, regionRecipient, err := credentials.GenerateX25519Keypair()
+	_, regionRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	_, retiredRecipient, err := credentials.GenerateX25519Keypair()
+	_, retiredRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	current, err := sealing.NewRegionKey(regionRecipient, time.Now())

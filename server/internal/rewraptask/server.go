@@ -218,11 +218,19 @@ func (s *Server) validateResult(
 		return CodeRecipientsChanged, "", nil
 	}
 
-	if ctErr := credentials.ValidateSealedCiphertext(result.CT, len(want)); ctErr != nil {
+	// The recipients are of one kind (the region's): the new blob must be
+	// sealed to that kind, which may differ from the old blob's after a
+	// region switch (issue #1177 part C).
+	kind, kindErr := credentials.RecipientsKind(sealing.RecipientKeys(recipients))
+	if kindErr != nil {
+		return CodeInvalidResult, "", nil //nolint:nilerr // a mixed recipient set cannot be re-wrapped
+	}
+
+	if ctErr := credentials.ValidateSealedCiphertext(result.CT, kind, len(want)); ctErr != nil {
 		return CodeInvalidResult, "", nil //nolint:nilerr // a refused blob is a task outcome, not an error
 	}
 
-	envelope, err := credentials.RewrapSealedEnvelope(*check.ConfigSealed, got, result.CT)
+	envelope, err := credentials.RewrapSealedEnvelope(*check.ConfigSealed, kind, got, result.CT)
 	if err != nil {
 		return CodeInvalidResult, "", nil //nolint:nilerr // a blob that does not parse is refused, not an error
 	}
