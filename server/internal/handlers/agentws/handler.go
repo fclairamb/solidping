@@ -463,7 +463,12 @@ func (h *Handler) isDuplicateKey(
 	}
 
 	for _, agent := range agents {
-		if agent.Status == models.AgentStatusActive && agent.SealingPublicKey == recipient {
+		if agent.Status != models.AgentStatusActive {
+			continue
+		}
+
+		if agent.SealingPublicKey == recipient ||
+			(agent.PreviousSealingPublicKey != nil && *agent.PreviousSealingPublicKey == recipient) {
 			return true, nil
 		}
 	}
@@ -1972,7 +1977,13 @@ func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabil
 		return ctx
 	}
 
-	return checkjobsvc.WithSealFingerprints(ctx, append(
-		[]string{credentials.RecipientFingerprint(agent.SealingPublicKey)},
-		sealing.RegionKeyFingerprints(capabilities)...))
+	fingerprints := []string{credentials.RecipientFingerprint(agent.SealingPublicKey)}
+
+	// During the re-wrap window after a rotation the agent still holds the old
+	// identity, so it keeps claiming jobs sealed to it.
+	if agent.PreviousSealingPublicKey != nil && *agent.PreviousSealingPublicKey != "" {
+		fingerprints = append(fingerprints, credentials.RecipientFingerprint(*agent.PreviousSealingPublicKey))
+	}
+
+	return checkjobsvc.WithSealFingerprints(ctx, append(fingerprints, sealing.RegionKeyFingerprints(capabilities)...))
 }

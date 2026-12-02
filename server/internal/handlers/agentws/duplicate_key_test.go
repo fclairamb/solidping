@@ -58,7 +58,7 @@ func TestEnrollRefusesADuplicateKey(t *testing.T) {
 	ctx := t.Context()
 	e := newEnv(t)
 
-	_, firstKeys, _ := e.enroll(e.mintToken(), "first")
+	firstConn, firstKeys, _ := e.enroll(e.mintToken(), "first")
 
 	_, regionRecipient, err := credentials.GenerateX25519Keypair()
 	r.NoError(err)
@@ -73,10 +73,14 @@ func TestEnrollRefusesADuplicateKey(t *testing.T) {
 	r.NoError(err)
 	r.NoError(sealing.RetireRegionKey(ctx, e.dbSvc, e.org.UID, retired, time.Now()))
 
+	rotated := newRotationKey(t)
+	rotateOnce(t, firstConn, firstKeys.X25519Identity, rotated)
+
 	for name, recipient := range map[string]string{
-		"another agent's key":  firstKeys.X25519Recipient,
-		"the region key":       regionRecipient,
-		"a retired region key": retiredRecipient,
+		"another agent's key":          rotated.recipient,
+		"another agent's previous key": firstKeys.X25519Recipient,
+		"the region key":               regionRecipient,
+		"a retired region key":         retiredRecipient,
 	} {
 		token := e.mintToken()
 
@@ -91,12 +95,12 @@ func TestEnrollRefusesADuplicateKey(t *testing.T) {
 
 	rows, err := e.dbSvc.ListAgents(ctx, e.org.UID)
 	r.NoError(err)
-	r.Len(rows, 4, "the first agent and the three retries, no copy")
+	r.Len(rows, 5, "the first agent and the four retries, no copy")
 
 	holders := 0
 
 	for _, row := range rows {
-		if row.SealingPublicKey == firstKeys.X25519Recipient {
+		if row.SealingPublicKey == rotated.recipient {
 			holders++
 		}
 	}

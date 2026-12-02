@@ -576,3 +576,31 @@ func TestWSBackendRotationNeedsAWritableKeysFile(t *testing.T) {
 	r.Len(failing.Identity().SealingIdentities, 1, "an identity that is not on disk is dropped")
 	r.Equal(otherKeys.X25519Recipient, e.agentRow(failing.Identity().AgentUID).SealingPublicKey)
 }
+
+// TestRotatedAgentStillClaimsJobsSealedToItsOldKey: between the rotation and
+// the re-wrap the agent still holds the old identity, so it keeps claiming a
+// check sealed only to the old key.
+func TestRotatedAgentStillClaimsJobsSealedToItsOldKey(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	e := newEnv(t)
+
+	conn, keys, _ := e.enroll(e.mintToken(), "window")
+
+	sealed, err := credentials.SealForRecipients([]string{keys.X25519Recipient}, map[string]any{"password": "s3cret"})
+	r.NoError(err)
+
+	check := models.NewCheck(e.org.UID, "old-key-only", "http")
+	check.Config = models.JSONMap{"url": "https://acme.example.com"}
+	check.Regions = []string{testRegion}
+	check.ConfigSealed = &sealed
+	r.NoError(e.dbSvc.CreateCheck(ctx, check))
+
+	rotateOnce(t, conn, keys.X25519Identity, newRotationKey(t))
+
+	jobs := roundTrip(t, conn, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "claim-1", MaxJobs: 5})
+	r.Len(jobs.Jobs, 1, "the blob is still sealed to the old key only")
+	r.Equal(check.UID, jobs.Jobs[0].CheckUID)
+}
