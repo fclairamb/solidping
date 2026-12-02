@@ -16,3 +16,13 @@ Constant next to `ProtocolVersion`. Raise it only when a shim is removed. `TestM
 ## What an unsupported agent sees
 
 An agent reporting a version below the constant still connects and claims jobs. The server logs one WARN per connection ("agent version is no longer supported"), the agent lists expose `versionSupported: false`, and the dashboard shows a red "Unsupported" badge (`AgentVersionCell`, test id `<cell>-unsupported`) instead of the amber "Drifted" one. An agent with no reported version is never unsupported.
+
+## The minimum agent version is a separate constant
+
+`agents.MinAgentVersion` (issue #1177 part A) is the version below which an
+agent is "outdated": the agent lists expose `outdated` and `minVersion`, dash0
+shows an "Outdated" badge, an hourly job (`agent_outdated_sweep`) writes the
+`agent.outdated` event (`reason: below_minimum`) and mails each org's admins
+one digest, and the agent logs an error on connect. It is notification only,
+never a refusal, and it is always at or above `MinSupportedAgentVersion` (a unit
+test enforces it), so raising it does not need a removed shim or the 30-day rule.

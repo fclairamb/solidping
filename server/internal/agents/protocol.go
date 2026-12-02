@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/plugins/protocol"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
+	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // ProtocolVersion is announced in the `hello` frame so agents can detect
@@ -23,6 +24,13 @@ const ProtocolVersion = 1
 // accepted (the server only refuses a connection on a ProtocolVersion break);
 // it is flagged "Unsupported" in the dashboard and logged once per connection.
 const MinSupportedAgentVersion = "0.41.0"
+
+// MinAgentVersion is the version below which an agent is "outdated": it is
+// flagged in the dashboard, the org's admins are mailed once, and the agent
+// logs an error on connect. It is independent of the compatibility floor
+// MinSupportedAgentVersion (never below it, see the invariant test), so it can
+// be raised without removing any shim. Nothing is refused (issue #1177 part A).
+const MinAgentVersion = "0.54.0"
 
 // HeaderBootID carries the agent's boot ID on a signed reconnect, which has
 // no frame of its own (the enroll frame carries it as BootID). See
@@ -292,6 +300,10 @@ type ServerFrame struct {
 	// carried on every hello (spec 2026-11-22-04). Informational: older
 	// agents ignore it, older servers omit it.
 	ServerVersion string `json:"serverVersion,omitempty"`
+	// MinAgentVersion is the version below which the server counts an agent as
+	// outdated (MinAgentVersion), carried on every hello so the agent can log
+	// that it is. Older servers omit it.
+	MinAgentVersion string `json:"minAgentVersion,omitempty"`
 
 	// jobs
 	Jobs []AgentJob `json:"jobs,omitempty"`
@@ -454,4 +466,26 @@ func versionAtLeast(agentVersion, minimum string) bool {
 	}
 
 	return semver.Compare(canonical, "v"+strings.TrimPrefix(minimum, "v")) >= 0
+}
+
+// AgentOutdated reports whether an agent's self-reported version is below
+// MinAgentVersion, against this server's own version.
+func AgentOutdated(agentVersion string) bool {
+	return AgentOutdatedAgainst(agentVersion, version.Get().Version)
+}
+
+// AgentOutdatedAgainst is AgentOutdated for an explicit server version: a dev
+// server (or dev agent) never has outdated agents, an empty agent version
+// (never reported) is outdated, a valid release below MinAgentVersion is
+// outdated, and an unparsable non-empty version is unknown, so not outdated.
+func AgentOutdatedAgainst(agentVersion, serverVersion string) bool {
+	if serverVersion == "" || serverVersion == "dev" || agentVersion == "dev" {
+		return false
+	}
+
+	if agentVersion == "" {
+		return true
+	}
+
+	return VersionOlder(agentVersion, MinAgentVersion)
 }

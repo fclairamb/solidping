@@ -290,6 +290,8 @@ func (h *Handler) serveEnrollment(
 		Protocol:      agentcrypto.ProtocolVersion,
 		ServerTime:    time.Now().UTC().Format(time.RFC3339),
 		ServerVersion: version.Get().Version,
+
+		MinAgentVersion: agentcrypto.MinAgentVersion,
 	}); writeErr != nil {
 		return nil //nolint:nilerr // client already gone; the socket is the response channel
 	}
@@ -1029,10 +1031,10 @@ func (h *Handler) runAgentConnection(
 		WorkerUID:  workerUID,
 		Region:     agent.Region,
 		// Same rule as the agenttasks routes, which answer a system agent 403.
-		NoWorkerTasks: agent.IsSystem(),
-		ServerVersion: version.Get().Version,
-		// connState keeps the agent's capability set and version.
-		ReportsOnce: true,
+		NoWorkerTasks:   agent.IsSystem(),
+		ServerVersion:   version.Get().Version,
+		MinAgentVersion: agentcrypto.MinAgentVersion,
+		ReportsOnce:     true, // connState keeps the agent's capability set and version.
 	}); err != nil {
 		return
 	}

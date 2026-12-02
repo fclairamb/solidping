@@ -282,3 +282,43 @@ func TestClientFrameVersionPinned(t *testing.T) {
 	r.NoError(err)
 	r.Contains(string(out), `"autoUpgrade":false`, "a pin survives omitempty")
 }
+
+func TestAgentOutdatedAgainst(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name, agent, server string
+		want                bool
+	}{
+		{"below", "0.53.9", "0.60.0", true},
+		{"equal", agents.MinAgentVersion, "0.60.0", false},
+		{"above", "0.60.0", "0.60.0", false},
+		{"prefixed above", "v0.60.0", "0.60.0", false},
+		{"empty is outdated", "", "0.60.0", true},
+		{"dev agent never", "dev", "0.60.0", false},
+		{"invalid is unknown", "banana", "0.60.0", false},
+		{"dev server flags nothing", "0.40.0", "dev", false},
+		{"dev server flags no empty", "", "dev", false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tc.want, agents.AgentOutdatedAgainst(tc.agent, tc.server))
+		})
+	}
+}
+
+func TestAgentOutdatedUsesTheServerBuild(t *testing.T) {
+	t.Parallel()
+
+	// Test binaries are dev builds: nothing is outdated.
+	require.False(t, agents.AgentOutdated("0.1.0"))
+}
+
+func TestMinAgentVersionIsAtLeastTheCompatibilityFloor(t *testing.T) {
+	t.Parallel()
+
+	require.False(t, agents.VersionOlder(agents.MinAgentVersion, agents.MinSupportedAgentVersion),
+		"agents.MinAgentVersion must not be below agents.MinSupportedAgentVersion")
+}

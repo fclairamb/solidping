@@ -693,6 +693,11 @@ type AgentResponse struct {
 	// agents.MinSupportedAgentVersion: the dashboard shows "Unsupported" instead
 	// of "Drifted". True when the version is unknown.
 	VersionSupported bool `json:"versionSupported"`
+	// Outdated is true when the agent is below agents.MinAgentVersion (a
+	// version it never reported counts as outdated): the dashboard shows
+	// "Outdated" and the org's admins are mailed. MinVersion is that minimum.
+	Outdated   bool   `json:"outdated"`
+	MinVersion string `json:"minVersion"`
 	// Runtime is where the agent runs: kubernetes, docker, podman or binary
 	// (spec 2026-12-01-05). Null when the agent never reported it.
 	Runtime *string `json:"runtime"`
@@ -765,6 +770,8 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			Version:               versions[row.UID].version,
 			VersionPinned:         versions[row.UID].pinned,
 			VersionSupported:      versionSupported(versions[row.UID].version),
+			Outdated:              versionOutdated(versions[row.UID].version),
+			MinVersion:            agentcrypto.MinAgentVersion,
 			Runtime:               versions[row.UID].runtime,
 			SelfUpdated:           versions[row.UID].selfUpdated,
 			ImageVersion:          versions[row.UID].imageVersion,
@@ -913,6 +920,8 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 			Version:          versions[row.UID].version,
 			VersionPinned:    versions[row.UID].pinned,
 			VersionSupported: versionSupported(versions[row.UID].version),
+			Outdated:         versionOutdated(versions[row.UID].version),
+			MinVersion:       agentcrypto.MinAgentVersion,
 			Runtime:          versions[row.UID].runtime,
 			SelfUpdated:      versions[row.UID].selfUpdated,
 			ImageVersion:     versions[row.UID].imageVersion,
@@ -1101,4 +1110,14 @@ func filterPrivate(regionList []string) []string {
 // versionSupported is agents.VersionSupported for a possibly-unreported version.
 func versionSupported(version *string) bool {
 	return version == nil || agentcrypto.VersionSupported(*version)
+}
+
+// versionOutdated is agents.AgentOutdated for a possibly-unreported version: a
+// version never reported counts as outdated.
+func versionOutdated(version *string) bool {
+	if version == nil {
+		return agentcrypto.AgentOutdated("")
+	}
+
+	return agentcrypto.AgentOutdated(*version)
 }

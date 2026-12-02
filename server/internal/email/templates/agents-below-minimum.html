@@ -1,0 +1,28 @@
+{{define "subject"}}🟠 {{t "alerts.agentsBelowMinimum.subject" "min" .MinVersion}}{{end}}
+{{define "preheader"}}{{t "alerts.agentsBelowMinimum.preheader"}}{{end}}
+{{template "base.html" .}}
+{{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "escalated" "Label" (t "alerts.agentsBelowMinimum.pill")}}{{end}}
+{{define "content"}}
+    <h1>{{t "alerts.agentsBelowMinimum.heading"}}</h1>
+    <p>{{tHTML "alerts.agentsBelowMinimum.body" "min" (tHTML "alerts.emphasis" "text" .MinVersion)}}</p>
+    <ul>
+    {{- range .Agents}}
+      <li>{{t "alerts.agentsBelowMinimum.item" "agent" (nolink .Name) "region" .Region "version" .Version}}</li>
+    {{- end}}
+    </ul>
+    <p>{{t "alerts.agentsBelowMinimum.upgrade"}}</p>
+    {{if .LocationsURL}}
+    <div class="cta-wrap">{{template "button" dict "URL" .LocationsURL "Label" (t "alerts.agentsBelowMinimum.open") "Variant" "primary"}}</div>
+    {{end}}
+{{end}}
+{{define "text"}}{{t "alerts.agentsBelowMinimum.heading"}}
+
+{{t "alerts.agentsBelowMinimum.body" "min" .MinVersion}}
+{{range .Agents}}
+- {{t "alerts.agentsBelowMinimum.item" "agent" .Name "region" .Region "version" .Version}}
+{{- end}}
+
+{{t "alerts.agentsBelowMinimum.upgrade"}}
+{{if .LocationsURL}}
+{{.LocationsURL}}
+{{end}}{{end}}

@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/emailpreview"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/i18n"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 )
 
 // shippedTemplates enumerates every template file
@@ -315,6 +316,35 @@ func TestAgentOutdatedEmail_SaysUnsupportedBelowTheWindow(t *testing.T) {
 			_, plainHTML, _, fmtErr := formatter.Format("agent-outdated.html", loc, plain)
 			r.NoError(fmtErr)
 			r.NotContains(plainHTML, "0.41.0")
+		})
+	}
+}
+
+func TestAgentsBelowMinimumEmailListsTheAgents(t *testing.T) {
+	t.Parallel()
+
+	formatter, err := email.NewFormatter(email.WithBaseURL("https://preview.example"))
+	require.NoError(t, err)
+
+	for _, lang := range []string{"en", "fr", "de", "es", "zh"} {
+		t.Run(lang, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			data := jobtypes.AgentsBelowMinimumEmailData([]jobtypes.AgentBelowMinimumRow{
+				{Name: "paris-dc1", Region: "paris", Version: "0.49.3"},
+				{Name: "lyon-dc2", Region: "lyon", Version: ""},
+			}, "0.54.0", "https://app.acme.com/dash0/orgs/acme/organization/private-locations")
+
+			_, htmlBody, text, fmtErr := formatter.Format("agents-below-minimum.html", i18n.New(lang, "UTC"), data)
+			r.NoError(fmtErr)
+
+			for _, body := range []string{htmlBody, text} {
+				r.Contains(body, "0.54.0")
+				r.Contains(body, "0.49.3")
+				r.Contains(body, "lyon")
+				r.Contains(body, "private-locations")
+			}
 		})
 	}
 }

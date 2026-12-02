@@ -259,6 +259,7 @@ func (e *env) enrollBoot(
 	r.NoError(wsjson.Read(ctx, conn, &hello))
 	r.Equal(agentcrypto.MsgTypeHello, hello.Type)
 	r.Equal(agentcrypto.ProtocolVersion, hello.Protocol)
+	r.Equal(agentcrypto.MinAgentVersion, hello.MinAgentVersion, "the enrollment hello carries the minimum")
 
 	r.NoError(wsjson.Write(ctx, conn, agentcrypto.ClientFrame{
 		Type:             agentcrypto.MsgTypeEnroll,
@@ -280,6 +281,7 @@ func (e *env) enrollBoot(
 	r.NoError(wsjson.Read(ctx, conn, &identityHello))
 	r.Equal(agentcrypto.MsgTypeHello, identityHello.Type)
 	r.Equal(enrolled.AgentUID, identityHello.AgentUID)
+	r.Equal(agentcrypto.MinAgentVersion, identityHello.MinAgentVersion, "the identity hello carries the minimum")
 
 	return conn, keys, enrolled
 }

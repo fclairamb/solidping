@@ -102,6 +102,7 @@ var fixtureBuilders = map[string]func(i18n.Locale) map[string]any{
 	"custom-domain-demoted.html":       customDomainDemotedFixture,
 	"region-offline.html":              regionOfflineFixture,
 	"agent-outdated.html":              agentOutdatedFixture,
+	"agents-below-minimum.html":        agentsBelowMinimumFixture,
 	"region-recovered.html":            regionRecoveredFixture,
 	"usage-cap-reached.html":           usageCapReachedFixture,
 }

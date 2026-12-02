@@ -82,6 +82,7 @@ func reconnect(t *testing.T, e *env, keys *agentcrypto.AgentKeys, agentUID, nonc
 	var hello agentcrypto.ServerFrame
 	r.NoError(wsjson.Read(t.Context(), conn, &hello))
 	r.Equal(agentcrypto.MsgTypeHello, hello.Type)
+	r.Equal(agentcrypto.MinAgentVersion, hello.MinAgentVersion, "the reconnect hello carries the minimum")
 
 	return conn
 }

@@ -89,6 +89,43 @@ describe("AgentVersionCell", () => {
     expect(screen.queryByTestId("v-unsupported")).toBeNull();
   });
 
+  it("renders Outdated, not Drifted, below the minimum agent version (issue #1177)", () => {
+    render(
+      <AgentVersionCell
+        agentVersion="0.50.0"
+        serverVersion="0.60.0"
+        outdated
+        minVersion="0.54.0"
+        data-testid="v"
+      />
+    );
+
+    expect(screen.getByTestId("v-outdated").textContent).toBe("Outdated");
+    expect(screen.queryByText("Drifted")).toBeNull();
+    expect(screen.getByTestId("v").getAttribute("data-agent-version")).toBe("outdated");
+  });
+
+  it("renders Outdated for an agent that never reported a version", () => {
+    render(<AgentVersionCell agentVersion={null} serverVersion="0.60.0" outdated data-testid="v" />);
+
+    expect(screen.getByTestId("v-outdated")).toBeTruthy();
+  });
+
+  it("lets Unsupported win over Outdated", () => {
+    render(
+      <AgentVersionCell agentVersion="0.1.0" serverVersion="0.60.0" supported={false} outdated data-testid="v" />
+    );
+
+    expect(screen.getByTestId("v-unsupported")).toBeTruthy();
+    expect(screen.queryByTestId("v-outdated")).toBeNull();
+  });
+
+  it("renders no Outdated badge when the flag is off", () => {
+    render(<AgentVersionCell agentVersion="0.60.0" serverVersion="0.60.0" data-testid="v" />);
+
+    expect(screen.queryByTestId("v-outdated")).toBeNull();
+  });
+
   it("renders a pinned drifted agent with Drifted plus Pinned (spec 2026-11-22-04)", () => {
     render(
       <AgentVersionCell agentVersion="0.16.2" serverVersion="0.17.0" pinned data-testid="v" />

@@ -18,7 +18,7 @@ import (
 
 const (
 	outdatedServer = "0.55.0"
-	outdatedOld    = "0.49.3"
+	outdatedOld    = "0.54.0"
 	outdatedAdmin  = "admin@acme.test"
 )
 
@@ -215,11 +215,11 @@ func TestSystemAgentIsNeverReported(t *testing.T) {
 	}
 }
 
-// An agent below MinSupportedAgentVersion is told it is unsupported, not just
-// outdated: the event carries the flag and the email says so.
+// An agent below MinAgentVersion no longer gets the per-agent notice: the
+// hourly sweep's per-org digest covers it (issue #1177 part A).
 //
 //nolint:paralleltest // mutates version.Version
-func TestUnsupportedAgentNoticeSaysUnsupported(t *testing.T) {
+func TestBelowMinimumAgentGetsNoPerAgentNotice(t *testing.T) {
 	withServerVersion(t, outdatedServer)
 
 	r := require.New(t)
@@ -229,30 +229,8 @@ func TestUnsupportedAgentNoticeSaysUnsupported(t *testing.T) {
 	resp := roundTrip(t, conn, legacyClaim("c1", "0.40.0"))
 	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
 
-	events := e.agentEvents(models.EventTypeAgentOutdated)
-	r.Len(events, 1)
-	r.Equal(true, events[0].Payload["unsupported"])
-
-	var jobs []*models.Job
-
-	r.NoError(e.dbSvc.DB().NewSelect().Model(&jobs).Where("type = ?", "email").Scan(t.Context()))
-
-	found := false
-
-	for _, job := range jobs {
-		if job.Config["template"] != "agent-outdated.html" {
-			continue
-		}
-
-		data, ok := job.Config["templateData"].(map[string]any)
-		r.True(ok)
-		r.Equal(true, data["Unsupported"])
-		r.Equal(agentcrypto.MinSupportedAgentVersion, data["MinVersion"])
-
-		found = true
-	}
-
-	r.True(found)
+	r.Empty(e.agentEvents(models.EventTypeAgentOutdated))
+	r.Zero(e.emailJobs())
 }
 
 func TestOutdatedEmailDataUnsupportedFlag(t *testing.T) {

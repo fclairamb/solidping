@@ -72,6 +72,7 @@ const (
 	TemplateMembershipReqNew        = "membership-request-new.html"
 	TemplatePagingNudge             = "paging-nudge.html"
 	TemplateAgentOutdated           = "agent-outdated.html"
+	TemplateAgentsBelowMinimum      = "agents-below-minimum.html"
 	TemplatePasswordChanged         = "password-changed.html"
 	TemplatePasswordReset           = "password-reset.html"
 	TemplatePasswordResetSSO        = "password-reset-sso.html"
@@ -143,6 +144,7 @@ var supportReplyableTemplates = map[string]bool{
 	// An outdated-agent notice (spec 2026-11-26-03) is operator mail with a fix
 	// to apply: the natural reply is a question about it.
 	TemplateAgentOutdated:          true,
+	TemplateAgentsBelowMinimum:     true,
 	TemplateRegionRecovered:        true,
 	TemplateStatusSubscriberUpdate: true,
 	TemplateTestEmail:              true,

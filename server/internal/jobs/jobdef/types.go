@@ -149,6 +149,11 @@ const (
 	// user-managed and never touched. Global, self-rescheduling every 6h
 	// (spec 2026-07-27-01).
 	JobTypeAgentGC JobType = "agent_gc"
+	// JobTypeAgentOutdatedSweep flags the org agents below
+	// agents.MinAgentVersion, writes their agent.outdated event and mails each
+	// org's admins one digest (issue #1177 part A). Global, self-rescheduling
+	// hourly.
+	JobTypeAgentOutdatedSweep JobType = "agent_outdated_sweep"
 	// JobTypeUptimeReport emits the scheduled uptime-report digests
 	// (spec 2026-08-20-01). Global and self-rescheduling hourly; each run
 	// looks for schedules whose weekly/monthly period has just closed in

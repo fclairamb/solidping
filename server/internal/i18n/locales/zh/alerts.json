@@ -131,5 +131,15 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "设置 imagePullPolicy: Always 并将镜像设为 {image},然后重启 Pod。",
     "open": "打开私有位置"
+  },
+  "agentsBelowMinimum": {
+    "subject": "部分 SolidPing 代理低于最低版本 {min}",
+    "preheader": "请尽快升级这些私有位置代理，以便它们继续保持更新。",
+    "pill": "代理已过期",
+    "heading": "您的部分代理低于最低版本",
+    "body": "早于 {min} 的私有位置代理无法再自动保持更新。以下代理已低于该版本超过 24 小时：",
+    "item": "{agent}（{region}）运行版本 {version}",
+    "upgrade": "请拉取最新镜像并重启，或安装最新的二进制文件来升级。",
+    "open": "打开私有位置"
   }
 }

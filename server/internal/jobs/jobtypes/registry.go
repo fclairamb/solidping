@@ -53,6 +53,7 @@ var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
 	jobdef.JobTypeSupportCleanup:      func() jobdef.JobDefinition { return &SupportCleanupJobDefinition{} },
 	jobdef.JobTypeCustomDomainVerify:  func() jobdef.JobDefinition { return &CustomDomainVerifyJobDefinition{} },
 	jobdef.JobTypeAgentGC:             func() jobdef.JobDefinition { return &AgentGCJobDefinition{} },
+	jobdef.JobTypeAgentOutdatedSweep:  func() jobdef.JobDefinition { return &AgentOutdatedSweepJobDefinition{} },
 	jobdef.JobTypeIncidentPublish:     func() jobdef.JobDefinition { return &IncidentPublishJobDefinition{} },
 	jobdef.JobTypeAbandonedResultReaper: func() jobdef.JobDefinition {
 		return &AbandonedResultReaperJobDefinition{}

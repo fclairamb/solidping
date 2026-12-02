@@ -161,6 +161,8 @@
     "serverRuns": "此服务器运行 v{{version}}。",
     "pinned": "已固定",
     "unsupported": "不受支持",
+    "outdated": "已过期",
+    "outdatedTooltip": "此代理低于最低版本（{{min}}）：请升级。",
     "unsupportedHint": "此代理版本已不再受支持，请升级。",
     "pinnedHint": "这个代理会忽略升级请求（它以二进制方式运行，或设置了 SP_AGENT_IGNORE_VERSION_DRIFT=true）：请手动升级。",
     "unsupportedTitle": "部分代理不再受支持",

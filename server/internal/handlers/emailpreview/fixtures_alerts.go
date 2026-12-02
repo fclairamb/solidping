@@ -126,3 +126,15 @@ func agentOutdatedFixture(_ i18n.Locale) map[string]any {
 
 	return data
 }
+
+// agentsBelowMinimumFixture covers the per-org digest of agents below the
+// minimum agent version (job agent_outdated_sweep, issue #1177 part A).
+func agentsBelowMinimumFixture(_ i18n.Locale) map[string]any {
+	data := jobtypes.AgentsBelowMinimumEmailData([]jobtypes.AgentBelowMinimumRow{
+		{Name: "paris-dc1", Region: "paris", Version: "0.49.3"},
+		{Name: "lyon-dc2", Region: "lyon", Version: "0.52.0"},
+	}, "0.54.0", fixtureDashboardURL+"/orgs/acme/organization/private-locations")
+	data[keyOrgName] = fixtureOrgName
+
+	return data
+}

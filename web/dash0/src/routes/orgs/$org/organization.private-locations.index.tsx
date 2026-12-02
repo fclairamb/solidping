@@ -655,6 +655,8 @@ function AgentsCard({ org }: { org: string }) {
                         runtime={agent.runtime}
                         upgradeIgnored={agent.upgradeIgnored}
                         supported={agent.versionSupported !== false}
+                          outdated={agent.outdated}
+                          minVersion={agent.minVersion}
                         data-testid={`agent-version-${agent.uid}`}
                       />
                     </TableCell>

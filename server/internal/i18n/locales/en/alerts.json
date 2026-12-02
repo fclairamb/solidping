@@ -131,5 +131,15 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "Set imagePullPolicy: Always and the image to {image}, then restart the pods.",
     "open": "Open Private locations"
+  },
+  "agentsBelowMinimum": {
+    "subject": "{min} is the minimum agent version: some of your SolidPing agents are below it",
+    "preheader": "Upgrade these private-location agents.",
+    "pill": "Agents out of date",
+    "heading": "Some of your agents are below the minimum version",
+    "body": "Private-location agents older than {min} can no longer be kept up to date automatically. These ones have been below it for over 24 hours:",
+    "item": "{agent} ({region}) runs {version}",
+    "upgrade": "Upgrade them by pulling the latest image and restarting them, or by installing the latest binary.",
+    "open": "Open Private locations"
   }
 }

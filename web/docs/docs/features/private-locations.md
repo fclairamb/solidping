@@ -519,6 +519,24 @@ With Kubernetes, set `imagePullPolicy: Always` and the image to
 (`SP_AGENT_IGNORE_VERSION_DRIFT=true`) and SolidPing's own cloud agents are never
 reported.
 
+### The "Outdated" badge
+
+An agent that runs a version below the server's **minimum agent version**
+(`0.54.0`), or that never reported its version, shows a red **Outdated** badge
+in the agents table; its tooltip names the minimum. The badge is independent of
+"Drifted" (a difference with the server's own version) and "Unsupported" (a
+version the server no longer serves in full), and ranks between them:
+Unsupported, then Outdated, then Pinned, then Drifted. Nothing is refused: the
+agent keeps working, and logs an error on every connection saying it is below
+the minimum.
+
+An hourly job records since when each agent is outdated, adds one
+`agent.outdated` event per agent and per minimum version, and, once an agent has
+been outdated for 24 hours and was seen in the last 7 days, emails your owners
+and admins a single message per organization listing every such agent. To
+upgrade, follow the fix above: pull the latest image and restart the agent, or
+install the latest binary. SolidPing's own cloud agents only get the badge.
+
 ## 4. Target the location from a check
 
 The check form's region picker lists your private locations alongside the

@@ -114,6 +114,9 @@ func (r *StartupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 		return err
 	}
 
+	// Ensure the hourly outdated-agent sweep exists (global).
+	r.ensureAgentOutdatedSweepJob(ctx, jctx)
+
 	// Ensure the abandoned-result reaper exists (global, not per-org). Running
 	// it at startup gives an immediate first sweep after a deploy — exactly
 	// when a check that's been quietly stuck on its creation marker for weeks
@@ -808,6 +811,20 @@ func (r *StartupJobRun) ensureCustomDomainVerifyJob(ctx context.Context, jctx *j
 	}
 
 	return nil
+}
+
+// ensureAgentOutdatedSweepJob provisions the first hourly outdated-agent sweep;
+// the job reschedules itself. CreateJob dedupes on type+config+org+pending.
+func (r *StartupJobRun) ensureAgentOutdatedSweepJob(ctx context.Context, jctx *jobdef.JobContext) {
+	if jctx.Services == nil || jctx.Services.Jobs == nil {
+		return
+	}
+
+	if _, err := jctx.Services.Jobs.CreateJob(
+		ctx, "", string(jobdef.JobTypeAgentOutdatedSweep), nil, nil,
+	); err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to create agent outdated sweep job (non-fatal)", "error", err)
+	}
 }
 
 // ensureAgentGCJob provisions the global platform-agent GC job. It reschedules

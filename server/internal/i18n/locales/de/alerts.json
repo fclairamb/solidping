@@ -131,5 +131,15 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "Setzen Sie imagePullPolicy: Always und das Image {image}, und starten Sie die Pods neu.",
     "open": "Private Standorte öffnen"
+  },
+  "agentsBelowMinimum": {
+    "subject": "Einige SolidPing-Agenten liegen unter der Mindestversion {min}",
+    "preheader": "Aktualisieren Sie diese Agenten privater Standorte.",
+    "pill": "Veraltete Agenten",
+    "heading": "Einige Ihrer Agenten liegen unter der Mindestversion",
+    "body": "Agenten privater Standorte vor Version {min} lassen sich nicht mehr automatisch aktuell halten. Diese liegen seit über 24 Stunden darunter:",
+    "item": "{agent} ({region}) läuft mit {version}",
+    "upgrade": "Aktualisieren Sie sie, indem Sie das neueste Image ziehen und neu starten oder die neueste Binärdatei installieren.",
+    "open": "Private Standorte öffnen"
   }
 }

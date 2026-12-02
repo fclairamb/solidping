@@ -111,6 +111,8 @@ export function AgentVersionCell({
   serverVersion,
   pinned,
   supported = true,
+  outdated,
+  minVersion,
   selfUpdated,
   imageVersion,
   runtime,
@@ -127,6 +129,11 @@ export function AgentVersionCell({
    * agent version (spec 2026-11-26-04): red "Unsupported" instead of "Drifted".
    * Ignored when the version is unknown. */
   supported?: boolean;
+  /** The server says the version is below its minimum agent version, or was
+   * never reported (issue #1177): amber-red "Outdated", with `minVersion` in
+   * the tooltip. Unsupported wins over it, it wins over Pinned and Drifted. */
+  outdated?: boolean;
+  minVersion?: string | null;
   /** The agent runs a binary it downloaded on an upgrade request
    * (SP_AGENT_SELF_UPDATE, spec 2026-12-01-05); `imageVersion` is the one
    * of its image, still the old one. */
@@ -142,6 +149,33 @@ export function AgentVersionCell({
 }) {
   const { t } = useTranslation("common");
   const state = agentVersionState(agentVersion, serverVersion);
+
+  if (outdated && !(supported === false) && (state === "unknown" || state === "match")) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              className={`inline-flex flex-wrap items-center gap-1.5 ${className ?? ""}`}
+              data-testid={testId}
+              data-agent-version="outdated"
+            >
+              <span className="text-sm">{agentVersion || t("agentVersion.unknown")}</span>
+              <Badge
+                variant="destructive"
+                data-testid={testId ? `${testId}-outdated` : undefined}
+              >
+                {t("agentVersion.outdated")}
+              </Badge>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">
+            {t("agentVersion.outdatedTooltip", { min: minVersion })}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
 
   if (state === "unknown") {
     return (
@@ -169,6 +203,7 @@ export function AgentVersionCell({
   }
 
   const unsupported = !supported;
+  const showOutdated = Boolean(outdated) && !unsupported;
   const ignored = Boolean(upgradeIgnored) && !pinned;
 
   return (
@@ -178,7 +213,7 @@ export function AgentVersionCell({
           <span
             className={`inline-flex flex-wrap items-center gap-1.5 ${className ?? ""}`}
             data-testid={testId}
-            data-agent-version={unsupported ? "unsupported" : "drifted"}
+            data-agent-version={unsupported ? "unsupported" : showOutdated ? "outdated" : "drifted"}
           >
             <span className="text-sm">{agentVersion}</span>
             {unsupported ? (
@@ -187,6 +222,13 @@ export function AgentVersionCell({
                 data-testid={testId ? `${testId}-unsupported` : undefined}
               >
                 {t("agentVersion.unsupported")}
+              </Badge>
+            ) : showOutdated ? (
+              <Badge
+                variant="destructive"
+                data-testid={testId ? `${testId}-outdated` : undefined}
+              >
+                {t("agentVersion.outdated")}
               </Badge>
             ) : (
               <Badge variant="warning">{t("agentVersion.drifted")}</Badge>
@@ -214,6 +256,7 @@ export function AgentVersionCell({
         </TooltipTrigger>
         <TooltipContent className="max-w-xs">
           {unsupported && <>{t("agentVersion.unsupportedHint")} </>}
+          {showOutdated && <>{t("agentVersion.outdatedTooltip", { min: minVersion })} </>}
           {t("agentVersion.serverRuns", { version: serverVersion })}
           {pinned && <> {t("agentVersion.pinnedHint")}</>}
         </TooltipContent>

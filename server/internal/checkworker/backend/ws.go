@@ -927,6 +927,19 @@ func (b *WSBackend) Connected() bool {
 	return b.conn != nil
 }
 
+// warnIfBelowMinimum logs one ERROR when the server announced a minimum agent
+// version and this agent is below it. Called once per connection, from
+// activateConn. It never stops the agent.
+func (b *WSBackend) warnIfBelowMinimum(ctx context.Context, minVersion string) {
+	own := version.Get().Version
+	if minVersion == "" || own == "" || own == "dev" || !agents.VersionOlder(own, minVersion) {
+		return
+	}
+
+	b.logger.ErrorContext(ctx, "this agent is below the minimum version of the server: upgrade it",
+		"agent_version", own, "min_agent_version", minVersion)
+}
+
 // activateConn publishes a freshly dialed connection and starts its read pump
 // and keepalive ping loop. Both loops run on WithoutCancel so a per-request ctx
 // cancellation cannot tear down the shared connection; they end when the conn
@@ -943,6 +956,8 @@ func (b *WSBackend) activateConn(
 	b.conn = conn
 	b.connectedAt = time.Now()
 	b.mu.Unlock()
+
+	b.warnIfBelowMinimum(ctx, hello.MinAgentVersion)
 
 	go b.readPump(pumpCtx, conn)
 	go b.pingLoop(pumpCtx, conn)

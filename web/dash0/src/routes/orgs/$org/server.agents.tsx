@@ -113,6 +113,8 @@ function AgentsFleetPage() {
                           runtime={agent.runtime}
                           upgradeIgnored={agent.upgradeIgnored}
                           supported={agent.versionSupported !== false}
+                          outdated={agent.outdated}
+                          minVersion={agent.minVersion}
                           data-testid={`fleet-agent-version-${agent.uid}`}
                         />
                       </TableCell>

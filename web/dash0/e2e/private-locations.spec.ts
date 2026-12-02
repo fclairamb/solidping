@@ -223,6 +223,65 @@ test.describe("Private locations", () => {
     await expect(page.getByTestId(`agent-online-${neverAgent.uid}`)).toHaveAttribute("data-online", "false");
   });
 
+  test("an agent below the minimum version shows an Outdated badge with a tooltip", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+
+    await deleteRegionIfExists(page, token, "e2e-outdated");
+    const resp = await page.request.post(
+      `${API_BASE}/api/v1/orgs/test/private-regions`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { slug: "e2e-outdated", name: "E2E Outdated" },
+      },
+    );
+    expect(resp.ok()).toBeTruthy();
+
+    const base = {
+      region: "@e2e-outdated",
+      status: "active",
+      enrolledAt: new Date().toISOString(),
+      versionSupported: true,
+      minVersion: "0.54.0",
+    };
+    const oldAgent = {
+      ...base,
+      uid: "e2e-outdated-agent",
+      name: "old-agent",
+      fingerprint: "fp-o",
+      version: "0.50.0",
+      outdated: true,
+    };
+    const freshAgent = {
+      ...base,
+      uid: "e2e-fresh-agent",
+      name: "fresh-agent",
+      fingerprint: "fp-f",
+      version: "0.60.0",
+      outdated: false,
+    };
+
+    await page.route("**/api/v1/orgs/test/agents", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      await route.fulfill({ json: { data: [oldAgent, freshAgent] } });
+    });
+
+    await page.goto("orgs/test/organization/private-locations");
+    await page.waitForLoadState("networkidle");
+
+    const badge = page.getByTestId(`agent-version-${oldAgent.uid}-outdated`);
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText("Outdated");
+    await expect(
+      page.getByTestId(`agent-version-${freshAgent.uid}-outdated`),
+    ).toHaveCount(0);
+
+    await badge.hover();
+    await expect(page.getByRole("tooltip").first()).toContainText("0.54.0");
+  });
+
   // Regression guard for spec 2026-08-16-03: a revoked agent used to have no
   // Trash2 action at all, leaving it stuck in the list until the agent_gc
   // sweep caught up (up to two days later). It now shows the same delete

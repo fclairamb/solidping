@@ -75,6 +75,12 @@ func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, rep
 		return
 	}
 
+	// Below the minimum agent version: the hourly sweep's per-org digest covers
+	// this agent, so it never gets a second, per-agent email (issue #1177 A).
+	if agents.AgentOutdatedAgainst(report.version, serverVersion) {
+		return
+	}
+
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), outdatedTimeout)
 	defer cancel()
 

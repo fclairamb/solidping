@@ -131,5 +131,15 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "Establece imagePullPolicy: Always y la imagen {image}, y reinicia los pods.",
     "open": "Abrir ubicaciones privadas"
+  },
+  "agentsBelowMinimum": {
+    "subject": "Algunos agentes de SolidPing están por debajo de la versión mínima {min}",
+    "preheader": "Actualice estos agentes de ubicación privada.",
+    "pill": "Agentes desactualizados",
+    "heading": "Algunos de sus agentes están por debajo de la versión mínima",
+    "body": "Los agentes de ubicación privada anteriores a la versión {min} ya no pueden mantenerse al día automáticamente. Estos llevan más de 24 horas por debajo:",
+    "item": "{agent} ({region}) ejecuta {version}",
+    "upgrade": "Actualícelos descargando la imagen más reciente y reiniciándolos, o instalando el último binario.",
+    "open": "Abrir ubicaciones privadas"
   }
 }

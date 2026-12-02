@@ -8681,6 +8681,10 @@ export interface AgentInfo {
   /** `false` when the version is below the server's minimum supported agent
    * version (spec 2026-11-26-04). Absent/true otherwise. */
   versionSupported?: boolean;
+  /** Below the server's minimum agent version, or never reported (issue
+   * #1177): shown as "Outdated". `minVersion` is that minimum. */
+  outdated?: boolean;
+  minVersion?: string;
   /** Where the agent runs (spec 2026-12-01-05); `null` when never reported. */
   runtime?: "kubernetes" | "docker" | "podman" | "binary" | null;
   /** The agent runs a binary it downloaded on an upgrade request
