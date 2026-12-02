@@ -464,6 +464,20 @@
       "actions": "Actions",
       "cancel": "Cancel token"
     },
+    "sealingHybrid": {
+      "keyUpdateNeeded": "Key update needed",
+      "keyUpdateNeededHint": "This agent's sealing key is not post-quantum and its keys are read-only. Run the command below where the agent runs, deploy the new keys and restart it:",
+      "outOfSync": "Out of sync",
+      "outOfSyncHint": "This agent had no post-quantum key when its location switched: it gets no new sealed checks until it registers one.",
+      "waiting": "Waiting for the switch",
+      "waitingHint": "Its post-quantum key is used once the location switches, on {{date}} at the latest.",
+      "classicWarning": "Region key in the old format",
+      "classicWarningHint": "This shared key is not post-quantum. Generate a new region key, give it to the agents, then replace this one.",
+      "notDistributedTitle": "Some agents do not hold the new key",
+      "notDistributedBody": "These active agents of the region do not report the new region key. New secrets sealed to it cannot run on them until they get it:",
+      "forceConfirm": "Use the key anyway",
+      "cancel": "Cancel"
+    },
     "regionKey": {
       "column": "Sealing key",
       "perAgent": "Key per agent",
@@ -483,7 +497,7 @@
       "pasteTitle": "Public key for {{region}}",
       "pasteDescription": "Generate the region key offline with the command below, give the identity to the region's agents, and paste only its public key (age1…). SolidPing never sees the identity.",
       "pasteLabel": "Public key",
-      "pasteInvalid": "Not an age public key: it starts with age1 and has 62 characters.",
+      "pasteInvalid": "Not an age public key: it starts with age1pq1 and has 1,959 characters.",
       "pasteConfirm": "Use this public key",
       "advisoryTitle": "Rotate this region key",
       "advisoryBody": "This key was created before the fix for advisory GHSA-c9qq-4m99-c7f6. If it was generated in the dashboard while PostHog session replay was on (SolidPing SaaS, or SP_POSTHOG_PROJECT_API_KEY set), the replay may hold it. Rotate it: generate a new key, give it to the agents, re-seal, then remove the old key.",

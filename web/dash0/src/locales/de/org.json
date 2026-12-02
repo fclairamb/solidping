@@ -464,6 +464,20 @@
       "actions": "Aktionen",
       "cancel": "Token abbrechen"
     },
+    "sealingHybrid": {
+      "keyUpdateNeeded": "Schlüssel erneuern",
+      "keyUpdateNeededHint": "Der Versiegelungsschlüssel dieses Agents ist nicht Post-Quanten-sicher und seine Schlüssel sind schreibgeschützt. Führen Sie den Befehl unten dort aus, wo der Agent läuft, verteilen Sie die neuen Schlüssel und starten Sie ihn neu:",
+      "outOfSync": "Nicht synchron",
+      "outOfSyncHint": "Dieser Agent hatte beim Wechsel seines Standorts keinen Post-Quanten-Schlüssel: Er erhält keine neuen versiegelten Checks, bis er einen registriert.",
+      "waiting": "Wartet auf den Wechsel",
+      "waitingHint": "Sein Post-Quanten-Schlüssel wird verwendet, sobald der Standort wechselt, spätestens am {{date}}.",
+      "classicWarning": "Regionsschlüssel im alten Format",
+      "classicWarningHint": "Dieser gemeinsame Schlüssel ist nicht Post-Quanten-sicher. Erzeugen Sie einen neuen Regionsschlüssel, geben Sie ihn den Agents und ersetzen Sie dann diesen.",
+      "notDistributedTitle": "Einige Agents haben den neuen Schlüssel nicht",
+      "notDistributedBody": "Diese aktiven Agents der Region melden den neuen Regionsschlüssel nicht. Neue damit versiegelte Geheimnisse laufen dort erst, wenn sie ihn haben:",
+      "forceConfirm": "Schlüssel trotzdem verwenden",
+      "cancel": "Abbrechen"
+    },
     "regionKey": {
       "column": "Versiegelungsschlüssel",
       "perAgent": "Schlüssel pro Agent",
@@ -483,7 +497,7 @@
       "pasteTitle": "Öffentlicher Schlüssel für {{region}}",
       "pasteDescription": "Erzeugen Sie den Regionsschlüssel offline mit dem Befehl unten, geben Sie die Identität an die Agents der Region und fügen Sie nur den öffentlichen Schlüssel (age1…) ein. SolidPing sieht die Identität nie.",
       "pasteLabel": "Öffentlicher Schlüssel",
-      "pasteInvalid": "Kein öffentlicher age-Schlüssel: Er beginnt mit age1 und hat 62 Zeichen.",
+      "pasteInvalid": "Kein öffentlicher age-Schlüssel: Er beginnt mit age1pq1 und hat 1.959 Zeichen.",
       "pasteConfirm": "Diesen öffentlichen Schlüssel verwenden",
       "advisoryTitle": "Diesen Regionsschlüssel erneuern",
       "advisoryBody": "Dieser Schlüssel wurde vor der Korrektur zum Sicherheitshinweis GHSA-c9qq-4m99-c7f6 erstellt. Wurde er im Dashboard erzeugt, während die PostHog-Sitzungsaufzeichnung aktiv war (SolidPing SaaS oder gesetztes SP_POSTHOG_PROJECT_API_KEY), kann die Aufzeichnung ihn enthalten. Erneuern Sie ihn: neuen Schlüssel erzeugen, an die Agents verteilen, neu versiegeln und dann den alten Schlüssel entfernen.",

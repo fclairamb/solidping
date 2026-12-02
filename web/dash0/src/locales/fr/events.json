@@ -94,6 +94,8 @@
     "agent.disconnected": "Agent déconnecté",
     "agent.outdated": "Agent obsolète",
     "agent.sealing_key_rotated": "Clé de chiffrement de l'agent changée",
+    "agent.out_of_sync": "Agent désynchronisé",
+    "private_region.sealing_switched": "Lieu privé passé aux clés post-quantiques",
     "discovery.scan_started": "Scan de découverte démarré",
     "discovery.scan_canceled": "Scan de découverte annulé",
     "discovery.chunk_refused": "Lot de découverte refusé"
@@ -172,7 +174,8 @@
       "statuspage": "Publications de page de statut",
       "status_update": "Mises à jour de statut",
       "region": "Régions",
-      "agent": "Emplacements privés"
+      "agent": "Emplacements privés",
+      "private_region": "Clés des lieux privés"
     },
     "columns": {
       "time": "Date",

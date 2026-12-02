@@ -238,6 +238,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeRegionOffline, models.EventTypeRegionRecovered,
 		models.EventTypeAgentConnected, models.EventTypeAgentDisconnected,
 		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
+		models.EventTypeAgentOutOfSync, models.EventTypePrivateRegionSealingSwitched,
 		models.EventTypeAuthLoginSucceeded, models.EventTypeAuthLoginFailed,
 		models.EventTypeAuthLogout,
 		models.EventTypeAuthTokenCreated, models.EventTypeAuthTokenRevoked,

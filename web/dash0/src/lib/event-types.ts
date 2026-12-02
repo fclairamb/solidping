@@ -18,6 +18,7 @@ export const EVENT_TYPE_FAMILIES = [
   "status_update",
   "region",
   "agent",
+  "private_region",
   "org",
   "auth",
   "member",
@@ -80,6 +81,9 @@ export const ALL_EVENT_TYPES = [
   "agent.disconnected",
   "agent.outdated",
   "agent.sealing_key_rotated",
+  "agent.out_of_sync",
+
+  "private_region.sealing_switched",
 
   "discovery.scan_started",
   "discovery.scan_canceled",

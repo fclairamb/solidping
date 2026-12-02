@@ -209,7 +209,15 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, request *http.Re
 			return h.WriteInternalError(writer, request, err)
 		}
 
+		// fields carries the same list as agents, in the shape the clients
+		// already read from an error (uid as name, agent name as message).
+		fields := make([]base.ValidationErrorField, 0, len(notDistributed.Agents))
+		for _, agent := range notDistributed.Agents {
+			fields = append(fields, base.ValidationErrorField{Name: agent.UID, Message: agent.Name})
+		}
+
 		return h.WriteJSON(writer, http.StatusConflict, map[string]any{
+			"fields": fields,
 			"title": "Some active agents of the region do not hold the new region key: " +
 				"distribute it to them, or send force: true",
 			"code":        RegionKeyNotDistributedCode,

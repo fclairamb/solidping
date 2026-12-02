@@ -94,6 +94,8 @@
     "agent.disconnected": "代理断开",
     "agent.outdated": "代理已过期",
     "agent.sealing_key_rotated": "代理封装密钥已轮换",
+    "agent.out_of_sync": "代理未同步",
+    "private_region.sealing_switched": "私有位置已切换到抗量子密钥",
     "discovery.scan_started": "发现扫描开始",
     "discovery.scan_canceled": "发现扫描取消",
     "discovery.chunk_refused": "拒绝发现分块"
@@ -172,7 +174,8 @@
       "statuspage": "状态页发布",
       "status_update": "状态更新",
       "region": "区域",
-      "agent": "私有位置"
+      "agent": "私有位置",
+      "private_region": "私有位置密钥"
     },
     "columns": {
       "time": "时间",

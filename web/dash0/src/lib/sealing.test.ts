@@ -2,6 +2,8 @@ import { Decrypter } from "age-encryption";
 import { describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/browser-sealed.json";
+import hybridFixture from "./__fixtures__/browser-sealed-hybrid.json";
+import goHybridFixture from "./__fixtures__/go-sealed-hybrid.json";
 import bindingFixture from "./__fixtures__/target-binding.json";
 import {
   ALL_PUBLIC_KEYS,
@@ -12,6 +14,8 @@ import {
   targetDigest,
   generateRegionKey,
   isBrowserSealingEligible,
+  MIXED_RECIPIENT_KINDS,
+  recipientKind,
   recipientFingerprint,
   sealSecrets,
   splitSecrets,
@@ -29,6 +33,32 @@ async function open(identity: string, ct: string): Promise<unknown> {
 }
 
 describe("sealing", () => {
+  // Hybrid (post-quantum) keys, issue #1177 part C. The Go side opens the
+  // typage fixture (sealing_browser_test.go) and seals the Go one.
+  it("opens the hybrid fixture typage sealed", async () => {
+    expect(await recipientFingerprint(hybridFixture.recipient)).toBe(hybridFixture.fingerprint);
+    expect(await open(hybridFixture.identity, hybridFixture.ct)).toEqual(hybridFixture.secrets);
+  });
+
+  it("opens a hybrid blob the Go server sealed", async () => {
+    expect(recipientKind(goHybridFixture.recipient)).toBe("hybrid");
+    expect(await open(goHybridFixture.identity, goHybridFixture.ct)).toEqual(goHybridFixture.secrets);
+  });
+
+  it("generates hybrid region keys and seals to them", async () => {
+    const key = await generateRegionKey();
+    expect(key.recipient.startsWith("age1pq1")).toBe(true);
+    expect(key.identity.startsWith("AGE-SECRET-KEY-PQ-1")).toBe(true);
+    const sealed = await sealSecrets([{ recipient: key.recipient }], { password: "p" });
+    expect(await open(key.identity, sealed.ct)).toEqual({ password: "p" });
+  });
+
+  it("refuses to seal to a list mixing classic and hybrid keys", async () => {
+    await expect(
+      sealSecrets([{ recipient: fixture.recipient }, { recipient: hybridFixture.recipient }], { password: "p" }),
+    ).rejects.toThrow(MIXED_RECIPIENT_KINDS);
+  });
+
   it("computes the same fingerprint as credentials.RecipientFingerprint", async () => {
     // The Go side asserts the same fixture (sealing_browser_fixture_test.go).
     expect(await recipientFingerprint(fixture.recipient)).toBe(fixture.fingerprint);
@@ -41,14 +71,14 @@ describe("sealing", () => {
   it("seals to every recipient, with sorted keys and fingerprints", async () => {
     const other = await generateRegionKey();
     const sealed = await sealSecrets(
-      [{ recipient: other.recipient }, { recipient: fixture.recipient }],
+      [{ recipient: other.recipient }, { recipient: hybridFixture.recipient }],
       { password: "p", basicAuth: "a:b" },
     );
     expect(sealed.keys).toEqual(["basicAuth", "password"]);
     expect(sealed.fingerprints).toEqual(
-      [fixture.fingerprint, other.fingerprint].sort(),
+      [hybridFixture.fingerprint, other.fingerprint].sort(),
     );
-    expect(await open(fixture.identity, sealed.ct)).toEqual({ password: "p", basicAuth: "a:b" });
+    expect(await open(hybridFixture.identity, sealed.ct)).toEqual({ password: "p", basicAuth: "a:b" });
     expect(await open(other.identity, sealed.ct)).toEqual({ password: "p", basicAuth: "a:b" });
   });
 
@@ -58,7 +88,7 @@ describe("sealing", () => {
 
   it("generates a region key whose recipient matches its identity", async () => {
     const key = await generateRegionKey();
-    expect(key.identity.startsWith("AGE-SECRET-KEY-1")).toBe(true);
+    expect(key.identity.startsWith("AGE-SECRET-KEY-PQ-1")).toBe(true);
     expect(key.recipient.startsWith("age1")).toBe(true);
     expect(key.fingerprint).toBe(await recipientFingerprint(key.recipient));
   });

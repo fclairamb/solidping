@@ -8621,6 +8621,13 @@ export interface PrivateRegion {
   agentsWithRegionKey?: number;
   /** Sealed checks of the region not sealed to the current region key. */
   checksNeedingReseal?: number;
+  /** The shared region key is a classic (X25519) key (issue #1177 part C). */
+  regionKeyClassic?: boolean;
+  /** Kind new blobs are sealed to: `x25519` (classic) or `mlkem768x25519`. */
+  sealingKind?: "x25519" | "mlkem768x25519";
+  /** Open switch window of a classic per-agent region: switch at the latest at switchAt. */
+  switchWindowStartedAt?: string;
+  switchAt?: string;
   slug: string;
   name: string;
   emoji: string;
@@ -8672,6 +8679,14 @@ export interface AgentInfo {
   canRotateKey?: boolean;
   /** Shared region keys the agent reports holding, by fingerprint. */
   regionKeyFingerprints?: string[];
+  /** Classic key only and a read-only identity: the operator runs
+   * `solidping agent keys rotate` (issue #1177 part C). */
+  sealingKeyUpdateNeeded?: boolean;
+  /** No hybrid key when its region switched: no new sealed checks. */
+  sealingOutOfSync?: boolean;
+  /** Hybrid key waiting for its region's switch, at the latest at sealingSwitchAt. */
+  nextRecipientFingerprint?: string;
+  sealingSwitchAt?: string;
   status: "active" | "revoked";
   lastSeenAt?: string;
   enrolledAt: string;
@@ -9859,10 +9874,10 @@ export function useSetRegionKey(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ slug, recipient }: { slug: string; recipient: string }) =>
+    mutationFn: ({ slug, recipient, force }: { slug: string; recipient: string; force?: boolean }) =>
       apiFetch<{ recipient: string; fingerprint: string }>(
         `/api/v1/orgs/${org}/private-regions/${slug}/region-key`,
-        { method: "PUT", body: JSON.stringify({ recipient }) },
+        { method: "PUT", body: JSON.stringify(force ? { recipient, force } : { recipient }) },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });

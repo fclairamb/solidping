@@ -94,6 +94,8 @@
     "agent.disconnected": "Agent getrennt",
     "agent.outdated": "Agent veraltet",
     "agent.sealing_key_rotated": "Versiegelungsschlüssel des Agents gewechselt",
+    "agent.out_of_sync": "Agent nicht synchron",
+    "private_region.sealing_switched": "Privater Standort auf Post-Quanten-Schlüssel umgestellt",
     "discovery.scan_started": "Erkennungsscan gestartet",
     "discovery.scan_canceled": "Erkennungsscan abgebrochen",
     "discovery.chunk_refused": "Erkennungsabschnitt abgelehnt"
@@ -172,7 +174,8 @@
       "statuspage": "Statusseiten-Veröffentlichungen",
       "status_update": "Status-Updates",
       "region": "Regionen",
-      "agent": "Private Standorte"
+      "agent": "Private Standorte",
+      "private_region": "Schlüssel privater Standorte"
     },
     "columns": {
       "time": "Zeit",

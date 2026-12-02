@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AgentRotateKeyAction } from "@/components/shared/agent-rotate-key";
+import { AgentSealingState } from "@/components/shared/agent-sealing-state";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -638,6 +639,7 @@ function AgentsCard({ org }: { org: string }) {
                             <code>{agent.recipientFingerprint}</code>
                           </div>
                         )}
+                        <AgentSealingState agent={agent} testId={`agent-sealing-${agent.uid}`} />
                         {(agent.regionKeyFingerprints?.length ?? 0) > 0 && (
                           <div data-testid={`agent-region-keys-${agent.uid}`}>
                             {t("privateLocations.agents.regionKeys")}{" "}
