@@ -402,7 +402,10 @@
     "unexpectedError": "Something went wrong. Please try again.",
     "hideBranding": "Hide “Powered by SolidPing”",
     "hideBrandingHint": "Removes the SolidPing footer link from the public page.",
-    "hideBrandingLocked": "White labelling is not included in your current plan. The setting is saved, and takes effect as soon as the plan includes it."
+    "hideBrandingLocked": "White labelling is not included in your current plan. The setting is saved, and takes effect as soon as the plan includes it.",
+    "unsupportedType": "This file type isn't supported. Use a PNG, JPEG, WebP, GIF or SVG.",
+    "tooLarge": "This image is larger than {{limit}}, even after resizing. Pick a smaller one.",
+    "uploadedResized": "Image resized and updated"
   },
   "visibilityField": {
     "label": "Visibility",

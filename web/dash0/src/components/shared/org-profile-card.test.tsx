@@ -61,3 +61,29 @@ describe("OrgProfileCard logo source", () => {
     expect(screen.getByTestId("org-profile-logo-badge")).toBeTruthy();
   });
 });
+
+describe("OrgProfileCard logo pre-check", () => {
+  it("refuses an unsupported file type without uploading", async () => {
+    render(<OrgProfileCard org="acme" />);
+    const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByTestId("org-profile-logo-file"), {
+      target: { files: [pdf] },
+    });
+    expect((await screen.findByTestId("org-profile-error")).textContent).toContain(
+      "isn't supported",
+    );
+  });
+
+  it("refuses an oversized SVG without uploading", async () => {
+    render(<OrgProfileCard org="acme" />);
+    const svg = new File([new Uint8Array((1 << 20) + 1)], "big.svg", {
+      type: "image/svg+xml",
+    });
+    fireEvent.change(screen.getByTestId("org-profile-logo-file"), {
+      target: { files: [svg] },
+    });
+    expect((await screen.findByTestId("org-profile-error")).textContent).toContain(
+      "larger than 1 MB",
+    );
+  });
+});

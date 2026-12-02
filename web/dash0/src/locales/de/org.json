@@ -19,7 +19,10 @@
       "useExternalUrl": "Stattdessen eine externe URL verwenden",
       "upload": "Hochladen",
       "replace": "Ersetzen",
-      "removeLogo": "Logo entfernen"
+      "removeLogo": "Logo entfernen",
+      "unsupportedType": "Dieser Dateityp wird nicht unterstützt. Verwenden Sie PNG, JPEG, WebP, GIF oder SVG.",
+      "tooLarge": "Dieses Bild ist auch nach der Verkleinerung größer als 1 MB. Wählen Sie ein kleineres.",
+      "logoUploadedResized": "Logo verkleinert und aktualisiert."
     },
     "autoJoin": "Automatischer Beitritt",
     "autoJoinDescription": "Benutzer, deren E-Mail-Adresse diesem Muster entspricht, werden automatisch der Organisation hinzugefügt.",

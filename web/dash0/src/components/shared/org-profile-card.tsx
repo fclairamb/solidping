@@ -22,17 +22,22 @@ import {
   useUploadOrgLogo,
   type OrgProfileResponse,
 } from "@/api/hooks";
+import { checkBrandImage, downscaleBrandImage } from "@/lib/brand-image";
 import { useAuth, useOrganizationIdentity } from "@/contexts/AuthContext";
 
 // Mirrors the server allowlist (handlers/orglogo) so the file picker never
 // offers something the upload would reject.
 const LOGO_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml";
+// Mirrors orglogo.MaxLogoSize (1 MB). A bigger raster is downscaled to at most
+// 512 px high before the upload.
+const LOGO_LIMITS = { maxBytes: 1 << 20, maxHeight: 512 };
 
 // The server returns an uploaded logo as a relative /pub/assets/<uid> path
 // (never absolute) and refuses anything else that isn't an absolute http(s)
 // URL (normalizeLogoURL, org_profile.go) — so "not http" reliably means
 // "currently an uploaded file", never a URL the URL field could hold.
-const isUploadedLogoPath = (url: string) => url !== "" && !url.startsWith("http");
+const isUploadedLogoPath = (url: string) =>
+  url !== "" && !url.startsWith("http");
 
 interface OrgProfileCardProps {
   org: string;
@@ -254,9 +259,41 @@ export function OrgProfileCard({ org }: OrgProfileCardProps) {
 
     setError(null);
 
+    if (
+      checkBrandImage(file, {
+        maxBytes: Infinity,
+        allowedTypes: LOGO_ACCEPT.split(","),
+      }) === "unsupportedType"
+    ) {
+      setError(
+        t(
+          "settings.profile.unsupportedType",
+          "This file type isn't supported. Use a PNG, JPEG, WebP, GIF or SVG.",
+        ),
+      );
+      return;
+    }
+
     try {
-      const result = await uploadLogo.mutateAsync(file);
-      toast.success(t("settings.profile.logoUploaded", "Logo updated."));
+      const prepared = await downscaleBrandImage(file, LOGO_LIMITS);
+      if (prepared.status === "tooLarge") {
+        setError(
+          t(
+            "settings.profile.tooLarge",
+            "This image is larger than 1 MB, even after resizing. Pick a smaller one.",
+          ),
+        );
+        return;
+      }
+      const result = await uploadLogo.mutateAsync(prepared.file);
+      toast.success(
+        prepared.status === "resized"
+          ? t(
+              "settings.profile.logoUploadedResized",
+              "Logo resized and updated.",
+            )
+          : t("settings.profile.logoUploaded", "Logo updated."),
+      );
       await applyResult(result);
     } catch (err) {
       reportError(err);

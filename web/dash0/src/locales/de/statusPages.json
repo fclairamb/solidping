@@ -402,7 +402,10 @@
     "unexpectedError": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     "hideBranding": "„Powered by SolidPing“ ausblenden",
     "hideBrandingHint": "Entfernt den SolidPing-Link aus der Fußzeile der öffentlichen Seite.",
-    "hideBrandingLocked": "White-Labeling ist in Ihrem aktuellen Tarif nicht enthalten. Die Einstellung wird gespeichert und wirkt, sobald der Tarif sie enthält."
+    "hideBrandingLocked": "White-Labeling ist in Ihrem aktuellen Tarif nicht enthalten. Die Einstellung wird gespeichert und wirkt, sobald der Tarif sie enthält.",
+    "unsupportedType": "Dieser Dateityp wird nicht unterstützt. Verwenden Sie PNG, JPEG, WebP, GIF oder SVG.",
+    "tooLarge": "Dieses Bild ist auch nach der Verkleinerung größer als {{limit}}. Wählen Sie ein kleineres.",
+    "uploadedResized": "Bild verkleinert und aktualisiert"
   },
   "visibilityField": {
     "label": "Sichtbarkeit",

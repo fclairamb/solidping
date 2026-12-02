@@ -43,6 +43,11 @@ func newResponse(org *models.Organization) Response {
 	return Response{UID: org.UID, Slug: org.Slug, Name: org.Name, LogoURL: org.LogoURL}
 }
 
+// multipartHeadroom is the room left in the body bound for the multipart framing
+// (boundary, part headers, file name) so a file just under its cap is accepted.
+// The per-file check in the service remains the real cap.
+const multipartHeadroom int64 = 64 << 10
+
 // Upload handles POST /api/v1/orgs/:org/logo (multipart, owner-gated by
 // middleware.RequireOrgOwner).
 //
@@ -51,7 +56,7 @@ func newResponse(org *models.Organization) Response {
 // so an oversized upload is refused while streaming rather than after it has
 // been buffered.
 func (h *Handler) Upload(writer http.ResponseWriter, req *http.Request) error {
-	req.Body = http.MaxBytesReader(writer, req.Body, MaxLogoSize)
+	req.Body = http.MaxBytesReader(writer, req.Body, MaxLogoSize+multipartHeadroom)
 
 	if err := req.ParseMultipartForm(MaxLogoSize); err != nil {
 		var maxBytesErr *http.MaxBytesError
