@@ -36,6 +36,22 @@ Database changes: add a migration, then `make migrate` (see
 [`wiki/conventions/database.md`](wiki/conventions/database.md) for the
 one-migration-per-release convention before adding a new file).
 
+## Tests are part of the change
+
+Every pull request that adds functionality or fixes a bug must add or update
+automated tests that cover it, in the same PR:
+
+- Go: table-driven tests next to the code (`*_test.go`), run by `make test`
+  (SQLite layer) and `make test-postgres` (Postgres layer, what CI runs).
+- Dashboard: unit tests (`bun run test:unit`) and, for user-visible flows, a
+  Playwright test under `web/dash0/e2e/`.
+
+A bug fix comes with a test that fails without the fix. CI runs the whole
+suite on every pull request (see [`ci.yml`](.github/workflows/ci.yml)) and a
+pull request does not merge while it is red; backend coverage is gated so it
+never goes down. The test layers are described in
+[`wiki/testing/test-layers.md`](wiki/testing/test-layers.md).
+
 ## Before opening a PR
 
 ```bash

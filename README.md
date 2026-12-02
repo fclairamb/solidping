@@ -18,6 +18,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 [![Go](https://img.shields.io/github/go-mod/go-version/fclairamb/solidping?filename=server%2Fgo.mod&logo=go)](https://github.com/fclairamb/solidping/blob/main/server/go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/fclairamb/solidping/server.svg)](https://pkg.go.dev/github.com/fclairamb/solidping/server)
 [![License](https://img.shields.io/github/license/fclairamb/solidping?color=blue)](LICENSE)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
 [![Live](https://img.shields.io/badge/live-www.solidping.io-2ea44f?logo=icloud&logoColor=white)](https://www.solidping.io)
 [![Status](https://img.shields.io/badge/status-status.solidping.io-2ea44f?logo=statuspage&logoColor=white)](https://status.solidping.io)
@@ -127,6 +128,20 @@ Other ways to run it:
 - [UptimeRobot](https://uptimerobot.com): fast onboarding, one URL and you are monitoring ([migration guide](https://solidping.io/docs/features/migrate/from-uptimerobot)).
 - [Healthchecks.io](https://healthchecks.io): heartbeat monitoring for cron jobs.
 - [Checkly](https://www.checklyhq.com): scripted API and browser checks.
+
+## Related repositories
+
+The project spans these repositories, all under the same maintainer:
+
+| Repository | What it holds |
+|---|---|
+| [solidping](https://github.com/fclairamb/solidping) | Server, agent, CLI, dashboard, status pages, docs (this repository) |
+| [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) | Terraform / OpenTofu provider |
+| [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) | Ansible collection |
+| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs |
+| [solidping-plugin](https://github.com/fclairamb/solidping-plugin) | Plugin for Codex and Claude Code (MCP) |
+| [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) | Signed apt / dnf / zypper / apk and pacman repositories |
+| [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) | Homebrew, Scoop, Nix and Chocolatey packaging |
 
 ## Contributing
 
