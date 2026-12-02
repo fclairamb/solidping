@@ -42,10 +42,15 @@ const (
 	binaryPrefix  = "solidping-"
 	tmpSuffix     = ".tmp"
 	bootsSuffix   = ".boots"
+	sumSuffix     = ".sha256"
 	binaryPerm    = 0o755
 	tmpPerm       = 0o700
 	counterPerm   = 0o600
-	updateDirPerm = 0o755
+	sumPerm       = 0o600
+	updateDirPerm = 0o700
+	// updatesSubdir is the default update directory, next to the agent's
+	// identity or under the user's cache directory.
+	updatesSubdir = "solidping-updates"
 )
 
 // binaryNamePattern is a downloaded binary: solidping-<release version>.
@@ -59,6 +64,9 @@ var (
 	ErrChecksumMismatch = errors.New("downloaded binary does not match the release checksum")
 	ErrTooLarge         = errors.New("downloaded asset exceeds the size limit")
 	ErrNotNewer         = errors.New("target version is not newer than the running one")
+	ErrUntrustedPath    = errors.New("update path is not owned by the agent or writable by others")
+	ErrNotRegular       = errors.New("not a regular file")
+	ErrProvenance       = errors.New("binary does not match the hash recorded at download")
 )
 
 // Enabled reports whether self-update applies (SP_AGENT_SELF_UPDATE): never to
@@ -163,6 +171,158 @@ func (u *Updater) counterPath(version string) string {
 	return u.binaryPath(version) + bootsSuffix
 }
 
+func (u *Updater) sumPath(version string) string {
+	return u.binaryPath(version) + sumSuffix
+}
+
+// DefaultDir is the update directory when SP_AGENT_UPDATE_DIR is unset: a
+// solidping-updates directory next to the agent's identity (keysFile), or
+// <user cache dir>/solidping/updates when that one cannot be used. It is
+// created with mode 0700 and must pass checkDir. Returns "" when neither
+// works; the Updater then refuses to self-update.
+func DefaultDir(keysFile string) string {
+	// base must already exist: the agent never creates its state directory
+	// (e.g. /data on a host without one) nor the user's cache directory.
+	type candidate struct{ base, dir string }
+
+	var candidates []candidate
+
+	if keysFile != "" {
+		base := filepath.Dir(keysFile)
+		candidates = append(candidates, candidate{base, filepath.Join(base, updatesSubdir)})
+	}
+
+	if cache, err := os.UserCacheDir(); err == nil {
+		candidates = append(candidates, candidate{cache, filepath.Join(cache, "solidping", "updates")})
+	}
+
+	for i := range candidates {
+		if info, err := os.Stat(candidates[i].base); err != nil || !info.IsDir() {
+			continue
+		}
+
+		dir := candidates[i].dir
+		if err := os.MkdirAll(dir, updateDirPerm); err != nil {
+			continue
+		}
+
+		if checkDir(dir) == nil {
+			return dir
+		}
+	}
+
+	return ""
+}
+
+// checkDir refuses an update directory another local account could plant a
+// binary in: it must be a real directory (not a symlink) owned by the agent's
+// uid and not group- or world-writable.
+func checkDir(dir string) error {
+	if dir == "" {
+		return fmt.Errorf("%w: no update directory", ErrUntrustedPath)
+	}
+
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return fmt.Errorf("inspect update dir: %w", err)
+	}
+
+	if !info.IsDir() {
+		return fmt.Errorf("%w: %s is not a directory", ErrUntrustedPath, dir)
+	}
+
+	return checkOwned(dir, info)
+}
+
+// verifyBinary accepts the downloaded binary of version only when it is a
+// regular file owned by the agent, not writable by others, and its sha256
+// matches the sidecar written by Download.
+func (u *Updater) verifyBinary(version string) error {
+	path := u.binaryPath(version)
+
+	info, err := os.Lstat(path)
+	if err != nil {
+		return fmt.Errorf("inspect downloaded binary: %w", err)
+	}
+
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%w: %s", ErrNotRegular, path)
+	}
+
+	if ownErr := checkOwned(path, info); ownErr != nil {
+		return ownErr
+	}
+
+	want, err := readSmallFile(u.sumPath(version), sha256.Size*2+16)
+	if err != nil {
+		return fmt.Errorf("%w: read %s: %w", ErrProvenance, u.sumPath(version), err)
+	}
+
+	got, err := fileSHA256(path)
+	if err != nil {
+		return err
+	}
+
+	if got != strings.TrimSpace(string(want)) {
+		return fmt.Errorf("%w: %s", ErrProvenance, path)
+	}
+
+	return nil
+}
+
+func readSmallFile(path string, limit int64) ([]byte, error) {
+	file, err := os.OpenFile(path, os.O_RDONLY|noFollow, 0)
+	if err != nil {
+		return nil, fmt.Errorf("open: %w", err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	raw, err := io.ReadAll(io.LimitReader(file, limit))
+	if err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+
+	return raw, nil
+}
+
+func fileSHA256(path string) (string, error) {
+	file, err := os.OpenFile(path, os.O_RDONLY|noFollow, 0)
+	if err != nil {
+		return "", fmt.Errorf("open downloaded binary: %w", err)
+	}
+
+	defer func() { _ = file.Close() }()
+
+	hasher := sha256.New()
+	if _, err := io.Copy(hasher, file); err != nil {
+		return "", fmt.Errorf("hash downloaded binary: %w", err)
+	}
+
+	return hex.EncodeToString(hasher.Sum(nil)), nil
+}
+
+// writeNoFollow writes data to path, refusing to follow a symlink there.
+func writeNoFollow(path string, data []byte, perm os.FileMode) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY|noFollow, perm)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", path, err)
+	}
+
+	_, writeErr := file.Write(data)
+	closeErr := file.Close()
+
+	if writeErr != nil {
+		return fmt.Errorf("write %s: %w", path, writeErr)
+	}
+
+	if closeErr != nil {
+		return fmt.Errorf("write %s: %w", path, closeErr)
+	}
+
+	return nil
+}
+
 // Download fetches the release binary of target into Dir, verifies its
 // sha256 and returns the path of the executable. Nothing is left behind on a
 // failure.
@@ -186,20 +346,41 @@ func (u *Updater) Download(ctx context.Context, target string) (string, error) {
 		return "", err
 	}
 
-	if err := os.MkdirAll(u.Dir, updateDirPerm); err != nil {
-		return "", fmt.Errorf("create update dir: %w", err)
+	if u.Dir == "" {
+		return "", fmt.Errorf("%w: no update directory", ErrUntrustedPath)
+	}
+
+	if mkErr := os.MkdirAll(u.Dir, updateDirPerm); mkErr != nil {
+		return "", fmt.Errorf("create update dir: %w", mkErr)
+	}
+
+	if dirErr := checkDir(u.Dir); dirErr != nil {
+		u.Logger.WarnContext(ctx, "Refusing the agent update directory; falling back to a plain restart",
+			"dir", u.Dir, "error", dirErr)
+
+		return "", dirErr
 	}
 
 	tmp := u.binaryPath(target) + tmpSuffix
 
-	if err := u.downloadVerified(ctx, target, asset, want, tmp); err != nil {
+	sum, err := u.downloadVerified(ctx, target, asset, want, tmp)
+	if err != nil {
 		_ = os.Remove(tmp)
 
 		return "", err
 	}
 
+	// Provenance: SelectAtStartup only execs a binary matching this hash.
+	if err := writeNoFollow(u.sumPath(target), []byte(sum+"\n"), sumPerm); err != nil {
+		_ = os.Remove(tmp)
+
+		return "", fmt.Errorf("record downloaded binary hash: %w", err)
+	}
+
 	if err := os.Chmod(tmp, binaryPerm); err != nil {
 		_ = os.Remove(tmp)
+
+		_ = os.Remove(u.sumPath(target))
 
 		return "", fmt.Errorf("chmod downloaded binary: %w", err)
 	}
@@ -207,6 +388,8 @@ func (u *Updater) Download(ctx context.Context, target string) (string, error) {
 	final := u.binaryPath(target)
 	if err := os.Rename(tmp, final); err != nil {
 		_ = os.Remove(tmp)
+
+		_ = os.Remove(u.sumPath(target))
 
 		return "", fmt.Errorf("install downloaded binary: %w", err)
 	}
@@ -249,11 +432,12 @@ func (u *Updater) expectedChecksum(ctx context.Context, version, asset string) (
 }
 
 // downloadVerified streams the gzipped asset into tmp, uncompressed, while
-// hashing the compressed bytes (what the checksums file lists).
-func (u *Updater) downloadVerified(ctx context.Context, version, asset, want, tmp string) error {
+// hashing the compressed bytes (what the checksums file lists). It returns the
+// sha256 of the uncompressed binary.
+func (u *Updater) downloadVerified(ctx context.Context, version, asset, want, tmp string) (string, error) {
 	body, err := u.Fetcher.FetchRelease(ctx, version, asset)
 	if err != nil {
-		return fmt.Errorf("fetch release binary: %w", err)
+		return "", fmt.Errorf("fetch release binary: %w", err)
 	}
 
 	defer func() { _ = body.Close() }()
@@ -262,36 +446,41 @@ func (u *Updater) downloadVerified(ctx context.Context, version, asset, want, tm
 	limited := &io.LimitedReader{R: body, N: maxBinaryBytes + 1}
 	compressed := io.TeeReader(limited, hasher)
 
-	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, tmpPerm)
+	// A stale download (or a name planted by someone else) is removed, then
+	// the file is created fresh: never through an existing file or symlink.
+	_ = os.Remove(tmp)
+
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY|noFollow, tmpPerm)
 	if err != nil {
-		return fmt.Errorf("create downloaded binary: %w", err)
+		return "", fmt.Errorf("create downloaded binary: %w", err)
 	}
 
-	copyErr := gunzipInto(out, compressed)
+	binaryHasher := sha256.New()
+	copyErr := gunzipInto(io.MultiWriter(out, binaryHasher), compressed)
 	closeErr := out.Close()
 
 	if copyErr != nil {
-		return copyErr
+		return "", copyErr
 	}
 
 	if closeErr != nil {
-		return fmt.Errorf("write downloaded binary: %w", closeErr)
+		return "", fmt.Errorf("write downloaded binary: %w", closeErr)
 	}
 
 	// Hash whatever follows the gzip member too: the checksum covers the file.
 	if _, err := io.Copy(io.Discard, compressed); err != nil {
-		return fmt.Errorf("read release binary: %w", err)
+		return "", fmt.Errorf("read release binary: %w", err)
 	}
 
 	if limited.N <= 0 {
-		return ErrTooLarge
+		return "", ErrTooLarge
 	}
 
 	if got := hex.EncodeToString(hasher.Sum(nil)); got != want {
-		return fmt.Errorf("%w: got %s, want %s", ErrChecksumMismatch, got, want)
+		return "", fmt.Errorf("%w: got %s, want %s", ErrChecksumMismatch, got, want)
 	}
 
-	return nil
+	return hex.EncodeToString(binaryHasher.Sum(nil)), nil
 }
 
 func gunzipInto(out io.Writer, compressed io.Reader) error {
@@ -317,7 +506,7 @@ func gunzipInto(out io.Writer, compressed io.Reader) error {
 // failure, after dropping the binary, so the caller falls back to exit 0.
 func (u *Updater) Exec(path, version string) error {
 	boots := u.readBoots(version)
-	if err := os.WriteFile(u.counterPath(version), []byte(strconv.Itoa(boots+1)), counterPerm); err != nil {
+	if err := writeNoFollow(u.counterPath(version), []byte(strconv.Itoa(boots+1)), counterPerm); err != nil {
 		return fmt.Errorf("write boot counter: %w", err)
 	}
 
@@ -353,9 +542,31 @@ func (u *Updater) execEnv() []string {
 // one whose boot counter is below the limit. A binary that reached it is
 // deleted and the next one is tried; with none left it returns nil and the
 // caller runs on. It never execs into the running version or an older one.
+//
+// The directory must pass checkDir, and each binary must be the agent's own
+// with the hash recorded at download (verifyBinary): anything else is dropped.
 func (u *Updater) SelectAtStartup() error {
+	if _, err := os.Lstat(u.Dir); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+
+	if err := checkDir(u.Dir); err != nil {
+		u.Logger.Warn("Refusing the agent update directory; running the image's binary",
+			"dir", u.Dir, "error", err)
+
+		return nil
+	}
+
 	for _, version := range u.downloadedVersions() {
 		if !newer(version, u.Running) {
+			continue
+		}
+
+		if err := u.verifyBinary(version); err != nil {
+			u.Logger.Warn("Downloaded agent binary has no valid provenance; dropping it",
+				"version", version, "dir", u.Dir, "error", err)
+			u.drop(version)
+
 			continue
 		}
 
@@ -421,14 +632,22 @@ func (u *Updater) Cleanup(keep string) {
 		}
 	}
 
-	// Counters whose binary is gone.
+	// Counters and hashes whose binary is gone.
 	for _, entry := range entries {
 		name := entry.Name()
-		if !strings.HasSuffix(name, bootsSuffix) {
+
+		var binaryName string
+
+		switch {
+		case strings.HasSuffix(name, bootsSuffix):
+			binaryName = strings.TrimSuffix(name, bootsSuffix)
+		case strings.HasPrefix(name, binaryPrefix) && strings.HasSuffix(name, sumSuffix):
+			binaryName = strings.TrimSuffix(name, sumSuffix)
+		default:
 			continue
 		}
 
-		binary := filepath.Join(u.Dir, strings.TrimSuffix(name, bootsSuffix))
+		binary := filepath.Join(u.Dir, binaryName)
 		if _, statErr := os.Stat(binary); errors.Is(statErr, os.ErrNotExist) {
 			_ = os.Remove(filepath.Join(u.Dir, name))
 		}
@@ -478,4 +697,5 @@ func (u *Updater) readBoots(version string) int {
 func (u *Updater) drop(version string) {
 	_ = os.Remove(u.binaryPath(version))
 	_ = os.Remove(u.counterPath(version))
+	_ = os.Remove(u.sumPath(version))
 }
