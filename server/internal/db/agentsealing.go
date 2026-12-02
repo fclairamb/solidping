@@ -181,3 +181,77 @@ func ClearUnusedPreviousSealingKeys(ctx context.Context, idb bun.IDB, orgUID str
 
 	return cleared, nil
 }
+
+// SetAgentNextSealingKey registers newKey as the agent's next sealing key
+// (issue #1177 part C: a hybrid key in a per-agent region still sealed to
+// classic keys), only while currentKey is still the current one. It records
+// the key in the history and reports whether it stored it.
+func SetAgentNextSealingKey(
+	ctx context.Context, idb bun.IDB, agentUID, currentKey, newKey string, now time.Time,
+) (bool, error) {
+	res, err := idb.NewUpdate().
+		Model((*models.Agent)(nil)).
+		Set("next_sealing_public_key = ?", newKey).
+		Set("updated_at = ?", now).
+		Where("uid = ?", agentUID).
+		Where("sealing_public_key = ?", currentKey).
+		Exec(ctx)
+	if err != nil {
+		return false, fmt.Errorf("set agent next sealing key: %w", err)
+	}
+
+	if n, _ := res.RowsAffected(); n == 0 {
+		return false, nil
+	}
+
+	if err := RecordAgentSealingKey(ctx, idb, agentUID, newKey, now); err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+// AdoptAgentSealingKey makes newKey the current key of an agent that has
+// none (out of sync after its region switched, issue #1177 part C), and
+// clears its next key. It reports whether it stored it.
+func AdoptAgentSealingKey(ctx context.Context, idb bun.IDB, agentUID, newKey string, now time.Time) (bool, error) {
+	res, err := idb.NewUpdate().
+		Model((*models.Agent)(nil)).
+		Set("sealing_public_key = ?", newKey).
+		Set("next_sealing_public_key = NULL").
+		Set("updated_at = ?", now).
+		Where("uid = ?", agentUID).
+		Where("sealing_public_key = ''").
+		Exec(ctx)
+	if err != nil {
+		return false, fmt.Errorf("adopt agent sealing key: %w", err)
+	}
+
+	if n, _ := res.RowsAffected(); n == 0 {
+		return false, nil
+	}
+
+	if err := RecordAgentSealingKey(ctx, idb, agentUID, newKey, now); err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+// DeferAgentSealingKey moves a just-enrolled agent's key to next (current
+// empty): it enrolled with a hybrid key in a per-agent region still sealed to
+// classic keys, and waits for the region's switch (issue #1177 part C).
+func DeferAgentSealingKey(ctx context.Context, idb bun.IDB, agentUID, key string, now time.Time) error {
+	if _, err := idb.NewUpdate().
+		Model((*models.Agent)(nil)).
+		Set("next_sealing_public_key = sealing_public_key").
+		Set("sealing_public_key = ''").
+		Set("updated_at = ?", now).
+		Where("uid = ?", agentUID).
+		Where("sealing_public_key = ?", key).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("defer agent sealing key: %w", err)
+	}
+
+	return nil
+}

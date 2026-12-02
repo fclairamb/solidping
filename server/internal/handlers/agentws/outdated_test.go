@@ -17,8 +17,8 @@ import (
 // Outdated private-location agent notice (spec 2026-11-26-03).
 
 const (
-	outdatedServer = "0.55.0"
-	outdatedOld    = "0.54.0"
+	outdatedServer = "0.65.0"
+	outdatedOld    = "0.64.0"
 	outdatedAdmin  = "admin@acme.test"
 )
 
@@ -128,7 +128,7 @@ func TestLegacyAgentIsReportedOnceThenDeduplicated(t *testing.T) {
 	r.Equal(1, e.emailJobs())
 
 	// A server upgrade makes it worth telling again.
-	withServerVersion(t, "0.56.0")
+	withServerVersion(t, "0.66.0")
 	claimOnNewConnection(t, e, keys, enrolled.AgentUID, "n-3", legacyClaim("c3", outdatedOld))
 	r.Len(e.agentEvents(models.EventTypeAgentOutdated), 2)
 	r.Equal(2, e.emailJobs())

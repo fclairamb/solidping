@@ -2,6 +2,7 @@
 --
 --   SECTION: agent-minimum-version   workers.outdated_since / outdated_event_min_version (issue #1177 part A)
 --   SECTION: agent-sealing-key-rotation   agents.sealing_public_key / previous_sealing_public_key, agent_sealing_key_history (issue #1177 part B)
+--   SECTION: agent-sealing-hybrid   agents.next_sealing_public_key (issue #1177 part C)
 
 -- ==========================================================================
 -- SECTION: agent-minimum-version
@@ -34,3 +35,9 @@ select uid, substr(encode(sha256(convert_to(sealing_public_key, 'UTF8')), 'hex')
 from agents
 where sealing_public_key <> ''
 on conflict do nothing;
+
+-- ==========================================================================
+-- SECTION: agent-sealing-hybrid
+-- ==========================================================================
+alter table agents add column next_sealing_public_key text;
+comment on column agents.next_sealing_public_key is 'Hybrid (post-quantum) sealing key registered in a per-agent region still sealed to classic keys: it becomes the current key when the region switches.';

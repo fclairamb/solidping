@@ -39,6 +39,7 @@
 //
 //	0x50020001  ClassGlobalCounter      per-key BumpGlobalCounter / RaiseGlobalCounter serialization
 //	0x50020002  ClassDiscoveryScanStart per-org discovery scan start (guard + quota + job)
+//	0x50020003  ClassSealingRegionSwitch per-region switch to hybrid sealing keys
 //
 // This convention is also written down in wiki/conventions/database.md.
 package dblock
@@ -68,6 +69,11 @@ const ClassGlobalCounter int32 = 0x5002_0001
 // quota, then creates its job (spec 2026-10-22-04):
 // pg_advisory_xact_lock(ClassDiscoveryScanStart, hashtext(orgUID)).
 const ClassDiscoveryScanStart int32 = 0x5002_0002
+
+// ClassSealingRegionSwitch is the two-int4 advisory-lock class under which a
+// per-agent region switches to hybrid sealing keys (issue #1177 part C):
+// pg_advisory_xact_lock(ClassSealingRegionSwitch, hashtext(orgUID+region)).
+const ClassSealingRegionSwitch int32 = 0x5002_0003
 
 // DefaultRetryInterval is how often a non-holder re-contends for the lock. It
 // doubles as the failover delay when a holder dies, so it is short enough that

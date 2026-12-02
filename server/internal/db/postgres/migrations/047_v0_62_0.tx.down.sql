@@ -4,6 +4,9 @@
 alter table workers drop column if exists outdated_since;
 alter table workers drop column if exists outdated_event_min_version;
 
+-- SECTION: agent-sealing-hybrid
+alter table agents drop column if exists next_sealing_public_key;
+
 -- SECTION: agent-sealing-key-rotation
 drop table if exists agent_sealing_key_history;
 alter table agents drop column if exists previous_sealing_public_key;

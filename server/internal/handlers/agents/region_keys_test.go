@@ -32,7 +32,7 @@ func TestRegionKeyLifecycle(t *testing.T) {
 	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
-	key, err := s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: recipient})
+	key, err := s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: recipient, Force: true})
 	r.NoError(err)
 	r.Equal(credentials.RecipientFingerprint(recipient), key.Fingerprint)
 
@@ -49,17 +49,17 @@ func TestRegionKeyLifecycle(t *testing.T) {
 	// Rotation replaces the current key.
 	_, rotated, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: rotated})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: rotated, Force: true})
 	r.NoError(err)
 
 	stored, err = sealing.RegionKeys(ctx, s.dbSvc, s.org.UID)
 	r.NoError(err)
 	r.Equal(rotated, stored["@dc1"].Recipient)
 
-	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: "AGE-SECRET-KEY-1NOPE"})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: "AGE-SECRET-KEY-1NOPE", Force: true})
 	r.ErrorIs(err, agents.ErrInvalidRegionKey)
 
-	_, err = s.svc.SetRegionKey(ctx, "acme", "nowhere", &agents.SetRegionKeyRequest{Recipient: rotated})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "nowhere", &agents.SetRegionKeyRequest{Recipient: rotated, Force: true})
 	r.ErrorIs(err, agents.ErrRegionNotFound)
 
 	r.NoError(s.svc.DeleteRegionKey(ctx, "acme", "dc1"))
@@ -83,7 +83,7 @@ func TestDeletedRegionKeyDoesNotReachANewRegion(t *testing.T) {
 
 	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	_, err = s.svc.SetRegionKey(ctx, "acme", "office", &agents.SetRegionKeyRequest{Recipient: recipient})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "office", &agents.SetRegionKeyRequest{Recipient: recipient, Force: true})
 	r.NoError(err)
 
 	// Positive control: while the region exists, the key is its recipient.
@@ -196,7 +196,7 @@ func TestRegionKeyCountsChecksNeedingReseal(t *testing.T) {
 	add("no-blob", "@dc1", nil)              // nothing sealed
 	add("elsewhere", "@dc2", &stale)         // another region
 
-	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: recipient})
+	_, err = s.svc.SetRegionKey(ctx, "acme", "dc1", &agents.SetRegionKeyRequest{Recipient: recipient, Force: true})
 	r.NoError(err)
 
 	list, err := s.svc.ListPrivateRegions(ctx, "acme")

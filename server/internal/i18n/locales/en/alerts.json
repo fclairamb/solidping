@@ -141,5 +141,33 @@
     "item": "{agent} ({region}) runs {version}",
     "upgrade": "Upgrade them by pulling the latest image and restarting them, or by installing the latest binary.",
     "open": "Open Private locations"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Move your private-location agents to post-quantum sealing keys.",
+    "pill": "Sealing keys",
+    "item": "{agent} ({region})",
+    "regionKeys": "Shared region keys in the old format: {regions}. Replace them with a hybrid key from Private locations.",
+    "howto": "An agent from {min} converts its key on its own. An agent whose keys come from SP_AGENT_KEYS needs `solidping agent keys rotate`, then the new keys deployed.",
+    "open": "Open Private locations",
+    "window_open": {
+      "subject": "Your SolidPing agents move to post-quantum sealing keys by {date}",
+      "heading": "Some agents still use a classic sealing key",
+      "body": "A private location started moving its sealed credentials to post-quantum keys. These agents have no post-quantum key yet; on {date} the location switches with the agents that have one:"
+    },
+    "window_closing": {
+      "subject": "7 days left: SolidPing agents switch to post-quantum keys on {date}",
+      "heading": "The switch to post-quantum keys is in 7 days",
+      "body": "On {date}, the private location seals new credentials only to post-quantum keys. These agents still have none and will stop receiving sealed checks:"
+    },
+    "out_of_sync": {
+      "subject": "Some SolidPing agents no longer receive sealed checks",
+      "heading": "Some agents are out of sync",
+      "body": "The private location switched to post-quantum sealing keys. These agents had no post-quantum key and receive no new sealed checks until they register one:"
+    },
+    "classic_notice": {
+      "subject": "Your SolidPing organization still uses classic sealing keys",
+      "heading": "Classic sealing keys need your action",
+      "body": "Some keys your sealed credentials use are not post-quantum and cannot be replaced automatically:"
+    }
   }
 }

@@ -94,7 +94,7 @@ func TestRewrap_ImpostorIsRefused(t *testing.T) {
 			recipients := []string{holder.keys.X25519Recipient}
 			if name == "advertised region key" {
 				_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1",
-					&agents.SetRegionKeyRequest{Recipient: regionRecipient})
+					&agents.SetRegionKeyRequest{Recipient: regionRecipient, Force: true})
 				r.NoError(err)
 
 				recipients = []string{regionRecipient}
@@ -108,7 +108,7 @@ func TestRewrap_ImpostorIsRefused(t *testing.T) {
 				_, newRecipient, keyErr := credentials.GenerateSealingKeypair()
 				r.NoError(keyErr)
 				_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1",
-					&agents.SetRegionKeyRequest{Recipient: newRecipient})
+					&agents.SetRegionKeyRequest{Recipient: newRecipient, Force: true})
 				r.NoError(err)
 			} else {
 				h.enroll("new", false)
@@ -304,7 +304,7 @@ func TestRewrap_NoProvableKey(t *testing.T) {
 
 	check := h.sealedCheck("acme-db", map[string]any{"password": "pw"}, oldRecipient)
 
-	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: newRecipient})
+	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: newRecipient, Force: true})
 	r.NoError(err)
 
 	h.enroll("holder", true, "region-key-"+credentials.RecipientFingerprint(oldRecipient))

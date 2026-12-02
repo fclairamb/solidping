@@ -103,6 +103,7 @@ var fixtureBuilders = map[string]func(i18n.Locale) map[string]any{
 	"region-offline.html":              regionOfflineFixture,
 	"agent-outdated.html":              agentOutdatedFixture,
 	"agents-below-minimum.html":        agentsBelowMinimumFixture,
+	"agents-sealing-keys.html":         agentsSealingKeysFixture,
 	"region-recovered.html":            regionRecoveredFixture,
 	"usage-cap-reached.html":           usageCapReachedFixture,
 }

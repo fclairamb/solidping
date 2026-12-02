@@ -119,7 +119,7 @@ func TestAgentOutdatedSweep(t *testing.T) {
 	_, err := dbSvc.DB().NewInsert().Model(sysWorker).Exec(t.Context())
 	r.NoError(err)
 
-	run := outdatedSweepRun(t, "0.60.0")
+	run := outdatedSweepRun(t, "0.63.0")
 
 	// First run: clocks start, events written, no email yet (not 24 h).
 	runSweepAt(t, run, jctx, now)
@@ -152,7 +152,7 @@ func TestAgentOutdatedSweep(t *testing.T) {
 	_ = deadUID
 
 	// The old agent upgrades: its clock is cleared.
-	upgraded := "0.60.0"
+	upgraded := "0.63.0"
 	_, err = dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
 		Set("version = ?", upgraded).Where("uid = ?", oldUID).Exec(t.Context())
 	r.NoError(err)

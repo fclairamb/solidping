@@ -131,6 +131,10 @@ type Handler struct {
 	// rotationRewrap re-wraps the blobs a sealing key rotation left on the
 	// old key (rotate.go). Optional; nil skips it.
 	rotationRewrap RotationRewrapper
+	// regionSwitch evaluates the switch of a per-agent region to hybrid
+	// sealing keys after an enrollment or a rotation (issue #1177 part C).
+	// Nil (tests) skips it.
+	regionSwitch RegionSwitcher
 	// rotationTTL is how long a rotation challenge stays valid, and
 	// keyStrength ranks sealing keys (fields so tests can tune them).
 	rotationTTL time.Duration
@@ -301,6 +305,7 @@ func (h *Handler) serveEnrollment(
 		ServerVersion: version.Get().Version,
 
 		MinAgentVersion: agentcrypto.MinAgentVersion,
+		SealingKinds:    credentials.SupportedSealingKinds(),
 	}); writeErr != nil {
 		return nil //nolint:nilerr // client already gone; the socket is the response channel
 	}
@@ -362,9 +367,8 @@ func (h *Handler) awaitEnroll(
 		return nil, versionReport{}, err
 	}
 
-	if frame.X25519PublicKey == "" || !strings.HasPrefix(frame.X25519PublicKey, "age1") {
-		//nolint:err113 // protocol diagnostic
-		return nil, versionReport{}, errors.New("x25519PublicKey must be an age recipient (age1…)")
+	if refuseErr := h.refuseClassicEnrollment(ctx, conn, &frame); refuseErr != nil {
+		return nil, versionReport{}, refuseErr
 	}
 
 	token, err := h.dbService.GetAgentEnrollmentTokenByHash(ctx, tokenHash)
@@ -392,6 +396,12 @@ func (h *Handler) awaitEnroll(
 	)
 	if err != nil {
 		return nil, versionReport{}, err
+	}
+
+	// A hybrid key enrolled in a classic per-agent region waits for the
+	// region's switch (issue #1177 part C).
+	if deferErr := h.deferKeyInClassicRegion(ctx, agent); deferErr != nil {
+		return nil, versionReport{}, deferErr
 	}
 
 	// The enroll frame is the agent's FIRST report of its build version — see
@@ -467,7 +477,7 @@ func (h *Handler) isDuplicateKey(
 			continue
 		}
 
-		if agent.SealingPublicKey == recipient ||
+		if agent.SealingPublicKey == recipient || agent.NextSealingKey() == recipient ||
 			(agent.PreviousSealingPublicKey != nil && *agent.PreviousSealingPublicKey == recipient) {
 			return true, nil
 		}
@@ -1055,6 +1065,7 @@ func (h *Handler) runAgentConnection(
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
 		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
+		SealingKinds:        credentials.SupportedSealingKinds(),
 	}); err != nil {
 		return
 	}
@@ -1693,7 +1704,7 @@ func (h *Handler) sealSecretsFor(
 		secrets[key] = value
 	}
 
-	sealed, sealErr := credentials.SealForRecipients([]string{agent.SealingPublicKey}, secrets)
+	sealed, sealErr := credentials.SealForRecipients([]string{agent.SingleRecipientKey()}, secrets)
 	if sealErr != nil {
 		h.logger.ErrorContext(ctx, "failed to seal credentials for system agent",
 			"error", sealErr, "kind", kind, "uid", uid, "agent", agent.UID)
@@ -1973,11 +1984,21 @@ func oversized(payload map[string]any) bool {
 // open: its own X25519 key or a region key it advertises (spec 2026-11-08-01
 // §7). A system agent gets a per-claim re-seal instead (sealJobForSystemAgent).
 func withAgentSealFingerprints(ctx context.Context, agent *models.Agent, capabilities []string) context.Context {
-	if agent.IsSystem() || agent.SealingPublicKey == "" {
+	if agent.IsSystem() || (agent.SealingPublicKey == "" && agent.PreviousSealingPublicKey == nil &&
+		agent.NextSealingKey() == "") {
 		return ctx
 	}
 
-	fingerprints := []string{credentials.RecipientFingerprint(agent.SealingPublicKey)}
+	var fingerprints []string
+	if agent.SealingPublicKey != "" {
+		fingerprints = append(fingerprints, credentials.RecipientFingerprint(agent.SealingPublicKey))
+	}
+
+	// The next key (issue #1177 part C) opens what is sealed to it once the
+	// region switched, before this connection reloaded the agent.
+	if next := agent.NextSealingKey(); next != "" {
+		fingerprints = append(fingerprints, credentials.RecipientFingerprint(next))
+	}
 
 	// During the re-wrap window after a rotation the agent still holds the old
 	// identity, so it keeps claiming jobs sealed to it.

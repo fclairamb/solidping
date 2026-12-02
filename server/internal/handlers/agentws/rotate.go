@@ -81,7 +81,9 @@ func (h *Handler) handleRotateKey(
 	switch code {
 	case "":
 	case rotationAlreadyCurrent:
-		_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeAck, ID: frame.ID})
+		_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
+			Type: agentcrypto.MsgTypeAck, ID: frame.ID, SealingFingerprints: sealingFingerprintsOf(agent),
+		})
 
 		return
 	default:
@@ -91,7 +93,18 @@ func (h *Handler) handleRotateKey(
 		return
 	}
 
-	currentChallenge, currentSum, err := credentials.NewSealedChallenge(agent.SealingPublicKey)
+	// An agent with no current key (out of sync, or waiting for its
+	// region's switch) proves its next key, or the new one only.
+	proveKey := agent.SealingPublicKey
+	if proveKey == "" {
+		proveKey = agent.NextSealingKey()
+	}
+
+	if proveKey == "" {
+		proveKey = frame.NewSealingPublicKey
+	}
+
+	currentChallenge, currentSum, err := credentials.NewSealedChallenge(proveKey)
 	if err != nil {
 		rotateErr(ctx, conn, frame.ID, "INTERNAL_ERROR", "could not seal the challenge")
 
@@ -134,8 +147,14 @@ func (h *Handler) checkRotation(
 		return agentcrypto.RotationInvalidKey, "newSealingPublicKey is not an age recipient of a supported kind", nil
 	}
 
-	if newKey == agent.SealingPublicKey {
+	if newKey == agent.SealingPublicKey || newKey == agent.NextSealingKey() {
 		return rotationAlreadyCurrent, "", nil
+	}
+
+	// Only a hybrid key may be registered now (issue #1177 part C).
+	if credentials.ValidateHybridRecipient(newKey) != nil {
+		return agentcrypto.RotationWeakerKey,
+			"the new sealing key must be a hybrid (post-quantum, age1pq1…) key", nil
 	}
 
 	if agent.PreviousSealingPublicKey != nil {
@@ -182,7 +201,7 @@ func (h *Handler) rotationKeyTaken(ctx context.Context, agent *models.Agent, new
 			continue
 		}
 
-		if other.SealingPublicKey == newKey ||
+		if other.SealingPublicKey == newKey || other.NextSealingKey() == newKey ||
 			(other.PreviousSealingPublicKey != nil && *other.PreviousSealingPublicKey == newKey) {
 			return true, nil
 		}
@@ -238,7 +257,20 @@ func (h *Handler) handleRotateKeyProof(
 		trigger = models.AgentRotationTriggerAdmin
 	}
 
-	rotated, err := h.commitRotation(ctx, state.agent, pending, trigger)
+	// A classic key replaced by a hybrid one is the conversion (part C).
+	if models.IsClassicSealingKey(pending.oldKey) && models.IsHybridSealingKey(pending.newKey) {
+		trigger = models.AgentRotationTriggerConversion
+	}
+
+	mode, err := h.rotationMode(ctx, state.agent, pending)
+	if err != nil {
+		h.logger.ErrorContext(ctx, "Sealing key rotation failed", "agent", state.agent.UID, "error", err)
+		rotateErr(ctx, conn, frame.ID, "INTERNAL_ERROR", "could not store the new sealing key")
+
+		return
+	}
+
+	rotated, err := h.commitRotation(ctx, state.agent, pending, trigger, mode)
 	if err != nil {
 		h.logger.ErrorContext(ctx, "Sealing key rotation failed", "agent", state.agent.UID, "error", err)
 		rotateErr(ctx, conn, frame.ID, "INTERNAL_ERROR", "could not store the new sealing key")
@@ -254,30 +286,109 @@ func (h *Handler) handleRotateKeyProof(
 	}
 
 	state.rotationRequested = false
-	state.agent.SealingPublicKey = pending.newKey
-	oldKey := pending.oldKey
-	state.agent.PreviousSealingPublicKey = &oldKey
 
-	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{Type: agentcrypto.MsgTypeAck, ID: frame.ID})
+	switch mode {
+	case rotationToNext:
+		newKey := pending.newKey
+		state.agent.NextSealingPublicKey = &newKey
+	case rotationAdopt:
+		state.agent.SealingPublicKey = pending.newKey
+		state.agent.NextSealingPublicKey = nil
+	default:
+		state.agent.SealingPublicKey = pending.newKey
+		oldKey := pending.oldKey
+		state.agent.PreviousSealingPublicKey = &oldKey
+	}
+
+	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
+		Type: agentcrypto.MsgTypeAck, ID: frame.ID, SealingFingerprints: sealingFingerprintsOf(state.agent),
+	})
 
 	h.logger.InfoContext(ctx, "Agent sealing key rotated", "agent", state.agent.UID, "trigger", trigger,
-		"old_fingerprint", credentials.RecipientFingerprint(pending.oldKey),
+		"mode", mode, "old_fingerprint", fingerprintOf(pending.oldKey),
 		"new_fingerprint", credentials.RecipientFingerprint(pending.newKey))
 
-	h.startRotationRewrap(ctx, state.agent, credentials.RecipientFingerprint(pending.oldKey))
+	switch mode {
+	case rotationToNext:
+		// The key waits for the region's switch, which this may trigger.
+		h.evaluateRegion(ctx, state.agent)
+	case rotationAdopt:
+		// A late agent: a re-wrap adds its key to the region's blobs.
+		h.rewrapRegion(ctx, state.agent)
+	default:
+		h.startRotationRewrap(ctx, state.agent, credentials.RecipientFingerprint(pending.oldKey))
+		h.evaluateRegion(ctx, state.agent)
+	}
+}
+
+// Rotation modes (issue #1177 part C).
+const (
+	// rotationSwap: current -> previous, new -> current (part B).
+	rotationSwap = "swap"
+	// rotationToNext: the new hybrid key waits in next for a classic
+	// per-agent region's switch.
+	rotationToNext = "next"
+	// rotationAdopt: the agent has no current key (out of sync after a
+	// switch): the new key becomes current at once.
+	rotationAdopt = "adopt"
+)
+
+// rotationMode picks how a rotation stores the new key.
+func (h *Handler) rotationMode(ctx context.Context, agent *models.Agent, pending *pendingRotation) (string, error) {
+	if agent.SealingPublicKey == "" {
+		return rotationAdopt, nil
+	}
+
+	if agent.IsSystem() || agent.OrgUID() == "" || !models.IsClassicSealingKey(agent.SealingPublicKey) ||
+		!models.IsHybridSealingKey(pending.newKey) {
+		return rotationSwap, nil
+	}
+
+	classic, err := sealing.IsClassicPerAgentRegion(ctx, h.dbService, agent.OrgUID(), agent.Region)
+	if err != nil {
+		return "", err
+	}
+
+	if classic {
+		return rotationToNext, nil
+	}
+
+	return rotationSwap, nil
+}
+
+// fingerprintOf is the fingerprint of a key, "" for none.
+func fingerprintOf(recipient string) string {
+	if recipient == "" {
+		return ""
+	}
+
+	return credentials.RecipientFingerprint(recipient)
 }
 
 // commitRotation swaps the keys, records the history and writes the event,
 // in one transaction. It reports false when the current key changed meanwhile.
 func (h *Handler) commitRotation(
-	ctx context.Context, agent *models.Agent, pending *pendingRotation, trigger string,
+	ctx context.Context, agent *models.Agent, pending *pendingRotation, trigger, mode string,
 ) (bool, error) {
 	rotated := false
 
 	err := h.dbService.DB().RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		now := time.Now().UTC()
 
-		ok, err := db.RotateAgentSealingKey(ctx, tx, agent.UID, pending.oldKey, pending.newKey, now)
+		var (
+			ok  bool
+			err error
+		)
+
+		switch mode {
+		case rotationToNext:
+			ok, err = db.SetAgentNextSealingKey(ctx, tx, agent.UID, pending.oldKey, pending.newKey, now)
+		case rotationAdopt:
+			ok, err = db.AdoptAgentSealingKey(ctx, tx, agent.UID, pending.newKey, now)
+		default:
+			ok, err = db.RotateAgentSealingKey(ctx, tx, agent.UID, pending.oldKey, pending.newKey, now)
+		}
+
 		if err != nil || !ok {
 			return err
 		}
@@ -292,7 +403,7 @@ func (h *Handler) commitRotation(
 			audit.Target{Type: auditTargetAgent, UID: agent.UID, Name: agent.Name},
 			models.JSONMap{
 				models.AgentEventPayloadRegion:         agent.Region,
-				models.AgentEventPayloadOldFingerprint: credentials.RecipientFingerprint(pending.oldKey),
+				models.AgentEventPayloadOldFingerprint: fingerprintOf(pending.oldKey),
 				models.AgentEventPayloadNewFingerprint: credentials.RecipientFingerprint(pending.newKey),
 				models.AgentEventPayloadTrigger:        trigger,
 			})
@@ -338,11 +449,14 @@ const rotationRewrapTimeout = time.Minute
 
 // sealingFingerprintsOf is the sealing key part of the identity hello.
 func sealingFingerprintsOf(agent *models.Agent) *agentcrypto.SealingFingerprints {
-	if agent.SealingPublicKey == "" {
+	if agent.SealingPublicKey == "" && agent.NextSealingKey() == "" && agent.PreviousSealingPublicKey == nil {
 		return nil
 	}
 
-	fps := &agentcrypto.SealingFingerprints{Current: credentials.RecipientFingerprint(agent.SealingPublicKey)}
+	fps := &agentcrypto.SealingFingerprints{
+		Current: fingerprintOf(agent.SealingPublicKey),
+		Next:    fingerprintOf(agent.NextSealingKey()),
+	}
 	if agent.PreviousSealingPublicKey != nil {
 		fps.Previous = credentials.RecipientFingerprint(*agent.PreviousSealingPublicKey)
 	}

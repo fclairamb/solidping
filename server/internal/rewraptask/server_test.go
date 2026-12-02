@@ -379,13 +379,13 @@ func TestRewrap_RegionKeyRotation(t *testing.T) {
 	newID, newRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
-	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: oldRecipient})
+	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: oldRecipient, Force: true})
 	r.NoError(err)
 
 	check := h.sealedCheck("acme-db", map[string]any{"password": "pw"}, oldRecipient)
 
 	// The rotation keeps the old public key: the agent is challenged on it.
-	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: newRecipient})
+	_, err = h.admin.SetRegionKey(ctx, h.org.Slug, "dc1", &agents.SetRegionKeyRequest{Recipient: newRecipient, Force: true})
 	r.NoError(err)
 
 	agent := h.enroll("holder", true,

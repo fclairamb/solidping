@@ -321,6 +321,16 @@ const (
 	// both keys. Target is the agent; payload: `old_fingerprint`,
 	// `new_fingerprint` and `trigger` (AgentRotationTrigger*).
 	EventTypeAgentSealingKeyRotated EventType = "agent.sealing_key_rotated"
+	// EventTypeAgentOutOfSync records an active agent left without a hybrid
+	// sealing key when its private region switched to hybrid keys (issue
+	// #1177 part C): it receives no new sealed checks until it registers
+	// one. Target is the agent; payload: `region`.
+	EventTypeAgentOutOfSync EventType = "agent.out_of_sync"
+	// EventTypePrivateRegionSealingSwitched records a per-agent private
+	// region switching from classic to hybrid sealing keys (issue #1177 part
+	// C). Target is the region; payload: `region`, `switched` and
+	// `out_of_sync` (agent names) and `reason`.
+	EventTypePrivateRegionSealingSwitched EventType = "private_region.sealing_switched"
 
 	// EventTypeDiscoveryScanStarted records a discovery scan being started
 	// (spec 2026-10-22-04). The payload carries scan_type, region, cidr_count,

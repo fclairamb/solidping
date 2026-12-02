@@ -2,6 +2,7 @@
 --
 --   SECTION: agent-minimum-version   workers.outdated_since / outdated_event_min_version (issue #1177 part A)
 --   SECTION: agent-sealing-key-rotation   agents.sealing_public_key / previous_sealing_public_key, agent_sealing_key_history (issue #1177 part B)
+--   SECTION: agent-sealing-hybrid   agents.next_sealing_public_key (issue #1177 part C)
 
 -- ==========================================================================
 -- SECTION: agent-minimum-version
@@ -24,3 +25,8 @@ create table agent_sealing_key_history (
   created_at  text not null default (datetime('now')),
   primary key (agent_uid, fingerprint)
 );
+
+-- ==========================================================================
+-- SECTION: agent-sealing-hybrid
+-- ==========================================================================
+alter table agents add column next_sealing_public_key text; -- Hybrid sealing key waiting for its classic per-agent region to switch

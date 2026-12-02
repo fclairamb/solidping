@@ -30,7 +30,10 @@ const MinSupportedAgentVersion = "0.41.0"
 // logs an error on connect. It is independent of the compatibility floor
 // MinSupportedAgentVersion (never below it, see the invariant test), so it can
 // be raised without removing any shim. Nothing is refused (issue #1177 part A).
-const MinAgentVersion = "0.54.0"
+//
+// 0.62.0 is the first release whose agents generate hybrid (post-quantum)
+// sealing keys and convert their classic one (issue #1177 part C).
+const MinAgentVersion = "0.62.0"
 
 // HeaderBootID carries the agent's boot ID on a signed reconnect, which has
 // no frame of its own (the enroll frame carries it as BootID). See
@@ -144,7 +147,21 @@ const (
 type SealingFingerprints struct {
 	Current  string `json:"current,omitempty"`
 	Previous string `json:"previous,omitempty"`
+	// Next is a hybrid key registered while the agent's per-agent region
+	// still seals to classic keys (issue #1177 part C): it becomes current
+	// when the region switches. The agent keeps the identity and does not
+	// send rotate-key for it again.
+	Next string `json:"next,omitempty"`
 }
+
+// SealingKindHybrid is the sealingKinds entry of a server that seals to
+// hybrid (post-quantum) keys (issue #1177 part C).
+const SealingKindHybrid = "mlkem768x25519"
+
+// SealingKeyClassicCode refuses the enrollment of an agent that sent a
+// classic (X25519) sealing key: it is too old to generate a hybrid one
+// (issue #1177 part C). Already enrolled agents keep reconnecting.
+const SealingKeyClassicCode = "SEALING_KEY_CLASSIC"
 
 // ClientFrame is the envelope every agent->server frame decodes into. Fields
 // irrelevant to the frame's type are left zero.
@@ -372,6 +389,11 @@ type ServerFrame struct {
 	// key fingerprints as the server holds them (issue #1177 part B). Older
 	// servers omit it: the agent then never rotates nor drops an identity.
 	SealingFingerprints *SealingFingerprints `json:"sealingFingerprints,omitempty"`
+	// SealingKinds, on both hellos, are the sealing key kinds the server
+	// seals to (issue #1177 part C): "x25519" and "mlkem768x25519". A new
+	// agent generates a hybrid key when it lists mlkem768x25519; an older
+	// server omits it, and the agent then generates a classic key.
+	SealingKinds []string `json:"sealingKinds,omitempty"`
 
 	// rotate-key-challenge
 	CurrentChallenge string `json:"currentChallenge,omitempty"`

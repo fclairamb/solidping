@@ -141,5 +141,33 @@
     "item": "{agent} ({region}) läuft mit {version}",
     "upgrade": "Aktualisieren Sie sie, indem Sie das neueste Image ziehen und neu starten oder die neueste Binärdatei installieren.",
     "open": "Private Standorte öffnen"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Stellen Sie Ihre Agents privater Standorte auf Post-Quanten-Schlüssel um.",
+    "pill": "Versiegelungsschlüssel",
+    "item": "{agent} ({region})",
+    "regionKeys": "Gemeinsame Regionsschlüssel im alten Format: {regions}. Ersetzen Sie sie unter Private Standorte durch einen hybriden Schlüssel.",
+    "howto": "Ein Agent ab Version {min} wandelt seinen Schlüssel selbst um. Ein Agent mit Schlüsseln aus SP_AGENT_KEYS braucht `solidping agent keys rotate` und danach die neuen Schlüssel.",
+    "open": "Private Standorte öffnen",
+    "window_open": {
+      "subject": "Ihre SolidPing-Agents wechseln bis {date} zu Post-Quanten-Schlüsseln",
+      "heading": "Einige Agents nutzen noch einen klassischen Schlüssel",
+      "body": "Ein privater Standort stellt seine versiegelten Zugangsdaten auf Post-Quanten-Schlüssel um. Diese Agents haben noch keinen; am {date} wechselt der Standort mit den Agents, die einen haben:"
+    },
+    "window_closing": {
+      "subject": "Noch 7 Tage: SolidPing-Agents wechseln am {date} zu Post-Quanten-Schlüsseln",
+      "heading": "Der Wechsel zu Post-Quanten-Schlüsseln ist in 7 Tagen",
+      "body": "Ab {date} versiegelt der private Standort neue Zugangsdaten nur noch für Post-Quanten-Schlüssel. Diese Agents haben noch keinen und erhalten keine versiegelten Checks mehr:"
+    },
+    "out_of_sync": {
+      "subject": "Einige SolidPing-Agents erhalten keine versiegelten Checks mehr",
+      "heading": "Einige Agents sind nicht synchron",
+      "body": "Der private Standort nutzt jetzt Post-Quanten-Schlüssel. Diese Agents hatten keinen und erhalten keine neuen versiegelten Checks, bis sie einen registrieren:"
+    },
+    "classic_notice": {
+      "subject": "Ihre SolidPing-Organisation nutzt noch klassische Schlüssel",
+      "heading": "Klassische Schlüssel erfordern Ihr Handeln",
+      "body": "Einige Schlüssel Ihrer versiegelten Zugangsdaten sind nicht Post-Quanten-sicher und können nicht automatisch ersetzt werden:"
+    }
   }
 }

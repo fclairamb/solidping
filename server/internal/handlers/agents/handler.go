@@ -203,6 +203,19 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, "Agent not found", err)
 	case errors.Is(err, ErrInvalidRegionKey):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	case errors.Is(err, ErrRegionKeyNotDistributed):
+		var notDistributed *RegionKeyNotDistributedError
+		if !errors.As(err, &notDistributed) {
+			return h.WriteInternalError(writer, request, err)
+		}
+
+		return h.WriteJSON(writer, http.StatusConflict, map[string]any{
+			"title": "Some active agents of the region do not hold the new region key: " +
+				"distribute it to them, or send force: true",
+			"code":        RegionKeyNotDistributedCode,
+			"fingerprint": notDistributed.Fingerprint,
+			"agents":      notDistributed.Agents,
+		})
 	case errors.Is(err, ErrRegionExists):
 		return h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrRegionHasAgents):

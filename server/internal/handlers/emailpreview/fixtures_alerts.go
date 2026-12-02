@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/regionsweep"
+	"github.com/fclairamb/solidping/server/internal/sealingswitch"
 )
 
 const fixtureRegionName = "Lauterbourg (lauterbourg)"
@@ -134,6 +135,17 @@ func agentsBelowMinimumFixture(_ i18n.Locale) map[string]any {
 		{Name: "paris-dc1", Region: "paris", Version: "0.49.3"},
 		{Name: "lyon-dc2", Region: "lyon", Version: "0.52.0"},
 	}, "0.54.0", fixtureDashboardURL+"/orgs/acme/organization/private-locations")
+	data[keyOrgName] = fixtureOrgName
+
+	return data
+}
+
+func agentsSealingKeysFixture(_ i18n.Locale) map[string]any {
+	data := sealingswitch.EmailData(sealingswitch.VariantWindowOpen, []sealingswitch.AgentRow{
+		{Name: "paris-dc1", Region: "@paris"},
+		{Name: "lyon-dc2", Region: "@paris"},
+	}, nil, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC),
+		fixtureDashboardURL+"/orgs/acme/organization/private-locations")
 	data[keyOrgName] = fixtureOrgName
 
 	return data

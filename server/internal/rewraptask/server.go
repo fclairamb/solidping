@@ -375,6 +375,49 @@ func (s *Server) RewrapAfterRotation(ctx context.Context, orgUID, agentUID, oldF
 	return nil
 }
 
+// RewrapRegion starts the re-wrap of every sealed check of the org that runs
+// in region and whose blob is not sealed to the region's current recipients
+// (issue #1177 part C: an agent that registered its hybrid key after its
+// region switched). Any agent able to open a blob re-wraps it.
+func (s *Server) RewrapRegion(ctx context.Context, orgUID, region string) error {
+	var rows []*models.Check
+
+	if err := s.db.DB().NewSelect().
+		Model(&rows).
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL").
+		Where("config_sealed IS NOT NULL").
+		Scan(ctx); err != nil {
+		return fmt.Errorf("list sealed checks: %w", err)
+	}
+
+	var stale []*models.Check
+
+	for _, check := range rows {
+		if !slices.Contains(check.Regions, region) {
+			continue
+		}
+
+		recipients, err := s.currentRecipients(ctx, check)
+		if err != nil || len(recipients) == 0 {
+			continue
+		}
+
+		needs, err := credentials.NeedsReseal(*check.ConfigSealed, sealing.SortedFingerprints(recipients))
+		if err == nil && needs {
+			stale = append(stale, check)
+		}
+	}
+
+	if len(stale) == 0 {
+		return nil
+	}
+
+	_, err := s.Start(ctx, orgUID, stale)
+
+	return err
+}
+
 // startOne starts the re-wrap of one check, on agent only when set.
 func (s *Server) startOne(ctx context.Context, orgUID string, check *models.Check, only string) (Outcome, error) {
 	refused := func(code string) Outcome {

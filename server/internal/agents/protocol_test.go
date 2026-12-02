@@ -290,13 +290,13 @@ func TestAgentOutdatedAgainst(t *testing.T) {
 		name, agent, server string
 		want                bool
 	}{
-		{"below", "0.53.9", "0.60.0", true},
-		{"equal", agents.MinAgentVersion, "0.60.0", false},
-		{"above", "0.60.0", "0.60.0", false},
-		{"prefixed above", "v0.60.0", "0.60.0", false},
-		{"empty is outdated", "", "0.60.0", true},
-		{"dev agent never", "dev", "0.60.0", false},
-		{"invalid is unknown", "banana", "0.60.0", false},
+		{"below", "0.53.9", "0.63.0", true},
+		{"equal", agents.MinAgentVersion, "0.63.0", false},
+		{"above", "0.63.0", "0.63.0", false},
+		{"prefixed above", "v0.63.0", "0.63.0", false},
+		{"empty is outdated", "", "0.63.0", true},
+		{"dev agent never", "dev", "0.63.0", false},
+		{"invalid is unknown", "banana", "0.63.0", false},
 		{"dev server flags nothing", "0.40.0", "dev", false},
 		{"dev server flags no empty", "", "dev", false},
 	}

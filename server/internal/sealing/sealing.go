@@ -353,8 +353,13 @@ func RecipientsForRegions(
 			return nil, fmt.Errorf("list active agents for %s: %w", region, listErr)
 		}
 
+		// Only keys of the region's kind (issue #1177 part C): a classic
+		// region ignores the hybrid keys waiting for the switch, a hybrid one
+		// the classic keys of out-of-sync agents.
+		kind := PerAgentRegionKind(agents)
+
 		for _, agent := range agents {
-			if agent.SealingPublicKey == "" {
+			if !keyOfKind(agent.SealingPublicKey, kind) {
 				continue
 			}
 

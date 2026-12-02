@@ -135,6 +135,17 @@ type PrivateRegionResponse struct {
 	// ChecksNeedingReseal counts the region's sealed checks not sealed to the
 	// current region key (an older key, or agent keys).
 	ChecksNeedingReseal int `json:"checksNeedingReseal"`
+	// RegionKeyClassic is set when the shared region key is a classic
+	// (X25519) key (issue #1177 part C): dash0 asks to replace it.
+	RegionKeyClassic bool `json:"regionKeyClassic,omitempty"`
+	// SealingKind is the kind of key the region's new blobs are sealed to:
+	// `x25519` (classic) or `mlkem768x25519` (hybrid).
+	SealingKind string `json:"sealingKind"`
+	// SwitchWindowStartedAt and SwitchAt describe the open switch window of
+	// a classic per-agent region: the switch to hybrid keys happens at the
+	// latest at SwitchAt, once an agent converted.
+	SwitchWindowStartedAt *time.Time `json:"switchWindowStartedAt,omitempty"`
+	SwitchAt              *time.Time `json:"switchAt,omitempty"`
 }
 
 // LivenessMonitorResponse is the part of a location's liveness monitor the
@@ -233,6 +244,11 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		return nil, err
 	}
 
+	windows, err := sealing.RegionWindows(ctx, s.db, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	cutoff := regions.LivenessCutoff(s.now())
 	data := make([]PrivateRegionResponse, 0, len(defs))
 
@@ -277,6 +293,13 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		if keyErr := s.regionKeyRow(ctx, org.UID, &row, key, active, capsByAgent(active, workerCaps)); keyErr != nil {
 			return nil, keyErr
 		}
+
+		var window *sealing.RegionWindow
+		if found, open := windows[full]; open {
+			window = &found
+		}
+
+		sealingKindRow(&row, key, active, window)
 
 		data = append(data, row)
 	}
@@ -722,6 +745,17 @@ type AgentResponse struct {
 	// for a version it still does not run): the dashboard shows the
 	// runtime-specific fix.
 	UpgradeIgnored bool `json:"upgradeIgnored"`
+	// SealingKeyUpdateNeeded is set when the agent holds a classic sealing
+	// key only and cannot replace it on its own (read-only identity): the
+	// operator runs `solidping agent keys rotate` (issue #1177 part C).
+	SealingKeyUpdateNeeded bool `json:"sealingKeyUpdateNeeded"`
+	// SealingOutOfSync is set when the agent had no hybrid key when its
+	// region switched: it gets no new sealed checks until it registers one.
+	SealingOutOfSync bool `json:"sealingOutOfSync"`
+	// NextRecipientFingerprint is the hybrid key waiting for the region to
+	// switch; SealingSwitchAt is the latest date of that switch.
+	NextRecipientFingerprint string     `json:"nextRecipientFingerprint,omitempty"`
+	SealingSwitchAt          *time.Time `json:"sealingSwitchAt,omitempty"`
 	// Online reports whether the agent is connected: active and seen within
 	// the liveness window — regions.IsAgentLive, the rule the location's
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
@@ -760,6 +794,11 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 	cutoff := regions.LivenessCutoff(s.now())
 	data := make([]AgentResponse, 0, len(rows))
 
+	windows, err := sealing.RegionWindows(ctx, s.db, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, row := range rows {
 		recipientFP := ""
 		if row.SealingPublicKey != "" {
@@ -795,6 +834,8 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
 			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
 		})
+
+		hybridKeyState(&data[len(data)-1], row, windows)
 	}
 
 	return &ListAgentsResponse{Data: data}, nil
@@ -1137,4 +1178,49 @@ func versionOutdated(version *string) bool {
 	}
 
 	return agentcrypto.AgentOutdated(*version)
+}
+
+// sealingKindRow fills the hybrid key fields of a private region row (issue
+// #1177 part C).
+func sealingKindRow(
+	row *PrivateRegionResponse, key *sealing.RegionKey, active []*models.Agent, window *sealing.RegionWindow,
+) {
+	if key != nil {
+		row.RegionKeyClassic = models.IsClassicSealingKey(key.Recipient)
+		row.SealingKind = string(credentials.KindHybrid)
+
+		if row.RegionKeyClassic {
+			row.SealingKind = string(credentials.KindClassic)
+		}
+
+		return
+	}
+
+	row.SealingKind = string(sealing.PerAgentRegionKind(active))
+
+	if window != nil && row.SealingKind == string(credentials.KindClassic) {
+		started := window.StartedAt
+		switchAt := started.Add(sealing.SwitchWindow)
+		row.SwitchWindowStartedAt = &started
+		row.SwitchAt = &switchAt
+	}
+}
+
+// hybridKeyState fills the hybrid key fields of an agent row.
+func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]sealing.RegionWindow) {
+	if row.Status != models.AgentStatusActive {
+		return
+	}
+
+	out.SealingKeyUpdateNeeded = row.SealingKeyUpdateNeeded() && !out.CanRotateKey
+	out.SealingOutOfSync = row.SealingPublicKey == "" && row.NextSealingKey() == ""
+
+	if next := row.NextSealingKey(); next != "" {
+		out.NextRecipientFingerprint = credentials.RecipientFingerprint(next)
+
+		if window, open := windows[row.Region]; open {
+			switchAt := window.StartedAt.Add(sealing.SwitchWindow)
+			out.SealingSwitchAt = &switchAt
+		}
+	}
 }
