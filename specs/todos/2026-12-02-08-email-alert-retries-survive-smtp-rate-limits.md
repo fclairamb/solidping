@@ -188,6 +188,14 @@ gets exactly one email and the job ends `success`.
    Trade-off: the job status no longer shows that one address bounced; the
    audit row does.
 
+## Resolved open questions
+
+1. Only email notifications get the long (~1 h) budget. Slack, webhook and chat
+   notifications keep the default policy. (autopilot: recommended answer)
+2. A 5xx on one recipient does not fail the job: deliver to the other
+   recipients, record the 5xx in the audit transcript, and end the job
+   `success` once every other recipient is served. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#137. The implementing PR body
