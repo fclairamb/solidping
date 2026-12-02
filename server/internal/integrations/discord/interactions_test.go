@@ -169,7 +169,8 @@ func installedServiceWithDiscord(t *testing.T) (
 	_, err := completeInstall(ctx, t, svc, org.Slug)
 	require.NoError(t, err)
 
-	require.NoError(t, svc.SetDefaultChannel(ctx, fake.guild.ID, "C-ALERTS", false))
+	_, err = svc.setDefaultChannel(ctx, fake.guild.ID, "C-ALERTS", false)
+	require.NoError(t, err)
 
 	return ctx, svc, incidents, org.UID, fake
 }
@@ -492,6 +493,7 @@ func TestDispatchCommand_CommentInThreadResolvesIncident(t *testing.T) {
 	r.NoError(svc.db.SetStateEntry(ctx, nil,
 		ReverseThreadStateKey("G-ACME", "T-THREAD"),
 		&models.JSONMap{ThreadIncidentUIDKey: incident.UID, ThreadOrgUIDKey: orgUID}, nil))
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	resp, err := DispatchCommand(ctx, svc, &Command{
 		Command:  cmdComment,
@@ -516,11 +518,13 @@ func TestDispatchCommand_CommentOutsideThreadNeedsAReference(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	ctx, svc, incidents, _ := installedService(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	resp, err := DispatchCommand(ctx, svc, &Command{
 		Command:   cmdComment,
 		GuildID:   "G-ACME",
+		UserID:    "U-ALICE",
 		ChannelID: "C-ALERTS",
 		Args:      []string{"something", "broke"},
 	})
@@ -552,10 +556,13 @@ func TestDispatchCommand_CommentByExplicitNumber(t *testing.T) {
 		ReverseThreadStateKey("G-ACME", "T-THREAD"),
 		&models.JSONMap{ThreadIncidentUIDKey: threaded.UID, ThreadOrgUIDKey: orgUID}, nil))
 
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
+
 	_, err := DispatchCommand(ctx, svc, &Command{
 		Command:  cmdComment,
 		GuildID:  "G-ACME",
 		ThreadID: "T-THREAD",
+		UserID:   "U-ALICE",
 		Args:     []string{"#11", "actually", "about", "this", "one"},
 	})
 	r.NoError(err)
@@ -567,12 +574,14 @@ func TestDispatchCommand_ConfigDefaultChannel(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	ctx, svc, _, _ := installedService(t)
+	ctx, svc, _, orgUID := installedService(t)
+	linkDiscordMember(t, svc, orgUID, "admin@acme.com", "U-ADMIN", models.MemberRoleAdmin)
 
 	resp, err := DispatchCommand(ctx, svc, &Command{
 		Command:    cmdConfig,
 		Subcommand: "default-channel",
 		GuildID:    "G-ACME",
+		UserID:     "U-ADMIN",
 		Args:       []string{"<#C-GENERAL>"},
 	})
 	r.NoError(err)

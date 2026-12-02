@@ -61,6 +61,10 @@ const (
 	// PayloadKeyChanges holds safe scalar old→new values for the non-sensitive
 	// subset of PayloadKeyChangedFields.
 	PayloadKeyChanges = "changes"
+	// PayloadKeyChatOrigin holds the chat-side author of an event a chat
+	// command caused (security finding BD2): the platform and the chat user's
+	// id and name. The resolved SolidPing user is the event's actor.
+	PayloadKeyChatOrigin = "chat_origin"
 )
 
 // captureIP mirrors the `audit.capture_ip` config knob (default on). A
@@ -182,6 +186,24 @@ func StampImpersonation(ctx context.Context, event *models.Event) {
 	}
 
 	event.Payload[PayloadKeyImpersonatedBy] = impersonator
+}
+
+type chatOriginContextKey struct{}
+
+// WithChatOrigin records that what follows was caused by a chat command, and
+// by whom on the chat side (platform, user id, user name, workspace). Every
+// event NewEvent builds on this context carries it under PayloadKeyChatOrigin,
+// so the trail names both the SolidPing user (the actor) and the chat account
+// that typed the command.
+func WithChatOrigin(ctx context.Context, origin models.JSONMap) context.Context {
+	return context.WithValue(ctx, chatOriginContextKey{}, origin)
+}
+
+// ChatOriginFromContext returns what WithChatOrigin recorded, or nil.
+func ChatOriginFromContext(ctx context.Context) models.JSONMap {
+	origin, _ := ctx.Value(chatOriginContextKey{}).(models.JSONMap)
+
+	return origin
 }
 
 // WithActor replaces the whole actor. Mostly for tests and for the auth
@@ -321,6 +343,15 @@ func NewEvent(
 	}
 
 	event.Payload = buildPayload(target, payload)
+
+	if origin := ChatOriginFromContext(ctx); len(origin) > 0 {
+		stamped := make(map[string]any, len(origin))
+		for key, value := range origin {
+			stamped[key] = value
+		}
+
+		event.Payload[PayloadKeyChatOrigin] = stamped
+	}
 
 	StampImpersonation(ctx, event)
 

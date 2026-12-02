@@ -2242,14 +2242,15 @@ func TestApplyAgentEnvIgnoreVersionDrift(t *testing.T) {
 }
 
 // TestApplyAgentEnvSelfUpdate: SP_AGENT_SELF_UPDATE defaults to auto and
-// SP_AGENT_UPDATE_DIR to /tmp (spec 2026-12-01-05).
+// SP_AGENT_UPDATE_DIR to the agent's own directory, resolved at startup, never
+// /tmp (specs 2026-12-01-05, 2026-12-02-01).
 func TestApplyAgentEnvSelfUpdate(t *testing.T) {
 	r := require.New(t)
 
 	cfg := AgentConfig{}
 	applyAgentSecurityEnv(&cfg)
 	r.Equal(AgentSelfUpdateAuto, cfg.SelfUpdate)
-	r.Equal("/tmp", cfg.UpdateDir)
+	r.Empty(cfg.UpdateDir, "unset: agentupdate.DefaultDir resolves it, never /tmp")
 
 	for value, want := range map[string]AgentSelfUpdate{
 		"true": AgentSelfUpdateTrue, "1": AgentSelfUpdateTrue, "false": AgentSelfUpdateFalse,

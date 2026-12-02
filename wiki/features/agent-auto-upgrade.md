@@ -88,9 +88,13 @@ that predates it drops it in its read pump's default case.
   agent signature, 307 to the GitHub release; the agent strips its `X-Sp-*`
   headers on the redirect), verifies the `.gz` sha256 against
   `solidping-checksums.txt`, gunzips it to `SP_AGENT_UPDATE_DIR/solidping-<v>`
+  (default `agentupdate.DefaultDir`: `solidping-updates` next to the keys file,
+  else the user cache dir, mode 0700; the directory must be the agent's and not
+  group/world-writable), records the binary's sha256 in `solidping-<v>.sha256`
   and `syscall.Exec`s it with `SP_AGENT_IMAGE_VERSION` set. Any failure falls
   back to exit 0. At startup (`Updater.SelectAtStartup`) the highest downloaded
-  binary newer than the running one with a boot counter (`solidping-<v>.boots`)
+  binary newer than the running one, owned by the agent with a hash matching its
+  `.sha256`, with a boot counter (`solidping-<v>.boots`)
   below 2 is exec'd; the counter is reset on the first connection
   (`WithOnConnected` → `MarkHealthy`). Cleanup keeps two binaries. Never for a
   pinned agent or a dev build (`agentupdate.Enabled`). Runtime detection is

@@ -810,21 +810,24 @@ func (s *Service) loadConnection(
 	return conn, nil
 }
 
-// SetDefaultChannel points a guild's integration at a channel, optionally
-// posting a welcome message there. Used by the in-band
-// `config default-channel` command.
-func (s *Service) SetDefaultChannel(
+// setDefaultChannel points a guild's integration at a channel, optionally
+// posting a welcome message there. It checks no actor: the in-band
+// `config default-channel` command goes through SetDefaultChannel, which does.
+// It returns the channel id the integration pointed at before.
+func (s *Service) setDefaultChannel(
 	ctx context.Context, guildID, channelID string, sendWelcome bool,
-) error {
+) (string, error) {
 	conn, err := s.GetConnectionByGuildID(ctx, guildID)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	settings, err := models.DiscordSettingsFromJSONMap(conn.Settings)
 	if err != nil {
-		return fmt.Errorf("failed to parse settings: %w", err)
+		return "", fmt.Errorf("failed to parse settings: %w", err)
 	}
+
+	previous := settings.ChannelID
 
 	client := s.newBotClient(s.botToken())
 
@@ -835,7 +838,7 @@ func (s *Service) SetDefaultChannel(
 	// the Teams integration guards against.
 	name, ok := s.resolveGuildChannelName(ctx, client, settings.GuildID, channelID)
 	if !ok {
-		return ErrConnectionNotFound
+		return "", ErrConnectionNotFound
 	}
 
 	settings.ChannelID = channelID
@@ -843,11 +846,11 @@ func (s *Service) SetDefaultChannel(
 
 	settingsMap, err := settings.ToJSONMap()
 	if err != nil {
-		return fmt.Errorf("failed to convert settings: %w", err)
+		return "", fmt.Errorf("failed to convert settings: %w", err)
 	}
 
 	if err := s.db.UpdateChannel(ctx, conn.UID, &models.IntegrationUpdate{Settings: &settingsMap}); err != nil {
-		return fmt.Errorf("failed to update connection: %w", err)
+		return "", fmt.Errorf("failed to update connection: %w", err)
 	}
 
 	slog.InfoContext(ctx, "Set default Discord channel",
@@ -868,7 +871,7 @@ func (s *Service) SetDefaultChannel(
 		}
 	}
 
-	return nil
+	return previous, nil
 }
 
 // resolveGuildChannelName returns the channel's name when it belongs to the
@@ -896,9 +899,13 @@ type CreateCheckResult struct {
 	Name string
 }
 
-// CreateCheck creates an HTTP check for the org a guild maps to.
-func (s *Service) CreateCheck(ctx context.Context, guildID, target string) (*CreateCheckResult, error) {
-	conn, err := s.GetConnectionByGuildID(ctx, guildID)
+// CreateCheck creates an HTTP check for the org a guild maps to, on behalf of
+// actor, who must be a joined member of that org with at least the `user`
+// role (security finding BD2).
+func (s *Service) CreateCheck(
+	ctx context.Context, guildID string, actor models.ChatActor, target string,
+) (*CreateCheckResult, error) {
+	conn, err := s.memberConnection(ctx, guildID, actor, models.MemberRoleUser)
 	if err != nil {
 		return nil, err
 	}
@@ -908,7 +915,7 @@ func (s *Service) CreateCheck(ctx context.Context, guildID, target string) (*Cre
 		return nil, fmt.Errorf("failed to get organization: %w", err)
 	}
 
-	checkResp, err := s.checksService.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+	checkResp, err := s.checksService.CreateCheck(chatAuditContext(ctx, actor), org.Slug, checks.CreateCheckRequest{
 		Type:   "http",
 		Config: map[string]any{optionNameURL: target},
 	})
@@ -926,6 +933,27 @@ func (s *Service) CreateCheck(ctx context.Context, guildID, target string) (*Cre
 	}
 
 	return result, nil
+}
+
+// DeleteCheck deletes the check checkSlug of the org a guild maps to, on
+// behalf of actor, who must be a joined member of that org with at least the
+// `user` role (security finding BD2).
+func (s *Service) DeleteCheck(ctx context.Context, guildID string, actor models.ChatActor, checkSlug string) error {
+	conn, err := s.memberConnection(ctx, guildID, actor, models.MemberRoleUser)
+	if err != nil {
+		return err
+	}
+
+	org, err := s.db.GetOrganization(ctx, conn.OrganizationUID)
+	if err != nil {
+		return fmt.Errorf("failed to get organization: %w", err)
+	}
+
+	if err := s.checksService.DeleteCheck(chatAuditContext(ctx, actor), org.Slug, checkSlug); err != nil {
+		return fmt.Errorf("failed to delete check: %w", err)
+	}
+
+	return nil
 }
 
 // HandleGuildRemoved deletes every connection for a guild the bot was kicked

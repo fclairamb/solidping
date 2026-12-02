@@ -933,18 +933,14 @@ type CreateCheckResult struct {
 }
 
 // CreateCheckWithOptions creates an HTTP check in the organization the tenant
-// is linked to.
+// is linked to, on behalf of actor, who must be a joined member of it with at
+// least the `user` role (security finding BD2).
 func (s *Service) CreateCheckWithOptions(
-	ctx context.Context, tenantID, url, slug, period string,
+	ctx context.Context, tenantID string, actor models.ChatActor, url, slug, period string,
 ) (*CreateCheckResult, error) {
-	conn, err := s.GetConnectionByTenantID(ctx, tenantID)
+	org, err := s.writerOrg(ctx, tenantID, actor)
 	if err != nil {
 		return nil, err
-	}
-
-	org, err := s.db.GetOrganization(ctx, conn.OrganizationUID)
-	if err != nil {
-		return nil, fmt.Errorf("get organization: %w", err)
 	}
 
 	req := checks.CreateCheckRequest{
@@ -960,7 +956,7 @@ func (s *Service) CreateCheckWithOptions(
 		req.Period = &period
 	}
 
-	checkResp, err := s.checksService.CreateCheck(ctx, org.Slug, req)
+	checkResp, err := s.checksService.CreateCheck(chatAuditContext(ctx, actor), org.Slug, req)
 	if err != nil {
 		return nil, fmt.Errorf("create check: %w", err)
 	}
@@ -975,6 +971,22 @@ func (s *Service) CreateCheckWithOptions(
 	}
 
 	return result, nil
+}
+
+// DeleteCheck deletes the check checkSlug of the organization the tenant is
+// linked to, on behalf of actor, who must be a joined member of it with at
+// least the `user` role (security finding BD2).
+func (s *Service) DeleteCheck(ctx context.Context, tenantID string, actor models.ChatActor, checkSlug string) error {
+	org, err := s.writerOrg(ctx, tenantID, actor)
+	if err != nil {
+		return err
+	}
+
+	if err := s.checksService.DeleteCheck(chatAuditContext(ctx, actor), org.Slug, checkSlug); err != nil {
+		return fmt.Errorf("delete check: %w", err)
+	}
+
+	return nil
 }
 
 // orgForTenant resolves the organization behind a tenant, refusing tenants

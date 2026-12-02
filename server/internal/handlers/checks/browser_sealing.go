@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 )
 
@@ -458,19 +459,31 @@ func (s *Service) SealingRecipients(
 
 	out := &SealingRecipientsResponse{Data: []sealing.Recipient{}, BrowserSealingMode: mode}
 
-	for _, region := range regionList {
-		owned, ownErr := s.regions.OwnsPrivateRegion(ctx, org.UID, region)
-		if ownErr != nil {
-			return nil, ownErr
-		}
-
-		if !owned {
-			return nil, ErrSealedSecretsRequirePrivateRegions
-		}
-	}
-
 	if len(regionList) == 0 {
 		return out, nil
+	}
+
+	// One read of the org's private regions for the whole list, not one per
+	// entry: the list comes from the query string.
+	defs, err := s.regions.GetOrgCustomRegions(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	owned := make(map[string]struct{}, len(defs))
+	for i := range defs {
+		owned[defs[i].Slug] = struct{}{}
+	}
+
+	for _, region := range regionList {
+		slug, ok := regions.ParsePrivateRegion(region)
+		if !ok {
+			return nil, ErrSealedSecretsRequirePrivateRegions
+		}
+
+		if _, found := owned[slug]; !found {
+			return nil, ErrSealedSecretsRequirePrivateRegions
+		}
 	}
 
 	recipients, err := sealing.RecipientsForRegions(ctx, s.db, org.UID, regionList)
