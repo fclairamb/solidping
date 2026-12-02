@@ -335,11 +335,13 @@ const (
 
 // rotationMode picks how a rotation stores the new key.
 func (h *Handler) rotationMode(ctx context.Context, agent *models.Agent, pending *pendingRotation) (string, error) {
-	if agent.SealingPublicKey == "" {
+	// pending.oldKey is the current key as the rotation found it in the
+	// database: the connection's copy of the agent may predate a switch.
+	if pending.oldKey == "" {
 		return rotationAdopt, nil
 	}
 
-	if agent.IsSystem() || agent.OrgUID() == "" || !models.IsClassicSealingKey(agent.SealingPublicKey) ||
+	if agent.IsSystem() || agent.OrgUID() == "" || !models.IsClassicSealingKey(pending.oldKey) ||
 		!models.IsHybridSealingKey(pending.newKey) {
 		return rotationSwap, nil
 	}
