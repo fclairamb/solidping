@@ -44,6 +44,57 @@ jobs:
       - name: Clone HEAD, go build ./..., make test
         run: scripts/check-clean-clone.sh
 
+  # Dynamic analysis: the SQLite test layer under Go's race detector, which
+  # instruments every memory access and fails the run on a data race. Too slow
+  # for every pull request, so it runs here, before the next release goes out.
+  race:
+    name: Race detector (SQLite layer)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Create embed placeholders for tests
+        run: ../scripts/embed-placeholders.sh
+
+      - name: go test -race -short
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race -short -count=1 ./...
+
+  # Known-vulnerability scan of the Go dependencies and the standard library,
+  # reachable-symbol based (no false positive for code we never call). Nightly
+  # rather than per PR, so a newly published advisory turns this red the next
+  # morning instead of blocking an unrelated merge.
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Create embed placeholders
+        run: ../scripts/embed-placeholders.sh
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
   slowtests:
     name: Live network + Docker suites
     runs-on: ubuntu-26.04
