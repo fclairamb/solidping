@@ -67,8 +67,13 @@ func (b *captureHeartbeatBackend) Heartbeat(
 // the version (registration wrote it, and it is fixed for the life of the
 // process), and sends the capability set only when it differs from the one
 // last stored. A failed beat is retried on the next one.
+//
+// Deliberately not parallel: the capability set includes the process-wide task
+// executor registry, which parallel tests extend (e.g. "wiring-test"). Serial
+// tests run before any parallel test resumes, so the set is stable here.
+//
+//nolint:paralleltest // reads a process-global registry that parallel tests mutate
 func TestUpdateHeartbeatWritesOnlyChangedCapabilities(t *testing.T) {
-	t.Parallel()
 	r := require.New(t)
 
 	cfg := &config.Config{}
