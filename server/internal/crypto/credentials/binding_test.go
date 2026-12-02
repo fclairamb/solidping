@@ -184,7 +184,7 @@ func TestMarkSealedBound(t *testing.T) {
 	t.Parallel()
 
 	fix := loadBrowserFixture(t)
-	envelope, err := credentials.BuildClientSealedEnvelope([]string{fix.Fingerprint}, fix.CT)
+	envelope, err := credentials.BuildClientSealedEnvelope(credentials.KindClassic, []string{fix.Fingerprint}, fix.CT)
 	require.NoError(t, err)
 	require.False(t, credentials.IsSealedBound(envelope))
 
@@ -194,7 +194,7 @@ func TestMarkSealedBound(t *testing.T) {
 	require.Equal(t, credentials.SealOriginBrowser, credentials.SealedOrigin(bound))
 
 	// A peer re-wrap keeps the flag.
-	rewrapped, err := credentials.RewrapSealedEnvelope(bound, []string{fix.Fingerprint}, fix.CT)
+	rewrapped, err := credentials.RewrapSealedEnvelope(bound, credentials.KindClassic, []string{fix.Fingerprint}, fix.CT)
 	require.NoError(t, err)
 	require.True(t, credentials.IsSealedBound(rewrapped))
 	require.Nil(t, credentials.SealedBoundTargetFields(rewrapped), "no list recorded")
@@ -204,7 +204,8 @@ func TestMarkSealedBound(t *testing.T) {
 	withFields, err := credentials.MarkSealedBound(envelope, []string{"script", "env", "tunnelCheckUid", "env"})
 	require.NoError(t, err)
 	require.Equal(t, []string{"env", "script", "tunnelCheckUid"}, credentials.SealedBoundTargetFields(withFields))
-	rewrapped, err = credentials.RewrapSealedEnvelope(withFields, []string{fix.Fingerprint}, fix.CT)
+	rewrapped, err = credentials.RewrapSealedEnvelope(
+		withFields, credentials.KindClassic, []string{fix.Fingerprint}, fix.CT)
 	require.NoError(t, err)
 	require.Equal(t, []string{"env", "script", "tunnelCheckUid"}, credentials.SealedBoundTargetFields(rewrapped))
 }
@@ -227,7 +228,7 @@ func TestRewrapMarksAServerBlobAsAnAgentBlob(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	server, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"password": "s3cret"})
@@ -237,17 +238,17 @@ func TestRewrapMarksAServerBlobAsAnAgentBlob(t *testing.T) {
 	fps, ct, err := credentials.SealForClient([]string{recipient}, map[string]any{"password": "s3cret"})
 	r.NoError(err)
 
-	agent, err := credentials.RewrapSealedEnvelope(server, fps, ct)
+	agent, err := credentials.RewrapSealedEnvelope(server, credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 	r.Equal(credentials.SealOriginAgent, credentials.SealedOrigin(agent))
 
-	again, err := credentials.RewrapSealedEnvelope(agent, fps, ct)
+	again, err := credentials.RewrapSealedEnvelope(agent, credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 	r.Equal(credentials.SealOriginAgent, credentials.SealedOrigin(again))
 
-	browser, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	browser, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	r.NoError(err)
-	rewrapped, err := credentials.RewrapSealedEnvelope(browser, fps, ct)
+	rewrapped, err := credentials.RewrapSealedEnvelope(browser, credentials.KindHybrid, fps, ct)
 	r.NoError(err)
 	r.Equal(credentials.SealOriginBrowser, credentials.SealedOrigin(rewrapped))
 

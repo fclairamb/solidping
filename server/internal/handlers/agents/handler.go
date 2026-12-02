@@ -203,6 +203,28 @@ func (h *Handler) writeServiceError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, "Agent not found", err)
 	case errors.Is(err, ErrInvalidRegionKey):
 		return h.WriteErrorErr(writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	case errors.Is(err, ErrRegionKeyNotDistributed):
+		var notDistributed *RegionKeyNotDistributedError
+		if !errors.As(err, &notDistributed) {
+			return h.WriteInternalError(writer, request, err)
+		}
+
+		// fields carries the same list as agents, in the shape the clients
+		// already read from an error (uid as name, agent name as message).
+		fields := make([]base.ValidationErrorField, 0, len(notDistributed.Agents))
+		for i := range notDistributed.Agents {
+			agent := &notDistributed.Agents[i]
+			fields = append(fields, base.ValidationErrorField{Name: agent.UID, Message: agent.Name})
+		}
+
+		return h.WriteJSON(writer, http.StatusConflict, map[string]any{
+			"fields": fields,
+			"title": "Some active agents of the region do not hold the new region key: " +
+				"distribute it to them, or send force: true",
+			"code":        RegionKeyNotDistributedCode,
+			"fingerprint": notDistributed.Fingerprint,
+			"agents":      notDistributed.Agents,
+		})
 	case errors.Is(err, ErrRegionExists):
 		return h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrRegionHasAgents):

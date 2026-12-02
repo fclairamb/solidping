@@ -249,6 +249,9 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["agent.connected", "🔌"],
     ["agent.disconnected", "🪫"],
     ["agent.outdated", "⏳"],
+    ["agent.sealing_key_rotated", "🗝️"],
+    ["agent.out_of_sync", "⏳"],
+    ["private_region.sealing_switched", "🗝️"],
     // Discovery scans (spec 2026-10-22-05).
     ["discovery.scan_started", "📡"],
     ["discovery.scan_canceled", "🛑"],

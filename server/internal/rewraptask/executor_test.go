@@ -54,11 +54,11 @@ func TestExecutor_KindAndCapability(t *testing.T) {
 func TestExecutor_Refusals(t *testing.T) {
 	t.Parallel()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	otherIdentity, _, err := credentials.GenerateX25519Keypair()
+	otherIdentity, _, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	_, newRecipient, err := credentials.GenerateX25519Keypair()
+	_, newRecipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	envelope, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"password": "s3cret"})
@@ -145,9 +145,9 @@ func TestExecutor_Refusals(t *testing.T) {
 func TestExecutor_LegacyServerSendsNoChallenge(t *testing.T) {
 	t.Parallel()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	_, newRecipient, err := credentials.GenerateX25519Keypair()
+	_, newRecipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	envelope, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"password": "s3cret"})
@@ -169,9 +169,9 @@ func TestExecutor_LegacyServerSendsNoChallenge(t *testing.T) {
 func TestVerifyExecutor(t *testing.T) {
 	t.Parallel()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	otherIdentity, _, err := credentials.GenerateX25519Keypair()
+	otherIdentity, _, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	secrets := map[string]any{"password": "s3cret"}
@@ -283,9 +283,9 @@ func TestVerifyExecutor(t *testing.T) {
 func TestVerifyExecutor_BlobNotOpenable(t *testing.T) {
 	t.Parallel()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	_, other, err := credentials.GenerateX25519Keypair()
+	_, other, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	blob, err := credentials.SealForRecipients([]string{other}, map[string]any{"password": "s3cret"})
@@ -309,9 +309,9 @@ func TestVerifyExecutor_BlobNotOpenable(t *testing.T) {
 func TestExecutor_ServerBlobWithSecretsOnly(t *testing.T) {
 	t.Parallel()
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
-	newIdentity, newRecipient, err := credentials.GenerateX25519Keypair()
+	newIdentity, newRecipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	envelope, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"password": "s3cret"})
@@ -328,7 +328,7 @@ func TestExecutor_ServerBlobWithSecretsOnly(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rep.body, &result))
 	require.Empty(t, result.ErrorCode)
 
-	stored, err := credentials.RewrapSealedEnvelope(envelope, result.Fingerprints, result.CT)
+	stored, err := credentials.RewrapSealedEnvelope(envelope, credentials.KindHybrid, result.Fingerprints, result.CT)
 	require.NoError(t, err)
 	require.Equal(t, credentials.SealOriginAgent, credentials.SealedOrigin(stored))
 

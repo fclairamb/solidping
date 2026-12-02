@@ -2742,6 +2742,12 @@ function ButtonsBadgesSection() {
               <AgentVersionCell agentVersion="0.16.2" serverVersion="0.17.0" />
               <AgentVersionCell agentVersion="0.16.2" serverVersion="0.17.0" pinned />
               <AgentVersionCell agentVersion={null} serverVersion="0.17.0" />
+              <AgentVersionCell
+                agentVersion="0.50.0"
+                serverVersion="0.60.0"
+                outdated
+                minVersion="0.54.0"
+              />
             </div>
           }
           importLine={`import { AgentVersionCell } from "@/components/shared/agent-version";\n\n<AgentVersionCell\n  agentVersion={agent.version}\n  serverVersion={versionData?.version}\n  pinned={agent.versionPinned}\n/>`}

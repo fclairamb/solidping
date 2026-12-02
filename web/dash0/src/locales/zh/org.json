@@ -464,6 +464,20 @@
       "actions": "操作",
       "cancel": "取消令牌"
     },
+    "sealingHybrid": {
+      "keyUpdateNeeded": "需要更新密钥",
+      "keyUpdateNeededHint": "该代理的封装密钥不是抗量子的，且其密钥为只读。请在代理运行处执行以下命令，部署新密钥并重启代理：",
+      "outOfSync": "未同步",
+      "outOfSyncHint": "该位置切换时此代理没有抗量子密钥：在注册之前不会收到新的封装检查。",
+      "waiting": "等待切换",
+      "waitingHint": "位置切换后即使用其抗量子密钥，最迟于 {{date}}。",
+      "classicWarning": "旧格式的区域密钥",
+      "classicWarningHint": "此共享密钥不是抗量子的。请生成新的区域密钥，分发给代理，然后替换此密钥。",
+      "notDistributedTitle": "部分代理没有新密钥",
+      "notDistributedBody": "该区域的这些活动代理未报告持有新的区域密钥。在获得之前，用它封装的新密钥无法在这些代理上运行：",
+      "forceConfirm": "仍然使用此密钥",
+      "cancel": "取消"
+    },
     "regionKey": {
       "column": "加密密钥",
       "perAgent": "每个代理一个密钥",
@@ -483,7 +497,7 @@
       "pasteTitle": "{{region}} 的公钥",
       "pasteDescription": "使用下面的命令离线生成区域密钥，把身份交给该区域的代理，然后只粘贴其公钥（age1…）。SolidPing 永远看不到身份。",
       "pasteLabel": "公钥",
-      "pasteInvalid": "不是 age 公钥：它以 age1 开头并有 62 个字符。",
+      "pasteInvalid": "不是 age 公钥：应以 age1pq1 开头，共 1959 个字符。",
       "pasteConfirm": "使用此公钥",
       "advisoryTitle": "轮换此区域密钥",
       "advisoryBody": "此密钥创建于公告 GHSA-c9qq-4m99-c7f6 的修复之前。如果在 PostHog 会话回放开启时通过仪表盘生成（SolidPing SaaS，或设置了 SP_POSTHOG_PROJECT_API_KEY），回放中可能包含它。请轮换：生成新密钥，交给代理，重新加密，然后删除旧密钥。",
@@ -551,6 +565,18 @@
       "notFound": "该私有位置不存在或已被删除。",
       "saved": "私有位置已更新",
       "saveFailed": "无法更新私有位置"
+    },
+    "rotateKey": {
+      "button": "轮换密钥",
+      "title": "轮换此代理的封装密钥？",
+      "description": "代理会生成新的封装密钥，证明自己同时持有两把密钥，然后用新密钥重新封装已存储的凭据。重新封装的密钥无法保护旧数据的副本：发生泄露后，请同时更换凭据。",
+      "confirm": "轮换",
+      "requested": "已请求轮换：代理将在后台轮换其密钥",
+      "failed": "无法请求轮换",
+      "revoked": "已吊销的代理没有可轮换的密钥",
+      "offline": "代理已离线：请先启动它，然后重试",
+      "cannotRotate": "此代理无法自行轮换密钥（其身份来自 SP_AGENT_KEYS，或版本过旧）：请运行 solidping agent keys rotate",
+      "inProgress": "其上一次轮换仍在重新封装凭据"
     }
   },
   "accessRedirect": {

@@ -464,6 +464,20 @@
       "actions": "Actions",
       "cancel": "Annuler le jeton"
     },
+    "sealingHybrid": {
+      "keyUpdateNeeded": "Clé à mettre à jour",
+      "keyUpdateNeededHint": "La clé de chiffrement de cet agent n'est pas post-quantique et ses clés sont en lecture seule. Lancez la commande ci-dessous là où tourne l'agent, déployez les nouvelles clés et redémarrez-le :",
+      "outOfSync": "Désynchronisé",
+      "outOfSyncHint": "Cet agent n'avait pas de clé post-quantique quand son lieu a basculé : il ne reçoit plus de nouveaux checks chiffrés tant qu'il n'en a pas enregistré une.",
+      "waiting": "En attente de la bascule",
+      "waitingHint": "Sa clé post-quantique sert dès que le lieu bascule, au plus tard le {{date}}.",
+      "classicWarning": "Clé de région à l'ancien format",
+      "classicWarningHint": "Cette clé partagée n'est pas post-quantique. Générez une nouvelle clé de région, donnez-la aux agents, puis remplacez celle-ci.",
+      "notDistributedTitle": "Certains agents n'ont pas la nouvelle clé",
+      "notDistributedBody": "Ces agents actifs de la région ne déclarent pas la nouvelle clé de région. Les nouveaux secrets chiffrés pour elle ne pourront pas tourner sur eux tant qu'ils ne l'auront pas :",
+      "forceConfirm": "Utiliser la clé quand même",
+      "cancel": "Annuler"
+    },
     "regionKey": {
       "column": "Clé de scellement",
       "perAgent": "Une clé par agent",
@@ -483,7 +497,7 @@
       "pasteTitle": "Clé publique pour {{region}}",
       "pasteDescription": "Générez la clé de région hors ligne avec la commande ci-dessous, donnez l'identité aux agents de la région et collez seulement sa clé publique (age1…). SolidPing ne voit jamais l'identité.",
       "pasteLabel": "Clé publique",
-      "pasteInvalid": "Ce n'est pas une clé publique age : elle commence par age1 et compte 62 caractères.",
+      "pasteInvalid": "Ce n'est pas une clé publique age : elle commence par age1pq1 et fait 1 959 caractères.",
       "pasteConfirm": "Utiliser cette clé publique",
       "advisoryTitle": "Renouvelez cette clé de région",
       "advisoryBody": "Cette clé a été créée avant le correctif de l'avis GHSA-c9qq-4m99-c7f6. Si elle a été générée dans le tableau de bord pendant que l'enregistrement de session PostHog était actif (SolidPing SaaS, ou SP_POSTHOG_PROJECT_API_KEY défini), l'enregistrement peut la contenir. Renouvelez-la : générez une nouvelle clé, donnez-la aux agents, rescellez, puis retirez l'ancienne clé.",
@@ -551,6 +565,18 @@
       "notFound": "Cet emplacement privé n'existe pas, ou il a été supprimé.",
       "saved": "Emplacement privé mis à jour",
       "saveFailed": "Impossible de mettre à jour l'emplacement privé"
+    },
+    "rotateKey": {
+      "button": "Changer de clé",
+      "title": "Changer la clé de chiffrement de cet agent ?",
+      "description": "L'agent génère une nouvelle clé de chiffrement, prouve qu'il détient les deux clés, puis rechiffre les identifiants stockés avec la nouvelle. Un secret rechiffré ne protège pas les copies de l'ancien : après une fuite, changez aussi les identifiants.",
+      "confirm": "Changer",
+      "requested": "Changement demandé : l'agent change sa clé en arrière-plan",
+      "failed": "Impossible de demander le changement de clé",
+      "revoked": "Un agent révoqué n'a plus de clé à changer",
+      "offline": "L'agent est hors ligne : démarrez-le, puis réessayez",
+      "cannotRotate": "Cet agent ne peut pas changer sa clé lui-même (son identité vient de SP_AGENT_KEYS, ou il est trop ancien) : lancez solidping agent keys rotate",
+      "inProgress": "Son changement de clé précédent rechiffre encore des identifiants"
     }
   },
   "accessRedirect": {

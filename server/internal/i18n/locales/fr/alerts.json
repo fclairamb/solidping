@@ -131,5 +131,43 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "Définissez imagePullPolicy: Always et l'image {image}, puis redémarrez les pods.",
     "open": "Ouvrir les sites privés"
+  },
+  "agentsBelowMinimum": {
+    "subject": "Des agents SolidPing sont sous la version minimale {min}",
+    "preheader": "Mettez à jour ces agents de lieu privé.",
+    "pill": "Agents obsolètes",
+    "heading": "Certains de vos agents sont sous la version minimale",
+    "body": "Les agents de lieu privé antérieurs à la version {min} ne peuvent plus être maintenus à jour automatiquement. Ceux-ci y sont depuis plus de 24 heures :",
+    "item": "{agent} ({region}) exécute la version {version}",
+    "upgrade": "Mettez-les à jour en récupérant la dernière image puis en les redémarrant, ou en installant le dernier binaire.",
+    "open": "Ouvrir les lieux privés"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Passez vos agents de lieu privé à des clés de chiffrement post-quantiques.",
+    "pill": "Clés de chiffrement",
+    "item": "{agent} ({region})",
+    "regionKeys": "Clés de région partagées à l'ancien format : {regions}. Remplacez-les par une clé hybride depuis les lieux privés.",
+    "howto": "Un agent à partir de la version {min} convertit sa clé tout seul. Un agent dont les clés viennent de SP_AGENT_KEYS demande `solidping agent keys rotate`, puis le déploiement des nouvelles clés.",
+    "open": "Ouvrir les lieux privés",
+    "window_open": {
+      "subject": "Vos agents SolidPing passent aux clés post-quantiques d'ici le {date}",
+      "heading": "Certains agents utilisent encore une clé classique",
+      "body": "Un lieu privé a commencé à passer ses identifiants chiffrés à des clés post-quantiques. Ces agents n'en ont pas encore ; le {date}, le lieu bascule avec les agents qui en ont une :"
+    },
+    "window_closing": {
+      "subject": "Plus que 7 jours : les agents SolidPing passent aux clés post-quantiques le {date}",
+      "heading": "Le passage aux clés post-quantiques est dans 7 jours",
+      "body": "Le {date}, le lieu privé ne chiffrera plus les nouveaux identifiants que pour des clés post-quantiques. Ces agents n'en ont toujours pas et ne recevront plus de checks chiffrés :"
+    },
+    "out_of_sync": {
+      "subject": "Des agents SolidPing ne reçoivent plus les checks chiffrés",
+      "heading": "Certains agents sont désynchronisés",
+      "body": "Le lieu privé est passé aux clés post-quantiques. Ces agents n'en avaient pas et ne reçoivent plus de nouveaux checks chiffrés tant qu'ils n'en ont pas enregistré une :"
+    },
+    "classic_notice": {
+      "subject": "Votre organisation SolidPing utilise encore des clés classiques",
+      "heading": "Des clés classiques demandent votre intervention",
+      "body": "Certaines clés de vos identifiants chiffrés ne sont pas post-quantiques et ne peuvent pas être remplacées automatiquement :"
+    }
   }
 }

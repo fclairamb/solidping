@@ -714,6 +714,52 @@ packages.
    (Re-seal reason `unconfirmed`, outcome `done` + `not_confirmed`). Status
    folds the confirmation into the re-wrap's outcome. Enrollment refuses an
    X25519 key equal to a live agent's or a region key of the org.
+7. Sealing key rotation (issue #1177 part B): `agents.sealing_public_key`
+   (was `x25519_public_key`; the enroll frame keeps `x25519PublicKey`),
+   `previous_sealing_public_key` and `agent_sealing_key_history` (fingerprints,
+   the "never reuse a key" rule). The agent keeps `sealingIdentities` (newest
+   first) in its keys file, written atomically; the classic `x25519*` fields
+   stay on the key the server seals to, for older binaries. Frames
+   `rotate-key` / `rotate-key-challenge` / `rotate-key-proof` and the
+   unsolicited `rotate-key-request` (`agentws/rotate.go`, agent side
+   `backend/ws_rotate.go`); refusal codes `ROTATION_*`. The identity hello
+   carries `sealingFingerprints {current, previous}`: the agent completes a
+   pending rotation when its newest key is not `current`, and drops an
+   identity neither names. After a rotation the server re-wraps every check
+   listing the old key on that agent (`rewraptask.RewrapAfterRotation`,
+   `StartForAgent`); a blob sealed only to the re-wrapping agent's own keys is
+   stored without a confirmation (`confirm: self`). `previous` is cleared after
+   each store and by the hourly `agent_sealing_key_sweep` job. Admin action
+   `POST /orgs/:org/agents/:uid/rotate-sealing-key`, capability `rotate-key`
+   (writable keys file), CLI `solidping agent keys rotate`.
+
+- **Hybrid (post-quantum) sealing keys** (issue #1177 part C). Keys are
+   classic (`age1…`, stanza `X25519`) or hybrid (`age1pq1…`, ML-KEM-768 +
+   X25519, stanza `mlkem768x25519`); `credentials.KeyKind` parses with the
+   parser of the prefix's kind. A blob is all one kind; its envelope `alg` is
+   `age-x25519` or `age-mlkem768x25519` and is checked against the stanzas.
+   New keys are hybrid only: enrollment refuses a classic key
+   (`SEALING_KEY_CLASSIC`), rotations (`ROTATION_WEAKER_KEY`) and region keys
+   (`ErrInvalidRegionKey`) too. `PUT …/region-key` answers 409
+   `REGION_KEY_NOT_DISTRIBUTED` when an active agent of the region does not
+   report `region-key-<fp>` (`force: true` overrides). A per-agent region is
+   classic while an active agent's current key is classic; blobs go only to
+   keys of the region's kind (`sealing.RecipientsForRegions`). There a hybrid
+   key waits in `agents.next_sealing_public_key` (hello `sealingFingerprints.next`,
+   the agent does not resend it). The first one opens a window (org parameter
+   `sealing.region_windows`); `sealingswitch.Service.Evaluate` (on enrollment,
+   rotation, revocation and in the hourly `agent_sealing_key_sweep`) switches
+   when every agent has a hybrid key, or after 30 days with one converted
+   agent: next -> current, current -> previous, agents without a hybrid key
+   are out of sync (current empty, classic key in previous), events
+   `private_region.sealing_switched` / `agent.out_of_sync`, re-wrap on each
+   converted agent. One transaction under the advisory lock class
+   `ClassSealingRegionSwitch`. An out-of-sync agent registering a hybrid key
+   adopts it at once and `RewrapRegion` adds it. Emails
+   (`agents-sealing-keys.html`): 24 h into the window, 7 days before the
+   switch, at the switch with out-of-sync agents, and once per org
+   (`sealing.classic_notice_sent`) for classic region keys or read-only
+   classic agents.
 
 Open bug: [`2026-07-20-02-private-locations-token-dialog-dirty-rendering`](../../specs/todos/2026-07-20-02-private-locations-token-dialog-dirty-rendering.md)
 — enrollment-token dialog renders fragments outside the dialog on the dev deploy.
@@ -743,6 +789,7 @@ Open bug: [`2026-07-20-02-private-locations-token-dialog-dirty-rendering`](../..
 | Capability badge (UI) | `web/dash0/src/components/shared/ipv6-capability.tsx` |
 | Version drift WARN | `server/internal/handlers/agentws/handler.go` (`warnOnVersionDrift`) |
 | Version badge (UI) | `web/dash0/src/components/shared/agent-version.tsx` |
+| Sealing key rotation | `server/internal/handlers/agentws/rotate.go`, `server/internal/checkworker/backend/ws_rotate.go`, `server/internal/db/agentsealing.go` |
 | Sealing | `server/internal/crypto/credentials/sealing.go` |
 | Models | `server/internal/db/models/agent.go` |
 | Migrations | `server/internal/db/{postgres,sqlite}/migrations/006_v0_5_0.up.sql`, `008_v0_7_0.up.sql`, `014_v0_17_0.up.sql` (worker-version section) |

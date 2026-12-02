@@ -44,7 +44,9 @@ func (s *upgradeServer) serve(t *testing.T, targetURL string, jobStarted <-chan 
 		ctx := req.Context()
 
 		if wsjson.Write(ctx, conn, agents.ServerFrame{
-			Type: agents.MsgTypeHello, AgentUID: "agent-uid-1", WorkerUID: "worker-1", Region: "test-1",
+			Type:         agents.MsgTypeHello,
+			SealingKinds: []string{"x25519", agents.SealingKindHybrid},
+			AgentUID:     "agent-uid-1", WorkerUID: "worker-1", Region: "test-1",
 			ServerVersion: "1.2.3",
 		}) != nil {
 			return

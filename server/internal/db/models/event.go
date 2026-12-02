@@ -316,6 +316,21 @@ const (
 	// `server_version`, `legacy`. Written once per agent and server version,
 	// alongside an email to the org's owners and admins. Never pages.
 	EventTypeAgentOutdated EventType = "agent.outdated"
+	// EventTypeAgentSealingKeyRotated records one of the org's agents
+	// replacing its sealing key (issue #1177 part B), proven by possession of
+	// both keys. Target is the agent; payload: `old_fingerprint`,
+	// `new_fingerprint` and `trigger` (AgentRotationTrigger*).
+	EventTypeAgentSealingKeyRotated EventType = "agent.sealing_key_rotated"
+	// EventTypeAgentOutOfSync records an active agent left without a hybrid
+	// sealing key when its private region switched to hybrid keys (issue
+	// #1177 part C): it receives no new sealed checks until it registers
+	// one. Target is the agent; payload: `region`.
+	EventTypeAgentOutOfSync EventType = "agent.out_of_sync"
+	// EventTypePrivateRegionSealingSwitched records a per-agent private
+	// region switching from classic to hybrid sealing keys (issue #1177 part
+	// C). Target is the region; payload: `region`, `switched` and
+	// `out_of_sync` (agent names) and `reason`.
+	EventTypePrivateRegionSealingSwitched EventType = "private_region.sealing_switched"
 
 	// EventTypeDiscoveryScanStarted records a discovery scan being started
 	// (spec 2026-10-22-04). The payload carries scan_type, region, cidr_count,
@@ -362,6 +377,24 @@ const (
 	// AgentDisconnectReasonError: the socket failed or the agent closed it
 	// (process stopped, protocol error).
 	AgentDisconnectReasonError = "error"
+)
+
+// Payload keys and triggers of agent.sealing_key_rotated (issue #1177 part B).
+const (
+	// AgentEventPayloadOldFingerprint is the fingerprint of the replaced key.
+	AgentEventPayloadOldFingerprint = "old_fingerprint"
+	// AgentEventPayloadNewFingerprint is the fingerprint of the new key.
+	AgentEventPayloadNewFingerprint = "new_fingerprint"
+	// AgentEventPayloadTrigger is what started the rotation.
+	AgentEventPayloadTrigger = "trigger"
+
+	// AgentRotationTriggerAdmin: an org admin asked for it (API, dash0).
+	AgentRotationTriggerAdmin = "admin"
+	// AgentRotationTriggerAgent: the agent started it at connect (a crashed
+	// rotation, or an identity from `solidping agent keys rotate`).
+	AgentRotationTriggerAgent = "agent"
+	// AgentRotationTriggerConversion: the switch to hybrid keys (part C).
+	AgentRotationTriggerConversion = "conversion"
 )
 
 // ActorType represents who triggered an event.

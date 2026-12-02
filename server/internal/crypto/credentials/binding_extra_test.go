@@ -105,14 +105,14 @@ func TestBindingRefusals(t *testing.T) {
 func TestOpenSealedPlaintext(t *testing.T) {
 	t.Parallel()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	_, ct, err := credentials.SealForClient([]string{recipient}, map[string]any{"token": "t"})
 	require.NoError(t, err)
 
 	fps := []string{credentials.RecipientFingerprint(recipient)}
-	browser, err := credentials.BuildClientSealedEnvelope(fps, ct)
+	browser, err := credentials.BuildClientSealedEnvelope(credentials.KindHybrid, fps, ct)
 	require.NoError(t, err)
 
 	server, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"token": "t"})
@@ -189,7 +189,7 @@ func TestSealedChallengeFailures(t *testing.T) {
 	_, _, err := credentials.NewSealedChallenge("not-a-recipient")
 	require.Error(t, err)
 
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	noValue, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"other": "x"})

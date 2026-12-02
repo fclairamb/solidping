@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
@@ -13,9 +14,44 @@ import (
 	"github.com/fclairamb/solidping/server/internal/sealing"
 )
 
-// ErrInvalidRegionKey is returned when a region key recipient is not an age
-// X25519 recipient.
-var ErrInvalidRegionKey = errors.New("recipient must be an age X25519 recipient (age1…)")
+// ErrInvalidRegionKey is returned when a region key recipient is not a
+// hybrid age recipient.
+var ErrInvalidRegionKey = errors.New("recipient must be a hybrid age recipient (age1pq1…)")
+
+// errClassicRegionKey is the reason a classic recipient is refused (issue
+// #1177 part C): new region keys are hybrid.
+var errClassicRegionKey = errors.New(
+	"classic age X25519 keys are no longer accepted: generate a hybrid key " +
+		"(`solidping agent region-key generate` or dash0)")
+
+// ErrRegionKeyNotDistributed is a region key some active agents of the
+// region do not report holding: new secrets would be sealed to a key they
+// cannot open. `force: true` sets it anyway.
+var ErrRegionKeyNotDistributed = errors.New("region key not distributed to every active agent")
+
+// RegionKeyNotDistributedCode is the API error code of ErrRegionKeyNotDistributed.
+const RegionKeyNotDistributedCode = "REGION_KEY_NOT_DISTRIBUTED"
+
+// AgentRef names one agent in an API error.
+type AgentRef struct {
+	UID  string `json:"uid"`
+	Name string `json:"name"`
+}
+
+// RegionKeyNotDistributedError lists the active agents of the region that do
+// not report the new key.
+type RegionKeyNotDistributedError struct {
+	Fingerprint string
+	Agents      []AgentRef
+}
+
+func (e *RegionKeyNotDistributedError) Error() string {
+	return ErrRegionKeyNotDistributed.Error()
+}
+
+func (e *RegionKeyNotDistributedError) Unwrap() error {
+	return ErrRegionKeyNotDistributed
+}
 
 // auditKeyAction names the action in a region key audit payload.
 const auditKeyAction = "action"
@@ -25,6 +61,9 @@ const auditKeyAction = "action"
 // and the region's agents (spec 2026-11-08-01 §2).
 type SetRegionKeyRequest struct {
 	Recipient string `json:"recipient"`
+	// Force sets the key even when some active agents of the region do not
+	// report holding it (issue #1177 part C): their checks fail until they do.
+	Force bool `json:"force,omitempty"`
 }
 
 // regionKeyRow fills the shared-key fields of a private region row.
@@ -84,21 +123,27 @@ func (s *Service) countChecksNotSealedTo(ctx context.Context, orgUID, region, fi
 	return count, nil
 }
 
-// regionKeyState reads the org's region keys and the workers' capabilities.
+// regionKeyState reads the org's region keys, the workers' capabilities and
+// the open switch windows (issue #1177 part C).
 func (s *Service) regionKeyState(
 	ctx context.Context, orgUID string,
-) (map[string]sealing.RegionKey, map[string][]string, error) {
+) (map[string]sealing.RegionKey, map[string][]string, map[string]sealing.RegionWindow, error) {
 	keys, err := sealing.RegionKeys(ctx, s.db, orgUID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	caps, err := s.workerCapabilities(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	return keys, caps, nil
+	windows, err := sealing.RegionWindows(ctx, s.db, orgUID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	return keys, caps, windows, nil
 }
 
 // workerCapabilities maps each agent UID to its worker row's capabilities.
@@ -142,9 +187,19 @@ func (s *Service) SetRegionKey(
 		return nil, ErrInvalidRegionKey
 	}
 
+	if credentials.ValidateHybridRecipient(req.Recipient) != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidRegionKey, errClassicRegionKey)
+	}
+
 	keys, err := sealing.RegionKeys(ctx, s.db, org.UID)
 	if err != nil {
 		return nil, err
+	}
+
+	if !req.Force && keys[full].Fingerprint != key.Fingerprint {
+		if err := s.checkRegionKeyDistributed(ctx, org.UID, full, key.Fingerprint); err != nil {
+			return nil, err
+		}
 	}
 
 	previous, rotated := keys[full]
@@ -174,6 +229,40 @@ func (s *Service) SetRegionKey(
 	s.ResealRegion(ctx, org.UID, full)
 
 	return &key, nil
+}
+
+// checkRegionKeyDistributed returns a RegionKeyNotDistributedError when an
+// active agent of the region does not report `region-key-<fingerprint>`.
+func (s *Service) checkRegionKeyDistributed(ctx context.Context, orgUID, region, fingerprint string) error {
+	active, err := s.db.ListActiveAgentsByRegion(ctx, orgUID, region)
+	if err != nil {
+		return err
+	}
+
+	if len(active) == 0 {
+		return nil
+	}
+
+	bySlug, err := s.workerCapabilities(ctx)
+	if err != nil {
+		return err
+	}
+
+	caps := capsByAgent(active, bySlug)
+
+	var missing []AgentRef
+
+	for _, agent := range active {
+		if !slices.Contains(sealing.RegionKeyFingerprints(caps[agent.UID]), fingerprint) {
+			missing = append(missing, AgentRef{UID: agent.UID, Name: agent.Name})
+		}
+	}
+
+	if len(missing) == 0 {
+		return nil
+	}
+
+	return &RegionKeyNotDistributedError{Fingerprint: fingerprint, Agents: missing}
 }
 
 // DeleteRegionKey puts a private region back on a key per agent.

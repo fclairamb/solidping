@@ -75,6 +75,13 @@ type Worker struct {
 	// OutdatedNotifiedVersion is the server version the org was last told this
 	// agent is outdated against: the once-per-agent-per-server-version dedup.
 	OutdatedNotifiedVersion *string `bun:"outdated_notified_version"`
+	// OutdatedSince is when the hourly sweep first saw this agent below
+	// agents.MinAgentVersion (issue #1177 part A); nil while it is not. The
+	// per-org digest waits 24 h after it.
+	OutdatedSince *time.Time `bun:"outdated_since"`
+	// OutdatedEventMinVersion is the minimum version the agent.outdated event
+	// was last written against: the once-per-agent-per-minimum dedup.
+	OutdatedEventMinVersion *string `bun:"outdated_event_min_version"`
 	// BootID is the random ID of the deported agent process that last
 	// connected under this row (spec 2026-11-14-03). The agent sends it on
 	// enroll and reconnect; a change means a new process, whose predecessor's

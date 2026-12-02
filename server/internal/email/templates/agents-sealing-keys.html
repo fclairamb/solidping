@@ -1,0 +1,35 @@
+{{define "subject"}}🟠 {{t (printf "alerts.agentsSealingKeys.%s.subject" .Variant) "date" .SwitchDate}}{{end}}
+{{define "preheader"}}{{t "alerts.agentsSealingKeys.preheader"}}{{end}}
+{{template "base.html" .}}
+{{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "escalated" "Label" (t "alerts.agentsSealingKeys.pill")}}{{end}}
+{{define "content"}}
+    <h1>{{t (printf "alerts.agentsSealingKeys.%s.heading" .Variant)}}</h1>
+    <p>{{t (printf "alerts.agentsSealingKeys.%s.body" .Variant) "date" .SwitchDate "min" .MinVersion}}</p>
+    {{- if .Agents}}
+    <ul>
+    {{- range .Agents}}
+      <li>{{t "alerts.agentsSealingKeys.item" "agent" (nolink .Name) "region" .Region}}</li>
+    {{- end}}
+    </ul>
+    {{- end}}
+    {{- if .RegionKeys}}
+    <p>{{t "alerts.agentsSealingKeys.regionKeys" "regions" .RegionKeyList}}</p>
+    {{- end}}
+    <p>{{t "alerts.agentsSealingKeys.howto" "min" .MinVersion}}</p>
+    {{if .LocationsURL}}
+    <div class="cta-wrap">{{template "button" dict "URL" .LocationsURL "Label" (t "alerts.agentsSealingKeys.open") "Variant" "primary"}}</div>
+    {{end}}
+{{end}}
+{{define "text"}}{{t (printf "alerts.agentsSealingKeys.%s.heading" .Variant)}}
+
+{{t (printf "alerts.agentsSealingKeys.%s.body" .Variant) "date" .SwitchDate "min" .MinVersion}}
+{{range .Agents}}
+- {{t "alerts.agentsSealingKeys.item" "agent" .Name "region" .Region}}
+{{- end}}
+{{if .RegionKeys}}
+{{t "alerts.agentsSealingKeys.regionKeys" "regions" .RegionKeyList}}
+{{end}}
+{{t "alerts.agentsSealingKeys.howto" "min" .MinVersion}}
+{{if .LocationsURL}}
+{{.LocationsURL}}
+{{end}}{{end}}

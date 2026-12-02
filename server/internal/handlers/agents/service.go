@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -60,6 +61,12 @@ type Service struct {
 	monitors LivenessMonitors
 	// now is the clock the per-agent online flag is computed against.
 	now func() time.Time
+	// rotation sends a sealing key rotation request to a connected agent
+	// (rotate_key.go). Nil: every request answers AGENT_OFFLINE.
+	rotation RotationRequester
+	// regionSwitch re-evaluates the switch of a per-agent region to hybrid
+	// sealing keys when an agent leaves it (issue #1177 part C). Nil skips it.
+	regionSwitch RegionSwitchEvaluator
 }
 
 // LivenessMonitors is the slice of the checks service this package drives: a
@@ -131,6 +138,17 @@ type PrivateRegionResponse struct {
 	// ChecksNeedingReseal counts the region's sealed checks not sealed to the
 	// current region key (an older key, or agent keys).
 	ChecksNeedingReseal int `json:"checksNeedingReseal"`
+	// RegionKeyClassic is set when the shared region key is a classic
+	// (X25519) key (issue #1177 part C): dash0 asks to replace it.
+	RegionKeyClassic bool `json:"regionKeyClassic,omitempty"`
+	// SealingKind is the kind of key the region's new blobs are sealed to:
+	// `x25519` (classic) or `mlkem768x25519` (hybrid).
+	SealingKind string `json:"sealingKind"`
+	// SwitchWindowStartedAt and SwitchAt describe the open switch window of
+	// a classic per-agent region: the switch to hybrid keys happens at the
+	// latest at SwitchAt, once an agent converted.
+	SwitchWindowStartedAt *time.Time `json:"switchWindowStartedAt,omitempty"`
+	SwitchAt              *time.Time `json:"switchAt,omitempty"`
 }
 
 // LivenessMonitorResponse is the part of a location's liveness monitor the
@@ -224,7 +242,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		monitors = found
 	}
 
-	regionKeys, workerCaps, err := s.regionKeyState(ctx, org.UID)
+	regionKeys, workerCaps, windows, err := s.regionKeyState(ctx, org.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -240,13 +258,7 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 			return nil, listErr
 		}
 
-		online := 0
-
-		for _, agent := range active {
-			if regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
-				online++
-			}
-		}
+		online := onlineAgents(active, cutoff)
 
 		row := PrivateRegionResponse{
 			Slug:               defs[i].Slug,
@@ -273,6 +285,8 @@ func (s *Service) ListPrivateRegions(ctx context.Context, orgSlug string) (*List
 		if keyErr := s.regionKeyRow(ctx, org.UID, &row, key, active, capsByAgent(active, workerCaps)); keyErr != nil {
 			return nil, keyErr
 		}
+
+		sealingKindRow(&row, key, active, windows)
 
 		data = append(data, row)
 	}
@@ -673,11 +687,17 @@ type AgentResponse struct {
 	RecipientFingerprint string `json:"recipientFingerprint,omitempty"`
 	// RegionKeyFingerprints are the shared region keys the agent reports
 	// holding (spec 2026-11-08-01 §2). Never the keys themselves.
-	RegionKeyFingerprints []string   `json:"regionKeyFingerprints,omitempty"`
-	Status                string     `json:"status"`
-	LastSeenAt            *time.Time `json:"lastSeenAt,omitempty"`
-	EnrolledAt            time.Time  `json:"enrolledAt"`
-	RevokedAt             *time.Time `json:"revokedAt,omitempty"`
+	RegionKeyFingerprints []string `json:"regionKeyFingerprints,omitempty"`
+	// PreviousRecipientFingerprint is the sealing key the agent replaced by a
+	// rotation, while sealed blobs still list it (issue #1177 part B).
+	PreviousRecipientFingerprint string `json:"previousRecipientFingerprint,omitempty"`
+	// CanRotateKey is set when the agent reports the rotate-key capability:
+	// an admin can ask it to rotate its sealing key.
+	CanRotateKey bool       `json:"canRotateKey"`
+	Status       string     `json:"status"`
+	LastSeenAt   *time.Time `json:"lastSeenAt,omitempty"`
+	EnrolledAt   time.Time  `json:"enrolledAt"`
+	RevokedAt    *time.Time `json:"revokedAt,omitempty"`
 	// Version is the agent's self-reported build version (spec 2026-08-19-07),
 	// resolved from its workers row — the single source of truth, never
 	// duplicated onto the agents table. NO omitempty: the dashboard's
@@ -693,6 +713,11 @@ type AgentResponse struct {
 	// agents.MinSupportedAgentVersion: the dashboard shows "Unsupported" instead
 	// of "Drifted". True when the version is unknown.
 	VersionSupported bool `json:"versionSupported"`
+	// Outdated is true when the agent is below agents.MinAgentVersion (a
+	// version it never reported counts as outdated): the dashboard shows
+	// "Outdated" and the org's admins are mailed. MinVersion is that minimum.
+	Outdated   bool   `json:"outdated"`
+	MinVersion string `json:"minVersion"`
 	// Runtime is where the agent runs: kubernetes, docker, podman or binary
 	// (spec 2026-12-01-05). Null when the agent never reported it.
 	Runtime *string `json:"runtime"`
@@ -707,6 +732,17 @@ type AgentResponse struct {
 	// for a version it still does not run): the dashboard shows the
 	// runtime-specific fix.
 	UpgradeIgnored bool `json:"upgradeIgnored"`
+	// SealingKeyUpdateNeeded is set when the agent holds a classic sealing
+	// key only and cannot replace it on its own (read-only identity): the
+	// operator runs `solidping agent keys rotate` (issue #1177 part C).
+	SealingKeyUpdateNeeded bool `json:"sealingKeyUpdateNeeded"`
+	// SealingOutOfSync is set when the agent had no hybrid key when its
+	// region switched: it gets no new sealed checks until it registers one.
+	SealingOutOfSync bool `json:"sealingOutOfSync"`
+	// NextRecipientFingerprint is the hybrid key waiting for the region to
+	// switch; SealingSwitchAt is the latest date of that switch.
+	NextRecipientFingerprint string     `json:"nextRecipientFingerprint,omitempty"`
+	SealingSwitchAt          *time.Time `json:"sealingSwitchAt,omitempty"`
 	// Online reports whether the agent is connected: active and seen within
 	// the liveness window — regions.IsAgentLive, the rule the location's
 	// liveness monitor uses (spec 2026-09-25-05). Computed server-side so the
@@ -745,32 +781,48 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 	cutoff := regions.LivenessCutoff(s.now())
 	data := make([]AgentResponse, 0, len(rows))
 
+	windows, err := sealing.RegionWindows(ctx, s.db, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, row := range rows {
 		recipientFP := ""
-		if row.X25519PublicKey != "" {
-			recipientFP = credentials.RecipientFingerprint(row.X25519PublicKey)
+		if row.SealingPublicKey != "" {
+			recipientFP = credentials.RecipientFingerprint(row.SealingPublicKey)
+		}
+
+		previousFP := ""
+		if row.PreviousSealingPublicKey != nil {
+			previousFP = credentials.RecipientFingerprint(*row.PreviousSealingPublicKey)
 		}
 
 		data = append(data, AgentResponse{
-			UID:                   row.UID,
-			Name:                  row.Name,
-			Region:                row.Region,
-			RecipientFingerprint:  recipientFP,
-			RegionKeyFingerprints: sealing.RegionKeyFingerprints(caps[row.UID]),
-			Fingerprint:           row.Fingerprint,
-			Status:                row.Status,
-			LastSeenAt:            row.LastSeenAt,
-			EnrolledAt:            row.EnrolledAt,
-			RevokedAt:             row.RevokedAt,
-			Version:               versions[row.UID].version,
-			VersionPinned:         versions[row.UID].pinned,
-			VersionSupported:      versionSupported(versions[row.UID].version),
-			Runtime:               versions[row.UID].runtime,
-			SelfUpdated:           versions[row.UID].selfUpdated,
-			ImageVersion:          versions[row.UID].imageVersion,
-			UpgradeIgnored:        versions[row.UID].upgradeIgnored,
-			Online:                regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
+			UID:                          row.UID,
+			Name:                         row.Name,
+			Region:                       row.Region,
+			RecipientFingerprint:         recipientFP,
+			PreviousRecipientFingerprint: previousFP,
+			CanRotateKey:                 slices.Contains(caps[row.UID], agentcrypto.RotateKeyCapability),
+			RegionKeyFingerprints:        sealing.RegionKeyFingerprints(caps[row.UID]),
+			Fingerprint:                  row.Fingerprint,
+			Status:                       row.Status,
+			LastSeenAt:                   row.LastSeenAt,
+			EnrolledAt:                   row.EnrolledAt,
+			RevokedAt:                    row.RevokedAt,
+			Version:                      versions[row.UID].version,
+			VersionPinned:                versions[row.UID].pinned,
+			VersionSupported:             versionSupported(versions[row.UID].version),
+			Outdated:                     versionOutdated(versions[row.UID].version),
+			MinVersion:                   agentcrypto.MinAgentVersion,
+			Runtime:                      versions[row.UID].runtime,
+			SelfUpdated:                  versions[row.UID].selfUpdated,
+			ImageVersion:                 versions[row.UID].imageVersion,
+			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
+			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
 		})
+
+		hybridKeyState(&data[len(data)-1], row, windows)
 	}
 
 	return &ListAgentsResponse{Data: data}, nil
@@ -913,6 +965,8 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 			Version:          versions[row.UID].version,
 			VersionPinned:    versions[row.UID].pinned,
 			VersionSupported: versionSupported(versions[row.UID].version),
+			Outdated:         versionOutdated(versions[row.UID].version),
+			MinVersion:       agentcrypto.MinAgentVersion,
 			Runtime:          versions[row.UID].runtime,
 			SelfUpdated:      versions[row.UID].selfUpdated,
 			ImageVersion:     versions[row.UID].imageVersion,
@@ -967,6 +1021,14 @@ func (s *Service) RevokeAgent(ctx context.Context, orgSlug, uid string) error {
 	s.recordAgentKeyRevoked(ctx, org.UID, agent, "revoked")
 
 	s.ResealRegion(ctx, org.UID, agent.Region)
+
+	// The last classic agent leaving may let the region switch.
+	if s.regionSwitch != nil {
+		if switchErr := s.regionSwitch.EvaluateRegion(ctx, org.UID, agent.Region); switchErr != nil {
+			slog.WarnContext(ctx, "Could not evaluate the region's switch to hybrid sealing keys",
+				"region", agent.Region, "error", switchErr)
+		}
+	}
 
 	return nil
 }
@@ -1101,4 +1163,72 @@ func filterPrivate(regionList []string) []string {
 // versionSupported is agents.VersionSupported for a possibly-unreported version.
 func versionSupported(version *string) bool {
 	return version == nil || agentcrypto.VersionSupported(*version)
+}
+
+// versionOutdated is agents.AgentOutdated for a possibly-unreported version: a
+// version never reported counts as outdated.
+func versionOutdated(version *string) bool {
+	if version == nil {
+		return agentcrypto.AgentOutdated("")
+	}
+
+	return agentcrypto.AgentOutdated(*version)
+}
+
+// sealingKindRow fills the hybrid key fields of a private region row (issue
+// #1177 part C).
+func sealingKindRow(
+	row *PrivateRegionResponse, key *sealing.RegionKey, active []*models.Agent, windows map[string]sealing.RegionWindow,
+) {
+	if key != nil {
+		row.RegionKeyClassic = models.IsClassicSealingKey(key.Recipient)
+		row.SealingKind = string(credentials.KindHybrid)
+
+		if row.RegionKeyClassic {
+			row.SealingKind = string(credentials.KindClassic)
+		}
+
+		return
+	}
+
+	row.SealingKind = string(sealing.PerAgentRegionKind(active))
+
+	if window, open := windows[row.Region]; open && row.SealingKind == string(credentials.KindClassic) {
+		started := window.StartedAt
+		switchAt := started.Add(sealing.SwitchWindow)
+		row.SwitchWindowStartedAt = &started
+		row.SwitchAt = &switchAt
+	}
+}
+
+// hybridKeyState fills the hybrid key fields of an agent row.
+func hybridKeyState(out *AgentResponse, row *models.Agent, windows map[string]sealing.RegionWindow) {
+	if row.Status != models.AgentStatusActive {
+		return
+	}
+
+	out.SealingKeyUpdateNeeded = row.SealingKeyUpdateNeeded() && !out.CanRotateKey
+	out.SealingOutOfSync = row.SealingPublicKey == "" && row.NextSealingKey() == ""
+
+	if next := row.NextSealingKey(); next != "" {
+		out.NextRecipientFingerprint = credentials.RecipientFingerprint(next)
+
+		if window, open := windows[row.Region]; open {
+			switchAt := window.StartedAt.Add(sealing.SwitchWindow)
+			out.SealingSwitchAt = &switchAt
+		}
+	}
+}
+
+// onlineAgents counts the agents seen within the liveness window.
+func onlineAgents(active []*models.Agent, cutoff time.Time) int {
+	online := 0
+
+	for _, agent := range active {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+			online++
+		}
+	}
+
+	return online
 }

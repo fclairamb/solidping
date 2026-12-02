@@ -93,6 +93,9 @@
     "agent.connected": "Agent Connected",
     "agent.disconnected": "Agent Disconnected",
     "agent.outdated": "Agent Outdated",
+    "agent.sealing_key_rotated": "Agent Sealing Key Rotated",
+    "agent.out_of_sync": "Agent Out Of Sync",
+    "private_region.sealing_switched": "Private Region Sealing Switched",
     "discovery.scan_started": "Discovery Scan Started",
     "discovery.scan_canceled": "Discovery Scan Canceled",
     "discovery.chunk_refused": "Discovery Chunk Refused"
@@ -171,7 +174,8 @@
       "statuspage": "Status page publications",
       "status_update": "Status updates",
       "region": "Regions",
-      "agent": "Private locations"
+      "agent": "Private locations",
+      "private_region": "Private region keys"
     },
     "columns": {
       "time": "Time",

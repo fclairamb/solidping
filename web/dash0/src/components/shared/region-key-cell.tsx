@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, Check as CheckIcon, ClipboardPaste, Copy, Download, KeyRound, RotateCw, X } from "lucide-react";
 
 import { useDeleteRegionKey, useSetRegionKey, type PrivateRegion } from "@/api/hooks";
+import { ApiError, type ApiErrorField } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +25,16 @@ import {
   regionKeyPredatesFix,
 } from "@/lib/region-key-advisory";
 import { canSealInBrowser, generateRegionKey, isAgeRecipient, type GeneratedRegionKey } from "@/lib/sealing";
+
+/** Error code of a region key some active agents do not report (issue #1177 part C). */
+const REGION_KEY_NOT_DISTRIBUTED = "REGION_KEY_NOT_DISTRIBUTED";
+
+/** A region key the server refused because some agents do not hold it yet. */
+interface NotDistributed {
+  recipient: string;
+  /** The agents missing it: uid as name, agent name as message. */
+  agents: ApiErrorField[];
+}
 
 /** The offline region key command (a verbatim command). */
 const REGION_KEY_COMMAND = ["solidping", "agent", "region-key", "generate"].join(" ");
@@ -50,6 +61,7 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
   // Kept once started, so its result stays on screen after the count drops.
   const [rewrapStarted, setRewrapStarted] = useState(false);
   const [pasted, setPasted] = useState("");
+  const [notDistributed, setNotDistributed] = useState<NotDistributed | null>(null);
   const shared = region.keyMode === "shared" && region.regionKey;
   // The identity is on screen only while the dialog is open: replay stays
   // paused for that time (GHSA-c9qq-4m99-c7f6).
@@ -94,17 +106,37 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
     if (next === "perAgent" && shared) deleteKey.mutate(region.slug);
   };
 
+  // Sets the key; a key some active agents do not report holding yet comes
+  // back as a 409 listing them, confirmed separately with `force`.
+  const putKey = async (recipient: string): Promise<boolean> => {
+    try {
+      await setKey.mutateAsync({ slug: region.slug, recipient });
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.code === REGION_KEY_NOT_DISTRIBUTED) {
+        setNotDistributed({ recipient, agents: err.fields ?? [] });
+        return true;
+      }
+      throw err;
+    }
+  };
+
   const confirm = async () => {
     if (!generated) return;
-    await setKey.mutateAsync({ slug: region.slug, recipient: generated.recipient });
-    setGenerated(null);
+    if (await putKey(generated.recipient)) setGenerated(null);
   };
 
   const confirmPasted = async () => {
     if (!isAgeRecipient(pasted)) return;
-    await setKey.mutateAsync({ slug: region.slug, recipient: pasted.trim() });
+    if (!(await putKey(pasted.trim()))) return;
     setPasting(false);
     setPasted("");
+  };
+
+  const confirmForce = async () => {
+    if (!notDistributed) return;
+    await setKey.mutateAsync({ slug: region.slug, recipient: notDistributed.recipient, force: true });
+    setNotDistributed(null);
   };
 
   return (
@@ -161,6 +193,19 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
           </Button>
         </div>
       )}
+      {shared && region.regionKeyClassic && (
+        <div
+          className="flex max-w-md items-start gap-1 text-xs text-status-warning"
+          data-testid="region-key-classic-warning"
+          data-region={region.slug}
+        >
+          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+          <div className="space-y-0.5">
+            <p className="font-medium">{t("privateLocations.sealingHybrid.classicWarning")}</p>
+            <p className="text-muted-foreground">{t("privateLocations.sealingHybrid.classicWarningHint")}</p>
+          </div>
+        </div>
+      )}
       {shared && (region.agentsWithRegionKey ?? 0) === 0 && (
         <p className="flex items-center gap-1 text-xs text-status-warning" data-testid={`region-key-no-agent-${region.slug}`}>
           <AlertTriangle className="h-3 w-3" />
@@ -215,7 +260,7 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
             <Input
               value={pasted}
               onChange={(event) => setPasted(event.target.value)}
-              placeholder="age1…"
+              placeholder="age1pq1…"
               aria-label={t("privateLocations.regionKey.pasteLabel")}
               data-testid="region-key-paste-input"
             />
@@ -279,6 +324,38 @@ export function RegionKeyCell({ org, region }: { org: string; region: PrivateReg
             </Button>
             <Button onClick={confirm} disabled={setKey.isPending} data-testid="region-key-confirm">
               {t("privateLocations.regionKey.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!notDistributed} onOpenChange={(open) => !open && setNotDistributed(null)}>
+        <DialogContent data-testid="region-key-not-distributed-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("privateLocations.sealingHybrid.notDistributedTitle")}</DialogTitle>
+            <DialogDescription>{t("privateLocations.sealingHybrid.notDistributedBody")}</DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm" data-testid="region-key-not-distributed-list">
+            {notDistributed?.agents.map((agent) => (
+              <li key={agent.name} data-testid={`region-key-not-distributed-agent-${agent.name}`}>
+                {agent.message}
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setNotDistributed(null)}
+              data-testid="region-key-not-distributed-cancel"
+            >
+              {t("privateLocations.sealingHybrid.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmForce}
+              disabled={setKey.isPending}
+              data-testid="region-key-force-confirm"
+            >
+              {t("privateLocations.sealingHybrid.forceConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

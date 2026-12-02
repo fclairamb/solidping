@@ -17,8 +17,8 @@ import (
 // Outdated private-location agent notice (spec 2026-11-26-03).
 
 const (
-	outdatedServer = "0.55.0"
-	outdatedOld    = "0.49.3"
+	outdatedServer = "0.65.0"
+	outdatedOld    = "0.64.0"
 	outdatedAdmin  = "admin@acme.test"
 )
 
@@ -128,7 +128,7 @@ func TestLegacyAgentIsReportedOnceThenDeduplicated(t *testing.T) {
 	r.Equal(1, e.emailJobs())
 
 	// A server upgrade makes it worth telling again.
-	withServerVersion(t, "0.56.0")
+	withServerVersion(t, "0.66.0")
 	claimOnNewConnection(t, e, keys, enrolled.AgentUID, "n-3", legacyClaim("c3", outdatedOld))
 	r.Len(e.agentEvents(models.EventTypeAgentOutdated), 2)
 	r.Equal(2, e.emailJobs())
@@ -215,11 +215,11 @@ func TestSystemAgentIsNeverReported(t *testing.T) {
 	}
 }
 
-// An agent below MinSupportedAgentVersion is told it is unsupported, not just
-// outdated: the event carries the flag and the email says so.
+// An agent below MinAgentVersion no longer gets the per-agent notice: the
+// hourly sweep's per-org digest covers it (issue #1177 part A).
 //
 //nolint:paralleltest // mutates version.Version
-func TestUnsupportedAgentNoticeSaysUnsupported(t *testing.T) {
+func TestBelowMinimumAgentGetsNoPerAgentNotice(t *testing.T) {
 	withServerVersion(t, outdatedServer)
 
 	r := require.New(t)
@@ -229,30 +229,8 @@ func TestUnsupportedAgentNoticeSaysUnsupported(t *testing.T) {
 	resp := roundTrip(t, conn, legacyClaim("c1", "0.40.0"))
 	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
 
-	events := e.agentEvents(models.EventTypeAgentOutdated)
-	r.Len(events, 1)
-	r.Equal(true, events[0].Payload["unsupported"])
-
-	var jobs []*models.Job
-
-	r.NoError(e.dbSvc.DB().NewSelect().Model(&jobs).Where("type = ?", "email").Scan(t.Context()))
-
-	found := false
-
-	for _, job := range jobs {
-		if job.Config["template"] != "agent-outdated.html" {
-			continue
-		}
-
-		data, ok := job.Config["templateData"].(map[string]any)
-		r.True(ok)
-		r.Equal(true, data["Unsupported"])
-		r.Equal(agentcrypto.MinSupportedAgentVersion, data["MinVersion"])
-
-		found = true
-	}
-
-	r.True(found)
+	r.Empty(e.agentEvents(models.EventTypeAgentOutdated))
+	r.Zero(e.emailJobs())
 }
 
 func TestOutdatedEmailDataUnsupportedFlag(t *testing.T) {

@@ -354,6 +354,11 @@ export async function sealSecrets(
   if (recipients.length === 0) {
     throw new Error("no recipient to seal to");
   }
+  // One blob is all classic or all hybrid (issue #1177 part C): typage would
+  // seal to a mixed list, which defeats the post-quantum keys.
+  if (new Set(recipients.map(({ recipient }) => recipientKind(recipient))).size > 1) {
+    throw new Error(MIXED_RECIPIENT_KINDS);
+  }
   const { Encrypter } = await import("age-encryption");
   const encrypter = new Encrypter();
   for (const { recipient } of recipients) {
@@ -381,21 +386,37 @@ export async function sealSecrets(
   };
 }
 
+/** Error message of a recipient list mixing classic and hybrid keys. */
+export const MIXED_RECIPIENT_KINDS = "recipients mix classic and hybrid keys";
+
+/**
+ * The kind of an age recipient (issue #1177 part C): `age1pq1…` is a hybrid
+ * (ML-KEM-768 + X25519, post-quantum) key, any other `age1…` a classic
+ * X25519 one. The prefix only routes: the server parses the key.
+ */
+export function recipientKind(recipient: string): "hybrid" | "classic" {
+  return recipient.startsWith("age1pq1") ? "hybrid" : "classic";
+}
+
 /** A freshly generated shared region key. */
 export interface GeneratedRegionKey {
-  /** "AGE-SECRET-KEY-1…": shown once, never sent to the server. */
+  /** "AGE-SECRET-KEY-PQ-1…": shown once, never sent to the server. */
   identity: string;
-  /** "age1…": the only half the server receives. */
+  /** "age1pq1…": the only half the server receives. */
   recipient: string;
   fingerprint: string;
 }
 
-/** Generates a shared region key in the browser (spec 2026-11-08-01 §2). */
+/**
+ * Generates a shared region key in the browser (spec 2026-11-08-01 §2): a
+ * hybrid (post-quantum) key, the only kind the server accepts now (issue
+ * #1177 part C).
+ */
 export async function generateRegionKey(): Promise<GeneratedRegionKey> {
-  const { generateX25519Identity, identityToRecipient } = await import(
+  const { generateHybridIdentity, identityToRecipient } = await import(
     "age-encryption"
   );
-  const identity = await generateX25519Identity();
+  const identity = await generateHybridIdentity();
   const recipient = await identityToRecipient(identity);
   return { identity, recipient, fingerprint: await recipientFingerprint(recipient) };
 }
@@ -408,7 +429,11 @@ export function isBrowserSealingEligible(regions: string[]): boolean {
   return regions.length > 0 && regions.every((region) => region.startsWith("@"));
 }
 
-/** A pasted age X25519 recipient: `age1` and 58 bech32 characters (spec 2026-11-10-03 §3). */
+/**
+ * A pasted hybrid age recipient: `age1pq1` and 1,952 bech32 characters (spec
+ * 2026-11-10-03 §3, issue #1177 part C). Classic `age1…` keys are refused:
+ * new region keys are post-quantum.
+ */
 export function isAgeRecipient(value: string): boolean {
-  return /^age1[02-9ac-hj-np-z]{58}$/.test(value.trim());
+  return /^age1pq1[02-9ac-hj-np-z]{1952}$/.test(value.trim());
 }

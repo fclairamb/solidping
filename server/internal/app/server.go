@@ -154,6 +154,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
+	"github.com/fclairamb/solidping/server/internal/sealingswitch"
 	"github.com/fclairamb/solidping/server/internal/securityheaders"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
@@ -1327,7 +1328,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	discoverySvc.SetWorkerTasks(s.services.WorkerTasks)
 	discoverySvc.SetEntitlements(s.services.Entitlements)
 	discoverytask.Register(discoverytask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
-	checksService.SetRewrapper(rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks}))
+	rewrapServer := rewraptask.Register(rewraptask.Deps{DB: s.dbService, Tasks: s.services.WorkerTasks})
+	checksService.SetRewrapper(rewrapServer)
 
 	discoveryHandler := discovery.NewHandler(discoverySvc, s.config)
 	orgDiscovery := orgGroup("/orgs/:org/discovery")
@@ -1464,6 +1466,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgAgentsAdmin.GET("/agents", agentsAdminHandler.ListAgents)
 	orgAgentsAdmin.PATCH("/agents/:uid", agentsAdminHandler.UpdateAgent)
 	orgAgentsAdmin.DELETE("/agents/:uid", agentsAdminHandler.RevokeAgent)
+	orgAgentsAdmin.POST("/agents/:uid/rotate-sealing-key", agentsAdminHandler.RotateSealingKey)
 
 	// Files + attachments. Created HERE rather than next to the /files routes
 	// below because three later blocks need them: the agent upload endpoint,
@@ -1502,6 +1505,16 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		agentsAdminSvc.ResealRegion,
 	)
 	agentWSHandler.SetLivenessMonitors(checksService)
+	// Sealing key rotation (issue #1177 part B): the re-wrap of the blobs left
+	// on the old key, and the admin's rotation request down the socket.
+	agentWSHandler.SetRotationRewrapper(rewrapServer)
+	agentsAdminSvc.SetRotationRequester(agentWSHandler)
+	// Hybrid sealing keys (issue #1177 part C): the switch of per-agent
+	// regions, evaluated on enrollments, rotations, revocations and hourly.
+	sealingSwitch := sealingswitch.New(s.dbService, rewrapServer, s.services.Jobs, s.config.Server.BaseURL)
+	agentWSHandler.SetRegionSwitcher(sealingSwitch)
+	agentsAdminSvc.SetRegionSwitcher(sealingSwitch)
+	s.services.SealingSwitch = sealingSwitch
 	agentWSHandler.SetOutdatedNotifier(agentws.OutdatedNotifier{Jobs: s.services.Jobs, BaseURL: s.config.Server.BaseURL})
 	api.GET("/agent/ws", agentWSHandler.Serve)
 	s.agentWS = agentWSHandler

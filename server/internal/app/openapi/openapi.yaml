@@ -88,6 +88,8 @@ tags:
     description: Status page incident updates published to subscribers
   - name: Agents
     description: Routes a deported agent calls with its Ed25519 signed headers
+  - name: Private locations
+    description: Org admin management of private locations and their deported agents
 
 paths:
   # Deported agents
@@ -1816,6 +1818,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreateTokenResponse"
+
+  # Private locations
+  /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key:
+    post:
+      tags: [Private locations]
+      summary: Ask an agent to rotate its sealing key
+      operationId: rotateAgentSealingKey
+      description: >
+        Org admin only. Sends a rotate-key request to the connected agent: it
+        generates a new sealing key, saves it to its keys file, proves to the
+        server it holds both keys, and the server then re-wraps every sealed
+        secret listing the old key on that agent. The rotation is asynchronous;
+        the agent.sealing_key_rotated event records it. A re-sealed blob does
+        not protect copies of the old blob: after a leak, change the
+        credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to
+        this server), AGENT_CANNOT_ROTATE (its identity comes from
+        SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`),
+        ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: uid
+          in: path
+          required: true
+          description: Agent UID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: Rotation requested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [requested]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   # Check APIs
   /api/v1/orgs/{org}/checks:

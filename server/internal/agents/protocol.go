@@ -10,6 +10,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/plugins/protocol"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
+	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // ProtocolVersion is announced in the `hello` frame so agents can detect
@@ -24,6 +25,16 @@ const ProtocolVersion = 1
 // it is flagged "Unsupported" in the dashboard and logged once per connection.
 const MinSupportedAgentVersion = "0.41.0"
 
+// MinAgentVersion is the version below which an agent is "outdated": it is
+// flagged in the dashboard, the org's admins are mailed once, and the agent
+// logs an error on connect. It is independent of the compatibility floor
+// MinSupportedAgentVersion (never below it, see the invariant test), so it can
+// be raised without removing any shim. Nothing is refused (issue #1177 part A).
+//
+// 0.62.0 is the first release whose agents generate hybrid (post-quantum)
+// sealing keys and convert their classic one (issue #1177 part C).
+const MinAgentVersion = "0.62.0"
+
 // HeaderBootID carries the agent's boot ID on a signed reconnect, which has
 // no frame of its own (the enroll frame carries it as BootID). See
 // ClientFrame.BootID. Not covered by the reconnect signature: the worst a
@@ -35,6 +46,14 @@ const (
 	MsgTypeEnroll = "enroll"
 	MsgTypeClaim  = "claim"
 	MsgTypeResult = "result"
+	// MsgTypeRotateKey asks the server to replace the agent's sealing key by
+	// NewSealingPublicKey (issue #1177 part B). The server answers `ack` when
+	// it already is the current key, a rotate-key-challenge, or an `error`
+	// with one of the Rotation* codes.
+	MsgTypeRotateKey = "rotate-key"
+	// MsgTypeRotateKeyProof answers a rotate-key-challenge: the values sealed
+	// to the current and to the new key (CurrentAnswer, NewAnswer).
+	MsgTypeRotateKeyProof = "rotate-key-proof"
 )
 
 // Server -> client frame types.
@@ -78,7 +97,71 @@ const (
 	// UNSOLICITED AND UNCORRELATED, like the two frames above: an agent that
 	// predates it ignores it, which is what keeps the rollout order free.
 	MsgTypeUpgrade = "upgrade"
+	// MsgTypeRotateKeyChallenge answers a rotate-key frame (correlated by
+	// ID): one value sealed to the agent's current sealing key, one to the
+	// new key (CurrentChallenge, NewChallenge). The agent proves it holds
+	// both with a rotate-key-proof within RotationChallengeTTL.
+	MsgTypeRotateKeyChallenge = "rotate-key-challenge"
+	// MsgTypeRotateKeyRequest asks the agent to rotate its sealing key (an
+	// admin asked for it). UNSOLICITED AND UNCORRELATED: it is only sent to
+	// an agent reporting RotateKeyCapability.
+	MsgTypeRotateKeyRequest = "rotate-key-request"
 )
+
+// RotateKeyCapability is what an agent able to rotate its sealing key
+// reports: its keys file is writable (an agent started with SP_AGENT_KEYS
+// cannot save a new identity, its operator runs `solidping agent keys rotate`).
+const RotateKeyCapability = "rotate-key"
+
+// RotationChallengeTTL is how long the server waits for a rotate-key-proof.
+const RotationChallengeTTL = 60 * time.Second
+
+// Error codes of a refused sealing key rotation (issue #1177 part B).
+const (
+	// RotationInvalidKey is a new key that is not an age recipient of a
+	// supported kind.
+	RotationInvalidKey = "ROTATION_INVALID_KEY"
+	// RotationInProgress is a rotation while blobs still list the agent's
+	// previous key: their re-wrap has not finished.
+	RotationInProgress = "ROTATION_IN_PROGRESS"
+	// RotationWeakerKey is a new key weaker than the current one.
+	RotationWeakerKey = "ROTATION_WEAKER_KEY"
+	// RotationDuplicateKey is a new key equal to another live agent's key, a
+	// region key of the organization (current or retired), or a key this
+	// agent already used.
+	RotationDuplicateKey = "ROTATION_DUPLICATE_KEY"
+	// RotationNoChallenge is a proof without a pending challenge, or after
+	// it expired.
+	RotationNoChallenge = "ROTATION_NO_CHALLENGE"
+	// RotationInvalidProof is a proof that does not open both challenges.
+	RotationInvalidProof = "ROTATION_INVALID_PROOF"
+	// RotationConflict is a rotation another one overtook: the current key
+	// changed meanwhile.
+	RotationConflict = "ROTATION_CONFLICT"
+)
+
+// SealingFingerprints are the agent's sealing key fingerprints the server
+// holds, on the identity hello: the current one, and the previous one while
+// a blob still lists it. An agent drops an older identity only when neither
+// names it.
+type SealingFingerprints struct {
+	Current  string `json:"current,omitempty"`
+	Previous string `json:"previous,omitempty"`
+	// Next is a hybrid key registered while the agent's per-agent region
+	// still seals to classic keys (issue #1177 part C): it becomes current
+	// when the region switches. The agent keeps the identity and does not
+	// send rotate-key for it again.
+	Next string `json:"next,omitempty"`
+}
+
+// SealingKindHybrid is the sealingKinds entry of a server that seals to
+// hybrid (post-quantum) keys (issue #1177 part C).
+const SealingKindHybrid = "mlkem768x25519"
+
+// SealingKeyClassicCode refuses the enrollment of an agent that sent a
+// classic (X25519) sealing key: it is too old to generate a hybrid one
+// (issue #1177 part C). Already enrolled agents keep reconnecting.
+const SealingKeyClassicCode = "SEALING_KEY_CLASSIC"
 
 // ClientFrame is the envelope every agent->server frame decodes into. Fields
 // irrelevant to the frame's type are left zero.
@@ -97,6 +180,12 @@ type ClientFrame struct {
 	// process cannot finish the runs the old one leased. OPTIONAL: an older
 	// agent omits it and its leases wait for expiry, as before.
 	BootID string `json:"bootId,omitempty"`
+
+	// rotate-key
+	NewSealingPublicKey string `json:"newSealingPublicKey,omitempty"`
+	// rotate-key-proof
+	CurrentAnswer string `json:"currentAnswer,omitempty"`
+	NewAnswer     string `json:"newAnswer,omitempty"`
 
 	// claim
 	MaxJobs  int    `json:"maxJobs,omitempty"`
@@ -292,6 +381,23 @@ type ServerFrame struct {
 	// carried on every hello (spec 2026-11-22-04). Informational: older
 	// agents ignore it, older servers omit it.
 	ServerVersion string `json:"serverVersion,omitempty"`
+	// MinAgentVersion is the version below which the server counts an agent as
+	// outdated (MinAgentVersion), carried on every hello so the agent can log
+	// that it is. Older servers omit it.
+	MinAgentVersion string `json:"minAgentVersion,omitempty"`
+	// SealingFingerprints, on the identity hello, are this agent's sealing
+	// key fingerprints as the server holds them (issue #1177 part B). Older
+	// servers omit it: the agent then never rotates nor drops an identity.
+	SealingFingerprints *SealingFingerprints `json:"sealingFingerprints,omitempty"`
+	// SealingKinds, on both hellos, are the sealing key kinds the server
+	// seals to (issue #1177 part C): "x25519" and "mlkem768x25519". A new
+	// agent generates a hybrid key when it lists mlkem768x25519; an older
+	// server omits it, and the agent then generates a classic key.
+	SealingKinds []string `json:"sealingKinds,omitempty"`
+
+	// rotate-key-challenge
+	CurrentChallenge string `json:"currentChallenge,omitempty"`
+	NewChallenge     string `json:"newChallenge,omitempty"`
 
 	// jobs
 	Jobs []AgentJob `json:"jobs,omitempty"`
@@ -454,4 +560,26 @@ func versionAtLeast(agentVersion, minimum string) bool {
 	}
 
 	return semver.Compare(canonical, "v"+strings.TrimPrefix(minimum, "v")) >= 0
+}
+
+// AgentOutdated reports whether an agent's self-reported version is below
+// MinAgentVersion, against this server's own version.
+func AgentOutdated(agentVersion string) bool {
+	return AgentOutdatedAgainst(agentVersion, version.Get().Version)
+}
+
+// AgentOutdatedAgainst is AgentOutdated for an explicit server version: a dev
+// server (or dev agent) never has outdated agents, an empty agent version
+// (never reported) is outdated, a valid release below MinAgentVersion is
+// outdated, and an unparsable non-empty version is unknown, so not outdated.
+func AgentOutdatedAgainst(agentVersion, serverVersion string) bool {
+	if serverVersion == "" || serverVersion == "dev" || agentVersion == "dev" {
+		return false
+	}
+
+	if agentVersion == "" {
+		return true
+	}
+
+	return VersionOlder(agentVersion, MinAgentVersion)
 }

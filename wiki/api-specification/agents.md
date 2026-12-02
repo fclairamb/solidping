@@ -171,6 +171,22 @@ read at enrollment. Returns the agent row, as in the list.
 ### DELETE /api/v1/orgs/:org/agents/:uid
 Deregister an agent. Its key is invalidated and further connects are refused.
 
+### POST /api/v1/orgs/:org/agents/:uid/rotate-sealing-key
+Ask a connected agent to rotate its sealing key (issue #1177 part B). The
+server sends the unsolicited `rotate-key-request` frame down the agent's
+socket and answers `202 {"status":"requested"}`; the agent then runs the
+rotation on its own (`rotate-key` / `rotate-key-challenge` /
+`rotate-key-proof`, see `server/internal/handlers/agentws/rotate.go`) and the
+`agent.sealing_key_rotated` event records it. `409` with a reason `code`:
+`AGENT_OFFLINE` (not seen lately, or no live connection on this replica),
+`AGENT_CANNOT_ROTATE` (the agent does not report the `rotate-key` capability:
+its identity comes from `SP_AGENT_KEYS`, operators run
+`solidping agent keys rotate`), `ROTATION_IN_PROGRESS` (a sealed blob still
+lists its previous key).
+
+The agent list carries `canRotateKey` (the agent reports `rotate-key`) and
+`previousRecipientFingerprint` (the replaced key, while a blob still lists it).
+
 ## Fleet-wide agent view
 
 Auth: **superadmin** (not org-scoped — this is the only surface that can see

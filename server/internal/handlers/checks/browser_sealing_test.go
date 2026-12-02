@@ -166,7 +166,7 @@ func testBrowserSealedCreateRefusals(t *testing.T, env sealingEnv) {
 		return clientSeal(t, map[string]any{"basicAuth": "alice:hunter2"}, keys.X25519Recipient)
 	}
 
-	_, otherRecipient, err := credentials.GenerateX25519Keypair()
+	_, otherRecipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -270,7 +270,7 @@ func testBrowserSealedStaleFingerprintsCarryCurrentRecipients(t *testing.T, env 
 	r := require.New(t)
 	svc, _, org, keys := setupBrowserSealing(t, env)
 
-	_, otherRecipient, err := credentials.GenerateX25519Keypair()
+	_, otherRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	_, err = svc.CreateCheck(t.Context(), org.Slug, sealedCheckRequest("stale",
@@ -520,7 +520,7 @@ func testSealingRecipientsEndpoint(t *testing.T, env sealingEnv) {
 	r.Equal(sealing.RecipientKindAgent, got[0].Kind)
 	r.Equal(credentials.RecipientFingerprint(keys.X25519Recipient), got[0].Fingerprint)
 
-	_, regionRecipient, err := credentials.GenerateX25519Keypair()
+	_, regionRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 	key, err := sealing.NewRegionKey(regionRecipient, testNow())
 	r.NoError(err)
@@ -569,7 +569,7 @@ func testSharedRegionKeySealing(t *testing.T, env sealingEnv) {
 		clientSeal(t, map[string]any{"basicAuth": "a:b"}, keys.X25519Recipient), sealTestRegion))
 	r.NoError(err)
 
-	regionIdentity, regionRecipient, err := credentials.GenerateX25519Keypair()
+	regionIdentity, regionRecipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 	key, err := sealing.NewRegionKey(regionRecipient, testNow())
 	r.NoError(err)
@@ -605,7 +605,7 @@ func testSharedRegionKeySealing(t *testing.T, env sealingEnv) {
 	r.False(*got.NeedsReseal)
 
 	// Rotating the key flags it.
-	_, rotated, err := credentials.GenerateX25519Keypair()
+	_, rotated, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 	newKey, err := sealing.NewRegionKey(rotated, testNow())
 	r.NoError(err)

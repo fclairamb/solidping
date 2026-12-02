@@ -268,7 +268,12 @@ func validateSealedSecretsShape(
 		fps[fp] = struct{}{}
 	}
 
-	if err := credentials.ValidateSealedCiphertext(sealed.CT, len(sealed.Fingerprints)); err != nil {
+	kind, err := credentials.CiphertextKind(sealed.CT)
+	if err != nil {
+		return invalidSealed("%v", err)
+	}
+
+	if err := credentials.ValidateSealedCiphertext(sealed.CT, kind, len(sealed.Fingerprints)); err != nil {
 		return invalidSealed("%v", err)
 	}
 
@@ -331,6 +336,17 @@ func (s *Service) validateClientSealing(
 		return nil, &SealingRecipientsChangedError{Recipients: recipients}
 	}
 
+	// The blob must be sealed to the recipients' kind (issue #1177 part C):
+	// a classic blob for hybrid keys (or the reverse) opens nowhere.
+	wantKind, err := credentials.RecipientsKind(sealing.RecipientKeys(recipients))
+	if err != nil {
+		return nil, err
+	}
+
+	if gotKind, _ := credentials.CiphertextKind(sealed.CT); gotKind != wantKind {
+		return nil, invalidSealed("ct is sealed to %s keys, the recipients are %s keys", gotKind, wantKind)
+	}
+
 	return got, nil
 }
 
@@ -348,7 +364,11 @@ func (s *Service) applyClientSealing(
 
 	secretFields := s.secretFieldsForType(ctx, check.OrganizationUID, check.Type)
 
-	envelope, err := credentials.BuildClientSealedEnvelope(got, sealed.CT)
+	// validateClientSealing already read the kind (and refused a blob it
+	// could not read), so this cannot fail.
+	kind, _ := credentials.CiphertextKind(sealed.CT)
+
+	envelope, err := credentials.BuildClientSealedEnvelope(kind, got, sealed.CT)
 	if err != nil {
 		return err
 	}

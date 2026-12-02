@@ -8621,6 +8621,13 @@ export interface PrivateRegion {
   agentsWithRegionKey?: number;
   /** Sealed checks of the region not sealed to the current region key. */
   checksNeedingReseal?: number;
+  /** The shared region key is a classic (X25519) key (issue #1177 part C). */
+  regionKeyClassic?: boolean;
+  /** Kind new blobs are sealed to: `x25519` (classic) or `mlkem768x25519`. */
+  sealingKind?: "x25519" | "mlkem768x25519";
+  /** Open switch window of a classic per-agent region: switch at the latest at switchAt. */
+  switchWindowStartedAt?: string;
+  switchAt?: string;
   slug: string;
   name: string;
   emoji: string;
@@ -8664,8 +8671,22 @@ export interface AgentInfo {
   fingerprint: string;
   /** Fingerprint of the agent's X25519 sealing key (spec 2026-11-08-01). */
   recipientFingerprint?: string;
+  /** Fingerprint of the sealing key the agent replaced by a rotation, while
+   * sealed secrets still list it (issue #1177 part B). */
+  previousRecipientFingerprint?: string;
+  /** The agent reports the rotate-key capability (a writable keys file): an
+   * admin can ask it to rotate its sealing key. */
+  canRotateKey?: boolean;
   /** Shared region keys the agent reports holding, by fingerprint. */
   regionKeyFingerprints?: string[];
+  /** Classic key only and a read-only identity: the operator runs
+   * `solidping agent keys rotate` (issue #1177 part C). */
+  sealingKeyUpdateNeeded?: boolean;
+  /** No hybrid key when its region switched: no new sealed checks. */
+  sealingOutOfSync?: boolean;
+  /** Hybrid key waiting for its region's switch, at the latest at sealingSwitchAt. */
+  nextRecipientFingerprint?: string;
+  sealingSwitchAt?: string;
   status: "active" | "revoked";
   lastSeenAt?: string;
   enrolledAt: string;
@@ -8681,6 +8702,10 @@ export interface AgentInfo {
   /** `false` when the version is below the server's minimum supported agent
    * version (spec 2026-11-26-04). Absent/true otherwise. */
   versionSupported?: boolean;
+  /** Below the server's minimum agent version, or never reported (issue
+   * #1177): shown as "Outdated". `minVersion` is that minimum. */
+  outdated?: boolean;
+  minVersion?: string;
   /** Where the agent runs (spec 2026-12-01-05); `null` when never reported. */
   runtime?: "kubernetes" | "docker" | "podman" | "binary" | null;
   /** The agent runs a binary it downloaded on an upgrade request
@@ -8835,6 +8860,23 @@ export function useRevokeAgent(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agents", org] });
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });
+    },
+  });
+}
+
+/** Asks a connected agent to rotate its sealing key (issue #1177 part B).
+ * The server answers 202; the agent rotates in the background. */
+export function useRotateAgentSealingKey(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (uid: string) =>
+      apiFetch<{ status: string }>(
+        `/api/v1/orgs/${org}/agents/${uid}/rotate-sealing-key`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["agents", org] });
     },
   });
 }
@@ -9832,10 +9874,10 @@ export function useSetRegionKey(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ slug, recipient }: { slug: string; recipient: string }) =>
+    mutationFn: ({ slug, recipient, force }: { slug: string; recipient: string; force?: boolean }) =>
       apiFetch<{ recipient: string; fingerprint: string }>(
         `/api/v1/orgs/${org}/private-regions/${slug}/region-key`,
-        { method: "PUT", body: JSON.stringify({ recipient }) },
+        { method: "PUT", body: JSON.stringify(force ? { recipient, force } : { recipient }) },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });

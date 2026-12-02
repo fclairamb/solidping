@@ -161,6 +161,8 @@
     "serverRuns": "Ce serveur exécute la version v{{version}}.",
     "pinned": "Épinglée",
     "unsupported": "Non supportée",
+    "outdated": "Obsolète",
+    "outdatedTooltip": "Cet agent est sous la version minimale ({{min}}) : mettez-le à jour.",
     "unsupportedHint": "Cette version de l'agent n'est plus supportée. Mettez-la à jour.",
     "pinnedHint": "Cet agent ignore les demandes de mise à jour (il tourne en binaire, ou avec SP_AGENT_IGNORE_VERSION_DRIFT=true) : mettez-le à jour à la main.",
     "unsupportedTitle": "Certains de vos agents ne sont plus pris en charge",

@@ -354,8 +354,9 @@ func sealGet(ctx context.Context, endpoint, token string) ([]byte, error) {
 	return body, nil
 }
 
-// AgentCommand is `solidping agent`. `agent region-key generate` prints a
-// fresh age X25519 identity, offline. The output is a region keys file
+// AgentCommand is `solidping agent`. `agent keys rotate` adds a sealing key
+// to an agent identity (agent_keys.go). `agent region-key generate` prints a
+// fresh hybrid (post-quantum) age identity, offline. The output is a region keys file
 // (SP_AGENT_REGION_KEYS_FILE): the public key and fingerprint as comments,
 // then the identity.
 func AgentCommand() *cli.Command {
@@ -377,13 +378,14 @@ func AgentCommand() *cli.Command {
 					},
 				},
 			},
+			agentKeysCommand(),
 		},
 	}
 }
 
 // writeRegionKey prints a fresh identity in the region keys file format.
 func writeRegionKey(out io.Writer) error {
-	identity, recipient, err := credentials.GenerateX25519Keypair()
+	identity, recipient, err := credentials.GenerateSealingKeypair()
 	if err != nil {
 		return err
 	}

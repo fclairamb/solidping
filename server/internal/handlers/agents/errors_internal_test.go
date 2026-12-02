@@ -27,5 +27,7 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(entcore.ErrEntitlementExceeded, http.StatusInternalServerError),
 		testsupport.Case(&entcore.QuotaError{}, http.StatusPaymentRequired),
 		testsupport.Case(http.ErrAbortHandler, http.StatusInternalServerError),
+		// The sentinel alone, without the agent list, cannot be rendered.
+		testsupport.Case(ErrRegionKeyNotDistributed, http.StatusInternalServerError),
 	})
 }

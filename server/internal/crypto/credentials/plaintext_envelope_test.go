@@ -47,7 +47,7 @@ func TestPlaintextEnvelopeDoesNotCollideWithOtherEnvelopes(t *testing.T) {
 	r.True(credentials.RequiresKey(aesEnv), "an AES envelope needs a key")
 
 	// A v2 region-sealed envelope.
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 	sealedEnv, err := credentials.SealForRecipients([]string{recipient}, map[string]any{"password": "x"})
 	r.NoError(err)

@@ -34,7 +34,7 @@ func newStore(t *testing.T) (*sqlite.Service, *models.Organization) {
 func newRecipient(t *testing.T) string {
 	t.Helper()
 
-	_, recipient, err := credentials.GenerateX25519Keypair()
+	_, recipient, err := credentials.GenerateSealingKeypair()
 	require.NoError(t, err)
 
 	return recipient

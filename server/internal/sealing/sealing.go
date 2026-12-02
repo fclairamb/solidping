@@ -353,20 +353,25 @@ func RecipientsForRegions(
 			return nil, fmt.Errorf("list active agents for %s: %w", region, listErr)
 		}
 
+		// Only keys of the region's kind (issue #1177 part C): a classic
+		// region ignores the hybrid keys waiting for the switch, a hybrid one
+		// the classic keys of out-of-sync agents.
+		kind := PerAgentRegionKind(agents)
+
 		for _, agent := range agents {
-			if agent.X25519PublicKey == "" {
+			if !keyOfKind(agent.SealingPublicKey, kind) {
 				continue
 			}
 
-			if _, dup := seen[agent.X25519PublicKey]; dup {
+			if _, dup := seen[agent.SealingPublicKey]; dup {
 				continue
 			}
 
-			seen[agent.X25519PublicKey] = struct{}{}
+			seen[agent.SealingPublicKey] = struct{}{}
 			out = append(out, Recipient{
 				Kind: RecipientKindAgent, Region: region,
 				AgentUID: agent.UID, AgentName: agent.Name,
-				Recipient: agent.X25519PublicKey, Fingerprint: credentials.RecipientFingerprint(agent.X25519PublicKey),
+				Recipient: agent.SealingPublicKey, Fingerprint: credentials.RecipientFingerprint(agent.SealingPublicKey),
 			})
 		}
 	}

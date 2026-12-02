@@ -1,9 +1,11 @@
 package models
 
 import (
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 )
 
 // Agent status values.
@@ -52,9 +54,18 @@ type Agent struct {
 	// Ed25519PublicKey is the base64 identity public key used to verify reconnect
 	// signatures.
 	Ed25519PublicKey string `bun:"ed25519_public_key,notnull"`
-	// X25519PublicKey is the age recipient string ("age1…") credentials are
-	// sealed to.
-	X25519PublicKey string `bun:"x25519_public_key,notnull"`
+	// SealingPublicKey is the age recipient string ("age1…") credentials are
+	// sealed to: the agent's current sealing key (issue #1177 part B).
+	SealingPublicKey string `bun:"sealing_public_key,notnull"`
+	// PreviousSealingPublicKey is the sealing key the agent replaced by a
+	// rotation, kept while a sealed blob still lists it: the agent re-wraps
+	// those blobs with it. Nil once every blob moved to the current key.
+	PreviousSealingPublicKey *string `bun:"previous_sealing_public_key"`
+	// NextSealingPublicKey is a hybrid (post-quantum) sealing key the agent
+	// registered while its per-agent region still seals to classic keys
+	// (issue #1177 part C). It becomes the current key when the region
+	// switches. Empty current key + next: a new agent waiting for the switch.
+	NextSealingPublicKey *string `bun:"next_sealing_public_key"`
 	// Fingerprint is a short hash of the Ed25519 key, shown in UI/logs.
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
@@ -105,7 +116,7 @@ func newAgent(kind, region, name, ed25519Pub, x25519Pub, fingerprint string) *Ag
 		Region:           region,
 		Name:             name,
 		Ed25519PublicKey: ed25519Pub,
-		X25519PublicKey:  x25519Pub,
+		SealingPublicKey: x25519Pub,
 		Fingerprint:      fingerprint,
 		Status:           AgentStatusActive,
 		EnrolledAt:       now,
@@ -217,4 +228,68 @@ type AgentNonce struct {
 	AgentUID string    `bun:"agent_uid,pk"`
 	Nonce    string    `bun:"nonce,pk"`
 	SeenAt   time.Time `bun:"seen_at,notnull"`
+}
+
+// AgentSealingKeyHistory records the fingerprint of every sealing key an
+// agent registered (enrollment and each rotation): an agent never registers
+// one of them again. Fingerprints only, never the keys.
+type AgentSealingKeyHistory struct {
+	bun.BaseModel `bun:"table:agent_sealing_key_history"`
+
+	AgentUID    string    `bun:"agent_uid,pk"`
+	Fingerprint string    `bun:"fingerprint,pk"`
+	CreatedAt   time.Time `bun:"created_at,notnull,default:current_timestamp"`
+}
+
+// hybridRecipientPrefix starts a hybrid age recipient. Stored keys were
+// parsed when written (credentials.KeyKind), so the prefix tells the kind.
+const hybridRecipientPrefix = "age1pq1"
+
+// IsHybridSealingKey reports whether a stored sealing key is hybrid.
+func IsHybridSealingKey(recipient string) bool {
+	return strings.HasPrefix(recipient, hybridRecipientPrefix)
+}
+
+// IsClassicSealingKey reports whether a stored sealing key is classic.
+func IsClassicSealingKey(recipient string) bool {
+	return recipient != "" && !IsHybridSealingKey(recipient)
+}
+
+// NextSealingKey returns the next sealing key, "" when none.
+func (a *Agent) NextSealingKey() string {
+	if a.NextSealingPublicKey == nil {
+		return ""
+	}
+
+	return *a.NextSealingPublicKey
+}
+
+// HybridSealingKey returns the agent's hybrid sealing key, current or next,
+// "" when it holds none.
+func (a *Agent) HybridSealingKey() string {
+	if IsHybridSealingKey(a.SealingPublicKey) {
+		return a.SealingPublicKey
+	}
+
+	if next := a.NextSealingKey(); IsHybridSealingKey(next) {
+		return next
+	}
+
+	return ""
+}
+
+// SingleRecipientKey is the key single-recipient seals (claim-time re-seal,
+// challenges) use: the hybrid key as soon as it is registered, the current
+// one otherwise.
+func (a *Agent) SingleRecipientKey() string {
+	if hybrid := a.HybridSealingKey(); hybrid != "" {
+		return hybrid
+	}
+
+	return a.SealingPublicKey
+}
+
+// SealingKeyUpdateNeeded reports an agent that holds a classic key only.
+func (a *Agent) SealingKeyUpdateNeeded() bool {
+	return IsClassicSealingKey(a.SealingPublicKey) && a.HybridSealingKey() == ""
 }

@@ -23,6 +23,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AgentRotateKeyAction } from "@/components/shared/agent-rotate-key";
+import { AgentSealingState } from "@/components/shared/agent-sealing-state";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -613,7 +615,7 @@ function AgentsCard({ org }: { org: string }) {
                   <TableHead>{t("privateLocations.agents.version", "Version")}</TableHead>
                   <TableHead>{t("privateLocations.agents.lastSeen", "Last seen")}</TableHead>
                   <TableHead>{t("privateLocations.agents.status", "Status")}</TableHead>
-                  <TableHead className="w-24 text-right">
+                  <TableHead className="w-32 text-right">
                     {t("privateLocations.agents.actions", "Actions")}
                   </TableHead>
                 </TableRow>
@@ -637,6 +639,7 @@ function AgentsCard({ org }: { org: string }) {
                             <code>{agent.recipientFingerprint}</code>
                           </div>
                         )}
+                        <AgentSealingState agent={agent} testId={`agent-sealing-${agent.uid}`} />
                         {(agent.regionKeyFingerprints?.length ?? 0) > 0 && (
                           <div data-testid={`agent-region-keys-${agent.uid}`}>
                             {t("privateLocations.agents.regionKeys")}{" "}
@@ -655,6 +658,8 @@ function AgentsCard({ org }: { org: string }) {
                         runtime={agent.runtime}
                         upgradeIgnored={agent.upgradeIgnored}
                         supported={agent.versionSupported !== false}
+                          outdated={agent.outdated}
+                          minVersion={agent.minVersion}
                         data-testid={`agent-version-${agent.uid}`}
                       />
                     </TableCell>
@@ -704,6 +709,9 @@ function AgentsCard({ org }: { org: string }) {
                             <Pencil className="h-4 w-4" />
                           </Link>
                         </Button>
+                        {agent.status === "active" && (
+                          <AgentRotateKeyAction org={org} agent={agent} />
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"

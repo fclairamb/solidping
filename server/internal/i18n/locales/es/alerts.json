@@ -131,5 +131,43 @@
     "k8sHeading": "Kubernetes",
     "k8sBody": "Establece imagePullPolicy: Always y la imagen {image}, y reinicia los pods.",
     "open": "Abrir ubicaciones privadas"
+  },
+  "agentsBelowMinimum": {
+    "subject": "Algunos agentes de SolidPing están por debajo de la versión mínima {min}",
+    "preheader": "Actualice estos agentes de ubicación privada.",
+    "pill": "Agentes desactualizados",
+    "heading": "Algunos de sus agentes están por debajo de la versión mínima",
+    "body": "Los agentes de ubicación privada anteriores a la versión {min} ya no pueden mantenerse al día automáticamente. Estos llevan más de 24 horas por debajo:",
+    "item": "{agent} ({region}) ejecuta {version}",
+    "upgrade": "Actualícelos descargando la imagen más reciente y reiniciándolos, o instalando el último binario.",
+    "open": "Abrir ubicaciones privadas"
+  },
+  "agentsSealingKeys": {
+    "preheader": "Pase sus agentes de ubicación privada a claves de sellado poscuánticas.",
+    "pill": "Claves de sellado",
+    "item": "{agent} ({region})",
+    "regionKeys": "Claves de región compartidas en el formato antiguo: {regions}. Sustitúyalas por una clave híbrida desde Ubicaciones privadas.",
+    "howto": "Un agente desde la versión {min} convierte su clave por sí mismo. Un agente cuyas claves vienen de SP_AGENT_KEYS necesita `solidping agent keys rotate` y desplegar las nuevas claves.",
+    "open": "Abrir Ubicaciones privadas",
+    "window_open": {
+      "subject": "Sus agentes de SolidPing pasan a claves poscuánticas antes del {date}",
+      "heading": "Algunos agentes aún usan una clave clásica",
+      "body": "Una ubicación privada empezó a pasar sus credenciales selladas a claves poscuánticas. Estos agentes aún no tienen una; el {date} la ubicación cambia con los agentes que sí la tienen:"
+    },
+    "window_closing": {
+      "subject": "Quedan 7 días: los agentes de SolidPing pasan a claves poscuánticas el {date}",
+      "heading": "El cambio a claves poscuánticas es en 7 días",
+      "body": "El {date}, la ubicación privada sellará las nuevas credenciales solo para claves poscuánticas. Estos agentes aún no tienen una y dejarán de recibir checks sellados:"
+    },
+    "out_of_sync": {
+      "subject": "Algunos agentes de SolidPing ya no reciben checks sellados",
+      "heading": "Algunos agentes están desincronizados",
+      "body": "La ubicación privada pasó a claves poscuánticas. Estos agentes no tenían una y no reciben nuevos checks sellados hasta que registren una:"
+    },
+    "classic_notice": {
+      "subject": "Su organización de SolidPing aún usa claves clásicas",
+      "heading": "Las claves clásicas requieren su intervención",
+      "body": "Algunas claves de sus credenciales selladas no son poscuánticas y no se pueden sustituir automáticamente:"
+    }
   }
 }

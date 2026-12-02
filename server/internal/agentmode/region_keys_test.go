@@ -18,9 +18,9 @@ func TestLoadRegionIdentities(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	oldID, oldRec, err := credentials.GenerateX25519Keypair()
+	oldID, oldRec, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
-	newID, newRec, err := credentials.GenerateX25519Keypair()
+	newID, newRec, err := credentials.GenerateSealingKeypair()
 	r.NoError(err)
 
 	file := filepath.Join(t.TempDir(), "region-keys.txt")

@@ -8,6 +8,7 @@ import (
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // TestListAgentsSurfacesWorkerVersion is the end-to-end proof for spec
@@ -156,6 +157,60 @@ func TestListAgentsFlagsUnsupportedVersion(t *testing.T) {
 
 	for _, item := range list.Data {
 		r.Equal(item.Name != "old-agent", item.VersionSupported, item.Name)
+	}
+}
+
+// TestListAgentsFlagsOutdatedVersion: below agentcrypto.MinAgentVersion, or
+// never reported, is outdated (issue #1177 part A); a dev server flags nothing.
+//
+//nolint:paralleltest // mutates version.Version
+func TestListAgentsFlagsOutdatedVersion(t *testing.T) {
+	saved := version.Version
+
+	t.Cleanup(func() { version.Version = saved })
+
+	r := require.New(t)
+	env := newSetup(t)
+	ctx := t.Context()
+
+	for name, reported := range map[string]*string{
+		"old-agent": ptr("0.1.0"), "new-agent": ptr("99.0.0"), "silent-agent": nil,
+	} {
+		agent := models.NewAgent(env.org.UID, "@dc1", name, "ed-"+name, "age-"+name, "fp-"+name)
+		_, err := env.dbSvc.DB().NewInsert().Model(agent).Exec(ctx)
+		r.NoError(err)
+
+		_, err = env.dbSvc.RegisterOrUpdateWorker(ctx, &models.Worker{
+			UID: agent.UID, Slug: agentcrypto.WorkerSlug(agent.UID), Name: "agent:" + agent.Name, Version: reported,
+		})
+		r.NoError(err)
+	}
+
+	version.Version = "100.0.0"
+
+	list, err := env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.Len(list.Data, 3)
+
+	for _, item := range list.Data {
+		r.Equal(item.Name != "new-agent", item.Outdated, item.Name)
+		r.Equal(agentcrypto.MinAgentVersion, item.MinVersion)
+	}
+
+	fleet, err := env.svc.ListAllAgents(ctx)
+	r.NoError(err)
+
+	for _, item := range fleet.Data {
+		r.Equal(item.Name != "new-agent", item.Outdated, item.Name)
+	}
+
+	version.Version = "dev"
+
+	list, err = env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+
+	for _, item := range list.Data {
+		r.False(item.Outdated, item.Name)
 	}
 }
 
