@@ -181,7 +181,7 @@ async function generateRegionKey(page: Page, slug: string, via: "button" | "sele
   }
 
   const secret = page.getByTestId("region-key-secret");
-  await expect(secret).toContainText("AGE-SECRET-KEY-1");
+  await expect(secret).toContainText("AGE-SECRET-KEY-PQ-1");
   const identity = (await secret.textContent()) ?? "";
 
   await page.getByTestId("region-key-confirm").click();
@@ -192,7 +192,7 @@ async function generateRegionKey(page: Page, slug: string, via: "button" | "sele
   // recipient only.
   expect(bodies.length).toBeGreaterThan(0);
   for (const body of bodies) {
-    expect(body).toContain('"recipient":"age1');
+    expect(body).toContain('"recipient":"age1pq1');
     expect(body).not.toContain(identity.trim());
     expect(body).not.toContain("AGE-SECRET-KEY");
   }
@@ -379,7 +379,7 @@ test.describe("Browser-sealed check secrets", () => {
     // Generate a key, click the secret (autocapture), copy it, confirm.
     await cell.getByTestId("region-key-generate-button").click();
     const secret = page.getByTestId("region-key-secret");
-    await expect(secret).toContainText("AGE-SECRET-KEY-1");
+    await expect(secret).toContainText("AGE-SECRET-KEY-PQ-1");
     const identity = ((await secret.textContent()) ?? "").trim();
     await secret.click();
     await page.getByTestId("region-key-confirm").click();
@@ -394,8 +394,8 @@ test.describe("Browser-sealed check secrets", () => {
     await expect.poll(() => stub.payloads.length, { timeout: 30_000 }).toBeGreaterThan(before);
 
     expect(recorded()).not.toContain(identity);
-    expect(recorded()).not.toContain(identity.slice("AGE-SECRET-KEY-1".length, 40));
-    expect(recorded()).not.toContain("AGE-SECRET-KEY-1");
+    expect(recorded()).not.toContain(identity.slice("AGE-SECRET-KEY-PQ-1".length, 40));
+    expect(recorded()).not.toContain("AGE-SECRET-KEY-PQ-1");
   });
 
   test("falls back to server encryption on a shared region", async ({ authenticatedPage }) => {

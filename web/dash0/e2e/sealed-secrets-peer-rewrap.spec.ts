@@ -36,8 +36,8 @@ function generateRegionKey(): RegionKey {
   const lines = out.split("\n").map((line) => line.trim()).filter(Boolean);
   const recipient = lines.find((line) => line.startsWith("# public key: "))?.slice("# public key: ".length) ?? "";
   const fingerprint = lines.find((line) => line.startsWith("# fingerprint: "))?.slice("# fingerprint: ".length) ?? "";
-  const identity = lines.find((line) => line.startsWith("AGE-SECRET-KEY-1")) ?? "";
-  expect(recipient).toMatch(/^age1/);
+  const identity = lines.find((line) => line.startsWith("AGE-SECRET-KEY-PQ-1")) ?? "";
+  expect(recipient).toMatch(/^age1pq1/);
   expect(identity).not.toBe("");
   return { identity, recipient, fingerprint };
 }
