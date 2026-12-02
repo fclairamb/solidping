@@ -352,6 +352,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 			Reset:              cfg.Database.Reset,
 			GuardMode:          migrationguard.Mode(cfg.Database.MigrationGuardMode),
 			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
+			QueryHooks:         cfg.Database.QueryHooks,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to create SQLite service: %w", err)
@@ -362,6 +363,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 			LogSQL:             cfg.Database.LogSQL,
 			GuardMode:          migrationguard.Mode(cfg.Database.MigrationGuardMode),
 			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
+			QueryHooks:         cfg.Database.QueryHooks,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("failed to create SQLite in-memory service: %w", err)
@@ -485,7 +487,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// owns the DB lookup + app_token decrypt so the checker package stays
 	// importable from unit tests without a live database. Mirrors the
 	// checkjs.ResolveChecker indirection pattern set up by the registry.
-	checkfreeboxline.ConnectionResolverFunc = newFreeboxConnectionResolver(dbService, credSvc)
+	checkfreeboxline.SetConnectionResolver(newFreeboxConnectionResolver(dbService, credSvc))
 
 	// Wire the kubernetes checker's clientset resolver. Same indirection: the
 	// resolver owns the DB lookup + credential decrypt (via the integrations
@@ -495,15 +497,15 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// an operator opt-in (SP_K8S_ALLOW_IN_CLUSTER, spec 2026-10-16-05).
 	integrationk8s.SetAllowInCluster(cfg.Kubernetes.AllowInCluster)
 
-	checkkubernetes.ClientsetResolverFunc = func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
+	checkkubernetes.SetClientsetResolver(func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
 		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
-	}
+	})
 
 	// Wire the tunnel resolver used by tunnel-capable checks (`tunnelCheckUid`
 	// in their config): ssh and socks5 hops, chained. Same indirection again:
 	// it owns the check lookups + credential decrypt so the checkers only ever
 	// consume a dialer from their context.
-	tunnel.ResolverFunc = tunnel.NewResolver(dbService, credSvc, cfg.EnvRefAllowed)
+	tunnel.SetResolver(tunnel.NewResolver(dbService, credSvc, cfg.EnvRefAllowed))
 
 	// Initialize Sentry error tracking
 	if sentryErr := initSentry(cfg.Sentry); sentryErr != nil {
@@ -1075,7 +1077,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// This resolver answers the metadata endpoints (what the dashboard and MCP
 	// list_check_types render). ENFORCEMENT at execution time lives elsewhere:
 	// checkworker.newCheckWorker builds its own resolver from the same
-	// cfg.Checkers and installs it as checkjs.TypeEnabled, because this route
+	// cfg.Checkers and installs it with checkjs.SetTypeEnabled, because this route
 	// setup is never reached by a standalone agent process. Same constructor,
 	// same pure input, so the two cannot diverge — keep them in step.
 	activationResolver := checkerdef.NewActivationResolver(&s.config.Checkers, s.config.Deployment.Mode)

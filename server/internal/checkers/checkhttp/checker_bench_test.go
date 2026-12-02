@@ -6,8 +6,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/fclairamb/solidping/server/internal/version"
 )
 
 // BenchmarkHTTPCheckerExecute measures allocations on the per-execution HTTP
@@ -21,10 +19,6 @@ import (
 // Run with: go test -run=XXX -bench=BenchmarkHTTPCheckerExecute -benchmem on
 // the ./internal/checkers/checkhttp/ package.
 func BenchmarkHTTPCheckerExecute(b *testing.B) {
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
-
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
@@ -50,10 +44,6 @@ func BenchmarkHTTPCheckerExecute(b *testing.B) {
 // read buffer is visible. Compare allocs/op and bytes/op against the no-match
 // benchmark above to quantify what body matching costs per execution.
 func BenchmarkHTTPCheckerExecuteBodyMatch(b *testing.B) {
-	if version.UserAgent == "" {
-		version.UserAgent = version.DefaultUserAgent()
-	}
-
 	const bodySize = 64 * 1024
 	body := strings.Repeat("a", bodySize) + "NEEDLE"
 

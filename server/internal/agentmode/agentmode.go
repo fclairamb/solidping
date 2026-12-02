@@ -134,7 +134,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	// agent has no DB, so it resolves from the sealed tunnel blocks it unseals on
 	// claim (spec 2026-07-18-07). Without this, tunneled jobs fail every
 	// execution with "resolver is not configured".
-	tunnel.ResolverFunc = wsBackend.ResolveTunnel
+	tunnel.SetResolver(wsBackend.ResolveTunnel)
 
 	logger.InfoContext(ctx, "Starting deported agent",
 		"server", cfg.Agent.ServerURL,

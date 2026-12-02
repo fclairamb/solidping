@@ -55,7 +55,7 @@ type wsHandle struct {
 // openWebSocket is websocket.connect: gate, budget, handshake.
 func (r *jsRuntime) openWebSocket(url string, opts map[string]any) goja.Value {
 	// Same SERVER-level gate, same message, same throw as tcp.connect.
-	if TypeEnabled != nil && !TypeEnabled(checkerdef.CheckTypeWebSocket) {
+	if !typeAllowed(checkerdef.CheckTypeWebSocket) {
 		panic(r.vm.NewGoError(typeDisabledError(checkerdef.CheckTypeWebSocket)))
 	}
 

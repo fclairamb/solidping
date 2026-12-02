@@ -153,9 +153,8 @@ func TestEveryRouteSurvivesAFailingQuery(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	env := newDemoEnv(t)
 	hook := &faultHook{}
-	env.server.dbService.DB().AddQueryHook(hook)
+	env := newDemoEnv(t, hook)
 
 	uids := seedFaultFixtures(t, env)
 	r.NotEmpty(uids["checks"])

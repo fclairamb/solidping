@@ -43,7 +43,7 @@ func buildAIChecks(
 	// worker (an api-only node), so the sub-check deployment gate the worker
 	// installs must be installed here too, from the same config (spec
 	// 2026-10-16-09): a script must not read this host's Docker socket on SaaS.
-	checkjs.DeploymentGate = checkworker.NewDeploymentGate(cfg)
+	checkjs.SetDeploymentGate(checkworker.NewDeploymentGate(cfg))
 
 	svc := aichecks.NewService(&aichecks.Options{
 		Client:       client,

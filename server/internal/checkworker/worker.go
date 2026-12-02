@@ -542,10 +542,10 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// control plane's, so it enforces the configuration of the host it runs on.
 	// An agent left at defaults enables every type.
 	activation := checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode)
-	checkjs.TypeEnabled = func(checkType checkerdef.CheckType) bool {
+	checkjs.SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
 		return activation.IsTypeEnabled(checkType, nil)
-	}
-	checkjs.DeploymentGate = NewDeploymentGate(cfg)
+	})
+	checkjs.SetDeploymentGate(NewDeploymentGate(cfg))
 
 	return &CheckWorker{
 		backend:     workerBackend,

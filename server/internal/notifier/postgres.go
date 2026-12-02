@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -185,10 +186,13 @@ func (n *PgEventNotifier) Listen(eventType string) <-chan string {
 		n.listeners[eventType] = []chan string{}
 	}
 
-	ch := make(chan string, ListenerBuffer) // buffered: see ListenerBuffer
-	n.listeners[eventType] = append(n.listeners[eventType], ch)
+	listener := make(chan string, ListenerBuffer) // buffered: see ListenerBuffer
+	// Copy-on-write: listenLoop iterates a slice it read under RLock after
+	// releasing the lock, so the backing array it holds must never be written
+	// again. Clip forces append to allocate (issue #1188).
+	n.listeners[eventType] = append(slices.Clip(n.listeners[eventType]), listener)
 	n.warnIfGrowingLocked(eventType)
-	return ch
+	return listener
 }
 
 // warnIfGrowingLocked emits a rate-limited warning when a single event type's
@@ -221,10 +225,9 @@ func (n *PgEventNotifier) Unlisten(eventType string, target <-chan string) {
 	channels := n.listeners[eventType]
 	for i, c := range channels {
 		if c == target {
-			last := len(channels) - 1
-			channels[i] = channels[last]
-			channels[last] = nil // release the reference for GC
-			n.listeners[eventType] = channels[:last]
+			// Copy-on-write, like Listen: never touch the array listenLoop may
+			// be iterating.
+			n.listeners[eventType] = slices.Delete(slices.Clone(channels), i, i+1)
 			return
 		}
 	}

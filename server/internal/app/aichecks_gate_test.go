@@ -17,9 +17,9 @@ import (
 //
 //nolint:paralleltest // mutates the package-level checkjs.DeploymentGate global
 func TestBuildAIChecksInstallsTheDeploymentGate(t *testing.T) {
-	previous := checkjs.DeploymentGate
+	previous := checkjs.DeploymentGate()
 
-	t.Cleanup(func() { checkjs.DeploymentGate = previous })
+	t.Cleanup(func() { checkjs.SetDeploymentGate(previous) })
 
 	for _, tc := range []struct {
 		mode    string
@@ -28,13 +28,13 @@ func TestBuildAIChecksInstallsTheDeploymentGate(t *testing.T) {
 		{config.DeploymentModeSaaS, true},
 		{config.DeploymentModeSelfHosted, false},
 	} {
-		checkjs.DeploymentGate = nil
+		checkjs.SetDeploymentGate(nil)
 
 		cfg := &config.Config{Deployment: config.DeploymentConfig{Mode: tc.mode}}
 		buildAIChecks(cfg, nil, nil, nil, nil, services.NewRegistry())
 
-		require.NotNil(t, checkjs.DeploymentGate, "mode %s", tc.mode)
-		require.Equal(t, tc.blocked, checkjs.DeploymentGate(checkerdef.CheckTypeDocker, nil) != "", "mode %s", tc.mode)
-		require.Empty(t, checkjs.DeploymentGate(checkerdef.CheckTypeHTTP, nil), "mode %s", tc.mode)
+		require.NotNil(t, checkjs.DeploymentGate(), "mode %s", tc.mode)
+		require.Equal(t, tc.blocked, checkjs.DeploymentGate()(checkerdef.CheckTypeDocker, nil) != "", "mode %s", tc.mode)
+		require.Empty(t, checkjs.DeploymentGate()(checkerdef.CheckTypeHTTP, nil), "mode %s", tc.mode)
 	}
 }
