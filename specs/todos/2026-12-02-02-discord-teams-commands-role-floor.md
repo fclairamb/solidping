@@ -42,3 +42,7 @@ Impact: an outsider in a large community Discord or in the company tenant can de
 ## Open questions
 
 - Teams has no mapping from a Microsoft 365 user to a SolidPing member. Should the mutating Teams commands be refused until one exists, or mapped through a Microsoft sign-in provider (tenant + object ID) when the org uses one? Recommended: refuse them now with a pointer to the dashboard, and map through the Microsoft sign-in provider in a later spec.
+
+## Resolved open questions
+
+- Teams user mapping: refuse the mutating Teams commands (`checks add/rm`, `config default-channel`) now, with a pointer to the dashboard; mapping through the Microsoft sign-in provider (tenant + object ID) is left to a later spec. (autopilot: recommended answer)
