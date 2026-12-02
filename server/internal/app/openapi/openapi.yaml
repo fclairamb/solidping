@@ -2142,23 +2142,51 @@ paths:
         `disabled` partition the same set.
 
 
-        The response is served from a per-organization in-memory cache with a
-        1-minute TTL, so it can lag a check create/delete or a status flip by up
-        to that long. Clients needing an exact, immediately consistent count
-        should read `pagination.total` from the list endpoint instead.
+        The counters are served from a per-organization in-memory cache with a
+        1-minute TTL, so they can lag a check create/delete or a status flip by
+        up to that long. The availability fields are cached for 5 minutes.
+        Clients needing an exact, immediately consistent count should read
+        `pagination.total` from the list endpoint instead.
+
+
+        The availability fields fold the trailing 30 days of results and are
+        the expensive part. `with` lets a client fetch the counters and the
+        availability in separate requests and render each as it arrives.
+        Without `with`, every field is returned. With `with`, only the fields
+        of the listed parts are present.
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrgPath"
+        - name: with
+          in: query
+          required: false
+          description: >-
+            Comma-separated parts to return: "counts" (`total`, `enabled`,
+            `disabled`, `byStatus`, `down`, `hardDown`,
+            `oldestEnabledCheckCreatedAt`) and "availability"
+            (`availability24h`, `availability7d`, `availability30d`). Absent
+            or empty: every part. Any other token is a 422 validation error.
+          schema:
+            type: string
+            example: counts
       responses:
         "200":
-          description: Aggregate check counters
+          description: >-
+            Aggregate check counters. When `with` is set, only the fields of
+            the listed parts are present.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckStats"
         "404":
           description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Unknown `with` token
           content:
             application/json:
               schema:

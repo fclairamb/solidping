@@ -1,8 +1,12 @@
-// Counters on this page come from GET /orgs/{org}/checks/stats (useCheckStats),
+// Counters on this page come from GET /orgs/{org}/checks/stats (useCheckStatsCounts),
 // never from the checks list: the list endpoint clamps a page to 100 rows, so
 // counting `checksQuery.data` was silently wrong for every org with more checks
 // than that (GitHub issue #172). The checks query below is still issued, but
 // only to render the "Checks at a glance" ROWS — never to derive a number.
+// The availability percentages ride their own `?with=availability` request
+// (useCheckStatsAvailability): they fold 30 days of results and take seconds on
+// a cold server cache, so the counters render first and the availability tile
+// fills in when it lands (fclairamb/solidping-business#140).
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -20,13 +24,15 @@ import {
 } from "lucide-react";
 import {
   useCheckGroups,
-  useCheckStats,
+  useCheckStatsAvailability,
+  useCheckStatsCounts,
   useChecks,
   useEvents,
   useIncidents,
   useOrgAvailabilityBuckets,
   type Check,
-  type CheckStats,
+  type CheckStatsAvailability,
+  type CheckStatsCounts,
   type Event,
   type IncidentDetail,
   type OrgAvailabilityBucketsResponse,
@@ -99,27 +105,27 @@ const GLANCE_PAGE_LIMIT = 100;
 
 // Neutral snapshot used while the stats query is pending or has failed. Never
 // a source of truth — just keeps the tiles from rendering `undefined`.
-const EMPTY_CHECK_STATS: CheckStats = {
+const EMPTY_CHECK_STATS: CheckStatsCounts = {
   total: 0,
   enabled: 0,
   disabled: 0,
   byStatus: {},
   down: 0,
   hardDown: 0,
-  availability24h: null,
-  availability7d: null,
-  availability30d: null,
   oldestEnabledCheckCreatedAt: null,
 };
 // The stats field holding the availability over `period`.
-function availabilityForWindow(stats: CheckStats, period: DashboardWindow): number | null {
+function availabilityForWindow(
+  stats: CheckStatsAvailability | undefined,
+  period: DashboardWindow,
+): number | null {
   switch (period) {
     case "7d":
-      return stats.availability7d ?? null;
+      return stats?.availability7d ?? null;
     case "30d":
-      return stats.availability30d ?? null;
+      return stats?.availability30d ?? null;
     default:
-      return stats.availability24h;
+      return stats?.availability24h ?? null;
   }
 }
 
@@ -224,7 +230,12 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   });
   // Every KPI counter on this page. Server-side aggregate, so it is correct
   // regardless of how many checks the org has.
-  const statsQuery = useCheckStats(org, {
+  const statsQuery = useCheckStatsCounts(org, {
+    refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
+  });
+  // The availability KPI: a separate, slower request that never gates the
+  // page (fclairamb/solidping-business#140).
+  const availabilityQuery = useCheckStatsAvailability(org, {
     refetchInterval: stretchWhileLive(CHECK_POLL_MS, checksLive),
   });
   const incidentsQuery = useIncidents(org, {
@@ -298,7 +309,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // an all-zero snapshot only while the query is pending or has errored — the
   // page renders skeletons in the pending case, and a failed stats query is
   // better shown as zeros than as a wrong page-derived number.
-  const stats: CheckStats = statsQuery.data ?? EMPTY_CHECK_STATS;
+  const stats: CheckStatsCounts = statsQuery.data ?? EMPTY_CHECK_STATS;
 
   const isEmptyOrg = !statsQuery.isPending && stats.total === 0;
 
@@ -313,8 +324,13 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // attention" list, so `incidents.length` alone silently truncates at 5.
   const incidentsCount = incidentsQuery.data?.total ?? incidents.length;
   // Server-computed (specs 2026-08-26-09, 2026-11-09-02): one field per
-  // window, all in the same stats response, so switching is instant.
-  const availabilityPct = availabilityForWindow(stats, availabilityWindow);
+  // window, all in the same availability response, so switching is instant.
+  // Pending, it is not "no data": the tile and the banner show a skeleton.
+  const availabilityPending = availabilityQuery.isPending;
+  const availabilityPct = availabilityForWindow(
+    availabilityQuery.data,
+    availabilityWindow,
+  );
   const availabilityTierValue = availabilityTier(availabilityPct);
 
   const uptimeByCheck = useMemo(
@@ -325,6 +341,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const refreshAll = () => {
     checksQuery.refetch();
     statsQuery.refetch();
+    availabilityQuery.refetch();
     incidentsQuery.refetch();
     hourlyResultsQuery.refetch();
     eventsQuery.refetch();
@@ -333,6 +350,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const isRefetching =
     checksQuery.isRefetching ||
     statsQuery.isRefetching ||
+    availabilityQuery.isRefetching ||
     incidentsQuery.isRefetching ||
     hourlyResultsQuery.isRefetching ||
     eventsQuery.isRefetching;
@@ -340,6 +358,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   const latestUpdate = Math.max(
     checksQuery.dataUpdatedAt || 0,
     statsQuery.dataUpdatedAt || 0,
+    availabilityQuery.dataUpdatedAt || 0,
     incidentsQuery.dataUpdatedAt || 0,
     hourlyResultsQuery.dataUpdatedAt || 0,
     eventsQuery.dataUpdatedAt || 0,
@@ -414,6 +433,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               incidentsCount={incidentsCount}
               checksCount={totalChecksCount}
               availabilityPct={availabilityPct}
+              availabilityPending={availabilityPending}
               availabilityWindow={availabilityWindow}
             />
           )}
@@ -439,46 +459,53 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
                 }
               />
             </Link>
-            <Link
-              to="/orgs/$org/incidents"
-              params={{ org }}
-              search={{
-                state: "all" as const,
-                showSuppressed: undefined,
-                checkUid: undefined,
-              }}
-              className="block"
-              data-testid="kpi-tile-availability"
-            >
-              <KpiTile
-                label={t("kpi.availability", { context: windowContext(availabilityWindow) })}
-                value={
-                  availabilityPct === null
-                    ? "—"
-                    : `${availabilityPct.toFixed(2)}%`
-                }
-                valueClassName={AVAILABILITY_TIER_STYLE[availabilityTierValue].value}
-                icon={<TrendingUp />}
-                tone={AVAILABILITY_TIER_STYLE[availabilityTierValue].tone}
-                badge={
-                  <Badge
-                    variant={AVAILABILITY_TIER_STYLE[availabilityTierValue].badge}
-                    data-testid="kpi-availability-badge"
-                    data-tier={availabilityTierValue}
-                    className="shrink-0"
-                  >
-                    {t(`kpi.availabilityBadge.${availabilityTierValue}`)}
-                  </Badge>
-                }
-                sub={
-                  availabilityPct === null
-                    ? t("kpi.availabilityNoDataSub")
-                    : t("kpi.availabilitySub", {
-                        context: windowContext(availabilityWindow),
-                      })
-                }
+            {availabilityPending ? (
+              <Skeleton
+                data-testid="kpi-tile-availability-skeleton"
+                className="h-28 rounded-xl"
               />
-            </Link>
+            ) : (
+              <Link
+                to="/orgs/$org/incidents"
+                params={{ org }}
+                search={{
+                  state: "all" as const,
+                  showSuppressed: undefined,
+                  checkUid: undefined,
+                }}
+                className="block"
+                data-testid="kpi-tile-availability"
+              >
+                <KpiTile
+                  label={t("kpi.availability", { context: windowContext(availabilityWindow) })}
+                  value={
+                    availabilityPct === null
+                      ? "—"
+                      : `${availabilityPct.toFixed(2)}%`
+                  }
+                  valueClassName={AVAILABILITY_TIER_STYLE[availabilityTierValue].value}
+                  icon={<TrendingUp />}
+                  tone={AVAILABILITY_TIER_STYLE[availabilityTierValue].tone}
+                  badge={
+                    <Badge
+                      variant={AVAILABILITY_TIER_STYLE[availabilityTierValue].badge}
+                      data-testid="kpi-availability-badge"
+                      data-tier={availabilityTierValue}
+                      className="shrink-0"
+                    >
+                      {t(`kpi.availabilityBadge.${availabilityTierValue}`)}
+                    </Badge>
+                  }
+                  sub={
+                    availabilityPct === null
+                      ? t("kpi.availabilityNoDataSub")
+                      : t("kpi.availabilitySub", {
+                          context: windowContext(availabilityWindow),
+                        })
+                  }
+                />
+              </Link>
+            )}
             <Link
               to="/orgs/$org/checks"
               params={{ org }}
@@ -607,6 +634,8 @@ interface OverallStatusBannerProps {
   incidentsCount: number;
   checksCount: number;
   availabilityPct: number | null;
+  /** The availability request is still in flight: no figure to show yet. */
+  availabilityPending: boolean;
   availabilityWindow: DashboardWindow;
 }
 
@@ -665,6 +694,7 @@ function OverallStatusBanner({
   incidentsCount,
   checksCount,
   availabilityPct,
+  availabilityPending,
   availabilityWindow,
 }: OverallStatusBannerProps) {
   const { t } = useTranslation("dashboard");
@@ -683,7 +713,12 @@ function OverallStatusBanner({
                 {t("banner.allGreen")}
               </h2>
               <span className="text-xs text-muted-foreground">
-                {availabilityPct === null
+                {availabilityPending ? (
+                  <Skeleton
+                    data-testid="overall-status-banner-availability-skeleton"
+                    className="inline-block h-3 w-40 align-middle"
+                  />
+                ) : availabilityPct === null
                   ? t("banner.allGreenSubNoData", { count: checksCount })
                   : t("banner.allGreenSub", {
                       count: checksCount,
