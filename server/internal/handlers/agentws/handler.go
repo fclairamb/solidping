@@ -131,6 +131,10 @@ type Handler struct {
 	// rotationRewrap re-wraps the blobs a sealing key rotation left on the
 	// old key (rotate.go). Optional; nil skips it.
 	rotationRewrap RotationRewrapper
+	// rotationTTL is how long a rotation challenge stays valid, and
+	// keyStrength ranks sealing keys (fields so tests can tune them).
+	rotationTTL time.Duration
+	keyStrength func(recipient string) (int, error)
 	// traceRounds / traceMaxHops / traceBudget are the path-trace settings the
 	// server hands to an agent on a trace-request frame (spec 2026-08-21-10).
 	// They live here rather than on the agent so an operator tunes them in one
@@ -216,6 +220,8 @@ func NewHandler(
 		conns:        newConnRegistry(),
 		logger:       slog.Default().With("component", "agent_ws"),
 		pingInterval: defaultPingInterval,
+		rotationTTL:  agentcrypto.RotationChallengeTTL,
+		keyStrength:  credentials.SealingKeyStrength,
 		legacyWarn:   agentcrypto.NewDeprecationThrottle(agentcrypto.DefaultDeprecationLogInterval),
 		rejectWarn:   agentcrypto.NewDeprecationThrottle(agentcrypto.DefaultDeprecationLogInterval),
 

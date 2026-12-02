@@ -110,7 +110,7 @@ func (h *Handler) handleRotateKey(
 		newKey:     frame.NewSealingPublicKey,
 		currentSum: currentSum,
 		newSum:     newSum,
-		expires:    time.Now().Add(agentcrypto.RotationChallengeTTL),
+		expires:    time.Now().Add(h.rotationTTL),
 	}
 
 	_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
@@ -128,7 +128,7 @@ const rotationAlreadyCurrent = "current"
 func (h *Handler) checkRotation(
 	ctx context.Context, agent *models.Agent, newKey string,
 ) (string, string, error) {
-	newStrength, keyErr := credentials.SealingKeyStrength(newKey)
+	newStrength, keyErr := h.keyStrength(newKey)
 	if keyErr != nil {
 		//nolint:nilerr // an invalid key is a refusal answered to the agent, not an error
 		return agentcrypto.RotationInvalidKey, "newSealingPublicKey is not an age recipient of a supported kind", nil
@@ -151,7 +151,7 @@ func (h *Handler) checkRotation(
 		}
 	}
 
-	if currentStrength, strengthErr := credentials.SealingKeyStrength(agent.SealingPublicKey); strengthErr == nil &&
+	if currentStrength, strengthErr := h.keyStrength(agent.SealingPublicKey); strengthErr == nil &&
 		newStrength < currentStrength {
 		return agentcrypto.RotationWeakerKey, "the new sealing key is weaker than the current one", nil
 	}

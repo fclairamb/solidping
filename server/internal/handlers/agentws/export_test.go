@@ -2,6 +2,7 @@ package agentws
 
 import (
 	"log/slog"
+	"time"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 )
@@ -22,4 +23,15 @@ func (h *Handler) SetRejectWarn(throttle *agentcrypto.DeprecationThrottle) {
 // tracks.
 func (h *Handler) RejectWarnLen() int {
 	return h.rejectWarn.Len()
+}
+
+// SetRotationTTL shortens the sealing key rotation challenge's lifetime.
+func (h *Handler) SetRotationTTL(ttl time.Duration) {
+	h.rotationTTL = ttl
+}
+
+// SetKeyStrength swaps the sealing key ranking (part C adds the stronger
+// kind; until then a test ranks keys itself).
+func (h *Handler) SetKeyStrength(strength func(recipient string) (int, error)) {
+	h.keyStrength = strength
 }
