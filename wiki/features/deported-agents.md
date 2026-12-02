@@ -714,6 +714,24 @@ packages.
    (Re-seal reason `unconfirmed`, outcome `done` + `not_confirmed`). Status
    folds the confirmation into the re-wrap's outcome. Enrollment refuses an
    X25519 key equal to a live agent's or a region key of the org.
+7. Sealing key rotation (issue #1177 part B): `agents.sealing_public_key`
+   (was `x25519_public_key`; the enroll frame keeps `x25519PublicKey`),
+   `previous_sealing_public_key` and `agent_sealing_key_history` (fingerprints,
+   the "never reuse a key" rule). The agent keeps `sealingIdentities` (newest
+   first) in its keys file, written atomically; the classic `x25519*` fields
+   stay on the key the server seals to, for older binaries. Frames
+   `rotate-key` / `rotate-key-challenge` / `rotate-key-proof` and the
+   unsolicited `rotate-key-request` (`agentws/rotate.go`, agent side
+   `backend/ws_rotate.go`); refusal codes `ROTATION_*`. The identity hello
+   carries `sealingFingerprints {current, previous}`: the agent completes a
+   pending rotation when its newest key is not `current`, and drops an
+   identity neither names. After a rotation the server re-wraps every check
+   listing the old key on that agent (`rewraptask.RewrapAfterRotation`,
+   `StartForAgent`); a blob sealed only to the re-wrapping agent's own keys is
+   stored without a confirmation (`confirm: self`). `previous` is cleared after
+   each store and by the hourly `agent_sealing_key_sweep` job. Admin action
+   `POST /orgs/:org/agents/:uid/rotate-sealing-key`, capability `rotate-key`
+   (writable keys file), CLI `solidping agent keys rotate`.
 
 Open bug: [`2026-07-20-02-private-locations-token-dialog-dirty-rendering`](../../specs/todos/2026-07-20-02-private-locations-token-dialog-dirty-rendering.md)
 — enrollment-token dialog renders fragments outside the dialog on the dev deploy.
@@ -743,6 +761,7 @@ Open bug: [`2026-07-20-02-private-locations-token-dialog-dirty-rendering`](../..
 | Capability badge (UI) | `web/dash0/src/components/shared/ipv6-capability.tsx` |
 | Version drift WARN | `server/internal/handlers/agentws/handler.go` (`warnOnVersionDrift`) |
 | Version badge (UI) | `web/dash0/src/components/shared/agent-version.tsx` |
+| Sealing key rotation | `server/internal/handlers/agentws/rotate.go`, `server/internal/checkworker/backend/ws_rotate.go`, `server/internal/db/agentsealing.go` |
 | Sealing | `server/internal/crypto/credentials/sealing.go` |
 | Models | `server/internal/db/models/agent.go` |
 | Migrations | `server/internal/db/{postgres,sqlite}/migrations/006_v0_5_0.up.sql`, `008_v0_7_0.up.sql`, `014_v0_17_0.up.sql` (worker-version section) |

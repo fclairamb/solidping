@@ -640,6 +640,42 @@ membership changes matter:
   that were sealed to it while it was active — treat them as exposed and
   rotate them.
 
+### Rotating an agent's sealing key
+
+Each agent seals with its own key, generated at enrollment. You can replace it
+at any time without re-enrolling the agent:
+
+- **From the dashboard** — on **Organization → Private locations** (or the
+  agent's page), use **Rotate key** on the agent and confirm. The agent must be
+  connected and keep its identity in a writable keys file
+  (`SP_AGENT_KEYS_FILE`, the default). The button is disabled, with the reason,
+  for an agent that cannot rotate on its own.
+- **From the command line** — for an agent whose identity is pinned with
+  `SP_AGENT_KEYS` (a Kubernetes secret, say), run:
+
+  ```bash
+  SP_AGENT_KEYS=... solidping agent keys rotate
+  # or, for a keys file:
+  solidping agent keys rotate --file /data/agent-keys.json
+  ```
+
+  It adds a new sealing key on top of the identity, offline, and prints the new
+  `SP_AGENT_KEYS` value (or rewrites the file). Store it, restart the agent: it
+  registers the new key at its next connection.
+
+Either way the agent saves the new key **before** telling the server, then
+proves it holds both the old and the new key. The server switches to the new
+key and the agent re-wraps every sealed secret that still lists the old one
+(a peer re-wrap, as in [Re-sealing](#re-sealing)). In a location with a single
+agent the re-wrapped secret is stored directly; with several agents a second
+agent confirms it. The agent keeps its old key until nothing uses it any more,
+then drops it. A crash at any point is safe: the agent completes the rotation
+when it reconnects. Each rotation writes an `agent.sealing_key_rotated` event.
+
+**Honest caveat:** a rotation re-seals the stored secrets; it does not protect
+copies of the old sealed blobs someone may already hold. If you rotate because
+a key leaked, **change the credentials too**.
+
 ## Security model
 
 | Property | Mechanism |
