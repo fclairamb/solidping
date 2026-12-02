@@ -2,7 +2,6 @@ package agentws
 
 import (
 	"context"
-	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -217,5 +216,5 @@ func TestAwaitPongReturnsOnContextEnd(t *testing.T) {
 	cancel()
 
 	err := awaitPong(ctx, make(chan error), time.Minute)
-	require.True(t, errors.Is(err, context.Canceled))
+	require.ErrorIs(t, err, context.Canceled)
 }
