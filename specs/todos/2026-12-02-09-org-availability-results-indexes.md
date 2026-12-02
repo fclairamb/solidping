@@ -43,6 +43,19 @@ A DB migration (new indexes on `results`, the hottest insert table).
 3. A plan test in the style of `server/internal/db/postgres/uptimebar_plan_postgres_test.go`: seed several orgs, `ANALYZE`, assert the two `GetOrgAvailability` queries do not contain `Seq Scan on results`.
 4. Record the before/after timings of the dev org in the PR.
 
+## Measurements
+
+SQLite (step 2, `EXPLAIN QUERY PLAN` on a seeded in-memory DB, both tier queries of `GetOrgAvailability`): `SEARCH results USING INDEX results_aggregated_unique_idx (organization_uid=?)` and `SEARCH results USING INDEX results_raw_idx (organization_uid=?)`. Both are indexed searches on the org prefix, not a full scan, so no SQLite index was added (a new org+time index there stole the plan of the chart and recent-results queries).
+
+PostgreSQL 17 side-car (step 4), 4.5M `results` rows (5 orgs x 100 checks, 8000 raw + 720 hourly + 365 daily rows each), target org = 20 % of the table, 30-day window, `VACUUM ANALYZE`:
+
+| Query | Before (existing indexes) | After (migration 048) |
+|---|---|---|
+| rollup tier | bitmap heap scan on `results_aggregated_idx`, 24.9 ms, 6.2k buffers | parallel index-only scan on `results_aggregated_org_period_idx`, 10.4 ms, 0.5k buffers |
+| raw tier | bitmap heap scan on `results_raw_idx`, 263 ms, 63k buffers | parallel index-only scan on `results_raw_org_period_idx`, 89 ms, 4.8k buffers |
+
+On the dev database (one org holding ~80 % of the table) the planner chose a seq scan (2.7 s + 4.4 s); the side-car shows the I/O reduction (13x fewer buffers on the raw tier) that the index-only scan brings.
+
 ## Closing the issue
 
 The issue fclairamb/solidping-business#140 is closed by the staged-loading commit. This spec only references it: when archived, nothing more to close.
