@@ -180,11 +180,30 @@ type probeResult struct {
 	sentSeq uint64
 }
 
+// pingWriteBudget bounds how long one probe may take as a whole: writing the
+// ping frame, then waiting for its pong. It is deliberately NOT the pong
+// deadline (interval/2): coder/websocket hard-closes the socket — no close
+// frame, no reason — when the context of a write ends while the frame is
+// still being written. Giving the write only interval/2 made a ping that was
+// merely slow to write (a goroutine descheduled under load, a peer slow to
+// drain its socket) destroy the connection instead of counting as one
+// unanswered probe. 5 s is the library's own budget for a control frame.
+const pingWriteBudget = 5 * time.Second
+
+// errPongTimeout reports a probe whose pong did not arrive within interval/2.
+var errPongTimeout = errors.New("keepalive probe unanswered within half an interval")
+
 // runPinger probes the peer every interval, OUTSIDE the event loop: Ping must
 // never occupy the goroutine that drains frames, and a silent-but-healthy
 // agent (nothing to claim, nothing to submit) still needs a probe to be
 // observable at all. Each outcome is handed to the loop with the sensor
 // sequence at send time.
+//
+// A probe is unanswered when no pong arrives within interval/2, but its ping
+// keeps running on its own goroutine with pingWriteBudget (see there): the
+// outcome is decided by a timer, never by canceling the write. A pong that
+// arrives later is still observed by the sensor. In-flight pings are bounded
+// by pingWriteBudget/interval + 1.
 func runPinger(
 	ctx context.Context, conn *websocket.Conn, sensor *liveness, interval time.Duration, probes chan<- probeResult,
 ) {
@@ -199,16 +218,41 @@ func runPinger(
 		}
 
 		sentSeq := sensor.snapshot().seq
-		pingCtx, cancel := context.WithTimeout(ctx, interval/2)
-		err := conn.Ping(pingCtx)
+		answered := make(chan error, 1)
 
-		cancel()
+		go func() {
+			pingCtx, cancel := context.WithTimeout(ctx, max(interval, pingWriteBudget))
+			defer cancel()
+
+			answered <- conn.Ping(pingCtx)
+		}()
+
+		err := awaitPong(ctx, answered, interval/2)
+		if ctx.Err() != nil {
+			return
+		}
 
 		select {
 		case probes <- probeResult{err: err, sentSeq: sentSeq}:
 		case <-ctx.Done():
 			return
 		}
+	}
+}
+
+// awaitPong waits up to wait for the ping to return, and reports
+// errPongTimeout if it has not.
+func awaitPong(ctx context.Context, answered <-chan error, wait time.Duration) error {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+
+	select {
+	case err := <-answered:
+		return err
+	case <-timer.C:
+		return errPongTimeout
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 
