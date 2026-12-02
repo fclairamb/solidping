@@ -11,12 +11,12 @@ import (
 func listCheckTypesDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListCheckTypes,
-		Description: "List all monitoring check types supported by this server " +
-			"(e.g. http, tcp, dns, icmp, ssl), or with `type`, the ready-made sample configs " +
-			"of that type. Call it without arguments first when you don't know what type to " +
-			"use, then again with type=<chosen type> to get its samples, each " +
-			"a complete, valid config to clone and modify (much more reliable than guessing " +
-			"field names). Read-only: works with mcp:read tokens.",
+		Description: "List every check type this server knows, disabled ones included: check " +
+			"enabled and disabledReason before picking one, and the period bounds before setting " +
+			"a period. Call it again with type=<a listed type> to get that type's samples instead of " +
+			"the list: each is a complete, valid config to copy into validate_check or create_check " +
+			"rather than guessing field names. type must match exactly: an unknown one returns an " +
+			"empty list, not an error. Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			schemaKeyType: stringProp(
 				"Optional check type whose sample configs to return " +
