@@ -279,7 +279,9 @@ func redactSlice(in []any, depth int) []any {
 //
 // Both halves land in the event as changed_fields / changes.
 func Changes(before, after map[string]any) ([]string, map[string]any) {
-	keys := make(map[string]bool, len(before)+len(after))
+	// Sized on before only: len(before)+len(after) is a sum CodeQL flags as a
+	// possible overflow (go/allocation-size-overflow), and the map grows anyway.
+	keys := make(map[string]bool, len(before))
 	for key := range before {
 		keys[key] = true
 	}
