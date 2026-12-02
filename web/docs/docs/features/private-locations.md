@@ -677,6 +677,53 @@ when it reconnects. Each rotation writes an `agent.sealing_key_rotated` event.
 copies of the old sealed blobs someone may already hold. If you rotate because
 a key leaked, **change the credentials too**.
 
+### Post-quantum sealing keys
+
+Sealed secrets were addressed to classic age X25519 keys. Someone who copies
+sealed blobs today (a database dump, a backup) could open them the day X25519
+is broken. Since 0.62.0, every new key is **hybrid**: ML-KEM-768 + X25519
+(public keys `age1pq1…`, 1,959 characters; secrets `AGE-SECRET-KEY-PQ-1…`).
+0.62.0 is also the minimum agent version.
+
+- **New agents** generate a hybrid key. The server refuses to enroll an older
+  binary that sends a classic key (`SEALING_KEY_CLASSIC`, with the version to
+  install). Agents already enrolled keep reconnecting.
+- **Existing agents** with a writable keys file convert on their own at their
+  next connection: they add a hybrid key and register it (an
+  `agent.sealing_key_rotated` event with trigger `conversion`).
+- **Agents whose keys come from `SP_AGENT_KEYS`** cannot save a new key. They
+  log an error at each start, and the dashboard shows **Key update needed**.
+  Run `solidping agent keys rotate` (see above), deploy the new
+  `SP_AGENT_KEYS` value and restart the agent.
+
+A location with a **key per agent** seals a secret to keys of one kind. While
+one of its agents still has only a classic key, the location stays classic: a
+converted agent's hybrid key waits, shown as **Waiting for the switch**. The
+first hybrid key opens a **30-day window**. The location switches to hybrid keys
+as soon as every agent has one, or at the end of the 30 days if at least one
+agent converted. At the switch, the converted agents re-wrap every sealed
+secret for the hybrid keys. An agent with no hybrid key by then is **out of
+sync**: it keeps running the secrets that still list its old key, gets no new
+ones, and catches up as soon as it registers a hybrid key. The organization's
+admins are emailed 24 hours after the window opens, 7 days before the switch,
+and at the switch if an agent is out of sync. The switch writes a
+`private_region.sealing_switched` event, and each out-of-sync agent an
+`agent.out_of_sync` one.
+
+A location with a **shared region key** has no window: replace the key with a
+new one (dashboard, or `solidping agent region-key generate`, which prints
+hybrid keys). The dashboard shows **Region key in the old format** on a
+classic one. Distribute the new key to the agents first: when an active agent
+of the location does not report holding it, the server answers `409
+REGION_KEY_NOT_DISTRIBUTED` with the list, and the dashboard asks before
+setting it anyway (`force`). Agents holding the old key then re-wrap the
+secrets sealed to it.
+
+**Honest caveat:** re-sealing for post-quantum keys protects the secrets from
+now on. It does not protect copies of the old classic blobs someone may
+already hold: once the conversion is done, **change the credentials** if such a
+copy may exist.
+
 ## Security model
 
 | Property | Mechanism |
@@ -685,7 +732,7 @@ a key leaked, **change the credentials too**.
 | Agent can't claim foreign work | Claims are hard-scoped to the agent's org **and** exact region |
 | No stealable agent credential | Ed25519 signature auth; DB stores public keys only |
 | Enrollment can't be replayed | Single-use token, atomic consume, hash-only at rest |
-| Server can't read sealed-only secrets | age X25519 multi-recipient encryption to agent keys |
+| Server can't read sealed-only secrets | age multi-recipient encryption to agent keys (hybrid ML-KEM-768 + X25519) |
 | Runaway agent can't flood | Per-org check-rate entitlement enforced at dispatch |
 
 ### Known limitations

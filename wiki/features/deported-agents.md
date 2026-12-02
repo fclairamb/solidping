@@ -733,6 +733,34 @@ packages.
    `POST /orgs/:org/agents/:uid/rotate-sealing-key`, capability `rotate-key`
    (writable keys file), CLI `solidping agent keys rotate`.
 
+- **Hybrid (post-quantum) sealing keys** (issue #1177 part C). Keys are
+   classic (`age1…`, stanza `X25519`) or hybrid (`age1pq1…`, ML-KEM-768 +
+   X25519, stanza `mlkem768x25519`); `credentials.KeyKind` parses with the
+   parser of the prefix's kind. A blob is all one kind; its envelope `alg` is
+   `age-x25519` or `age-mlkem768x25519` and is checked against the stanzas.
+   New keys are hybrid only: enrollment refuses a classic key
+   (`SEALING_KEY_CLASSIC`), rotations (`ROTATION_WEAKER_KEY`) and region keys
+   (`ErrInvalidRegionKey`) too. `PUT …/region-key` answers 409
+   `REGION_KEY_NOT_DISTRIBUTED` when an active agent of the region does not
+   report `region-key-<fp>` (`force: true` overrides). A per-agent region is
+   classic while an active agent's current key is classic; blobs go only to
+   keys of the region's kind (`sealing.RecipientsForRegions`). There a hybrid
+   key waits in `agents.next_sealing_public_key` (hello `sealingFingerprints.next`,
+   the agent does not resend it). The first one opens a window (org parameter
+   `sealing.region_windows`); `sealingswitch.Service.Evaluate` (on enrollment,
+   rotation, revocation and in the hourly `agent_sealing_key_sweep`) switches
+   when every agent has a hybrid key, or after 30 days with one converted
+   agent: next -> current, current -> previous, agents without a hybrid key
+   are out of sync (current empty, classic key in previous), events
+   `private_region.sealing_switched` / `agent.out_of_sync`, re-wrap on each
+   converted agent. One transaction under the advisory lock class
+   `ClassSealingRegionSwitch`. An out-of-sync agent registering a hybrid key
+   adopts it at once and `RewrapRegion` adds it. Emails
+   (`agents-sealing-keys.html`): 24 h into the window, 7 days before the
+   switch, at the switch with out-of-sync agents, and once per org
+   (`sealing.classic_notice_sent`) for classic region keys or read-only
+   classic agents.
+
 Open bug: [`2026-07-20-02-private-locations-token-dialog-dirty-rendering`](../../specs/todos/2026-07-20-02-private-locations-token-dialog-dirty-rendering.md)
 — enrollment-token dialog renders fragments outside the dialog on the dev deploy.
 

@@ -8,6 +8,7 @@ Private-location agents are run by customers and lag behind the server (prod, 20
 - Aim for **6 months** whenever keeping a shim costs little code.
 - A shim may be removed only once every agent version that needs it was released more than 1 month ago.
 - The server never refuses an agent connection because of its version. The only exception is a protocol break (`ProtocolVersion`, `server/internal/agents/protocol.go`).
+- **Explicit exception (issue #1177 part C):** a new enrollment sending a classic (X25519) sealing key is refused with `SEALING_KEY_CLASSIC`, whose message names `MinAgentVersion`. It refuses only new enrollments of binaries that cannot generate hybrid keys; agents already enrolled with a classic key keep reconnecting and convert (or are flagged "Key update needed").
 
 ## `MinSupportedAgentVersion`
 
@@ -26,3 +27,12 @@ shows an "Outdated" badge, an hourly job (`agent_outdated_sweep`) writes the
 one digest, and the agent logs an error on connect. It is notification only,
 never a refusal, and it is always at or above `MinSupportedAgentVersion` (a unit
 test enforces it), so raising it does not need a removed shim or the 30-day rule.
+
+## Hybrid sealing keys (issue #1177 part C)
+
+`MinAgentVersion` is 0.62.0, the first release whose agents generate hybrid
+(ML-KEM-768 + X25519) sealing keys and convert a classic one at connect. Both
+hellos carry `sealingKinds: ["x25519", "mlkem768x25519"]`; a new agent facing a
+server without the field enrolls with a classic key (the only place that still
+generates one, `credentials.GenerateClassicKeypairForLegacyServer`). See
+`wiki/features/deported-agents.md` for the region switch.
