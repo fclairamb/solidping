@@ -7033,6 +7033,9 @@ func (s *Service) GetOrgAvailability(
 		TableExpr("results").
 		Where("organization_uid = ?", orgUID).
 		Where("period_type != ?", models.PeriodTypeRaw).
+		// Redundant for the sums (a row without checks adds 0) but it is what
+		// makes the partial results_aggregated_org_period_idx eligible.
+		Where("total_checks > 0").
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
@@ -7040,6 +7043,10 @@ func (s *Service) GetOrgAvailability(
 		TableExpr("results").
 		Where("organization_uid = ?", orgUID).
 		Where("period_type = ?", models.PeriodTypeRaw).
+		// Same rows the CASE sums below already skip; stated here so the partial
+		// results_raw_org_period_idx is eligible.
+		Where("status NOT IN (?, ?, ?)", int(models.ResultStatusCreated),
+			int(models.ResultStatusRunning), int(models.ResultStatusAbandoned)).
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
