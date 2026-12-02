@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
@@ -54,7 +55,7 @@ func (f *fakeRewrapper) calls() []string {
 
 type env struct {
 	t      *testing.T
-	db     *sqlite.Service
+	db     db.Service
 	org    *models.Organization
 	svc    *sealingswitch.Service
 	rewrap *fakeRewrapper
@@ -65,18 +66,24 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 
+	dbSvc, err := sqlite.New(t.Context(), sqlite.Config{InMemory: true})
+	require.NoError(t, err)
+	require.NoError(t, dbSvc.Initialize(t.Context()))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	return newEnvOn(t, dbSvc, "acme")
+}
+
+func newEnvOn(t *testing.T, dbSvc db.Service, orgSlug string) *env {
+	t.Helper()
+
 	r := require.New(t)
 	ctx := t.Context()
 
-	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
-	r.NoError(err)
-	r.NoError(dbSvc.Initialize(ctx))
-	t.Cleanup(func() { _ = dbSvc.Close() })
-
-	org := models.NewOrganization("acme", "Acme")
+	org := models.NewOrganization(orgSlug, "Acme")
 	r.NoError(dbSvc.CreateOrganization(ctx, org))
 
-	user := models.NewUser("admin@acme.test")
+	user := models.NewUser("admin@" + orgSlug + ".test")
 	r.NoError(dbSvc.CreateUser(ctx, user))
 	r.NoError(dbSvc.CreateOrganizationMember(ctx, models.NewOrganizationMember(org.UID, user.UID, models.MemberRoleAdmin)))
 
@@ -368,8 +375,13 @@ func TestAgentRemovalTriggersTheSwitch(t *testing.T) {
 func TestConcurrentTriggersSwitchOnce(t *testing.T) {
 	t.Parallel()
 
+	runConcurrentTriggersSwitchOnce(t, newEnv(t))
+}
+
+func runConcurrentTriggersSwitchOnce(t *testing.T, e *env) {
+	t.Helper()
+
 	r := require.New(t)
-	e := newEnv(t)
 
 	e.addAgent("a", classicKey(t), hybridKey(t))
 	e.addAgent("b", classicKey(t), hybridKey(t))
