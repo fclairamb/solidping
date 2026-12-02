@@ -280,8 +280,11 @@ type AgentConfig struct {
 	// does nothing for a bare binary (pinned already). Never applies to a
 	// pinned agent nor to a dev build. Read by hand in applyAgentSecurityEnv.
 	SelfUpdate AgentSelfUpdate `koanf:"-"`
-	// UpdateDir is SP_AGENT_UPDATE_DIR, where downloaded binaries are kept
-	// (default /tmp). Read by hand in applyAgentSecurityEnv.
+	// UpdateDir is SP_AGENT_UPDATE_DIR, where downloaded binaries are kept.
+	// Empty when unset: the agent then uses a solidping-updates directory
+	// next to its keys file, or <user cache dir>/solidping/updates
+	// (agentupdate.DefaultDir). Never a shared directory such as /tmp: the
+	// agent execs what it finds there. Read by hand in applyAgentSecurityEnv.
 	UpdateDir string `koanf:"-"`
 }
 
@@ -294,10 +297,6 @@ const (
 	AgentSelfUpdateTrue  AgentSelfUpdate = "true"
 	AgentSelfUpdateFalse AgentSelfUpdate = "false"
 )
-
-// DefaultAgentUpdateDir is where an agent keeps downloaded binaries when
-// SP_AGENT_UPDATE_DIR is unset.
-const DefaultAgentUpdateDir = "/tmp"
 
 // parseAgentSelfUpdate reads an SP_AGENT_SELF_UPDATE value: auto, or any
 // boolean strconv accepts. Anything else is auto.
@@ -3186,7 +3185,7 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 
 	cfg.SelfUpdate = parseAgentSelfUpdate(os.Getenv("SP_AGENT_SELF_UPDATE"))
 
-	cfg.UpdateDir = DefaultAgentUpdateDir
+	cfg.UpdateDir = ""
 	if v := strings.TrimSpace(os.Getenv("SP_AGENT_UPDATE_DIR")); v != "" {
 		cfg.UpdateDir = v
 	}

@@ -112,3 +112,83 @@ func discordAuthProviderIdentity(
 
 	return nil
 }
+
+// DiscordUserToMember resolves the SolidPing member a Discord user id belongs
+// to in the org `integration` is connected to, or "" when nobody claims it.
+//
+// This is the reverse of DeclaredDiscordIdentity, used by the chat commands
+// that change the org (`checks add`, `checks rm`, `comment`, `config
+// default-channel`, security finding BD2): they must act as a real SolidPing
+// user with that user's role, never as "whoever is in the guild".
+//
+// Only a binding Discord itself vouched for counts: the member's Discord
+// sign-in (`user_providers`), or a `discord` contact in this org that is
+// verified. Both are only ever created from an OAuth round trip, never from a
+// typed value. The admin's `user_integration_identities` mapping is NOT
+// consulted: it is a label for mentions, typed by hand, not proof that the
+// person behind the snowflake is that member.
+//
+// Two members claiming the same Discord id is ambiguous and resolves to
+// nobody: an action attributed to the wrong person is worse than a refusal.
+func DiscordUserToMember(
+	ctx context.Context, dbSvc db.Service, integration *models.Integration, discordUserID string,
+) string {
+	if dbSvc == nil || integration == nil || discordUserID == "" ||
+		integration.Type != models.ConnectionTypeDiscord {
+		return ""
+	}
+
+	members, err := dbSvc.ListMembersByOrg(ctx, integration.OrganizationUID)
+	if err != nil {
+		return ""
+	}
+
+	found := ""
+
+	for _, member := range members {
+		if member == nil || member.UserUID == "" || member.UserUID == found {
+			continue
+		}
+
+		if !discordBoundTo(ctx, dbSvc, integration.OrganizationUID, member.UserUID, discordUserID) {
+			continue
+		}
+
+		if found != "" {
+			return ""
+		}
+
+		found = member.UserUID
+	}
+
+	return found
+}
+
+// discordBoundTo reports whether userUID holds a verified binding to the
+// Discord account discordUserID: a verified `discord` contact in orgUID, or a
+// Discord sign-in.
+func discordBoundTo(ctx context.Context, dbSvc db.Service, orgUID, userUID, discordUserID string) bool {
+	if routes, err := dbSvc.ListUserContactsWithRoutes(ctx, userUID, orgUID); err == nil {
+		for _, route := range routes {
+			contact := route.Contact
+			if contact != nil && contact.Type == models.UserContactTypeDiscord &&
+				contact.Value == discordUserID && contact.VerifiedAt != nil {
+				return true
+			}
+		}
+	}
+
+	providers, err := dbSvc.ListUserProvidersByUser(ctx, userUID)
+	if err != nil {
+		return false
+	}
+
+	for _, provider := range providers {
+		if provider != nil && provider.ProviderType == models.ProviderTypeDiscord &&
+			provider.ProviderID == discordUserID {
+			return true
+		}
+	}
+
+	return false
+}
