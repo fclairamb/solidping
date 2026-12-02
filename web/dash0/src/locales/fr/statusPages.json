@@ -402,7 +402,10 @@
     "unexpectedError": "Une erreur est survenue. Veuillez réessayer.",
     "hideBranding": "Masquer « Propulsé par SolidPing »",
     "hideBrandingHint": "Retire le lien SolidPing du pied de page public.",
-    "hideBrandingLocked": "La marque blanche n’est pas incluse dans votre offre actuelle. Le réglage est enregistré et s’appliquera dès que l’offre l’inclura."
+    "hideBrandingLocked": "La marque blanche n’est pas incluse dans votre offre actuelle. Le réglage est enregistré et s’appliquera dès que l’offre l’inclura.",
+    "unsupportedType": "Ce type de fichier n'est pas pris en charge. Utilisez un PNG, JPEG, WebP, GIF ou SVG.",
+    "tooLarge": "Cette image dépasse {{limit}}, même après redimensionnement. Choisissez-en une plus petite.",
+    "uploadedResized": "Image redimensionnée et mise à jour"
   },
   "visibilityField": {
     "label": "Visibilité",

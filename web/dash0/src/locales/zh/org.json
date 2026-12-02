@@ -19,7 +19,10 @@
       "useExternalUrl": "改用外部 URL",
       "upload": "上传",
       "replace": "替换",
-      "removeLogo": "移除徽标"
+      "removeLogo": "移除徽标",
+      "unsupportedType": "不支持此文件类型。请使用 PNG、JPEG、WebP、GIF 或 SVG。",
+      "tooLarge": "即使缩小后，此图片仍超过 1 MB。请选择更小的图片。",
+      "logoUploadedResized": "徽标已缩放并更新。"
     },
     "autoJoin": "自动加入",
     "autoJoinDescription": "自动把邮箱符合此模式的用户加入组织。",
