@@ -43,6 +43,12 @@ const mentionPrefix = "@SolidPing"
 
 // handleMentionCommand routes a parsed command to its handler.
 func (h *Handler) handleMentionCommand(ctx context.Context, activity *Activity, cmd *ParsedCommand) error {
+	// Commands that change the org need a SolidPing member behind them
+	// (security finding BD2), and Teams senders cannot be mapped to one yet.
+	if action, _ := commandFloor(cmd); action != "" {
+		return h.refuseUnmappedWriter(ctx, activity, cmd)
+	}
+
 	switch cmd.Command {
 	case cmdChecks:
 		return h.handleChecksCommand(ctx, activity, cmd)
@@ -92,8 +98,12 @@ func (h *Handler) handleChecksAdd(ctx context.Context, activity *Activity, cmd *
 		target = "https://" + target
 	}
 
-	result, err := h.svc.CreateCheckWithOptions(ctx, activity.TenantID(), target, slug, period)
+	result, err := h.svc.CreateCheckWithOptions(ctx, activity.TenantID(), teamsActor(activity), target, slug, period)
 	if err != nil {
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return h.refuseUnmappedWriter(ctx, activity, cmd)
+		}
+
 		slog.ErrorContext(ctx, "Failed to create check from Teams mention",
 			"url", checkhttp.RedactURL(target), "tenant_id", activity.TenantID(), "error", "create check failed")
 
@@ -170,12 +180,15 @@ func (h *Handler) handleChecksRemove(ctx context.Context, activity *Activity, cm
 
 	checkSlug := cmd.Args[0]
 
-	org, err := h.svc.orgForTenant(ctx, activity.TenantID())
-	if err != nil {
-		return h.replyTenantError(ctx, activity, err)
-	}
+	if err := h.svc.DeleteCheck(ctx, activity.TenantID(), teamsActor(activity), checkSlug); err != nil {
+		if errors.Is(err, ErrChatNotMember) || errors.Is(err, ErrChatRoleTooLow) {
+			return h.refuseUnmappedWriter(ctx, activity, cmd)
+		}
 
-	if err := h.svc.checksService.DeleteCheck(ctx, org.Slug, checkSlug); err != nil {
+		if isTenantError(err) {
+			return h.replyTenantError(ctx, activity, err)
+		}
+
 		slog.ErrorContext(ctx, "Failed to delete check from Teams command", "slug", checkSlug, "error", err)
 
 		return h.replyError(ctx, activity, "Failed to remove check: "+err.Error())
@@ -429,9 +442,9 @@ func (h *Handler) handleConfigDefaultChannel(
 func (h *Handler) handleHelpCommand(ctx context.Context, activity *Activity) error {
 	body := strings.Join([]string{
 		"**Checks**",
-		"- `checks add <url>` — add a new check",
 		"- `checks list` — list all checks",
-		"- `checks rm <slug>` — remove a check",
+		"- `checks add <url>`, `checks rm <slug>` — not available from Teams yet: " +
+			"SolidPing cannot tell which SolidPing user you are here, use the dashboard",
 		"",
 		"**Results**",
 		"- `results -check <slug>` — show recent results for a check",
@@ -441,11 +454,11 @@ func (h *Handler) handleHelpCommand(ctx context.Context, activity *Activity) err
 		"- `incidents list -check <slug>` — incidents for one check",
 		"",
 		"**Configuration**",
-		"- `config default-channel` — send notifications to this channel",
+		"- `config default-channel` — not available from Teams yet, pick the channel in the dashboard",
 		"- `link <code>` — connect this Microsoft 365 tenant to a SolidPing organization",
 		"",
 		"**Examples**",
-		"`" + mentionPrefix + " checks add https://example.com`",
+		"`" + mentionPrefix + " checks list`",
 		"`" + mentionPrefix + " incidents list`",
 	}, "\n\n")
 

@@ -76,11 +76,11 @@ func TestDispatchActivity_IgnoresOwnMessages(t *testing.T) {
 	r.Empty(connector.recorded())
 }
 
-// TestDispatchActivity_ConfigDefaultChannelUsesCurrentConversation resolves
-// the spec's second open question: Teams has no cross-team channel-reference
-// syntax, so `config default-channel` is scoped to the team the command came
-// from and defaults to the current conversation.
-func TestDispatchActivity_ConfigDefaultChannelUsesCurrentConversation(t *testing.T) {
+// TestDispatchActivity_ConfigDefaultChannelIsRefused: re-pointing the org's
+// notifications is an admin action, and a Teams sender cannot be mapped to a
+// SolidPing member yet, so the command is refused and the default stays
+// (security finding BD2). The dashboard picker is the way to change it.
+func TestDispatchActivity_ConfigDefaultChannelIsRefused(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
@@ -97,7 +97,7 @@ func TestDispatchActivity_ConfigDefaultChannelUsesCurrentConversation(t *testing
 	_, err = svc.HandleInstall(ctx, second)
 	r.NoError(err)
 
-	// Issue the command from channel-b — it must become the default.
+	// Issue the command from channel-b — it must NOT become the default.
 	activity := messageActivity(testTenantID, "19:channel-b", "<at>SolidPing</at> config default-channel")
 	activity.ChannelData.Channel = &TeamsChannelInfo{ID: "19:channel-b", Name: "incidents"}
 
@@ -108,9 +108,10 @@ func TestDispatchActivity_ConfigDefaultChannelUsesCurrentConversation(t *testing
 
 	settings, err := models.MSTeamsBotSettingsFromJSONMap(conn.Settings)
 	r.NoError(err)
-	r.Equal("19:channel-b", settings.ChannelID)
+	r.Equal("19:channel-a", settings.ChannelID)
 
-	r.True(connector.containsText("Default channel updated"))
+	r.False(connector.containsText("Default channel updated"))
+	r.True(connector.containsText("SolidPing cannot change where notifications go from Microsoft Teams"))
 }
 
 // TestDispatchActivity_UnlinkedTenantMessageIsActionable pins that a command

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -34,57 +35,165 @@ func runCommand(ctx context.Context, t *testing.T, svc *Service, text string) {
 		messageActivity(testTenantID, "19:channel-a", "<at>SolidPing</at> "+text)))
 }
 
-// TestCommand_ChecksAddCreatesRealCheck is the round-trip the previous test
-// harness could not run at all: it wired checksService to nil, so every
-// check-mutating command was structurally untestable.
-func TestCommand_ChecksAddCreatesRealCheck(t *testing.T) {
+// seedCheck creates a check in org directly, since `checks add` is refused
+// from Teams (security finding BD2).
+func seedCheck(ctx context.Context, t *testing.T, svc *Service, orgUID, slug string) {
+	t.Helper()
+
+	require.NoError(t, svc.db.CreateCheck(ctx, models.NewCheck(orgUID, slug, "http")))
+}
+
+// teamsMember creates a joined member of org with role and returns the actor a
+// Teams command would carry once Teams senders can be mapped to members.
+func teamsMember(
+	ctx context.Context, t *testing.T, svc *Service, orgUID, email string, role models.MemberRole,
+) models.ChatActor {
+	t.Helper()
+
+	user := models.NewUser(email)
+	require.NoError(t, svc.db.CreateUser(ctx, user))
+	require.NoError(t, svc.db.CreateOrganizationMember(ctx, models.NewOrganizationMember(orgUID, user.UID, role)))
+
+	return models.ChatActor{UserUID: user.UID, TeamsUserID: "aad-" + email, TeamsTenantID: testTenantID}
+}
+
+// TestCommand_MutatingCommandsAreRefused: anyone in the tenant can message the
+// bot, and Teams senders cannot be mapped to a SolidPing member yet, so
+// `checks add`, `checks rm` and `config default-channel` are refused with a
+// pointer to the dashboard and change nothing (security finding BD2). Before
+// the fix, `checks rm` deleted the check for any sender.
+func TestCommand_MutatingCommandsAreRefused(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	ctx, svc, connector := setupService(t)
 
-	org := linkedTenant(ctx, t, svc, "teams-cmd-add")
+	org := linkedTenant(ctx, t, svc, "teams-cmd-floor")
+	seedCheck(ctx, t, svc, org.UID, "precious")
 
-	runCommand(ctx, t, svc, "checks add https://example.com -slug my-check")
-
-	calls := connector.recorded()
-	r.NotEmpty(calls)
-	r.Contains(cardJSON(t, calls[len(calls)-1]), "added")
-
-	// The check really exists in the org the tenant is linked to.
-	check, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "my-check")
+	_, err := svc.HandleInstall(ctx, installActivity(testTenantID, "19:channel-b", InstallActionAdd))
 	r.NoError(err)
-	r.NotNil(check)
-	r.Equal("https://example.com", check.Config["url"])
+
+	for _, text := range []string{
+		"checks rm precious",
+		"checks delete precious",
+		"checks add https://example.com -slug sneaky",
+		"checks add",
+		"config default-channel",
+		"config default-channel 19:channel-b",
+	} {
+		activity := messageActivity(testTenantID, "19:channel-b", "<at>SolidPing</at> "+text)
+		r.NoError(DispatchActivity(ctx, svc, activity))
+
+		calls := connector.recorded()
+		r.NotEmpty(calls, text)
+		card := cardJSON(t, calls[len(calls)-1])
+		r.Contains(card, "cannot tell which SolidPing user you are", text)
+		r.Contains(card, "/orgs/teams-cmd-floor/", "the refusal points to the dashboard: %s", text)
+	}
+
+	check, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "precious")
+	r.NoError(err)
+	r.NotNil(check, "the check must survive")
+
+	sneaky, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "sneaky")
+	r.True(err != nil || sneaky == nil, "no check may be created")
+
+	conn, err := svc.GetConnectionByTenantID(ctx, testTenantID)
+	r.NoError(err)
+
+	settings, err := models.MSTeamsBotSettingsFromJSONMap(conn.Settings)
+	r.NoError(err)
+	r.Equal("19:channel-a", settings.ChannelID, "the default channel must not move")
 }
 
-// TestCommand_ChecksAddAddsMissingScheme covers the bare-hostname shorthand.
-func TestCommand_ChecksAddAddsMissingScheme(t *testing.T) {
+// TestService_CreateCheckNeedsAWriter is the defence in depth: the service
+// refuses an actor with no member behind it, or a viewer, whatever transport
+// calls it. A joined `user` creates the check in the linked org, and the audit
+// trail names the member and the Teams author.
+func TestService_CreateCheckNeedsAWriter(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	ctx, svc, _ := setupService(t)
 
-	org := linkedTenant(ctx, t, svc, "teams-cmd-scheme")
+	org := linkedTenant(ctx, t, svc, "teams-svc-add")
+	other := models.NewOrganization("teams-svc-other", "")
+	r.NoError(svc.db.CreateOrganization(ctx, other))
 
-	runCommand(ctx, t, svc, "checks add example.org -slug bare-host")
+	viewer := teamsMember(ctx, t, svc, org.UID, "viewer@acme.com", models.MemberRoleViewer)
+	writer := teamsMember(ctx, t, svc, org.UID, "writer@acme.com", models.MemberRoleUser)
+	outsider := teamsMember(ctx, t, svc, other.UID, "outsider@acme.com", models.MemberRoleAdmin)
 
-	check, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "bare-host")
+	_, err := svc.CreateCheckWithOptions(ctx, testTenantID, models.ChatActor{}, "https://example.com", "a", "")
+	r.ErrorIs(err, ErrChatNotMember)
+	_, err = svc.CreateCheckWithOptions(ctx, testTenantID, outsider, "https://example.com", "a", "")
+	r.ErrorIs(err, ErrChatNotMember)
+	_, err = svc.CreateCheckWithOptions(ctx, testTenantID, viewer, "https://example.com", "a", "")
+	r.ErrorIs(err, ErrChatRoleTooLow)
+
+	result, err := svc.CreateCheckWithOptions(ctx, testTenantID, writer, "https://example.com", "my-check", "")
 	r.NoError(err)
-	r.NotNil(check)
-	r.Equal("https://example.org", check.Config["url"])
+	r.Equal("my-check", result.Slug)
+
+	mine, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "my-check")
+	r.NoError(err)
+	r.NotNil(mine)
+	r.Equal("https://example.com", mine.Config["url"])
+
+	theirs, err := svc.db.GetCheckByUidOrSlug(ctx, other.UID, "my-check")
+	r.True(err != nil || theirs == nil, "the check must not be visible to another org")
+
+	events, err := svc.db.ListEvents(ctx, &models.ListEventsFilter{
+		OrganizationUID: org.UID, EventTypes: []models.EventType{models.EventTypeCheckCreated},
+	})
+	r.NoError(err)
+	r.Len(events, 1)
+	r.Equal(writer.UserUID, *events[0].ActorUID)
+
+	origin, ok := events[0].Payload[audit.PayloadKeyChatOrigin].(map[string]any)
+	r.True(ok)
+	r.Equal("aad-writer@acme.com", origin["user_id"])
 }
 
-// TestCommand_ChecksListShowsCreatedChecks exercises the read path.
-func TestCommand_ChecksListShowsCreatedChecks(t *testing.T) {
+// TestService_DeleteCheckNeedsAWriter: same floor for deletion.
+func TestService_DeleteCheckNeedsAWriter(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, _ := setupService(t)
+
+	org := linkedTenant(ctx, t, svc, "teams-svc-rm")
+	seedCheck(ctx, t, svc, org.UID, "doomed")
+
+	viewer := teamsMember(ctx, t, svc, org.UID, "viewer@acme.com", models.MemberRoleViewer)
+	writer := teamsMember(ctx, t, svc, org.UID, "writer@acme.com", models.MemberRoleUser)
+
+	r.ErrorIs(svc.DeleteCheck(ctx, testTenantID, models.ChatActor{}, "doomed"), ErrChatNotMember)
+	r.ErrorIs(svc.DeleteCheck(ctx, testTenantID, viewer, "doomed"), ErrChatRoleTooLow)
+
+	check, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "doomed")
+	r.NoError(err)
+	r.NotNil(check)
+
+	r.Error(svc.DeleteCheck(ctx, testTenantID, writer, "no-such-check"))
+	r.NoError(svc.DeleteCheck(ctx, testTenantID, writer, "doomed"))
+
+	gone, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "doomed")
+	r.True(err != nil || gone == nil, "the check must be gone")
+}
+
+// TestCommand_ChecksListShowsChecks exercises the read path, which stays open
+// to anyone in the tenant.
+func TestCommand_ChecksListShowsChecks(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	ctx, svc, connector := setupService(t)
 
-	linkedTenant(ctx, t, svc, "teams-cmd-list")
+	org := linkedTenant(ctx, t, svc, "teams-cmd-list")
+	seedCheck(ctx, t, svc, org.UID, "listed-check")
 
-	runCommand(ctx, t, svc, "checks add https://example.com -slug listed-check")
 	runCommand(ctx, t, svc, "checks list")
 
 	calls := connector.recorded()
@@ -106,45 +215,6 @@ func TestCommand_ChecksListEmpty(t *testing.T) {
 	r.True(connector.containsText("No checks found"))
 }
 
-// TestCommand_ChecksRemoveDeletesCheck closes the create/delete loop.
-func TestCommand_ChecksRemoveDeletesCheck(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx, svc, connector := setupService(t)
-
-	org := linkedTenant(ctx, t, svc, "teams-cmd-rm")
-
-	runCommand(ctx, t, svc, "checks add https://example.com -slug doomed-check")
-
-	check, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "doomed-check")
-	r.NoError(err)
-	r.NotNil(check)
-
-	runCommand(ctx, t, svc, "checks rm doomed-check")
-
-	calls := connector.recorded()
-	r.Contains(cardJSON(t, calls[len(calls)-1]), "removed")
-
-	gone, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "doomed-check")
-	r.True(err != nil || gone == nil, "the check must be gone after rm")
-}
-
-// TestCommand_ChecksRemoveUnknownSlug covers the error path.
-func TestCommand_ChecksRemoveUnknownSlug(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx, svc, connector := setupService(t)
-
-	linkedTenant(ctx, t, svc, "teams-cmd-rm404")
-
-	runCommand(ctx, t, svc, "checks rm no-such-check")
-
-	calls := connector.recorded()
-	r.Contains(cardJSON(t, calls[len(calls)-1]), "Failed to remove check")
-}
-
 // TestCommand_ResultsForKnownCheck exercises the results command against a
 // real, existing check — proving the tenant → org → check resolution chain
 // works end to end rather than erroring out.
@@ -154,9 +224,9 @@ func TestCommand_ResultsForKnownCheck(t *testing.T) {
 	r := require.New(t)
 	ctx, svc, connector := setupService(t)
 
-	linkedTenant(ctx, t, svc, "teams-cmd-res")
+	org := linkedTenant(ctx, t, svc, "teams-cmd-res")
+	seedCheck(ctx, t, svc, org.UID, "res-check")
 
-	runCommand(ctx, t, svc, "checks add https://example.com -slug res-check")
 	runCommand(ctx, t, svc, "results -check res-check")
 
 	calls := connector.recorded()
@@ -180,43 +250,4 @@ func TestCommand_ResultsUnknownCheck(t *testing.T) {
 
 	calls := connector.recorded()
 	r.Contains(cardJSON(t, calls[len(calls)-1]), "not found")
-}
-
-// TestCommand_ChecksAddRequiresURL covers the usage error.
-func TestCommand_ChecksAddRequiresURL(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx, svc, connector := setupService(t)
-
-	linkedTenant(ctx, t, svc, "teams-cmd-usage")
-
-	runCommand(ctx, t, svc, "checks add")
-
-	calls := connector.recorded()
-	r.Contains(cardJSON(t, calls[len(calls)-1]), "Missing URL")
-}
-
-// TestCommand_ChecksAreScopedToTheLinkedOrg is the tenancy control for the
-// command surface: a check created from one tenant must not appear in another
-// organization.
-func TestCommand_ChecksAreScopedToTheLinkedOrg(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	ctx, svc, _ := setupService(t)
-
-	org := linkedTenant(ctx, t, svc, "teams-cmd-scope")
-
-	other := models.NewOrganization("teams-cmd-other", "")
-	r.NoError(svc.db.CreateOrganization(ctx, other))
-
-	runCommand(ctx, t, svc, "checks add https://example.com -slug scoped-check")
-
-	mine, err := svc.db.GetCheckByUidOrSlug(ctx, org.UID, "scoped-check")
-	r.NoError(err)
-	r.NotNil(mine)
-
-	theirs, err := svc.db.GetCheckByUidOrSlug(ctx, other.UID, "scoped-check")
-	r.True(err != nil || theirs == nil, "the check must not be visible to another org")
 }

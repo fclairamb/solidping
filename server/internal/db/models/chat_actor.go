@@ -15,4 +15,8 @@ type ChatActor struct {
 	DiscordUserID   string
 	DiscordUsername string
 	DiscordGuildID  string
+	// TeamsUserID and TeamsTenantID are the Microsoft Teams-side author of a
+	// Teams command (the sender's AAD object id, else its channel account id).
+	TeamsUserID   string
+	TeamsTenantID string
 }
