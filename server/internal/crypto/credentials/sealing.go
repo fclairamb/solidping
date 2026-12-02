@@ -106,6 +106,7 @@ func RecipientFingerprint(recipient string) string {
 // recipient string ("age1…", stored on the server so credentials can be sealed
 // to it), in that order. The server never holds the identity.
 func GenerateX25519Keypair() (string, string, error) {
+	//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
 		return "", "", fmt.Errorf("generate x25519 identity: %w", err)
@@ -127,6 +128,7 @@ func SealForRecipients(recipients []string, secrets map[string]any) (string, err
 	fingerprints := make([]string, 0, len(recipients))
 
 	for _, recipient := range recipients {
+		//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
 		rec, parseErr := age.ParseX25519Recipient(recipient)
 		if parseErr != nil {
 			return "", fmt.Errorf("%w: %w", ErrInvalidRecipient, parseErr)
@@ -243,6 +245,7 @@ func X25519RecipientOf(identity string) (string, error) {
 
 // ValidateRecipient reports whether recipient is a valid age X25519 recipient.
 func ValidateRecipient(recipient string) error {
+	//nolint:staticcheck // X25519 is the wire format (browser sealing, stanza checks)
 	if _, err := age.ParseX25519Recipient(recipient); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidRecipient, err)
 	}
