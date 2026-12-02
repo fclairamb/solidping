@@ -265,6 +265,20 @@ func TestReapStuckJobsPostgres(t *testing.T) {
 	r.Equal(models.JobStatusRetried, e.getJobRow(retriedJob.UID).Status)
 	r.Equal(1, e.countClones(retriedJob.UID))
 
+	// An email notification has the long budget: retried at the default cap.
+	truncate()
+	mailJob := models.NewJob(nil, "notification")
+	mailJob.Status = models.JobStatusRunning
+	mailJob.RetryCount = jobsvc.MaxRetryCount
+	mailJob.Config = models.JSONMap{"channelType": "email"}
+	mailJob.UpdatedAt = staleTime()
+	_, err = dbSvc.DB().NewInsert().Model(mailJob).Exec(ctx)
+	r.NoError(err)
+	res, err = svc.ReapStuckJobs(ctx, reapTimeout)
+	r.NoError(err)
+	r.Equal(1, res.Retried)
+	r.Equal(1, e.countClones(mailJob.UID))
+
 	// Cap reached -> failed with reason, no clone.
 	truncate()
 	failedJob := e.seedRunningJob(jobsvc.MaxRetryCount, staleTime())

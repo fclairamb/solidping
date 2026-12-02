@@ -67,18 +67,16 @@ func installStubResolver(t *testing.T, stubs map[checkerdef.CheckType]*stubCheck
 func installGate(t *testing.T, disabled ...checkerdef.CheckType) {
 	t.Helper()
 
-	previous := TypeEnabled
-
-	t.Cleanup(func() { TypeEnabled = previous })
-
 	disabledSet := make(map[checkerdef.CheckType]bool, len(disabled))
 	for _, checkType := range disabled {
 		disabledSet[checkType] = true
 	}
 
-	TypeEnabled = func(checkType checkerdef.CheckType) bool {
+	previous := SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
 		return !disabledSet[checkType]
-	}
+	})
+
+	t.Cleanup(func() { SetTypeEnabled(previous) })
 }
 
 // clearGate pins TypeEnabled to nil (the "no gate configured" default) for the
@@ -86,11 +84,9 @@ func installGate(t *testing.T, disabled ...checkerdef.CheckType) {
 func clearGate(t *testing.T) {
 	t.Helper()
 
-	previous := TypeEnabled
+	previous := SetTypeEnabled(nil)
 
-	t.Cleanup(func() { TypeEnabled = previous })
-
-	TypeEnabled = nil
+	t.Cleanup(func() { SetTypeEnabled(previous) })
 }
 
 // runScript executes a JS check with the given script and returns its result.
@@ -323,22 +319,20 @@ func TestSubCheckGateCountsAgainstBudget(t *testing.T) {
 func installDeploymentGate(t *testing.T, blocked ...checkerdef.CheckType) {
 	t.Helper()
 
-	previous := DeploymentGate
-
-	t.Cleanup(func() { DeploymentGate = previous })
-
 	blockedSet := make(map[checkerdef.CheckType]bool, len(blocked))
 	for _, checkType := range blocked {
 		blockedSet[checkType] = true
 	}
 
-	DeploymentGate = func(checkType checkerdef.CheckType, _ checkerdef.Config) string {
+	previous := SetDeploymentGate(func(checkType checkerdef.CheckType, _ checkerdef.Config) string {
 		if blockedSet[checkType] {
 			return "docker checks are not available on this deployment"
 		}
 
 		return ""
-	}
+	})
+
+	t.Cleanup(func() { SetDeploymentGate(previous) })
 }
 
 const dockerSubCheckScript = `

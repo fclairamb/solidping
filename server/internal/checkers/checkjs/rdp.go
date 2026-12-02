@@ -82,7 +82,7 @@ func (r *jsRuntime) openRDPSession(opts map[string]any) (*goja.Object, map[strin
 	}
 
 	// The SERVER-level activation gate, the same one browser.open() consults.
-	if TypeEnabled != nil && !TypeEnabled(checkerdef.CheckTypeRDP) {
+	if !typeAllowed(checkerdef.CheckTypeRDP) {
 		return nil, nil, errRDPTypeDisabled
 	}
 

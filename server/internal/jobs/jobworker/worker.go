@@ -537,7 +537,7 @@ func (w *JobWorker) handleResult(
 	// (e.g. credentials). It is persisted in the job output / retry record instead.
 	permanent := jobdef.IsPermanent(err)
 	retryable := jobdef.IsRetryable(err)
-	willRetry := retryable && job.RetryCount < jobsvc.RetryPolicyFor(job.Type).MaxRetries
+	willRetry := retryable && job.RetryCount < jobsvc.RetryPolicyForJob(job).MaxRetries
 	level, msg := jobFailureLog(permanent, willRetry)
 	attrs := []any{
 		"job_uid", job.UID, "job_type", job.Type,
@@ -620,6 +620,8 @@ func (w *JobWorker) handleRetry(
 
 	// Reuse the clone half of the retry machinery. The job is already 'retried'
 	// in memory, so RetryJob's own flip is an idempotent no-op WHERE uid match.
+	applyRetryConfig(ctx, logger, job, jobErr)
+
 	retryJob, retryErr := w.jobSvc.RetryJob(ctx, job, jobdef.RetryAfterHint(jobErr))
 	if retryErr != nil {
 		logger.ErrorContext(ctx, "Failed to create retry job", "job_uid", job.UID, "error", retryErr)
@@ -633,6 +635,25 @@ func (w *JobWorker) handleRetry(
 		"scheduled_at", retryJob.ScheduledAt)
 
 	return nil
+}
+
+// applyRetryConfig swaps in the config the failed attempt asked its retry to
+// carry (see jobdef.RetryableError.Config). The in-memory job is what the
+// clone is built from; its stored row keeps the config it ran with.
+func applyRetryConfig(ctx context.Context, logger *slog.Logger, job *models.Job, jobErr error) {
+	patch := jobdef.RetryConfigPatch(jobErr)
+	if len(patch) == 0 {
+		return
+	}
+
+	var cfg models.JSONMap
+	if err := json.Unmarshal(patch, &cfg); err != nil {
+		logger.WarnContext(ctx, "Ignoring invalid retry config", "job_uid", job.UID, "error", err)
+
+		return
+	}
+
+	job.Config = cfg
 }
 
 // completeTerminal writes a terminal status via the guarded CompleteRunningJob.

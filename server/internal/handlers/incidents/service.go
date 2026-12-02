@@ -2190,6 +2190,7 @@ func (s *Service) enqueueNotificationJob(
 ) {
 	config, err := json.Marshal(jobtypes.NotificationJobConfig{
 		ConnectionUID:  conn.UID,
+		ChannelType:    string(conn.Type),
 		IncidentUID:    incidentUID,
 		EventType:      string(eventType),
 		Comment:        extras.comment(),

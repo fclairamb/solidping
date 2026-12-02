@@ -92,7 +92,9 @@ wait more than a few seconds for its turn goes back to the queue and runs
 An email that fails with a temporary error (connection refused or dropped, a
 4xx SMTP reply) is retried after about 1, 5, 15, 15 and 30 minutes (with
 ±20 % jitter), so a relay that refuses mail for up to about an hour does not
-lose it.
+lose it. Email incident alerts get this roughly one hour retry budget. A
+retry only targets the recipients not yet delivered: those already served, or
+refused permanently (5xx), are not sent to again.
 
 ### Auth Types
 
