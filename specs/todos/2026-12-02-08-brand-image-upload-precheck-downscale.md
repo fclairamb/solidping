@@ -98,6 +98,13 @@ itself should not be a dead end.
    when over `maxBytes`. Trade-off: an always-resize would normalize huge
    dimensions too, but it silently changes images that already work.
 
+## Resolved open questions
+
+1. Encode a downscaled raster logo as WebP; fall back to PNG when the browser
+   cannot encode WebP. (autopilot: recommended answer)
+2. Downscale only when the file is over `maxBytes`; leave files under the cap
+   untouched. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#138 (private tracker). The
