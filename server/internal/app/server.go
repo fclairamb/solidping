@@ -154,6 +154,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/realtime"
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
+	"github.com/fclairamb/solidping/server/internal/sealingswitch"
 	"github.com/fclairamb/solidping/server/internal/securityheaders"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
@@ -1508,6 +1509,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// on the old key, and the admin's rotation request down the socket.
 	agentWSHandler.SetRotationRewrapper(rewrapServer)
 	agentsAdminSvc.SetRotationRequester(agentWSHandler)
+	// Hybrid sealing keys (issue #1177 part C): the switch of per-agent
+	// regions, evaluated on enrollments, rotations, revocations and hourly.
+	sealingSwitch := sealingswitch.New(s.dbService, rewrapServer, s.services.Jobs, s.config.Server.BaseURL)
+	agentWSHandler.SetRegionSwitcher(sealingSwitch)
+	agentsAdminSvc.SetRegionSwitcher(sealingSwitch)
+	s.services.SealingSwitch = sealingSwitch
 	agentWSHandler.SetOutdatedNotifier(agentws.OutdatedNotifier{Jobs: s.services.Jobs, BaseURL: s.config.Server.BaseURL})
 	api.GET("/agent/ws", agentWSHandler.Serve)
 	s.agentWS = agentWSHandler

@@ -146,7 +146,7 @@ func (f *captureServer) serveWS(writer http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	if err := wsjson.Write(ctx, conn, agents.ServerFrame{
-		Type: agents.MsgTypeHello, Protocol: agents.ProtocolVersion,
+		Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, Protocol: agents.ProtocolVersion,
 		ServerTime: time.Now().UTC().Format(time.RFC3339),
 	}); err != nil {
 		return
@@ -171,7 +171,7 @@ func (f *captureServer) serveWS(writer http.ResponseWriter, req *http.Request) {
 	}
 
 	if err := wsjson.Write(ctx, conn, agents.ServerFrame{
-		Type: agents.MsgTypeHello, AgentUID: "agent-1", WorkerUID: "worker-1", Region: "@dc1",
+		Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, AgentUID: "agent-1", WorkerUID: "worker-1", Region: "@dc1",
 	}); err != nil {
 		return
 	}

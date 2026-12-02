@@ -57,6 +57,14 @@ func (r *AgentSealingKeySweepJobRun) Run(ctx context.Context, jctx *jobdef.JobCo
 		jctx.Logger.InfoContext(ctx, "Cleared the unused previous sealing keys of agents", "agents", len(cleared))
 	}
 
+	// The switch of per-agent regions to hybrid keys (issue #1177 part C):
+	// the 30-day deadline, the window emails and the classic key notice.
+	if jctx.Services != nil && jctx.Services.SealingSwitch != nil {
+		if err := jctx.Services.SealingSwitch.Sweep(ctx); err != nil {
+			jctx.Logger.WarnContext(ctx, "Sealing key switch sweep failed", "error", err)
+		}
+	}
+
 	if jctx.Services != nil && jctx.Services.Jobs != nil {
 		scheduledAt := time.Now().Add(agentSealingKeySweepInterval)
 

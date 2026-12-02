@@ -59,7 +59,7 @@ func (s *agentGrantServer) serve(writer http.ResponseWriter, req *http.Request) 
 
 	defer func() { _ = conn.CloseNow() }()
 
-	hello := agents.ServerFrame{Type: agents.MsgTypeHello, AgentUID: "agent-1", WorkerUID: "worker-1", Region: "r"}
+	hello := agents.ServerFrame{Type: agents.MsgTypeHello, SealingKinds: []string{"x25519", agents.SealingKindHybrid}, AgentUID: "agent-1", WorkerUID: "worker-1", Region: "r"}
 
 	if req.Header.Get("Authorization") != "" {
 		first := hello

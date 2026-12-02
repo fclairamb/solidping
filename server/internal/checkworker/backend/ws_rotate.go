@@ -150,8 +150,12 @@ func (b *WSBackend) registerNewestKey(ctx context.Context) error {
 
 	switch resp.Type {
 	case agents.MsgTypeAck:
-		// Already the current key: a retry after a crash.
-		b.confirmSealingKey(ctx, credentials.RecipientFingerprint(newest), "")
+		// Already the current (or next) key: a retry after a crash.
+		if resp.SealingFingerprints != nil {
+			b.adoptServerSealing(ctx, resp.SealingFingerprints)
+		} else {
+			b.confirmSealingKey(ctx, credentials.RecipientFingerprint(newest), "")
+		}
 
 		return nil
 	case agents.MsgTypeRotateKeyChallenge:
@@ -180,7 +184,13 @@ func (b *WSBackend) registerNewestKey(ctx context.Context) error {
 		return fmt.Errorf("%w: %q", ErrRotationUnexpectedFrame, ack.Type)
 	}
 
-	b.confirmSealingKey(ctx, credentials.RecipientFingerprint(newest), previous)
+	// A newer server says where the key went: current, or next while the
+	// agent's region still seals to classic keys (issue #1177 part C).
+	if ack.SealingFingerprints != nil {
+		b.adoptServerSealing(ctx, ack.SealingFingerprints)
+	} else {
+		b.confirmSealingKey(ctx, credentials.RecipientFingerprint(newest), previous)
+	}
 
 	b.logger.InfoContext(ctx, "Agent sealing key rotated",
 		"recipientFingerprint", credentials.RecipientFingerprint(newest), "previousFingerprint", previous)
@@ -232,7 +242,7 @@ func (b *WSBackend) syncSealingKey(ctx context.Context) {
 	defer b.rotation.mu.Unlock()
 
 	fps := b.serverSealing()
-	if fps == nil || fps.Current == "" {
+	if fps == nil || (fps.Current == "" && fps.Next == "") {
 		return
 	}
 
@@ -244,7 +254,11 @@ func (b *WSBackend) syncSealingKey(ctx context.Context) {
 		return
 	}
 
-	if credentials.RecipientFingerprint(newest) != fps.Current {
+	newestFP := credentials.RecipientFingerprint(newest)
+
+	// A key the server keeps as next waits for the region's switch: never
+	// send rotate-key for it again (issue #1177 part C).
+	if newestFP != fps.Current && newestFP != fps.Next {
 		if err := b.registerNewestKey(ctx); err != nil {
 			b.logger.WarnContext(ctx, "Could not register the agent's new sealing key", "error", err)
 		}
@@ -253,8 +267,8 @@ func (b *WSBackend) syncSealingKey(ctx context.Context) {
 	}
 
 	b.mu.Lock()
-	dropped := b.identity.KeepSealingIdentities(fps.Current, fps.Previous)
-	pointed := b.identity.SetServerSealingKey(fps.Current)
+	dropped := b.identity.KeepSealingIdentities(fps.Current, fps.Previous, fps.Next)
+	pointed := fps.Current != "" && b.identity.SetServerSealingKey(fps.Current)
 	saved := *b.identity
 	b.mu.Unlock()
 
@@ -265,6 +279,95 @@ func (b *WSBackend) syncSealingKey(ctx context.Context) {
 	if dropped || pointed {
 		b.saveKeys(ctx, &saved)
 	}
+
+	b.convertClassicKey(ctx)
+}
+
+// adoptServerSealing records the sealing fingerprints the server answered a
+// rotation with, points the classic fields at the current key and saves the
+// keys file.
+func (b *WSBackend) adoptServerSealing(ctx context.Context, fps *agents.SealingFingerprints) {
+	b.mu.Lock()
+
+	copied := *fps
+	b.sealingFingerprints = &copied
+
+	changed := false
+	if fps.Current != "" {
+		changed = b.identity.SetServerSealingKey(fps.Current)
+	}
+
+	saved := *b.identity
+	b.mu.Unlock()
+
+	if changed {
+		b.saveKeys(ctx, &saved)
+	}
+}
+
+// convertClassicKey is the conversion to a hybrid key (issue #1177 part C):
+// an agent holding classic keys only, whose server seals to hybrid keys,
+// rotates to a hybrid key. The only automatic rotation. An agent that cannot
+// rotate (read-only identity) logs an ERROR once per process. The caller
+// holds rotation.mu.
+func (b *WSBackend) convertClassicKey(ctx context.Context) {
+	b.mu.Lock()
+	classicOnly := b.identity.HasOnlyClassicSealingKey()
+	hybridServer := b.serverSealsHybrid
+	warned := b.classicKeyWarned
+	b.mu.Unlock()
+
+	if !classicOnly || !hybridServer {
+		return
+	}
+
+	if b.rotation.saver == nil {
+		if !warned {
+			b.mu.Lock()
+			b.classicKeyWarned = true
+			b.mu.Unlock()
+
+			b.logger.ErrorContext(ctx, "This agent's sealing key is classic (X25519), which is not post-quantum, "+
+				"and its identity is read-only: run `solidping agent keys rotate`, deploy the new keys, "+
+				"and restart the agent")
+		}
+
+		return
+	}
+
+	if err := b.addSealingIdentity(); err != nil {
+		b.logger.WarnContext(ctx, "Could not generate the agent's hybrid sealing key", "error", err)
+
+		return
+	}
+
+	if err := b.registerNewestKey(ctx); err != nil {
+		b.logger.WarnContext(ctx, "Could not register the agent's hybrid sealing key", "error", err)
+
+		return
+	}
+
+	b.logger.InfoContext(ctx, "Agent converted its sealing key to a hybrid (post-quantum) key")
+}
+
+// useClassicKeyForLegacyServer gives a new agent, never enrolled, a classic
+// sealing key: its server does not announce hybrid keys.
+func (b *WSBackend) useClassicKeyForLegacyServer(ctx context.Context) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if b.identity.AgentUID != "" || len(b.identity.SealingIdentityList()) != 1 ||
+		b.identity.HasOnlyClassicSealingKey() {
+		return nil
+	}
+
+	if err := b.identity.UseClassicSealingKey(); err != nil {
+		return err
+	}
+
+	b.logger.InfoContext(ctx, "The server does not announce hybrid sealing keys: enrolling with a classic key")
+
+	return nil
 }
 
 // handleRotateKeyRequest runs the rotation an admin asked for.

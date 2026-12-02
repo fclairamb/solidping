@@ -52,6 +52,13 @@ type FreshnessSweeper interface {
 	SweepStale(ctx context.Context, now time.Time) (int, error)
 }
 
+// SealingSwitchSweeper runs the hourly pass of the switch of per-agent
+// regions to hybrid sealing keys (issue #1177 part C): the 30-day deadline,
+// the window emails and the classic key notice.
+type SealingSwitchSweeper interface {
+	Sweep(ctx context.Context) error
+}
+
 // Registry holds all application services for dependency injection.
 type Registry struct {
 	Jobs      jobsvc.Service
@@ -93,6 +100,9 @@ type Registry struct {
 	// 2026-09-25-02). Nil in tests and in processes that run no job worker —
 	// the job checks before calling.
 	Freshness FreshnessSweeper
+	// SealingSwitch is run by the hourly agent sealing key sweep. Nil in
+	// tests and in processes that run no API server.
+	SealingSwitch SealingSwitchSweeper
 	// SMS resolves, per org and per capability, whether a phone send goes
 	// through the org's own Twilio integration (bring-your-own) or the
 	// instance-level provider (server-provided, the default). Nil only in

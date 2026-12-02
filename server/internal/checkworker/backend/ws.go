@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -176,6 +177,12 @@ type WSBackend struct {
 	// them, from the last identity hello (nil from an older server). Guarded
 	// by mu.
 	sealingFingerprints *agents.SealingFingerprints
+	// serverSealsHybrid reports that the last hello listed the hybrid kind
+	// in sealingKinds (issue #1177 part C). Guarded by mu.
+	serverSealsHybrid bool
+	// classicKeyWarned throttles the read-only classic key ERROR to once
+	// per process.
+	classicKeyWarned bool
 	// rotation is the sealing key rotation (ws_rotate.go).
 	rotation rotation
 
@@ -879,6 +886,16 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 		return fmt.Errorf("read hello: %w", err)
 	}
 
+	// A server that does not announce hybrid keys cannot seal to one: a new
+	// agent enrolls there with a classic key (issue #1177 part C).
+	if !slices.Contains(hello.SealingKinds, agents.SealingKindHybrid) {
+		if err := b.useClassicKeyForLegacyServer(ctx); err != nil {
+			_ = conn.Close(websocket.StatusInternalError, "key generation failed")
+
+			return err
+		}
+	}
+
 	// The newest sealing key: a re-enrollment registers the key a pending
 	// rotation was for.
 	b.mu.Lock()
@@ -980,6 +997,7 @@ func (b *WSBackend) activateConn(
 	b.conn = conn
 	b.connectedAt = time.Now()
 	b.sealingFingerprints = hello.SealingFingerprints
+	b.serverSealsHybrid = slices.Contains(hello.SealingKinds, agents.SealingKindHybrid)
 	b.mu.Unlock()
 
 	b.warnIfBelowMinimum(ctx, hello.MinAgentVersion)

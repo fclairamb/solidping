@@ -64,6 +64,9 @@ type Service struct {
 	// rotation sends a sealing key rotation request to a connected agent
 	// (rotate_key.go). Nil: every request answers AGENT_OFFLINE.
 	rotation RotationRequester
+	// regionSwitch re-evaluates the switch of a per-agent region to hybrid
+	// sealing keys when an agent leaves it (issue #1177 part C). Nil skips it.
+	regionSwitch RegionSwitchEvaluator
 }
 
 // LivenessMonitors is the slice of the checks service this package drives: a
@@ -1034,6 +1037,14 @@ func (s *Service) RevokeAgent(ctx context.Context, orgSlug, uid string) error {
 	s.recordAgentKeyRevoked(ctx, org.UID, agent, "revoked")
 
 	s.ResealRegion(ctx, org.UID, agent.Region)
+
+	// The last classic agent leaving may let the region switch.
+	if s.regionSwitch != nil {
+		if switchErr := s.regionSwitch.EvaluateRegion(ctx, org.UID, agent.Region); switchErr != nil {
+			slog.WarnContext(ctx, "Could not evaluate the region's switch to hybrid sealing keys",
+				"region", agent.Region, "error", switchErr)
+		}
+	}
 
 	return nil
 }

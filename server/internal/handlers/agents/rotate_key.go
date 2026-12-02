@@ -44,6 +44,18 @@ type RotationRequester interface {
 	RequestSealingKeyRotation(ctx context.Context, workerUID string) bool
 }
 
+// RegionSwitchEvaluator evaluates the switch of a per-agent region to hybrid
+// sealing keys (sealingswitch.Service).
+type RegionSwitchEvaluator interface {
+	EvaluateRegion(ctx context.Context, orgUID, region string) error
+}
+
+// SetRegionSwitcher installs the region switch evaluation run when an agent
+// leaves its region.
+func (s *Service) SetRegionSwitcher(switcher RegionSwitchEvaluator) {
+	s.regionSwitch = switcher
+}
+
 // SetRotationRequester installs the socket side of RotateSealingKey.
 func (s *Service) SetRotationRequester(requester RotationRequester) {
 	s.rotation = requester
