@@ -71,27 +71,28 @@ func (s *Service) writerOrg(
 func chatAuditContext(ctx context.Context, actor models.ChatActor) context.Context {
 	ctx = audit.WithUser(ctx, actor.UserUID, models.ActorTypeUser)
 
-	return audit.WithChatOrigin(ctx, models.JSONMap{
-		"platform":  string(models.ConnectionTypeMSTeamsBot),
-		"user_id":   actor.TeamsUserID,
-		"tenant_id": actor.TeamsTenantID,
-	})
+	return audit.WithChatOrigin(ctx, actor.Author.AuditOrigin())
 }
 
 // teamsActor is the Teams-side author of an activity. It carries no SolidPing
 // user: Teams has no mapping from a Microsoft 365 user to a member yet, so
 // every write the service is asked to make with it is refused.
 func teamsActor(activity *Activity) models.ChatActor {
-	actor := models.ChatActor{TeamsTenantID: activity.TenantID()}
-
-	if activity.From != nil {
-		actor.TeamsUserID = activity.From.AadObjID
-		if actor.TeamsUserID == "" {
-			actor.TeamsUserID = activity.From.ID
-		}
+	author := &models.ChatAuthor{
+		Platform:    string(models.ConnectionTypeMSTeamsBot),
+		WorkspaceID: activity.TenantID(),
 	}
 
-	return actor
+	if activity.From != nil {
+		author.UserID = activity.From.AadObjID
+		if author.UserID == "" {
+			author.UserID = activity.From.ID
+		}
+
+		author.UserName = activity.From.Name
+	}
+
+	return models.ChatActor{Author: author}
 }
 
 // commandFloor is the action a command that changes the org performs and the

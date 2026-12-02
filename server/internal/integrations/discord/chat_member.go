@@ -74,12 +74,7 @@ func (s *Service) memberConnection(
 func chatAuditContext(ctx context.Context, actor models.ChatActor) context.Context {
 	ctx = audit.WithUser(ctx, actor.UserUID, models.ActorTypeUser)
 
-	return audit.WithChatOrigin(ctx, models.JSONMap{
-		"platform": string(models.ConnectionTypeDiscord),
-		"user_id":  actor.DiscordUserID,
-		"username": actor.DiscordUsername,
-		"guild_id": actor.DiscordGuildID,
-	})
+	return audit.WithChatOrigin(ctx, actor.Author.AuditOrigin())
 }
 
 // auditFieldChannelID is the field a default-channel change records.
@@ -144,9 +139,10 @@ func commandFloor(cmd *Command) (models.MemberRole, string) {
 func chatMember(
 	ctx context.Context, svc *Service, cmd *Command, minRole models.MemberRole, action string,
 ) (models.ChatActor, *CommandResponse) {
-	actor := models.ChatActor{
-		DiscordUserID: cmd.UserID, DiscordUsername: cmd.UserName, DiscordGuildID: cmd.GuildID,
-	}
+	actor := models.ChatActor{Author: &models.ChatAuthor{
+		Platform: string(models.ConnectionTypeDiscord),
+		UserID:   cmd.UserID, UserName: cmd.UserName, WorkspaceID: cmd.GuildID,
+	}}
 
 	conn, err := svc.GetConnectionByGuildID(ctx, cmd.GuildID)
 	if err != nil || conn == nil {

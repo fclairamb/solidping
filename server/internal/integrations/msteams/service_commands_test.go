@@ -54,7 +54,9 @@ func teamsMember(
 	require.NoError(t, svc.db.CreateUser(ctx, user))
 	require.NoError(t, svc.db.CreateOrganizationMember(ctx, models.NewOrganizationMember(orgUID, user.UID, role)))
 
-	return models.ChatActor{UserUID: user.UID, TeamsUserID: "aad-" + email, TeamsTenantID: testTenantID}
+	return models.ChatActor{UserUID: user.UID, Author: &models.ChatAuthor{
+		Platform: string(models.ConnectionTypeMSTeamsBot), UserID: "aad-" + email, WorkspaceID: testTenantID,
+	}}
 }
 
 // TestCommand_MutatingCommandsAreRefused: anyone in the tenant can message the
@@ -107,7 +109,7 @@ func TestCommand_MutatingCommandsAreRefused(t *testing.T) {
 	r.Equal("19:channel-a", settings.ChannelID, "the default channel must not move")
 }
 
-// TestService_CreateCheckNeedsAWriter is the defence in depth: the service
+// TestService_CreateCheckNeedsAWriter is the defense in depth: the service
 // refuses an actor with no member behind it, or a viewer, whatever transport
 // calls it. A joined `user` creates the check in the linked org, and the audit
 // trail names the member and the Teams author.

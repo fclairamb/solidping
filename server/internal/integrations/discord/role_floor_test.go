@@ -155,7 +155,7 @@ func TestChecksRemoveNeedsBoundWriter(t *testing.T) {
 	r.True(ok, "the event must carry the Discord author")
 	r.Equal("discord", origin["platform"])
 	r.Equal("D-WRITER", origin["user_id"])
-	r.Equal(env.guild, origin["guild_id"])
+	r.Equal(env.guild, origin["workspace_id"])
 }
 
 // TestChecksAddNeedsBoundWriter: `checks add` and the `check` shorthand spend
@@ -247,7 +247,7 @@ func TestReadCommandsStayOpen(t *testing.T) {
 	r.Contains(env.run(t, "D-STRANGER", cmdHelp, "").Text, "SolidPing commands")
 }
 
-// TestServiceWritesNeedAMember is the defence in depth: the service methods
+// TestServiceWritesNeedAMember is the defense in depth: the service methods
 // refuse an actor that is not a joined member with the floor role, whatever
 // transport called them.
 func TestServiceWritesNeedAMember(t *testing.T) {
@@ -258,8 +258,8 @@ func TestServiceWritesNeedAMember(t *testing.T) {
 	env := newFloorEnv(t)
 	seedCheck(ctx, t, env.svc, env.org.UID, "api")
 
-	nobody := models.ChatActor{DiscordUserID: "D-STRANGER"}
-	writer := models.ChatActor{UserUID: env.writerUID, DiscordUserID: "D-WRITER"}
+	nobody := models.ChatActor{Author: &models.ChatAuthor{UserID: "D-STRANGER"}}
+	writer := models.ChatActor{UserUID: env.writerUID, Author: &models.ChatAuthor{UserID: "D-WRITER"}}
 
 	_, err := env.svc.CreateCheck(ctx, env.guild, nobody, "https://acme.com")
 	r.ErrorIs(err, ErrChatNotMember)
