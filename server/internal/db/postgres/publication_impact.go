@@ -77,7 +77,6 @@ func (s *Service) SetPublicationImpacts(
 			return fmt.Errorf("lock publication: %w", err)
 		}
 
-
 		var err error
 
 		transitions, err = applyImpactChanges(ctx, tx, orgUID, pubUID, changes, opts)
