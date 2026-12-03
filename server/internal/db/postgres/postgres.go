@@ -4088,18 +4088,107 @@ func applyClearFields(query *bun.UpdateQuery, update *models.IncidentUpdate) *bu
 // The retry-on-collision loop lives in db.CreateIncidentWithNumber so both
 // engines behave identically.
 func (s *Service) CreateIncident(ctx context.Context, incident *models.Incident) error {
-	return db.CreateIncidentWithNumber(ctx, incident, s.nextIncidentNumber, func(ctx context.Context) error {
-		_, err := s.db.NewInsert().Model(incident).Exec(ctx)
-		return err
+	return s.createIncident(ctx, s.db, incident)
+}
+
+// createIncident runs the numbered insert on idb: the shared pool, or the
+// transaction of CreateIncidentOnLiveCheck. Inside a transaction each attempt
+// runs under its own savepoint, so a number collision rolls back that attempt
+// only and the retry loop goes on in the same transaction (on PostgreSQL a
+// failed statement otherwise aborts the whole transaction).
+func (s *Service) createIncident(ctx context.Context, idb bun.IDB, incident *models.Incident) error {
+	nextNumber := func(ctx context.Context, orgUID string) (int64, error) {
+		return s.nextIncidentNumber(ctx, idb, orgUID)
+	}
+
+	return db.CreateIncidentWithNumber(ctx, incident, nextNumber, func(ctx context.Context) error {
+		tx, inTx := idb.(bun.Tx)
+		if !inTx {
+			_, err := idb.NewInsert().Model(incident).Exec(ctx)
+
+			return err
+		}
+
+		return tx.RunInTx(ctx, nil, func(ctx context.Context, sp bun.Tx) error {
+			_, err := sp.NewInsert().Model(incident).Exec(ctx)
+
+			return err
+		})
 	})
+}
+
+// CreateIncidentOnLiveCheck inserts the incident only if its check is live,
+// serialized against DeleteCheck (spec 2026-12-03-02). See withLiveCheckLock.
+func (s *Service) CreateIncidentOnLiveCheck(ctx context.Context, incident *models.Incident) (bool, error) {
+	return s.withLiveCheckLock(ctx, incident.CheckUID, func(ctx context.Context, tx bun.Tx) error {
+		return s.createIncident(ctx, tx, incident)
+	})
+}
+
+// ReopenIncidentOnLiveCheck applies a reopen update only if the check is live,
+// serialized against DeleteCheck (spec 2026-12-03-02). See withLiveCheckLock.
+func (s *Service) ReopenIncidentOnLiveCheck(
+	ctx context.Context, checkUID, incidentUID string, update *models.IncidentUpdate,
+) (bool, error) {
+	return s.withLiveCheckLock(ctx, checkUID, func(ctx context.Context, tx bun.Tx) error {
+		return s.updateIncident(ctx, tx, incidentUID, update)
+	})
+}
+
+// withLiveCheckLock runs locked in a transaction that first takes a FOR SHARE
+// lock on the check row, provided the check is not soft-deleted. It reports
+// whether the check was live (false: locked was not called, no error).
+//
+// DeleteCheck's UPDATE checks takes the row's exclusive lock, so the two
+// serialize: an open that arrives during a delete waits for its commit and
+// then no longer sees a live row; a delete that arrives during an open waits
+// for the open's commit, and its following incident UPDATE (a later statement,
+// a fresh snapshot at READ COMMITTED) sees and resolves the new incident. A
+// plain read before the insert, or an INSERT ... WHERE EXISTS, leaks an
+// active incident on a deleted check (spec 2026-12-03-02).
+//
+// locked must only use tx: a write to the check row through the pool would wait on
+// this very lock.
+func (s *Service) withLiveCheckLock(
+	ctx context.Context, checkUID string, locked func(ctx context.Context, tx bun.Tx) error,
+) (bool, error) {
+	live := false
+
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var one int
+
+		query := tx.NewSelect().
+			Model((*models.Check)(nil)).
+			ColumnExpr("1").
+			Where("uid = ?", checkUID).
+			Where("deleted_at IS NULL").
+			For("SHARE")
+
+		if err := query.Scan(ctx, &one); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+
+			return err
+		}
+
+		live = true
+
+		return locked(ctx, tx)
+	})
+	if err != nil {
+		return false, err
+	}
+
+	return live, nil
 }
 
 // nextIncidentNumber returns MAX(number)+1 for an organization. Soft-deleted
 // rows are deliberately counted: a number is never reused.
-func (s *Service) nextIncidentNumber(ctx context.Context, orgUID string) (int64, error) {
+func (s *Service) nextIncidentNumber(ctx context.Context, idb bun.IDB, orgUID string) (int64, error) {
 	var next int64
 
-	err := s.db.NewSelect().
+	err := idb.NewSelect().
 		Model((*models.Incident)(nil)).
 		ColumnExpr("COALESCE(MAX(number), 0) + 1").
 		Where("organization_uid = ?", orgUID).
@@ -4193,6 +4282,9 @@ func (s *Service) FindRecentlyResolvedIncidentByCheckUID(
 		Where("check_group_uid IS NULL").
 		Where("state = ?", models.IncidentStateResolved).
 		Where("resolved_at >= ?", since).
+		// DeleteCheck resolved it: the check is gone, it must never come back
+		// (spec 2026-12-03-02).
+		Where("resolution_type IS DISTINCT FROM ?", models.ResolutionTypeCheckDeleted).
 		Where("deleted_at IS NULL").
 		Order("resolved_at DESC").
 		Limit(1).
@@ -4457,7 +4549,11 @@ func (s *Service) ListIncidents(
 }
 
 func (s *Service) UpdateIncident(ctx context.Context, uid string, update *models.IncidentUpdate) error {
-	query := s.db.NewUpdate().
+	return s.updateIncident(ctx, s.db, uid, update)
+}
+
+func (s *Service) updateIncident(ctx context.Context, idb bun.IDB, uid string, update *models.IncidentUpdate) error {
+	query := idb.NewUpdate().
 		Model((*models.Incident)(nil)).
 		Where("uid = ?", uid).
 		Where("deleted_at IS NULL").
