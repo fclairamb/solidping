@@ -9,7 +9,7 @@
 // fills in when it lands (fclairamb/solidping-business#140).
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Activity,
   AlertTriangle,
@@ -45,7 +45,7 @@ import {
   orderChecksForGlance,
   type GlanceRows,
 } from "@/components/dashboard/glance-order";
-import { glanceStripWindow } from "@/components/dashboard/glance-strip-window";
+import { glanceCellZoom, glanceStripWindow } from "@/components/dashboard/glance-strip-window";
 import {
   AVAILABILITY_TIER_STYLE,
   availabilityTier,
@@ -584,6 +584,7 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               totalCount={totalChecksCount}
               uptimeByCheck={uptimeByCheck}
               bucketSeconds={stripWindow.bucketSeconds}
+              stripPeriod={availabilityWindow}
               isError={!!checksQuery.error}
               onRetry={() => checksQuery.refetch()}
               tickNow={tickNow}
@@ -837,6 +838,8 @@ interface ChecksGlanceListProps {
   uptimeByCheck: Record<string, CheckUptime>;
   /** Width of one strip cell, for the cells' tooltip labels. */
   bucketSeconds: number;
+  /** Dashboard window the strips follow: a clicked cell opens its chart. */
+  stripPeriod: DashboardWindow;
   isError: boolean;
   onRetry: () => void;
   tickNow: number;
@@ -850,11 +853,13 @@ function ChecksGlanceList({
   totalCount,
   uptimeByCheck,
   bucketSeconds,
+  stripPeriod,
   isError,
   onRetry,
   tickNow,
 }: ChecksGlanceListProps) {
   const { t } = useTranslation("dashboard");
+  const navigate = useNavigate();
 
   return (
     <Card data-testid="checks-glance">
@@ -952,6 +957,20 @@ function ChecksGlanceList({
                           buckets={uptime.buckets}
                           bucketSeconds={bucketSeconds}
                           className="w-full"
+                          onCellClick={(bucket) => {
+                            const zoom = glanceCellZoom(
+                              stripPeriod,
+                              bucket.periodStart,
+                              bucketSeconds,
+                              Date.now(),
+                            );
+                            if (!zoom) return;
+                            navigate({
+                              to: "/orgs/$org/checks/$checkUid",
+                              params: { org, checkUid: check.uid },
+                              search: { ...zoom, graphFull: undefined, region: undefined },
+                            });
+                          }}
                         />
                       ) : (
                         // No buckets yet: an empty track, so the column

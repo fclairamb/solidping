@@ -30,6 +30,9 @@ interface UptimeStripProps {
    * tooltip with the date, not only the time of day. */
   bucketSeconds?: number;
   className?: string;
+  /** Called when a cell is clicked. The click does not bubble, so a strip
+   * inside a link opens the cell instead of following the link. */
+  onCellClick?: (bucket: UptimeBucket) => void;
 }
 
 /** The tooltip label of a cell starting at `periodStart`: the time of day for
@@ -54,7 +57,15 @@ function failuresOf(bucket: UptimeBucket): number | undefined {
   return Math.max(0, bucket.totalChecks - bucket.successfulChecks);
 }
 
-function UptimeCell({ bucket, bucketSeconds }: { bucket: UptimeBucket; bucketSeconds?: number }) {
+function UptimeCell({
+  bucket,
+  bucketSeconds,
+  onCellClick,
+}: {
+  bucket: UptimeBucket;
+  bucketSeconds?: number;
+  onCellClick?: (bucket: UptimeBucket) => void;
+}) {
   const { t } = useTranslation("common");
   const hourStr = uptimeCellLabel(bucket.periodStart, bucketSeconds);
   // The SHARED classification (mirrors the server's uptimebar.Classify), not a
@@ -72,6 +83,15 @@ function UptimeCell({ bucket, bucketSeconds }: { bucket: UptimeBucket; bucketSec
         <div
           data-testid="uptime-cell"
           data-status={status}
+          onClick={
+            onCellClick
+              ? (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onCellClick(bucket);
+                }
+              : undefined
+          }
           className={cn(
             // rounded-[2px], not rounded-sm: at this cell width the theme's
             // radius rounded the cells into pills and the strip stopped
@@ -117,7 +137,7 @@ function UptimeCell({ bucket, bucketSeconds }: { bucket: UptimeBucket; bucketSec
  * public status page all paint the same numbers the same way. The badge SVG is
  * the deliberate exception (its own four-tier scale); see `uptimebar.Classify`.
  */
-export function UptimeStrip({ buckets, bucketSeconds, className }: UptimeStripProps) {
+export function UptimeStrip({ buckets, bucketSeconds, className, onCellClick }: UptimeStripProps) {
   return (
     <div className={cn("flex items-center gap-0.5", className)}>
       {buckets.map((bucket, index) => (
@@ -125,6 +145,7 @@ export function UptimeStrip({ buckets, bucketSeconds, className }: UptimeStripPr
           key={bucket.periodStart || index}
           bucket={bucket}
           bucketSeconds={bucketSeconds}
+          onCellClick={onCellClick}
         />
       ))}
     </div>
