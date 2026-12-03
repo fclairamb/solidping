@@ -78,7 +78,8 @@ Read when creating or modifying migration files, tables, columns or indexes.
 1. Add scratch migration files (e.g., `002_add_foo.up.sql`) to **both** `server/internal/db/postgres/migrations/` and `server/internal/db/sqlite/migrations/`
 2. PostgreSQL: full `comment on` statements; SQLite: `--` inline comments
 3. Ensure both produce the same logical schema
-4. Run `make test` to verify both backends work
+4. Never rename or drop a column or table the previous release still reads: split it expand/contract across two releases ([database.md § Rolling deploys](database.md#rolling-deploys-expandcontract-never-rename-or-drop-in-place)); `TestPostgresMigrationsAreRollingDeployCompatible` enforces it
+5. Run `make test` to verify both backends work
 
 ## At release time (squash step)
 1. Capture a golden schema from the current incremental migrations (fresh DB dump)

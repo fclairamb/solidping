@@ -47,7 +47,7 @@ func TestNextPendingWaitFloorsAndCaps(t *testing.T) {
 
 	svc, dbSvc := newInternalTestService(t)
 
-	r.Equal(getJobWaitFallback, svc.nextPendingWait(ctx),
+	r.Equal(getJobWaitFallback, svc.nextPendingWait(ctx, nil),
 		"no pending job must fall back to the 5-minute cap")
 
 	soonJob := models.NewJob(nil, "email")
@@ -56,7 +56,7 @@ func TestNextPendingWaitFloorsAndCaps(t *testing.T) {
 	_, err := dbSvc.DB().NewInsert().Model(soonJob).Exec(ctx)
 	r.NoError(err)
 
-	wait := svc.nextPendingWait(ctx)
+	wait := svc.nextPendingWait(ctx, nil)
 	r.GreaterOrEqualf(wait, getJobWaitMinWait, "10ms-out job must be floored, got %s", wait)
 	r.LessOrEqual(wait, getJobWaitFallback)
 
@@ -69,7 +69,7 @@ func TestNextPendingWaitFloorsAndCaps(t *testing.T) {
 	_, err = dbSvc.DB().NewInsert().Model(farJob).Exec(ctx)
 	r.NoError(err)
 
-	r.Equal(getJobWaitFallback, svc.nextPendingWait(ctx),
+	r.Equal(getJobWaitFallback, svc.nextPendingWait(ctx, nil),
 		"a job a day out must be capped at the 5-minute fallback, not slept past it")
 
 	// A due job still pending after a claim missed it is held by a
@@ -80,7 +80,7 @@ func TestNextPendingWaitFloorsAndCaps(t *testing.T) {
 	_, err = dbSvc.DB().NewInsert().Model(dueJob).Exec(ctx)
 	r.NoError(err)
 
-	r.Equal(getJobWaitMinWait, svc.nextPendingWait(ctx),
+	r.Equal(getJobWaitMinWait, svc.nextPendingWait(ctx, nil),
 		"a due job must be retried at the floor, not after the 5-minute fallback")
 }
 
@@ -134,4 +134,50 @@ func TestGetJobWaitDoesNotSpinWhenDueJobLosesTheRace(t *testing.T) {
 	r.Equal(int64(2), attempts.Load(),
 		"expected exactly 2 claim attempts (initial miss + the floored retry that loses the race); "+
 			"a higher count means the loop is spinning")
+}
+
+// TestGetJobWaitSkipsTypesTheWorkerDoesNotRegister covers a rolling deploy:
+// the new version enqueues a job type the old replica does not know. A claim
+// restricted to the caller's types must leave that row pending (for a replica
+// that can run it), claim the known one behind it, and not let the unknown due
+// row pin the wait at its floor.
+func TestGetJobWaitSkipsTypesTheWorkerDoesNotRegister(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	svc, dbSvc := newInternalTestService(t)
+
+	unknown := models.NewJob(nil, "type_from_a_newer_release")
+	unknown.Status = models.JobStatusPending
+	unknown.ScheduledAt = time.Now().Add(-time.Minute) // due first
+	_, err := dbSvc.DB().NewInsert().Model(unknown).Exec(ctx)
+	r.NoError(err)
+
+	known := models.NewJob(nil, "email")
+	known.Status = models.JobStatusPending
+	known.ScheduledAt = time.Now().Add(-time.Second)
+	_, err = dbSvc.DB().NewInsert().Model(known).Exec(ctx)
+	r.NoError(err)
+
+	waitCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	claimed, err := svc.GetJobWait(waitCtx, "email", "webhook")
+	r.NoError(err)
+	r.Equal(known.UID, claimed.UID, "the claim must skip the older job of an unregistered type")
+
+	r.Equal(getJobWaitFallback, svc.nextPendingWait(ctx, []string{"email", "webhook"}),
+		"a due job of an unregistered type must not keep the wait at its floor")
+
+	var reloaded models.Job
+	r.NoError(dbSvc.DB().NewSelect().Model(&reloaded).Where("uid = ?", unknown.UID).Scan(ctx))
+	r.Equal(models.JobStatusPending, reloaded.Status, "the unregistered job must stay pending, untouched")
+	r.Equal(0, reloaded.RetryCount)
+
+	// Without a type restriction (nil), the same row is claimable.
+	claimed, err = svc.GetJobWait(waitCtx)
+	r.NoError(err)
+	r.Equal(unknown.UID, claimed.UID)
 }

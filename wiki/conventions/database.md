@@ -64,6 +64,56 @@ Migration files live in:
 
 Both directories are always kept in sync and use the same `NNN` sequence number.
 
+## Rolling deploys: expand/contract, never rename or drop in place
+
+A Kubernetes rolling update starts the new pod, which **migrates the schema at
+startup**, while the pods of the previous release keep serving on that same
+schema until they are killed. That window is seconds when startup is fast and
+longer when it is not, and every query the previous release runs in it hits the
+new schema. A Postgres migration must therefore stay compatible with the
+**previous release's queries**.
+
+The v0.62.0 migration did `alter table agents rename column … to …` in place:
+for the length of the rollout every agent query of the old replica failed with
+`column … does not exist` (agent lookups, passive evaluations, the stale-agent
+sweep). Released migrations are frozen, so it stays as it is; the rule below is
+what prevents the next one.
+
+Split any change the previous release would not survive across two releases:
+
+| Change | Release N (expand) | Release N+1 (contract) |
+|---|---|---|
+| Rename a column | add the new column, backfill it; write **both**, read the new one with a fallback to the old | drop the old column |
+| Drop a column | stop reading and writing it (the column stays) | drop it |
+| Rename / drop a table | same as a column: new table + dual write, or stop using it | drop the old table |
+| New `not null` column | add it nullable or **with a default**, so the previous release's inserts (which do not name it) still succeed | tighten it if needed |
+| New job type | register it; the previous release does not claim it (see below) | nothing |
+
+The contract step is only safe once **no running release reads what it
+removes**: the release that stopped reading it must be the one being replaced.
+
+`TestPostgresMigrationsAreRollingDeployCompatible`
+(`server/internal/db/migration_rolling_compat_test.go`) fails on `rename column`,
+`drop column`, `drop table` and `alter table … rename to` in any Postgres
+migration after `047` (earlier files are released and grandfathered). A
+deliberate contract step opts in with a comment on the statement saying why it
+is safe:
+
+```sql
+alter table agents drop column legacy_key; -- contract-step: unread since v0.63.0
+```
+
+SQLite is exempt: it is a single process, so it never runs two versions on one
+schema, and its table rebuild (`create … _new`, copy, `drop`, `rename to`) is
+how it changes a column at all.
+
+Job types follow the same logic. A new release can enqueue a type the previous
+one does not know while both run, so the job worker claims only the types it
+registers (`jobtypes.RegisteredTypes`, passed to `jobsvc.GetJobWait`): the row
+stays `pending` for a replica that can run it. A job of an unknown type that is
+claimed anyway is released back to `pending` untouched and logged at WARN, never
+failed.
+
 ## Filename constraints
 
 Bun's migration discovery regex (`[0-9a-z_\-]` only) does **not** allow dots. Use underscores for version separators: `001_v0_1_0`, not `001_v0.1.0`.

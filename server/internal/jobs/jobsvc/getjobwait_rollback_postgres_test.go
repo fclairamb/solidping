@@ -126,9 +126,9 @@ func TestClaimRollbackDoesNotStrandDueJob_Postgres(t *testing.T) {
 	r.NoError(holder.NewSelect().Model(&locked).
 		Where("uid = ?", held.UID).For("UPDATE").Scan(ctx))
 
-	_, err = svc.claimNextJob(ctx)
+	_, err = svc.claimNextJob(ctx, nil)
 	r.ErrorIs(err, sql.ErrNoRows, "SKIP LOCKED must skip the held row")
-	r.Equal(getJobWaitMinWait, svc.nextPendingWait(ctx),
+	r.Equal(getJobWaitMinWait, svc.nextPendingWait(ctx, nil),
 		"a due job behind a lock must be retried at the floor, not after the 5-minute fallback")
 
 	// The holder rolls back: nothing notifies, the floor alone brings the
@@ -150,7 +150,7 @@ func TestClaimRollbackDoesNotStrandDueJob_Postgres(t *testing.T) {
 	defer cancelClaim()
 
 	hook.cancel, hook.jobUID = cancelClaim, stranded.UID
-	_, err = svc.claimNextJob(claimCtx)
+	_, err = svc.claimNextJob(claimCtx, nil)
 	hook.cancel = nil
 
 	r.ErrorIs(err, context.Canceled,

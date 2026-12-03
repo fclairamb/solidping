@@ -1,6 +1,8 @@
 package jobtypes
 
 import (
+	"slices"
+
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 )
 
@@ -97,4 +99,18 @@ func GetJobDefinition(jobType jobdef.JobType) (jobdef.JobDefinition, bool) {
 	}
 
 	return factory(), true
+}
+
+// RegisteredTypes returns every job type this binary can run, sorted. The job
+// worker restricts its claims to them, so a replica never claims a job type
+// that only a newer release knows (rolling deploys run two versions at once).
+func RegisteredTypes() []string {
+	types := make([]string, 0, len(jobDefinitionFactories))
+	for jobType := range jobDefinitionFactories {
+		types = append(types, string(jobType))
+	}
+
+	slices.Sort(types)
+
+	return types
 }
