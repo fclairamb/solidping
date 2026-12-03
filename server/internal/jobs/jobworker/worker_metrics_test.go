@@ -16,9 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/uptrace/bun"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 	"github.com/fclairamb/solidping/server/internal/stats"
 )
@@ -38,9 +40,14 @@ type fakeJobSvc struct {
 	// waitFn, when set, replaces the canned waitJob answer so a test can script
 	// a sequence of failures and successes (see worker_backoff_test.go).
 	waitFn func(context.Context) (*models.Job, error)
+
+	// waitTypes records the type filter of the last GetJobWait call.
+	waitTypes []string
 }
 
-func (f *fakeJobSvc) GetJobWait(ctx context.Context) (*models.Job, error) {
+func (f *fakeJobSvc) GetJobWait(ctx context.Context, types ...string) (*models.Job, error) {
+	f.waitTypes = types
+
 	if f.waitFn != nil {
 		return f.waitFn(ctx)
 	}
@@ -273,44 +280,50 @@ func TestHandleResultLeaseLost(t *testing.T) {
 	}
 }
 
-// TestProcessNextRecordsUnknownTypeFailure verifies the early-exit unknown-type
-// path records a "failed" outcome (and increments duration/scheduling-delay).
-func TestProcessNextRecordsUnknownTypeFailure(t *testing.T) {
+// TestProcessNextReleasesUnknownType covers a rolling deploy where the replica
+// running this (older) binary still claims a job type only a newer release
+// registers. The job must go back to 'pending' for a replica that can run it,
+// not be failed, and processNext must not return an error (which the runner
+// loop would log at ERROR and back off on). Before the fix the job was marked
+// failed and ErrUnknownJobType was returned.
+func TestProcessNextReleasesUnknownType(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 
-	const jobType = "totally-unknown-type-for-metrics-test"
+	const jobType = "totally-unknown-type-for-release-test"
 
 	before := testutil.ToFloat64(prommetrics.JobsProcessed.WithLabelValues(jobType, outcomeFailed))
-	beforeDur := histogramSampleCount(r, prommetrics.JobDuration.WithLabelValues(jobType, outcomeFailed))
-	beforeDelay := histogramSampleCount(r, prommetrics.JobSchedulingDelay.WithLabelValues(jobType))
 
 	svc := &fakeJobSvc{
 		waitJob: func() *models.Job {
 			j := models.NewJob(nil, jobType)
-			j.ScheduledAt = time.Now().Add(-2 * time.Second) // positive scheduling delay
+			j.Status = models.JobStatusRunning
+			j.ScheduledAt = time.Now().Add(-2 * time.Second)
 			return j
 		}(),
 	}
 	w := newTestWorker(svc)
 
-	err := w.processNext(context.Background(), w.logger)
-	r.Error(err)
-	r.ErrorIs(err, ErrUnknownJobType)
-	r.Equal(models.JobStatusFailed, svc.lastStatus)
+	r.NoError(w.processNext(context.Background(), w.logger))
+	r.Equal(models.JobStatusPending, svc.lastStatus, "the job must be released, not failed")
+	r.InDelta(before,
+		testutil.ToFloat64(prommetrics.JobsProcessed.WithLabelValues(jobType, outcomeFailed)), 0.001,
+		"a released job is not a failed job")
+}
 
-	after := testutil.ToFloat64(prommetrics.JobsProcessed.WithLabelValues(jobType, outcomeFailed))
-	r.InDelta(before+1, after, 0.001)
+// TestNewJobWorkerClaimsOnlyRegisteredTypes pins the claim filter: the worker
+// asks the queue only for the job types this binary registers.
+func TestNewJobWorkerClaimsOnlyRegisteredTypes(t *testing.T) {
+	t.Parallel()
 
-	// Duration and scheduling-delay histograms got exactly one new observation
-	// for this type (relative delta, not an absolute count: these vectors are
-	// process-global and never reset between test iterations, so repeated
-	// -count=N runs keep observing into the same child histogram).
-	r.Equal(beforeDur+1, histogramSampleCount(r,
-		prommetrics.JobDuration.WithLabelValues(jobType, outcomeFailed)))
-	r.Equal(beforeDelay+1, histogramSampleCount(r,
-		prommetrics.JobSchedulingDelay.WithLabelValues(jobType)))
+	r := require.New(t)
+
+	svc := &fakeJobSvc{waitJob: models.NewJob(nil, "totally-unknown-type-for-claim-test")}
+	w := NewJobWorker(nil, nil, &config.Config{}, nil, svc)
+
+	r.NoError(w.processNext(context.Background(), w.logger))
+	r.Equal(jobtypes.RegisteredTypes(), svc.waitTypes)
 }
 
 // TestProcessNextCanceledMidRun is the regression test for mid-run job

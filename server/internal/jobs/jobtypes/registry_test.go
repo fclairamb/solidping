@@ -45,3 +45,18 @@ func TestRegistry_UnknownType(t *testing.T) {
 	require.False(t, ok)
 	require.Nil(t, def)
 }
+
+func TestRegistry_RegisteredTypesMatchesGetJobDefinition(t *testing.T) {
+	t.Parallel()
+
+	types := RegisteredTypes()
+	require.NotEmpty(t, types)
+	require.IsNonDecreasing(t, types)
+
+	for _, jobType := range types {
+		_, ok := GetJobDefinition(jobdef.JobType(jobType))
+		require.True(t, ok, "RegisteredTypes lists %q but GetJobDefinition does not know it", jobType)
+	}
+
+	require.NotContains(t, types, "no-such-job")
+}

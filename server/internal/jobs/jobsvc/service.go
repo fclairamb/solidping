@@ -128,8 +128,13 @@ type Service interface {
 	ListForIncident(ctx context.Context, incidentUID, jobType string) ([]*models.Job, error)
 
 	// GetJobWait waits for and claims the next available job
-	// Uses PostgreSQL LISTEN/NOTIFY for efficient waiting
-	GetJobWait(ctx context.Context) (*models.Job, error)
+	// Uses PostgreSQL LISTEN/NOTIFY for efficient waiting.
+	//
+	// types restricts the claim to those job types; none means any type. A
+	// worker passes the types it registers, so during a rolling deploy an old
+	// replica never claims a job type only the new version knows (the row stays
+	// pending for a replica that can run it).
+	GetJobWait(ctx context.Context, types ...string) (*models.Job, error)
 
 	// UpdateJobStatus updates job status to running/success/failed
 	UpdateJobStatus(ctx context.Context, job *models.Job, status models.JobStatus, output json.RawMessage) error
@@ -720,7 +725,11 @@ const getJobWaitMinWait = 250 * time.Millisecond
 // the runner classify it (internal/db/dbfault) and treat a structural fault as
 // terminal. Deciding here would be wrong — the same error means "back off" to
 // one caller and "stop the process" to another (spec 2026-08-12-05).
-func (s *serviceImpl) GetJobWait(ctx context.Context) (*models.Job, error) {
+//
+// types, when non-empty, restricts both the claim and the wait computation to
+// those job types: a due job of a type this process cannot run must neither be
+// claimed nor keep the wait at its floor.
+func (s *serviceImpl) GetJobWait(ctx context.Context, types ...string) (*models.Job, error) {
 	wakeup := s.notifier.Listen(eventTypeJobCreated)
 	// GetJobWait subscribes on every call (job runners loop over it), so it MUST
 	// deregister on return — otherwise one listener channel leaks per processed
@@ -729,7 +738,7 @@ func (s *serviceImpl) GetJobWait(ctx context.Context) (*models.Job, error) {
 	defer s.notifier.Unlisten(eventTypeJobCreated, wakeup)
 
 	for {
-		job, err := s.claimNextJob(ctx)
+		job, err := s.claimNextJob(ctx, types)
 		if err == nil {
 			return job, nil
 		}
@@ -738,7 +747,7 @@ func (s *serviceImpl) GetJobWait(ctx context.Context) (*models.Job, error) {
 			return nil, err
 		}
 
-		wait := s.nextPendingWait(ctx)
+		wait := s.nextPendingWait(ctx, types)
 
 		timer := time.NewTimer(wait)
 
@@ -774,7 +783,7 @@ func (s *serviceImpl) GetJobWait(ctx context.Context) (*models.Job, error) {
 // signal was already spent on the claim that lost the race. Skipping due rows
 // here made every surviving runner sleep the full getJobWaitFallback with a
 // due job in the queue.
-func (s *serviceImpl) nextPendingWait(ctx context.Context) time.Duration {
+func (s *serviceImpl) nextPendingWait(ctx context.Context, types []string) time.Duration {
 	var earliest models.Job
 
 	// ORDER BY scheduled_at ASC LIMIT 1 (rather than a MIN(scheduled_at)
@@ -785,11 +794,17 @@ func (s *serviceImpl) nextPendingWait(ctx context.Context) time.Duration {
 	// idx_jobs_queue (scheduled_at, status) WHERE deleted_at IS NULL AND
 	// status = 'pending' on both Postgres and SQLite either way, so this is
 	// an index-only lookup, not a table scan (spec 2026-09-25-07 item 3).
-	err := s.db.NewSelect().
+	query := s.db.NewSelect().
 		Model(&earliest).
 		Column("scheduled_at").
 		Where("status = ?", models.JobStatusPending).
-		Where("deleted_at IS NULL").
+		Where("deleted_at IS NULL")
+
+	if len(types) > 0 {
+		query = query.Where("type IN (?)", bun.List(types))
+	}
+
+	err := query.
 		Order("scheduled_at ASC").
 		Limit(1).
 		Scan(ctx)
@@ -809,10 +824,11 @@ func (s *serviceImpl) nextPendingWait(ctx context.Context) time.Duration {
 	}
 }
 
-// claimNextJob attempts to claim the next available job.
+// claimNextJob attempts to claim the next available job, restricted to types
+// when non-empty.
 // Uses SELECT FOR UPDATE SKIP LOCKED on PostgreSQL for efficiency.
 // Uses optimistic locking on SQLite (no FOR UPDATE support).
-func (s *serviceImpl) claimNextJob(ctx context.Context) (*models.Job, error) {
+func (s *serviceImpl) claimNextJob(ctx context.Context, types []string) (*models.Job, error) {
 	if s.claimAttempted != nil {
 		s.claimAttempted()
 	}
@@ -828,7 +844,13 @@ func (s *serviceImpl) claimNextJob(ctx context.Context) (*models.Job, error) {
 			Model(&job).
 			Where("status = ?", models.JobStatusPending).
 			Where("scheduled_at <= ?", time.Now()).
-			Where("deleted_at IS NULL").
+			Where("deleted_at IS NULL")
+
+		if len(types) > 0 {
+			query = query.Where("type IN (?)", bun.List(types))
+		}
+
+		query = query.
 			Order("scheduled_at ASC").
 			Limit(1)
 

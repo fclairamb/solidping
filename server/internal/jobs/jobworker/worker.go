@@ -65,6 +65,11 @@ type JobWorker struct {
 	// requested delays can be asserted without sleeping.
 	backoffAfter func(time.Duration) <-chan time.Time
 
+	// claimTypes restricts GetJobWait to the job types this binary registers
+	// (jobtypes.RegisteredTypes). Nil claims any type (tests built without
+	// NewJobWorker).
+	claimTypes []string
+
 	// faults classifies processing errors and, on a structural one, takes the
 	// process down. Nil is safe (dbfault.Latch has nil-receiver methods): a
 	// worker built without one — the integration harness, tests — keeps the
@@ -117,6 +122,10 @@ func NewJobWorker(
 		logger:    logger,
 		stats:     stats.NewProcessingStats(time.Minute, time.Minute, logger),
 		poolSize:  poolSize,
+		// During a rolling deploy the previous release keeps serving while the
+		// new one enqueues job types it introduced: claiming only what we can
+		// run leaves those rows pending for a replica that knows them.
+		claimTypes: jobtypes.RegisteredTypes(),
 	}
 }
 
@@ -295,7 +304,7 @@ func shouldLog(consecutive int) bool {
 
 func (w *JobWorker) processNext(ctx context.Context, logger *slog.Logger) error {
 	// 1. Wait for and claim next job (sets status to 'running')
-	job, err := w.jobSvc.GetJobWait(ctx)
+	job, err := w.jobSvc.GetJobWait(ctx, w.claimTypes...)
 	if err != nil {
 		return err
 	}
@@ -312,12 +321,9 @@ func (w *JobWorker) processNext(ctx context.Context, logger *slog.Logger) error 
 	// 2. Get job definition from registry
 	def, ok := jobtypes.GetJobDefinition(jobdef.JobType(job.Type))
 	if !ok {
-		_ = w.jobSvc.UpdateJobStatus(ctx, job, models.JobStatusFailed,
-			json.RawMessage(`{"error": "unknown job type"}`))
-		w.stats.AddMetric(false, time.Since(startTime), delay)
-		w.recordJobMetrics(job.Type, outcomeFailed, time.Since(startTime), delay)
+		w.releaseUnknownJob(ctx, logger, job)
 
-		return fmt.Errorf("%w: %s", ErrUnknownJobType, job.Type)
+		return nil
 	}
 
 	// 3. Convert config to json.RawMessage
@@ -377,6 +383,23 @@ func (w *JobWorker) processNext(ctx context.Context, logger *slog.Logger) error 
 	w.recordJobMetrics(job.Type, outcome, duration, delay)
 
 	return resultErr
+}
+
+// releaseUnknownJob hands back a claimed job whose type this binary does not
+// register. It is not a failure of the job: during a rolling deploy it is a
+// type a newer release introduced, so the row goes back to 'pending' untouched
+// (no output, no retry count) for a replica that can run it, and the event is
+// logged at WARN rather than ERROR. The claim filter (claimTypes) normally
+// keeps such a job from being claimed at all; this is the backstop.
+func (w *JobWorker) releaseUnknownJob(ctx context.Context, logger *slog.Logger, job *models.Job) {
+	logger.WarnContext(ctx, "Releasing job of unknown type for a newer replica",
+		"job_uid", job.UID, "job_type", job.Type, "error", ErrUnknownJobType)
+
+	if err := w.jobSvc.CompleteRunningJob(ctx, job, models.JobStatusPending, nil); err != nil &&
+		!errors.Is(err, jobsvc.ErrJobLeaseLost) {
+		logger.WarnContext(ctx, "Failed to release job of unknown type",
+			"job_uid", job.UID, "job_type", job.Type, "error", err)
+	}
 }
 
 // finishCanceled records a mid-run cancellation. Cancellation is terminal:
