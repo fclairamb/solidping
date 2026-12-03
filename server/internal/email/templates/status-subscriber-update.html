@@ -5,6 +5,7 @@
     <p class="eyebrow">{{.Label}}</p>
     <h1>{{.Title}}</h1>
     {{if .BodyMarkdown}}<div class="prose">{{.BodyMarkdown}}</div>{{end}}
+    {{if .ComponentLines}}<p class="meta">{{t "subscriber.update.components"}}</p><ul>{{range .ComponentLines}}<li>{{.}}</li>{{end}}</ul>{{end}}
     {{if .LinkURL}}<div class="cta-wrap">{{template "button" dict "URL" .LinkURL "Label" (t "subscriber.update.viewStatusPage") "Variant" "primary"}}</div>{{end}}
     <p class="meta">{{t "subscriber.update.reason" "page" .PageName}} <a href="{{.SubscriberUnsubscribeURL}}">{{t "common.footer.unsubscribe"}}</a>.</p>
 {{end}}
@@ -13,7 +14,10 @@
 {{.Title}}
 {{if .BodyMarkdown}}
 {{.BodyMarkdown}}
-{{end}}{{if .LinkURL}}
+{{end}}{{if .ComponentLines}}
+{{t "subscriber.update.components"}}
+{{range .ComponentLines}}- {{.}}
+{{end}}{{end}}{{if .LinkURL}}
 {{t "common.textField" "label" (t "subscriber.update.moreInfo") "value" .LinkURL}}
 {{end}}
 {{t "subscriber.update.reason" "page" .PageName}}

@@ -311,6 +311,7 @@
         "border": "Bordure",
         "statusOk": "Statut : opérationnel",
         "statusWarning": "Statut : alerte",
+        "statusPartial": "Statut : panne partielle",
         "statusError": "Statut : erreur"
       },
       "resetToken": "Effacer cette couleur",

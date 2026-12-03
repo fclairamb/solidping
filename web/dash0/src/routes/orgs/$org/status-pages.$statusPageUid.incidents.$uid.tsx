@@ -38,6 +38,16 @@ import {
 } from "@/lib/publication-labels";
 import { TranslationsEditor } from "@/components/shared/translations-editor";
 import {
+  ComponentChangesList,
+  ComponentImpactsEditor,
+  ImpactBadge,
+} from "@/components/incidents/publication-components";
+import {
+  draftChanges,
+  usePageComponents,
+  type ImpactDraft,
+} from "@/lib/publication-impacts";
+import {
   cleanTranslations,
   localizeGenerated,
   type Translations,
@@ -97,6 +107,12 @@ function PublicationEditorPage() {
   const { data: statusPage } = useStatusPage(org, statusPageUid);
   const [updateKind, setUpdateKind] = useState<string>("investigating");
   const [updateBody, setUpdateBody] = useState("");
+  // null = untouched: the stored components are shown.
+  const [componentsDraft, setComponentsDraft] = useState<ImpactDraft | null>(
+    null,
+  );
+  const [updateImpacts, setUpdateImpacts] = useState<ImpactDraft>({});
+  const pageComponents = usePageComponents(org, statusPageUid);
 
   if (isLoading) {
     return (
@@ -123,6 +139,20 @@ function PublicationEditorPage() {
   const effectiveTitle = title ?? publication.title;
   const effectiveTranslations = translationsDraft ?? publication.translations ?? {};
   const effectiveSeverity = severity ?? publication.severity ?? "none";
+  const currentImpacts: ImpactDraft = Object.fromEntries(
+    (publication.components ?? []).map((c) => [c.resourceUid, c.impact]),
+  );
+  const effectiveComponents = componentsDraft ?? currentImpacts;
+  const componentChanges = draftChanges(
+    currentImpacts,
+    effectiveComponents,
+    true,
+  );
+  const updateChanges = draftChanges(currentImpacts, updateImpacts, false);
+  const componentName = (resourceUid: string) =>
+    pageComponents.find((c) => c.uid === resourceUid)?.name ?? resourceUid;
+  const liveStatus = (resourceUid: string) =>
+    pageComponents.find((c) => c.uid === resourceUid)?.liveStatus;
 
   const backToPage = () =>
     navigate({
@@ -250,6 +280,76 @@ function PublicationEditorPage() {
         </CardContent>
       </Card>
 
+      <Card data-testid="publication-components-card">
+        <CardHeader>
+          <CardTitle>{t("publications.affectedComponents")}</CardTitle>
+          <CardDescription>
+            {t("publications.affectedComponentsDescription")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {(publication.components ?? []).length > 0 && (
+            <ul className="space-y-1" data-testid="publication-components">
+              {(publication.components ?? []).map((component) => (
+                <li
+                  key={component.resourceUid}
+                  className="flex flex-wrap items-center gap-2 text-sm"
+                  data-testid="publication-component"
+                  data-resource-uid={component.resourceUid}
+                  data-impact={component.impact}
+                >
+                  <span className="font-medium">{component.name}</span>
+                  <ImpactBadge impact={component.impact} />
+                  {liveStatus(component.resourceUid) && (
+                    <span
+                      className="text-xs text-muted-foreground"
+                      data-testid="publication-component-live"
+                    >
+                      {t("publications.liveStatus", {
+                        status: liveStatus(component.resourceUid),
+                      })}
+                    </span>
+                  )}
+                  <span
+                    className="text-xs text-muted-foreground"
+                    data-testid="publication-component-set-by"
+                  >
+                    ·{" "}
+                    {component.setBy
+                      ? t("publications.setBy", { name: component.setBy })
+                      : component.setByKind === "api_token"
+                        ? t("publications.setByApiToken")
+                        : t("publications.setByAutomation")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ComponentImpactsEditor
+            components={pageComponents}
+            value={effectiveComponents}
+            onChange={setComponentsDraft}
+            testIdPrefix="publication-component"
+          />
+          <Button
+            type="button"
+            disabled={
+              updatePublication.isPending || componentChanges.length === 0
+            }
+            data-testid="publication-components-save"
+            onClick={async () => {
+              await updatePublication.mutateAsync({
+                components: componentChanges,
+              });
+              toast.success(t("publications.updated"));
+              setComponentsDraft(null);
+            }}
+          >
+            {t("publications.saveComponents")}
+          </Button>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>{t("publications.postUpdate")}</CardTitle>
@@ -289,17 +389,55 @@ function PublicationEditorPage() {
             />
           </div>
 
+          <div className="space-y-2">
+            <Label>{t("publications.updateImpacts")}</Label>
+            <ComponentImpactsEditor
+              components={pageComponents}
+              value={updateImpacts}
+              onChange={setUpdateImpacts}
+              current={currentImpacts}
+              testIdPrefix="publication-update-component"
+            />
+          </div>
+
+          {updateChanges.length > 0 && (
+            <div
+              className="rounded-md border border-dashed border-border p-3"
+              data-testid="publication-update-preview"
+            >
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("publications.updatePreview")}
+              </p>
+              <ComponentChangesList
+                testId="publication-update-preview-changes"
+                changes={updateChanges.map((change) => ({
+                  resourceUid: change.resourceUid,
+                  name: componentName(change.resourceUid),
+                  from: currentImpacts[change.resourceUid] ?? "operational",
+                  to: change.impact,
+                }))}
+              />
+            </div>
+          )}
+
           <Button
             type="button"
-            disabled={appendUpdate.isPending || !updateBody.trim()}
+            disabled={
+              appendUpdate.isPending ||
+              (!updateBody.trim() && updateChanges.length === 0)
+            }
             data-testid="publication-update-submit"
             onClick={async () => {
               await appendUpdate.mutateAsync({
                 kind: updateKind,
                 bodyMarkdown: updateBody,
+                ...(updateChanges.length > 0
+                  ? { components: updateChanges }
+                  : {}),
               });
               toast.success(t("publications.updatePosted"));
               setUpdateBody("");
+              setUpdateImpacts({});
             }}
           >
             {appendUpdate.isPending ? (
@@ -355,6 +493,10 @@ function PublicationEditorPage() {
                       field: "body",
                     })}
                   </p>
+                  <ComponentChangesList
+                    changes={update.componentChanges ?? []}
+                    testId="publication-timeline-changes"
+                  />
                 </li>
               ))}
             </ul>

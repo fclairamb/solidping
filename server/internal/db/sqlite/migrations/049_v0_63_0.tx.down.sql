@@ -3,3 +3,6 @@
 -- SECTION: check-deleted-incident-race
 -- Data-only backfill: nothing to undo (reopening the orphans would bring the bug back).
 select 1;
+
+-- SECTION: publication-component-impacts
+drop table if exists incident_publication_impacts;

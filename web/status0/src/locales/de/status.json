@@ -147,5 +147,14 @@
   "unlockWrongPassword": "Falsches Passwort",
   "unlockTooManyAttempts": "Zu viele Versuche. Bitte versuchen Sie es in einigen Minuten erneut.",
   "pageUnavailable": "Diese Statusseite ist im Moment nicht verfügbar.",
-  "pageUnavailableReload": "Neu laden"
+  "pageUnavailableReload": "Neu laden",
+  "partialOutage": "Teilausfall",
+  "partialSystemOutage": "Teilweiser Systemausfall",
+  "componentChange": "{{name}}: {{from}} → {{to}}",
+  "impact": {
+    "operational": "Betriebsbereit",
+    "degraded_performance": "Eingeschränkte Leistung",
+    "partial_outage": "Teilausfall",
+    "major_outage": "Schwerer Ausfall"
+  }
 }

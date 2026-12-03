@@ -164,6 +164,26 @@ export function statusStyle(status: string | undefined | null): StatusStyle {
         bannerPill: "border-border bg-muted text-muted-foreground",
         isDown: false,
       };
+    case "partial":
+      // A declared partial outage (spec 2026-12-03-03): orange, between the
+      // amber of degraded and the red of down. Only an operator's declaration
+      // produces it.
+      return {
+        color: "bg-status-partial",
+        barFill: "var(--status-partial)",
+        chartColor: "var(--status-partial)",
+        badgeVariant: "warning",
+        labelKey: "partialOutage",
+        tvSurface: "bg-[oklch(0.21_0.06_50)] text-[oklch(0.96_0.02_50)]",
+        tvAccent: "text-[oklch(0.85_0.16_50)]",
+        tvCard: "border-[oklch(0.45_0.11_50)] bg-[oklch(0.26_0.06_50)]",
+        bannerSurface:
+          "border-status-partial/30 bg-gradient-to-r from-status-partial/[0.12] via-status-partial/[0.05] to-transparent",
+        bannerTitle: "text-status-partial-foreground",
+        bannerPill:
+          "border-status-partial/30 bg-status-partial/15 text-status-partial-foreground",
+        isDown: false,
+      };
     case "error":
     case "down":
       return {
@@ -330,3 +350,29 @@ export function highestSeverity(
 
   return best;
 }
+
+/**
+ * The status a declared component impact renders as (spec 2026-12-03-03):
+ * degraded performance is degraded, a partial outage is partial, a major
+ * outage is down.
+ */
+export function impactStatus(impact: string | undefined | null): string {
+  switch (impact) {
+    case "degraded_performance":
+      return "degraded";
+    case "partial_outage":
+      return "partial";
+    case "major_outage":
+      return "down";
+    default:
+      return "operational";
+  }
+}
+
+/** The four impact levels, mildest first, for legends. */
+export const IMPACT_LEVELS = [
+  "operational",
+  "degraded_performance",
+  "partial_outage",
+  "major_outage",
+] as const;

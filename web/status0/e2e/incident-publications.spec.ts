@@ -392,6 +392,131 @@ test.describe("Incident publications on the public status page", () => {
       "critical",
     );
   });
+
+  // Spec 2026-12-03-03: a hand-written incident names its components with an
+  // impact each; an update changes one; the public page lists both components,
+  // the timeline shows every change, and the component list shows the declared
+  // impact instead of the live status.
+  test("a hand-written incident lists its components and the timeline shows each impact change", async ({
+    page,
+  }) => {
+    const token = await getToken();
+    const stamp = Date.now();
+
+    const statusPage = await api<{ uid: string; slug: string }>(
+      token,
+      "POST",
+      `/api/v1/orgs/test/status-pages`,
+      {
+        name: `Impacts ${stamp}`,
+        slug: `impacts-${stamp}`,
+        autoPublish: false,
+      },
+    );
+
+    const section = await api<{ uid: string }>(
+      token,
+      "POST",
+      `/api/v1/orgs/test/status-pages/${statusPage.uid}/sections`,
+      { name: "Services", slug: `services-${stamp}` },
+    );
+
+    const apiName = `API ${stamp}`;
+    const webName = `Website ${stamp}`;
+    const resources: Record<string, string> = {};
+
+    for (const [slug, name] of [
+      [`impact-api-${stamp}`, apiName],
+      [`impact-web-${stamp}`, webName],
+    ]) {
+      const check = await api<HeartbeatCheck>(
+        token,
+        "POST",
+        `/api/v1/orgs/test/checks`,
+        {
+          name: slug,
+          slug,
+          type: "heartbeat",
+          confirmationPeriodSeconds: 0,
+          config: { periodSeconds: 60 },
+        },
+      );
+      const resource = await api<{ uid: string }>(
+        token,
+        "POST",
+        `/api/v1/orgs/test/status-pages/${statusPage.uid}/sections/${section.uid}/resources`,
+        { checkUid: check.uid, publicName: name },
+      );
+      resources[name] = resource.uid;
+    }
+
+    const publication = await api<{ uid: string }>(
+      token,
+      "POST",
+      `/api/v1/orgs/test/status-pages/${statusPage.uid}/incidents`,
+      {
+        title: `Elevated errors ${stamp}`,
+        bodyMarkdown: "We are investigating.",
+        components: [
+          { resourceUid: resources[apiName], impact: "major_outage" },
+          { resourceUid: resources[webName], impact: "degraded_performance" },
+        ],
+      },
+    );
+
+    // An update that only changes one impact: no text needed.
+    await api(
+      token,
+      "POST",
+      `/api/v1/orgs/test/status-pages/${statusPage.uid}/incidents/${publication.uid}/updates`,
+      {
+        kind: "identified",
+        bodyMarkdown: "",
+        components: [
+          { resourceUid: resources[apiName], impact: "partial_outage" },
+        ],
+      },
+    );
+
+    await page.goto(`${BASE}${STATUS_BASE}/test/${statusPage.slug}`);
+    await page.waitForLoadState("networkidle");
+
+    const card = page.locator(`#incident-${publication.uid}`);
+    await expect(card).toBeVisible({ timeout: 10_000 });
+
+    const components = card.getByTestId("active-incident-component");
+    await expect(components).toHaveCount(2);
+    await expect(
+      components.filter({ hasText: apiName }),
+    ).toHaveAttribute("data-impact", "partial_outage");
+    await expect(
+      components.filter({ hasText: webName }),
+    ).toHaveAttribute("data-impact", "degraded_performance");
+
+    // The first update opened both components, the second moved the API.
+    const changes = card.getByTestId("status-update-component-change");
+    await expect(changes).toHaveCount(3);
+    await expect(
+      changes.filter({ hasText: apiName }).and(
+        page.locator('[data-impact-from="major_outage"]'),
+      ),
+    ).toHaveAttribute("data-impact-to", "partial_outage");
+
+    // The component list shows the declared impact, not the live status.
+    await expect(rowFor(page, apiName)).toHaveAttribute(
+      "data-resource-impact",
+      "partial_outage",
+    );
+    await expect(
+      rowFor(page, apiName).getByTestId("resource-status-badge"),
+    ).toHaveAttribute("data-status", "partial");
+    await expect(rowFor(page, webName)).toHaveAttribute(
+      "data-resource-impact",
+      "degraded_performance",
+    );
+    await expect(page.getByTestId("impact-legend")).toBeVisible();
+    await expect(page.getByTestId("impact-legend-item")).toHaveCount(4);
+  });
 });
 
 /** The resource row for a given public component name. */

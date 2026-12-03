@@ -67,6 +67,7 @@ func validateThemeTokens(mode string, tokens *models.ThemeTokens) error {
 		{"border", &tokens.Border},
 		{"statusOk", &tokens.StatusOk},
 		{"statusWarning", &tokens.StatusWarning},
+		{"statusPartial", &tokens.StatusPartial},
 		{"statusError", &tokens.StatusError},
 	}
 

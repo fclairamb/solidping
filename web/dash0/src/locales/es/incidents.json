@@ -343,7 +343,27 @@
     "affected": "Afectado: {{resources}}",
     "noAffected": "No se han identificado componentes afectados para esta página.",
     "noUpdates": "Todavía no hay actualizaciones.",
-    "automated": "automática"
+    "automated": "automática",
+    "affectedComponents": "Componentes afectados",
+    "affectedComponentsDescription": "El impacto que cada componente muestra en la página pública mientras este incidente está abierto. Allí sustituye el estado en vivo del check; las cifras de disponibilidad nunca cambian. La automatización nunca sustituye un nivel fijado por una persona.",
+    "addComponent": "Añadir componente",
+    "removeComponent": "Quitar componente",
+    "noComponents": "Esta página de estado no tiene componentes.",
+    "saveComponents": "Guardar componentes",
+    "liveStatus": "en vivo: {{status}}",
+    "setBy": "fijado por {{name}}",
+    "setByAutomation": "fijado por la automatización",
+    "setByApiToken": "fijado por un token de API",
+    "updateImpacts": "Cambios de impacto (opcional)",
+    "updatePreview": "La entrada de la cronología mostrará:",
+    "declareIncident": "Declarar incidente",
+    "unnamedComponent": "Componente sin nombre",
+    "impact": {
+      "operational": "Operativo",
+      "degraded_performance": "Rendimiento degradado",
+      "partial_outage": "Interrupción parcial",
+      "major_outage": "Interrupción grave"
+    }
   },
   "insights": {
     "title": "Estadísticas de incidentes",

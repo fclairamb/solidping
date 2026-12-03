@@ -147,5 +147,14 @@
   "unlockWrongPassword": "Mot de passe incorrect",
   "unlockTooManyAttempts": "Trop de tentatives. Veuillez réessayer dans quelques minutes.",
   "pageUnavailable": "Cette page de statut est indisponible pour le moment.",
-  "pageUnavailableReload": "Recharger"
+  "pageUnavailableReload": "Recharger",
+  "partialOutage": "Panne partielle",
+  "partialSystemOutage": "Panne partielle des systèmes",
+  "componentChange": "{{name}} : {{from}} → {{to}}",
+  "impact": {
+    "operational": "Opérationnel",
+    "degraded_performance": "Performances dégradées",
+    "partial_outage": "Panne partielle",
+    "major_outage": "Panne majeure"
+  }
 }

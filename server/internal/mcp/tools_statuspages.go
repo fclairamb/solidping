@@ -37,7 +37,7 @@ func themeProp() map[string]any {
 	return objectProp(
 		"Structured theme of the public page: {radius: 0..24 (px), light: {...}, dark: {...}}, where each " +
 			"mode holds #rrggbb colors for brand, primary, background, foreground, card, cardForeground, " +
-			"border, statusOk, statusWarning, statusError. Unset tokens keep the built-in value. On update " +
+			"border, statusOk, statusWarning, statusPartial, statusError. Unset tokens keep the built-in value. On update " +
 			"the object replaces the whole theme; pass null to reset it. Unknown keys are rejected.",
 	)
 }

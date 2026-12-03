@@ -147,5 +147,14 @@
   "unlockWrongPassword": "Contraseña incorrecta",
   "unlockTooManyAttempts": "Demasiados intentos. Vuelva a intentarlo en unos minutos.",
   "pageUnavailable": "Esta página de estado no está disponible en este momento.",
-  "pageUnavailableReload": "Recargar"
+  "pageUnavailableReload": "Recargar",
+  "partialOutage": "Interrupción parcial",
+  "partialSystemOutage": "Interrupción parcial del sistema",
+  "componentChange": "{{name}}: {{from}} → {{to}}",
+  "impact": {
+    "operational": "Operativo",
+    "degraded_performance": "Rendimiento degradado",
+    "partial_outage": "Interrupción parcial",
+    "major_outage": "Interrupción grave"
+  }
 }

@@ -18,7 +18,16 @@
     },
     "viewStatusPage": "Voir la page de statut",
     "moreInfo": "Plus d'informations",
-    "reason": "Vous recevez cet e-mail dans le cadre de votre abonnement à {page}."
+    "reason": "Vous recevez cet e-mail dans le cadre de votre abonnement à {page}.",
+    "components": "Composants affectés",
+    "componentChange": "{name} : {from} → {to}",
+    "componentImpact": "{name} : {impact}",
+    "impact": {
+      "operational": "Opérationnel",
+      "degraded_performance": "Performances dégradées",
+      "partial_outage": "Panne partielle",
+      "major_outage": "Panne majeure"
+    }
   },
   "landing": {
     "confirmed": {
