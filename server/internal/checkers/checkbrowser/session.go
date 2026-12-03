@@ -468,7 +468,8 @@ func (s *Session) run(ctx context.Context, actions ...chromedp.Action) error {
 
 // Navigate goes to url and waits for the document body to be ready — exactly
 // what the browser check does with no waitSelector — then reads the title and
-// the (post-redirect) location.
+// the (post-redirect) location. A navigation cut by a network change on the
+// Chrome host (net::ERR_NETWORK_CHANGED) is tried once more.
 func (s *Session) Navigate(ctx context.Context, url string) (NavResult, error) {
 	var (
 		title    string
@@ -485,12 +486,19 @@ func (s *Session) Navigate(ctx context.Context, url string) (NavResult, error) {
 	proxyRejectionsBefore := s.proxyRejections()
 	responsesBefore := s.documentResponses.Load()
 
-	err := s.run(ctx,
-		chromedp.Navigate(url),
-		chromedp.WaitReady("body"),
-		chromedp.Title(&title),
-		chromedp.Location(&location),
-	)
+	navigate := func() error {
+		return s.run(ctx,
+			chromedp.Navigate(url),
+			chromedp.WaitReady("body"),
+			chromedp.Title(&title),
+			chromedp.Location(&location),
+		)
+	}
+
+	err := navigate()
+	if networkChanged(err) && ctx.Err() == nil {
+		err = navigate()
+	}
 
 	// Canceling a challenge lets Chrome render the 401 page, which reads as a
 	// successful navigation: the refusal has to be reported from here. An
@@ -510,6 +518,16 @@ func (s *Session) Navigate(ctx context.Context, url string) (NavResult, error) {
 	}
 
 	return NavResult{URL: location, Title: title, Duration: time.Since(start)}, nil
+}
+
+// networkChanged reports whether a navigation failed because an IP address
+// changed on the machine running Chrome. Chrome then cancels every connection
+// in flight with net::ERR_NETWORK_CHANGED. That is a local event, not a sign
+// the target is down: on a host-network Chrome, any container starting or
+// stopping on the host adds or removes a veth address and triggers it.
+// chromedp only gives the error text, hence the string match.
+func networkChanged(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "net::ERR_NETWORK_CHANGED")
 }
 
 // errNavigationRefused is a navigation the egress policy cannot vouch for:
