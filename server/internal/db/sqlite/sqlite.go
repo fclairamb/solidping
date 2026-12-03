@@ -6597,6 +6597,10 @@ func (s *Service) UpdateStatusPageSection(
 		query = query.Set("position = ?", *update.Position)
 	}
 
+	if update.CollapsedByDefault != nil {
+		query = query.Set("collapsed_by_default = ?", *update.CollapsedByDefault)
+	}
+
 	// SetSelector is what distinguishes "leave the membership rule alone" from
 	// "clear it" — a nil Selector with SetSelector true turns a dynamic section
 	// back into a hand-curated one.

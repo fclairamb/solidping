@@ -11,6 +11,7 @@
   "systemOutage": "Panne système",
   "underMaintenance": "En maintenance",
   "statusUnknown": "Statut inconnu",
+  "sectionOperationalCount": "{{ok}}/{{total}} opérationnels",
   "noResourcesConfigured": "Aucune ressource configurée",
   "noSectionsConfigured": "Aucune section configurée",
   "poweredBy": "Propulsé par SolidPing",

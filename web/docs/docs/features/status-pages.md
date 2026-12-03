@@ -56,6 +56,17 @@ A status page is organized into **sections** and **resources**:
 - **Sections** group related services (for example, "API", "Database", "Frontend"). Sections are ordered and can be reordered.
 - **Resources** are the components inside a section. A resource targets **either one check or one check group** — never both. Each resource can have a public display name and an explanation that override the internal name, so you control exactly what visitors see.
 
+### Collapsible sections
+
+On a long page, switch on **Collapsed by default** in a section's dialog. On the
+public page the section then starts closed and its header still shows a coloured
+dot and a summary such as "8/10 operational". A section that is not fully
+operational (degraded, down, in maintenance or unknown) always opens by itself,
+so a collapsed section can never hide an outage. Visitors can open and close
+sections freely; their choice is not remembered. The API exposes it as
+`collapsedByDefault` on sections, and the public payload carries each section's
+live `status` and `statusCounts`.
+
 A section's contents are hand-curated by default. It can instead carry a
 membership rule — "all checks", or "every check labelled `public=true`" — so
 services created later appear on their own; see [Dynamic

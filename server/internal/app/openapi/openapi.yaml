@@ -17710,6 +17710,21 @@ components:
           type: string
         position:
           type: integer
+        collapsedByDefault:
+          type: boolean
+          description: >-
+            Display setting: the public page starts the section closed, unless
+            the section is not fully operational (it then always opens). On
+            admin and public payloads.
+        status:
+          type: string
+          enum: [operational, degraded, partial, down, maintenance, unknown]
+          description: >-
+            The section's own live status, computed by the server from the same
+            inputs as the page's `overallStatus`. An empty section is
+            `operational`. Public view payloads only.
+        statusCounts:
+          $ref: "#/components/schemas/StatusCounts"
         selector:
           allOf:
             - $ref: "#/components/schemas/StatusPageSectionSelector"
@@ -17815,6 +17830,9 @@ components:
             collision returns VALIDATION_ERROR instead.
         position:
           type: integer
+        collapsedByDefault:
+          type: boolean
+          description: Start the section closed on the public page. Defaults to false.
         selector:
           allOf:
             - $ref: "#/components/schemas/StatusPageSectionSelector"
@@ -17831,6 +17849,9 @@ components:
           type: string
         position:
           type: integer
+        collapsedByDefault:
+          type: boolean
+          description: Omit to leave the setting unchanged.
         selector:
           allOf:
             - $ref: "#/components/schemas/StatusPageSectionSelector"

@@ -1,4 +1,12 @@
-import { createContext, memo, useContext, useEffect, useMemo } from "react";
+import {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
@@ -277,13 +285,13 @@ function ResourceCard({
               {impact
                 ? t(`impact.${impact}`)
                 : status === "stale" && resource.check?.lastResultAt
-                ? t("noDataLastChecked", {
-                    time: formatLastChecked(
-                      resource.check.lastResultAt,
-                      displayLocale(i18n),
-                    ),
-                  })
-                : t(getStatusLabelKey(status))}
+                  ? t("noDataLastChecked", {
+                      time: formatLastChecked(
+                        resource.check.lastResultAt,
+                        displayLocale(i18n),
+                      ),
+                    })
+                  : t(getStatusLabelKey(status))}
             </Badge>
           )}
         </div>
@@ -379,6 +387,36 @@ function SectionCard({
 }: SectionCardProps) {
   const { t } = useTranslation();
   const resources = section.resources ?? [];
+  const status = section.status ?? "operational";
+  const counts = section.statusCounts;
+  const total = counts
+    ? counts.operational +
+      counts.degraded +
+      (counts.partial ?? 0) +
+      counts.down +
+      counts.maintenance +
+      counts.unknown
+    : 0;
+
+  // Open unless the operator asked for it closed AND the section is fully
+  // operational: a status page never hides an outage.
+  const [open, setOpen] = useState(
+    !(section.collapsedByDefault && section.status === "operational"),
+  );
+  // A section that stops being operational on a refresh opens by itself (until
+  // the visitor closes it again); it is never closed automatically.
+  const previousStatus = useRef(section.status);
+  useEffect(() => {
+    if (
+      previousStatus.current === "operational" &&
+      section.status !== "operational"
+    ) {
+      setOpen(true);
+    }
+    previousStatus.current = section.status;
+  }, [section.status]);
+
+  const bodyId = `status-section-${section.slug}`;
 
   return (
     <Card>
@@ -388,34 +426,68 @@ function SectionCard({
           style is deliberately NOT used here — in dash0 that belongs to KPI
           tiles, and a section is a list container. */}
       <CardHeader className="pb-3">
-        <CardTitle className="text-base font-semibold tracking-tight">
-          {section.name}
-        </CardTitle>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          className="flex w-full items-center gap-3 text-left"
+          data-testid="status-section-toggle"
+          data-section-slug={section.slug}
+        >
+          <CardTitle className="flex-1 text-base font-semibold tracking-tight">
+            {section.name}
+          </CardTitle>
+          {counts && (
+            <>
+              <span
+                className={`inline-block h-2.5 w-2.5 rounded-full ${statusStyle(status).color}`}
+                data-testid="status-section-summary-dot"
+                data-status={status}
+              />
+              <span
+                className="text-sm text-muted-foreground"
+                data-testid="status-section-summary-count"
+                {...NO_TRANSLATE}
+              >
+                {t("sectionOperationalCount", {
+                  ok: counts.operational,
+                  total,
+                })}
+              </span>
+            </>
+          )}
+          <span aria-hidden="true" className="text-muted-foreground">
+            {open ? "▾" : "▸"}
+          </span>
+        </button>
       </CardHeader>
-      <CardContent className="px-0 pb-0">
-        {resources.length === 0 ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            {t("noResourcesConfigured")}
-          </p>
-        ) : (
-          <div className="divide-y">
-            {resources
-              .sort((a, b) => a.position - b.position)
-              .map((resource) => (
-                <MemoResourceCard
-                  key={resource.uid}
-                  resource={resource}
-                  showAvailability={showAvailability}
-                  showResponseTime={showResponseTime}
-                  historyDays={historyDays}
-                  hourly={hourly}
-                  availabilityThresholds={availabilityThresholds}
-                  affectedSeverities={affectedSeverities}
-                />
-              ))}
-          </div>
-        )}
-      </CardContent>
+      {open && (
+        <CardContent className="px-0 pb-0" id={bodyId}>
+          {resources.length === 0 ? (
+            <p className="px-6 pb-4 text-sm text-muted-foreground">
+              {t("noResourcesConfigured")}
+            </p>
+          ) : (
+            <div className="divide-y">
+              {resources
+                .sort((a, b) => a.position - b.position)
+                .map((resource) => (
+                  <MemoResourceCard
+                    key={resource.uid}
+                    resource={resource}
+                    showAvailability={showAvailability}
+                    showResponseTime={showResponseTime}
+                    historyDays={historyDays}
+                    hourly={hourly}
+                    availabilityThresholds={availabilityThresholds}
+                    affectedSeverities={affectedSeverities}
+                  />
+                ))}
+            </div>
+          )}
+        </CardContent>
+      )}
     </Card>
   );
 }
@@ -556,8 +628,12 @@ export function StatusPageView({
           the element — never dangerouslySetInnerHTML here. It sits first in
           the tree and arrives in the same payload as the content, so the page
           paints already themed (no flash of default styling). */}
-      {themeCss ? <style data-testid="status-theme-css">{themeCss}</style> : null}
-      {customCss ? <style data-testid="status-custom-css">{customCss}</style> : null}
+      {themeCss ? (
+        <style data-testid="status-theme-css">{themeCss}</style>
+      ) : null}
+      {customCss ? (
+        <style data-testid="status-custom-css">{customCss}</style>
+      ) : null}
       {/* Brand bar — white surface with a brand-pink logo. The brand
           color is confined to the logo so the page reads as one
           continuous document; the status banner below uses status

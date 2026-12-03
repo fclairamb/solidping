@@ -6,3 +6,6 @@ select 1;
 
 -- SECTION: publication-component-impacts
 drop table if exists incident_publication_impacts;
+
+-- SECTION: section-collapsed-by-default
+alter table status_page_sections drop column collapsed_by_default;
