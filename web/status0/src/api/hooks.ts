@@ -102,6 +102,33 @@ export interface ResourceAvailabilityData {
   bucketUnit?: "day" | "hour" | string;
 }
 
+/**
+ * Impact level an open incident declares on a component (spec 2026-12-03-03).
+ * While set, it replaces the live status on the component list; uptime never
+ * changes.
+ */
+export type ComponentImpact =
+  | "operational"
+  | "degraded_performance"
+  | "partial_outage"
+  | "major_outage";
+
+/** One affected component of an incident, with its current impact. */
+export interface PublicComponentImpact {
+  resourceUid: string;
+  name: string;
+  impact: ComponentImpact;
+  since: string;
+}
+
+/** One impact change an update made. */
+export interface ComponentChange {
+  resourceUid: string;
+  name: string;
+  from: ComponentImpact;
+  to: ComponentImpact;
+}
+
 export interface StatusPageResource {
   uid: string;
   // Exactly one of checkUid / checkGroupUid is set. A group resource renders as
@@ -113,6 +140,8 @@ export interface StatusPageResource {
   explanation?: string;
   position: number;
   check?: ResourceCheckInfo;
+  /** The impact an open incident declares; check.status stays the live value. */
+  impact?: ComponentImpact;
   availability?: ResourceAvailabilityData;
   createdAt?: string;
 }
@@ -141,6 +170,8 @@ export interface StatusUpdatePublicResponse {
   linkUrl?: string;
   kind: string;
   publishedAt: string;
+  /** Component impact changes this update made (publication updates only). */
+  componentChanges?: ComponentChange[];
 }
 
 // StatusCounts tallies resources per overallStatus category (spec
@@ -148,6 +179,8 @@ export interface StatusUpdatePublicResponse {
 export interface StatusCounts {
   operational: number;
   degraded: number;
+  /** Resources an open incident declares in partial outage. */
+  partial?: number;
   down: number;
   maintenance: number;
   unknown: number;
@@ -204,6 +237,8 @@ export interface PublicIncident {
   resolvedAt?: string;
   /** Public display names of the page resources this incident covers. */
   affectedResources?: string[];
+  /** Affected components and their current impact, worst first. */
+  components?: PublicComponentImpact[];
   updates?: PublicIncidentUpdate[];
 }
 
@@ -217,6 +252,7 @@ export interface PublicIncidentUpdate {
   bodyI18n?: LocalizedText;
   translations?: Translations;
   publishedAt: string;
+  componentChanges?: ComponentChange[];
 }
 
 export interface StatusPage {

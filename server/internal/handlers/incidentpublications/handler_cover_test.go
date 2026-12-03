@@ -308,6 +308,8 @@ func TestHandlerErrorMapping(t *testing.T) {
 		{"kind", incidentpublications.ErrInvalidKind, http.StatusUnprocessableEntity},
 		{"body", incidentpublications.ErrBodyRequired, http.StatusUnprocessableEntity},
 		{"body long", incidentpublications.ErrBodyTooLong, http.StatusUnprocessableEntity},
+		{"impact", incidentpublications.ErrInvalidImpact, http.StatusUnprocessableEntity},
+		{"component", incidentpublications.ErrResourceNotOnPage, http.StatusUnprocessableEntity},
 		{"wrapped", fmt.Errorf("ctx: %w", incidentpublications.ErrIncidentNotFound), http.StatusNotFound},
 		{"unknown", errBoom, http.StatusInternalServerError},
 	}

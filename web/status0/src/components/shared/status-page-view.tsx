@@ -36,6 +36,8 @@ import {
   highestSeverity,
   severityStyle,
   statusStyle,
+  impactStatus,
+  IMPACT_LEVELS,
 } from "@/lib/status-style";
 import { usePreviewCss, usePreviewTheme } from "@/lib/preview-css";
 import { themeToCss } from "@/lib/theme-css";
@@ -113,6 +115,8 @@ function getOverallStatusLabelKey(overallStatus: string | undefined): string {
       return "allSystemsOperational";
     case "degraded":
       return "someSystemsDegraded";
+    case "partial":
+      return "partialSystemOutage";
     case "down":
       return "systemOutage";
     case "maintenance":
@@ -164,7 +168,15 @@ function ResourceCard({
   const incidentSeverity = affectedSeverities.get(name);
   const isAffected = incidentSeverity !== undefined;
   const incidentStyle = severityStyle(incidentSeverity);
-  const status = resource.check?.status ?? "unknown";
+  // A declared impact (spec 2026-12-03-03) replaces the live status while the
+  // incident is open; check.status stays the live value underneath.
+  const impact =
+    resource.impact && resource.impact !== "operational"
+      ? resource.impact
+      : undefined;
+  const status = impact
+    ? impactStatus(impact)
+    : (resource.check?.status ?? "unknown");
   const inMaintenance = resource.check?.inMaintenance ?? false;
   const avail = resource.availability;
 
@@ -173,6 +185,7 @@ function ResourceCard({
       className="py-3 px-4 sm:px-6 transition-colors hover:bg-muted/40"
       data-testid="resource-row"
       data-resource-affected={isAffected ? "true" : "false"}
+      data-resource-impact={impact ?? "none"}
     >
       {/* Header row */}
       {/* Wraps on narrow screens: the percentage and status badge are
@@ -255,12 +268,15 @@ function ResourceCard({
               variant={getStatusBadgeVariant(status)}
               data-testid="resource-status-badge"
               data-status={status}
+              data-impact={impact ?? "none"}
               {...NO_TRANSLATE}
             >
               {/* A stale component says when it was last measured: "No
                   data, last checked 13:41" — never "operational" (spec
                   2026-09-25-02). */}
-              {status === "stale" && resource.check?.lastResultAt
+              {impact
+                ? t(`impact.${impact}`)
+                : status === "stale" && resource.check?.lastResultAt
                 ? t("noDataLastChecked", {
                     time: formatLastChecked(
                       resource.check.lastResultAt,
@@ -308,6 +324,37 @@ function ResourceCard({
         </WhenVisible>
       )}
     </div>
+  );
+}
+
+/**
+ * The four impact levels (spec 2026-12-03-03), shown under the component list
+ * while an open incident declares one, so a reader can tell partial from
+ * major outage at a glance.
+ */
+function ImpactLegend() {
+  const { t } = useTranslation();
+
+  return (
+    <ul
+      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+      data-testid="impact-legend"
+      {...NO_TRANSLATE}
+    >
+      {IMPACT_LEVELS.map((level) => (
+        <li
+          key={level}
+          className="flex items-center gap-1.5"
+          data-testid="impact-legend-item"
+          data-impact={level}
+        >
+          <span
+            className={`inline-block h-2.5 w-2.5 rounded-full ${statusStyle(impactStatus(level)).color}`}
+          />
+          {t(`impact.${level}`)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -725,6 +772,10 @@ export function StatusPageView({
                   />
                 ))
             )}
+            {allResources.some(
+              (resource) =>
+                resource.impact && resource.impact !== "operational",
+            ) && <ImpactLegend />}
           </div>
         </DetailsLoadingContext.Provider>
 

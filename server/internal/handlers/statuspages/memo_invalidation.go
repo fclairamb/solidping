@@ -119,8 +119,9 @@ const (
 	// WritePathCreatePublication is an operator publishing an incident.
 	WritePathCreatePublication PageMemoWritePath = "incidentpublications.CreatePublication"
 	// WritePathUpdatePublication edits a published incident's title, body or
-	// impact.
-	WritePathUpdatePublication PageMemoWritePath = "incidentpublications.UpdatePublication"
+	// impact (UpdatePublication writes through patchPublication, which pairs
+	// the row and the impact levels in one transaction).
+	WritePathUpdatePublication PageMemoWritePath = "incidentpublications.patchPublication"
 	// WritePathAppendUpdate posts an update onto a publication's thread: the
 	// dashboard's AppendUpdate and the Slack update path's
 	// AppendIncidentUpdate both write through appendUpdate.
@@ -140,7 +141,10 @@ const (
 	WritePathOnIncidentReopened PageMemoWritePath = "incidentpublications.OnIncidentReopened"
 	// WritePathPostUpdate is the status-update row a publication posts onto the
 	// page's timeline.
-	WritePathPostUpdate PageMemoWritePath = "incidentpublications.postUpdate"
+	WritePathPostUpdate PageMemoWritePath = "incidentpublications.postUpdateWithImpacts"
+	// WritePathWriteImpacts writes a publication's component impact levels
+	// (spec 2026-12-03-03), which replace the live status on the page.
+	WritePathWriteImpacts PageMemoWritePath = "incidentpublications.writeImpacts"
 )
 
 // The status-update write paths, in package statusupdates — the page's
@@ -182,6 +186,7 @@ const (
 	fileStatusPagesSel     = "internal/handlers/statuspages/selector.go"
 	fileAssetsService      = "internal/handlers/statuspageassets/service.go"
 	filePublicationsSvc    = "internal/handlers/incidentpublications/service.go"
+	filePublicationsImpact = "internal/handlers/incidentpublications/impacts.go"
 	filePublicationsPolicy = "internal/handlers/incidentpublications/policy.go"
 	fileStatusUpdatesSvc   = "internal/handlers/statusupdates/service.go"
 	fileOrgLogoSvc         = "internal/handlers/orglogo/service.go"
@@ -218,12 +223,13 @@ var PageMemoWritePaths = []pageMemoWritePathSite{
 	{WritePathAssetClear, fileAssetsService, "Clear"},
 
 	{WritePathCreatePublication, filePublicationsSvc, "CreatePublication"},
-	{WritePathUpdatePublication, filePublicationsSvc, "UpdatePublication"},
+	{WritePathUpdatePublication, filePublicationsSvc, "patchPublication"},
 	{WritePathAppendUpdate, filePublicationsSvc, "appendUpdate"},
 	{WritePathPublishIncident, filePublicationsSvc, "PublishIncident"},
 	{WritePathUnpublishIncident, filePublicationsSvc, "UnpublishIncident"},
 	{WritePathResolveRetroactively, filePublicationsSvc, "resolveRetroactively"},
-	{WritePathPostUpdate, filePublicationsSvc, "postUpdate"},
+	{WritePathPostUpdate, filePublicationsSvc, "postUpdateWithImpacts"},
+	{WritePathWriteImpacts, filePublicationsImpact, "writeImpacts"},
 	{WritePathAutoPublish, filePublicationsPolicy, "AutoPublish"},
 	{WritePathApplyResolvePolicy, filePublicationsPolicy, "applyResolvePolicy"},
 	{WritePathOnIncidentReopened, filePublicationsPolicy, "OnIncidentReopened"},
@@ -256,6 +262,7 @@ var PageMemoEvictionCalls = append([]string{
 	"updatePublicationRow",
 	"softDeletePublicationRow",
 	"createPageStatusUpdate",
+	"writeImpacts",
 }, PageMemoWriteWrappers...)
 
 // invalidatePageMemo evicts one page's memoized views.

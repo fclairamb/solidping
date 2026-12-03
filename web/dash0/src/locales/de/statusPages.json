@@ -311,6 +311,7 @@
         "border": "Rahmen",
         "statusOk": "Status: in Betrieb",
         "statusWarning": "Status: Warnung",
+        "statusPartial": "Status: Teilausfall",
         "statusError": "Status: Fehler"
       },
       "resetToken": "Diese Farbe löschen",

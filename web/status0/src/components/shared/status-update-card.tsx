@@ -164,6 +164,30 @@ export function StatusUpdateCard({
         </div>
       )}
 
+      {/* Component impact changes (spec 2026-12-03-03) */}
+      {update.componentChanges && update.componentChanges.length > 0 && (
+        <ul
+          className="mt-1 space-y-0.5 text-sm text-muted-foreground"
+          data-testid="status-update-component-changes"
+          translate="no"
+        >
+          {update.componentChanges.map((change) => (
+            <li
+              key={`${change.resourceUid}-${change.to}`}
+              data-testid="status-update-component-change"
+              data-impact-from={change.from}
+              data-impact-to={change.to}
+            >
+              {t("componentChange", {
+                name: change.name,
+                from: t(`impact.${change.from}`),
+                to: t(`impact.${change.to}`),
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Optional "Read more" link */}
       {update.linkUrl && (
         <a

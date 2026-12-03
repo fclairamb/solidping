@@ -88,6 +88,21 @@ type SubscriberUpdateEvent struct {
 	// PageHideBranding is the page's white-label opt-in. True means the
 	// subscriber mail carries no logo and no SolidPing attribution at all.
 	PageHideBranding bool
+	// ComponentChanges are the component impact changes this update made
+	// (spec 2026-12-03-03). Empty when it changed none.
+	ComponentChanges []ComponentChange
+	// Components are the incident's current affected components, sent with
+	// the first mail of an incident (IncidentUpdateCount 0).
+	Components []ComponentChange
+}
+
+// ComponentChange is one component impact level in a subscriber mail: From is
+// empty for a current level, `operational` when the component was not
+// affected yet. Levels are the models.ComponentImpact strings.
+type ComponentChange struct {
+	Name string
+	From string
+	To   string
 }
 
 // Service provides business logic for status update management.

@@ -343,7 +343,27 @@
     "affected": "Affecté : {{resources}}",
     "noAffected": "Aucun composant affecté n'a été identifié pour cette page.",
     "noUpdates": "Aucune mise à jour pour le moment.",
-    "automated": "automatique"
+    "automated": "automatique",
+    "affectedComponents": "Composants affectés",
+    "affectedComponentsDescription": "L'impact que chaque composant affiche sur la page publique tant que cet incident est ouvert. Il y remplace le statut en direct du check ; les chiffres de disponibilité ne changent jamais. L'automatisation ne remplace jamais un niveau fixé par une personne.",
+    "addComponent": "Ajouter un composant",
+    "removeComponent": "Retirer le composant",
+    "noComponents": "Cette page de statut n'a aucun composant.",
+    "saveComponents": "Enregistrer les composants",
+    "liveStatus": "en direct : {{status}}",
+    "setBy": "fixé par {{name}}",
+    "setByAutomation": "fixé par l'automatisation",
+    "setByApiToken": "fixé par un jeton d’API",
+    "updateImpacts": "Changements d'impact (facultatif)",
+    "updatePreview": "L'entrée de la chronologie affichera :",
+    "declareIncident": "Déclarer un incident",
+    "unnamedComponent": "Composant sans nom",
+    "impact": {
+      "operational": "Opérationnel",
+      "degraded_performance": "Performances dégradées",
+      "partial_outage": "Panne partielle",
+      "major_outage": "Panne majeure"
+    }
   },
   "insights": {
     "title": "Statistiques des incidents",

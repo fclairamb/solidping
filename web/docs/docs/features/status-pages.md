@@ -569,6 +569,75 @@ incident's own detail view, and take it down again later.
 Updates are **append-only**: there is no edit and no delete. A posted update is
 a promise, not a draft — correcting one means posting the correction.
 
+### Component impact
+
+A public incident says **which components** it affects and **how badly**, one
+level per component:
+
+| Level | Reads | Color |
+|---|---|---|
+| `operational` | Not affected (removes the component from the incident) | green |
+| `degraded_performance` | Degraded performance | amber |
+| `partial_outage` | Partial outage | orange |
+| `major_outage` | Major outage | red |
+
+**While the incident is open, the declared level wins over the live check
+status** on the component list, the overall banner ("Partial system outage"
+when the worst level is a partial outage), the TV board and the summary
+counts. A component reads "Degraded performance" because you said so, even if
+its check is green; once the incident is resolved, the live status is back.
+Two open incidents on one component: the worse level wins.
+
+**Uptime is never affected.** Availability bars and percentages still come from
+the checks' results only; a declared level changes what the component *reads*,
+not its history. The severity badge (`minor` / `major` / `critical`) is
+unchanged too: it describes the incident, the levels describe the components.
+
+Each level is part of the timeline: an update that changes levels shows
+"API: Major outage → Partial outage" under its text, on the page, in subscriber
+mails and in webhooks. An update can change levels without any text. Resolving
+the incident closes every level in the same step, and the resolving update
+records those changes; setting the state to `resolved` directly (without an
+update) posts a `resolved` update carrying them when levels were still open.
+
+**Automation.** An auto-published incident declares levels on the components
+covering the check: `major_outage` for a check that is down,
+`degraded_performance` for a degraded one, and for a group component
+`partial_outage` while some members are down, `major_outage` once all of them
+are. A member recovering lowers the group's level, a recovery closes it. The
+automation **never overrides a level a person set**: once you pick a level for
+a component, the automation leaves that component alone until the incident is
+resolved. Every caller counts as a person here: a level written through MCP,
+whose API token has no user behind it, is stamped `api_token` (`setByKind`) and
+is just as safe from the automation as one a user picked.
+
+In the dashboard, **Status Pages → (page) → Declare incident** opens a
+hand-written incident with its components; an incident's page lists the
+affected components (declared level, live status, who set it) and the update
+form takes level changes, with a preview of the line it will add.
+
+Through the API, create, `PATCH` and append-update requests take `components`,
+the levels to change (others are left as they are):
+
+```json
+{
+  "kind": "identified",
+  "bodyMarkdown": "The database failover is complete.",
+  "components": [
+    { "resourceUid": "<page resource uid>", "impact": "partial_outage" }
+  ]
+}
+```
+
+`impact: "operational"` removes a component. A resource that is not on the
+page, or an unknown level, answers `VALIDATION_ERROR`. Publications return
+`components` (the open levels, with `since` and, for operators, `setBy`), and
+each update returns `componentChanges` (`name`, `from`, `to`). The public
+payload carries the same `components` and `componentChanges`, and each
+component of the page gets an `impact` field while an incident declares one;
+the page's overall status can now be `partial`. The MCP tool
+`manage_status_page_incident` takes the same `components` argument.
+
 ### Writing an update in several languages
 
 A status page is written in one language (its **Language** setting, English by
@@ -669,6 +738,9 @@ separate from the internal incident events:
 | `statuspage.incident.updated` | Title, severity, state or narrative changed |
 | `statuspage.incident.resolved` | The public incident was closed or unpublished |
 
+Their payload carries the incident's open `components` levels and, for an
+update, its `componentChanges`.
+
 `incident.created` / `incident.resolved` are unchanged and still describe the
 internal incident. The two are deliberately distinct: they happen at different
 times (the publication delay sits between them), and most incidents never
@@ -721,6 +793,7 @@ Every color is a `#rrggbb` hex value, set separately for `light` and `dark`.
 | `border` | Hairlines, separators and card outlines |
 | `statusOk` | "Operational" color |
 | `statusWarning` | "Degraded" color |
+| `statusPartial` | "Partial outage" color (a declared component impact) |
 | `statusError` | "Down" color |
 
 `radius` is a number of pixels between 0 and 24.
@@ -817,6 +890,7 @@ handful of them re-themes the whole page without touching a single selector:
 | `--gradient-foreground` | Button label, drawn on `--primary-gradient` |
 | `--status-ok` | "Operational" green: dots, badges, uptime bars |
 | `--status-warning` | "Degraded" amber |
+| `--status-partial` | "Partial outage" orange (declared component impact) |
 | `--status-error` | "Down" red |
 | `--radius` | Corner radius used across the page |
 

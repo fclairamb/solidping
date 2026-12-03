@@ -19,6 +19,7 @@ import {
   GripVertical,
   ChevronUp,
   ChevronDown,
+  Megaphone,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -1493,6 +1494,28 @@ function StatusPageDetailPage() {
             </TooltipTrigger>
             <TooltipContent className="sm:hidden">
               {t("statusPages:detail.view")}
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/orgs/$org/status-pages/$statusPageUid/incidents/new"
+                params={{ org, statusPageUid }}
+              >
+                <Button
+                  variant="outline"
+                  aria-label={t("incidents:publications.declareIncident")}
+                  data-testid="status-page-declare-incident"
+                >
+                  <Megaphone className="sm:mr-2 h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {t("incidents:publications.declareIncident")}
+                  </span>
+                </Button>
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent className="sm:hidden">
+              {t("incidents:publications.declareIncident")}
             </TooltipContent>
           </Tooltip>
           <Tooltip>

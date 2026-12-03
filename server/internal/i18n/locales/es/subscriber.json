@@ -18,7 +18,16 @@
     },
     "viewStatusPage": "Ver la página de estado",
     "moreInfo": "Más información",
-    "reason": "Recibes este correo porque te suscribiste a {page}."
+    "reason": "Recibes este correo porque te suscribiste a {page}.",
+    "components": "Componentes afectados",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Operativo",
+      "degraded_performance": "Rendimiento degradado",
+      "partial_outage": "Interrupción parcial",
+      "major_outage": "Interrupción grave"
+    }
   },
   "landing": {
     "confirmed": {

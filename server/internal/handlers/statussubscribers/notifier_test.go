@@ -11,6 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/handlers/statussubscribers"
+	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
 )
 
@@ -252,4 +253,34 @@ func TestSubscribingToALockedPageRequiresTheUnlock(t *testing.T) {
 	_, err = s.svc.Subscribe(granted, s.org.Slug, s.page.UID, "",
 		&statussubscribers.SubscribeRequest{Email: "stranger@example.com"})
 	r.NoError(err)
+}
+
+// TestNotifierListsComponentChanges: an update that changed component impacts
+// lists them in the mail (spec 2026-12-03-03).
+func TestNotifierListsComponentChanges(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	s := newSubSetup(t)
+	ctx := t.Context()
+
+	confirmedSubscriber(t, s, "ops@acme.com")
+
+	sender := &fakeSender{}
+	notifier := statussubscribers.NewNotifier(
+		s.dbSvc, sender, testFormatter(t), "https://status.acme.com", nil, nil, nil)
+
+	event := statussubscribers.UpdateEventFor(
+		s.page.UID, nil, string(models.StatusUpdateKindIdentified), "Outage", "Found it", nil, "Acme Status", 1)
+	event.ComponentChanges = []statusupdates.ComponentChange{
+		{Name: "API", From: "major_outage", To: "degraded_performance"},
+	}
+
+	notifier.NotifyStatusUpdate(ctx, event)
+
+	msgs := sender.sent()
+	r.Len(msgs, 1)
+	r.Contains(msgs[0].Text, "Affected components")
+	r.Contains(msgs[0].Text, "API: Major outage → Degraded performance")
+	r.Contains(msgs[0].HTML, "Major outage → Degraded performance")
 }

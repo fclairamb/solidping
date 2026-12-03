@@ -76,6 +76,10 @@ func TestValidateThemeSettings(t *testing.T) {
 			"bad digit", &models.ThemeSettings{Dark: &models.ThemeTokens{StatusError: themeStr("#12345g")}},
 			"settings.theme.dark.statusError",
 		},
+		{
+			"partial outage color", &models.ThemeSettings{Light: &models.ThemeTokens{StatusPartial: themeStr("orange")}},
+			"settings.theme.light.statusPartial",
+		},
 		{"radius -1", &models.ThemeSettings{Radius: themeInt(-1)}, "settings.theme.radius"},
 		{"radius 25", &models.ThemeSettings{Radius: themeInt(25)}, "settings.theme.radius"},
 	}

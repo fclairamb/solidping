@@ -691,6 +691,7 @@ func (h *Handler) ViewStatusPageSummary(writer http.ResponseWriter, req *http.Re
 		Counts: StatusCountsResponse{
 			Operational: summary.Counts.Operational,
 			Degraded:    summary.Counts.Degraded,
+			Partial:     summary.Counts.Partial,
 			Down:        summary.Counts.Down,
 			Maintenance: summary.Counts.Maintenance,
 			Unknown:     summary.Counts.Unknown,

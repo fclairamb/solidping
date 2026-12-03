@@ -71,6 +71,15 @@ describe("themeToCss", () => {
     expect(light).toContain("--status-error-foreground: color-mix(in oklab, var(--status-error) 45%, var(--foreground));");
   });
 
+  test("the partial outage color is themable (spec 2026-12-03-03)", () => {
+    const css = themeToCss({ light: { statusPartial: "#ff8800" } });
+    const light = block(css, LIGHT);
+    expect(light).toContain("--status-partial: #ff8800;");
+    expect(light).toContain("--status-partial-foreground:");
+    // An accent: a light-only value also applies in dark.
+    expect(block(css, ".dark")).toContain("--status-partial: #ff8800;");
+  });
+
   test("radius is emitted in both blocks", () => {
     const css = themeToCss({ radius: 12 });
     expect(block(css, LIGHT)).toContain("--radius: 12px;");

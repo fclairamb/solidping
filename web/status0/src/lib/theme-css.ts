@@ -23,6 +23,7 @@ export interface ThemeTokens {
   border?: string;
   statusOk?: string;
   statusWarning?: string;
+  statusPartial?: string;
   statusError?: string;
 }
 
@@ -33,7 +34,14 @@ export interface ThemeSettings {
 }
 
 /** Tokens that carry the page's identity: a light-only value also applies in dark. */
-const ACCENT_KEYS = ["brand", "primary", "statusOk", "statusWarning", "statusError"] as const;
+const ACCENT_KEYS = [
+  "brand",
+  "primary",
+  "statusOk",
+  "statusWarning",
+  "statusPartial",
+  "statusError",
+] as const;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -102,6 +110,7 @@ function modeDeclarations(
   const statuses = [
     ["--status-ok", tokens.statusOk],
     ["--status-warning", tokens.statusWarning],
+    ["--status-partial", tokens.statusPartial],
     ["--status-error", tokens.statusError],
   ] as const;
   for (const [variable, value] of statuses) {

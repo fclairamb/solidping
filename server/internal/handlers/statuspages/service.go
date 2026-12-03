@@ -622,16 +622,35 @@ type PublicIncidentProvider interface {
 // the provider interface can be satisfied without an import cycle, and so this
 // package's response type stays self-describing.
 type PublicIncident struct {
-	UID               string                 `json:"uid"`
-	Title             string                 `json:"title"`
-	TitleI18n         *models.LocalizedText  `json:"titleI18n,omitempty"`
-	Translations      models.Translations    `json:"translations,omitempty"`
-	State             string                 `json:"state"`
-	Severity          *string                `json:"severity,omitempty"`
-	StartedAt         time.Time              `json:"startedAt"`
-	ResolvedAt        *time.Time             `json:"resolvedAt,omitempty"`
-	AffectedResources []string               `json:"affectedResources,omitempty"`
-	Updates           []PublicIncidentUpdate `json:"updates,omitempty"`
+	UID               string                `json:"uid"`
+	Title             string                `json:"title"`
+	TitleI18n         *models.LocalizedText `json:"titleI18n,omitempty"`
+	Translations      models.Translations   `json:"translations,omitempty"`
+	State             string                `json:"state"`
+	Severity          *string               `json:"severity,omitempty"`
+	StartedAt         time.Time             `json:"startedAt"`
+	ResolvedAt        *time.Time            `json:"resolvedAt,omitempty"`
+	AffectedResources []string              `json:"affectedResources,omitempty"`
+	// Components are the declared impact levels open on the incident.
+	Components []PublicIncidentComponent `json:"components,omitempty"`
+	Updates    []PublicIncidentUpdate    `json:"updates,omitempty"`
+}
+
+// PublicIncidentComponent is the impact level an incident declares on one
+// component of the page (spec 2026-12-03-03).
+type PublicIncidentComponent struct {
+	ResourceUID string                 `json:"resourceUid"`
+	Name        string                 `json:"name"`
+	Impact      models.ComponentImpact `json:"impact"`
+	Since       time.Time              `json:"since"`
+}
+
+// PublicIncidentComponentChange is one impact change an update made.
+type PublicIncidentComponentChange struct {
+	ResourceUID string                 `json:"resourceUid"`
+	Name        string                 `json:"name"`
+	From        models.ComponentImpact `json:"from"`
+	To          models.ComponentImpact `json:"to"`
 }
 
 // PublicIncidentUpdate is one narrative entry on a public incident.
@@ -644,6 +663,8 @@ type PublicIncidentUpdate struct {
 	BodyI18n     *models.LocalizedText `json:"bodyI18n,omitempty"`
 	Translations models.Translations   `json:"translations,omitempty"`
 	PublishedAt  time.Time             `json:"publishedAt"`
+	// ComponentChanges are the impact changes this update made.
+	ComponentChanges []PublicIncidentComponentChange `json:"componentChanges,omitempty"`
 }
 
 // StatusPageResponse represents a status page in API responses.
@@ -791,6 +812,9 @@ type StatusPageResponse struct {
 type StatusCountsResponse struct {
 	Operational int `json:"operational"`
 	Degraded    int `json:"degraded"`
+	// Partial counts the resources an open incident declares in partial
+	// outage (spec 2026-12-03-03).
+	Partial     int `json:"partial"`
 	Down        int `json:"down"`
 	Maintenance int `json:"maintenance"`
 	Unknown     int `json:"unknown"`
@@ -901,11 +925,16 @@ type StatusPageResourceResponse struct {
 	// selector (spec 2026-08-29-11). The dashboard renders those with an "auto"
 	// badge and without a delete control — the selector decides, not the
 	// operator. Absent (false) means a normal manual row.
-	ManagedBySelector bool                      `json:"managedBySelector,omitempty"`
-	Position          int                       `json:"position"`
-	Check             *ResourceCheckInfo        `json:"check,omitempty"`
-	Availability      *ResourceAvailabilityData `json:"availability,omitempty"`
-	CreatedAt         *time.Time                `json:"createdAt,omitempty"`
+	ManagedBySelector bool               `json:"managedBySelector,omitempty"`
+	Position          int                `json:"position"`
+	Check             *ResourceCheckInfo `json:"check,omitempty"`
+	// Impact is the level an open status page incident declares on the
+	// resource (spec 2026-12-03-03). While it is set it replaces the live
+	// status on the public page and in the rollup; check.status stays the live
+	// value. Absent when no open incident declares one.
+	Impact       *models.ComponentImpact   `json:"impact,omitempty"`
+	Availability *ResourceAvailabilityData `json:"availability,omitempty"`
+	CreatedAt    *time.Time                `json:"createdAt,omitempty"`
 }
 
 // ResourceCheckInfo contains live data for a resource. For a group resource it
@@ -1594,7 +1623,7 @@ func (s *Service) GetStatusPage(
 		// Enrich resources with live check / group data. This admin path does
 		// not surface OverallStatus/StatusCounts — those are populated only on
 		// the public view paths (ViewStatusPage / ViewDefaultStatusPage).
-		s.enrichResourceInfo(ctx, org.UID, sections)
+		s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
 
 		// The same admin-only selector diagnostics the section list carries
 		// (match total, truncation, claimed-elsewhere, deleted-group) must be
@@ -2937,11 +2966,12 @@ func (s *Service) computeStatusPageView(
 
 	// Enrich resources with live check / group data, and compute the
 	// page-level rollup from that same live data (spec 2026-08-08-05).
-	overallStatus, statusCounts := s.enrichResourceInfo(ctx, org.UID, sections)
+	overallStatus, statusCounts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
 	response.OverallStatus = string(overallStatus)
 	response.StatusCounts = &StatusCountsResponse{
 		Operational: statusCounts.Operational,
 		Degraded:    statusCounts.Degraded,
+		Partial:     statusCounts.Partial,
 		Down:        statusCounts.Down,
 		Maintenance: statusCounts.Maintenance,
 		Unknown:     statusCounts.Unknown,
@@ -3130,7 +3160,7 @@ func (s *Service) computeStatusPageSummary(
 		return StatusPageSummary{}, err
 	}
 
-	status, counts := s.enrichResourceInfo(ctx, org.UID, sections)
+	status, counts := s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
 
 	customDomain := ""
 	if page.CustomDomain != nil && page.CustomDomainVerifiedAt != nil {
@@ -3211,6 +3241,8 @@ func pageBadgeColor(status models.PageStatus) string {
 		return badges.ColorGreen
 	case models.PageStatusDegraded:
 		return badges.ColorYellow
+	case models.PageStatusPartial:
+		return badges.ColorOrange
 	case models.PageStatusDown:
 		return badges.ColorRed
 	case models.PageStatusMaintenance:
@@ -4749,8 +4781,13 @@ func (s *Service) loadSectionsWithResources(
 //
 // It also computes and returns the page-level rollup (spec 2026-08-08-05)
 // from the exact same live data, so the two can never disagree.
+//
+// impacts are the levels open status page incidents declare, by resource UID
+// (spec 2026-12-03-03): a declared resource carries it in `impact` and is
+// rolled up by it instead of its live status.
 func (s *Service) enrichResourceInfo(
 	ctx context.Context, orgUID string, sections []StatusPageSectionResponse,
+	impacts map[string]models.ComponentImpact,
 ) (models.PageStatus, models.PageStatusCounts) {
 	var groupCounts map[string]map[models.CheckStatus]int
 
@@ -4775,16 +4812,24 @@ func (s *Service) enrichResourceInfo(
 		for j := range sections[i].Resources {
 			resource := &sections[i].Resources[j]
 
+			var declared *models.ComponentImpact
+			if impact, ok := impacts[resource.UID]; ok {
+				declared = &impact
+				resource.Impact = declared
+			}
+
 			switch {
 			case resource.CheckGroupUID != nil:
 				info, rawStatus, err := s.getGroupInfo(ctx, orgUID, *resource.CheckGroupUID, groupCounts)
 				if err == nil {
 					resource.Check = info
 					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: rawStatus, InMaintenance: info.InMaintenance,
+						Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
 					})
 				} else {
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{Status: models.CheckStatusCreated})
+					rollupInputs = append(rollupInputs, models.PageResourceStatus{
+						Status: models.CheckStatusCreated, Impact: declared,
+					})
 				}
 			case resource.CheckUID != nil:
 				info, rawStatus, err := s.getCheckInfo(ctx, orgUID, *resource.CheckUID)
@@ -4792,22 +4837,50 @@ func (s *Service) enrichResourceInfo(
 					resource.Check = info
 					// A disabled check is not monitored: its frozen status says
 					// nothing about the service, so it stays out of the rollup
-					// (as disabled members already do in a group's rollup).
-					if info.disabled {
+					// (as disabled members already do in a group's rollup). A
+					// declared impact is a person's word, not a probe's: it counts.
+					if info.disabled && declared == nil {
 						continue
 					}
 
 					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: rawStatus, InMaintenance: info.InMaintenance,
+						Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
 					})
 				} else {
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{Status: models.CheckStatusCreated})
+					rollupInputs = append(rollupInputs, models.PageResourceStatus{
+						Status: models.CheckStatusCreated, Impact: declared,
+					})
 				}
 			}
 		}
 	}
 
 	return models.RollupPageStatus(rollupInputs)
+}
+
+// declaredImpacts returns the levels the page's open incidents declare, by
+// resource UID; the worst wins when several cover the same resource. A failed
+// read is logged and renders the live status, never an error page.
+func (s *Service) declaredImpacts(ctx context.Context, orgUID, pageUID string) map[string]models.ComponentImpact {
+	rows, err := s.db.ListOpenImpactsForPage(ctx, orgUID, pageUID)
+	if err != nil {
+		logLoadFailure(ctx, slog.LevelError, "Failed to load declared component impacts for status page",
+			err, "statusPageUID", pageUID, "orgUID", orgUID)
+
+		return nil
+	}
+
+	out := make(map[string]models.ComponentImpact, len(rows))
+
+	for _, row := range rows {
+		if row.Impact.Rank() <= 0 {
+			continue
+		}
+
+		out[row.StatusPageResourceUID] = models.WorseImpact(out[row.StatusPageResourceUID], row.Impact)
+	}
+
+	return out
 }
 
 // pageHasGroupResource reports whether any resource on the page targets a check

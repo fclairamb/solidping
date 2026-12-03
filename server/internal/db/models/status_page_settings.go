@@ -62,6 +62,7 @@ type ThemeTokens struct {
 	Border         *string `json:"border,omitempty"`
 	StatusOk       *string `json:"statusOk,omitempty"`
 	StatusWarning  *string `json:"statusWarning,omitempty"`
+	StatusPartial  *string `json:"statusPartial,omitempty"`
 	StatusError    *string `json:"statusError,omitempty"`
 }
 

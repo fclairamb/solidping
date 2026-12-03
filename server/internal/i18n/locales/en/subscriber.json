@@ -18,7 +18,16 @@
     },
     "viewStatusPage": "View status page",
     "moreInfo": "More information",
-    "reason": "You're receiving this because you subscribed to {page}."
+    "reason": "You're receiving this because you subscribed to {page}.",
+    "components": "Affected components",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Operational",
+      "degraded_performance": "Degraded performance",
+      "partial_outage": "Partial outage",
+      "major_outage": "Major outage"
+    }
   },
   "landing": {
     "confirmed": {
