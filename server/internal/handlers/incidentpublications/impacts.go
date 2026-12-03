@@ -432,3 +432,14 @@ func mergeNames(base, extra []string) []string {
 
 	return out
 }
+
+// actorRef is the set_by of a person's impact write: nil when the caller has
+// no user (an API path without one), which stores the level as the
+// automation's.
+func actorRef(actorUID string) *string {
+	if actorUID == "" {
+		return nil
+	}
+
+	return &actorUID
+}

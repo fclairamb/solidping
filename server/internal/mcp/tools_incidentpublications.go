@@ -15,6 +15,7 @@ const (
 	propSeverity       = "severity"
 	propKind           = "kind"
 	propBodyMarkdown   = "bodyMarkdown"
+	propComponents     = "components"
 	propActive         = "active"
 )
 
@@ -78,8 +79,11 @@ func createStatusPageIncidentDef() ToolDefinition {
 			"cap, and the publish event always reaches webhook connections. Returns the created " +
 			"publication; close it later with update_status_page_incident. Use " +
 			"create_incident_publication instead to relay an EXISTING internal incident, whose " +
-			"public title is templated from the page's resources. Requires the mcp scope (mcp:read " +
-			"tokens are refused) and at least the user role in the organization.",
+			"public title is templated from the page's resources. components names the affected " +
+			"status page components (resources of THIS page) with an impact level, which the public " +
+			"page shows instead of the live check status while the incident is open; uptime numbers " +
+			"never change. Requires the mcp scope (mcp:read tokens are refused) and at least the " +
+			"user role in the organization.",
 		InputSchema: objectSchema(map[string]any{
 			propPageIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
 			propTitle:          stringProp("Customer-facing title (required), e.g. \"Payments API is degraded\"."),
@@ -89,6 +93,7 @@ func createStatusPageIncidentDef() ToolDefinition {
 			propSeverity:     stringProp("Public badge severity. Allowed: \"minor\", \"major\", \"critical\"."),
 			propIncidentUID:  stringProp("Optional UID of the internal incident this publication tracks."),
 			propBodyMarkdown: stringProp("Optional first narrative entry, in Markdown."),
+			propComponents:   componentsProp(),
 		}, []string{propPageIdentifier, propTitle}),
 		OutputSchema: incidentPublicationOutputSchema(),
 		Annotations:  createAnnotations("Create status page incident"),
@@ -122,6 +127,8 @@ func (h *Handler) toolCreateStatusPageIncident(
 		req.BodyMarkdown = &v
 	}
 
+	req.Components = getComponentsArg(args)
+
 	pub, err := h.publicationsSvc.CreatePublication(ctx, orgSlug, page, mcpActorUID, req)
 	if err != nil {
 		return errorResult(err.Error())
@@ -133,13 +140,14 @@ func (h *Handler) toolCreateStatusPageIncident(
 func updateStatusPageIncidentDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolUpdateStatusPageIncident,
-		Description: "Update a published incident's title, severity or state (PATCH semantics — " +
+		Description: "Update a published incident's title, severity, state or component impacts (PATCH semantics — " +
 			"omitted fields are kept as-is). Any edit marks the publication human-authored, which " +
 			"stops the auto-resolve pipeline from closing it, and moving back to an open state " +
 			"clears resolvedAt. It posts no narrative entry, so subscribers are not emailed; the " +
 			"update event still reaches webhook connections. Returns the updated publication. Use " +
 			"create_status_page_incident_update to append a customer-visible narrative entry " +
-			"instead. Requires the mcp scope (mcp:read tokens are refused) and at least the user " +
+			"instead (it can change impacts too, and the timeline then shows the change). " +
+			"Resolving closes every component impact. Requires the mcp scope (mcp:read tokens are refused) and at least the user " +
 			"role in the organization.",
 		InputSchema: objectSchema(map[string]any{
 			propPageIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
@@ -149,6 +157,7 @@ func updateStatusPageIncidentDef() ToolDefinition {
 				"New public state. Allowed: \"investigating\", \"identified\", \"monitoring\", \"resolved\"."),
 			propSeverity: stringProp(
 				"New severity. Allowed: \"minor\", \"major\", \"critical\". Pass an empty string to clear it."),
+			propComponents: componentsProp(),
 		}, []string{propPageIdentifier, propPublicationUID}),
 		OutputSchema: incidentPublicationOutputSchema(),
 		Annotations:  updateAnnotations("Update status page incident"),
@@ -179,6 +188,8 @@ func (h *Handler) toolUpdateStatusPageIncident(
 		req.Severity = &v
 	}
 
+	req.Components = getComponentsArg(args)
+
 	pub, err := h.publicationsSvc.UpdatePublication(ctx, orgSlug, page, uid, mcpActorUID, req)
 	if err != nil {
 		return errorResult(err.Error())
@@ -194,7 +205,9 @@ func createStatusPageIncidentUpdateDef() ToolDefinition {
 			"there is no edit or delete, and repeating this call posts ANOTHER entry. The body is " +
 			"shown to customers: never include probe output or internal names. The new entry fans " +
 			"out to status-page subscribers under a per-publication hourly cap, and its event " +
-			"reaches webhook connections. Returns the created update. Requires the mcp scope " +
+			"reaches webhook connections. components changes impact levels with this update (the " +
+			"public timeline shows each change); with components, bodyMarkdown may be empty. A " +
+			"resolved update closes every impact. Returns the created update. Requires the mcp scope " +
 			"(mcp:read tokens are refused) and at least the user role in the organization.",
 		InputSchema: objectSchema(map[string]any{
 			propPageIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
@@ -202,9 +215,10 @@ func createStatusPageIncidentUpdateDef() ToolDefinition {
 			propKind: stringProp(
 				"Update kind (required). Allowed: \"investigating\", \"identified\", \"monitoring\", " +
 					"\"resolved\", \"maintenance\", \"info\". The first four also advance the publication's state."),
-			propBodyMarkdown: stringProp("Update body in Markdown (required)."),
+			propBodyMarkdown: stringProp("Update body in Markdown (required unless components is given)."),
 			propTitle:        stringProp("Optional headline; defaults to the publication's title."),
-		}, []string{propPageIdentifier, propPublicationUID, propKind, propBodyMarkdown}),
+			propComponents:   componentsProp(),
+		}, []string{propPageIdentifier, propPublicationUID, propKind}),
 		OutputSchema: publicationUpdateOutputSchema(),
 		Annotations:  createAnnotations("Create status page incident update"),
 	}
@@ -218,11 +232,13 @@ func (h *Handler) toolCreateStatusPageIncidentUpdate(
 	kind := getStringArg(args, propKind)
 	body := getStringArg(args, propBodyMarkdown)
 
-	if page == "" || uid == "" || kind == "" || body == "" {
-		return errorResult("pageIdentifier, publicationUid, kind and bodyMarkdown are required")
+	components := getComponentsArg(args)
+
+	if page == "" || uid == "" || kind == "" || (body == "" && len(components) == 0) {
+		return errorResult("pageIdentifier, publicationUid, kind and bodyMarkdown (or components) are required")
 	}
 
-	req := &incidentpublications.AppendUpdateRequest{Kind: kind, BodyMarkdown: body}
+	req := &incidentpublications.AppendUpdateRequest{Kind: kind, BodyMarkdown: body, Components: components}
 	if v := getStringArg(args, propTitle); v != "" {
 		req.Title = &v
 	}
@@ -345,7 +361,52 @@ func incidentPublicationOutputProps() map[string]any {
 		schemaKeyCreatedAt:  stringProp("RFC3339 creation timestamp."),
 		schemaKeyUpdatedAt:  stringProp("RFC3339 last-update timestamp."),
 		"stale":             boolProp("True when the linked incident has resolved while the entry is still open."),
+		propComponents: map[string]any{
+			schemaKeyType: schemaTypeArray,
+			schemaKeyDescription: "Affected components with their current impact (resourceUid, name, impact, " +
+				"since, setBy — absent when the automation set it), worst first.",
+		},
 	}
+}
+
+// componentsProp is the components input of the publication tools.
+func componentsProp() map[string]any {
+	return map[string]any{
+		schemaKeyType: schemaTypeArray,
+		schemaKeyDescription: "Affected status page components and their impact level: " +
+			"[{\"resourceUid\": \"<status page resource UID>\", \"impact\": \"major_outage\"}]. Allowed " +
+			"impacts: \"degraded_performance\", \"partial_outage\", \"major_outage\", and " +
+			"\"operational\" to remove a component.",
+		schemaKeyItems: objectSchema(map[string]any{
+			"resourceUid": stringProp("UID of a resource (component) of this status page."),
+			"impact":      stringProp("Impact level."),
+		}, []string{"resourceUid", "impact"}),
+	}
+}
+
+// getComponentsArg decodes the components argument leniently: items that are
+// not objects are skipped, and validation is the service's.
+func getComponentsArg(args map[string]any) []incidentpublications.ComponentImpactRequest {
+	items, ok := args[propComponents].([]any)
+	if !ok {
+		return nil
+	}
+
+	out := make([]incidentpublications.ComponentImpactRequest, 0, len(items))
+
+	for _, item := range items {
+		obj, isObj := item.(map[string]any)
+		if !isObj {
+			continue
+		}
+
+		out = append(out, incidentpublications.ComponentImpactRequest{
+			ResourceUID: getStringArg(obj, "resourceUid"),
+			Impact:      getStringArg(obj, "impact"),
+		})
+	}
+
+	return out
 }
 
 // incidentPublicationOutputSchema is the output shape of the single-publication
@@ -365,5 +426,9 @@ func publicationUpdateOutputSchema() map[string]any {
 		propTitle:      stringProp("Customer-facing headline."),
 		"bodyMarkdown": stringProp("Update body in Markdown."),
 		"publishedAt":  stringProp("RFC3339 timestamp when the update was posted."),
+		"componentChanges": map[string]any{
+			schemaKeyType:        schemaTypeArray,
+			schemaKeyDescription: "Impact changes this update made (resourceUid, name, from, to).",
+		},
 	}, []string{propUID})
 }

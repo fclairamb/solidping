@@ -780,7 +780,7 @@ func (s *Service) CreatePublication(
 	// dropped rather than left open under a resolved header.
 	var write *impactWrite
 	if len(changes) > 0 && state != models.PublicationStateResolved {
-		write = &impactWrite{changes: changes, setBy: &actorUID}
+		write = &impactWrite{changes: changes, setBy: actorRef(actorUID)}
 	}
 
 	if hasBody {
@@ -897,9 +897,9 @@ func (s *Service) UpdatePublication(
 	pub.HumanTouchedAt = &now
 
 	// Resolving closes every open level; otherwise the listed ones change.
-	write := &impactWrite{changes: changes, setBy: &actorUID}
+	write := &impactWrite{changes: changes, setBy: actorRef(actorUID)}
 	if pub.PublicState == models.PublicationStateResolved {
-		write = &impactWrite{setBy: &actorUID, closeAll: true}
+		write = &impactWrite{setBy: actorRef(actorUID), closeAll: true}
 	}
 
 	transitions := s.applyImpactsNow(ctx, pub, write)
@@ -1001,9 +1001,9 @@ func (s *Service) appendUpdate(
 
 	// The update and its impact changes are one transaction. A resolving
 	// update closes every open level and records those transitions.
-	write := &impactWrite{changes: changes, setBy: &actorUID}
+	write := &impactWrite{changes: changes, setBy: actorRef(actorUID)}
 	if pub.PublicState == models.PublicationStateResolved {
-		write = &impactWrite{setBy: &actorUID, closeAll: true}
+		write = &impactWrite{setBy: actorRef(actorUID), closeAll: true}
 	}
 
 	written, componentChanges := s.postPlainUpdateWithImpacts(
