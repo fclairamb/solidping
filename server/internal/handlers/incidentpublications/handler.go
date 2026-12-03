@@ -278,6 +278,14 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteValidationError(writer, "Body required", []base.ValidationErrorField{
 			{Name: "bodyMarkdown", Message: "Body is required"},
 		})
+	case errors.Is(err, ErrInvalidImpact):
+		return h.WriteValidationError(writer, "Invalid component impact", []base.ValidationErrorField{
+			{Name: "components", Message: "Impact must be one of: operational, degraded_performance, partial_outage, major_outage"},
+		})
+	case errors.Is(err, ErrResourceNotOnPage):
+		return h.WriteValidationError(writer, "Unknown component", []base.ValidationErrorField{
+			{Name: "components", Message: "Every component must be a resource of this status page"},
+		})
 	case errors.Is(err, ErrBodyTooLong):
 		return h.WriteValidationError(writer, "Body too long", []base.ValidationErrorField{
 			{Name: "bodyMarkdown", Message: "Body must be at most 16384 characters"},

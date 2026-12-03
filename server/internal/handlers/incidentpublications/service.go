@@ -244,6 +244,9 @@ type PublicationResponse struct {
 	// publication covers. Derived from the page's own resources, so it can only
 	// ever contain names the page already shows.
 	AffectedResources []string `json:"affectedResources,omitempty"`
+	// Components are the publication's affected components with their current
+	// impact level (spec 2026-12-03-03), worst first.
+	Components []ComponentImpactResponse `json:"components,omitempty"`
 	// Stale means "this entry is still open on the public page while the
 	// incident it tracks has recovered". It is the operator-facing name for the
 	// exact state that let a publication outlive its incident for ten days
@@ -269,6 +272,8 @@ type PublicationUpdateResponse struct {
 	PublishedAt  time.Time           `json:"publishedAt"`
 	// AuthorUID is nil for machine-generated updates.
 	AuthorUID *string `json:"authorUid,omitempty"`
+	// ComponentChanges are the impact changes this update made.
+	ComponentChanges []ComponentChangeResponse `json:"componentChanges,omitempty"`
 }
 
 // CreatePublicationRequest is the manual-create payload.
@@ -283,6 +288,9 @@ type CreatePublicationRequest struct {
 	// Translations is the public title written by hand in other languages:
 	// {"fr": {"title": "..."}}.
 	Translations models.Translations `json:"translations,omitempty"`
+	// Components are the affected components and their impact level. They
+	// need no linked incident.
+	Components []ComponentImpactRequest `json:"components,omitempty"`
 }
 
 // UpdatePublicationRequest patches a publication. Any field being present
@@ -294,6 +302,9 @@ type UpdatePublicationRequest struct {
 	// Translations replaces the whole map when present; null or {} clears it;
 	// an absent key leaves it untouched.
 	Translations models.TranslationsPatch `json:"translations,omitzero"`
+	// Components changes the listed components' impact levels; `operational`
+	// removes one. Unlisted components keep their level.
+	Components []ComponentImpactRequest `json:"components,omitempty"`
 }
 
 // AppendUpdateRequest appends one narrative entry. Updates are append-only:
@@ -302,6 +313,9 @@ type AppendUpdateRequest struct {
 	Kind         string  `json:"kind"`
 	Title        *string `json:"title,omitempty"`
 	BodyMarkdown string  `json:"bodyMarkdown"`
+	// Components changes impact levels with this update, in the same
+	// transaction. With components, the body may be empty.
+	Components []ComponentImpactRequest `json:"components,omitempty"`
 }
 
 // PublishIncidentRequest publishes an existing incident onto a page.
@@ -559,6 +573,7 @@ func (s *Service) ListPublications(
 	for _, pub := range pubs {
 		item := toResponse(pub)
 		item.Stale = s.isStale(ctx, org.UID, pub)
+		item.Components = s.currentComponents(ctx, pub)
 
 		if opts.StaleOnly && !item.Stale {
 			continue
@@ -635,8 +650,10 @@ func (s *Service) GetPublication(
 	}
 
 	resp := toResponse(pub)
-	resp.Updates = s.loadUpdates(ctx, org.UID, pub)
-	resp.AffectedResources = s.affectedResourceNames(ctx, org.UID, pub)
+	impacts := s.loadImpacts(ctx, pub)
+	resp.Updates = s.loadUpdatesWith(ctx, org.UID, pub, impacts)
+	resp.AffectedResources = mergeNames(s.affectedResourceNames(ctx, org.UID, pub), impacts.names())
+	resp.Components = impacts.current(func(uid string) string { return s.userName(ctx, uid) })
 	resp.Stale = s.isStale(ctx, org.UID, pub)
 
 	return resp, nil
@@ -717,6 +734,18 @@ func (s *Service) CreatePublication(
 		return PublicationResponse{}, err
 	}
 
+	changes, err := s.validateComponents(ctx, org.UID, page.UID, req.Components)
+	if err != nil {
+		return PublicationResponse{}, err
+	}
+
+	hasBody := req.BodyMarkdown != nil && strings.TrimSpace(*req.BodyMarkdown) != ""
+	if hasBody {
+		if err := validateBody(*req.BodyMarkdown); err != nil {
+			return PublicationResponse{}, err
+		}
+	}
+
 	now := s.clock.Now()
 
 	// A resolved incident yields a resolved entry whatever `state` asked for.
@@ -747,13 +776,17 @@ func (s *Service) CreatePublication(
 		return PublicationResponse{}, err
 	}
 
-	hasBody := req.BodyMarkdown != nil && strings.TrimSpace(*req.BodyMarkdown) != ""
-	if hasBody {
-		if err := validateBody(*req.BodyMarkdown); err != nil {
-			return PublicationResponse{}, err
-		}
+	// A born-resolved entry has nothing affected any more: its components are
+	// dropped rather than left open under a resolved header.
+	var write *impactWrite
+	if len(changes) > 0 && state != models.PublicationStateResolved {
+		write = &impactWrite{changes: changes, setBy: &actorUID}
+	}
 
-		s.postPlainUpdate(ctx, page, pub, state.UpdateKind(), req.Title, *req.BodyMarkdown, &actorUID)
+	if hasBody {
+		s.postPlainUpdateWithImpacts(ctx, page, pub, state.UpdateKind(), req.Title, *req.BodyMarkdown, &actorUID, write)
+	} else {
+		s.applyImpactsNow(ctx, pub, write)
 	}
 
 	s.emit(ctx, org.UID, models.EventTypeStatusPageIncidentPublished, pub, actorUID)
@@ -764,7 +797,10 @@ func (s *Service) CreatePublication(
 
 	s.publishHint(ctx, org.UID)
 
-	return toResponse(pub), nil
+	resp := toResponse(pub)
+	resp.Components = s.currentComponents(ctx, pub)
+
+	return resp, nil
 }
 
 // closeRetroactiveCreate finishes a hand-authored publication that was born
@@ -849,21 +885,38 @@ func (s *Service) UpdatePublication(
 		return PublicationResponse{}, err
 	}
 
+	changes, err := s.validateComponents(ctx, org.UID, page.UID, req.Components)
+	if err != nil {
+		return PublicationResponse{}, err
+	}
+
 	if err := s.updatePublicationRow(ctx, pub, update); err != nil {
 		return PublicationResponse{}, err
 	}
 
 	pub.HumanTouchedAt = &now
 
+	// Resolving closes every open level; otherwise the listed ones change.
+	write := &impactWrite{changes: changes, setBy: &actorUID}
+	if pub.PublicState == models.PublicationStateResolved {
+		write = &impactWrite{setBy: &actorUID, closeAll: true}
+	}
+
+	transitions := s.applyImpactsNow(ctx, pub, write)
+
 	eventType := models.EventTypeStatusPageIncidentUpdated
 	if pub.PublicState == models.PublicationStateResolved {
 		eventType = models.EventTypeStatusPageIncidentResolved
 	}
 
-	s.emit(ctx, org.UID, eventType, pub, actorUID)
+	s.emitWithChanges(ctx, org.UID, eventType, pub, actorUID,
+		transitionChanges(transitions, s.pageResources(ctx, org.UID, page.UID)))
 	s.publishHint(ctx, org.UID)
 
-	return toResponse(pub), nil
+	resp := toResponse(pub)
+	resp.Components = s.currentComponents(ctx, pub)
+
+	return resp, nil
 }
 
 // AppendUpdate appends one narrative entry and fans it out to subscribers.
@@ -900,8 +953,17 @@ func (s *Service) appendUpdate(
 		return PublicationUpdateResponse{}, ErrInvalidKind
 	}
 
-	if err := validateBody(req.BodyMarkdown); err != nil {
+	changes, err := s.validateComponents(ctx, orgUID, page.UID, req.Components)
+	if err != nil {
 		return PublicationUpdateResponse{}, err
+	}
+
+	// An update that only changes impacts may have no text: the timeline
+	// renders its changes.
+	if len(changes) == 0 || req.BodyMarkdown != "" {
+		if err := validateBody(req.BodyMarkdown); err != nil {
+			return PublicationUpdateResponse{}, err
+		}
 	}
 
 	title := pub.PublicTitle
@@ -937,7 +999,15 @@ func (s *Service) appendUpdate(
 
 	pub.HumanTouchedAt = &now
 
-	written := s.postPlainUpdate(ctx, page, pub, kind, title, req.BodyMarkdown, &actorUID)
+	// The update and its impact changes are one transaction. A resolving
+	// update closes every open level and records those transitions.
+	write := &impactWrite{changes: changes, setBy: &actorUID}
+	if pub.PublicState == models.PublicationStateResolved {
+		write = &impactWrite{setBy: &actorUID, closeAll: true}
+	}
+
+	written, componentChanges := s.postPlainUpdateWithImpacts(
+		ctx, page, pub, kind, title, req.BodyMarkdown, &actorUID, write)
 	if written == nil {
 		return PublicationUpdateResponse{}, ErrUpdateWriteFailed
 	}
@@ -947,10 +1017,11 @@ func (s *Service) appendUpdate(
 		eventType = models.EventTypeStatusPageIncidentResolved
 	}
 
-	s.emit(ctx, orgUID, eventType, pub, actorUID)
+	s.emitWithChanges(ctx, orgUID, eventType, pub, actorUID, componentChanges)
 	s.publishHint(ctx, orgUID)
 
 	return PublicationUpdateResponse{
+		ComponentChanges: componentChanges,
 		UID:          written.UID,
 		Kind:         string(written.Kind),
 		Title:        written.Title,
@@ -1090,10 +1161,17 @@ func (s *Service) PublishIncident(
 
 	tpl := templatesFor(page.Language)
 	name := s.affectedName(ctx, org.UID, page, incident)
-	s.postUpdate(ctx, page, pub, models.StatusUpdateKindInvestigating,
-		title, tpl.render(keyOpenedBody, name), &actorUID)
+	// A live incident gets the automation's levels, like an auto-published
+	// one: publishing it is not declaring a level by hand.
+	var write *impactWrite
+	if incident.State != models.IncidentStateResolved {
+		write = s.automaticWrite(ctx, pub, incident, true)
+	}
 
-	s.emit(ctx, org.UID, models.EventTypeStatusPageIncidentPublished, pub, actorUID)
+	_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindInvestigating,
+		title, tpl.render(keyOpenedBody, name), &actorUID, write)
+
+	s.emitWithChanges(ctx, org.UID, models.EventTypeStatusPageIncidentPublished, pub, actorUID, changes)
 
 	if incident.State == models.IncidentStateResolved {
 		s.resolveRetroactively(ctx, page, pub, incident, actorUID)
@@ -1101,7 +1179,10 @@ func (s *Service) PublishIncident(
 
 	s.publishHint(ctx, org.UID)
 
-	return toResponse(pub), nil
+	resp := toResponse(pub)
+	resp.Components = s.currentComponents(ctx, pub)
+
+	return resp, nil
 }
 
 // resolveRetroactively closes a publication that was minted for an incident
@@ -1168,6 +1249,7 @@ func (s *Service) ListForIncident(
 	for idx, pub := range pubs {
 		out[idx] = toResponse(pub)
 		out[idx].Stale = s.isStale(ctx, org.UID, pub)
+		out[idx].Components = s.currentComponents(ctx, pub)
 	}
 
 	return out, nil
@@ -1209,6 +1291,14 @@ func (s *Service) UnpublishIncident(
 func (s *Service) loadUpdates(
 	ctx context.Context, orgUID string, pub *models.IncidentPublication,
 ) []PublicationUpdateResponse {
+	return s.loadUpdatesWith(ctx, orgUID, pub, s.loadImpacts(ctx, pub))
+}
+
+// loadUpdatesWith is loadUpdates with the publication's impacts already read,
+// each update carrying the component changes it made.
+func (s *Service) loadUpdatesWith(
+	ctx context.Context, orgUID string, pub *models.IncidentPublication, impacts *impactView,
+) []PublicationUpdateResponse {
 	updates, err := s.db.ListStatusUpdates(ctx, orgUID, models.StatusUpdatesFilter{
 		StatusPageUID:          pub.StatusPageUID,
 		IncidentPublicationUID: &pub.UID,
@@ -1236,10 +1326,18 @@ func (s *Service) loadUpdates(
 			Translations: upd.Translations,
 			PublishedAt:  upd.PublishedAt,
 			AuthorUID:    upd.AuthorUID,
+
+			ComponentChanges: impacts.changesFor(upd.UID),
 		})
 	}
 
 	return out
+}
+
+// currentComponents returns a publication's current components for the
+// operator.
+func (s *Service) currentComponents(ctx context.Context, pub *models.IncidentPublication) []ComponentImpactResponse {
+	return s.loadImpacts(ctx, pub).current(func(uid string) string { return s.userName(ctx, uid) })
 }
 
 // postPlainUpdate is postUpdate for text a person wrote: no recipe.
@@ -1248,6 +1346,16 @@ func (s *Service) postPlainUpdate(
 	kind models.StatusUpdateKind, title, body string, authorUID *string,
 ) *models.StatusUpdate {
 	return s.postUpdate(ctx, page, pub, kind, renderedText{Value: title}, renderedText{Value: body}, authorUID)
+}
+
+// postPlainUpdateWithImpacts is postPlainUpdate with impact changes threaded
+// on the update.
+func (s *Service) postPlainUpdateWithImpacts(
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
+	kind models.StatusUpdateKind, title, body string, authorUID *string, write *impactWrite,
+) (*models.StatusUpdate, []ComponentChangeResponse) {
+	return s.postUpdateWithImpacts(ctx, page, pub, kind,
+		renderedText{Value: title}, renderedText{Value: body}, authorUID, write)
 }
 
 // postUpdate writes one status_updates row for the publication and fans it out
@@ -1260,6 +1368,18 @@ func (s *Service) postUpdate(
 	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
 	kind models.StatusUpdateKind, title, body renderedText, authorUID *string,
 ) *models.StatusUpdate {
+	update, _ := s.postUpdateWithImpacts(ctx, page, pub, kind, title, body, authorUID, nil)
+
+	return update
+}
+
+// postUpdateWithImpacts is postUpdate with an impact write threaded on the
+// update: the update and the impact rows pointing at it are written in one
+// transaction. Returns the written row and the component changes it made.
+func (s *Service) postUpdateWithImpacts(
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
+	kind models.StatusUpdateKind, title, body renderedText, authorUID *string, write *impactWrite,
+) (*models.StatusUpdate, []ComponentChangeResponse) {
 	author := ""
 	if authorUID != nil {
 		author = *authorUID
@@ -1277,18 +1397,24 @@ func (s *Service) postUpdate(
 	update.CreatedAt = update.PublishedAt
 	update.UpdatedAt = update.PublishedAt
 
-	// createPageStatusUpdate, not s.db: the update it writes is what the page's
+	// writeImpacts, not s.db: the update it writes is what the page's
 	// recentUpdates timeline renders, so the write carries the eviction.
-	if err := s.createPageStatusUpdate(ctx, pub, update); err != nil {
+	transitions, err := s.writeImpacts(ctx, pub, write, update)
+	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to write publication update",
 			"publicationUid", pub.UID, "error", err)
 
-		return nil
+		return nil, nil
 	}
 
-	s.fanOut(ctx, page, pub, update)
+	var changes []ComponentChangeResponse
+	if len(transitions) > 0 {
+		changes = transitionChanges(transitions, s.pageResources(ctx, pub.OrganizationUID, page.UID))
+	}
 
-	return update
+	s.fanOut(ctx, page, pub, update, changes)
+
+	return update, changes
 }
 
 // fanOut delivers one update to confirmed subscribers, under the
@@ -1298,7 +1424,7 @@ func (s *Service) postUpdate(
 // stops.
 func (s *Service) fanOut(
 	ctx context.Context, page *models.StatusPage,
-	pub *models.IncidentPublication, update *models.StatusUpdate,
+	pub *models.IncidentPublication, update *models.StatusUpdate, changes []ComponentChangeResponse,
 ) {
 	if s.notifier == nil {
 		return
@@ -1336,6 +1462,11 @@ func (s *Service) fanOut(
 		IncidentUpdateCount: priorCount,
 		PageLogoURL:         statuspageassets.PublicURL(page.Settings.LogoFileUID()),
 		PageHideBranding:    page.Settings.HideBranding(),
+		ComponentChanges:    subscriberChanges(changes),
+	}
+
+	if priorCount == 0 {
+		event.Components = subscriberComponents(s.loadImpacts(ctx, pub).public())
 	}
 
 	bgCtx := context.WithoutCancel(ctx)
@@ -1424,6 +1555,15 @@ func (s *Service) emit(
 	ctx context.Context, orgUID string, eventType models.EventType,
 	pub *models.IncidentPublication, actorUID string,
 ) {
+	s.emitWithChanges(ctx, orgUID, eventType, pub, actorUID, nil)
+}
+
+// emitWithChanges is emit for an event that changed component impacts: the
+// webhooks carry the changes.
+func (s *Service) emitWithChanges(
+	ctx context.Context, orgUID string, eventType models.EventType,
+	pub *models.IncidentPublication, actorUID string, changes []ComponentChangeResponse,
+) {
 	actorType := models.ActorTypeSystem
 	if actorUID != "" {
 		actorType = models.ActorTypeUser
@@ -1448,7 +1588,7 @@ func (s *Service) emit(
 			"publicationUid", pub.UID, "error", err)
 	}
 
-	s.dispatchWebhooks(ctx, orgUID, eventType, pub)
+	s.dispatchWebhooks(ctx, orgUID, eventType, pub, changes)
 }
 
 // isUniqueViolation reports whether the error is a duplicate-key violation on
@@ -1482,7 +1622,10 @@ type PublicIncident struct {
 	StartedAt         time.Time              `json:"startedAt"`
 	ResolvedAt        *time.Time             `json:"resolvedAt,omitempty"`
 	AffectedResources []string               `json:"affectedResources,omitempty"`
-	Updates           []PublicIncidentUpdate `json:"updates,omitempty"`
+	// Components are the affected components and their current impact level
+	// (spec 2026-12-03-03), worst first.
+	Components []PublicComponentImpact `json:"components,omitempty"`
+	Updates    []PublicIncidentUpdate  `json:"updates,omitempty"`
 }
 
 // PublicIncidentUpdate is one narrative entry on the public page.
@@ -1495,6 +1638,8 @@ type PublicIncidentUpdate struct {
 	BodyI18n     *models.LocalizedText `json:"bodyI18n,omitempty"`
 	Translations models.Translations   `json:"translations,omitempty"`
 	PublishedAt  time.Time             `json:"publishedAt"`
+	// ComponentChanges are the impact changes this update made.
+	ComponentChanges []ComponentChangeResponse `json:"componentChanges,omitempty"`
 }
 
 // ListPublicIncidents returns the publications to render on a status page.
@@ -1527,6 +1672,8 @@ func (s *Service) ListPublicIncidents(
 			continue
 		}
 
+		impacts := s.loadImpacts(ctx, pub)
+
 		entry := PublicIncident{
 			UID:               pub.UID,
 			Title:             pub.PublicTitle,
@@ -1536,10 +1683,11 @@ func (s *Service) ListPublicIncidents(
 			Severity:          pub.Severity,
 			StartedAt:         pub.PublishedAt,
 			ResolvedAt:        pub.ResolvedAt,
-			AffectedResources: s.affectedResourceNames(ctx, page.OrganizationUID, pub),
+			AffectedResources: mergeNames(s.affectedResourceNames(ctx, page.OrganizationUID, pub), impacts.names()),
+			Components:        impacts.public(),
 		}
 
-		updates := s.loadUpdates(ctx, page.OrganizationUID, pub)
+		updates := s.loadUpdatesWith(ctx, page.OrganizationUID, pub, impacts)
 		for idx := range updates {
 			entry.Updates = append(entry.Updates, PublicIncidentUpdate{
 				UID:          updates[idx].UID,
@@ -1550,6 +1698,8 @@ func (s *Service) ListPublicIncidents(
 				BodyI18n:     updates[idx].BodyI18n,
 				Translations: updates[idx].Translations,
 				PublishedAt:  updates[idx].PublishedAt,
+
+				ComponentChanges: updates[idx].ComponentChanges,
 			})
 		}
 

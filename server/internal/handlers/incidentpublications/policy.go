@@ -276,10 +276,10 @@ func (s *Service) AutoPublish(ctx context.Context, orgUID, incidentUID, statusPa
 
 	name := s.affectedName(ctx, orgUID, page, incident)
 
-	s.postUpdate(ctx, page, pub, models.StatusUpdateKindInvestigating,
-		title, tpl.render(keyOpenedBody, name), nil)
+	_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindInvestigating,
+		title, tpl.render(keyOpenedBody, name), nil, s.automaticWrite(ctx, pub, incident, true))
 
-	s.emit(ctx, orgUID, models.EventTypeStatusPageIncidentPublished, pub, "")
+	s.emitWithChanges(ctx, orgUID, models.EventTypeStatusPageIncidentPublished, pub, "", changes)
 	s.publishHint(ctx, orgUID)
 
 	return nil
@@ -324,7 +324,15 @@ func (s *Service) OnIncidentResolved(ctx context.Context, incident *models.Incid
 		return
 	}
 
-	for _, pub := range s.closablePublications(ctx, incident) {
+	closable, covered := s.closablePublications(ctx, incident)
+
+	// An entry that stays open (another member it covers is still down) still
+	// hears that this member recovered: its levels drop accordingly.
+	for _, pub := range covered {
+		s.syncAutomaticImpacts(ctx, pub, incident, false)
+	}
+
+	for _, pub := range closable {
 		page, pageErr := s.db.GetStatusPage(ctx, incident.OrganizationUID, pub.StatusPageUID)
 		if pageErr != nil || page == nil {
 			continue
@@ -346,7 +354,13 @@ func (s *Service) OnIncidentCheckDeleted(ctx context.Context, incident *models.I
 		return
 	}
 
-	for _, pub := range s.closablePublications(ctx, incident) {
+	closable, covered := s.closablePublications(ctx, incident)
+
+	for _, pub := range covered {
+		s.syncAutomaticImpacts(ctx, pub, incident, false)
+	}
+
+	for _, pub := range closable {
 		page, pageErr := s.db.GetStatusPage(ctx, incident.OrganizationUID, pub.StatusPageUID)
 		if pageErr != nil || page == nil {
 			continue
@@ -358,10 +372,12 @@ func (s *Service) OnIncidentCheckDeleted(ctx context.Context, incident *models.I
 
 // closablePublications lists the open publications a resolving incident may
 // close: its own, plus the group entries hanging off a sibling's incident,
-// minus any consolidated entry that still covers a member that is down.
+// minus any consolidated entry that still covers a member that is down, which
+// is returned apart (covered) so its impact levels can still follow the
+// recovery.
 func (s *Service) closablePublications(
 	ctx context.Context, incident *models.Incident,
-) []*models.IncidentPublication {
+) (closable, covered []*models.IncidentPublication) {
 	groupUID := s.incidentGroupUID(ctx, incident)
 
 	pubs, err := s.db.ListIncidentPublications(ctx, &models.ListIncidentPublicationsFilter{
@@ -373,7 +389,7 @@ func (s *Service) closablePublications(
 		s.logger.WarnContext(ctx, "auto-resolve: failed to list publications",
 			"incidentUid", incident.UID, "error", err)
 
-		return nil
+		return nil, nil
 	}
 
 	// The entry may hang off a SIBLING's incident: consolidation gave ownership
@@ -387,7 +403,7 @@ func (s *Service) closablePublications(
 		activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
 	}
 
-	out := make([]*models.IncidentPublication, 0, len(pubs))
+	closable = make([]*models.IncidentPublication, 0, len(pubs))
 
 	for _, pub := range pubs {
 		if pub.IncidentUID == nil || pub.IsResolved() {
@@ -401,13 +417,15 @@ func (s *Service) closablePublications(
 			s.logger.DebugContext(ctx, "auto-resolve: a covered group member is still down, publication stays open",
 				"incidentUid", incident.UID, "publicationUid", pub.UID)
 
+			covered = append(covered, pub)
+
 			continue
 		}
 
-		out = append(out, pub)
+		closable = append(closable, pub)
 	}
 
-	return out
+	return closable, covered
 }
 
 // resolveRemoved resolves a publication whose check was deleted, whatever the
@@ -443,9 +461,10 @@ func (s *Service) resolveRemoved(
 	pub.PublicState = resolved
 	pub.ResolvedAt = &now
 
-	s.postUpdate(ctx, page, pub, models.StatusUpdateKindResolved, title, tpl.render(keyRemovedBody, ""), nil)
+	_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindResolved,
+		title, tpl.render(keyRemovedBody, ""), nil, &impactWrite{closeAll: true})
 
-	s.emit(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentResolved, pub, "")
+	s.emitWithChanges(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentResolved, pub, "", changes)
 	s.publishHint(ctx, incident.OrganizationUID)
 
 	return true
@@ -461,6 +480,10 @@ func (s *Service) applyResolvePolicy(
 	}
 
 	if policy == models.AutoResolveNever {
+		// No narrative and no state change, but the component recovered: the
+		// automation's level for it closes (a person's stays).
+		s.syncAutomaticImpacts(ctx, pub, incident, false)
+
 		return
 	}
 
@@ -472,10 +495,11 @@ func (s *Service) applyResolvePolicy(
 	now := s.clock.Now()
 
 	if policy == models.AutoResolveIfUntouched && touched {
-		s.postUpdate(ctx, page, pub, models.StatusUpdateKindMonitoring,
-			tpl.render(keyMonitoringTitle, name), tpl.render(keyMonitoringBody, name), nil)
+		_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindMonitoring,
+			tpl.render(keyMonitoringTitle, name), tpl.render(keyMonitoringBody, name), nil,
+			s.automaticWrite(ctx, pub, incident, false))
 
-		s.emit(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentUpdated, pub, "")
+		s.emitWithChanges(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentUpdated, pub, "", changes)
 		s.publishHint(ctx, incident.OrganizationUID)
 
 		return
@@ -495,10 +519,10 @@ func (s *Service) applyResolvePolicy(
 	pub.PublicState = resolved
 	pub.ResolvedAt = &now
 
-	s.postUpdate(ctx, page, pub, models.StatusUpdateKindResolved,
-		tpl.render(keyResolvedTitle, name), tpl.render(keyResolvedBody, name), nil)
+	_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindResolved,
+		tpl.render(keyResolvedTitle, name), tpl.render(keyResolvedBody, name), nil, &impactWrite{closeAll: true})
 
-	s.emit(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentResolved, pub, "")
+	s.emitWithChanges(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentResolved, pub, "", changes)
 	s.publishHint(ctx, incident.OrganizationUID)
 }
 
@@ -544,7 +568,15 @@ func (s *Service) OnIncidentReopened(ctx context.Context, incident *models.Incid
 	}
 
 	for _, pub := range pubs {
-		if pub.IncidentUID == nil || !pub.IsResolved() {
+		if pub.IncidentUID == nil {
+			continue
+		}
+
+		// Still open (auto_resolve never, or touched): only its levels follow
+		// the relapse.
+		if !pub.IsResolved() {
+			s.syncAutomaticImpacts(ctx, pub, incident, true)
+
 			continue
 		}
 
@@ -571,10 +603,11 @@ func (s *Service) OnIncidentReopened(ctx context.Context, incident *models.Incid
 
 		name := s.affectedName(ctx, incident.OrganizationUID, page, incident)
 
-		s.postUpdate(ctx, page, pub, models.StatusUpdateKindInvestigating,
-			tpl.render(keyRelapseTitle, name), tpl.render(keyRelapseBody, name), nil)
+		_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindInvestigating,
+			tpl.render(keyRelapseTitle, name), tpl.render(keyRelapseBody, name), nil,
+			s.automaticWrite(ctx, pub, incident, true))
 
-		s.emit(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentUpdated, pub, "")
+		s.emitWithChanges(ctx, incident.OrganizationUID, models.EventTypeStatusPageIncidentUpdated, pub, "", changes)
 		s.publishHint(ctx, incident.OrganizationUID)
 	}
 }
