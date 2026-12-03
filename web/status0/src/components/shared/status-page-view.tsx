@@ -376,6 +376,28 @@ interface SectionCardProps {
   affectedSeverities: Map<string, string>;
 }
 
+/** Number of columns a section lays its rows out in (1..3, 1 when unset). */
+function sectionColumns(section: StatusPageSection): number {
+  const columns = section.settings?.columns ?? 1;
+  return columns === 2 || columns === 3 ? columns : 1;
+}
+
+// Cell borders of a multi-column grid. A cell gets a top border always and a
+// left border when it is not the first of its row at the breakpoint where the
+// grid has that many columns (md: 2, lg: 3). `divide-y` cannot be used in a
+// grid, so the separation is per cell, on the theme's border token.
+function gridCellClass(index: number, columns: number): string {
+  const classes = ["border-t", "border-border"];
+  if (columns === 2) {
+    if (index % 2 === 1) classes.push("md:border-l");
+  } else {
+    if (index % 2 === 1) classes.push("md:border-l");
+    if (index % 3 === 0) classes.push("lg:border-l-0");
+    else classes.push("lg:border-l");
+  }
+  return classes.join(" ");
+}
+
 function SectionCard({
   availabilityThresholds,
   section,
@@ -387,6 +409,7 @@ function SectionCard({
 }: SectionCardProps) {
   const { t } = useTranslation();
   const resources = section.resources ?? [];
+  const columns = sectionColumns(section);
   const status = section.status ?? "operational";
   const counts = section.statusCounts;
   const total = counts
@@ -469,21 +492,44 @@ function SectionCard({
               {t("noResourcesConfigured")}
             </p>
           ) : (
-            <div className="divide-y">
+            <div
+              className={
+                columns === 1
+                  ? "divide-y"
+                  : `grid grid-cols-1 md:grid-cols-2 ${columns === 3 ? "lg:grid-cols-3" : ""}`
+              }
+              data-testid="status-section-rows"
+              data-columns={columns}
+            >
               {resources
                 .sort((a, b) => a.position - b.position)
-                .map((resource) => (
-                  <MemoResourceCard
-                    key={resource.uid}
-                    resource={resource}
-                    showAvailability={showAvailability}
-                    showResponseTime={showResponseTime}
-                    historyDays={historyDays}
-                    hourly={hourly}
-                    availabilityThresholds={availabilityThresholds}
-                    affectedSeverities={affectedSeverities}
-                  />
-                ))}
+                .map((resource, index) => {
+                  // Density is the point of a multi-column section: no
+                  // response time chart in a narrow cell.
+                  const row = (
+                    <MemoResourceCard
+                      key={resource.uid}
+                      resource={resource}
+                      showAvailability={showAvailability}
+                      showResponseTime={showResponseTime && columns === 1}
+                      historyDays={historyDays}
+                      hourly={hourly}
+                      availabilityThresholds={availabilityThresholds}
+                      affectedSeverities={affectedSeverities}
+                    />
+                  );
+                  return columns === 1 ? (
+                    row
+                  ) : (
+                    <div
+                      key={resource.uid}
+                      className={gridCellClass(index, columns)}
+                      data-testid="resource-cell"
+                    >
+                      {row}
+                    </div>
+                  );
+                })}
             </div>
           )}
         </CardContent>
@@ -524,6 +570,10 @@ export function StatusPageView({
 }) {
   const { t } = useTranslation();
   const sections = page.sections ?? [];
+  // A page where every section has one column keeps the narrow container.
+  const containerWidth = sections.some((s) => sectionColumns(s) > 1)
+    ? "max-w-6xl"
+    : "max-w-3xl";
   // Server-computed (spec 2026-08-08-05); falls back to "unknown" if a
   // cached/older response ever lacks the field.
   const overallStatus = page.overallStatus ?? "unknown";
@@ -642,7 +692,7 @@ export function StatusPageView({
         {/* h-12 (48px), not py-3 around a 32px logo (56px): this bar carries a
             logo, a name and two icon buttons, and the page repeats the name as
             an <h1> right below it — it does not need the height of a nav bar. */}
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between px-4">
+        <div className={`mx-auto flex h-12 ${containerWidth} items-center justify-between px-4`}>
           <div className="flex items-center gap-2.5">
             {/* `sp-logo` is added by <Logo> itself; `sp-page-name` here.
                 Both are documented custom-CSS hooks (public API) — see
@@ -692,7 +742,7 @@ export function StatusPageView({
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 py-12">
+      <div className={`mx-auto ${containerWidth} px-4 py-12`} data-testid="status-page-container">
         {/* Status hero — color is determined exclusively by status.
             Brand color is never used here so the banner reads as
             green / yellow / red, not as a sibling of the brand bar.

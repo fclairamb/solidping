@@ -17716,6 +17716,18 @@ components:
             Display setting: the public page starts the section closed, unless
             the section is not fully operational (it then always opens). On
             admin and public payloads.
+        settings:
+          type: object
+          required: [columns]
+          description: Display settings of the section. On admin and public payloads.
+          properties:
+            columns:
+              type: integer
+              minimum: 1
+              maximum: 3
+              description: >-
+                Number of columns the public page lists the section's
+                components in. 1 when unset.
         status:
           type: string
           enum: [operational, degraded, partial, down, maintenance, unknown]
@@ -17833,6 +17845,17 @@ components:
         collapsedByDefault:
           type: boolean
           description: Start the section closed on the public page. Defaults to false.
+        settings:
+          type: object
+          description: Display settings of the section.
+          properties:
+            columns:
+              type: integer
+              minimum: 1
+              maximum: 3
+              description: >-
+                Number of columns (1..3) the public page lists the components
+                in. Defaults to 1. Outside 1..3 is a VALIDATION_ERROR.
         selector:
           allOf:
             - $ref: "#/components/schemas/StatusPageSectionSelector"
@@ -17852,6 +17875,17 @@ components:
         collapsedByDefault:
           type: boolean
           description: Omit to leave the setting unchanged.
+        settings:
+          type: object
+          description: Display settings of the section.
+          properties:
+            columns:
+              type: integer
+              minimum: 1
+              maximum: 3
+              description: >-
+                Number of columns (1..3) the public page lists the components
+                in. Omit `settings`, or the key, to leave it unchanged. Outside 1..3 is a VALIDATION_ERROR.
         selector:
           allOf:
             - $ref: "#/components/schemas/StatusPageSectionSelector"

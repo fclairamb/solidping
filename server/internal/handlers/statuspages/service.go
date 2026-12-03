@@ -218,6 +218,9 @@ var (
 	// ErrInvalidMaintenanceDays is returned when maintenanceUpcomingDays or
 	// maintenancePastDays is outside 0..90.
 	ErrInvalidMaintenanceDays = errors.New("maintenance days must be between 0 and 90")
+	// ErrInvalidSectionColumns is returned when a section's settings.columns is
+	// outside 1..3.
+	ErrInvalidSectionColumns = errors.New("section columns must be between 1 and 3")
 	// ErrReorderUIDsMismatch is returned when a reorder request's UID list
 	// does not exactly match the section's current resources (missing,
 	// extra, or duplicate UIDs).
@@ -873,6 +876,9 @@ type StatusPageSectionResponse struct {
 	// CollapsedByDefault is a display setting, so it is on admin AND public
 	// payloads (unlike Selector, which is topology).
 	CollapsedByDefault bool `json:"collapsedByDefault"`
+	// Settings carries the section's display knobs (spec 2026-12-03-04), on
+	// admin AND public payloads; columns is always present (1 when unset).
+	Settings StatusPageSectionSettingsResponse `json:"settings"`
 	// Status / StatusCounts are the section's own live rollup, computed by the
 	// server on the public view paths only (like the page's OverallStatus), so
 	// status0 never recomputes it. An empty section is operational with zero
@@ -1205,6 +1211,33 @@ type UpdateStatusPageRequest struct {
 	SettingsPresent bool           `json:"-"`
 }
 
+// StatusPageSectionSettingsResponse is the resolved settings of a section.
+type StatusPageSectionSettingsResponse struct {
+	// Columns is the number of columns the section lists its components in
+	// (1..3).
+	Columns int `json:"columns"`
+}
+
+// SectionSettingsRequest is the settings patch of a section create/update
+// request. An absent key leaves the stored value unchanged.
+type SectionSettingsRequest struct {
+	Columns *int `json:"columns,omitempty"`
+}
+
+// toModel validates the patch and converts it to the stored settings. nil in,
+// nil out (absent settings change nothing).
+func (r *SectionSettingsRequest) toModel() (*models.StatusPageSectionSettings, error) {
+	if r == nil {
+		return nil, nil //nolint:nilnil // absent settings are a valid "no change"
+	}
+
+	if r.Columns != nil && (*r.Columns < models.SectionColumnsMin || *r.Columns > models.SectionColumnsMax) {
+		return nil, ErrInvalidSectionColumns
+	}
+
+	return &models.StatusPageSectionSettings{Columns: r.Columns}, nil
+}
+
 // CreateSectionRequest represents a request to create a section.
 type CreateSectionRequest struct {
 	Name     string `json:"name"`
@@ -1212,6 +1245,8 @@ type CreateSectionRequest struct {
 	Position *int   `json:"position,omitempty"`
 	// CollapsedByDefault absent means false.
 	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
+	// Settings optionally sets the section's display knobs (columns 1..3).
+	Settings *SectionSettingsRequest `json:"settings,omitempty"`
 	// Selector optionally makes the section dynamic (spec 2026-08-29-11):
 	// {"all":true} or {"labels":{k:v,...}}. Omitted — the default, and what the
 	// seeded "Services" section keeps — means hand-curated. Raw so the decode
@@ -1227,6 +1262,8 @@ type UpdateSectionRequest struct {
 	Position *int    `json:"position,omitempty"`
 	// CollapsedByDefault absent leaves the setting unchanged.
 	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
+	// Settings absent leaves the settings unchanged; so does a key absent from it.
+	Settings *SectionSettingsRequest `json:"settings,omitempty"`
 	// Selector is three-state, which json.RawMessage gives for free: nil means
 	// the key was absent (leave the rule alone), the literal `null` means clear
 	// it (back to hand-curated), and an object replaces it.
@@ -2016,6 +2053,8 @@ func (s *Service) resolveResourcePosition(ctx context.Context, sectionUID string
 }
 
 // CreateSection creates a new section within a status page.
+//
+//nolint:gocritic // the request is a value type across the whole service API
 func (s *Service) CreateSection(
 	ctx context.Context, orgSlug, pageIdentifier string, req CreateSectionRequest,
 ) (StatusPageSectionResponse, error) {
@@ -2047,12 +2086,20 @@ func (s *Service) CreateSection(
 	if err != nil {
 		return StatusPageSectionResponse{}, err
 	}
-	if err := s.resolveSelectorGroup(ctx, page.OrganizationUID, selector); err != nil {
+	if errGroup := s.resolveSelectorGroup(ctx, page.OrganizationUID, selector); errGroup != nil {
+		return StatusPageSectionResponse{}, errGroup
+	}
+
+	settings, err := req.Settings.toModel()
+	if err != nil {
 		return StatusPageSectionResponse{}, err
 	}
 
 	section := models.NewStatusPageSection(page.UID, req.Name, slug, position)
 	section.Selector = selector
+	if settings != nil {
+		section.Settings = *settings
+	}
 	if req.CollapsedByDefault != nil {
 		section.CollapsedByDefault = *req.CollapsedByDefault
 	}
@@ -2135,11 +2182,17 @@ func (s *Service) UpdateSection(
 		return StatusPageSectionResponse{}, errSlugChange
 	}
 
+	settings, err := req.Settings.toModel()
+	if err != nil {
+		return StatusPageSectionResponse{}, err
+	}
+
 	update := models.StatusPageSectionUpdate{
 		Name:               req.Name,
 		Slug:               req.Slug,
 		Position:           req.Position,
 		CollapsedByDefault: req.CollapsedByDefault,
+		Settings:           settings,
 	}
 
 	// An absent `selector` key leaves the membership rule alone; an explicit
@@ -5170,6 +5223,7 @@ func convertSectionToResponse(section *models.StatusPageSection) StatusPageSecti
 		CreatedAt: &section.CreatedAt,
 
 		CollapsedByDefault: section.CollapsedByDefault,
+		Settings:           StatusPageSectionSettingsResponse{Columns: section.Settings.EffectiveColumns()},
 	}
 }
 

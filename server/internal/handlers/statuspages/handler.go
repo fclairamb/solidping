@@ -1052,6 +1052,10 @@ func (h *Handler) handleCreateSectionError(writer http.ResponseWriter, request *
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{Name: fieldSlug, Message: slugValidationMsg},
 		})
+	case errors.Is(err, ErrInvalidSectionColumns):
+		return h.WriteValidationError(writer, "Invalid section settings", []base.ValidationErrorField{
+			{Name: "settings.columns", Message: err.Error()},
+		})
 	case selectorValidationError(err):
 		return h.writeSelectorError(writer, err)
 	default:
@@ -1077,6 +1081,10 @@ func (h *Handler) handleUpdateSectionError(writer http.ResponseWriter, request *
 	case errors.Is(err, ErrInvalidSlugFormat):
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{Name: fieldSlug, Message: slugValidationMsg},
+		})
+	case errors.Is(err, ErrInvalidSectionColumns):
+		return h.WriteValidationError(writer, "Invalid section settings", []base.ValidationErrorField{
+			{Name: "settings.columns", Message: err.Error()},
 		})
 	case selectorValidationError(err):
 		return h.writeSelectorError(writer, err)

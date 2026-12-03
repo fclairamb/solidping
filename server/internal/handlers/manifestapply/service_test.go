@@ -750,3 +750,58 @@ func TestApplyPublishesWindowOnManifestPage(t *testing.T) {
 	_, err = e.apply(t, doc, checks.ApplyOptions{})
 	r.Error(err)
 }
+
+// TestSectionColumnsSurviveExportAndImport: settings.columns round-trips through
+// export and re-import, an import without it keeps the stored value, and a
+// default (one column) section exports no settings.
+func TestSectionColumnsSurviveExportAndImport(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := context.Background()
+
+	three, two := 3, 2
+	doc := manifest("cols")
+	doc.Checks = []checks.ExportCheck{check("web")}
+	doc.StatusPages = []checks.ExportStatusPage{page("public",
+		checks.ExportStatusPageSection{
+			Slug: "core", Name: "Core", Checks: []string{"web"},
+			Settings: &checks.ExportSectionSettings{Columns: &three},
+		},
+		checks.ExportStatusPageSection{Slug: "plain", Name: "Plain"},
+	)}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.StatusPages, 1)
+
+	sections := exported.StatusPages[0].Sections
+	r.Len(sections, 2)
+	r.Equal(three, *sections[0].Settings.Columns)
+	r.Nil(sections[1].Settings, "a one-column section exports no settings")
+
+	// Re-import of the export is a no-op.
+	exported.Organization = "cols"
+	res := e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Zero(res.Created)
+	r.Zero(res.Updated)
+
+	// A change of columns is applied (update path).
+	exported.StatusPages[0].Sections[0].Settings = &checks.ExportSectionSettings{Columns: &two}
+	res = e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Equal(1, res.Updated)
+
+	again, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Equal(two, *again.StatusPages[0].Sections[0].Settings.Columns)
+
+	// An import without settings keeps the stored value.
+	exported.StatusPages[0].Sections[0].Settings = nil
+	res = e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Zero(res.Updated)
+
+	kept, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Equal(two, *kept.StatusPages[0].Sections[0].Settings.Columns)
+}

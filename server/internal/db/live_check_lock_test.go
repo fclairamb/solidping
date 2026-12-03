@@ -174,6 +174,14 @@ func testLiveCheckLock(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDi
 		testMigration049CollapsedRoundTrip(t, bunDB, migrationsDir)
 	})
 
+	t.Run("Migration050SectionSettingsRoundTrip", func(t *testing.T) {
+		testMigration050SectionSettings(t, svc, bunDB, migrationsDir)
+	})
+
+	t.Run("SectionSettingsPatchParity", func(t *testing.T) {
+		testSectionSettingsPatch(t, svc)
+	})
+
 	t.Run("Migration049ResolvesOrphans", func(t *testing.T) {
 		testMigration049(t, svc, bunDB, migrationsDir)
 	})
@@ -604,4 +612,104 @@ func matchesAll(query string, fragments []string) bool {
 	}
 
 	return true
+}
+
+// seedSection creates an org, a page and a section with the given settings.
+func seedSection(
+	t *testing.T, svc db.Service, name string, settings models.StatusPageSectionSettings,
+) (string, *models.StatusPageSection) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	orgUID, _ := seedIncidentOrg(ctx, t, svc, name)
+
+	page := models.NewStatusPage(orgUID, "Acme "+name, name)
+	r.NoError(svc.CreateStatusPage(ctx, page))
+
+	section := models.NewStatusPageSection(page.UID, "Core", "core", 0)
+	section.Settings = settings
+	r.NoError(svc.CreateStatusPageSection(ctx, section))
+
+	return page.UID, section
+}
+
+// testMigration050SectionSettings runs the section-settings section down then
+// up: the column goes away and comes back as '{}', so an existing row decodes
+// to the default of one column.
+func testMigration050SectionSettings(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir string) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	pageUID, section := seedSection(t, svc, "mig-050", models.StatusPageSectionSettings{})
+
+	run := func(file string) {
+		content, err := os.ReadFile(filepath.Join(migrationsDir, file))
+		r.NoError(err)
+
+		_, rest, found := strings.Cut(string(content), "\n-- SECTION: section-settings")
+		r.True(found, "%s has the section", file)
+
+		_, err = bunDB.ExecContext(ctx, "-- "+rest)
+		r.NoError(err)
+	}
+
+	hasColumn := func() bool {
+		query := `select count(*) from information_schema.columns
+			where table_name = 'status_page_sections' and column_name = 'settings'`
+		if strings.HasPrefix(migrationsDir, "sqlite") {
+			query = `select count(*) from pragma_table_info('status_page_sections') where name = 'settings'`
+		}
+
+		var count int
+
+		r.NoError(bunDB.QueryRowContext(ctx, query).Scan(&count))
+
+		return count == 1
+	}
+
+	r.True(hasColumn(), "up: the column exists")
+
+	run("050_v0_64_0.tx.down.sql")
+	r.False(hasColumn(), "down: the column is gone")
+
+	run("050_v0_64_0.tx.up.sql")
+	r.True(hasColumn(), "up again: the column is back")
+
+	got, err := svc.GetStatusPageSection(ctx, pageUID, section.UID)
+	r.NoError(err)
+	r.Nil(got.Settings.Columns, "an existing row defaults to {}")
+	r.Equal(1, got.Settings.EffectiveColumns())
+}
+
+// testSectionSettingsPatch: a settings patch decodes the same on both
+// dialects, and a patch that leaves columns unset never clears the value.
+func testSectionSettingsPatch(t *testing.T, svc db.Service) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+	three, two := 3, 2
+	pageUID, section := seedSection(t, svc, "patch-parity", models.StatusPageSectionSettings{Columns: &three})
+
+	read := func() int {
+		got, err := svc.GetStatusPageSection(ctx, pageUID, section.UID)
+		r.NoError(err)
+
+		return got.Settings.EffectiveColumns()
+	}
+
+	r.Equal(3, read(), "created with 3")
+
+	collapsed := true
+	r.NoError(svc.UpdateStatusPageSection(ctx, section.UID, &models.StatusPageSectionUpdate{
+		Settings: &models.StatusPageSectionSettings{}, CollapsedByDefault: &collapsed,
+	}))
+	r.Equal(3, read(), "an empty patch keeps the value")
+
+	r.NoError(svc.UpdateStatusPageSection(ctx, section.UID, &models.StatusPageSectionUpdate{
+		Settings: &models.StatusPageSectionSettings{Columns: &two},
+	}))
+	r.Equal(2, read(), "the patch sets it")
 }

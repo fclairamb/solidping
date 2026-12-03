@@ -73,6 +73,16 @@ type ExportStatusPageSection struct {
 	Slug   string   `json:"slug"`
 	Name   string   `json:"name"`
 	Checks []string `json:"checks,omitempty"`
+	// Settings carries the section's display knobs. Omitted when every knob is
+	// at its default; an import without it keeps the section's current value
+	// (the default on creation).
+	Settings *ExportSectionSettings `json:"settings,omitempty"`
+}
+
+// ExportSectionSettings is the manifest form of a section's display settings.
+type ExportSectionSettings struct {
+	// Columns is the number of columns (1..3) the section lists its components in.
+	Columns *int `json:"columns,omitempty"`
 }
 
 // HasOnlyChecks reports whether the document carries no kind besides checks.

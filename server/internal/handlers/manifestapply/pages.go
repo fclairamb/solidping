@@ -168,7 +168,7 @@ func (s *Service) upsertSection(
 ) (string, error) {
 	if existing == nil {
 		created, err := s.pages.CreateSection(ctx, org.Slug, pageUID, statuspages.CreateSectionRequest{
-			Name: want.Name, Slug: want.Slug, Position: ptr(position),
+			Name: want.Name, Slug: want.Slug, Position: ptr(position), Settings: sectionSettingsRequest(want),
 		})
 		if err != nil {
 			return "", err
@@ -177,14 +177,56 @@ func (s *Service) upsertSection(
 		return created.UID, nil
 	}
 
+	update := statuspages.UpdateSectionRequest{}
+	changed := false
+
 	if existing.Name != want.Name {
-		if _, err := s.pages.UpdateSection(ctx, org.Slug, pageUID, existing.UID,
-			statuspages.UpdateSectionRequest{Name: ptr(want.Name)}); err != nil {
+		update.Name = ptr(want.Name)
+		changed = true
+	}
+
+	if settings := sectionSettingsRequest(want); settings != nil &&
+		*settings.Columns != existing.Settings.EffectiveColumns() {
+		update.Settings = settings
+		changed = true
+	}
+
+	if changed {
+		if _, err := s.pages.UpdateSection(ctx, org.Slug, pageUID, existing.UID, update); err != nil {
 			return "", err
 		}
 	}
 
 	return existing.UID, nil
+}
+
+// sectionSettingsRequest converts a manifest section's settings to an API
+// patch; nil when the manifest says nothing about the columns.
+func sectionSettingsRequest(want *checks.ExportStatusPageSection) *statuspages.SectionSettingsRequest {
+	if want.Settings == nil || want.Settings.Columns == nil {
+		return nil
+	}
+
+	return &statuspages.SectionSettingsRequest{Columns: want.Settings.Columns}
+}
+
+// sectionsEqual compares the have and want manifest sections; settings only
+// count when the manifest states them.
+func sectionsEqual(have, want checks.ExportStatusPageSection) bool {
+	if have.Slug != want.Slug || have.Name != want.Name || !slices.Equal(have.Checks, want.Checks) {
+		return false
+	}
+
+	if want.Settings == nil || want.Settings.Columns == nil {
+		return true
+	}
+
+	haveColumns := 1
+	if have.Settings != nil && have.Settings.Columns != nil {
+		haveColumns = *have.Settings.Columns
+	}
+
+	return haveColumns == *want.Settings.Columns
 }
 
 // reconcileSections makes the page's sections (and their check resources) match
@@ -395,9 +437,7 @@ func (s *Service) diffPage(
 		}
 	}
 
-	if !slices.EqualFunc(have, want, func(a, b checks.ExportStatusPageSection) bool {
-		return a.Slug == b.Slug && a.Name == b.Name && slices.Equal(a.Checks, b.Checks)
-	}) {
+	if !slices.EqualFunc(have, want, sectionsEqual) {
 		add("sections", renderSections(have), renderSections(want))
 	}
 
@@ -431,7 +471,12 @@ func (s *Service) currentSections(
 			}
 		}
 
-		out = append(out, checks.ExportStatusPageSection{Slug: section.Slug, Name: section.Name, Checks: slugs})
+		exported := checks.ExportStatusPageSection{Slug: section.Slug, Name: section.Name, Checks: slugs}
+		if columns := section.Settings.EffectiveColumns(); columns > 1 {
+			exported.Settings = &checks.ExportSectionSettings{Columns: &columns}
+		}
+
+		out = append(out, exported)
 	}
 
 	return out, nil
@@ -441,6 +486,9 @@ func renderSections(sections []checks.ExportStatusPageSection) string {
 	parts := make([]string, len(sections))
 	for i := range sections {
 		parts[i] = fmt.Sprintf("%s%v", sections[i].Slug, sections[i].Checks)
+		if set := sections[i].Settings; set != nil && set.Columns != nil {
+			parts[i] += fmt.Sprintf(" (%d columns)", *set.Columns)
+		}
 	}
 
 	return strings.Join(parts, "; ")

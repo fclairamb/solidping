@@ -6601,6 +6601,16 @@ func (s *Service) UpdateStatusPageSection(
 		query = query.Set("collapsed_by_default = ?", *update.CollapsedByDefault)
 	}
 
+	if update.Settings != nil {
+		patch, errPatch := update.Settings.MergePatchJSON()
+		if errPatch != nil {
+			return errPatch
+		}
+
+		// RFC 7386 merge in SQL: keys absent from the patch are kept.
+		query = query.Set("settings = json_patch(settings, ?)", patch)
+	}
+
 	// SetSelector is what distinguishes "leave the membership rule alone" from
 	// "clear it" — a nil Selector with SetSelector true turns a dynamic section
 	// back into a hand-curated one.

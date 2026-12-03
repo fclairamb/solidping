@@ -3808,6 +3808,10 @@ export interface StatusPageSectionSelector {
   checkGroupUid?: string;
 }
 
+export interface SectionSettings {
+  columns?: number;
+}
+
 export interface StatusPageSection {
   uid: string;
   name: string;
@@ -3815,6 +3819,8 @@ export interface StatusPageSection {
   position: number;
   /** Display setting; present on admin and public payloads. */
   collapsedByDefault?: boolean;
+  /** Display settings; `columns` (1..3) is always present on API payloads. */
+  settings?: SectionSettings;
   /**
    * Returned on AUTHENTICATED responses only — the public page payload omits
    * it, because a selector spells out the org's internal label taxonomy.
@@ -3955,6 +3961,8 @@ export interface CreateSectionRequest {
   selector?: StatusPageSectionSelector;
   /** Start closed on the public page (a non-operational section always opens). */
   collapsedByDefault?: boolean;
+  /** Display settings; an absent key keeps the default (1 column). */
+  settings?: SectionSettings;
 }
 
 export interface UpdateSectionRequest {
@@ -3963,6 +3971,8 @@ export interface UpdateSectionRequest {
   position?: number;
   /** Omit to leave the setting unchanged. */
   collapsedByDefault?: boolean;
+  /** Omit to leave the settings unchanged. */
+  settings?: SectionSettings;
   /**
    * Three-state, matching the API: omit the key to leave the rule alone, send
    * an object to replace it, or send `null` to clear it (which also removes

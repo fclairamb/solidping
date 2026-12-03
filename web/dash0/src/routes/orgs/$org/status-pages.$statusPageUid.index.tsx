@@ -95,6 +95,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckPicker } from "@/components/shared/check-picker";
 import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
@@ -204,6 +211,7 @@ function AddSectionDialog({
     labels: {},
   });
   const [collapsedByDefault, setCollapsedByDefault] = useState(false);
+  const [columns, setColumns] = useState(1);
   const createSection = useCreateSection(org, statusPageUid);
   const isDemoSession = useIsDemoSession();
 
@@ -216,6 +224,7 @@ function AddSectionDialog({
         // Omitted rather than null: on CREATE there is nothing to clear.
         ...(selector ? { selector } : {}),
         collapsedByDefault,
+        settings: { columns },
       });
       toast.success(t("statusPages:sections.created"));
       setName("");
@@ -223,6 +232,7 @@ function AddSectionDialog({
       setSlugManuallyEdited(false);
       setMembership({ mode: "manual", labels: {} });
       setCollapsedByDefault(false);
+      setColumns(1);
       setOpen(false);
     } catch (err) {
       // One surface, one variant (spec 2026-09-07-02 §B.2): a refused demo
@@ -308,6 +318,7 @@ function AddSectionDialog({
             checked={collapsedByDefault}
             onCheckedChange={setCollapsedByDefault}
           />
+          <ColumnsField value={columns} onChange={setColumns} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
@@ -362,6 +373,47 @@ function CollapsedByDefaultField({
   );
 }
 
+// The "Columns" select both section dialogs share: how many columns the public
+// page lays the section's components out in (1..3; mobile always gets one).
+function ColumnsField({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  const { t } = useTranslation("statusPages");
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="section-columns">{t("sections.columns")}</Label>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger
+          id="section-columns"
+          className="w-full sm:max-w-xs"
+          data-testid="section-columns-select"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {[1, 2, 3].map((n) => (
+            <SelectItem
+              key={n}
+              value={String(n)}
+              data-testid={`section-columns-option-${n}`}
+            >
+              {t("sections.columnsOption", { count: n })}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        {t("sections.columnsHelp")}
+      </p>
+    </div>
+  );
+}
+
 // EditSectionDialog renders inside SectionCard so the useUpdateSection hook
 // is bound to a specific section UID; mounting/unmounting per-card keeps the
 // hook signature `(org, statusPageUid, sectionUid)` working.
@@ -389,6 +441,7 @@ function EditSectionDialog({
   const [collapsedByDefault, setCollapsedByDefault] = useState(
     section.collapsedByDefault ?? false,
   );
+  const [columns, setColumns] = useState(section.settings?.columns ?? 1);
   const updateSection = useUpdateSection(org, statusPageUid, section.uid);
 
   const handleSubmit = async () => {
@@ -401,6 +454,7 @@ function EditSectionDialog({
         slug: slug || slugify(name),
         selector: selectorFromMembership(membership),
         collapsedByDefault,
+        settings: { columns },
       });
       toast.success(t("statusPages:sections.updated"));
       onOpenChange(false);
@@ -454,6 +508,7 @@ function EditSectionDialog({
             checked={collapsedByDefault}
             onCheckedChange={setCollapsedByDefault}
           />
+          <ColumnsField value={columns} onChange={setColumns} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -1272,6 +1327,17 @@ function SectionCard({
                   data-testid="section-collapsed-badge"
                 >
                   {t("statusPages:sections.collapsedBadge")}
+                </Badge>
+              )}
+              {(section.settings?.columns ?? 1) > 1 && (
+                <Badge
+                  variant="secondary"
+                  className="mt-1 ml-1"
+                  data-testid="section-columns-badge"
+                >
+                  {t("statusPages:sections.columnsOption", {
+                    count: section.settings?.columns,
+                  })}
                 </Badge>
               )}
             </div>
