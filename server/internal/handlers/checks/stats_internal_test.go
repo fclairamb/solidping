@@ -203,3 +203,48 @@ func TestFoldOldestEnabledCheckCreatedAt(t *testing.T) {
 		require.Nil(t, foldCheckStatusCounts(nil).OldestEnabledCheckCreatedAt)
 	})
 }
+
+// TestAvailabilityStatsCacheTTLBoundary drives the availability cache
+// directly (fclairamb/solidping-business#140): a hit inside the TTL, a miss
+// once the entry is older than it, and orgs kept apart.
+func TestAvailabilityStatsCacheTTLBoundary(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	pct := 99.5
+	cache := &availabilityStatsCache{}
+	cache.put("org-1", [3]*float64{&pct, nil, nil})
+
+	got, ok := cache.get("org-1", time.Hour)
+	r.True(ok, "a fresh entry must be a hit")
+	r.NotNil(got[0])
+	r.InDelta(99.5, *got[0], 0.0001)
+	r.Nil(got[1])
+
+	_, ok = cache.get("org-2", time.Hour)
+	r.False(ok, "an unseeded org must be a miss")
+
+	cache.mu.Lock()
+	entry := cache.entries["org-1"]
+	entry.computedAt = time.Now().Add(-2 * time.Hour)
+	cache.entries["org-1"] = entry
+	cache.mu.Unlock()
+
+	_, ok = cache.get("org-1", time.Hour)
+	r.False(ok, "an entry older than the TTL must be a miss")
+}
+
+// TestCheckStatsPartBodyKeys guards the key split against a renamed field:
+// every availability key must exist in the marshaled response.
+func TestCheckStatsPartBodyKeys(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	body, err := checkStatsPartBody(&CheckStatsResponse{}, CheckStatsParts{Availability: true})
+	r.NoError(err)
+	r.Len(body, len(availabilityStatsKeys()))
+
+	for _, key := range availabilityStatsKeys() {
+		r.Contains(body, key)
+	}
+}

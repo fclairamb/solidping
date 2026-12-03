@@ -938,20 +938,60 @@ export interface CheckStats {
   oldestEnabledCheckCreatedAt: string | null;
 }
 
+/** The `counts` part of {@link CheckStats}: everything but availability. */
+export type CheckStatsCounts = Omit<
+  CheckStats,
+  "availability24h" | "availability7d" | "availability30d"
+>;
+
+/** The `availability` part of {@link CheckStats}. */
+export type CheckStatsAvailability = Pick<
+  CheckStats,
+  "availability24h" | "availability7d" | "availability30d"
+>;
+
+/** A part of GET /orgs/:org/checks/stats, selected with `?with=`. */
+export type CheckStatsPart = "counts" | "availability";
+
+/** URL of one part of the org's check stats. */
+export function checkStatsUrl(org: string, part: CheckStatsPart): string {
+  return `/api/v1/orgs/${org}/checks/stats?with=${part}`;
+}
+
 /**
- * Fetches the org's aggregate check counters. The endpoint is cached
- * server-side for ~1 minute, so polling it faster than that is wasted work —
- * callers should pass a refetchInterval no shorter than the other dashboard
- * queries use.
+ * Fetches the org's aggregate check counters (`?with=counts`): one cheap
+ * GROUP BY server-side, cached there for ~1 minute, so polling it faster than
+ * that is wasted work — callers should pass a refetchInterval no shorter than
+ * the other dashboard queries use. The availability percentages are a
+ * separate, slower request: {@link useCheckStatsAvailability}
+ * (fclairamb/solidping-business#140).
  */
-export function useCheckStats(
+export function useCheckStatsCounts(
   org: string,
   options?: { refetchInterval?: number },
 ) {
   return useQuery({
-    queryKey: ["check-stats", org],
+    queryKey: ["check-stats", org, "counts"],
     queryFn: async () =>
-      apiFetch<CheckStats>(`/api/v1/orgs/${org}/checks/stats`),
+      apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts")),
+    enabled: !!org,
+    refetchInterval: options?.refetchInterval,
+  });
+}
+
+/**
+ * Fetches the org's 24h / 7d / 30d availability (`?with=availability`). It
+ * folds 30 days of results and can take seconds on a cold server cache (kept
+ * 5 minutes), so the dashboard renders it on its own, after the counters.
+ */
+export function useCheckStatsAvailability(
+  org: string,
+  options?: { refetchInterval?: number },
+) {
+  return useQuery({
+    queryKey: ["check-stats", org, "availability"],
+    queryFn: async () =>
+      apiFetch<CheckStatsAvailability>(checkStatsUrl(org, "availability")),
     enabled: !!org,
     refetchInterval: options?.refetchInterval,
   });

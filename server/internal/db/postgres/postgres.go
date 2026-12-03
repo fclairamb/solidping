@@ -21,6 +21,7 @@ import (
 	"github.com/uptrace/bun/dialect/pgdialect"
 	"github.com/uptrace/bun/driver/pgdriver"
 	"github.com/uptrace/bun/migrate"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -6990,7 +6991,7 @@ func (s *Service) GetCheckStatusCounts(
 // (spec 2026-08-26-09, extended by 2026-11-09-02 for the dashboard's 24h / 7d /
 // 30d selector). It is the query behind the dashboard's availability KPI.
 //
-// TWO tier-aligned SQL aggregates, mirroring uptimebar's split
+// TWO tier-aligned SQL aggregates, run concurrently, mirroring uptimebar's split
 // (uptimebar/window.go) and for the same reason: `results` has exactly two
 // useful indexes and both are PARTIAL (period_type = 'raw' vs. <> 'raw'), so a
 // predicate straddling both tiers forces a full scan. Each half rides its own
@@ -7032,6 +7033,9 @@ func (s *Service) GetOrgAvailability(
 		TableExpr("results").
 		Where("organization_uid = ?", orgUID).
 		Where("period_type != ?", models.PeriodTypeRaw).
+		// Redundant for the sums (a row without checks adds 0) but it is what
+		// makes the partial results_aggregated_org_period_idx eligible.
+		Where("total_checks > 0").
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
@@ -7039,6 +7043,10 @@ func (s *Service) GetOrgAvailability(
 		TableExpr("results").
 		Where("organization_uid = ?", orgUID).
 		Where("period_type = ?", models.PeriodTypeRaw).
+		// Same rows the CASE sums below already skip; stated here so the partial
+		// results_raw_org_period_idx is eligible.
+		Where("status NOT IN (?, ?, ?)", int(models.ResultStatusCreated),
+			int(models.ResultStatusRunning), int(models.ResultStatusAbandoned)).
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
@@ -7069,12 +7077,8 @@ func (s *Service) GetOrgAvailability(
 		rawDest = append(rawDest, &rawSums[2*idx], &rawSums[2*idx+1])
 	}
 
-	if err := rollup.Scan(ctx, rollupDest...); err != nil {
-		return nil, fmt.Errorf("get org rollup availability: %w", err)
-	}
-
-	if err := raw.Scan(ctx, rawDest...); err != nil {
-		return nil, fmt.Errorf("get org raw availability: %w", err)
+	if err := scanAvailabilityTiers(ctx, rollup, rollupDest, raw, rawDest); err != nil {
+		return nil, err
 	}
 
 	for idx := range windows {
@@ -7085,6 +7089,34 @@ func (s *Service) GetOrgAvailability(
 	}
 
 	return out, nil
+}
+
+// scanAvailabilityTiers runs GetOrgAvailability's two tier aggregates
+// concurrently. They are independent scans of `results`: on a large org each
+// takes seconds (fclairamb/solidping-business#140), and the wait is their max,
+// not their sum.
+func scanAvailabilityTiers(
+	ctx context.Context, rollup *bun.SelectQuery, rollupDest []any, raw *bun.SelectQuery, rawDest []any,
+) error {
+	group, groupCtx := errgroup.WithContext(ctx)
+
+	group.Go(func() error {
+		if err := rollup.Scan(groupCtx, rollupDest...); err != nil {
+			return fmt.Errorf("get org rollup availability: %w", err)
+		}
+
+		return nil
+	})
+
+	group.Go(func() error {
+		if err := raw.Scan(groupCtx, rawDest...); err != nil {
+			return fmt.Errorf("get org raw availability: %w", err)
+		}
+
+		return nil
+	})
+
+	return group.Wait()
 }
 
 // ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted

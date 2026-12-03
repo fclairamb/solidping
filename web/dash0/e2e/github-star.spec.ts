@@ -24,7 +24,7 @@ async function stubStats(
   page: Page,
   opts: { ageDays: number; down?: number },
 ): Promise<void> {
-  await page.route("**/api/v1/orgs/test/checks/stats", async (route) => {
+  await page.route("**/api/v1/orgs/test/checks/stats*", async (route) => {
     // A reload or navigation can dispose the in-flight request under us:
     // that page is gone, so there is nothing left to answer.
     const response = await route.fetch().catch(() => null);
@@ -68,7 +68,7 @@ async function openHome(page: Page, waitForState = true): Promise<void> {
   // Settle on the data the decision is made from, so an "absent" assertion
   // cannot pass before the page has even asked.
   const statsLoaded = page.waitForResponse((r) =>
-    r.url().includes("/api/v1/orgs/test/checks/stats"),
+    r.url().includes("/api/v1/orgs/test/checks/stats?with=counts"),
   );
   const stateLoaded = waitForState
     ? page.waitForResponse((r) =>

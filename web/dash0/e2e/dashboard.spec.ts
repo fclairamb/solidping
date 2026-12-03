@@ -327,6 +327,55 @@ test.describe("Dashboard", () => {
     expect(requests.some((u) => u.includes("checks=chk-alpha"))).toBe(true);
   });
 
+  test("counters render before the slower availability request lands", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    // fclairamb/solidping-business#140: the availability part of the stats
+    // is the slow one, so it rides its own `?with=availability` request and
+    // must not hold back the counters.
+    await mockDashboard(page, {
+      checks: [
+        { uid: "61111111-1111-1111-1111-111111111111", name: "Stage A", status: "up" },
+      ],
+      incidents: [],
+      stats: { availability24h: 99.5, availability7d: 99.5, availability30d: 99.5 },
+    });
+
+    let releaseAvailability: () => void = () => undefined;
+    const availabilityGate = new Promise<void>((resolve) => {
+      releaseAvailability = resolve;
+    });
+    // Registered after mockDashboard, so it takes precedence for this URL.
+    await page.route("**/api/v1/orgs/*/checks/stats?with=availability", async (route) => {
+      await availabilityGate;
+      await route
+        .fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            availability24h: 99.5,
+            availability7d: 99.5,
+            availability30d: 99.5,
+          }),
+        })
+        .catch(() => undefined);
+    });
+
+    await page.goto("orgs/test");
+
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("kpi-tile-availability-skeleton")).toBeVisible();
+    await expect(page.getByTestId("kpi-tile-availability")).toHaveCount(0);
+
+    releaseAvailability();
+
+    const availability = page.getByTestId("kpi-tile-availability");
+    await expect(availability).toContainText("99.50%");
+    await expect(page.getByTestId("kpi-tile-availability-skeleton")).toHaveCount(0);
+  });
+
   test("KPI counters come from /checks/stats, not from the clamped checks page", async ({
     authenticatedPage,
   }) => {
