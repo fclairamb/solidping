@@ -121,6 +121,7 @@ func TestChartResultsQueriesUseIndexes_SQLite(t *testing.T) {
 
 	weekStart := time.Now().UTC().AddDate(0, 0, -7)
 	monthStart := time.Now().UTC().AddDate(0, 0, -30)
+	yearStart := time.Now().UTC().AddDate(0, 0, -365)
 
 	// Exactly the tier lists chartFetchParams can emit
 	// (web/dash0/src/components/checks/response-time-chart.tsx). They are
@@ -135,6 +136,12 @@ func TestChartResultsQueriesUseIndexes_SQLite(t *testing.T) {
 		startAfter  time.Time
 		wantIndex   string
 	}{
+		{
+			"year rollups",
+			[]string{models.PeriodTypeHour, models.PeriodTypeDay, models.PeriodTypeMonth},
+			yearStart,
+			"results_aggregated_idx",
+		},
 		{
 			"month rollups",
 			[]string{models.PeriodTypeHour, models.PeriodTypeDay},

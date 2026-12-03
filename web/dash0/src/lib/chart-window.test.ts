@@ -144,7 +144,7 @@ describe("chartRollupTier raw retention fallback", () => {
     // Sparse check: raw is the tier for the current day view...
     expect(chartRollupTier("day", 15 * 60_000, undefined, now)).toBe("");
     // ...but the previous 24h has no raw rows left, so it must read rollups.
-    expect(chartRollupTier("day", 15 * 60_000, previous, now)).toBe("hour,day");
+    expect(chartRollupTier("day", 15 * 60_000, previous, now)).toBe("hour,day,month");
     // A recent zoom stays on raw.
     expect(
       chartRollupTier("day", 15 * 60_000, { from: now - 3_600_000, to: now }, now),
@@ -160,16 +160,16 @@ describe("chartRollupTier archived past window", () => {
   it("reads raw from the archive for a sparse past window whose rollups are archived", () => {
     expect(chartRollupTier("day", 15 * 60_000, previous, now, true)).toBe("");
     // Not archived: still the rollup fallback.
-    expect(chartRollupTier("day", 15 * 60_000, previous, now, false)).toBe("hour,day");
+    expect(chartRollupTier("day", 15 * 60_000, previous, now, false)).toBe("hour,day,month");
   });
 
   it("keeps the hourly rollup of a dense check over a day, archived or not", () => {
-    expect(chartRollupTier("day", 30_000, previous, now, true)).toBe("hour,day");
+    expect(chartRollupTier("day", 30_000, previous, now, true)).toBe("hour,day,month");
   });
 
   it("draws raw for a past hour window of a dense check when archived", () => {
     const pastHour = { from: now - 3 * DAY, to: now - 3 * DAY + 3_600_000 };
-    expect(chartRollupTier("day", 30_000, pastHour, now, false)).toBe("hour,day");
+    expect(chartRollupTier("day", 30_000, pastHour, now, false)).toBe("hour,day,month");
     expect(chartRollupTier("hour", 30_000, pastHour, now, true)).toBe("");
   });
 });
@@ -244,23 +244,35 @@ describe("showArchivedDetail", () => {
   });
 });
 
-describe("chartRollupTier past windows read the daily rollups too", () => {
+describe("chartRollupTier past windows read the daily and monthly rollups too", () => {
   const now = Date.parse("2026-12-02T16:37:38Z");
   const DAY = 24 * 3_600_000;
 
-  it("asks for hour and day on a week-long zoom older than the hourly retention", () => {
+  it("asks for every rollup tier on a week-long zoom older than the hourly retention", () => {
     // A month view zoomed on 6 days, 8 to 14 days ago: its hourly rollups were
     // compacted into daily ones, so "hour" alone came back empty.
     const zoom = { from: now - 13.6 * DAY, to: now - 7.7 * DAY };
-    expect(chartRollupTier("month", 60_000, zoom, now)).toBe("hour,day");
-    expect(chartRollupTier("week", 60_000, zoom, now)).toBe("hour,day");
+    expect(chartRollupTier("month", 60_000, zoom, now)).toBe("hour,day,month");
+    expect(chartRollupTier("week", 60_000, zoom, now)).toBe("hour,day,month");
+  });
+
+  it("reads the monthly rollups of a zoom months back in a year view", () => {
+    // 4 to 5 months ago: the daily rollups were compacted into monthly ones
+    // after aggregation.retention_day (2 months), so "hour,day" came back empty.
+    const zoom = { from: now - 150 * DAY, to: now - 120 * DAY };
+    expect(chartRollupTier("year", 60_000, zoom, now)).toBe("hour,day,month");
+  });
+
+  it("reads every rollup tier on a year view", () => {
+    expect(chartRollupTier("year", 60_000, undefined, now)).toBe("hour,day,month");
+    expect(chartRollupTier("year", 15 * 60_000, undefined, now)).toBe("hour,day,month");
   });
 
   it("keeps hour alone for a window within the raw retention", () => {
     expect(chartRollupTier("week", 60_000, undefined, now)).toBe("hour");
     expect(
       chartRollupTier("week", 60_000, { from: now - 3 * DAY, to: now }, now),
-    ).toBe("hour,day");
+    ).toBe("hour,day,month");
     expect(
       chartRollupTier("week", 60_000, { from: now - 20 * 3_600_000, to: now }, now),
     ).toBe("hour");

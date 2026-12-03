@@ -32,6 +32,7 @@ const PRESET_BUCKET_SECONDS: Record<TimeRange, number> = {
   day: ONE_HOUR_SECONDS,
   week: 6 * ONE_HOUR_SECONDS,
   month: 24 * ONE_HOUR_SECONDS,
+  year: 7 * 24 * ONE_HOUR_SECONDS,
 };
 
 /**
