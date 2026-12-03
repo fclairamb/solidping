@@ -353,6 +353,7 @@
     "liveStatus": "en direct : {{status}}",
     "setBy": "fixé par {{name}}",
     "setByAutomation": "fixé par l'automatisation",
+    "setByApiToken": "fixé par un jeton d’API",
     "updateImpacts": "Changements d'impact (facultatif)",
     "updatePreview": "L'entrée de la chronologie affichera :",
     "declareIncident": "Déclarer un incident",

@@ -353,6 +353,7 @@
     "liveStatus": "aktuell: {{status}}",
     "setBy": "gesetzt von {{name}}",
     "setByAutomation": "von der Automatisierung gesetzt",
+    "setByApiToken": "über ein API-Token gesetzt",
     "updateImpacts": "Änderungen der Auswirkung (optional)",
     "updatePreview": "Der Zeitleisteneintrag zeigt:",
     "declareIncident": "Vorfall melden",

@@ -597,7 +597,8 @@ Each level is part of the timeline: an update that changes levels shows
 "API: Major outage → Partial outage" under its text, on the page, in subscriber
 mails and in webhooks. An update can change levels without any text. Resolving
 the incident closes every level in the same step, and the resolving update
-records those changes.
+records those changes; setting the state to `resolved` directly (without an
+update) posts a `resolved` update carrying them when levels were still open.
 
 **Automation.** An auto-published incident declares levels on the components
 covering the check: `major_outage` for a check that is down,
@@ -606,8 +607,9 @@ covering the check: `major_outage` for a check that is down,
 are. A member recovering lowers the group's level, a recovery closes it. The
 automation **never overrides a level a person set**: once you pick a level for
 a component, the automation leaves that component alone until the incident is
-resolved. Levels written through the API or MCP with an API token that has no
-user behind it count as automatic.
+resolved. Every caller counts as a person here: a level written through MCP,
+whose API token has no user behind it, is stamped `api_token` (`setByKind`) and
+is just as safe from the automation as one a user picked.
 
 In the dashboard, **Status Pages → (page) → Declare incident** opens a
 hand-written incident with its components; an incident's page lists the

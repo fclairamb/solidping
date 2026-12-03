@@ -317,7 +317,9 @@ function PublicationEditorPage() {
                     ·{" "}
                     {component.setBy
                       ? t("publications.setBy", { name: component.setBy })
-                      : t("publications.setByAutomation")}
+                      : component.setByKind === "api_token"
+                        ? t("publications.setByApiToken")
+                        : t("publications.setByAutomation")}
                   </span>
                 </li>
               ))}

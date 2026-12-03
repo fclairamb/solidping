@@ -16876,12 +16876,19 @@ components:
             setBy:
               type: string
               description: >-
-                Display name of the person who set the level. Absent when the
-                auto-publish automation set it; the automation never overwrites
-                a level a person set.
+                Display name of the user who set the level. Absent when the
+                auto-publish automation set it, or a caller without a user
+                (see setByKind).
             setByUid:
               type: string
               format: uuid
+            setByKind:
+              type: string
+              enum: [user, api_token]
+              description: >-
+                Who set the level: a user, or an API token without a user
+                (MCP). Absent only when the auto-publish automation set it;
+                the automation never overwrites a level whose setByKind is set.
 
     ComponentChange:
       type: object

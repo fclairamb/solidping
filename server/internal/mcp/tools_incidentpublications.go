@@ -365,7 +365,7 @@ func incidentPublicationOutputProps() map[string]any {
 		propComponents: map[string]any{
 			schemaKeyType: schemaTypeArray,
 			schemaKeyDescription: "Affected components with their current impact (resourceUid, name, impact, " +
-				"since, setBy — absent when the automation set it), worst first.",
+				"since, setBy and setByKind — absent when the automation set it), worst first.",
 		},
 	}
 }

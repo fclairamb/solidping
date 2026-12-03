@@ -353,6 +353,7 @@
     "liveStatus": "实时：{{status}}",
     "setBy": "由 {{name}} 设置",
     "setByAutomation": "由自动化设置",
+    "setByApiToken": "由 API 令牌设置",
     "updateImpacts": "影响变更（可选）",
     "updatePreview": "时间线条目将显示：",
     "declareIncident": "声明事件",

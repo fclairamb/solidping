@@ -353,6 +353,7 @@
     "liveStatus": "live: {{status}}",
     "setBy": "set by {{name}}",
     "setByAutomation": "set by automation",
+    "setByApiToken": "set by an API token",
     "updateImpacts": "Impact changes (optional)",
     "updatePreview": "The timeline entry will show:",
     "declareIncident": "Declare incident",

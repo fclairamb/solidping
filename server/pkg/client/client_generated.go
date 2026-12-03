@@ -2681,6 +2681,24 @@ func (e PublicIncidentUpdateKind) Valid() bool {
 	}
 }
 
+// Defines values for PublicationComponentSetByKind.
+const (
+	PublicationComponentSetByKindApiToken PublicationComponentSetByKind = "api_token"
+	PublicationComponentSetByKindUser     PublicationComponentSetByKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the PublicationComponentSetByKind enum.
+func (e PublicationComponentSetByKind) Valid() bool {
+	switch e {
+	case PublicationComponentSetByKindApiToken:
+		return true
+	case PublicationComponentSetByKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationUpdateKind.
 const (
 	PublicationUpdateKindIdentified    PublicationUpdateKind = "identified"
@@ -8801,11 +8819,17 @@ type PublicationComponent struct {
 	// ResourceUid The status page resource (component).
 	ResourceUid openapi_types.UUID `json:"resourceUid"`
 
-	// SetBy Display name of the person who set the level. Absent when the auto-publish automation set it; the automation never overwrites a level a person set.
-	SetBy    *string             `json:"setBy,omitempty"`
-	SetByUid *openapi_types.UUID `json:"setByUid,omitempty"`
-	Since    time.Time           `json:"since"`
+	// SetBy Display name of the user who set the level. Absent when the auto-publish automation set it, or a caller without a user (see setByKind).
+	SetBy *string `json:"setBy,omitempty"`
+
+	// SetByKind Who set the level: a user, or an API token without a user (MCP). Absent only when the auto-publish automation set it; the automation never overwrites a level whose setByKind is set.
+	SetByKind *PublicationComponentSetByKind `json:"setByKind,omitempty"`
+	SetByUid  *openapi_types.UUID            `json:"setByUid,omitempty"`
+	Since     time.Time                      `json:"since"`
 }
+
+// PublicationComponentSetByKind Who set the level: a user, or an API token without a user (MCP). Absent only when the auto-publish automation set it; the automation never overwrites a level whose setByKind is set.
+type PublicationComponentSetByKind string
 
 // PublicationUpdate defines model for PublicationUpdate.
 type PublicationUpdate struct {

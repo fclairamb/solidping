@@ -9050,9 +9050,11 @@ export interface PublicationComponent {
   name: string;
   impact: ComponentImpact;
   since: string;
-  /** Who set it; absent when the auto-publish automation did. */
+  /** The user who set it; absent for the automation and for an API token. */
   setBy?: string;
   setByUid?: string;
+  /** Who set it; absent only when the auto-publish automation did. */
+  setByKind?: "user" | "api_token";
 }
 
 /** One impact change an update made. */
