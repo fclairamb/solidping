@@ -49,7 +49,8 @@ func publicComponentChanges(
 	}
 
 	out := make([]statuspages.PublicIncidentComponentChange, 0, len(changes))
-	for _, change := range changes {
+	for idx := range changes {
+		change := &changes[idx]
 		out = append(out, statuspages.PublicIncidentComponentChange{
 			ResourceUID: change.ResourceUID,
 			Name:        change.Name,
@@ -75,7 +76,8 @@ func publicIncidentEntry(inc *incidentpublications.PublicIncident) statuspages.P
 		AffectedResources: inc.AffectedResources,
 	}
 
-	for _, component := range inc.Components {
+	for idx := range inc.Components {
+		component := &inc.Components[idx]
 		entry.Components = append(entry.Components, statuspages.PublicIncidentComponent{
 			ResourceUID: component.ResourceUID,
 			Name:        component.Name,

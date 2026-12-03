@@ -1,6 +1,9 @@
 package models
 
 import (
+	"errors"
+	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -110,7 +113,7 @@ type IncidentPublicationImpact struct {
 
 // NewIncidentPublicationImpact builds an open impact row.
 func NewIncidentPublicationImpact(
-	orgUID, pubUID, resourceUID string, impact ComponentImpact, at time.Time,
+	orgUID, pubUID, resourceUID string, impact ComponentImpact, startedAt time.Time,
 ) *IncidentPublicationImpact {
 	return &IncidentPublicationImpact{
 		UID:                    uuid.New().String(),
@@ -119,7 +122,7 @@ func NewIncidentPublicationImpact(
 		StatusPageResourceUID:  resourceUID,
 		Impact:                 impact,
 		PreviousImpact:         ComponentImpactOperational,
-		StartedAt:              at,
+		StartedAt:              startedAt,
 	}
 }
 
@@ -153,4 +156,102 @@ type ImpactWriteOptions struct {
 	// StatusUpdate, when set, is inserted in the same transaction and the new
 	// rows point at it.
 	StatusUpdate *StatusUpdate
+}
+
+// ErrInvalidComponentImpact is returned for a level outside the four known.
+var ErrInvalidComponentImpact = errors.New("invalid component impact")
+
+// PlannedImpactWrite is one component whose level a write changes.
+type PlannedImpactWrite struct {
+	// Open is the row to close first; nil when the component was not affected.
+	Open        *IncidentPublicationImpact
+	ResourceUID string
+	From        ComponentImpact
+	To          ComponentImpact
+}
+
+// PlanImpactWrites decides, from a publication's open rows, which components
+// a write changes and from which level, in a stable order: the rows CloseAll
+// closes (by resource UID), then the changes in the order given. A change to
+// the current level is dropped, and with AutomaticOnly (and no CloseAll) so is
+// a change to a level a person set.
+func PlanImpactWrites(
+	open []*IncidentPublicationImpact, changes []ImpactChange, opts ImpactWriteOptions,
+) ([]PlannedImpactWrite, error) {
+	openByResource := make(map[string]*IncidentPublicationImpact, len(open))
+	for _, row := range open {
+		openByResource[row.StatusPageResourceUID] = row
+	}
+
+	wanted := make(map[string]ComponentImpact, len(changes)+len(open))
+	order := make([]string, 0, len(changes)+len(open))
+
+	if opts.CloseAll {
+		for resourceUID := range openByResource {
+			order = append(order, resourceUID)
+			wanted[resourceUID] = ComponentImpactOperational
+		}
+
+		sort.Strings(order)
+	}
+
+	for i := range changes {
+		change := &changes[i]
+		if !change.Impact.IsValid() {
+			return nil, fmt.Errorf("%w: %q", ErrInvalidComponentImpact, change.Impact)
+		}
+
+		if _, seen := wanted[change.ResourceUID]; !seen {
+			order = append(order, change.ResourceUID)
+		}
+
+		wanted[change.ResourceUID] = change.Impact
+	}
+
+	planned := make([]PlannedImpactWrite, 0, len(order))
+
+	for _, resourceUID := range order {
+		write := PlannedImpactWrite{
+			Open: openByResource[resourceUID], ResourceUID: resourceUID,
+			From: ComponentImpactOperational, To: wanted[resourceUID],
+		}
+
+		if write.Open != nil {
+			// The automation never overwrites a person's level. A resolve
+			// (CloseAll) is not the automation guessing a level: it closes
+			// everything, a person's level included.
+			if opts.AutomaticOnly && write.Open.SetByUID != nil && !opts.CloseAll {
+				continue
+			}
+
+			write.From = write.Open.Impact
+		}
+
+		if write.From != write.To {
+			planned = append(planned, write)
+		}
+	}
+
+	return planned, nil
+}
+
+// NextRow is the row a planned write inserts. A change to operational inserts
+// a row closed at once: it only exists for the timeline ("now operational").
+func (w *PlannedImpactWrite) NextRow(
+	orgUID, pubUID string, opts *ImpactWriteOptions,
+) *IncidentPublicationImpact {
+	next := NewIncidentPublicationImpact(orgUID, pubUID, w.ResourceUID, w.To, opts.At)
+	next.PreviousImpact = w.From
+	next.SetByUID = opts.SetByUID
+
+	if opts.StatusUpdate != nil {
+		next.StatusUpdateUID = &opts.StatusUpdate.UID
+	}
+
+	if w.To == ComponentImpactOperational {
+		ended := opts.At
+		next.EndedAt = &ended
+	}
+
+	return next
 }

@@ -153,7 +153,8 @@ func (s *Service) validateComponents(
 	resources := s.pageResources(ctx, orgUID, pageUID)
 	changes := make([]models.ImpactChange, 0, len(reqs))
 
-	for _, req := range reqs {
+	for idx := range reqs {
+		req := &reqs[idx]
 		impact := models.ComponentImpact(req.Impact)
 		if !impact.IsValid() {
 			return nil, ErrInvalidImpact
@@ -293,8 +294,9 @@ func (v *impactView) current(names func(uid string) string) []ComponentImpactRes
 
 	out := make([]ComponentImpactResponse, 0, len(public))
 
-	for _, component := range public {
-		entry := ComponentImpactResponse{PublicComponentImpact: component}
+	for idx := range public {
+		component := &public[idx]
+		entry := ComponentImpactResponse{PublicComponentImpact: *component}
 		if uid := setBy[component.ResourceUID]; uid != nil {
 			entry.SetByUID = uid
 			name := names(*uid)
@@ -336,7 +338,8 @@ func (v *impactView) names() []string {
 	public := v.public()
 	out := make([]string, 0, len(public))
 
-	for _, component := range public {
+	for idx := range public {
+		component := &public[idx]
 		out = append(out, component.Name)
 	}
 
@@ -366,7 +369,8 @@ func transitionChanges(
 	}
 
 	out := make([]ComponentChangeResponse, 0, len(transitions))
-	for _, tr := range transitions {
+	for idx := range transitions {
+		tr := &transitions[idx]
 		out = append(out, ComponentChangeResponse{
 			ResourceUID: tr.ResourceUID,
 			Name:        resources[tr.ResourceUID].name,
@@ -385,7 +389,8 @@ func subscriberChanges(changes []ComponentChangeResponse) []statusupdates.Compon
 	}
 
 	out := make([]statusupdates.ComponentChange, 0, len(changes))
-	for _, change := range changes {
+	for idx := range changes {
+		change := &changes[idx]
 		out = append(out, statusupdates.ComponentChange{
 			Name: change.Name, From: string(change.From), To: string(change.To),
 		})
@@ -401,7 +406,8 @@ func subscriberComponents(components []PublicComponentImpact) []statusupdates.Co
 	}
 
 	out := make([]statusupdates.ComponentChange, 0, len(components))
-	for _, component := range components {
+	for idx := range components {
+		component := &components[idx]
 		out = append(out, statusupdates.ComponentChange{Name: component.Name, To: string(component.Impact)})
 	}
 

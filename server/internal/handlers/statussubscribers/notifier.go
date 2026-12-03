@@ -316,7 +316,8 @@ func componentLines(loc i18n.Locale, event *UpdateEvent) []string {
 
 	if len(event.ComponentChanges) > 0 {
 		lines := make([]string, 0, len(event.ComponentChanges))
-		for _, change := range event.ComponentChanges {
+		for idx := range event.ComponentChanges {
+			change := &event.ComponentChanges[idx]
 			lines = append(lines, loc.T("subscriber.update.componentChange",
 				"name", change.Name, "from", impact(change.From), "to", impact(change.To)))
 		}
@@ -329,7 +330,8 @@ func componentLines(loc i18n.Locale, event *UpdateEvent) []string {
 	}
 
 	lines := make([]string, 0, len(event.Components))
-	for _, component := range event.Components {
+	for idx := range event.Components {
+		component := &event.Components[idx]
 		lines = append(lines, loc.T("subscriber.update.componentImpact",
 			"name", component.Name, "impact", impact(component.To)))
 	}

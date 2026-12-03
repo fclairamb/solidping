@@ -4785,8 +4785,6 @@ func (s *Service) loadSectionsWithResources(
 // impacts are the levels open status page incidents declare, by resource UID
 // (spec 2026-12-03-03): a declared resource carries it in `impact` and is
 // rolled up by it instead of its live status.
-//
-//nolint:cyclop // one branch per resource kind, plus the declared impact.
 func (s *Service) enrichResourceInfo(
 	ctx context.Context, orgUID string, sections []StatusPageSectionResponse,
 	impacts map[string]models.ComponentImpact,

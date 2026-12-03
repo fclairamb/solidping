@@ -332,7 +332,8 @@ func webhookComponentChanges(event *UpdateEvent) []WebhookComponentChange {
 	}
 
 	out := make([]WebhookComponentChange, 0, len(event.ComponentChanges))
-	for _, change := range event.ComponentChanges {
+	for idx := range event.ComponentChanges {
+		change := &event.ComponentChanges[idx]
 		out = append(out, WebhookComponentChange{Name: change.Name, From: change.From, To: change.To})
 	}
 

@@ -39,7 +39,9 @@ func (s *Service) automaticImpacts(
 		active = append(active, s.groupSiblingIncidents(ctx, ref, *groupUID, true)...)
 	}
 
-	checkUIDs := []string{ref.CheckUID}
+	checkUIDs := make([]string, 0, 1+len(active))
+	checkUIDs = append(checkUIDs, ref.CheckUID)
+
 	for _, incident := range active {
 		checkUIDs = append(checkUIDs, incident.CheckUID)
 	}

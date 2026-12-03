@@ -36,8 +36,6 @@ func findResource(t *testing.T, view StatusPageResponse, uid string) StatusPageR
 // TestDeclaredImpactReplacesTheLiveStatus (spec 2026-12-03-03): while a
 // publication is open, the component list and the rollup use the declared
 // impact; once it resolves, the live status again. Uptime never moves.
-//
-//nolint:funlen // one scenario, read top to bottom.
 func TestDeclaredImpactReplacesTheLiveStatus(t *testing.T) {
 	t.Parallel()
 

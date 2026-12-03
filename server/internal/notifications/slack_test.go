@@ -2748,6 +2748,26 @@ func (m *mockDBService) ListPublicStatusUpdates(
 	return nil, nil
 }
 
+// --- Publication impact stubs (spec 2026-12-03-03) ---
+
+func (m *mockDBService) ListPublicationImpacts(
+	_ context.Context, _, _ string,
+) ([]*models.IncidentPublicationImpact, error) {
+	return nil, nil
+}
+
+func (m *mockDBService) ListOpenImpactsForPage(
+	_ context.Context, _, _ string,
+) ([]*models.IncidentPublicationImpact, error) {
+	return nil, nil
+}
+
+func (m *mockDBService) SetPublicationImpacts(
+	_ context.Context, _, _ string, _ []models.ImpactChange, _ models.ImpactWriteOptions,
+) ([]models.ImpactTransition, error) {
+	return nil, nil
+}
+
 // --- IncidentPublication stubs (spec 2026-08-19-08) ---
 
 func (m *mockDBService) CreateIncidentPublication(

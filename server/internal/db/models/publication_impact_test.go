@@ -32,7 +32,8 @@ func TestComponentImpactLevels(t *testing.T) {
 	r.Equal(PageStatusDown, ComponentImpactMajor.PageStatus())
 	r.Equal(PageStatusOperational, ComponentImpact("bogus").PageStatus())
 
-	row := NewIncidentPublicationImpact("org", "pub", "res", ComponentImpactMajor, time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC))
+	startedAt := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	row := NewIncidentPublicationImpact("org", "pub", "res", ComponentImpactMajor, startedAt)
 	r.Equal(ComponentImpactOperational, row.PreviousImpact)
 	r.Nil(row.EndedAt)
 }

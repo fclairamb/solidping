@@ -254,45 +254,50 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteError(
 			writer, http.StatusConflict, base.ErrorCodeConflict,
 			"Incident is already published on this status page")
-	case errors.Is(err, ErrTitleRequired):
-		return h.WriteValidationError(writer, "Title required", []base.ValidationErrorField{
-			{Name: "title", Message: "Title is required"},
-		})
-	case errors.Is(err, ErrTitleTooLong):
-		return h.WriteValidationError(writer, "Title too long", []base.ValidationErrorField{
-			{Name: "title", Message: "Title must be at most 200 characters"},
-		})
-	case errors.Is(err, ErrInvalidState):
-		return h.WriteValidationError(writer, "Invalid state", []base.ValidationErrorField{
-			{Name: "state", Message: "Must be one of: investigating, identified, monitoring, resolved"},
-		})
-	case errors.Is(err, ErrInvalidSeverity):
-		return h.WriteValidationError(writer, "Invalid severity", []base.ValidationErrorField{
-			{Name: "severity", Message: "Must be one of: minor, major, critical"},
-		})
-	case errors.Is(err, ErrInvalidKind):
-		return h.WriteValidationError(writer, "Invalid kind", []base.ValidationErrorField{
-			{Name: "kind", Message: "Must be one of: investigating, identified, monitoring, resolved, maintenance, info"},
-		})
-	case errors.Is(err, ErrBodyRequired):
-		return h.WriteValidationError(writer, "Body required", []base.ValidationErrorField{
-			{Name: "bodyMarkdown", Message: "Body is required"},
-		})
-	case errors.Is(err, ErrInvalidImpact):
-		return h.WriteValidationError(writer, "Invalid component impact", []base.ValidationErrorField{
-			{Name: "components", Message: "Impact must be one of: operational, degraded_performance, partial_outage, major_outage"},
-		})
-	case errors.Is(err, ErrResourceNotOnPage):
-		return h.WriteValidationError(writer, "Unknown component", []base.ValidationErrorField{
-			{Name: "components", Message: "Every component must be a resource of this status page"},
-		})
-	case errors.Is(err, ErrBodyTooLong):
-		return h.WriteValidationError(writer, "Body too long", []base.ValidationErrorField{
-			{Name: "bodyMarkdown", Message: "Body must be at most 16384 characters"},
-		})
 	default:
+		for i := range fieldErrors {
+			fieldErr := &fieldErrors[i]
+			if errors.Is(err, fieldErr.err) {
+				return h.WriteValidationError(writer, fieldErr.title, []base.ValidationErrorField{
+					{Name: fieldErr.field, Message: fieldErr.message},
+				})
+			}
+		}
+
 		return h.handleUnlistedError(writer, request, err)
 	}
+}
+
+// fieldError maps a validation error to the field it is about.
+type fieldError struct {
+	err     error
+	title   string
+	field   string
+	message string
+}
+
+// fieldErrors are the request validation errors, answered VALIDATION_ERROR.
+//
+//nolint:gochecknoglobals // static lookup table, treated as a constant.
+var fieldErrors = []fieldError{
+	{ErrTitleRequired, "Title required", "title", "Title is required"},
+	{ErrTitleTooLong, "Title too long", "title", "Title must be at most 200 characters"},
+	{ErrInvalidState, "Invalid state", "state", "Must be one of: investigating, identified, monitoring, resolved"},
+	{ErrInvalidSeverity, "Invalid severity", "severity", "Must be one of: minor, major, critical"},
+	{
+		ErrInvalidKind, "Invalid kind", "kind",
+		"Must be one of: investigating, identified, monitoring, resolved, maintenance, info",
+	},
+	{ErrBodyRequired, "Body required", "bodyMarkdown", "Body is required"},
+	{
+		ErrInvalidImpact, "Invalid component impact", "components",
+		"Impact must be one of: operational, degraded_performance, partial_outage, major_outage",
+	},
+	{
+		ErrResourceNotOnPage, "Unknown component", "components",
+		"Every component must be a resource of this status page",
+	},
+	{ErrBodyTooLong, "Body too long", "bodyMarkdown", "Body must be at most 16384 characters"},
 }
 
 // handleUnlistedError answers a translations validation failure with

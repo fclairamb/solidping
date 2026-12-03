@@ -147,7 +147,8 @@ func updateStatusPageIncidentDef() ToolDefinition {
 			"update event still reaches webhook connections. Returns the updated publication. Use " +
 			"create_status_page_incident_update to append a customer-visible narrative entry " +
 			"instead (it can change impacts too, and the timeline then shows the change). " +
-			"Resolving closes every component impact. Requires the mcp scope (mcp:read tokens are refused) and at least the user " +
+			"Resolving closes every component impact. Requires the mcp scope (mcp:read tokens are refused) " +
+			"and at least the user " +
 			"role in the organization.",
 		InputSchema: objectSchema(map[string]any{
 			propPageIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),

@@ -95,14 +95,16 @@ func components(reqs ...incidentpublications.ComponentImpactRequest) []incidentp
 	return reqs
 }
 
-func set(resource *models.StatusPageResource, impact models.ComponentImpact) incidentpublications.ComponentImpactRequest {
+func set(
+	resource *models.StatusPageResource, impact models.ComponentImpact,
+) incidentpublications.ComponentImpactRequest {
 	return incidentpublications.ComponentImpactRequest{ResourceUID: resource.UID, Impact: string(impact)}
 }
 
 // runImpactScenarios is the spec's backend test list (2026-12-03-03), run on
 // whichever database newDB builds.
 //
-//nolint:funlen,maintidx // the spec's scenarios, one subtest each.
+//nolint:maintidx // the spec's scenarios, one subtest each.
 func runImpactScenarios(t *testing.T, newDB func(t *testing.T) db.Service) {
 	t.Helper()
 
@@ -388,6 +390,7 @@ func runImpactScenarios(t *testing.T, newDB func(t *testing.T) db.Service) {
 	})
 }
 
+//nolint:tparallel // the scenarios are shared with the Postgres variant, whose subtests share one database.
 func TestPublicationComponentImpacts(t *testing.T) {
 	t.Parallel()
 
@@ -403,6 +406,7 @@ func TestPublicationComponentImpacts(t *testing.T) {
 	})
 }
 
+//nolint:tparallel // the subtests share one embedded Postgres database.
 func TestPublicationComponentImpacts_Postgres(t *testing.T) {
 	t.Parallel()
 

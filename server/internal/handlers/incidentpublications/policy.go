@@ -377,7 +377,7 @@ func (s *Service) OnIncidentCheckDeleted(ctx context.Context, incident *models.I
 // recovery.
 func (s *Service) closablePublications(
 	ctx context.Context, incident *models.Incident,
-) (closable, covered []*models.IncidentPublication) {
+) ([]*models.IncidentPublication, []*models.IncidentPublication) {
 	groupUID := s.incidentGroupUID(ctx, incident)
 
 	pubs, err := s.db.ListIncidentPublications(ctx, &models.ListIncidentPublicationsFilter{
@@ -403,7 +403,9 @@ func (s *Service) closablePublications(
 		activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
 	}
 
-	closable = make([]*models.IncidentPublication, 0, len(pubs))
+	closable := make([]*models.IncidentPublication, 0, len(pubs))
+
+	var covered []*models.IncidentPublication
 
 	for _, pub := range pubs {
 		if pub.IncidentUID == nil || pub.IsResolved() {

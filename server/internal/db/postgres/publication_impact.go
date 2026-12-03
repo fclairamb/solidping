@@ -3,7 +3,6 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"sort"
 
 	"github.com/uptrace/bun"
 
@@ -91,8 +90,6 @@ func (s *Service) SetPublicationImpacts(
 }
 
 // applyImpactChanges is SetPublicationImpacts inside its transaction.
-//
-//nolint:cyclop,funlen // one guard per rule of the write; splitting only hides the shape.
 func applyImpactChanges(
 	ctx context.Context, tx bun.Tx, orgUID, pubUID string,
 	changes []models.ImpactChange, opts models.ImpactWriteOptions,
@@ -113,94 +110,31 @@ func applyImpactChanges(
 		return nil, fmt.Errorf("read open impacts: %w", err)
 	}
 
-	openByResource := make(map[string]*models.IncidentPublicationImpact, len(open))
-	for _, row := range open {
-		openByResource[row.StatusPageResourceUID] = row
+	planned, err := models.PlanImpactWrites(open, changes, opts)
+	if err != nil {
+		return nil, err
 	}
 
-	wanted := make(map[string]models.ComponentImpact, len(changes)+len(open))
-	order := make([]string, 0, len(changes)+len(open))
+	transitions := make([]models.ImpactTransition, 0, len(planned))
 
-	if opts.CloseAll {
-		resources := make([]string, 0, len(open))
-		for resourceUID := range openByResource {
-			resources = append(resources, resourceUID)
-		}
+	for i := range planned {
+		write := &planned[i]
 
-		sort.Strings(resources)
-
-		for _, resourceUID := range resources {
-			wanted[resourceUID] = models.ComponentImpactOperational
-			order = append(order, resourceUID)
-		}
-	}
-
-	for _, change := range changes {
-		if !change.Impact.IsValid() {
-			return nil, fmt.Errorf("invalid component impact %q", change.Impact)
-		}
-
-		if _, seen := wanted[change.ResourceUID]; !seen {
-			order = append(order, change.ResourceUID)
-		}
-
-		wanted[change.ResourceUID] = change.Impact
-	}
-
-	var statusUpdateUID *string
-	if opts.StatusUpdate != nil {
-		statusUpdateUID = &opts.StatusUpdate.UID
-	}
-
-	var transitions []models.ImpactTransition
-
-	for _, resourceUID := range order {
-		target := wanted[resourceUID]
-		current := models.ComponentImpactOperational
-
-		row := openByResource[resourceUID]
-		if row != nil {
-			// The automation never overwrites a person's level. A resolve
-			// (CloseAll) is not the automation guessing a level: it closes
-			// everything, a person's level included.
-			if opts.AutomaticOnly && row.SetByUID != nil && !opts.CloseAll {
-				continue
-			}
-
-			current = row.Impact
-		}
-
-		if target == current {
-			continue
-		}
-
-		if row != nil {
+		if write.Open != nil {
 			if _, err := tx.NewUpdate().Model((*models.IncidentPublicationImpact)(nil)).
 				Set("ended_at = ?", opts.At).
-				Where("uid = ?", row.UID).
+				Where("uid = ?", write.Open.UID).
 				Exec(ctx); err != nil {
 				return nil, fmt.Errorf("close impact: %w", err)
 			}
 		}
 
-		next := models.NewIncidentPublicationImpact(orgUID, pubUID, resourceUID, target, opts.At)
-		next.PreviousImpact = current
-		next.StatusUpdateUID = statusUpdateUID
-		next.SetByUID = opts.SetByUID
-
-		if target == models.ComponentImpactOperational {
-			// A removal only closes the open row; the operational row is closed
-			// at once and exists for the timeline ("now operational").
-			ended := opts.At
-			next.EndedAt = &ended
-		}
-
-		if _, err := tx.NewInsert().Model(next).Exec(ctx); err != nil {
+		if _, err := tx.NewInsert().Model(write.NextRow(orgUID, pubUID, &opts)).Exec(ctx); err != nil {
 			return nil, fmt.Errorf("open impact: %w", err)
 		}
 
 		transitions = append(transitions, models.ImpactTransition{
-			ResourceUID: resourceUID, From: current, To: target,
+			ResourceUID: write.ResourceUID, From: write.From, To: write.To,
 		})
 	}
 
