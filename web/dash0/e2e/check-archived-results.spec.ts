@@ -10,6 +10,8 @@ import type { Page } from "@playwright/test";
  * - a zoomed past window whose rollup rows are archived offers
  *   `show-archived-results`, which loads the raw list into the results table,
  *   and a result of that table opens with its output;
+ * - the chart card offers the same button (`response-time-chart-show-archived`)
+ *   and keeps its rollup points drawn while the archived rows load;
  * - a window over 10,000 results shows `archived-results-too-many` and no
  *   button;
  * - a window compacted with archiving off shows `archived-results-none`.
@@ -26,6 +28,8 @@ interface Scenario {
   rawCount?: number;
   /** Window length in hours (default 1). */
   hours?: number;
+  /** Delay of each archived raw page, to observe the chart meanwhile. */
+  rawDelayMs?: number;
 }
 
 // Stubs the results API: rollup tiers answer with one hourly row per hour of
@@ -33,7 +37,7 @@ interface Scenario {
 async function stubArchive(page: Page, windowFrom: number, scenario: Scenario) {
   await mockSloCoverage(page);
 
-  await page.route("**/api/v1/orgs/*/results*", (route) => {
+  await page.route("**/api/v1/orgs/*/results*", async (route) => {
     const url = new URL(route.request().url());
     const periodType = url.searchParams.get("periodType") ?? "";
     const respond = (data: unknown[]) =>
@@ -78,6 +82,9 @@ async function stubArchive(page: Page, windowFrom: number, scenario: Scenario) {
         .filter((row) => Date.parse(row.periodStart) > after)
         .slice(offset, offset + limit);
       const next = offset + limit < count ? String(offset + limit) : undefined;
+      if (scenario.rawDelayMs) {
+        await new Promise((resolve) => setTimeout(resolve, scenario.rawDelayMs));
+      }
 
       return route.fulfill({
         status: 200,
@@ -150,11 +157,11 @@ test.describe("Archived results", () => {
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await gotoPastWindow(page, { totalChecks: 2000, archived: true });
+    await gotoPastWindow(page, { totalChecks: 4000, archived: true });
 
     const button = page.getByTestId("show-archived-results");
     await expect(button).toBeVisible({ timeout: 10000 });
-    await expect(button).toContainText("2000");
+    await expect(button).toContainText("4000");
     await expect(page.getByTestId("archived-results-too-many")).toHaveCount(0);
 
     await button.click();
@@ -211,17 +218,55 @@ test.describe("Archived results", () => {
     await expect(dots(page)).toHaveCount(1200, { timeout: 20000 });
   });
 
-  test("a window over the auto limit draws rollups until the button is clicked", async ({
+  test("a window over the auto limit draws rollups until the chart button is clicked", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await gotoPastWindow(page, { totalChecks: 2000, archived: true, rawCount: 50, hours: 2 });
+    await gotoPastWindow(page, { totalChecks: 4000, archived: true, rawCount: 50, hours: 2 });
 
-    await expect(page.getByTestId("show-archived-results")).toBeVisible({ timeout: 10000 });
+    const chartButton = page.getByTestId("response-time-chart-show-archived");
+    await expect(chartButton).toBeVisible({ timeout: 10000 });
+    await expect(chartButton).toContainText("4000");
+    await expect(page.getByTestId("show-archived-results")).toBeVisible();
     expect(await dots(page).count()).toBeLessThanOrEqual(2);
 
-    await page.getByTestId("show-archived-results").click();
+    await chartButton.click();
     await expect(dots(page)).toHaveCount(50, { timeout: 15000 });
+    await expect(chartButton).toHaveCount(0);
+    await expect(page.getByTestId("show-archived-results")).toHaveCount(0);
+  });
+
+  test("a window under the auto limit loads without a click, up to 3,000 results", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, { totalChecks: 2880, archived: true, rawCount: 50, hours: 2 });
+
+    await expect(dots(page)).toHaveCount(50, { timeout: 15000 });
+    await expect(page.getByTestId("response-time-chart-show-archived")).toHaveCount(0);
+  });
+
+  test("the chart keeps its rollup points while the archived results load", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await gotoPastWindow(page, {
+      totalChecks: 120,
+      archived: true,
+      rawCount: 120,
+      hours: 2,
+      rawDelayMs: 4000,
+    });
+
+    // The rollup chart is drawn while the archive read is still pending.
+    await expect(page.getByTestId("response-time-chart-archived-loading")).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator(".recharts-wrapper").first()).toBeVisible();
+    expect(await dots(page).count()).toBeLessThanOrEqual(2);
+
+    await expect(dots(page)).toHaveCount(120, { timeout: 15000 });
+    await expect(page.getByTestId("response-time-chart-archived-loading")).toHaveCount(0);
   });
 
   test("a window not archived keeps drawing rollups", async ({ authenticatedPage }) => {
