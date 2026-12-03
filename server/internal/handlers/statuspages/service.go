@@ -4840,39 +4840,8 @@ func (s *Service) enrichResourceInfo(
 				resource.Impact = declared
 			}
 
-			switch {
-			case resource.CheckGroupUID != nil:
-				info, rawStatus, err := s.getGroupInfo(ctx, orgUID, *resource.CheckGroupUID, groupCounts)
-				if err == nil {
-					resource.Check = info
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
-					})
-				} else {
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: models.CheckStatusCreated, Impact: declared,
-					})
-				}
-			case resource.CheckUID != nil:
-				info, rawStatus, err := s.getCheckInfo(ctx, orgUID, *resource.CheckUID)
-				if err == nil {
-					resource.Check = info
-					// A disabled check is not monitored: its frozen status says
-					// nothing about the service, so it stays out of the rollup
-					// (as disabled members already do in a group's rollup). A
-					// declared impact is a person's word, not a probe's: it counts.
-					if info.disabled && declared == nil {
-						continue
-					}
-
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
-					})
-				} else {
-					rollupInputs = append(rollupInputs, models.PageResourceStatus{
-						Status: models.CheckStatusCreated, Impact: declared,
-					})
-				}
+			if input, ok := s.resourceRollupInput(ctx, orgUID, resource, groupCounts, declared); ok {
+				rollupInputs = append(rollupInputs, input)
 			}
 		}
 	}
@@ -4889,6 +4858,51 @@ func (s *Service) enrichResourceInfo(
 	}
 
 	return models.RollupPageStatus(rollupInputs)
+}
+
+// resourceRollupInput fills the resource's Check block and returns its rollup
+// input; ok is false when the resource stays out of the rollup (a disabled
+// check without a declared impact, or a row targeting neither a check nor a
+// group).
+func (s *Service) resourceRollupInput(
+	ctx context.Context, orgUID string, resource *StatusPageResourceResponse,
+	groupCounts map[string]map[models.CheckStatus]int, declared *models.ComponentImpact,
+) (models.PageResourceStatus, bool) {
+	unknown := models.PageResourceStatus{Status: models.CheckStatusCreated, Impact: declared}
+
+	switch {
+	case resource.CheckGroupUID != nil:
+		info, rawStatus, err := s.getGroupInfo(ctx, orgUID, *resource.CheckGroupUID, groupCounts)
+		if err != nil {
+			return unknown, true
+		}
+
+		resource.Check = info
+
+		return models.PageResourceStatus{
+			Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
+		}, true
+	case resource.CheckUID != nil:
+		info, rawStatus, err := s.getCheckInfo(ctx, orgUID, *resource.CheckUID)
+		if err != nil {
+			return unknown, true
+		}
+
+		resource.Check = info
+		// A disabled check is not monitored: its frozen status says nothing
+		// about the service, so it stays out of the rollup (as disabled members
+		// already do in a group's rollup). A declared impact is a person's
+		// word, not a probe's: it counts.
+		if info.disabled && declared == nil {
+			return models.PageResourceStatus{}, false
+		}
+
+		return models.PageResourceStatus{
+			Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
+		}, true
+	}
+
+	return models.PageResourceStatus{}, false
 }
 
 // setSectionRollup stores a section's live status and counts. An empty section
