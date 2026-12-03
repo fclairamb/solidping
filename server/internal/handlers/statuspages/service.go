@@ -793,7 +793,7 @@ type StatusCountsResponse struct {
 	Degraded    int `json:"degraded"`
 	// Partial counts the resources an open incident declares in partial
 	// outage (spec 2026-12-03-03).
-	Partial int `json:"partial"`
+	Partial     int `json:"partial"`
 	Down        int `json:"down"`
 	Maintenance int `json:"maintenance"`
 	Unknown     int `json:"unknown"`
@@ -904,16 +904,16 @@ type StatusPageResourceResponse struct {
 	// selector (spec 2026-08-29-11). The dashboard renders those with an "auto"
 	// badge and without a delete control — the selector decides, not the
 	// operator. Absent (false) means a normal manual row.
-	ManagedBySelector bool                      `json:"managedBySelector,omitempty"`
-	Position          int                       `json:"position"`
-	Check             *ResourceCheckInfo        `json:"check,omitempty"`
+	ManagedBySelector bool               `json:"managedBySelector,omitempty"`
+	Position          int                `json:"position"`
+	Check             *ResourceCheckInfo `json:"check,omitempty"`
 	// Impact is the level an open status page incident declares on the
 	// resource (spec 2026-12-03-03). While it is set it replaces the live
 	// status on the public page and in the rollup; check.status stays the live
 	// value. Absent when no open incident declares one.
 	Impact       *models.ComponentImpact   `json:"impact,omitempty"`
 	Availability *ResourceAvailabilityData `json:"availability,omitempty"`
-	CreatedAt         *time.Time                `json:"createdAt,omitempty"`
+	CreatedAt    *time.Time                `json:"createdAt,omitempty"`
 }
 
 // ResourceCheckInfo contains live data for a resource. For a group resource it
