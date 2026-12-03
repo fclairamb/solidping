@@ -1,5 +1,7 @@
 import { subDays, subHours, startOfMinute } from "date-fns";
 
+import { mergeResultTiers } from "@/lib/result-tiers";
+
 /** The chart's default time ranges. */
 export type TimeRange = "hour" | "day" | "week" | "month";
 
@@ -89,22 +91,27 @@ export function chartRollupTier(
   // 2026-11-28-02): the server then serves the raw rows of the window from the
   // archive, so the usual rule applies (raw for an hour, or for a day of a slow
   // check).
-  if (
+  const pastWindow = zoom != null && zoom.from < nowMs - RAW_RETENTION_MS;
+  const tier =
     !archived &&
-    zoom &&
-    zoom.from < nowMs - RAW_RETENTION_MS &&
+    pastWindow &&
     (effectiveRange === "hour" || effectiveRange === "day")
-  ) {
-    return "hour";
-  }
-
-  return effectiveRange === "month"
-    ? "hour,day"
-    : effectiveRange === "week"
       ? "hour"
-      : effectiveRange === "day" && denseEnoughForHourly
-        ? "hour"
-        : "";
+      : effectiveRange === "month"
+        ? "hour,day"
+        : effectiveRange === "week"
+          ? "hour"
+          : effectiveRange === "day" && denseEnoughForHourly
+            ? "hour"
+            : "";
+
+  // The hourly rollups are compacted in turn into daily ones after
+  // aggregation.retention_hour (7 days by default, configurable down to one):
+  // a past window asking for "hour" alone comes back empty once its hours are
+  // gone, even though the uptime bar below still shows them as days. The tiers
+  // are disjoint (a compaction deletes its sources), so adding "day" never
+  // draws a span twice, and both stay on the rollup side of the partial index.
+  return pastWindow && tier === "hour" ? "hour,day" : tier;
 }
 
 /** The window bounds every tier of a plan shares. */
@@ -338,4 +345,81 @@ export function archiveHintFor(
     total,
     probe: !rows.some((row) => row.archived === true),
   };
+}
+
+/** Coverage key of the archived rows of every region, for a regionless bucket. */
+const ANY_REGION = "\u0000any";
+
+/** Row shape `withArchivedDetail` needs — structural, like `SeamAnchorRow`. */
+export interface ArchivedMergeRow {
+  uid?: string;
+  periodType?: string;
+  periodStart?: string;
+  periodEnd?: string;
+  region?: string;
+}
+
+/**
+ * The rows the chart draws for a past window once its archived individual
+ * results are loaded: those results, plus every rollup bucket the archive has
+ * nothing under.
+ *
+ * The archive only holds what a compaction deleted while archiving was on, so
+ * a window reaching back before archiving started (or with archiving off for a
+ * while) is covered only in part. Drawing the archived rows alone left the
+ * rest of the window empty. A rollup bucket is replaced only when an archived
+ * row of the same region (any region, for a bucket without one) starts inside
+ * it. The raw rows of the window are
+ * dropped: the archive list already merges the raw rows the database still
+ * has.
+ */
+export function withArchivedDetail<T extends ArchivedMergeRow>(
+  windowRows: readonly T[],
+  archivedRows: readonly T[],
+): T[] {
+  const startsByRegion = new Map<string, number[]>();
+
+  for (const row of archivedRows) {
+    const start = row.periodStart ? Date.parse(row.periodStart) : Number.NaN;
+    if (Number.isNaN(start)) continue;
+
+    // A rollup bucket with no region is matched against every region.
+    for (const key of [row.region ?? "", ANY_REGION]) {
+      const starts = startsByRegion.get(key) ?? [];
+      starts.push(start);
+      startsByRegion.set(key, starts);
+    }
+  }
+
+  for (const starts of startsByRegion.values()) starts.sort((a, b) => a - b);
+
+  const covered = (row: T, from: number, to: number): boolean => {
+    const starts = startsByRegion.get(row.region ?? ANY_REGION);
+    if (!starts) return false;
+
+    // First archived start >= from, then check it is before the bucket's end.
+    let lo = 0;
+    let hi = starts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid] < from) lo = mid + 1;
+      else hi = mid;
+    }
+
+    return lo < starts.length && starts[lo] < to;
+  };
+
+  const uncoveredRollups = windowRows.filter((row) => {
+    if (row.periodType === "raw" || !row.periodStart || !row.periodEnd) {
+      return false;
+    }
+
+    const from = Date.parse(row.periodStart);
+    const to = Date.parse(row.periodEnd);
+    if (Number.isNaN(from) || Number.isNaN(to)) return false;
+
+    return !covered(row, from, to);
+  });
+
+  return mergeResultTiers<T>([uncoveredRollups, [...archivedRows]]);
 }

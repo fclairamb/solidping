@@ -92,7 +92,8 @@ interface ResponseTimeChartProps {
   // undefined) to reset the zoom.
   onZoomChange?: (from?: number, to?: number) => void;
   /** The archived individual results of the zoomed window (spec
-   * 2026-11-29-01): when given they replace the rollup points. */
+   * 2026-11-29-01), merged with the rollup buckets the archive does not cover
+   * (`withArchivedDetail`): when given they replace the window's points. */
   archivedRows?: OrgResult[];
   /** True while those rows are still being loaded. */
   archivedLoading?: boolean;
