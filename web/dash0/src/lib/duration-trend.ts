@@ -10,6 +10,7 @@ const RANGE_MS: Record<TimeRange, number> = {
   day: 24 * 3_600_000,
   week: 7 * 24 * 3_600_000,
   month: 30 * 24 * 3_600_000,
+  year: 365 * 24 * 3_600_000,
 };
 
 /** The window of equal length ending where the current one starts: the zoom

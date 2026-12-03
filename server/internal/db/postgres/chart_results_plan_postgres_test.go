@@ -110,6 +110,7 @@ func TestChartQueriesUseIndexes_Postgres(t *testing.T) {
 	r.NoError(err)
 
 	monthStart := time.Now().UTC().AddDate(0, 0, -30)
+	yearStart := time.Now().UTC().AddDate(0, 0, -365)
 	weekStart := time.Now().UTC().AddDate(0, 0, -7)
 
 	// Exactly the tier lists chartFetchParams can emit
@@ -124,6 +125,11 @@ func TestChartQueriesUseIndexes_Postgres(t *testing.T) {
 		periodTypes []string
 		startAfter  time.Time
 	}{
+		{
+			"year rollups",
+			[]string{models.PeriodTypeHour, models.PeriodTypeDay, models.PeriodTypeMonth},
+			yearStart,
+		},
 		{"month rollups", []string{models.PeriodTypeHour, models.PeriodTypeDay}, monthStart},
 		{"week rollups", []string{models.PeriodTypeHour}, weekStart},
 		{"month raw", []string{models.PeriodTypeRaw}, monthStart},

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TimeRange } from "@/lib/chart-window";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 
-const RANGES: TimeRange[] = ["hour", "day", "week", "month"];
+const RANGES: TimeRange[] = ["hour", "day", "week", "month", "year"];
 
 interface ChartRangeControlProps {
   value: TimeRange;
@@ -12,7 +12,7 @@ interface ChartRangeControlProps {
   testIdPrefix: string;
 }
 
-/** The Hour / Day / Week / Month picker of the check charts. */
+/** The Hour / Day / Week / Month / Year picker of the check charts. */
 export function ChartRangeControl({
   value,
   onChange,
