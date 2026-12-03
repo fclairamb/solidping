@@ -1616,6 +1616,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgChecksResults := orgGroup("/orgs/:org/checks/:check/results")
 	orgChecksResults.GET("/:uid", resultsHandler.GetResult)
 
+	// Reset the history of a check before a date (issue #1211): org admins
+	// only, structurally, like the other destructive check routes.
+	orgChecksAdmin.DELETE("/:checkUid/results", resultsHandler.ResetHistory)
+
 	// Per-check availability statistics (real per-period probe-ratio + incidents)
 	availabilityService := availability.NewService(s.dbService, s.config)
 	availabilityHandler := availability.NewHandler(availabilityService, s.config)

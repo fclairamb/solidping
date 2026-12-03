@@ -22,6 +22,7 @@
     "check.deleted": "Comprobación eliminada",
     "check.placement_changed": "Comprobación movida a otra región",
     "check.baseline_captured": "Referencia DNS guardada",
+    "check.history_reset": "Historial de la comprobación restablecido",
     "check.ai_repair_attempted": "Reparación IA intentada",
     "check.ai_repair_proposed": "Reparación IA propuesta",
     "check.ai_repair_applied": "Reparación IA aplicada",

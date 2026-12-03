@@ -22,6 +22,7 @@
     "check.deleted": "监控项删除",
     "check.placement_changed": "监控项迁移到其他区域",
     "check.baseline_captured": "捕获 DNS 基线",
+    "check.history_reset": "监控项历史已重置",
     "check.ai_repair_attempted": "尝试 AI 修复",
     "check.ai_repair_proposed": "提出 AI 修复",
     "check.ai_repair_applied": "应用 AI 修复",

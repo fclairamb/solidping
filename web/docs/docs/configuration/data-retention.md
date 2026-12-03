@@ -113,6 +113,33 @@ outside SolidPing, set `SP_ARCHIVE_ENABLED=true`: before deleting them, the
 aggregation job writes them as Vortex files in the file storage. See
 [Result Archive](/configuration/result-archive).
 
+## Resetting the history of a check
+
+A check that was misconfigured at first fails its first runs, and those
+failures lower its availability on SLOs, badges and status pages. An org admin
+can delete the history of a check **before a date**: on the check page, open
+the menu and choose **Reset history**, or call
+`DELETE /api/v1/orgs/{org}/checks/{checkUid}/results?before=<RFC3339>`.
+
+- The results of the check before the date go, raw and rolled up. A summary row
+  cannot be split: when the date falls inside an hour, day or month summary,
+  the whole summary goes and the date moves to its end. The dashboard shows
+  this effective date in the confirmation, and the API returns it as
+  `effectiveBefore` (`?dryRun=true` returns it without deleting anything).
+- With the [result archive](/configuration/result-archive) on, the archive
+  files of the deleted hours and days go too.
+- The incidents of the check resolved before the date go, with their status
+  page publications. An incident still open, or resolved after the date, stays.
+- The current status of the check is not touched.
+- SLOs, badges and status pages read the same results, so they follow. Public
+  pages catch up when their HTTP cache expires.
+- A `check.history_reset` event records the user and the date in the
+  [audit log](/features/audit-log). The reset does not delete it.
+
+Only the beginning of the history can be dropped, never a range in the middle:
+an outage cannot be cut out of it. A full wipe is a reset with the date set to
+now.
+
 ## Choosing values
 
 Retention is the main lever on database size: raw rows dominate storage (a

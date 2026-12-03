@@ -2001,6 +2001,9 @@ func (s *Service) queueLifecycleNotifications(
 		// A captured dns baseline (spec 2026-10-03-04) is bookkeeping: on the
 		// check's timeline, never paged.
 		models.EventTypeCheckBaselineCaptured,
+		// A history reset (issue #1211) is an admin action on the check's
+		// timeline and in the audit log, never paged.
+		models.EventTypeCheckHistoryReset,
 		// AI repair bookkeeping and token usage (spec 2026-10-03-07): on the
 		// check's timeline, never paged. An applied auto-repair notifies its
 		// owner by email from the repair itself.

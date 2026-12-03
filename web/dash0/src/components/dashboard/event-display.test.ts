@@ -237,6 +237,8 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["check.placement_changed", "🔀"],
     // DNS baseline capture (spec 2026-10-03-04): timeline only, dash0 owns it.
     ["check.baseline_captured", "📌"],
+    // History reset (issue #1211): an audit/timeline event only.
+    ["check.history_reset", "🧹"],
     // AI-authored js checks (spec 2026-10-03-07): timeline only, dash0 owns it.
     ["check.ai_repair_attempted", "🤖"],
     ["check.ai_repair_proposed", "📝"],
