@@ -28,7 +28,8 @@ func captureDefaultLog(t *testing.T) *bytes.Buffer {
 //nolint:paralleltest // swaps the default logger
 func TestAcknowledge_StaleIncidentLogsAtWarn(t *testing.T) {
 	buf := captureDefaultLog(t)
-	ctx, svc, incidents, _ := installedService(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 	incidents.ackErr = models.ErrIncidentNotFound
 
 	_, err := DispatchInteraction(ctx, svc, ackInteraction())
@@ -40,7 +41,8 @@ func TestAcknowledge_StaleIncidentLogsAtWarn(t *testing.T) {
 //nolint:paralleltest // swaps the default logger
 func TestAcknowledge_OtherErrorLogsAtError(t *testing.T) {
 	buf := captureDefaultLog(t)
-	ctx, svc, incidents, _ := installedService(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 	incidents.ackErr = errAckBoom
 
 	_, err := DispatchInteraction(ctx, svc, ackInteraction())

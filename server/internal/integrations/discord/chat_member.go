@@ -149,37 +149,52 @@ func chatMember(
 		return actor, ephemeral(notConnectedMessage)
 	}
 
-	userUID := identitylink.DiscordUserToMember(ctx, svc.db, conn, cmd.UserID)
-	if userUID == "" {
-		return actor, ephemeral(fmt.Sprintf(
-			"🔒 Your Discord account is not linked to a SolidPing user, so SolidPing cannot act on your behalf. "+
-				"Connect your Discord account in %s, then try again.",
-			svc.dashLink(ctx, conn.OrganizationUID, "/account/notifications", "Account → Notifications")))
-	}
-
-	switch err := svc.requireChatMember(ctx, conn.OrganizationUID, userUID, minRole); {
-	case errors.Is(err, ErrChatRoleTooLow):
-		role := models.MemberRole("")
-		if member, _ := svc.db.GetMemberByUserAndOrg(ctx, userUID, conn.OrganizationUID); member != nil {
-			role = member.Role
-		}
-
-		if minRole == models.MemberRoleUser {
-			return actor, ephemeral(fmt.Sprintf(
-				"🔒 Your SolidPing role (%s) is read-only: ask an admin for the `%s` role to %s.",
-				role, minRole, action))
-		}
-
-		return actor, ephemeral(fmt.Sprintf(
-			"🔒 Your SolidPing role (%s) is not enough: ask an admin for the `%s` role to %s.",
-			role, minRole, action))
-	case err != nil:
-		return actor, ephemeral("🔒 Your SolidPing account is not a member of this organization.")
+	userUID, refusal := svc.boundMember(ctx, conn, cmd.UserID, minRole, action)
+	if refusal != "" {
+		return actor, ephemeral(refusal)
 	}
 
 	actor.UserUID = userUID
 
 	return actor, nil
+}
+
+// boundMember resolves the SolidPing member the Discord account discordUserID
+// is bound to in conn's org, and checks that member is joined with at least
+// minRole. It returns the member's user uid, or the refusal text to reply with
+// (the Discord commands and the Acknowledge button share these texts).
+func (s *Service) boundMember(
+	ctx context.Context, conn *models.Integration, discordUserID string, minRole models.MemberRole, action string,
+) (string, string) {
+	userUID := identitylink.DiscordUserToMember(ctx, s.db, conn, discordUserID)
+	if userUID == "" {
+		return "", fmt.Sprintf(
+			"🔒 Your Discord account is not linked to a SolidPing user, so SolidPing cannot act on your behalf. "+
+				"Connect your Discord account in %s, then try again.",
+			s.dashLink(ctx, conn.OrganizationUID, "/account/notifications", "Account → Notifications"))
+	}
+
+	switch err := s.requireChatMember(ctx, conn.OrganizationUID, userUID, minRole); {
+	case errors.Is(err, ErrChatRoleTooLow):
+		role := models.MemberRole("")
+		if member, _ := s.db.GetMemberByUserAndOrg(ctx, userUID, conn.OrganizationUID); member != nil {
+			role = member.Role
+		}
+
+		if minRole == models.MemberRoleUser {
+			return "", fmt.Sprintf(
+				"🔒 Your SolidPing role (%s) is read-only: ask an admin for the `%s` role to %s.",
+				role, minRole, action)
+		}
+
+		return "", fmt.Sprintf(
+			"🔒 Your SolidPing role (%s) is not enough: ask an admin for the `%s` role to %s.",
+			role, minRole, action)
+	case err != nil:
+		return "", "🔒 Your SolidPing account is not a member of this organization."
+	}
+
+	return userUID, ""
 }
 
 // dashLink renders a Discord markdown link into the org's dashboard, or the

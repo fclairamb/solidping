@@ -97,16 +97,17 @@ func TestAckActorPerOrigin(t *testing.T) {
 			wantUserUID: true,
 		},
 		{
-			name: "discord — no users row exists for the acker",
-			ack: func(t *testing.T, ctx context.Context, s *resolveSetup, _ string) {
+			name: "discord — credited to the linked user, labeled by the Discord name",
+			ack: func(t *testing.T, ctx context.Context, s *resolveSetup, userUID string) {
 				t.Helper()
 				_, err := s.svc.AcknowledgeIncidentFromDiscord(
-					ctx, s.org.UID, s.incident.UID, "D0BOB", "bob", "G0ACME",
+					ctx, s.org.UID, s.incident.UID, discordActor(userUID, "D0BOB", "bob", "G0ACME"),
 				)
 				require.NoError(t, err)
 			},
-			wantName: "bob",
-			wantVia:  "discord",
+			wantName:    "bob",
+			wantVia:     "discord",
+			wantUserUID: true,
 		},
 		{
 			name: "telegram — the person who pressed wins over the linked account",

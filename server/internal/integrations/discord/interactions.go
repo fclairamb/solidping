@@ -273,13 +273,28 @@ func acknowledgeFromInteraction(
 	userID := interaction.InvokerID()
 	userName := interaction.InvokerName()
 
-	orgUID, ok := ackOrgUID(ctx, svc, interaction, incidentUID, userID)
+	conn, ok := ackConnection(ctx, svc, interaction, incidentUID, userID)
 	if !ok {
 		return ephemeralResponse(notConnectedMessage), nil
 	}
 
+	// The presser must be bound to a joined member with the `user` role or
+	// above, in the guild and in a DM alike (security finding BE1): an ack
+	// cancels the escalation, so "can see the alert channel" is not enough. A
+	// refusal is ephemeral and leaves the message and its buttons untouched.
+	userUID, refusal := svc.boundMember(ctx, conn, userID, models.MemberRoleUser, "acknowledge incidents")
+	if refusal != "" {
+		return ephemeralResponse(refusal), nil
+	}
+
 	incident, err := svc.incidentsService.AcknowledgeIncidentFromDiscord(
-		ctx, orgUID, incidentUID, userID, userName, interaction.GuildID,
+		ctx, conn.OrganizationUID, incidentUID, models.ChatActor{
+			UserUID: userUID,
+			Author: &models.ChatAuthor{
+				Platform: string(models.ConnectionTypeDiscord),
+				UserID:   userID, UserName: userName, WorkspaceID: interaction.GuildID,
+			},
+		},
 	)
 	if err != nil {
 		// A stale button on a deleted incident is the user's click, not a
@@ -327,7 +342,9 @@ func acknowledgedEmbeds(_ *Interaction) []Embed {
 	return nil
 }
 
-// ackOrgUID resolves the organization an Acknowledge press belongs to.
+// ackConnection resolves the organization an Acknowledge press belongs to, as
+// the guild's integration, or for a DM an integration stub that only names the
+// org (enough to resolve the presser's binding in it).
 //
 // Two shapes, because a button lives in two places now:
 //
@@ -346,23 +363,23 @@ func acknowledgedEmbeds(_ *Interaction) []Embed {
 // UID is enough to acknowledge somebody else's incident from a DM, and an
 // incident UID travels in every alert, every dashboard URL and every webhook.
 // Here, an org the presser is not bound to is never even looked at.
-func ackOrgUID(
+func ackConnection(
 	ctx context.Context, svc *Service, interaction *Interaction, incidentUID, userID string,
-) (string, bool) {
+) (*models.Integration, bool) {
 	if interaction.GuildID != "" {
 		conn, err := svc.GetConnectionByGuildID(ctx, interaction.GuildID)
 		if err != nil || conn == nil {
 			slog.WarnContext(ctx, "Discord ack from an unconnected guild",
 				"guild_id", interaction.GuildID, "error", err)
 
-			return "", false
+			return nil, false
 		}
 
-		return conn.OrganizationUID, true
+		return conn, true
 	}
 
 	if userID == "" {
-		return "", false
+		return nil, false
 	}
 
 	contacts, err := svc.db.ListUserContactsByTypeValue(
@@ -371,7 +388,7 @@ func ackOrgUID(
 		slog.WarnContext(ctx, "Could not resolve the org for a Discord DM acknowledgment",
 			"discord_user_id", userID, "error", err)
 
-		return "", false
+		return nil, false
 	}
 
 	for _, contact := range contacts {
@@ -382,14 +399,17 @@ func ackOrgUID(
 		}
 
 		if _, incErr := svc.db.GetIncident(ctx, contact.OrganizationUID, incidentUID); incErr == nil {
-			return contact.OrganizationUID, true
+			return &models.Integration{
+				Type:            models.ConnectionTypeDiscord,
+				OrganizationUID: contact.OrganizationUID,
+			}, true
 		}
 	}
 
 	slog.WarnContext(ctx, "Discord DM acknowledgment for an incident the presser cannot reach",
 		"discord_user_id", userID, "incident_uid", incidentUID)
 
-	return "", false
+	return nil, false
 }
 
 // postAcknowledgmentNotice posts "<@user> acknowledged the incident" into the
