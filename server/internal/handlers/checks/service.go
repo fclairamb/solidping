@@ -610,6 +610,12 @@ type Service struct {
 	// checkStatsTTL overrides defaultCheckStatsTTL. Zero = use the default;
 	// only tests set it.
 	checkStatsTTL time.Duration
+	// availabilityCache caches the availability part of GetCheckStats
+	// (fclairamb/solidping-business#140). Zero value is usable.
+	availabilityCache availabilityStatsCache
+	// availabilityStatsTTL overrides defaultAvailabilityStatsTTL. Zero = use
+	// the default; only tests set it.
+	availabilityStatsTTL time.Duration
 	// tasks cancels a crawl's run in progress (SetTaskCanceler). Nil = not
 	// wired: the run is canceled at its next claim.
 	tasks TaskCanceler

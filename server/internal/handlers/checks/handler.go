@@ -285,7 +285,7 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 // rows — so every counter was silently wrong for orgs with more checks than
 // that. The counts here come from a single SQL GROUP BY over the whole table.
 //
-// The response is served from a per-org in-memory cache with a
+// The counters are served from a per-org in-memory cache with a
 // defaultCheckStatsTTL (1 minute) lifetime, so it can lag a check
 // create/delete/status flip by up to that long. That is deliberate: these are
 // informational counters on a polling dashboard, and the alternative — busting
@@ -294,17 +294,67 @@ func ParseLabelsFilter(labelsParam string) (map[string]string, error) {
 // exact, immediately-consistent count must use the list endpoint's
 // pagination.total instead.
 //
+// `?with=counts,availability` narrows the response to the listed parts
+// (fclairamb/solidping-business#140): the availability part scans the org's
+// trailing 30 days of results and can take seconds on a cold cache, so the
+// dashboard fetches the counters on their own and renders them first. Without
+// `with` the response carries every field, as it always did. The availability
+// part is cached for defaultAvailabilityStatsTTL (5 minutes).
+//
 // Route ordering note: this MUST stay registered ahead of
 // GET /orgs/:org/checks/:checkUid, or "stats" is captured as a check UID.
 func (h *Handler) GetCheckStats(writer http.ResponseWriter, req *http.Request) error {
 	orgSlug := httpx.Param(req, "org")
 
-	stats, err := h.svc.GetCheckStats(req.Context(), orgSlug)
+	parts, err := ParseCheckStatsWith(req.URL.Query().Get("with"))
+	if err != nil {
+		return h.WriteValidationError(writer, "Invalid with parameter", []base.ValidationErrorField{
+			{Name: "with", Message: "Allowed values: counts, availability"},
+		})
+	}
+
+	stats, err := h.svc.GetCheckStatsParts(req.Context(), orgSlug, parts)
 	if err != nil {
 		return h.handleListError(writer, req, err)
 	}
 
-	return h.WriteJSON(writer, http.StatusOK, stats)
+	if parts == AllCheckStatsParts() {
+		return h.WriteJSON(writer, http.StatusOK, stats)
+	}
+
+	body, err := checkStatsPartBody(&stats, parts)
+	if err != nil {
+		return h.WriteInternalError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, body)
+}
+
+// checkStatsPartBody keeps only the JSON keys of the requested part, so a
+// narrowed response never carries a zero or null that reads like real data.
+func checkStatsPartBody(stats *CheckStatsResponse, parts CheckStatsParts) (map[string]json.RawMessage, error) {
+	raw, err := json.Marshal(stats)
+	if err != nil {
+		return nil, err
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+
+	for key := range fields {
+		keep := parts.Counts
+		if isAvailabilityStatsKey(key) {
+			keep = parts.Availability
+		}
+
+		if !keep {
+			delete(fields, key)
+		}
+	}
+
+	return fields, nil
 }
 
 // ListChecks handles listing all checks for an organization.

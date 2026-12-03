@@ -8,4 +8,5 @@ import "time"
 // never part of the shipped API.
 func SetCheckStatsTTLForTest(s *Service, ttl time.Duration) {
 	s.checkStatsTTL = ttl
+	s.availabilityStatsTTL = ttl
 }

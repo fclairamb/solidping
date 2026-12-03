@@ -54,7 +54,7 @@ import {
   useEscalationPolicies,
   useCheckTypes,
   useEntitlements,
-  useCheckStats,
+  useCheckStatsCounts,
   useStalePublications,
   useCheck,
   type Check,
@@ -1485,7 +1485,7 @@ function ChecksIndexPage() {
   // internal/all scope shows checks the aggregate does not count, so then only
   // "N checks" is shown. Unfiltered, the loaded list IS the total. Hidden while
   // the stream is still climbing, so the number never counts up on screen.
-  const { data: checkStats } = useCheckStats(org, { refetchInterval: 30_000 });
+  const { data: checkStats } = useCheckStatsCounts(org, { refetchInterval: 30_000 });
   const resultCountText = (() => {
     if (checksStreaming) return null;
     const shown = loadedChecks.length;

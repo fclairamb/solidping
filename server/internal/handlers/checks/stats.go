@@ -2,8 +2,14 @@ package checks
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -28,6 +34,84 @@ import (
 // wiring every field-level write would trade a minute of counter staleness
 // for no real benefit.
 const defaultCheckStatsTTL = time.Minute
+
+// defaultAvailabilityStatsTTL is how long the availability half of the stats
+// (Availability24h/7d/30d) is served before it is recomputed
+// (fclairamb/solidping-business#140). It is cached apart from the counters and
+// for longer: the counters are one cheap GROUP BY over `checks`, while the
+// availability folds every `results` row of the trailing 30 days. On an org
+// with a few hundred checks that query took 3 to 7 s on a cold cache, and a
+// percentage over 24h, 7d or 30d barely moves in five minutes. Check creates
+// and deletes do not bust it: a new check has no results yet, and a deleted
+// check's results still count until they age out.
+const defaultAvailabilityStatsTTL = 5 * time.Minute
+
+// availabilityComputeTimeout bounds one shared availability computation,
+// which runs detached from the request that started it.
+const availabilityComputeTimeout = time.Minute
+
+// The `with` tokens of GET /checks/stats (fclairamb/solidping-business#140).
+// Each names one independently computed half of the response, so the
+// dashboard can render the cheap counters without waiting for availability.
+const (
+	CheckStatsWithCounts       = "counts"
+	CheckStatsWithAvailability = "availability"
+)
+
+// ErrInvalidCheckStatsWith is returned by ParseCheckStatsWith for a token it
+// does not know.
+var ErrInvalidCheckStatsWith = errors.New("invalid with token")
+
+// CheckStatsParts selects which halves of CheckStatsResponse to compute.
+type CheckStatsParts struct {
+	// Counts: Total, Enabled, Disabled, ByStatus, Down, HardDown and
+	// OldestEnabledCheckCreatedAt.
+	Counts bool
+	// Availability: Availability24h, Availability7d and Availability30d.
+	Availability bool
+}
+
+// AllCheckStatsParts is what a request without `with` gets: everything.
+func AllCheckStatsParts() CheckStatsParts {
+	return CheckStatsParts{Counts: true, Availability: true}
+}
+
+// ParseCheckStatsWith parses the comma-separated `with` query parameter. An
+// absent or blank value selects every part, so existing clients keep the full
+// response.
+func ParseCheckStatsWith(raw string) (CheckStatsParts, error) {
+	var parts CheckStatsParts
+
+	for _, token := range strings.Split(raw, ",") {
+		switch strings.TrimSpace(token) {
+		case "":
+		case CheckStatsWithCounts:
+			parts.Counts = true
+		case CheckStatsWithAvailability:
+			parts.Availability = true
+		default:
+			return CheckStatsParts{}, fmt.Errorf("%w: %q", ErrInvalidCheckStatsWith, strings.TrimSpace(token))
+		}
+	}
+
+	if !parts.Counts && !parts.Availability {
+		return AllCheckStatsParts(), nil
+	}
+
+	return parts, nil
+}
+
+// availabilityStatsKeys lists the JSON keys of the availability part; every
+// other key of CheckStatsResponse belongs to the counts part.
+func availabilityStatsKeys() []string {
+	return []string{"availability24h", "availability7d", "availability30d"}
+}
+
+// isAvailabilityStatsKey reports whether a JSON key of CheckStatsResponse
+// belongs to the availability part (the rest belongs to the counts part).
+func isAvailabilityStatsKey(key string) bool {
+	return slices.Contains(availabilityStatsKeys(), key)
+}
 
 // The trailing windows the availability fields are computed over: 24h for
 // Availability24h (spec 2026-08-26-09), 7d and 30d for the dashboard's window
@@ -135,46 +219,111 @@ func isHardDownWireStatus(status string) bool {
 	return status == models.WireStatusDown || status == models.WireStatusError
 }
 
-// GetCheckStats returns the org's aggregate check counters, served from a
-// per-org cache with a defaultCheckStatsTTL lifetime. A miss runs exactly one
-// GROUP BY query; the result is never assembled by listing checks.
+// GetCheckStats returns every part of the org's aggregate check stats. See
+// GetCheckStatsParts.
 func (s *Service) GetCheckStats(ctx context.Context, orgSlug string) (CheckStatsResponse, error) {
+	return s.GetCheckStatsParts(ctx, orgSlug, AllCheckStatsParts())
+}
+
+// GetCheckStatsParts returns the requested parts of the org's aggregate check
+// stats; the fields of a part not requested are left zero. Each part has its
+// own per-org cache: the counters live defaultCheckStatsTTL and cost one
+// GROUP BY on a miss (never a listing of checks), the availability lives
+// defaultAvailabilityStatsTTL and costs the two `results` aggregates of
+// db.Service.GetOrgAvailability.
+func (s *Service) GetCheckStatsParts(
+	ctx context.Context, orgSlug string, parts CheckStatsParts,
+) (CheckStatsResponse, error) {
 	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
 	if err != nil {
 		return CheckStatsResponse{}, ErrOrganizationNotFound
 	}
 
+	var stats CheckStatsResponse
+
+	if parts.Counts {
+		stats, err = s.checkStatusStats(ctx, org.UID)
+		if err != nil {
+			return CheckStatsResponse{}, err
+		}
+	}
+
+	if parts.Availability {
+		avail, availErr := s.availabilityStats(ctx, org.UID)
+		if availErr != nil {
+			return CheckStatsResponse{}, availErr
+		}
+
+		stats.Availability24h = avail[0]
+		stats.Availability7d = avail[1]
+		stats.Availability30d = avail[2]
+	}
+
+	return stats, nil
+}
+
+// checkStatusStats returns the counts part, from the cache when fresh.
+func (s *Service) checkStatusStats(ctx context.Context, orgUID string) (CheckStatsResponse, error) {
 	ttl := s.checkStatsTTL
 	if ttl <= 0 {
 		ttl = defaultCheckStatsTTL
 	}
 
-	if cached, ok := s.checkStats.get(org.UID, ttl); ok {
+	if cached, ok := s.checkStats.get(orgUID, ttl); ok {
 		return cached, nil
 	}
 
-	rows, err := s.db.GetCheckStatusCounts(ctx, org.UID)
-	if err != nil {
-		return CheckStatsResponse{}, err
-	}
-
-	now := s.now()
-
-	availCounts, err := s.db.GetOrgAvailability(ctx, org.UID, now, []time.Duration{
-		availability24hWindow, availability7dWindow, availability30dWindow,
-	})
+	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID)
 	if err != nil {
 		return CheckStatsResponse{}, err
 	}
 
 	stats := foldCheckStatusCounts(rows)
-	stats.Availability24h = availabilityPct(availCounts[0])
-	stats.Availability7d = availabilityPct(availCounts[1])
-	stats.Availability30d = availabilityPct(availCounts[2])
-
-	s.checkStats.put(org.UID, &stats)
+	s.checkStats.put(orgUID, &stats)
 
 	return stats, nil
+}
+
+// availabilityStats returns the 24h, 7d and 30d availability percentages,
+// from the cache when fresh. Concurrent misses for one org share a single
+// computation: on a cold cache every open dashboard of the org asks at once,
+// and each would otherwise run the same multi-second scan.
+func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*float64, error) {
+	ttl := s.availabilityStatsTTL
+	if ttl <= 0 {
+		ttl = defaultAvailabilityStatsTTL
+	}
+
+	if cached, ok := s.availabilityCache.get(orgUID, ttl); ok {
+		return cached, nil
+	}
+
+	res, err, _ := s.availabilityCache.flight.Do(orgUID, func() (any, error) {
+		// Detached from the caller: the result is shared with every waiter
+		// and cached, so one client going away must not fail the others.
+		// Bounded on its own instead.
+		computeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), availabilityComputeTimeout)
+		defer cancel()
+
+		counts, err := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
+			availability24hWindow, availability7dWindow, availability30dWindow,
+		})
+		if err != nil {
+			return [3]*float64{}, err
+		}
+
+		avail := [3]*float64{availabilityPct(counts[0]), availabilityPct(counts[1]), availabilityPct(counts[2])}
+		s.availabilityCache.put(orgUID, avail)
+
+		return avail, nil
+	})
+	if err != nil {
+		return [3]*float64{}, err
+	}
+
+	avail, _ := res.([3]*float64)
+
+	return avail, nil
 }
 
 // availabilityPct is the percentage of counts, nil when the window had no
@@ -288,4 +437,44 @@ func (c *checkStatsCache) invalidate(orgUID string) {
 	defer c.mu.Unlock()
 
 	delete(c.entries, orgUID)
+}
+
+// availabilityEntry is one cached org availability snapshot.
+type availabilityEntry struct {
+	avail      [3]*float64
+	computedAt time.Time
+}
+
+// availabilityStatsCache is the per-org cache of the availability part. The
+// pointed-to floats are never mutated once stored, so entries are shared
+// as-is.
+type availabilityStatsCache struct {
+	mu      sync.Mutex
+	entries map[string]availabilityEntry
+	flight  singleflight.Group
+}
+
+// get returns the org's cached availability when younger than ttl.
+func (c *availabilityStatsCache) get(orgUID string, ttl time.Duration) ([3]*float64, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.entries[orgUID]
+	if !ok || time.Since(entry.computedAt) >= ttl {
+		return [3]*float64{}, false
+	}
+
+	return entry.avail, true
+}
+
+// put stores a freshly computed availability snapshot for the org.
+func (c *availabilityStatsCache) put(orgUID string, avail [3]*float64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.entries == nil {
+		c.entries = make(map[string]availabilityEntry)
+	}
+
+	c.entries[orgUID] = availabilityEntry{avail: avail, computedAt: time.Now()}
 }

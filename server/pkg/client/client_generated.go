@@ -3953,6 +3953,45 @@ func (e GetMemoryParamsGc) Valid() bool {
 	}
 }
 
+// Defines values for DownloadAgentReleaseParamsAsset.
+const (
+	DownloadAgentReleaseParamsAssetSolidpingChecksumsTxt   DownloadAgentReleaseParamsAsset = "solidping-checksums.txt"
+	DownloadAgentReleaseParamsAssetSolidpingLinuxAmd64Gz   DownloadAgentReleaseParamsAsset = "solidping-linux-amd64.gz"
+	DownloadAgentReleaseParamsAssetSolidpingLinuxArm64Gz   DownloadAgentReleaseParamsAsset = "solidping-linux-arm64.gz"
+	DownloadAgentReleaseParamsAssetSolidpingLinuxRiscv64Gz DownloadAgentReleaseParamsAsset = "solidping-linux-riscv64.gz"
+)
+
+// Valid indicates whether the value is a known member of the DownloadAgentReleaseParamsAsset enum.
+func (e DownloadAgentReleaseParamsAsset) Valid() bool {
+	switch e {
+	case DownloadAgentReleaseParamsAssetSolidpingChecksumsTxt:
+		return true
+	case DownloadAgentReleaseParamsAssetSolidpingLinuxAmd64Gz:
+		return true
+	case DownloadAgentReleaseParamsAssetSolidpingLinuxArm64Gz:
+		return true
+	case DownloadAgentReleaseParamsAssetSolidpingLinuxRiscv64Gz:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
+const (
+	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
+)
+
+// Valid indicates whether the value is a known member of the RotateAgentSealingKey202JSONResponseBodyStatus enum.
+func (e RotateAgentSealingKey202JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case RotateAgentSealingKey202JSONResponseBodyStatusRequested:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BulkDeleteChecks200JSONResponseBodySkippedCode.
 const (
 	BulkDeleteChecks200JSONResponseBodySkippedCodeError       BulkDeleteChecks200JSONResponseBodySkippedCode = "error"
@@ -4289,6 +4328,42 @@ func (e ListOrgMembershipRequestsParamsStatus) Valid() bool {
 	case ListOrgMembershipRequestsParamsStatusPending:
 		return true
 	case ListOrgMembershipRequestsParamsStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSealingRecipients200JSONResponseBodyBrowserSealingMode.
+const (
+	ListSealingRecipients200JSONResponseBodyBrowserSealingModeOptional ListSealingRecipients200JSONResponseBodyBrowserSealingMode = "optional"
+	ListSealingRecipients200JSONResponseBodyBrowserSealingModeRequired ListSealingRecipients200JSONResponseBodyBrowserSealingMode = "required"
+)
+
+// Valid indicates whether the value is a known member of the ListSealingRecipients200JSONResponseBodyBrowserSealingMode enum.
+func (e ListSealingRecipients200JSONResponseBodyBrowserSealingMode) Valid() bool {
+	switch e {
+	case ListSealingRecipients200JSONResponseBodyBrowserSealingModeOptional:
+		return true
+	case ListSealingRecipients200JSONResponseBodyBrowserSealingModeRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSealingRecipients200JSONResponseBodyDataKind.
+const (
+	ListSealingRecipients200JSONResponseBodyDataKindAgent  ListSealingRecipients200JSONResponseBodyDataKind = "agent"
+	ListSealingRecipients200JSONResponseBodyDataKindRegion ListSealingRecipients200JSONResponseBodyDataKind = "region"
+)
+
+// Valid indicates whether the value is a known member of the ListSealingRecipients200JSONResponseBodyDataKind enum.
+func (e ListSealingRecipients200JSONResponseBodyDataKind) Valid() bool {
+	switch e {
+	case ListSealingRecipients200JSONResponseBodyDataKindAgent:
+		return true
+	case ListSealingRecipients200JSONResponseBodyDataKindRegion:
 		return true
 	default:
 		return false
@@ -5047,6 +5122,18 @@ type Channel struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Enabled   bool      `json:"enabled"`
 	IsDefault bool      `json:"isDefault"`
+
+	// LastDeliveryError Latest failed notification delivery through this channel, not
+	// followed by a later success. Omitted when the last delivery
+	// succeeded or none happened.
+	LastDeliveryError *struct {
+		At        time.Time `json:"at"`
+		Error     string    `json:"error"`
+		EventType string    `json:"eventType"`
+
+		// HttpStatusCode HTTP status returned by the target, when there was one
+		HttpStatusCode *int `json:"httpStatusCode,omitempty"`
+	} `json:"lastDeliveryError"`
 
 	// ManagedBy Name of the `sp apply` manifest that owns this channel.
 	ManagedBy *string `json:"managedBy,omitempty"`
@@ -10704,6 +10791,9 @@ type GetCostDistributionParams struct {
 	ThresholdMs *int `form:"thresholdMs,omitempty" json:"thresholdMs,omitempty"`
 }
 
+// DownloadAgentReleaseParamsAsset defines parameters for DownloadAgentRelease.
+type DownloadAgentReleaseParamsAsset string
+
 // GetDeviceConsentParams defines parameters for GetDeviceConsent.
 type GetDeviceConsentParams struct {
 	// UserCode The short user code, in any spelling (case and dash insensitive)
@@ -10754,6 +10844,9 @@ type ListAdminJobsParams struct {
 	// Offset Number of rows to skip
 	Offset *JobOffsetQuery `form:"offset,omitempty" json:"offset,omitempty"`
 }
+
+// RotateAgentSealingKey202JSONResponseBodyStatus defines model for RotateAgentSealingKey202JSONResponseBody.Status.
+type RotateAgentSealingKey202JSONResponseBodyStatus string
 
 // ApplyManifestJSONBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONBody = map[string]any
@@ -10814,8 +10907,11 @@ type BulkDeleteChecks200JSONResponseBodySkippedCode string
 
 // ListChecksParams defines parameters for ListChecks.
 type ListChecksParams struct {
-	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic)
+	// Labels Filter by labels (format key1:value1,key2:value2 for AND logic). At most 20 comma-separated pairs; more answers 400 VALIDATION_ERROR.
 	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
+
+	// Type Filter by check types (comma-separated, e.g. `http,tcp`). At most 50 values; more answers 400 VALIDATION_ERROR.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
 
 	// With Comma-separated list of additional data to include: "last_result" (the check's newest raw result) and "last_status_change" (when the derived check status last changed — served from the check row itself, so it costs no extra query and is omitted for checks that have never transitioned).
 	With *string `form:"with,omitempty" json:"with,omitempty"`
@@ -10880,6 +10976,12 @@ type SwitchChecksToAutoPlacementJSONBody struct {
 
 // SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason defines model for SwitchChecksToAutoPlacement200JSONResponseBody.Skipped.Reason.
 type SwitchChecksToAutoPlacement200JSONResponseBodySkippedReason string
+
+// GetCheckStatsParams defines parameters for GetCheckStats.
+type GetCheckStatsParams struct {
+	// With Comma-separated parts to return: "counts" (`total`, `enabled`, `disabled`, `byStatus`, `down`, `hardDown`, `oldestEnabledCheckCreatedAt`) and "availability" (`availability24h`, `availability7d`, `availability30d`). Absent or empty: every part. Any other token is a 422 validation error.
+	With *string `form:"with,omitempty" json:"with,omitempty"`
+}
 
 // CheckTestRunJSONBody defines body for CheckTestRun for application/json ContentType.
 type CheckTestRunJSONBody struct {
@@ -11210,13 +11312,13 @@ type ListLabelsParams struct {
 	// Limit Maximum results (1-200)
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
-	// Labels Scope the counts to checks carrying these labels (`k1:v1,k2:v2`). When listing the values of a key, the filter on that key is ignored.
+	// Labels Scope the counts to checks carrying these labels (`k1:v1,k2:v2`). When listing the values of a key, the filter on that key is ignored. At most 20 pairs; more answers 400 VALIDATION_ERROR.
 	Labels *string `form:"labels,omitempty" json:"labels,omitempty"`
 
 	// Status Scope the counts to checks in these statuses (comma-separated, as on the checks list)
 	Status *string `form:"status,omitempty" json:"status,omitempty"`
 
-	// Type Scope the counts to these check types (comma-separated)
+	// Type Scope the counts to these check types (comma-separated). At most 50 values; more answers 400 VALIDATION_ERROR.
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 
 	// CheckGroupUid Scope the counts to a check group UID, or `none` for ungrouped checks
@@ -11335,6 +11437,18 @@ type ListOrgResultsParams struct {
 	// With Comma-separated optional fields to include. durationAvgMs and durationP95Ms and durationP50Ms are populated on aggregated rollup rows (hour/day/month) from the stored duration_avg/duration_p95/ duration_p50 columns; all are absent on raw rows, which don't store them. durationP50Ms is also absent on rollups that predate the column.
 	With *string `form:"with,omitempty" json:"with,omitempty"`
 }
+
+// ListSealingRecipientsParams defines parameters for ListSealingRecipients.
+type ListSealingRecipientsParams struct {
+	// Region Comma-separated private regions of the org (`@dc1,@dc2`). At most 50 entries, counted before duplicates are removed; a longer list is refused with `400 VALIDATION_ERROR`. Duplicates are looked up once. A region that is not a private region of the org is refused with `400 VALIDATION_ERROR` too.
+	Region *string `form:"region,omitempty" json:"region,omitempty"`
+}
+
+// ListSealingRecipients200JSONResponseBodyBrowserSealingMode defines model for ListSealingRecipients200JSONResponseBody.BrowserSealingMode.
+type ListSealingRecipients200JSONResponseBodyBrowserSealingMode string
+
+// ListSealingRecipients200JSONResponseBodyDataKind defines model for ListSealingRecipients200JSONResponseBody.Data.Kind.
+type ListSealingRecipients200JSONResponseBodyDataKind string
 
 // ListSlosParams defines parameters for ListSlos.
 type ListSlosParams struct {
@@ -12243,6 +12357,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/mgmt/version (the `GetVersion` operationId).
 	GetVersion(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DownloadAgentRelease Download a release asset for the agent self-update
+	//
+	// A self-updating agent (SP_AGENT_SELF_UPDATE) downloads the release binary of the server's version through this route, then verifies it against the checksums file. Authenticated with the agent's Ed25519 signed headers (X-Sp-Agent-Uid, X-Sp-Timestamp, X-Sp-Nonce, X-Sp-Signature, signature version 2), never a bearer token. Answers a 307 to the GitHub release asset.
+	//
+	// Corresponds with GET /api/v1/agent/releases/{version}/{asset} (the `DownloadAgentRelease` operationId).
+	DownloadAgentRelease(ctx context.Context, version string, asset DownloadAgentReleaseParamsAsset, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// Confirm2FAWithBody Confirm and enable TOTP two-factor authentication
 	//
 	// Checks a code from the authenticator against the pending secret and enables two-factor authentication. Returns the recovery codes, once. `setupToken` must be the one `/api/v1/auth/2fa/setup` returned with that secret (it expires after 10 minutes). A notice email is sent to the account's address.
@@ -12865,6 +12986,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// RotateAgentSealingKey Ask an agent to rotate its sealing key
+	//
+	// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key (the `RotateAgentSealingKey` operationId).
+	RotateAgentSealingKey(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ApplyManifestWithBody Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
 	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
@@ -12897,12 +13025,20 @@ type ClientInterface interface {
 
 	// CreateChannelWithBody Create a notification channel
 	//
+	// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+	// or Teams webhook URL (those can never accept the generic payload); the
+	// error names the native integration type to use instead.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/channels (the `CreateChannel` operationId).
 	CreateChannelWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateChannel Create a notification channel
+	//
+	// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+	// or Teams webhook URL (those can never accept the generic payload); the
+	// error names the native integration type to use instead.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -12921,12 +13057,20 @@ type ClientInterface interface {
 
 	// UpdateChannelWithBody Update a notification channel
 	//
+	// Returns 400 when the update points a generic `webhook` channel at a
+	// Discord, Slack or Teams webhook URL; the error names the native
+	// integration type to use instead.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannelWithBody(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateChannel Update a notification channel
+	//
+	// Returns 400 when the update points a generic `webhook` channel at a
+	// Discord, Slack or Teams webhook URL; the error names the native
+	// integration type to use instead.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -13130,10 +13274,12 @@ type ClientInterface interface {
 	//
 	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
 	//
-	// The response is served from a per-organization in-memory cache with a 1-minute TTL, so it can lag a check create/delete or a status flip by up to that long. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	//
+	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/stats (the `GetCheckStats` operationId).
-	GetCheckStats(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetCheckStats(ctx context.Context, org OrgPath, params *GetCheckStatsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CheckTestRunWithBody Run an unsaved js check once
 	//
@@ -14493,6 +14639,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/results (the `ListOrgResults` operationId).
 	ListOrgResults(ctx context.Context, org OrgPath, params *ListOrgResultsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSealingRecipients List what a browser-sealed secret for private regions must be sealed to
+	//
+	// Returns the age recipients a browser must seal a check's secrets to for the listed private regions: the region key of a shared region, the active agents of a per-agent one. Any member of the org can call it. Without `region`, the list is empty and only the org's `browserSealingMode` is returned.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/sealing-recipients (the `ListSealingRecipients` operationId).
+	ListSealingRecipients(ctx context.Context, org OrgPath, params *ListSealingRecipientsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetOrgSettings Get organization settings
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/settings (the `GetOrgSettings` operationId).
@@ -15818,6 +15971,23 @@ func (c *Client) GetVersion(ctx context.Context, reqEditors ...RequestEditorFn) 
 	return c.Client.Do(req)
 }
 
+// DownloadAgentRelease Download a release asset for the agent self-update
+//
+// A self-updating agent (SP_AGENT_SELF_UPDATE) downloads the release binary of the server's version through this route, then verifies it against the checksums file. Authenticated with the agent's Ed25519 signed headers (X-Sp-Agent-Uid, X-Sp-Timestamp, X-Sp-Nonce, X-Sp-Signature, signature version 2), never a bearer token. Answers a 307 to the GitHub release asset.
+//
+// Corresponds with GET /api/v1/agent/releases/{version}/{asset} (the `DownloadAgentRelease` operationId).
+func (c *Client) DownloadAgentRelease(ctx context.Context, version string, asset DownloadAgentReleaseParamsAsset, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadAgentReleaseRequest(c.Server, version, asset)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // Confirm2FAWithBody Confirm and enable TOTP two-factor authentication
 //
 // Checks a code from the authenticator against the pending secret and enables two-factor authentication. Returns the recovery codes, once. `setupToken` must be the one `/api/v1/auth/2fa/setup` returned with that secret (it expires after 10 minutes). A notice email is sent to the account's address.
@@ -17080,6 +17250,23 @@ func (c *Client) GetAdminJobChain(ctx context.Context, org OrgPath, uid JobUidPa
 	return c.Client.Do(req)
 }
 
+// RotateAgentSealingKey Ask an agent to rotate its sealing key
+//
+// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
+//
+// Corresponds with POST /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key (the `RotateAgentSealingKey` operationId).
+func (c *Client) RotateAgentSealingKey(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRotateAgentSealingKeyRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ApplyManifestWithBody Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
 // Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
@@ -17152,6 +17339,10 @@ func (c *Client) ListChannels(ctx context.Context, org OrgPath, params *ListChan
 
 // CreateChannelWithBody Create a notification channel
 //
+// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+// or Teams webhook URL (those can never accept the generic payload); the
+// error names the native integration type to use instead.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /api/v1/orgs/{org}/channels (the `CreateChannel` operationId).
@@ -17168,6 +17359,10 @@ func (c *Client) CreateChannelWithBody(ctx context.Context, org OrgPath, content
 }
 
 // CreateChannel Create a notification channel
+//
+// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+// or Teams webhook URL (those can never accept the generic payload); the
+// error names the native integration type to use instead.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -17216,6 +17411,10 @@ func (c *Client) GetChannel(ctx context.Context, org OrgPath, uid ChannelUidPath
 
 // UpdateChannelWithBody Update a notification channel
 //
+// Returns 400 when the update points a generic `webhook` channel at a
+// Discord, Slack or Teams webhook URL; the error names the native
+// integration type to use instead.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
@@ -17232,6 +17431,10 @@ func (c *Client) UpdateChannelWithBody(ctx context.Context, org OrgPath, uid Cha
 }
 
 // UpdateChannel Update a notification channel
+//
+// Returns 400 when the update points a generic `webhook` channel at a
+// Discord, Slack or Teams webhook URL; the error names the native
+// integration type to use instead.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -17693,11 +17896,13 @@ func (c *Client) SwitchChecksToAutoPlacement(ctx context.Context, org OrgPath, b
 //
 // Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
 //
-// The response is served from a per-organization in-memory cache with a 1-minute TTL, so it can lag a check create/delete or a status flip by up to that long. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+//
+// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
 // Corresponds with GET /api/v1/orgs/{org}/checks/stats (the `GetCheckStats` operationId).
-func (c *Client) GetCheckStats(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetCheckStatsRequest(c.Server, org)
+func (c *Client) GetCheckStats(ctx context.Context, org OrgPath, params *GetCheckStatsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCheckStatsRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -20926,6 +21131,23 @@ func (c *Client) ListOrgResults(ctx context.Context, org OrgPath, params *ListOr
 	return c.Client.Do(req)
 }
 
+// ListSealingRecipients List what a browser-sealed secret for private regions must be sealed to
+//
+// Returns the age recipients a browser must seal a check's secrets to for the listed private regions: the region key of a shared region, the active agents of a per-agent one. Any member of the org can call it. Without `region`, the list is empty and only the org's `browserSealingMode` is returned.
+//
+// Corresponds with GET /api/v1/orgs/{org}/sealing-recipients (the `ListSealingRecipients` operationId).
+func (c *Client) ListSealingRecipients(ctx context.Context, org OrgPath, params *ListSealingRecipientsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSealingRecipientsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetOrgSettings Get organization settings
 //
 // Corresponds with GET /api/v1/orgs/{org}/settings (the `GetOrgSettings` operationId).
@@ -23838,6 +24060,47 @@ func NewGetVersionRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewDownloadAgentReleaseRequest constructs an http.Request for the DownloadAgentRelease method
+func NewDownloadAgentReleaseRequest(server string, version string, asset DownloadAgentReleaseParamsAsset) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "version", version, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "asset", asset, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/agent/releases/" + pathParam0 + "/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewConfirm2FARequest calls the generic Confirm2FA builder with application/json body
 func NewConfirm2FARequest(server string, body Confirm2FAJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -25556,6 +25819,47 @@ func NewGetAdminJobChainRequest(server string, org OrgPath, uid JobUidPath) (*ht
 	return req, nil
 }
 
+// NewRotateAgentSealingKeyRequest constructs an http.Request for the RotateAgentSealingKey method
+func NewRotateAgentSealingKeyRequest(server string, org OrgPath, uid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/agents/" + pathParam1 + "/rotate-sealing-key"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewApplyManifestRequest calls the generic ApplyManifest builder with application/json body
 func NewApplyManifestRequest(server string, org OrgPath, params *ApplyManifestParams, body ApplyManifestJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -26543,6 +26847,18 @@ func NewListChecksRequest(server string, org OrgPath, params *ListChecksParams) 
 
 		}
 
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.With != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "with", *params.With, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -26841,7 +27157,7 @@ func NewSwitchChecksToAutoPlacementRequestWithBody(server string, org OrgPath, c
 }
 
 // NewGetCheckStatsRequest constructs an http.Request for the GetCheckStats method
-func NewGetCheckStatsRequest(server string, org OrgPath) (*http.Request, error) {
+func NewGetCheckStatsRequest(server string, org OrgPath, params *GetCheckStatsParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -26864,6 +27180,33 @@ func NewGetCheckStatsRequest(server string, org OrgPath) (*http.Request, error) 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.With != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "with", *params.With, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -34677,6 +35020,67 @@ func NewListOrgResultsRequest(server string, org OrgPath, params *ListOrgResults
 	return req, nil
 }
 
+// NewListSealingRecipientsRequest constructs an http.Request for the ListSealingRecipients method
+func NewListSealingRecipientsRequest(server string, org OrgPath, params *ListSealingRecipientsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/sealing-recipients"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Region != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "region", *params.Region, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetOrgSettingsRequest constructs an http.Request for the GetOrgSettings method
 func NewGetOrgSettingsRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -40259,6 +40663,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/mgmt/version (the `GetVersion` operationId).
 	GetVersionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetVersionResult, error)
 
+	// DownloadAgentReleaseWithResponse Download a release asset for the agent self-update
+	//
+	// A self-updating agent (SP_AGENT_SELF_UPDATE) downloads the release binary of the server's version through this route, then verifies it against the checksums file. Authenticated with the agent's Ed25519 signed headers (X-Sp-Agent-Uid, X-Sp-Timestamp, X-Sp-Nonce, X-Sp-Signature, signature version 2), never a bearer token. Answers a 307 to the GitHub release asset.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/agent/releases/{version}/{asset} (the `DownloadAgentRelease` operationId).
+	DownloadAgentReleaseWithResponse(ctx context.Context, version string, asset DownloadAgentReleaseParamsAsset, reqEditors ...RequestEditorFn) (*DownloadAgentReleaseResult, error)
+
 	// Confirm2FAWithBodyWithResponse Confirm and enable TOTP two-factor authentication
 	//
 	// Checks a code from the authenticator against the pending secret and enables two-factor authentication. Returns the recovery codes, once. `setupToken` must be the one `/api/v1/auth/2fa/setup` returned with that secret (it expires after 10 minutes). A notice email is sent to the account's address.
@@ -40921,6 +41334,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/admin/jobs/{uid}/chain (the `GetAdminJobChain` operationId).
 	GetAdminJobChainWithResponse(ctx context.Context, org OrgPath, uid JobUidPath, reqEditors ...RequestEditorFn) (*GetAdminJobChainResult, error)
 
+	// RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
+	//
+	// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key (the `RotateAgentSealingKey` operationId).
+	RotateAgentSealingKeyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RotateAgentSealingKeyResult, error)
+
 	// ApplyManifestWithBodyWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 	//
 	// Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
@@ -40957,12 +41379,20 @@ type ClientWithResponsesInterface interface {
 
 	// CreateChannelWithBodyWithResponse Create a notification channel
 	//
+	// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+	// or Teams webhook URL (those can never accept the generic payload); the
+	// error names the native integration type to use instead.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/channels (the `CreateChannel` operationId).
 	CreateChannelWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateChannelResult, error)
 
 	// CreateChannelWithResponse Create a notification channel
+	//
+	// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+	// or Teams webhook URL (those can never accept the generic payload); the
+	// error names the native integration type to use instead.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -40985,12 +41415,20 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateChannelWithBodyWithResponse Update a notification channel
 	//
+	// Returns 400 when the update points a generic `webhook` channel at a
+	// Discord, Slack or Teams webhook URL; the error names the native
+	// integration type to use instead.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannelWithBodyWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateChannelResult, error)
 
 	// UpdateChannelWithResponse Update a notification channel
+	//
+	// Returns 400 when the update points a generic `webhook` channel at a
+	// Discord, Slack or Teams webhook URL; the error names the native
+	// integration type to use instead.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -41212,12 +41650,14 @@ type ClientWithResponsesInterface interface {
 	//
 	// Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
 	//
-	// The response is served from a per-organization in-memory cache with a 1-minute TTL, so it can lag a check create/delete or a status flip by up to that long. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+	//
+	// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/checks/stats (the `GetCheckStats` operationId).
-	GetCheckStatsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetCheckStatsResult, error)
+	GetCheckStatsWithResponse(ctx context.Context, org OrgPath, params *GetCheckStatsParams, reqEditors ...RequestEditorFn) (*GetCheckStatsResult, error)
 
 	// CheckTestRunWithBodyWithResponse Run an unsaved js check once
 	//
@@ -42778,6 +43218,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/results (the `ListOrgResults` operationId).
 	ListOrgResultsWithResponse(ctx context.Context, org OrgPath, params *ListOrgResultsParams, reqEditors ...RequestEditorFn) (*ListOrgResultsResult, error)
+
+	// ListSealingRecipientsWithResponse List what a browser-sealed secret for private regions must be sealed to
+	//
+	// Returns the age recipients a browser must seal a check's secrets to for the listed private regions: the region key of a shared region, the active agents of a per-agent one. Any member of the org can call it. Without `region`, the list is empty and only the org's `browserSealingMode` is returned.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/sealing-recipients (the `ListSealingRecipients` operationId).
+	ListSealingRecipientsWithResponse(ctx context.Context, org OrgPath, params *ListSealingRecipientsParams, reqEditors ...RequestEditorFn) (*ListSealingRecipientsResult, error)
 
 	// GetOrgSettingsWithResponse Get organization settings
 	//
@@ -44397,6 +44846,61 @@ func (r GetVersionResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetVersionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DownloadAgentReleaseResult307Headers the declared response headers of an HTTP 307 response for DownloadAgentRelease
+type DownloadAgentReleaseResult307Headers struct {
+	Location *string
+}
+
+type DownloadAgentReleaseResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// Headers307 the parsed response headers for an HTTP 307 response
+	Headers307 *DownloadAgentReleaseResult307Headers
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DownloadAgentReleaseResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DownloadAgentReleaseResult) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadAgentReleaseResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadAgentReleaseResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadAgentReleaseResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadAgentReleaseResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -46581,6 +47085,79 @@ func (r GetAdminJobChainResult) ContentType() string {
 	return ""
 }
 
+type RotateAgentSealingKeyResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *struct {
+		Status *RotateAgentSealingKey202JSONResponseBodyStatus `json:"status,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RotateAgentSealingKeyResult) GetJSON202() *struct {
+	Status *RotateAgentSealingKey202JSONResponseBodyStatus `json:"status,omitempty"`
+} {
+	return r.JSON202
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RotateAgentSealingKeyResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RotateAgentSealingKeyResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RotateAgentSealingKeyResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RotateAgentSealingKeyResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r RotateAgentSealingKeyResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RotateAgentSealingKeyResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RotateAgentSealingKeyResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RotateAgentSealingKeyResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ApplyManifestResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -47670,11 +48247,18 @@ type ListChecksResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *CheckListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r ListChecksResult) GetJSON200() *CheckListResponse {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListChecksResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetBody returns the raw response body bytes
@@ -48086,6 +48670,8 @@ type GetCheckStatsResult struct {
 	JSON200 *CheckStats
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -48096,6 +48682,11 @@ func (r GetCheckStatsResult) GetJSON200() *CheckStats {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r GetCheckStatsResult) GetJSON404() *Error {
 	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetCheckStatsResult) GetJSON422() *Error {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -53874,6 +54465,8 @@ type ListLabelsResult struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *LabelSuggestionListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
@@ -53883,6 +54476,11 @@ type ListLabelsResult struct {
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r ListLabelsResult) GetJSON200() *LabelSuggestionListResponse {
 	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListLabelsResult) GetJSON400() *ValidationError {
+	return r.JSON400
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -56668,6 +57266,92 @@ func (r ListOrgResultsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListOrgResultsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListSealingRecipientsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		BrowserSealingMode ListSealingRecipients200JSONResponseBodyBrowserSealingMode `json:"browserSealingMode"`
+		Data               []struct {
+			AgentName   *string                                          `json:"agentName,omitempty"`
+			AgentUid    *string                                          `json:"agentUid,omitempty"`
+			Fingerprint string                                           `json:"fingerprint"`
+			Kind        ListSealingRecipients200JSONResponseBodyDataKind `json:"kind"`
+
+			// Recipient age X25519 recipient (`age1…`)
+			Recipient string `json:"recipient"`
+			Region    string `json:"region"`
+		} `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSealingRecipientsResult) GetJSON200() *struct {
+	BrowserSealingMode ListSealingRecipients200JSONResponseBodyBrowserSealingMode `json:"browserSealingMode"`
+	Data               []struct {
+		AgentName   *string                                          `json:"agentName,omitempty"`
+		AgentUid    *string                                          `json:"agentUid,omitempty"`
+		Fingerprint string                                           `json:"fingerprint"`
+		Kind        ListSealingRecipients200JSONResponseBodyDataKind `json:"kind"`
+
+		// Recipient age X25519 recipient (`age1…`)
+		Recipient string `json:"recipient"`
+		Region    string `json:"region"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListSealingRecipientsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSealingRecipientsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListSealingRecipientsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSealingRecipientsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSealingRecipientsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSealingRecipientsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSealingRecipientsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -63077,6 +63761,21 @@ func (c *ClientWithResponses) GetVersionWithResponse(ctx context.Context, reqEdi
 	return ParseGetVersionResult(rsp)
 }
 
+// DownloadAgentReleaseWithResponse Download a release asset for the agent self-update
+//
+// A self-updating agent (SP_AGENT_SELF_UPDATE) downloads the release binary of the server's version through this route, then verifies it against the checksums file. Authenticated with the agent's Ed25519 signed headers (X-Sp-Agent-Uid, X-Sp-Timestamp, X-Sp-Nonce, X-Sp-Signature, signature version 2), never a bearer token. Answers a 307 to the GitHub release asset.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/agent/releases/{version}/{asset} (the `DownloadAgentRelease` operationId).
+func (c *ClientWithResponses) DownloadAgentReleaseWithResponse(ctx context.Context, version string, asset DownloadAgentReleaseParamsAsset, reqEditors ...RequestEditorFn) (*DownloadAgentReleaseResult, error) {
+	rsp, err := c.DownloadAgentRelease(ctx, version, asset, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadAgentReleaseResult(rsp)
+}
+
 // Confirm2FAWithBodyWithResponse Confirm and enable TOTP two-factor authentication
 //
 // Checks a code from the authenticator against the pending secret and enables two-factor authentication. Returns the recovery codes, once. `setupToken` must be the one `/api/v1/auth/2fa/setup` returned with that secret (it expires after 10 minutes). A notice email is sent to the account's address.
@@ -64123,6 +64822,21 @@ func (c *ClientWithResponses) GetAdminJobChainWithResponse(ctx context.Context, 
 	return ParseGetAdminJobChainResult(rsp)
 }
 
+// RotateAgentSealingKeyWithResponse Ask an agent to rotate its sealing key
+//
+// Org admin only. Sends a rotate-key request to the connected agent: it generates a new sealing key, saves it to its keys file, proves to the server it holds both keys, and the server then re-wraps every sealed secret listing the old key on that agent. The rotation is asynchronous; the agent.sealing_key_rotated event records it. A re-sealed blob does not protect copies of the old blob: after a leak, change the credentials. 409 reasons: AGENT_OFFLINE (the agent is not connected to this server), AGENT_CANNOT_ROTATE (its identity comes from SP_AGENT_KEYS or it is too old: run `solidping agent keys rotate`), ROTATION_IN_PROGRESS (sealed secrets still list its previous key).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/agents/{uid}/rotate-sealing-key (the `RotateAgentSealingKey` operationId).
+func (c *ClientWithResponses) RotateAgentSealingKeyWithResponse(ctx context.Context, org OrgPath, uid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RotateAgentSealingKeyResult, error) {
+	rsp, err := c.RotateAgentSealingKey(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRotateAgentSealingKeyResult(rsp)
+}
+
 // ApplyManifestWithBodyWithResponse Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)
 //
 // Kind-neutral alias of `POST /checks/apply`, which keeps working. The body is a JSON or YAML manifest (the export document) that may carry `checks`, `channels`, `maintenanceWindows` and `statusPages`; at least one must be non-empty. A kind whose array is absent or empty is not reconciled, so it is never pruned. Kinds are applied in dependency order (checks, channels, maintenance windows, status pages); cross-references are by check slug. Ownership of non-check rows is the `managedBy` column (the manifest name); `prune=true` deletes only rows owned by the manifest, under one deletion cap across all kinds. Admin only.
@@ -64183,6 +64897,10 @@ func (c *ClientWithResponses) ListChannelsWithResponse(ctx context.Context, org 
 
 // CreateChannelWithBodyWithResponse Create a notification channel
 //
+// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+// or Teams webhook URL (those can never accept the generic payload); the
+// error names the native integration type to use instead.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /api/v1/orgs/{org}/channels (the `CreateChannel` operationId).
@@ -64195,6 +64913,10 @@ func (c *ClientWithResponses) CreateChannelWithBodyWithResponse(ctx context.Cont
 }
 
 // CreateChannelWithResponse Create a notification channel
+//
+// Returns 400 when a generic `webhook` channel targets a Discord, Slack
+// or Teams webhook URL (those can never accept the generic payload); the
+// error names the native integration type to use instead.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -64235,6 +64957,10 @@ func (c *ClientWithResponses) GetChannelWithResponse(ctx context.Context, org Or
 
 // UpdateChannelWithBodyWithResponse Update a notification channel
 //
+// Returns 400 when the update points a generic `webhook` channel at a
+// Discord, Slack or Teams webhook URL; the error names the native
+// integration type to use instead.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
@@ -64247,6 +64973,10 @@ func (c *ClientWithResponses) UpdateChannelWithBodyWithResponse(ctx context.Cont
 }
 
 // UpdateChannelWithResponse Update a notification channel
+//
+// Returns 400 when the update points a generic `webhook` channel at a
+// Discord, Slack or Teams webhook URL; the error names the native
+// integration type to use instead.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -64623,13 +65353,15 @@ func (c *ClientWithResponses) SwitchChecksToAutoPlacementWithResponse(ctx contex
 //
 // Org-wide check counters computed server-side with a single SQL aggregation, so they are unaffected by the list endpoint's 100-row page clamp. Scope is the same set the list endpoint shows by default: non-deleted, non-internal checks. `total`, `byStatus`, `down` and `hardDown` span enabled and disabled checks alike; `enabled` and `disabled` partition the same set.
 //
-// The response is served from a per-organization in-memory cache with a 1-minute TTL, so it can lag a check create/delete or a status flip by up to that long. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+// The counters are served from a per-organization in-memory cache with a 1-minute TTL, so they can lag a check create/delete or a status flip by up to that long. The availability fields are cached for 5 minutes. Clients needing an exact, immediately consistent count should read `pagination.total` from the list endpoint instead.
+//
+// The availability fields fold the trailing 30 days of results and are the expensive part. `with` lets a client fetch the counters and the availability in separate requests and render each as it arrives. Without `with`, every field is returned. With `with`, only the fields of the listed parts are present.
 //
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/checks/stats (the `GetCheckStats` operationId).
-func (c *ClientWithResponses) GetCheckStatsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetCheckStatsResult, error) {
-	rsp, err := c.GetCheckStats(ctx, org, reqEditors...)
+func (c *ClientWithResponses) GetCheckStatsWithResponse(ctx context.Context, org OrgPath, params *GetCheckStatsParams, reqEditors ...RequestEditorFn) (*GetCheckStatsResult, error) {
+	rsp, err := c.GetCheckStats(ctx, org, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -67312,6 +68044,21 @@ func (c *ClientWithResponses) ListOrgResultsWithResponse(ctx context.Context, or
 	return ParseListOrgResultsResult(rsp)
 }
 
+// ListSealingRecipientsWithResponse List what a browser-sealed secret for private regions must be sealed to
+//
+// Returns the age recipients a browser must seal a check's secrets to for the listed private regions: the region key of a shared region, the active agents of a per-agent one. Any member of the org can call it. Without `region`, the list is empty and only the org's `browserSealingMode` is returned.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/sealing-recipients (the `ListSealingRecipients` operationId).
+func (c *ClientWithResponses) ListSealingRecipientsWithResponse(ctx context.Context, org OrgPath, params *ListSealingRecipientsParams, reqEditors ...RequestEditorFn) (*ListSealingRecipientsResult, error) {
+	rsp, err := c.ListSealingRecipients(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSealingRecipientsResult(rsp)
+}
+
 // GetOrgSettingsWithResponse Get organization settings
 //
 // Returns a wrapper object for the known response body format(s).
@@ -69748,6 +70495,55 @@ func ParseGetVersionResult(rsp *http.Response) (*GetVersionResult, error) {
 	return response, nil
 }
 
+// ParseDownloadAgentReleaseResult parses an HTTP response from a DownloadAgentReleaseWithResponse call
+func ParseDownloadAgentReleaseResult(rsp *http.Response) (*DownloadAgentReleaseResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadAgentReleaseResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 307:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 307:
+		var headers DownloadAgentReleaseResult307Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: "uri"}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers307 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseConfirm2FAResult parses an HTTP response from a Confirm2FAWithResponse call
 func ParseConfirm2FAResult(rsp *http.Response) (*Confirm2FAResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -71300,6 +72096,62 @@ func ParseGetAdminJobChainResult(rsp *http.Response) (*GetAdminJobChainResult, e
 	return response, nil
 }
 
+// ParseRotateAgentSealingKeyResult parses an HTTP response from a RotateAgentSealingKeyWithResponse call
+func ParseRotateAgentSealingKeyResult(rsp *http.Response) (*RotateAgentSealingKeyResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RotateAgentSealingKeyResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Status *RotateAgentSealingKey202JSONResponseBodyStatus `json:"status,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseApplyManifestResult parses an HTTP response from a ApplyManifestWithResponse call
 func ParseApplyManifestResult(rsp *http.Response) (*ApplyManifestResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -72122,6 +72974,13 @@ func ParseListChecksResult(rsp *http.Response) (*ListChecksResult, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	}
 
 	return response, nil
@@ -72420,6 +73279,13 @@ func ParseGetCheckStatsResult(rsp *http.Response) (*GetCheckStatsResult, error) 
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
@@ -76733,6 +77599,13 @@ func ParseListLabelsResult(rsp *http.Response) (*ListLabelsResult, error) {
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -78811,6 +79684,65 @@ func ParseListOrgResultsResult(rsp *http.Response) (*ListOrgResultsResult, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSealingRecipientsResult parses an HTTP response from a ListSealingRecipientsWithResponse call
+func ParseListSealingRecipientsResult(rsp *http.Response) (*ListSealingRecipientsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSealingRecipientsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BrowserSealingMode ListSealingRecipients200JSONResponseBodyBrowserSealingMode `json:"browserSealingMode"`
+			Data               []struct {
+				AgentName   *string                                          `json:"agentName,omitempty"`
+				AgentUid    *string                                          `json:"agentUid,omitempty"`
+				Fingerprint string                                           `json:"fingerprint"`
+				Kind        ListSealingRecipients200JSONResponseBodyDataKind `json:"kind"`
+
+				// Recipient age X25519 recipient (`age1…`)
+				Recipient string `json:"recipient"`
+				Region    string `json:"region"`
+			} `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized

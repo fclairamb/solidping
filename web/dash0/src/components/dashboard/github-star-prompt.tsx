@@ -5,7 +5,7 @@ import {
   GITHUB_STAR_UI_STATE_KEY,
   useSetUiState,
   useUiState,
-  type CheckStats,
+  type CheckStatsCounts,
 } from "@/api/hooks";
 import { useGitHubStarEnabled } from "@/api/public-config";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +20,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface GitHubStarPromptProps {
-  stats: CheckStats;
+  stats: CheckStatsCounts;
   /** Whether the getting-started checklist is on screen; never both at once. */
   onboardingVisible: boolean;
 }
