@@ -2,7 +2,9 @@ package archive_test
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -376,4 +378,82 @@ func TestReaderDeleteBuckets(t *testing.T) {
 	r.True(exists(archive.HourFileID(readerCheck, keptHour)))
 
 	r.Error(reader.DeleteBuckets(t.Context(), "not-a-uuid", readerCheck, nil))
+}
+
+// failingStorage wraps a storage and fails the deletions on demand.
+type failingStorage struct {
+	filestorage.FileStorage
+
+	failFile   bool
+	failPrefix bool
+}
+
+var errStorageDown = errors.New("storage down")
+
+func (s *failingStorage) DeleteFile(
+	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
+) error {
+	if s.failFile {
+		return errStorageDown
+	}
+
+	return s.FileStorage.DeleteFile(ctx, orgUID, group, fileID)
+}
+
+func (s *failingStorage) DeletePrefix(
+	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, prefix string,
+) (int, error) {
+	if s.failPrefix {
+		return 0, errStorageDown
+	}
+
+	return s.FileStorage.DeletePrefix(ctx, orgUID, group, prefix)
+}
+
+func TestReaderDeleteBuckets_StorageErrors(t *testing.T) {
+	t.Parallel()
+
+	day := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name    string
+		storage *failingStorage
+		bucket  models.CheckHistoryResetBucket
+		wantErr string
+	}{
+		{
+			"hour file", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeHour, Start: day},
+			"delete hour archive",
+		},
+		{
+			"day file", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeDay, Start: day},
+			"delete day archive",
+		},
+		{
+			"day hours", &failingStorage{failPrefix: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeDay, Start: day},
+			"delete hour archives",
+		},
+		{
+			"month day", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeMonth, Start: day},
+			"delete day archive",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			tt.storage.FileStorage = localfs.New(t.TempDir())
+			reader := archive.NewReader(tt.storage)
+
+			err := reader.DeleteBuckets(t.Context(), uuid.NewString(), readerCheck,
+				[]models.CheckHistoryResetBucket{tt.bucket})
+			require.ErrorIs(t, err, errStorageDown)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }

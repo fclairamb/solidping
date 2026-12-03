@@ -2,6 +2,7 @@ package results
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/archive"
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
 )
@@ -278,6 +280,127 @@ func TestResetHistoryHandler_RequiresAValidBefore(t *testing.T) {
 
 			require.NoError(t, handler.ResetHistory(rec, req))
 			require.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+		})
+	}
+}
+
+// failingResetDB fails the reset and the audit event writes.
+type failingResetDB struct {
+	db.Service
+
+	failReset bool
+	failEvent bool
+}
+
+var errResetDBDown = errors.New("db down")
+
+func (f *failingResetDB) ResetCheckHistory(
+	ctx context.Context, orgUID, checkUID string, before time.Time, dryRun bool,
+) (*models.CheckHistoryReset, error) {
+	if f.failReset {
+		return nil, errResetDBDown
+	}
+
+	return f.Service.ResetCheckHistory(ctx, orgUID, checkUID, before, dryRun)
+}
+
+func (f *failingResetDB) CreateEvent(ctx context.Context, event *models.Event) error {
+	if f.failEvent {
+		return errResetDBDown
+	}
+
+	return f.Service.CreateEvent(ctx, event)
+}
+
+// failingArchiveStorage fails every archive deletion.
+type failingArchiveStorage struct {
+	filestorage.FileStorage
+}
+
+func (failingArchiveStorage) DeleteFile(context.Context, uuid.UUID, filestorage.GroupType, string) error {
+	return errResetDBDown
+}
+
+func (failingArchiveStorage) DeletePrefix(
+	context.Context, uuid.UUID, filestorage.GroupType, string,
+) (int, error) {
+	return 0, errResetDBDown
+}
+
+func TestResetHistory_UnknownOrganization(t *testing.T) {
+	t.Parallel()
+
+	env := newResetEnv(t)
+
+	_, err := env.service(false).ResetHistory(t.Context(), "no-such-org", env.check.UID, time.Now(), false)
+	require.ErrorIs(t, err, ErrOrganizationNotFound)
+}
+
+func TestResetHistory_DatabaseError(t *testing.T) {
+	t.Parallel()
+
+	env := newResetEnv(t)
+	svc := NewService(&failingResetDB{Service: env.db, failReset: true}, nil)
+
+	_, err := svc.ResetHistory(t.Context(), env.org.Slug, env.check.UID, time.Now(), false)
+	require.ErrorIs(t, err, errResetDBDown)
+}
+
+func TestResetHistory_ArchiveAndAuditFailuresDoNotFailTheReset(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newResetEnv(t)
+	svc := NewService(&failingResetDB{Service: env.db, failEvent: true}, nil)
+	svc.SetArchiveReader(archive.NewReader(failingArchiveStorage{FileStorage: env.storage}))
+
+	resp, err := svc.ResetHistory(t.Context(), env.org.Slug, env.check.UID, env.hour.Add(time.Hour), false)
+	r.NoError(err)
+	r.Positive(resp.DeletedResults)
+	r.False(resp.DryRun)
+}
+
+func TestResetHistoryHandler_Outcomes(t *testing.T) {
+	t.Parallel()
+
+	env := newResetEnv(t)
+	before := "?before=" + env.hour.Add(time.Hour).Format(time.RFC3339)
+
+	tests := []struct {
+		name     string
+		svc      *Service
+		org      string
+		check    string
+		query    string
+		wantCode int
+	}{
+		{"dry run", env.service(false), env.org.Slug, env.check.UID, before + "&dryRun=true", http.StatusOK},
+		{"reset", env.service(true), env.org.Slug, env.check.UID, before, http.StatusOK},
+		{"unknown org", env.service(false), "nope", env.check.UID, before, http.StatusNotFound},
+		{"unknown check", env.service(false), env.org.Slug, "nope", before, http.StatusNotFound},
+		{
+			"database error", NewService(&failingResetDB{Service: env.db, failReset: true}, nil),
+			env.org.Slug, env.check.UID, before, http.StatusInternalServerError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/results"+tt.query, nil)
+			rctx := chi.NewRouteContext()
+			rctx.URLParams.Add("org", tt.org)
+			rctx.URLParams.Add("checkUid", tt.check)
+			req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+			rec := httptest.NewRecorder()
+
+			require.NoError(t, NewHandler(tt.svc, nil).ResetHistory(rec, req))
+			require.Equal(t, tt.wantCode, rec.Code)
+
+			if tt.wantCode == http.StatusOK {
+				require.Contains(t, rec.Body.String(), env.check.UID)
+			}
 		})
 	}
 }
