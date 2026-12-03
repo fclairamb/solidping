@@ -622,16 +622,35 @@ type PublicIncidentProvider interface {
 // the provider interface can be satisfied without an import cycle, and so this
 // package's response type stays self-describing.
 type PublicIncident struct {
-	UID               string                 `json:"uid"`
-	Title             string                 `json:"title"`
-	TitleI18n         *models.LocalizedText  `json:"titleI18n,omitempty"`
-	Translations      models.Translations    `json:"translations,omitempty"`
-	State             string                 `json:"state"`
-	Severity          *string                `json:"severity,omitempty"`
-	StartedAt         time.Time              `json:"startedAt"`
-	ResolvedAt        *time.Time             `json:"resolvedAt,omitempty"`
-	AffectedResources []string               `json:"affectedResources,omitempty"`
-	Updates           []PublicIncidentUpdate `json:"updates,omitempty"`
+	UID               string                `json:"uid"`
+	Title             string                `json:"title"`
+	TitleI18n         *models.LocalizedText `json:"titleI18n,omitempty"`
+	Translations      models.Translations   `json:"translations,omitempty"`
+	State             string                `json:"state"`
+	Severity          *string               `json:"severity,omitempty"`
+	StartedAt         time.Time             `json:"startedAt"`
+	ResolvedAt        *time.Time            `json:"resolvedAt,omitempty"`
+	AffectedResources []string              `json:"affectedResources,omitempty"`
+	// Components are the declared impact levels open on the incident.
+	Components []PublicIncidentComponent `json:"components,omitempty"`
+	Updates    []PublicIncidentUpdate    `json:"updates,omitempty"`
+}
+
+// PublicIncidentComponent is the impact level an incident declares on one
+// component of the page (spec 2026-12-03-03).
+type PublicIncidentComponent struct {
+	ResourceUID string                 `json:"resourceUid"`
+	Name        string                 `json:"name"`
+	Impact      models.ComponentImpact `json:"impact"`
+	Since       time.Time              `json:"since"`
+}
+
+// PublicIncidentComponentChange is one impact change an update made.
+type PublicIncidentComponentChange struct {
+	ResourceUID string                 `json:"resourceUid"`
+	Name        string                 `json:"name"`
+	From        models.ComponentImpact `json:"from"`
+	To          models.ComponentImpact `json:"to"`
 }
 
 // PublicIncidentUpdate is one narrative entry on a public incident.
@@ -644,6 +663,8 @@ type PublicIncidentUpdate struct {
 	BodyI18n     *models.LocalizedText `json:"bodyI18n,omitempty"`
 	Translations models.Translations   `json:"translations,omitempty"`
 	PublishedAt  time.Time             `json:"publishedAt"`
+	// ComponentChanges are the impact changes this update made.
+	ComponentChanges []PublicIncidentComponentChange `json:"componentChanges,omitempty"`
 }
 
 // StatusPageResponse represents a status page in API responses.

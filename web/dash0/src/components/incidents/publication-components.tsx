@@ -70,7 +70,9 @@ export function usePageComponents(
   statusPageUid: string,
 ): PageComponent[] {
   const { t } = useTranslation("incidents");
-  const { data: statusPage } = useStatusPage(org, statusPageUid);
+  const { data: statusPage } = useStatusPage(org, statusPageUid, {
+    with: "sections",
+  });
 
   return useMemo(() => {
     const out: PageComponent[] = [];
@@ -280,6 +282,7 @@ export function ComponentChangesList({
           key={`${change.resourceUid}-${change.to}`}
           className="flex flex-wrap items-center gap-1.5"
           data-testid="component-change"
+          data-resource-uid={change.resourceUid}
           data-impact-from={change.from}
           data-impact-to={change.to}
         >
