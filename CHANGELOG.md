@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.64.0](https://github.com/fclairamb/solidping/compare/v0.63.0...v0.64.0) (2026-12-03)
+
+
+### Features
+
+* **status-pages:** section settings JSON, with 1 to 3 columns and the collapsed state ([#1224](https://github.com/fclairamb/solidping/issues/1224)) ([38408cf](https://github.com/fclairamb/solidping/commit/38408cf99b889f3c1e03a62b6221bb0f0972ca30))
+
+
+### Bug Fixes
+
+* **server:** answer the health probe on checks and jobs nodes ([#1218](https://github.com/fclairamb/solidping/issues/1218)) ([b2d49ac](https://github.com/fclairamb/solidping/commit/b2d49ac88d9302deac5e2dcac3fceae2afb70b3b))
+
 ## [0.63.0](https://github.com/fclairamb/solidping/compare/v0.62.1...v0.63.0) (2026-12-03)
 
 
