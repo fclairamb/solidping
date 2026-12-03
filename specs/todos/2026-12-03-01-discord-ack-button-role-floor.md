@@ -36,3 +36,7 @@ Impact: anyone who can see the alert channel can ack an incident. That cancels t
 ## Open questions
 
 - Should the Mattermost Acknowledge button (`AcknowledgeIncidentFromMattermost`, `service.go:3505`) get the same floor? Mattermost has no account mapping, so it would need one first. Recommended: no, keep this spec to Discord, and file Mattermost separately once a mapping exists.
+
+## Resolved open questions
+
+- Mattermost Acknowledge button: out of scope. Keep this spec to Discord; Mattermost gets its own spec once it has an account mapping. (autopilot: recommended answer)
