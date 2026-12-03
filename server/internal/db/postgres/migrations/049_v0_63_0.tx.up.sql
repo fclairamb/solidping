@@ -2,6 +2,7 @@
 --
 --   SECTION: check-deleted-incident-race   resolve the active incidents an in-flight result opened on a check while it was being deleted (spec 2026-12-03-02)
 --   SECTION: publication-component-impacts   incident_publication_impacts, the per-component impact levels of a status page incident (spec 2026-12-03-03, issue #1119)
+--   SECTION: section-collapsed-by-default   status_page_sections.collapsed_by_default, the public page starts the section closed (spec 2026-12-03-03, issue #1212)
 
 -- ==========================================================================
 -- SECTION: check-deleted-incident-race (spec 2026-12-03-02)
@@ -56,3 +57,10 @@ create index if not exists incident_publication_impacts_resource_idx on incident
 create unique index if not exists uq_incident_publication_impacts_open
   on incident_publication_impacts (incident_publication_uid, status_page_resource_uid)
   where ended_at is null;
+
+-- ==========================================================================
+-- SECTION: section-collapsed-by-default (spec 2026-12-03-03, issue #1212)
+-- ==========================================================================
+-- Display setting: the public page starts the section closed unless it is not
+-- fully operational. Existing sections stay expanded.
+alter table status_page_sections add column if not exists collapsed_by_default boolean not null default false;

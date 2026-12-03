@@ -11,6 +11,7 @@
   "systemOutage": "系统服务中断",
   "underMaintenance": "维护中",
   "statusUnknown": "状态未知",
+  "sectionOperationalCount": "{{ok}}/{{total}} 正常运行",
   "noResourcesConfigured": "尚未配置任何服务",
   "noSectionsConfigured": "尚未配置任何分区",
   "poweredBy": "由 SolidPing 提供支持",

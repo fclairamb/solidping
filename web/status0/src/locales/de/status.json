@@ -11,6 +11,7 @@
   "systemOutage": "Systemausfall",
   "underMaintenance": "In Wartung",
   "statusUnknown": "Status unbekannt",
+  "sectionOperationalCount": "{{ok}}/{{total}} betriebsbereit",
   "noResourcesConfigured": "Keine Ressourcen konfiguriert",
   "noSectionsConfigured": "Noch keine Bereiche konfiguriert",
   "poweredBy": "Bereitgestellt von SolidPing",
