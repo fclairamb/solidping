@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftChanges, impactDotClass } from "./publication-components";
+import { draftChanges, impactDotClass } from "./publication-impacts";
 
 describe("draftChanges (spec 2026-12-03-03)", () => {
   it("sends only what changed", () => {

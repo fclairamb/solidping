@@ -26,12 +26,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { publicationSeverityLabel } from "@/lib/publication-labels";
+import { ComponentImpactsEditor } from "@/components/incidents/publication-components";
 import {
-  ComponentImpactsEditor,
   draftChanges,
   usePageComponents,
   type ImpactDraft,
-} from "@/components/incidents/publication-components";
+} from "@/lib/publication-impacts";
 
 export const Route = createFileRoute(
   "/orgs/$org/status-pages/$statusPageUid/incidents/new",

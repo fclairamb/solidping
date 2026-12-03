@@ -41,10 +41,12 @@ import {
   ComponentChangesList,
   ComponentImpactsEditor,
   ImpactBadge,
+} from "@/components/incidents/publication-components";
+import {
   draftChanges,
   usePageComponents,
   type ImpactDraft,
-} from "@/components/incidents/publication-components";
+} from "@/lib/publication-impacts";
 import {
   cleanTranslations,
   localizeGenerated,
