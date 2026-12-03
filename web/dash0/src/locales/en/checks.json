@@ -717,7 +717,9 @@
       "resetZoom": "Reset zoom",
       "zoomHint": "Drag across the chart to zoom into a time range",
       "zoomHintReset": "Zoomed in — drag to refine, or double-click to reset",
-      "rawUnavailable": "Latest points unavailable — showing aggregated data only"
+      "rawUnavailable": "Latest points unavailable — showing aggregated data only",
+      "archivedLoading": "Loading individual results…",
+      "archivedShow": "Show {{total}} results"
     },
     "resultBox": {
       "close": "Close",

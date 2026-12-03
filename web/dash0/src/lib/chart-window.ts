@@ -301,10 +301,10 @@ export function chartFetchParamsForWindow(
  * (archive.MaxResults on the server, spec 2026-11-28-02). */
 export const ARCHIVE_MAX_RESULTS = 10_000;
 
-/** Under this many results a past window's archived detail is loaded and drawn
- * without a click (a day of a 1-minute check). Above it the chart waits for the
- * "Show the N individual results" button. */
-export const ARCHIVE_CHART_AUTO_MAX = 1_500;
+/** Up to this many results a past window's archived detail is loaded and drawn
+ * without a click (two days of a 1-minute check). Above it the chart waits for
+ * the "Show the N individual results" button. */
+export const ARCHIVE_CHART_AUTO_MAX = 3_000;
 
 /** True when the archived individual rows of a past window are shown (table and
  * chart): the detail is readable and either small enough to load unasked or

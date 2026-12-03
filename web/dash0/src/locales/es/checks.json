@@ -673,7 +673,9 @@
       "resetZoom": "Restablecer zoom",
       "zoomHint": "Arrastra sobre el gráfico para ampliar un intervalo de tiempo",
       "zoomHintReset": "Zoom activo: arrastra para ajustar o haz doble clic para restablecer",
-      "rawUnavailable": "Puntos recientes no disponibles: solo datos agregados"
+      "rawUnavailable": "Puntos recientes no disponibles: solo datos agregados",
+      "archivedLoading": "Cargando los resultados individuales…",
+      "archivedShow": "Mostrar {{total}} resultados"
     },
     "resultBox": {
       "close": "Cerrar",

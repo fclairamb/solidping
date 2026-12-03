@@ -516,9 +516,10 @@ function CheckDetailPage() {
   // Archived detail of a zoomed past window (spec 2026-11-28-02): the raw rows
   // a compaction deleted are read back by the server from the result archive.
   // The hint comes from the rollup rows the chart already loaded. The click is
-  // remembered per window, so zooming elsewhere shows the button again. Under
-  // ARCHIVE_CHART_AUTO_MAX results the page acts as if it had been clicked, and
-  // the chart draws the same rows (spec 2026-11-29-01): one fetch, all pages.
+  // remembered per window, so zooming elsewhere shows the button again (above
+  // the chart and above the results table). Up to ARCHIVE_CHART_AUTO_MAX results
+  // the page acts as if it had been clicked, and the chart draws the same rows
+  // (spec 2026-11-29-01): one fetch, all pages, after the rollup points.
   const archiveHint = useMemo(
     () =>
       isPastRawWindow(graphZoom, windowNow)
@@ -1584,6 +1585,12 @@ function CheckDetailPage() {
           zoomTo={graphTo}
           archivedRows={archivedChartRows}
           archivedLoading={showArchived && archivedLoading}
+          archivedTotal={
+            archiveHint?.kind === "available" && !showArchived
+              ? archiveHint.total
+              : undefined
+          }
+          onShowArchived={() => setArchivedShownFor(archiveWindowKey)}
           selectedUid={graphSelected}
           degradedSpans={degradedSpans}
           onSettingsChange={(period, full) =>

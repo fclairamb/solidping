@@ -717,7 +717,9 @@
       "resetZoom": "重置缩放",
       "zoomHint": "在图表上拖动以缩放时间范围",
       "zoomHintReset": "已缩放：拖动可细化，双击可重置",
-      "rawUnavailable": "最新数据点不可用，仅显示聚合数据"
+      "rawUnavailable": "最新数据点不可用，仅显示聚合数据",
+      "archivedLoading": "正在加载单独结果…",
+      "archivedShow": "显示 {{total}} 条结果"
     },
     "resultBox": {
       "close": "关闭",

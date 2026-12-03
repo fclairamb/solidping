@@ -673,7 +673,9 @@
       "resetZoom": "Zoom zurücksetzen",
       "zoomHint": "Ziehen Sie über das Diagramm, um einen Zeitbereich zu vergrößern",
       "zoomHintReset": "Vergrößert — ziehen zum Verfeinern oder doppelklicken zum Zurücksetzen",
-      "rawUnavailable": "Neueste Punkte nicht verfügbar – nur aggregierte Daten"
+      "rawUnavailable": "Neueste Punkte nicht verfügbar – nur aggregierte Daten",
+      "archivedLoading": "Einzelne Ergebnisse werden geladen…",
+      "archivedShow": "{{total}} Ergebnisse anzeigen"
     },
     "resultBox": {
       "close": "Schließen",
