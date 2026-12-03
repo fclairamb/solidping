@@ -1,4 +1,4 @@
--- v0.63.0 — sqlite migration.
+-- v0.63.0 — sqlite twin of the Postgres 049_v0_63_0 migration (048 is a Postgres-only index migration).
 --
 --   SECTION: check-deleted-incident-race   resolve the active incidents an in-flight result opened on a check while it was being deleted (spec 2026-12-03-02)
 

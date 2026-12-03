@@ -2,9 +2,11 @@ package incidents_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
@@ -135,3 +137,45 @@ func TestResultForDeletedCheckDoesNotReopenAutoResolved(t *testing.T) {
 	r.Equal(models.ResolutionTypeAuto, *got.ResolutionType, "its own resolution is kept")
 	r.Equal(0, got.RelapseCount)
 }
+
+// TestReopenWriteFailureIsAnError: a failed reopen write is surfaced, not
+// mistaken for a deleted check.
+func TestReopenWriteFailureIsAnError(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	s := newFlapSetup(t)
+
+	s.submit(t, models.ResultStatusDown)
+	inc := s.activeIncident(t)
+	r.NotNil(inc)
+	s.submit(t, models.ResultStatusUp)
+
+	s.dbSvc.DB().AddQueryHook(&cancelQuery{fragments: []string{`UPDATE "incidents"`, inc.UID, "relapse_count"}})
+
+	result := models.NewResult(s.org.UID, s.check.UID, models.ResultStatusDown, 0)
+	result.PeriodStart = s.clk.Now()
+	r.NoError(s.dbSvc.CreateResult(t.Context(), result))
+
+	err := s.svc.ProcessCheckResult(context.Background(), s.check, result)
+	r.ErrorContains(err, "failed to reopen incident")
+}
+
+// cancelQuery fails every query containing all its fragments.
+type cancelQuery struct {
+	fragments []string
+}
+
+func (h *cancelQuery) BeforeQuery(ctx context.Context, event *bun.QueryEvent) context.Context {
+	for _, fragment := range h.fragments {
+		if !strings.Contains(event.Query, fragment) {
+			return ctx
+		}
+	}
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	return canceled
+}
+
+func (h *cancelQuery) AfterQuery(context.Context, *bun.QueryEvent) {}

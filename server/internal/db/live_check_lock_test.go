@@ -170,8 +170,8 @@ func testLiveCheckLock(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDi
 		testCheckDeletedNotReopenCandidate(t, svc)
 	})
 
-	t.Run("Migration048ResolvesOrphans", func(t *testing.T) {
-		testMigration048(t, svc, bunDB, migrationsDir)
+	t.Run("Migration049ResolvesOrphans", func(t *testing.T) {
+		testMigration049(t, svc, bunDB, migrationsDir)
 	})
 }
 
@@ -235,9 +235,9 @@ func testCheckDeletedNotReopenCandidate(t *testing.T, svc db.Service) {
 	r.ErrorIs(err, sql.ErrNoRows, "a check_deleted incident is never reopened")
 }
 
-// testMigration048 seeds the orphans the race left (an active incident on a
-// soft-deleted check) and runs the 048 backfill on them.
-func testMigration048(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir string) {
+// testMigration049 seeds the orphans the race left (an active incident on a
+// soft-deleted check) and runs the 049 backfill on them.
+func testMigration049(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir string) {
 	t.Helper()
 
 	r := require.New(t)
@@ -265,7 +265,7 @@ func testMigration048(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir
 		Exec(ctx)
 	r.NoError(err)
 
-	content, err := os.ReadFile(filepath.Join(migrationsDir, "048_v0_63_0.tx.up.sql"))
+	content, err := os.ReadFile(filepath.Join(migrationsDir, "049_v0_63_0.tx.up.sql"))
 	r.NoError(err)
 	_, err = bunDB.ExecContext(ctx, string(content))
 	r.NoError(err)
@@ -281,7 +281,7 @@ func testMigration048(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir
 	r.Equal(models.IncidentStateActive, got.State, "an incident on a live check is untouched")
 	r.Nil(got.ResolutionType)
 
-	down, err := os.ReadFile(filepath.Join(migrationsDir, "048_v0_63_0.tx.down.sql"))
+	down, err := os.ReadFile(filepath.Join(migrationsDir, "049_v0_63_0.tx.down.sql"))
 	r.NoError(err)
 	_, err = bunDB.ExecContext(ctx, string(down))
 	r.NoError(err, "the rollback is a no-op that still runs")
