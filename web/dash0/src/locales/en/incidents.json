@@ -343,7 +343,26 @@
     "affected": "Affected: {{resources}}",
     "noAffected": "No affected components resolved for this page.",
     "noUpdates": "No updates yet.",
-    "automated": "automated"
+    "automated": "automated",
+    "affectedComponents": "Affected components",
+    "affectedComponentsDescription": "The impact each component shows on the public page while this incident is open. It replaces the live check status there; uptime numbers never change. The automation never overrides a level a person set.",
+    "addComponent": "Add component",
+    "removeComponent": "Remove component",
+    "noComponents": "This status page has no components.",
+    "saveComponents": "Save components",
+    "liveStatus": "live: {{status}}",
+    "setBy": "set by {{name}}",
+    "setByAutomation": "set by automation",
+    "updateImpacts": "Impact changes (optional)",
+    "updatePreview": "The timeline entry will show:",
+    "declareIncident": "Declare incident",
+    "unnamedComponent": "Unnamed component",
+    "impact": {
+      "operational": "Operational",
+      "degraded_performance": "Degraded performance",
+      "partial_outage": "Partial outage",
+      "major_outage": "Major outage"
+    }
   },
   "insights": {
     "title": "Incident insights",

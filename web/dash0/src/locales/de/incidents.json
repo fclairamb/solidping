@@ -343,7 +343,26 @@
     "affected": "Betroffen: {{resources}}",
     "noAffected": "Für diese Seite wurden keine betroffenen Komponenten ermittelt.",
     "noUpdates": "Noch keine Updates.",
-    "automated": "automatisch"
+    "automated": "automatisch",
+    "affectedComponents": "Betroffene Komponenten",
+    "affectedComponentsDescription": "Die Auswirkung, die jede Komponente auf der öffentlichen Seite zeigt, solange dieser Vorfall offen ist. Sie ersetzt dort den Live-Status des Checks; Verfügbarkeitswerte ändern sich nie. Die Automatisierung überschreibt nie eine von einer Person gesetzte Stufe.",
+    "addComponent": "Komponente hinzufügen",
+    "removeComponent": "Komponente entfernen",
+    "noComponents": "Diese Statusseite hat keine Komponenten.",
+    "saveComponents": "Komponenten speichern",
+    "liveStatus": "aktuell: {{status}}",
+    "setBy": "gesetzt von {{name}}",
+    "setByAutomation": "von der Automatisierung gesetzt",
+    "updateImpacts": "Änderungen der Auswirkung (optional)",
+    "updatePreview": "Der Zeitleisteneintrag zeigt:",
+    "declareIncident": "Vorfall melden",
+    "unnamedComponent": "Unbenannte Komponente",
+    "impact": {
+      "operational": "Betriebsbereit",
+      "degraded_performance": "Eingeschränkte Leistung",
+      "partial_outage": "Teilausfall",
+      "major_outage": "Schwerer Ausfall"
+    }
   },
   "insights": {
     "title": "Incident-Auswertung",

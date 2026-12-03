@@ -16,6 +16,7 @@ import {
 } from "@/lib/publication-labels";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ImpactBadge } from "@/components/incidents/publication-components";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -146,6 +147,24 @@ export function IncidentPublicationsPanel({
                       </Badge>
                     )}
                   </div>
+                  {(publication.components ?? []).length > 0 && (
+                    <ul
+                      className="flex flex-wrap gap-2"
+                      data-testid="incident-publication-components"
+                    >
+                      {(publication.components ?? []).map((component) => (
+                        <li
+                          key={component.resourceUid}
+                          className="flex items-center gap-1.5 text-xs"
+                          data-testid="incident-publication-component"
+                          data-impact={component.impact}
+                        >
+                          <span className="font-medium">{component.name}</span>
+                          <ImpactBadge impact={component.impact} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 <Button
                   variant="ghost"
