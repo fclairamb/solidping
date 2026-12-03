@@ -267,7 +267,11 @@ func testMigration049(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir
 
 	content, err := os.ReadFile(filepath.Join(migrationsDir, "049_v0_63_0.tx.up.sql"))
 	r.NoError(err)
-	_, err = bunDB.ExecContext(ctx, string(content))
+	// Only the backfill section: the DDL sections after it (add column has no
+	// "if not exists" on SQLite) already ran with the schema and are not
+	// re-runnable.
+	backfill, _, _ := strings.Cut(string(content), "-- SECTION: publication-component-impacts (spec")
+	_, err = bunDB.ExecContext(ctx, backfill)
 	r.NoError(err)
 
 	got := requireCheckDeletedResolution(t, svc, orgUID, before.UID)

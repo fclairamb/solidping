@@ -870,6 +870,15 @@ type StatusPageSectionResponse struct {
 	Name     string `json:"name"`
 	Slug     string `json:"slug"`
 	Position int    `json:"position"`
+	// CollapsedByDefault is a display setting, so it is on admin AND public
+	// payloads (unlike Selector, which is topology).
+	CollapsedByDefault bool `json:"collapsedByDefault"`
+	// Status / StatusCounts are the section's own live rollup, computed by the
+	// server on the public view paths only (like the page's OverallStatus), so
+	// status0 never recomputes it. An empty section is operational with zero
+	// counts.
+	Status       string                `json:"status,omitempty"`
+	StatusCounts *StatusCountsResponse `json:"statusCounts,omitempty"`
 	// Selector is the section's dynamic-membership rule (spec 2026-08-29-11),
 	// absent on a hand-curated section.
 	//
@@ -1201,6 +1210,8 @@ type CreateSectionRequest struct {
 	Name     string `json:"name"`
 	Slug     string `json:"slug"`
 	Position *int   `json:"position,omitempty"`
+	// CollapsedByDefault absent means false.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
 	// Selector optionally makes the section dynamic (spec 2026-08-29-11):
 	// {"all":true} or {"labels":{k:v,...}}. Omitted — the default, and what the
 	// seeded "Services" section keeps — means hand-curated. Raw so the decode
@@ -1214,6 +1225,8 @@ type UpdateSectionRequest struct {
 	Name     *string `json:"name,omitempty"`
 	Slug     *string `json:"slug,omitempty"`
 	Position *int    `json:"position,omitempty"`
+	// CollapsedByDefault absent leaves the setting unchanged.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
 	// Selector is three-state, which json.RawMessage gives for free: nil means
 	// the key was absent (leave the rule alone), the literal `null` means clear
 	// it (back to hand-curated), and an object replaces it.
@@ -1624,6 +1637,7 @@ func (s *Service) GetStatusPage(
 		// not surface OverallStatus/StatusCounts — those are populated only on
 		// the public view paths (ViewStatusPage / ViewDefaultStatusPage).
 		s.enrichResourceInfo(ctx, org.UID, sections, s.declaredImpacts(ctx, org.UID, page.UID))
+		clearSectionRollups(sections)
 
 		// The same admin-only selector diagnostics the section list carries
 		// (match total, truncation, claimed-elsewhere, deleted-group) must be
@@ -2039,6 +2053,9 @@ func (s *Service) CreateSection(
 
 	section := models.NewStatusPageSection(page.UID, req.Name, slug, position)
 	section.Selector = selector
+	if req.CollapsedByDefault != nil {
+		section.CollapsedByDefault = *req.CollapsedByDefault
+	}
 
 	if errCreate := s.createStatusPageSectionRow(
 		ctx, WritePathCreateSection, page.UID, section,
@@ -2119,9 +2136,10 @@ func (s *Service) UpdateSection(
 	}
 
 	update := models.StatusPageSectionUpdate{
-		Name:     req.Name,
-		Slug:     req.Slug,
-		Position: req.Position,
+		Name:               req.Name,
+		Slug:               req.Slug,
+		Position:           req.Position,
+		CollapsedByDefault: req.CollapsedByDefault,
 	}
 
 	// An absent `selector` key leaves the membership rule alone; an explicit
@@ -4807,8 +4825,12 @@ func (s *Service) enrichResourceInfo(
 	}
 
 	rollupInputs := make([]models.PageResourceStatus, 0, resourceCount)
+	// bounds[i] is where section i's inputs start in rollupInputs.
+	bounds := make([]int, len(sections))
 
 	for i := range sections {
+		bounds[i] = len(rollupInputs)
+
 		for j := range sections[i].Resources {
 			resource := &sections[i].Resources[j]
 
@@ -4855,7 +4877,48 @@ func (s *Service) enrichResourceInfo(
 		}
 	}
 
+	// The section's own rollup is the SAME function over its slice of the same
+	// inputs, so it can never disagree with the page's.
+	for i := range sections {
+		end := len(rollupInputs)
+		if i+1 < len(sections) {
+			end = bounds[i+1]
+		}
+
+		setSectionRollup(&sections[i], rollupInputs[bounds[i]:end])
+	}
+
 	return models.RollupPageStatus(rollupInputs)
+}
+
+// setSectionRollup stores a section's live status and counts. An empty section
+// (no resources, or only disabled checks) is operational with zero counts:
+// RollupPageStatus alone would say "unknown" for it, which is right for a
+// whole page but would make a section nobody put anything in look broken.
+func setSectionRollup(section *StatusPageSectionResponse, inputs []models.PageResourceStatus) {
+	status, counts := models.RollupPageStatus(inputs)
+	if len(inputs) == 0 {
+		status = models.PageStatusOperational
+	}
+
+	section.Status = string(status)
+	section.StatusCounts = &StatusCountsResponse{
+		Operational: counts.Operational,
+		Degraded:    counts.Degraded,
+		Partial:     counts.Partial,
+		Down:        counts.Down,
+		Maintenance: counts.Maintenance,
+		Unknown:     counts.Unknown,
+	}
+}
+
+// clearSectionRollups drops the per-section live status again: it belongs to
+// the public view paths only, like the page's OverallStatus.
+func clearSectionRollups(sections []StatusPageSectionResponse) {
+	for i := range sections {
+		sections[i].Status = ""
+		sections[i].StatusCounts = nil
+	}
 }
 
 // declaredImpacts returns the levels the page's open incidents declare, by
@@ -5091,6 +5154,8 @@ func convertSectionToResponse(section *models.StatusPageSection) StatusPageSecti
 		Slug:      section.Slug,
 		Position:  section.Position,
 		CreatedAt: &section.CreatedAt,
+
+		CollapsedByDefault: section.CollapsedByDefault,
 	}
 }
 
