@@ -331,6 +331,12 @@ func (m *mockDBService) DeleteCheck(_ context.Context, _ string) error { panic("
 
 func (m *mockDBService) PurgeCheck(_ context.Context, _ string) error { panic("not implemented") }
 
+func (m *mockDBService) ResetCheckHistory(
+	_ context.Context, _, _ string, _ time.Time, _ bool,
+) (*models.CheckHistoryReset, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListChecksWithStaleJobPeriods(_ context.Context) ([]*models.Check, error) {
 	panic("not implemented")
 }
