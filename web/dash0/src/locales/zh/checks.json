@@ -1951,5 +1951,20 @@
     "warning": "警告",
     "critical": "严重",
     "help": "将阈值留空则只记录指标。CPU 在一秒内采样。"
+  },
+  "resetHistory": {
+    "menuItem": "重置历史",
+    "title": "重置历史",
+    "description": "删除此监控项在该日期之前的结果，以及在此之前已解决的事件及其状态页发布。未关闭的事件和当前状态保持不变。此操作无法撤销。",
+    "dateLabel": "删除此日期之前的历史",
+    "computing": "正在计算将删除的内容…",
+    "effective": "{{date}} 之前的历史将被删除。",
+    "bucketMoved": "较早的结果按小时、天或月分组，且分组不能拆分：日期会移到其所在分组的末尾。",
+    "counts": "结果：{{results}} · 事件：{{incidents}} · 状态页发布：{{publications}}",
+    "previewFailed": "无法计算将删除的内容。",
+    "confirm": "重置历史",
+    "resetting": "正在重置…",
+    "done": "已重置 {{date}} 之前的历史",
+    "failed": "无法重置历史"
   }
 }

@@ -127,29 +127,23 @@ async function seedRichStatusPage(
     return (await response.json()) as Json;
   };
 
-  // A pre-seeded check has results behind it, which is what makes the
-  // availability bar and the "%" span render at all. It must NOT be one of the
-  // maintenance checks a previous run of this spec left behind, otherwise both
-  // resources would render the maintenance badge and the normal status badge
-  // would never appear.
-  const checksResponse = await request.get(
-    `${BASE}/api/v1/orgs/${org}/checks?limit=100`,
-    { headers: auth },
+  // The first resource needs results behind it: that is what makes the
+  // availability bar and the "%" span render at all. Borrowing "some existing
+  // check" depended on what other specs had left in the org (a fresh check of
+  // another spec has no result and renders no "%"), so own it: a heartbeat
+  // check, pinged "up" once, has a result and an "up" status on demand. A long
+  // period keeps its passive evaluation from flipping it during the test.
+  const hbToken = `e2e-translate-${suffix}`;
+  const existingCheck = await post(`/api/v1/orgs/${org}/checks`, {
+    type: "heartbeat",
+    name: `e2e-translate-hb-${suffix}`,
+    config: { token: hbToken },
+    period: "01:00:00",
+  });
+  const ping = await request.get(
+    `${BASE}/api/v1/heartbeat/${org}/${existingCheck.uid}?token=${hbToken}&status=up`,
   );
-  const checksBody = (await checksResponse.json()) as {
-    data?: (Json & { name?: string; status?: string; inMaintenance?: boolean })[];
-  };
-  const usable = (checksBody.data ?? []).filter(
-    (check) =>
-      !check.inMaintenance && !String(check.name).startsWith(MAINT_CHECK_PREFIX),
-  );
-  const existingCheck =
-    usable.find((check) => Boolean(check.status) && check.status !== "unknown") ??
-    usable[0];
-  expect(
-    existingCheck,
-    "no seeded, non-maintenance check to attach a resource to",
-  ).toBeTruthy();
+  expect(ping.status(), await ping.text()).toBe(200);
 
   const maintenanceCheck = await post(`/api/v1/orgs/${org}/checks`, {
     type: "http",
@@ -170,7 +164,7 @@ async function seedRichStatusPage(
   );
 
   const resourcePath = `/api/v1/orgs/${org}/status-pages/${statusPage.uid}/sections/${section.uid}/resources`;
-  await post(resourcePath, { checkUid: existingCheck!.uid, position: 0 });
+  await post(resourcePath, { checkUid: existingCheck.uid, position: 0 });
   await post(resourcePath, { checkUid: maintenanceCheck.uid, position: 1 });
 
   // Active window over the second check -> resource.check.inMaintenance.

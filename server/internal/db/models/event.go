@@ -17,6 +17,9 @@ const (
 	EventTypeCheckUpdated EventType = "check.updated"
 	// EventTypeCheckDeleted indicates a check was deleted.
 	EventTypeCheckDeleted EventType = "check.deleted"
+	// EventTypeCheckHistoryReset records an admin deleting the history of a
+	// check before a date (issue #1211). The reset never deletes this event.
+	EventTypeCheckHistoryReset EventType = "check.history_reset"
 	// EventTypeCheckPlacementChanged records an automatically placed check
 	// being moved off a region that went dark (spec 2026-09-25-06). Payload:
 	// `from` and `to` region slugs and the `reason` (PlacementReason*).

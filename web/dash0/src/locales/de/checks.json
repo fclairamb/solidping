@@ -1951,5 +1951,20 @@
     "warning": "Warnung",
     "critical": "Kritisch",
     "help": "Einen Schwellenwert leer lassen, um nur die Metrik aufzuzeichnen. Die CPU wird über eine Sekunde gemessen."
+  },
+  "resetHistory": {
+    "menuItem": "Verlauf zurücksetzen",
+    "title": "Verlauf zurücksetzen",
+    "description": "Löscht die Ergebnisse dieses Checks vor dem Datum sowie seine davor gelösten Vorfälle mit ihren Veröffentlichungen auf Statusseiten. Offene Vorfälle und der aktuelle Status bleiben erhalten. Dies kann nicht rückgängig gemacht werden.",
+    "dateLabel": "Verlauf löschen vor",
+    "computing": "Berechne, was gelöscht wird…",
+    "effective": "Der Verlauf vor {{date}} wird gelöscht.",
+    "bucketMoved": "Ältere Ergebnisse sind nach Stunde, Tag oder Monat gruppiert, und eine Gruppe kann nicht geteilt werden: Das Datum rückt an das Ende der Gruppe, in die es fällt.",
+    "counts": "Ergebnisse: {{results}} · Vorfälle: {{incidents}} · Statusseiten-Veröffentlichungen: {{publications}}",
+    "previewFailed": "Konnte nicht berechnen, was gelöscht würde.",
+    "confirm": "Verlauf zurücksetzen",
+    "resetting": "Wird zurückgesetzt…",
+    "done": "Verlauf vor {{date}} zurückgesetzt",
+    "failed": "Verlauf konnte nicht zurückgesetzt werden"
   }
 }

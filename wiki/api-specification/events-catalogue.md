@@ -226,6 +226,17 @@ platform routed around its own outage.
 |---|---|
 | `check.placement_changed` | `from`, `to` (region slugs), `reason` (`region_offline`), `check_uid`, `check_slug`, `check_name`. |
 
+### `check.history_reset` — history deleted before a date
+
+Written when an org admin resets the history of a check
+(`DELETE /orgs/:org/checks/:checkUid/results?before=`, issue #1211),
+actor-attributed, `checkUid` set. Never pages. The reset deletes the timeline
+events of the incidents it deletes, never this event.
+
+| Type | Payload highlights |
+|---|---|
+| `check.history_reset` | `before` and `effective_before` (RFC3339; the effective date is the end of the rollup bucket `before` falls in), `deleted_results`, `deleted_incidents`, `check_uid`, `check_slug`, `check_name`. |
+
 ### Pre-existing families
 
 `check.*`, `incident.*`, `statuspage.incident.*`,

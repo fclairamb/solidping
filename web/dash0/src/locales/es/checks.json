@@ -1951,5 +1951,20 @@
     "warning": "Advertencia",
     "critical": "Crítico",
     "help": "Deja un umbral vacío para solo registrar la métrica. La CPU se muestrea durante un segundo."
+  },
+  "resetHistory": {
+    "menuItem": "Restablecer historial",
+    "title": "Restablecer historial",
+    "description": "Elimina los resultados de esta comprobación anteriores a la fecha, y sus incidentes resueltos antes de ella con sus publicaciones en páginas de estado. Los incidentes abiertos y el estado actual se conservan. Esta acción no se puede deshacer.",
+    "dateLabel": "Eliminar el historial anterior a",
+    "computing": "Calculando lo que se eliminará…",
+    "effective": "Se eliminará el historial anterior a {{date}}.",
+    "bucketMoved": "Los resultados antiguos se agrupan por hora, día o mes, y un grupo no se puede dividir: la fecha pasa al final del grupo en el que cae.",
+    "counts": "Resultados: {{results}} · Incidentes: {{incidents}} · Publicaciones en páginas de estado: {{publications}}",
+    "previewFailed": "No se pudo calcular lo que se eliminaría.",
+    "confirm": "Restablecer historial",
+    "resetting": "Restableciendo…",
+    "done": "Historial restablecido antes de {{date}}",
+    "failed": "No se pudo restablecer el historial"
   }
 }

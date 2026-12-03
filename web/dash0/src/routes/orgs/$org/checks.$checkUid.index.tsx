@@ -4,6 +4,7 @@ import {
   TimingChartCard,
 } from "@/components/checks/timing-chart";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
+import { ResetHistoryDialog } from "@/components/checks/reset-history-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
 import { canDemoEditCheck } from "@/lib/demo";
@@ -31,6 +32,7 @@ import {
   Globe,
   Hash,
   History,
+  Eraser,
   Link2,
   MapPin,
   Loader2,
@@ -368,6 +370,7 @@ function CheckDetailPage() {
   const [disableDialogOpen, setDisableDialogOpen] = useState(false);
   const [resolveOnDisable, setResolveOnDisable] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [resetHistoryOpen, setResetHistoryOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(publish === true);
   const [editingSlug, setEditingSlug] = useState(false);
   const [slugValue, setSlugValue] = useState("");
@@ -1375,6 +1378,17 @@ function CheckDetailPage() {
                   </a>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                {/* Org admins only, as the server enforces (issue #1211). */}
+                {authUser?.isAdmin && !isDemoSession && (
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => setResetHistoryOpen(true)}
+                    data-testid="check-reset-history-item"
+                  >
+                    <Eraser className="mr-2 h-4 w-4" />
+                    {t("checks:resetHistory.menuItem")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
                   onSelect={() => setDeleteOpen(true)}
@@ -1385,6 +1399,13 @@ function CheckDetailPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <ResetHistoryDialog
+              org={org}
+              checkUid={checkUid}
+              open={resetHistoryOpen}
+              onOpenChange={setResetHistoryOpen}
+            />
 
             {/* Triggerless, controlled delete dialog */}
             <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
