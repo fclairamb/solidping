@@ -304,6 +304,31 @@ func TestNotificationJob_MissingPieces(t *testing.T) {
 	}
 }
 
+// An incident left active on a soft-deleted check (the race of spec
+// 2026-12-03-02) names a check no lookup can load any more: no retry can help,
+// so the job ends as a permanent failure (logged at WARN, not ERROR), still
+// matching ErrCheckNotFound.
+func TestNotificationJob_DeletedCheckIsPermanent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+
+	_, err := env.db.DB().NewUpdate().
+		Model((*models.Check)(nil)).
+		Set("deleted_at = ?", env.clock.Now()).
+		Where("uid = ?", env.check.UID).
+		Exec(t.Context())
+	r.NoError(err)
+
+	err = env.run(t, env.webhook.UID, env.incident.UID)
+
+	r.ErrorIs(err, ErrCheckNotFound)
+	r.True(jobdef.IsPermanent(err), "a vanished check is a permanent outcome")
+	r.False(jobdef.IsRetryable(err))
+	r.Zero(env.received.Load(), "nothing is sent")
+}
+
 func notificationCredentials(t *testing.T, env *notificationEnv) {
 	t.Helper()
 

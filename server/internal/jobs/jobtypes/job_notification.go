@@ -2,6 +2,7 @@ package jobtypes
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -162,7 +163,14 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 	// notification, so only that case reads past deleted_at.
 	check, err := loadNotificationCheck(ctx, jctx, connection.OrganizationUID, incident)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrCheckNotFound, err)
+		err = fmt.Errorf("%w: %w", ErrCheckNotFound, err)
+		// The check is gone: no retry can bring it back, so the job ends as a
+		// permanent failure, logged at WARN (spec 2026-12-03-02).
+		if errors.Is(err, sql.ErrNoRows) {
+			return jobdef.NewPermanentError(err)
+		}
+
+		return err
 	}
 
 	// 4. Get sender for connection type
