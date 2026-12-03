@@ -5,22 +5,21 @@
 
 ### Features
 
-* **checks:** reset the history of a check before a date ([#1213](https://github.com/fclairamb/solidping/issues/1213)) ([16eaa03](https://github.com/fclairamb/solidping/commit/16eaa03f2c6c4635532fbb3ab62b7b6e17dd20bf))
-* **dash0:** open a glance cell's graph on click ([#1206](https://github.com/fclairamb/solidping/issues/1206)) ([289eb9b](https://github.com/fclairamb/solidping/commit/289eb9b0ef70b2fe93fd086c067717b42c17f068))
-* **dash:** add a Year range to the check charts ([#1205](https://github.com/fclairamb/solidping/issues/1205)) ([7c3db12](https://github.com/fclairamb/solidping/commit/7c3db12347248827cc6a6cf585e2a60628aa7c36))
-* **status-pages:** collapsible sections on public status pages ([#1214](https://github.com/fclairamb/solidping/issues/1214)) ([8b65d9c](https://github.com/fclairamb/solidping/commit/8b65d9cf8dc5004c925ca93dcc211e455a175009))
-* **status-pages:** per-component impact levels on incidents ([#1210](https://github.com/fclairamb/solidping/issues/1210)) ([6be6f14](https://github.com/fclairamb/solidping/commit/6be6f1434ee0314dd52d0497961469195245bbaf))
+* **status-pages:** incidents can set a different impact level on each affected component ([#1210](https://github.com/fclairamb/solidping/issues/1210)) ([6be6f14](https://github.com/fclairamb/solidping/commit/6be6f1434ee0314dd52d0497961469195245bbaf))
+* **status-pages:** sections of public status pages can be collapsed, requested by [@dani](https://github.com/dani) ([#1214](https://github.com/fclairamb/solidping/issues/1214)) ([8b65d9c](https://github.com/fclairamb/solidping/commit/8b65d9cf8dc5004c925ca93dcc211e455a175009))
+* **checks:** reset a check's history before a given date, requested by [@dani](https://github.com/dani) ([#1213](https://github.com/fclairamb/solidping/issues/1213)) ([16eaa03](https://github.com/fclairamb/solidping/commit/16eaa03f2c6c4635532fbb3ab62b7b6e17dd20bf))
+* **dash:** check charts get a Year range ([#1205](https://github.com/fclairamb/solidping/issues/1205)) ([7c3db12](https://github.com/fclairamb/solidping/commit/7c3db12347248827cc6a6cf585e2a60628aa7c36))
+* **dash0:** clicking a glance cell opens its graph ([#1206](https://github.com/fclairamb/solidping/issues/1206)) ([289eb9b](https://github.com/fclairamb/solidping/commit/289eb9b0ef70b2fe93fd086c067717b42c17f068))
 
 
 ### Bug Fixes
 
-* **browser:** retry a page load once when Chrome reports a network change ([#1217](https://github.com/fclairamb/solidping/issues/1217)) ([4e6e9d2](https://github.com/fclairamb/solidping/commit/4e6e9d2a116536a9075fbe5a8c9300a3e369a616))
-* **dash:** show archived chart detail sooner and from the chart card ([#1204](https://github.com/fclairamb/solidping/issues/1204)) ([ecb8b62](https://github.com/fclairamb/solidping/commit/ecb8b627d38a0bd66a9629609933e462255ecd3b))
-* **deploy:** keep migrations and job claims compatible with the previous release ([#1209](https://github.com/fclairamb/solidping/issues/1209)) ([0ae8a29](https://github.com/fclairamb/solidping/commit/0ae8a29ba4889f76afe0302f81f21568721f19b4))
-* **deps:** update module github.com/coreos/go-oidc/v3 to v3.22.0 ([#1219](https://github.com/fclairamb/solidping/issues/1219)) ([2e3554a](https://github.com/fclairamb/solidping/commit/2e3554ad6481fbf51e0343cfc5a1a51bf59a3a80))
-* **deps:** update module github.com/posthog/posthog-go/v2 to v2.12.1 ([#1207](https://github.com/fclairamb/solidping/issues/1207)) ([5734dbd](https://github.com/fclairamb/solidping/commit/5734dbde1c19672772245e014e21bfba979c71e3))
-* **discord:** require a linked user member to press Acknowledge ([#1199](https://github.com/fclairamb/solidping/issues/1199)) ([88fb776](https://github.com/fclairamb/solidping/commit/88fb776ed3ca1dcef4d9b1b1e59db0b84435861b))
-* **incidents:** never leave an incident open on a deleted check ([#1208](https://github.com/fclairamb/solidping/issues/1208)) ([e4847be](https://github.com/fclairamb/solidping/commit/e4847be5632063ddf11f8c59191fd462e7917c9d))
+* **incidents:** an incident is no longer left open when its check is deleted ([#1208](https://github.com/fclairamb/solidping/issues/1208)) ([e4847be](https://github.com/fclairamb/solidping/commit/e4847be5632063ddf11f8c59191fd462e7917c9d))
+* **discord:** only a member linked to a SolidPing user can press Acknowledge ([#1199](https://github.com/fclairamb/solidping/issues/1199)) ([88fb776](https://github.com/fclairamb/solidping/commit/88fb776ed3ca1dcef4d9b1b1e59db0b84435861b))
+* **dash:** archived chart details load sooner and open from the chart card ([#1204](https://github.com/fclairamb/solidping/issues/1204)) ([ecb8b62](https://github.com/fclairamb/solidping/commit/ecb8b627d38a0bd66a9629609933e462255ecd3b))
+* **browser:** a page load is retried once when Chrome reports a network change ([#1217](https://github.com/fclairamb/solidping/issues/1217)) ([4e6e9d2](https://github.com/fclairamb/solidping/commit/4e6e9d2a116536a9075fbe5a8c9300a3e369a616))
+* **deploy:** migrations and job claims stay compatible with the previous release during a rolling update ([#1209](https://github.com/fclairamb/solidping/issues/1209)) ([0ae8a29](https://github.com/fclairamb/solidping/commit/0ae8a29ba4889f76afe0302f81f21568721f19b4))
+* **deps:** update go-oidc to v3.22.0 and posthog-go to v2.12.1 ([#1219](https://github.com/fclairamb/solidping/issues/1219)) ([2e3554a](https://github.com/fclairamb/solidping/commit/2e3554ad6481fbf51e0343cfc5a1a51bf59a3a80)) ([#1207](https://github.com/fclairamb/solidping/issues/1207)) ([5734dbd](https://github.com/fclairamb/solidping/commit/5734dbde1c19672772245e014e21bfba979c71e3))
 
 ## [0.62.1](https://github.com/fclairamb/solidping/compare/v0.62.0...v0.62.1) (2026-12-03)
 
