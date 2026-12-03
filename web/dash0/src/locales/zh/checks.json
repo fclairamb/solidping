@@ -700,10 +700,12 @@
       "rangeDay": "天",
       "rangeWeek": "周",
       "rangeMonth": "月",
+      "rangeYear": "年",
       "rangeHourShort": "时",
       "rangeDayShort": "日",
       "rangeWeekShort": "周",
       "rangeMonthShort": "月",
+      "rangeYearShort": "年",
       "rangeLabel": "时间范围",
       "noDataAvailable": "无可用数据",
       "noData": "无数据",
@@ -791,7 +793,8 @@
           "hour": "最近 1 小时",
           "day": "最近 1 天",
           "week": "最近 1 周",
-          "month": "最近 1 个月"
+          "month": "最近 1 个月",
+          "year": "最近 1 年"
         }
       },
       "evaluationBadge": "评估",

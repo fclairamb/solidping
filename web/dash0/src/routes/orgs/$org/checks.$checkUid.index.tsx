@@ -75,6 +75,7 @@ import {
   archiveHintFor,
   isPastRawWindow,
   withArchivedDetail,
+  type TimeRange,
 } from "@/lib/chart-window";
 import { regionDisplayLabel, sortRegionSlugs } from "@/lib/region-label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -204,7 +205,7 @@ const IP_VERSION_CONFIG_KEY = "ipVersion";
  * add all three.
  */
 interface CheckDetailSearch {
-  graphPeriod?: "hour" | "day" | "week" | "month";
+  graphPeriod?: TimeRange;
   graphFull?: true;
   // Single region scope shared by the chart, Recent Results table, and the
   // duration-stats strip — selecting a region anywhere on the page filters
@@ -237,11 +238,11 @@ const RECENT_INCIDENTS_LIMIT = 10;
 
 export const Route = createFileRoute("/orgs/$org/checks/$checkUid/")({
   validateSearch: (search: Record<string, unknown>): CheckDetailSearch => ({
-    graphPeriod: (["hour", "day", "week", "month"].includes(
+    graphPeriod: (["hour", "day", "week", "month", "year"].includes(
       search.graphPeriod as string,
     )
       ? search.graphPeriod
-      : undefined) as "hour" | "day" | "week" | "month" | undefined,
+      : undefined) as TimeRange | undefined,
     // TanStack Router's default search parser already coerces "true"/"false"
     // query-string values to native booleans before validateSearch runs, so a
     // bare `=== "true"` string comparison silently always evaluates to false

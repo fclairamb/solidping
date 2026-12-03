@@ -544,13 +544,13 @@ export function ResponseTimeChart({
   );
 
   // Derive a chart-specific refetch floor: 30s for hour/day, 5min for
-  // week/month. The user just wants the line to move within a minute or two
+  // week/month/year. The user just wants the line to move within a minute or two
   // — the page's fast first-30s window doesn't apply to the graph. This now
   // paces the RAW pass only; rollups refresh at their bucket width, since a
   // closed bucket cannot change (spec 2026-08-22-07 §3).
   const baseInterval = periodMs ?? refetchInterval ?? 60_000;
   const chartRefetchInterval =
-    timeRange === "week" || timeRange === "month"
+    timeRange === "week" || timeRange === "month" || timeRange === "year"
       ? Math.max(baseInterval, 5 * 60_000)
       : Math.max(baseInterval, 30_000);
 

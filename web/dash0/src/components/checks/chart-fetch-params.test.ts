@@ -5,7 +5,7 @@ import {
   type ChartTierFetch,
 } from "@/lib/chart-window";
 
-const RANGES = ["hour", "day", "week", "month"] as const;
+const RANGES = ["hour", "day", "week", "month", "year"] as const;
 /** Around the 5-minute raw/hour threshold, plus the undefined case. */
 const PERIODS_MS = [
   undefined,
@@ -28,6 +28,8 @@ const ZOOM_SPANS_MS = [
   7 * ONE_DAY,
   7 * ONE_DAY + 1,
   30 * ONE_DAY,
+  31 * ONE_DAY + 1,
+  365 * ONE_DAY,
 ];
 
 const ROLLUP_TIERS = ["hour", "day", "month"];
@@ -122,6 +124,7 @@ describe("chartFetchParams tier plan", () => {
       periodMs: number | undefined,
     ): string[] => {
       const dense = (periodMs ?? 60_000) < 5 * 60_000;
+      if (range === "year") return ["raw", "hour", "day", "month"];
       if (range === "month") return ["raw", "hour", "day"];
       if (range === "week") return ["raw", "hour"];
       if (range === "day") return dense ? ["raw", "hour"] : ["raw"];
@@ -134,7 +137,9 @@ describe("chartFetchParams tier plan", () => {
           ? "day"
           : spanMs <= 7 * ONE_DAY
             ? "week"
-            : "month";
+            : spanMs <= 31 * ONE_DAY
+              ? "month"
+              : "year";
 
     for (const range of RANGES) {
       for (const periodMs of PERIODS_MS) {
@@ -152,14 +157,13 @@ describe("chartFetchParams tier plan", () => {
             to,
           });
           // A window starting before the raw retention also reads the daily
-          // rollups its oldest hours may have been compacted into.
+          // and monthly rollups its oldest buckets may have been compacted into.
           const tiers = expected(rangeForSpan(span), periodMs);
-          const past =
-            span > ONE_DAY && tiers.includes("hour") && !tiers.includes("day");
+          const past = span > ONE_DAY && tiers.includes("hour");
           expect(
             zoomed.flatMap(tiersOf).sort(),
             `range=${range} periodMs=${periodMs} zoomSpan=${span}`,
-          ).toEqual((past ? [...tiers, "day"] : tiers).sort());
+          ).toEqual((past ? ["raw", "hour", "day", "month"] : tiers).sort());
         }
       }
     }

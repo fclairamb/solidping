@@ -3,7 +3,7 @@ import { subDays, subHours, startOfMinute } from "date-fns";
 import { mergeResultTiers } from "@/lib/result-tiers";
 
 /** The chart's default time ranges. */
-export type TimeRange = "hour" | "day" | "week" | "month";
+export type TimeRange = "hour" | "day" | "week" | "month" | "year";
 
 /** Fields fetched for the chart window — extended with stored aggregate stats
  * (durationMinMs/MaxMs/AvgMs/P95Ms, totalChecks) so the Recent Results stats
@@ -46,6 +46,8 @@ export function getStartFor(range: TimeRange, nowMs: number = Date.now()): strin
       return subDays(now, 7).toISOString();
     case "month":
       return subDays(now, 30).toISOString();
+    case "year":
+      return subDays(now, 365).toISOString();
   }
 }
 
@@ -59,7 +61,8 @@ export function rangeForSpan(spanMs: number): TimeRange {
   if (spanMs <= ONE_HOUR) return "hour";
   if (spanMs <= ONE_DAY) return "day";
   if (spanMs <= 7 * ONE_DAY) return "week";
-  return "month";
+  if (spanMs <= 31 * ONE_DAY) return "month";
+  return "year";
 }
 
 /** Default raw retention (server aggregation.retention_raw = 24 h). */
@@ -97,21 +100,25 @@ export function chartRollupTier(
     pastWindow &&
     (effectiveRange === "hour" || effectiveRange === "day")
       ? "hour"
-      : effectiveRange === "month"
-        ? "hour,day"
-        : effectiveRange === "week"
-          ? "hour"
-          : effectiveRange === "day" && denseEnoughForHourly
+      : effectiveRange === "year"
+        ? "hour,day,month"
+        : effectiveRange === "month"
+          ? "hour,day"
+          : effectiveRange === "week"
             ? "hour"
-            : "";
+            : effectiveRange === "day" && denseEnoughForHourly
+              ? "hour"
+              : "";
 
   // The hourly rollups are compacted in turn into daily ones after
-  // aggregation.retention_hour (7 days by default, configurable down to one):
-  // a past window asking for "hour" alone comes back empty once its hours are
-  // gone, even though the uptime bar below still shows them as days. The tiers
-  // are disjoint (a compaction deletes its sources), so adding "day" never
-  // draws a span twice, and both stay on the rollup side of the partial index.
-  return pastWindow && tier === "hour" ? "hour,day" : tier;
+  // aggregation.retention_hour (7 days by default, configurable down to one),
+  // and the daily ones into monthly ones after aggregation.retention_day (2
+  // months by default): a past window asking for "hour" or "hour,day" comes
+  // back empty once its buckets are gone, even though the uptime bar below
+  // still shows them. The tiers are disjoint (a compaction deletes its
+  // sources), so reading every rollup tier never draws a span twice, and they
+  // all stay on the rollup side of the partial index.
+  return pastWindow && tier !== "" ? "hour,day,month" : tier;
 }
 
 /** The window bounds every tier of a plan shares. */

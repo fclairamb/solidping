@@ -700,10 +700,12 @@
       "rangeDay": "Jour",
       "rangeWeek": "Semaine",
       "rangeMonth": "Mois",
+      "rangeYear": "Année",
       "rangeHourShort": "H",
       "rangeDayShort": "J",
       "rangeWeekShort": "S",
       "rangeMonthShort": "M",
+      "rangeYearShort": "A",
       "rangeLabel": "Période",
       "noDataAvailable": "Aucune donnée disponible",
       "noData": "Aucune donnée",
@@ -791,7 +793,8 @@
           "hour": "Dernière heure",
           "day": "Dernier jour",
           "week": "Dernière semaine",
-          "month": "Dernier mois"
+          "month": "Dernier mois",
+          "year": "Dernière année"
         }
       },
       "evaluationBadge": "Évaluation",
