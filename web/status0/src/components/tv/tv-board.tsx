@@ -70,6 +70,7 @@ const TICK_MS = 1_000;
 const STATE_ICON = {
   operational: CheckCircle2,
   degraded: AlertTriangle,
+  partial: AlertTriangle,
   down: XCircle,
   maintenance: Wrench,
   unknown: HelpCircle,
@@ -80,6 +81,7 @@ const STATE_ICON = {
 const STATE_HEADLINE: Record<TvState, string> = {
   operational: "allSystemsOperational",
   degraded: "someSystemsDegraded",
+  partial: "partialSystemOutage",
   down: "systemOutage",
   maintenance: "underMaintenance",
   unknown: "statusUnknown",

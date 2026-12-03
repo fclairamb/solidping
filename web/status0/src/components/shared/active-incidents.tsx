@@ -5,7 +5,11 @@ import type {
   PublicIncidentUpdate,
   StatusUpdatePublicResponse,
 } from "@/api/hooks";
-import { severityStyle } from "@/lib/status-style";
+import {
+  impactStatus,
+  severityStyle,
+  statusStyle,
+} from "@/lib/status-style";
 import { StatusUpdateThreadList } from "./status-updates-timeline";
 import { localizeGenerated } from "@/lib/localized-text";
 
@@ -47,6 +51,7 @@ function toTimelineUpdate(
     bodyI18n: update.bodyI18n,
     kind: update.kind,
     publishedAt: update.publishedAt,
+    componentChanges: update.componentChanges,
   };
 }
 
@@ -124,7 +129,40 @@ export function IncidentCard({ incident }: { incident: PublicIncident }) {
           )}
         </div>
 
-        {incident.affectedResources &&
+        {incident.components && incident.components.length > 0 ? (
+          // The affected components and their impact (spec 2026-12-03-03).
+          <ul
+            className="mt-2 flex flex-wrap gap-2"
+            data-testid="active-incident-components"
+          >
+            {incident.components.map((component) => (
+              <li
+                key={component.resourceUid}
+                className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs"
+                data-testid="active-incident-component"
+                data-impact={component.impact}
+              >
+                <span className="break-words font-medium">
+                  {component.name}
+                </span>
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    statusStyle(impactStatus(component.impact)).color
+                  }`}
+                  aria-hidden="true"
+                />
+                <span
+                  className="text-muted-foreground"
+                  data-testid="active-incident-component-impact"
+                  translate="no"
+                >
+                  {t(`impact.${component.impact}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          incident.affectedResources &&
           incident.affectedResources.length > 0 && (
             <p
               className="mt-2 break-words text-xs text-muted-foreground"
@@ -134,7 +172,8 @@ export function IncidentCard({ incident }: { incident: PublicIncident }) {
                 names: incident.affectedResources.join(", "),
               })}
             </p>
-          )}
+          )
+        )}
       </div>
 
       {updates.length > 0 && (
