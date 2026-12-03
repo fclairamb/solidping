@@ -327,6 +327,30 @@ test.describe("Dashboard", () => {
     expect(requests.some((u) => u.includes("checks=chk-alpha"))).toBe(true);
   });
 
+  test("clicking a glance cell opens the check chart zoomed on that cell", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await mockDashboard(page, {
+      checks: [{ uid: "chk-alpha", name: "Alpha API", status: "up" }],
+    });
+    await page.goto("orgs/test");
+
+    const row = page.locator('[data-testid="glance-row"][data-check-name="Alpha API"]');
+    const firstCell = row.getByTestId("uptime-cell").first();
+    await expect(firstCell).toBeVisible({ timeout: 10000 });
+    await firstCell.click();
+
+    await expect(page).toHaveURL(/\/orgs\/test\/checks\/chk-alpha\b.*graphFrom=/);
+    const url = new URL(page.url());
+    const from = Number(url.searchParams.get("graphFrom"));
+    const to = Number(url.searchParams.get("graphTo"));
+    expect(url.searchParams.get("graphPeriod")).toBe("day");
+    // The oldest of the 24 hourly cells: one hour wide, about 23 hours ago.
+    expect(to - from).toBe(3600_000);
+    expect(Date.now() - from).toBeGreaterThan(22 * 3600_000);
+  });
+
   test("counters render before the slower availability request lands", async ({
     authenticatedPage,
   }) => {
