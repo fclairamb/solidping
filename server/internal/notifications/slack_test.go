@@ -489,6 +489,16 @@ func (m *mockDBService) CreateIncident(_ context.Context, _ *models.Incident) er
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateIncidentOnLiveCheck(_ context.Context, _ *models.Incident) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ReopenIncidentOnLiveCheck(
+	_ context.Context, _, _ string, _ *models.IncidentUpdate,
+) (bool, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) GetIncident(_ context.Context, _, _ string) (*models.Incident, error) {
 	panic("not implemented")
 }

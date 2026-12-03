@@ -1,0 +1,5 @@
+-- v0.63.0 — sqlite rollback (parity only; downs are never run in production).
+
+-- SECTION: check-deleted-incident-race
+-- Data-only backfill: nothing to undo (reopening the orphans would bring the bug back).
+select 1;

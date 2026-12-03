@@ -2,9 +2,11 @@ package incidents_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
@@ -106,3 +108,74 @@ func TestResultForDeletedCheckDoesNotReopen(t *testing.T) {
 	r.Equal(models.IncidentStateResolved, got.State)
 	r.Equal(models.ResolutionTypeCheckDeleted, *got.ResolutionType)
 }
+
+// TestResultForDeletedCheckDoesNotReopenAutoResolved: an incident that had
+// already recovered before the delete is a reopen candidate within its
+// cooldown, and the reopen itself must not land on a deleted check (spec
+// 2026-12-03-02: the guard is the write, serialized with DeleteCheck).
+func TestResultForDeletedCheckDoesNotReopenAutoResolved(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	s := newFlapSetup(t)
+
+	s.submit(t, models.ResultStatusDown)
+	inc := s.activeIncident(t)
+	r.NotNil(inc)
+
+	s.submit(t, models.ResultStatusUp)
+	r.Nil(s.activeIncident(t), "the success resolves the incident")
+
+	r.NoError(s.dbSvc.DeleteCheck(t.Context(), s.check.UID))
+
+	// Still within the reopen cooldown, from the worker's stale snapshot.
+	s.submit(t, models.ResultStatusDown)
+	r.Nil(s.activeIncident(t), "a deleted check's in-flight result reopens nothing")
+
+	got, err := s.dbSvc.GetIncident(t.Context(), s.org.UID, inc.UID)
+	r.NoError(err)
+	r.Equal(models.IncidentStateResolved, got.State)
+	r.Equal(models.ResolutionTypeAuto, *got.ResolutionType, "its own resolution is kept")
+	r.Equal(0, got.RelapseCount)
+}
+
+// TestReopenWriteFailureIsAnError: a failed reopen write is surfaced, not
+// mistaken for a deleted check.
+func TestReopenWriteFailureIsAnError(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	s := newFlapSetup(t)
+
+	s.submit(t, models.ResultStatusDown)
+	inc := s.activeIncident(t)
+	r.NotNil(inc)
+	s.submit(t, models.ResultStatusUp)
+
+	s.dbSvc.DB().AddQueryHook(&cancelQuery{fragments: []string{`UPDATE "incidents"`, inc.UID, "relapse_count"}})
+
+	result := models.NewResult(s.org.UID, s.check.UID, models.ResultStatusDown, 0)
+	result.PeriodStart = s.clk.Now()
+	r.NoError(s.dbSvc.CreateResult(t.Context(), result))
+
+	err := s.svc.ProcessCheckResult(context.Background(), s.check, result)
+	r.ErrorContains(err, "failed to reopen incident")
+}
+
+// cancelQuery fails every query containing all its fragments.
+type cancelQuery struct {
+	fragments []string
+}
+
+func (h *cancelQuery) BeforeQuery(ctx context.Context, event *bun.QueryEvent) context.Context {
+	for _, fragment := range h.fragments {
+		if !strings.Contains(event.Query, fragment) {
+			return ctx
+		}
+	}
+
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	return canceled
+}
+
+func (h *cancelQuery) AfterQuery(context.Context, *bun.QueryEvent) {}

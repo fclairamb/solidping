@@ -1542,8 +1542,12 @@ func (s *Service) createIncident(
 	// Roll up under a hard parent if one is open within the correlation window.
 	s.applyRollup(ctx, check, incident)
 
-	if err := s.db.CreateIncident(ctx, incident); err != nil {
+	created, err := s.db.CreateIncidentOnLiveCheck(ctx, incident)
+	if err != nil {
 		return fmt.Errorf("failed to create incident: %w", err)
+	}
+	if !created {
+		return errCheckDeleted
 	}
 
 	// After the row exists: the attachment topic is keyed on the incident uid,
@@ -1632,16 +1636,31 @@ func (s *Service) resolveIncident(
 func (s *Service) createOrReopenIncident(
 	ctx context.Context, check *models.Check, result *models.Result, eval *regionquorum.Evaluation,
 ) error {
-	// A result that was in flight when its check was deleted must not open
-	// (or reopen) an incident on it: DeleteCheck has just resolved the check's
-	// incidents, and nothing would ever close a new one (spec 2026-10-08-02).
-	// Asked here, on the rare open/reopen, never on the per-result hot path.
-	if s.checkWasDeleted(ctx, check) {
+	err := s.openOrReopenIncident(ctx, check, result, eval)
+	if errors.Is(err, errCheckDeleted) {
 		slog.InfoContext(ctx, "Skipping incident open: check was deleted", "checkUID", check.UID)
 
 		return nil
 	}
 
+	return err
+}
+
+// errCheckDeleted reports that the check was soft-deleted under an incident
+// open or reopen, which therefore wrote nothing.
+var errCheckDeleted = errors.New("check was deleted")
+
+// openOrReopenIncident reopens a recently resolved incident, or creates one.
+//
+// A result that was in flight when its check was deleted must not open (or
+// reopen) an incident on it: nothing would ever close it (spec 2026-10-08-02).
+// The write itself carries that guard, serialized with DeleteCheck on the
+// check row (spec 2026-12-03-02): a read beforehand raced with the delete and
+// leaked an active incident on a deleted check. Either write returns
+// errCheckDeleted then.
+func (s *Service) openOrReopenIncident(
+	ctx context.Context, check *models.Check, result *models.Result, eval *regionquorum.Evaluation,
+) error {
 	reopened, err := s.tryReopenIncident(ctx, check, result, eval)
 	if err != nil {
 		return err
@@ -1651,23 +1670,6 @@ func (s *Service) createOrReopenIncident(
 	}
 
 	return s.createIncident(ctx, check, result, eval)
-}
-
-// checkWasDeleted reports whether the check row is soft-deleted now. A lookup
-// error or a missing row answers false: only an explicit deleted_at stops the
-// incident pipeline, never a transient read failure.
-func (s *Service) checkWasDeleted(ctx context.Context, check *models.Check) bool {
-	live, err := s.db.GetCheckIncludingDeleted(ctx, check.OrganizationUID, check.UID)
-	if err != nil {
-		if !errors.Is(err, sql.ErrNoRows) {
-			slog.WarnContext(ctx, "Failed to check whether the check was deleted",
-				"checkUID", check.UID, "error", err)
-		}
-
-		return false
-	}
-
-	return live.DeletedAt != nil
 }
 
 const defaultCooldownMultiplier = 5
@@ -1762,6 +1764,22 @@ func (s *Service) reopenDetails(
 	return details
 }
 
+// writeReopen persists a reopen, provided the check is still live (spec
+// 2026-12-03-02): errCheckDeleted otherwise.
+func (s *Service) writeReopen(
+	ctx context.Context, check *models.Check, incident *models.Incident, update *models.IncidentUpdate,
+) error {
+	reopened, err := s.db.ReopenIncidentOnLiveCheck(ctx, check.UID, incident.UID, update)
+	if err != nil {
+		return fmt.Errorf("failed to reopen incident: %w", err)
+	}
+	if !reopened {
+		return errCheckDeleted
+	}
+
+	return nil
+}
+
 // reopenIncident reopens a previously resolved incident.
 func (s *Service) reopenIncident(
 	ctx context.Context, check *models.Check, result *models.Result, incident *models.Incident,
@@ -1817,8 +1835,8 @@ func (s *Service) reopenIncident(
 	incident.CausedByIncidentUID = tmp.CausedByIncidentUID
 	incident.Details = newDetails
 
-	if err := s.db.UpdateIncident(ctx, incident.UID, &update); err != nil {
-		return fmt.Errorf("failed to reopen incident: %w", err)
+	if err := s.writeReopen(ctx, check, incident, &update); err != nil {
+		return err
 	}
 
 	// A reopen is a NEW onset: the relapse's capture replaces the original

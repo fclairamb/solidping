@@ -769,6 +769,17 @@ type Service interface {
 
 	// Incident operations
 	CreateIncident(ctx context.Context, incident *models.Incident) error
+	// CreateIncidentOnLiveCheck inserts a check incident only if its check is
+	// not soft-deleted, in one transaction serialized with DeleteCheck on the
+	// check row, so an incident can never be opened on a check that a
+	// concurrent delete has just retired (spec 2026-12-03-02). Returns false,
+	// and no error, when the check is deleted or gone.
+	CreateIncidentOnLiveCheck(ctx context.Context, incident *models.Incident) (bool, error)
+	// ReopenIncidentOnLiveCheck applies a reopen update under the same guard
+	// as CreateIncidentOnLiveCheck. Returns false when the check is deleted.
+	ReopenIncidentOnLiveCheck(
+		ctx context.Context, checkUID, incidentUID string, update *models.IncidentUpdate,
+	) (bool, error)
 	GetIncident(ctx context.Context, orgUID, uid string) (*models.Incident, error)
 	// GetIncidentAny looks an incident up by UID with NO org scoping. Its only
 	// caller is the attachment topic authorizer (spec 2026-08-21-01), which has
