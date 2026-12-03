@@ -311,6 +311,7 @@
         "border": "Borde",
         "statusOk": "Estado: operativo",
         "statusWarning": "Estado: aviso",
+        "statusPartial": "Estado: interrupción parcial",
         "statusError": "Estado: error"
       },
       "resetToken": "Borrar este color",

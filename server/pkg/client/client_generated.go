@@ -9989,7 +9989,10 @@ type ThemeTokens struct {
 	Primary        *string `json:"primary,omitempty"`
 	StatusError    *string `json:"statusError,omitempty"`
 	StatusOk       *string `json:"statusOk,omitempty"`
-	StatusWarning  *string `json:"statusWarning,omitempty"`
+
+	// StatusPartial Partial outage color (a declared component impact).
+	StatusPartial *string `json:"statusPartial,omitempty"`
+	StatusWarning *string `json:"statusWarning,omitempty"`
 }
 
 // Token defines model for Token.

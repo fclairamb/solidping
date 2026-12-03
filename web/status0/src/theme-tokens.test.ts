@@ -101,6 +101,7 @@ const DOCUMENTED = [
   "--gradient-foreground",
   "--status-ok",
   "--status-warning",
+  "--status-partial",
   "--status-error",
   "--radius",
 ];

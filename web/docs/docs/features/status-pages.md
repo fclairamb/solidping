@@ -791,6 +791,7 @@ Every color is a `#rrggbb` hex value, set separately for `light` and `dark`.
 | `border` | Hairlines, separators and card outlines |
 | `statusOk` | "Operational" color |
 | `statusWarning` | "Degraded" color |
+| `statusPartial` | "Partial outage" color (a declared component impact) |
 | `statusError` | "Down" color |
 
 `radius` is a number of pixels between 0 and 24.

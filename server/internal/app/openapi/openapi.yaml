@@ -17296,6 +17296,10 @@ components:
         statusWarning:
           type: string
           pattern: "^#[0-9a-fA-F]{6}$"
+        statusPartial:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+          description: Partial outage color (a declared component impact).
         statusError:
           type: string
           pattern: "^#[0-9a-fA-F]{6}$"

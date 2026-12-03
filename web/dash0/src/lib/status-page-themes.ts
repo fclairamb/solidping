@@ -25,6 +25,7 @@ export const THEME_TOKEN_KEYS: readonly ThemeTokenKey[] = [
   "border",
   "statusOk",
   "statusWarning",
+  "statusPartial",
   "statusError",
 ];
 
@@ -34,6 +35,7 @@ export const ACCENT_TOKEN_KEYS: readonly ThemeTokenKey[] = [
   "primary",
   "statusOk",
   "statusWarning",
+  "statusPartial",
   "statusError",
 ];
 
@@ -49,6 +51,7 @@ export const BUILTIN_TOKENS: Record<"light" | "dark", Required<StatusPageThemeTo
     border: "#dee3eb",
     statusOk: "#11ad32",
     statusWarning: "#e1a200",
+    statusPartial: "#f77200",
     statusError: "#e62b34",
   },
   dark: {
@@ -61,6 +64,7 @@ export const BUILTIN_TOKENS: Record<"light" | "dark", Required<StatusPageThemeTo
     border: "#1f293a",
     statusOk: "#45ba50",
     statusWarning: "#f2b01e",
+    statusPartial: "#fd8537",
     statusError: "#f2504a",
   },
 };

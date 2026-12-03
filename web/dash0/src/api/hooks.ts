@@ -3641,6 +3641,7 @@ export interface StatusPageThemeTokens {
   border?: string;
   statusOk?: string;
   statusWarning?: string;
+  statusPartial?: string;
   statusError?: string;
 }
 
