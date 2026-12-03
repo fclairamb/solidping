@@ -170,6 +170,10 @@ func testLiveCheckLock(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDi
 		testCheckDeletedNotReopenCandidate(t, svc)
 	})
 
+	t.Run("Migration049CollapsedByDefaultRoundTrip", func(t *testing.T) {
+		testMigration049CollapsedRoundTrip(t, bunDB, migrationsDir)
+	})
+
 	t.Run("Migration049ResolvesOrphans", func(t *testing.T) {
 		testMigration049(t, svc, bunDB, migrationsDir)
 	})
@@ -289,6 +293,67 @@ func testMigration049(t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir
 	r.NoError(err)
 	_, err = bunDB.ExecContext(ctx, string(down))
 	r.NoError(err, "the rollback is a no-op that still runs")
+}
+
+// collapsedColumnDefault returns the default of status_page_sections.
+// collapsed_by_default, and whether the column exists.
+func collapsedColumnDefault(t *testing.T, bunDB *bun.DB, migrationsDir string) (string, bool) {
+	t.Helper()
+
+	query := `select column_default from information_schema.columns
+		where table_name = 'status_page_sections' and column_name = 'collapsed_by_default'`
+	if strings.HasPrefix(migrationsDir, "sqlite") {
+		query = `select coalesce(dflt_value, '') from pragma_table_info('status_page_sections')
+			where name = 'collapsed_by_default'`
+	}
+
+	var dflt string
+
+	err := bunDB.QueryRowContext(t.Context(), query).Scan(&dflt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false
+	}
+
+	require.NoError(t, err)
+
+	return dflt, true
+}
+
+// testMigration049CollapsedRoundTrip runs the section-collapsed-by-default
+// section down then up again: the column goes away and comes back, false by
+// default.
+func testMigration049CollapsedRoundTrip(t *testing.T, bunDB *bun.DB, migrationsDir string) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	section := func(file string) string {
+		content, err := os.ReadFile(filepath.Join(migrationsDir, file))
+		r.NoError(err)
+
+		_, rest, found := strings.Cut(string(content), "\n-- SECTION: section-collapsed-by-default")
+		r.True(found, "%s has the section", file)
+
+		return "-- " + rest
+	}
+
+	dflt, exists := collapsedColumnDefault(t, bunDB, migrationsDir)
+	r.True(exists, "up: the column exists")
+	r.Equal("false", dflt, "up: defaults to false")
+
+	_, err := bunDB.ExecContext(ctx, section("049_v0_63_0.tx.down.sql"))
+	r.NoError(err)
+
+	_, exists = collapsedColumnDefault(t, bunDB, migrationsDir)
+	r.False(exists, "down: the column is gone")
+
+	_, err = bunDB.ExecContext(ctx, section("049_v0_63_0.tx.up.sql"))
+	r.NoError(err)
+
+	dflt, exists = collapsedColumnDefault(t, bunDB, migrationsDir)
+	r.True(exists, "up again: the column is back")
+	r.Equal("false", dflt)
 }
 
 // testOpenWaitsForDelete pauses DeleteCheck after its UPDATE checks (the row
