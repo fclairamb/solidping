@@ -153,6 +153,8 @@ export interface StatusPageSection {
   position: number;
   /** Display setting: start closed unless the section is not operational. */
   collapsedByDefault?: boolean;
+  /** Display settings; `columns` (1..3) is how many columns the rows use. */
+  settings?: { columns?: number };
   /** Server-computed live rollup of this section (public view payloads only). */
   status?: string;
   statusCounts?: StatusCounts;

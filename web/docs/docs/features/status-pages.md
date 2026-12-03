@@ -67,6 +67,16 @@ sections freely; their choice is not remembered. The API exposes it as
 `collapsedByDefault` on sections, and the public payload carries each section's
 live `status` and `statusCounts`.
 
+### Section columns
+
+A section with many components can list them in 2 or 3 columns instead of one:
+pick **Columns** in the section's dialog. On the public page the rows sit side
+by side from a tablet width up (3 columns need a desktop width), and a phone
+always shows one column. A multi-column section drops the per-row response time
+chart to stay compact, and the page gets wider when at least one section uses
+columns. The API exposes it as `settings.columns` (1 to 3, 1 when unset) on
+sections, and the manifest carries it as `settings.columns` too.
+
 A section's contents are hand-curated by default. It can instead carry a
 membership rule — "all checks", or "every check labelled `public=true`" — so
 services created later appear on their own; see [Dynamic

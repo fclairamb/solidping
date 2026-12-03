@@ -168,7 +168,7 @@ func (s *Service) upsertSection(
 ) (string, error) {
 	if existing == nil {
 		created, err := s.pages.CreateSection(ctx, org.Slug, pageUID, statuspages.CreateSectionRequest{
-			Name: want.Name, Slug: want.Slug, Position: ptr(position),
+			Name: want.Name, Slug: want.Slug, Position: ptr(position), Settings: sectionSettings(want),
 		})
 		if err != nil {
 			return "", err
@@ -177,14 +177,35 @@ func (s *Service) upsertSection(
 		return created.UID, nil
 	}
 
+	update := statuspages.UpdateSectionRequest{Settings: sectionSettings(want)}
 	if existing.Name != want.Name {
-		if _, err := s.pages.UpdateSection(ctx, org.Slug, pageUID, existing.UID,
-			statuspages.UpdateSectionRequest{Name: ptr(want.Name)}); err != nil {
+		update.Name = ptr(want.Name)
+	}
+
+	if update.Name != nil || sectionColumnsChanged(existing, want) {
+		if _, err := s.pages.UpdateSection(ctx, org.Slug, pageUID, existing.UID, update); err != nil {
 			return "", err
 		}
 	}
 
 	return existing.UID, nil
+}
+
+// sectionSettings maps a manifest section's settings onto a section write; nil
+// when the manifest says nothing about them.
+func sectionSettings(want *checks.ExportStatusPageSection) *statuspages.SectionSettingsRequest {
+	if want.Settings == nil {
+		return nil
+	}
+
+	return &statuspages.SectionSettingsRequest{Columns: want.Settings.Columns}
+}
+
+// sectionColumnsChanged reports whether the manifest sets a column count that
+// differs from the stored one.
+func sectionColumnsChanged(existing *models.StatusPageSection, want *checks.ExportStatusPageSection) bool {
+	return want.Settings != nil && want.Settings.Columns != nil &&
+		*want.Settings.Columns != existing.Settings.EffectiveColumns()
 }
 
 // reconcileSections makes the page's sections (and their check resources) match
@@ -395,13 +416,23 @@ func (s *Service) diffPage(
 		}
 	}
 
-	if !slices.EqualFunc(have, want, func(a, b checks.ExportStatusPageSection) bool {
-		return a.Slug == b.Slug && a.Name == b.Name && slices.Equal(a.Checks, b.Checks)
-	}) {
-		add("sections", renderSections(have), renderSections(want))
-	}
+	from, to := sectionsDiffKey(have, want)
+	add("sections", from, to)
 
 	return changes, nil
+}
+
+// sectionsDiffKey renders both sides of the sections comparison; they are equal
+// strings when the manifest changes nothing.
+func sectionsDiffKey(have, want []checks.ExportStatusPageSection) (string, string) {
+	if slices.EqualFunc(have, want, func(a, b checks.ExportStatusPageSection) bool {
+		return a.Slug == b.Slug && a.Name == b.Name && slices.Equal(a.Checks, b.Checks) &&
+			sameColumns(a.Settings, b.Settings)
+	}) {
+		return "", ""
+	}
+
+	return renderSections(have), renderSections(want)
 }
 
 // currentSections reads a page's sections as manifest entries (check rows only).
@@ -431,16 +462,39 @@ func (s *Service) currentSections(
 			}
 		}
 
-		out = append(out, checks.ExportStatusPageSection{Slug: section.Slug, Name: section.Name, Checks: slugs})
+		exported := checks.ExportStatusPageSection{Slug: section.Slug, Name: section.Name, Checks: slugs}
+		if section.Settings.Columns != nil {
+			exported.Settings = &checks.ExportSectionSettings{Columns: ptr(section.Settings.EffectiveColumns())}
+		}
+
+		out = append(out, exported)
 	}
 
 	return out, nil
+}
+
+// sameColumns compares the column counts of the stored side (have) and the
+// manifest side (want); a manifest that says nothing matches anything.
+func sameColumns(have, want *checks.ExportSectionSettings) bool {
+	if want == nil || want.Columns == nil {
+		return true
+	}
+
+	haveColumns := 1
+	if have != nil && have.Columns != nil {
+		haveColumns = *have.Columns
+	}
+
+	return haveColumns == *want.Columns
 }
 
 func renderSections(sections []checks.ExportStatusPageSection) string {
 	parts := make([]string, len(sections))
 	for i := range sections {
 		parts[i] = fmt.Sprintf("%s%v", sections[i].Slug, sections[i].Checks)
+		if settings := sections[i].Settings; settings != nil && settings.Columns != nil {
+			parts[i] += fmt.Sprintf(" columns=%d", *settings.Columns)
+		}
 	}
 
 	return strings.Join(parts, "; ")

@@ -73,6 +73,15 @@ type ExportStatusPageSection struct {
 	Slug   string   `json:"slug"`
 	Name   string   `json:"name"`
 	Checks []string `json:"checks,omitempty"`
+	// Settings are the section's display settings; absent keeps the default
+	// (or, on an existing section, what is stored).
+	Settings *ExportSectionSettings `json:"settings,omitempty"`
+}
+
+// ExportSectionSettings is the exported display settings of a section.
+type ExportSectionSettings struct {
+	// Columns is the number of columns (1..3); nil leaves it alone.
+	Columns *int `json:"columns,omitempty"`
 }
 
 // HasOnlyChecks reports whether the document carries no kind besides checks.

@@ -1,6 +1,8 @@
 package statuspages
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -116,4 +118,87 @@ func TestViewStatusPage_SectionRollups(t *testing.T) {
 	r.Equal("down", view.OverallStatus)
 	r.Equal(StatusCountsResponse{Operational: 3, Down: 1, Maintenance: 1}, *view.StatusCounts)
 	_ = empty
+}
+
+// --- Section columns (spec 2026-12-03-04, issue #1220) ---
+
+func TestSections_Columns_CreateUpdateRead(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, org := setupStatusPagesTest(t)
+	page, _ := seedPageWithSection(ctx, t, svc, org.Slug, "")
+
+	plain, err := svc.CreateSection(ctx, org.Slug, page.UID, CreateSectionRequest{Name: "Plain", Slug: "plain"})
+	r.NoError(err)
+	r.Equal(1, plain.Settings.Columns, "absent on create means one column")
+
+	wide, err := svc.CreateSection(ctx, org.Slug, page.UID, CreateSectionRequest{
+		Name: "Wide", Slug: "wide", Settings: &SectionSettingsRequest{Columns: intPtr(3)},
+	})
+	r.NoError(err)
+	r.Equal(3, wide.Settings.Columns)
+
+	updated, err := svc.UpdateSection(ctx, org.Slug, page.UID, plain.UID,
+		UpdateSectionRequest{Settings: &SectionSettingsRequest{Columns: intPtr(2)}})
+	r.NoError(err)
+	r.Equal(2, updated.Settings.Columns)
+
+	// Absent settings, and settings without columns, leave the value alone.
+	newName := "Wide 2"
+	updated, err = svc.UpdateSection(ctx, org.Slug, page.UID, wide.UID, UpdateSectionRequest{Name: &newName})
+	r.NoError(err)
+	r.Equal(3, updated.Settings.Columns)
+
+	updated, err = svc.UpdateSection(ctx, org.Slug, page.UID, wide.UID,
+		UpdateSectionRequest{Settings: &SectionSettingsRequest{}})
+	r.NoError(err)
+	r.Equal(3, updated.Settings.Columns)
+
+	// Out of range is a validation error, on both writes, and nothing is stored.
+	for _, bad := range []int{0, 4, -1} {
+		_, err = svc.UpdateSection(ctx, org.Slug, page.UID, wide.UID,
+			UpdateSectionRequest{Settings: &SectionSettingsRequest{Columns: intPtr(bad)}})
+		r.ErrorIs(err, models.ErrSectionColumnsOutOfRange, "update %d", bad)
+
+		_, err = svc.CreateSection(ctx, org.Slug, page.UID, CreateSectionRequest{
+			Name: "Bad", Slug: "bad", Settings: &SectionSettingsRequest{Columns: intPtr(bad)},
+		})
+		r.ErrorIs(err, models.ErrSectionColumnsOutOfRange, "create %d", bad)
+	}
+
+	got, err := svc.GetSection(ctx, org.Slug, page.UID, wide.UID)
+	r.NoError(err)
+	r.Equal(3, got.Settings.Columns)
+
+	// The public payload carries it too.
+	view, err := svc.ViewStatusPage(ctx, org.Slug, page.Slug, AllViewOptions())
+	r.NoError(err)
+
+	cols := map[string]int{}
+	for i := range view.Sections {
+		cols[view.Sections[i].Slug] = view.Sections[i].Settings.Columns
+	}
+	r.Equal(2, cols["plain"])
+	r.Equal(3, cols["wide"])
+}
+
+func TestSectionColumns_ErrorsAnswerValidationError(t *testing.T) {
+	t.Parallel()
+
+	handler := &Handler{}
+	handlers := map[string]func(http.ResponseWriter, *http.Request, error) error{
+		"create": handler.handleCreateSectionError,
+		"update": handler.handleUpdateSectionError,
+	}
+
+	for name, handle := range handlers {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil)
+
+		require.NoError(t, handle(rec, req, models.ErrSectionColumnsOutOfRange), name)
+		require.Equal(t, http.StatusUnprocessableEntity, rec.Code, name)
+		require.Contains(t, rec.Body.String(), "VALIDATION_ERROR", name)
+		require.Contains(t, rec.Body.String(), "settings.columns", name)
+	}
 }

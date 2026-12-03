@@ -624,10 +624,13 @@ type StatusPageSection struct {
 	// CollapsedByDefault is a display setting: the public page starts the
 	// section closed, unless it is not fully operational (spec 2026-12-03-03,
 	// issue #1212).
-	CollapsedByDefault bool       `bun:"collapsed_by_default,notnull"`
-	CreatedAt          time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt          time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt          *time.Time `bun:"deleted_at"`
+	CollapsedByDefault bool `bun:"collapsed_by_default,notnull"`
+	// Settings holds the section's display knobs (spec 2026-12-03-04), read
+	// only while rendering. Later knobs need no migration.
+	Settings  StatusPageSectionSettings `bun:"settings,type:jsonb,notnull"`
+	CreatedAt time.Time                 `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt time.Time                 `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt *time.Time                `bun:"deleted_at"`
 }
 
 // NewStatusPageSection creates a new section with generated UID.
@@ -652,6 +655,9 @@ type StatusPageSectionUpdate struct {
 	Position *int
 	// CollapsedByDefault is written only when non-nil (nil = leave alone).
 	CollapsedByDefault *bool
+	// Settings is a patch merged into the stored settings in SQL: a nil field
+	// inside it leaves the stored value alone. nil = no write at all.
+	Settings *StatusPageSectionSettings
 	// SetSelector must be true for Selector to be written at all; that is what
 	// lets a caller CLEAR a selector (SetSelector true, Selector nil — the
 	// section reverts to hand-curated) as distinct from "leave alone".

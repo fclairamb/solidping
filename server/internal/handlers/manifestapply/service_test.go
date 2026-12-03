@@ -750,3 +750,63 @@ func TestApplyPublishesWindowOnManifestPage(t *testing.T) {
 	_, err = e.apply(t, doc, checks.ApplyOptions{})
 	r.Error(err)
 }
+
+// TestApplySectionColumnsRoundTrip covers spec 2026-12-03-04: settings.columns
+// survives apply then export then re-import, a section without settings keeps
+// the default, and an import without settings leaves a stored value alone.
+func TestApplySectionColumnsRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := context.Background()
+
+	three := 3
+	doc := manifest("cols")
+	doc.Checks = []checks.ExportCheck{check("web")}
+	doc.StatusPages = []checks.ExportStatusPage{page("public",
+		checks.ExportStatusPageSection{
+			Slug: "wide", Name: "Wide", Checks: []string{"web"},
+			Settings: &checks.ExportSectionSettings{Columns: &three},
+		},
+		checks.ExportStatusPageSection{Slug: "plain", Name: "Plain"})}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	pageRow, err := e.db.GetStatusPageBySlug(ctx, e.org.UID, "public")
+	r.NoError(err)
+
+	stored := func() map[string]int {
+		sections, errList := e.db.ListStatusPageSections(ctx, pageRow.UID)
+		r.NoError(errList)
+
+		out := map[string]int{}
+		for _, section := range sections {
+			out[section.Slug] = section.Settings.EffectiveColumns()
+		}
+
+		return out
+	}
+
+	r.Equal(map[string]int{"wide": 3, "plain": 1}, stored())
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.StatusPages, 1)
+	r.Len(exported.StatusPages[0].Sections, 2)
+	r.Equal(&checks.ExportSectionSettings{Columns: &three}, exported.StatusPages[0].Sections[0].Settings)
+	r.Nil(exported.StatusPages[0].Sections[1].Settings, "an unset section exports no settings")
+
+	exported.Organization = "cols"
+	res := e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Zero(res.Created)
+	r.Zero(res.Updated, "the exported manifest is a no-op")
+
+	// A change of columns is an update; leaving settings out keeps the value.
+	two := 2
+	exported.StatusPages[0].Sections[0].Settings = &checks.ExportSectionSettings{Columns: &two}
+	e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Equal(2, stored()["wide"])
+
+	exported.StatusPages[0].Sections[0].Settings = nil
+	e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Equal(2, stored()["wide"], "no settings in the manifest leaves the stored value")
+}

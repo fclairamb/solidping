@@ -1054,6 +1054,10 @@ func (h *Handler) handleCreateSectionError(writer http.ResponseWriter, request *
 		})
 	case selectorValidationError(err):
 		return h.writeSelectorError(writer, err)
+	case sectionSettingsError(err):
+		return h.WriteValidationError(writer, "Invalid section settings", []base.ValidationErrorField{
+			{Name: "settings.columns", Message: err.Error()},
+		})
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
@@ -1080,6 +1084,10 @@ func (h *Handler) handleUpdateSectionError(writer http.ResponseWriter, request *
 		})
 	case selectorValidationError(err):
 		return h.writeSelectorError(writer, err)
+	case sectionSettingsError(err):
+		return h.WriteValidationError(writer, "Invalid section settings", []base.ValidationErrorField{
+			{Name: "settings.columns", Message: err.Error()},
+		})
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
