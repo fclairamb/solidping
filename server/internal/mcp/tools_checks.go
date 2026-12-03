@@ -16,11 +16,13 @@ import (
 func listChecksDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListChecks,
-		Description: "List the organization's monitoring checks, newest first, 20 per page by default " +
-			"and 100 at most. The filters combine with AND, and no filter returns every check. For the " +
-			"next page, pass pagination.cursor back as cursor with the same filters. Use this to browse " +
-			"or filter a fleet. For one check's current health, use diagnose_check; if you already " +
-			"know its UID or slug, get_check is more direct. Read-only: works with mcp:read tokens.",
+		Description: "List the organization's monitoring checks, newest first. A limit above 100 is " +
+			"clamped to 100, not refused. q, labels and checkGroupUid combine with AND, and no filter " +
+			"returns every check. For the next page, pass pagination.cursor back as cursor with the " +
+			"same filters, or the cursor no longer matches. with=lastResult gives each check's latest " +
+			"status, which spares a list_results call per check. For one check's full health, use " +
+			"diagnose_check; with a known UID or slug, get_check is more direct. " +
+			"Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			"q": stringProp(
 				"Case-insensitive substring match on check name or slug; several words must all match, e.g. \"api prod\".",
@@ -315,7 +317,9 @@ func updateCheckDef() ToolDefinition {
 			"Use create_check to make a new check and delete_check to remove one; to " +
 			"pause without deleting, set enabled:false instead. A change of regions, period, " +
 			"config or enabled reschedules the check's runs, and every update is recorded as one " +
-			"version in its history. No quota is consumed; reversible by updating again with " +
+			"version in its history. A non-empty regions pins the check, and regionCount or " +
+			"regionPool switch it to automatic placement. Mixing the two, or placement=pinned with " +
+			"regionCount, is refused. No quota is consumed; reversible by updating again with " +
 			"the previous values. " +
 			"Requires the mcp scope (mcp:read tokens are refused) and at least the user role in the organization.",
 		InputSchema: objectSchema(map[string]any{
