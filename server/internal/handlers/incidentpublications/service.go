@@ -1022,15 +1022,15 @@ func (s *Service) appendUpdate(
 
 	return PublicationUpdateResponse{
 		ComponentChanges: componentChanges,
-		UID:          written.UID,
-		Kind:         string(written.Kind),
-		Title:        written.Title,
-		BodyMarkdown: written.BodyMarkdown,
-		TitleI18n:    written.TitleI18n,
-		BodyI18n:     written.BodyI18n,
-		Translations: written.Translations,
-		PublishedAt:  written.PublishedAt,
-		AuthorUID:    written.AuthorUID,
+		UID:              written.UID,
+		Kind:             string(written.Kind),
+		Title:            written.Title,
+		BodyMarkdown:     written.BodyMarkdown,
+		TitleI18n:        written.TitleI18n,
+		BodyI18n:         written.BodyI18n,
+		Translations:     written.Translations,
+		PublishedAt:      written.PublishedAt,
+		AuthorUID:        written.AuthorUID,
 	}, nil
 }
 
@@ -1613,15 +1613,15 @@ func isUniqueViolation(err error) bool {
 // either operator-authored or templated from the page's own public resource
 // names; there is deliberately no field a probe diagnostic could occupy.
 type PublicIncident struct {
-	UID               string                 `json:"uid"`
-	Title             string                 `json:"title"`
-	TitleI18n         *models.LocalizedText  `json:"titleI18n,omitempty"`
-	Translations      models.Translations    `json:"translations,omitempty"`
-	State             string                 `json:"state"`
-	Severity          *string                `json:"severity,omitempty"`
-	StartedAt         time.Time              `json:"startedAt"`
-	ResolvedAt        *time.Time             `json:"resolvedAt,omitempty"`
-	AffectedResources []string               `json:"affectedResources,omitempty"`
+	UID               string                `json:"uid"`
+	Title             string                `json:"title"`
+	TitleI18n         *models.LocalizedText `json:"titleI18n,omitempty"`
+	Translations      models.Translations   `json:"translations,omitempty"`
+	State             string                `json:"state"`
+	Severity          *string               `json:"severity,omitempty"`
+	StartedAt         time.Time             `json:"startedAt"`
+	ResolvedAt        *time.Time            `json:"resolvedAt,omitempty"`
+	AffectedResources []string              `json:"affectedResources,omitempty"`
 	// Components are the affected components and their current impact level
 	// (spec 2026-12-03-03), worst first.
 	Components []PublicComponentImpact `json:"components,omitempty"`
