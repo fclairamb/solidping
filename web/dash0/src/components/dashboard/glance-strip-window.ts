@@ -31,3 +31,29 @@ export function glanceStripWindow(period: DashboardWindow, nowMs: number): Glanc
     bucketSeconds: bucketMs / 1000,
   };
 }
+
+/** The check-detail chart a glance cell opens: the chart range matching the
+ * dashboard window (what "reset zoom" returns to), zoomed on the cell. The
+ * current cell ends at `nowMs`, not in the future. */
+const CHART_PERIOD_FOR_WINDOW: Record<DashboardWindow, "day" | "week" | "month"> = {
+  "24h": "day",
+  "7d": "week",
+  "30d": "month",
+};
+
+export function glanceCellZoom(
+  period: DashboardWindow,
+  periodStart: string,
+  bucketSeconds: number,
+  nowMs: number,
+): { graphPeriod: "day" | "week" | "month"; graphFrom: number; graphTo: number } | undefined {
+  const from = Date.parse(periodStart);
+  if (Number.isNaN(from)) return undefined;
+  const to = Math.min(from + bucketSeconds * 1000, nowMs);
+  if (to <= from) return undefined;
+  return {
+    graphPeriod: CHART_PERIOD_FOR_WINDOW[period] ?? "day",
+    graphFrom: from,
+    graphTo: to,
+  };
+}
