@@ -206,7 +206,7 @@ as unhealthy in Docker.
 
 If another process already uses that port on the same network namespace (for
 example a SolidPing server next to the agent with `network_mode: host`), the
-agent logs `Agent health listener not started` and keeps running: set
+agent logs `Health listener not started` and keeps running: set
 `SP_SERVER_LISTEN` to a free port, or disable the healthcheck.
 
 ### Keeping agents on the server's version
