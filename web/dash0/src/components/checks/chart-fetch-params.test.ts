@@ -151,10 +151,15 @@ describe("chartFetchParams tier plan", () => {
             from: to - span,
             to,
           });
+          // A window starting before the raw retention also reads the daily
+          // rollups its oldest hours may have been compacted into.
+          const tiers = expected(rangeForSpan(span), periodMs);
+          const past =
+            span > ONE_DAY && tiers.includes("hour") && !tiers.includes("day");
           expect(
             zoomed.flatMap(tiersOf).sort(),
             `range=${range} periodMs=${periodMs} zoomSpan=${span}`,
-          ).toEqual(expected(rangeForSpan(span), periodMs).sort());
+          ).toEqual((past ? [...tiers, "day"] : tiers).sort());
         }
       }
     }
