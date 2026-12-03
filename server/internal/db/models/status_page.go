@@ -620,10 +620,14 @@ type StatusPageSection struct {
 	// hand-curated section (the default, and what every pre-existing section
 	// stays). Never defaulted to anything non-nil: auto-inclusion has to be an
 	// explicit, deliberate act (spec 2026-08-29-11).
-	Selector  *SectionSelector `bun:"selector,type:jsonb"`
-	CreatedAt time.Time        `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt time.Time        `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt *time.Time       `bun:"deleted_at"`
+	Selector *SectionSelector `bun:"selector,type:jsonb"`
+	// CollapsedByDefault is a display setting: the public page starts the
+	// section closed, unless it is not fully operational (spec 2026-12-03-03,
+	// issue #1212).
+	CollapsedByDefault bool       `bun:"collapsed_by_default,notnull"`
+	CreatedAt          time.Time  `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt          time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt          *time.Time `bun:"deleted_at"`
 }
 
 // NewStatusPageSection creates a new section with generated UID.
@@ -646,6 +650,8 @@ type StatusPageSectionUpdate struct {
 	Name     *string
 	Slug     *string
 	Position *int
+	// CollapsedByDefault is written only when non-nil (nil = leave alone).
+	CollapsedByDefault *bool
 	// SetSelector must be true for Selector to be written at all; that is what
 	// lets a caller CLEAR a selector (SetSelector true, Selector nil — the
 	// section reverts to hand-curated) as distinct from "leave alone".

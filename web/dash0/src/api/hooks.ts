@@ -3762,6 +3762,8 @@ export interface StatusPageSection {
   name: string;
   slug: string;
   position: number;
+  /** Display setting; present on admin and public payloads. */
+  collapsedByDefault?: boolean;
   /**
    * Returned on AUTHENTICATED responses only — the public page payload omits
    * it, because a selector spells out the org's internal label taxonomy.
@@ -3900,12 +3902,16 @@ export interface CreateSectionRequest {
   position?: number;
   /** Optional membership rule. Omit for a normal hand-curated section. */
   selector?: StatusPageSectionSelector;
+  /** Start closed on the public page (a non-operational section always opens). */
+  collapsedByDefault?: boolean;
 }
 
 export interface UpdateSectionRequest {
   name?: string;
   slug?: string;
   position?: number;
+  /** Omit to leave the setting unchanged. */
+  collapsedByDefault?: boolean;
   /**
    * Three-state, matching the API: omit the key to leave the rule alone, send
    * an object to replace it, or send `null` to clear it (which also removes

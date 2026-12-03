@@ -60,6 +60,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -202,6 +203,7 @@ function AddSectionDialog({
     mode: "manual",
     labels: {},
   });
+  const [collapsedByDefault, setCollapsedByDefault] = useState(false);
   const createSection = useCreateSection(org, statusPageUid);
   const isDemoSession = useIsDemoSession();
 
@@ -213,12 +215,14 @@ function AddSectionDialog({
         slug: slug || slugify(name),
         // Omitted rather than null: on CREATE there is nothing to clear.
         ...(selector ? { selector } : {}),
+        collapsedByDefault,
       });
       toast.success(t("statusPages:sections.created"));
       setName("");
       setSlug("");
       setSlugManuallyEdited(false);
       setMembership({ mode: "manual", labels: {} });
+      setCollapsedByDefault(false);
       setOpen(false);
     } catch (err) {
       // One surface, one variant (spec 2026-09-07-02 §B.2): a refused demo
@@ -300,6 +304,10 @@ function AddSectionDialog({
             onChange={setMembership}
             visibility={visibility}
           />
+          <CollapsedByDefaultField
+            checked={collapsedByDefault}
+            onCheckedChange={setCollapsedByDefault}
+          />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
@@ -319,6 +327,38 @@ function AddSectionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// The "Collapsed by default" switch both section dialogs share. The help text
+// says why it is safe: a section that is not fully operational always opens on
+// the public page, so a collapsed section can never hide an outage.
+function CollapsedByDefaultField({
+  checked,
+  onCheckedChange,
+}: {
+  checked: boolean;
+  onCheckedChange: (next: boolean) => void;
+}) {
+  const { t } = useTranslation("statusPages");
+
+  return (
+    <div className="flex items-start gap-3">
+      <Switch
+        id="section-collapsed-by-default"
+        data-testid="section-collapsed-by-default-switch"
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+      />
+      <div className="space-y-1">
+        <Label htmlFor="section-collapsed-by-default">
+          {t("sections.collapsedByDefault")}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {t("sections.collapsedByDefaultHelp")}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -346,6 +386,9 @@ function EditSectionDialog({
   const [membership, setMembership] = useState<SectionMembershipValue>(() =>
     membershipFromSelector(section.selector),
   );
+  const [collapsedByDefault, setCollapsedByDefault] = useState(
+    section.collapsedByDefault ?? false,
+  );
   const updateSection = useUpdateSection(org, statusPageUid, section.uid);
 
   const handleSubmit = async () => {
@@ -357,6 +400,7 @@ function EditSectionDialog({
         name,
         slug: slug || slugify(name),
         selector: selectorFromMembership(membership),
+        collapsedByDefault,
       });
       toast.success(t("statusPages:sections.updated"));
       onOpenChange(false);
@@ -405,6 +449,10 @@ function EditSectionDialog({
             onChange={setMembership}
             visibility={visibility}
             groupMissing={section.selectorGroupMissing}
+          />
+          <CollapsedByDefaultField
+            checked={collapsedByDefault}
+            onCheckedChange={setCollapsedByDefault}
           />
         </div>
         <DialogFooter>
@@ -1217,6 +1265,15 @@ function SectionCard({
             <div>
               <CardTitle className="text-lg" data-testid="section-name">{section.name}</CardTitle>
               <CardDescription>{section.slug}</CardDescription>
+              {section.collapsedByDefault && (
+                <Badge
+                  variant="secondary"
+                  className="mt-1"
+                  data-testid="section-collapsed-badge"
+                >
+                  {t("statusPages:sections.collapsedBadge")}
+                </Badge>
+              )}
             </div>
           </div>
           <div className="flex gap-1">
@@ -1233,6 +1290,7 @@ function SectionCard({
               size="icon"
               className="h-8 w-8 text-muted-foreground"
               onClick={() => setEditOpen(true)}
+              data-testid="section-edit-button"
               aria-label={t("statusPages:sections.edit")}
               title={t("statusPages:sections.edit")}
             >

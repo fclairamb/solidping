@@ -11,6 +11,7 @@
   "systemOutage": "Caída del sistema",
   "underMaintenance": "En mantenimiento",
   "statusUnknown": "Estado desconocido",
+  "sectionOperationalCount": "{{ok}}/{{total}} operativos",
   "noResourcesConfigured": "No hay recursos configurados",
   "noSectionsConfigured": "Aún no hay secciones configuradas",
   "poweredBy": "Con tecnología de SolidPing",
