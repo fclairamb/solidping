@@ -293,6 +293,7 @@ function PublicationEditorPage() {
                   key={component.resourceUid}
                   className="flex flex-wrap items-center gap-2 text-sm"
                   data-testid="publication-component"
+                  data-resource-uid={component.resourceUid}
                   data-impact={component.impact}
                 >
                   <span className="font-medium">{component.name}</span>
