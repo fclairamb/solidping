@@ -72,8 +72,8 @@ func (s *Service) automaticImpacts(
 				continue
 			}
 
-			if target.ViaGroup {
-				levels[target.ResourceUID] = s.groupLevel(ctx, ref.OrganizationUID, groupUID, active)
+			if target.ViaGroup && groupUID != nil {
+				levels[target.ResourceUID] = s.groupLevel(ctx, ref.OrganizationUID, *groupUID, active)
 			} else {
 				levels[target.ResourceUID] = checkLevel(checkUID, active)
 			}
@@ -114,15 +114,15 @@ func incidentLevel(incident *models.Incident) models.ComponentImpact {
 }
 
 // groupLevel is the level of a group component from how many of its members
-// are down (models.GroupImpact, the counts the status page shows).
+// are down, counted the way the status page counts them: the enabled, live
+// members of GetCheckGroupStatusCounts through models.GroupCounts, the same
+// numbers its group roll-up reads. A member with an open incident counts as
+// down even before its check's status says so (the incident is the newer
+// news); a recovered one is not.
 func (s *Service) groupLevel(
-	ctx context.Context, orgUID string, groupUID *string, active []*models.Incident,
+	ctx context.Context, orgUID, groupUID string, active []*models.Incident,
 ) models.ComponentImpact {
-	if groupUID == nil {
-		return models.ComponentImpactOperational
-	}
-
-	down := map[string]struct{}{}
+	incidentDown := map[string]struct{}{}
 	degraded := false
 
 	for _, incident := range active {
@@ -132,10 +132,23 @@ func (s *Service) groupLevel(
 			continue
 		}
 
-		down[incident.CheckUID] = struct{}{}
+		incidentDown[incident.CheckUID] = struct{}{}
 	}
 
-	level := models.GroupImpact(len(down), len(s.groupMemberCheckUIDs(ctx, orgUID, *groupUID)))
+	var counts map[models.CheckStatus]int
+
+	allCounts, err := s.db.GetCheckGroupStatusCounts(ctx, orgUID)
+	if err != nil {
+		s.logger.WarnContext(ctx, "impacts: failed to count group members",
+			"checkGroupUid", groupUID, "error", err)
+	} else {
+		counts = allCounts[groupUID]
+	}
+
+	down, total := models.GroupCounts(counts)
+	down = max(down, len(incidentDown))
+
+	level := models.GroupImpact(down, max(total, down))
 	if level == models.ComponentImpactOperational && degraded {
 		return models.ComponentImpactDegraded
 	}

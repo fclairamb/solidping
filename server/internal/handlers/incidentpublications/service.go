@@ -394,7 +394,18 @@ func validateCreate(page *models.StatusPage, req *CreatePublicationRequest) erro
 		return err
 	}
 
+	if createHasBody(req) {
+		if err := validateBody(*req.BodyMarkdown); err != nil {
+			return err
+		}
+	}
+
 	return validateTranslations(page, req.Translations)
+}
+
+// createHasBody reports whether a create request carries its own text.
+func createHasBody(req *CreatePublicationRequest) bool {
+	return req.BodyMarkdown != nil && strings.TrimSpace(*req.BodyMarkdown) != ""
 }
 
 // applySeverityPatch validates a severity PATCH and applies it to the row patch
@@ -737,12 +748,7 @@ func (s *Service) CreatePublication(
 		return PublicationResponse{}, err
 	}
 
-	hasBody := req.BodyMarkdown != nil && strings.TrimSpace(*req.BodyMarkdown) != ""
-	if hasBody {
-		if err := validateBody(*req.BodyMarkdown); err != nil {
-			return PublicationResponse{}, err
-		}
-	}
+	hasBody := createHasBody(req)
 
 	now := s.clock.Now()
 
@@ -765,7 +771,9 @@ func (s *Service) CreatePublication(
 		return PublicationResponse{}, err
 	}
 
-	s.writeFirstUpdate(ctx, page, pub, req, actorUID, changes)
+	if err := s.writeFirstUpdate(ctx, page, pub, req, actorUID, changes); err != nil {
+		return PublicationResponse{}, err
+	}
 
 	s.emit(ctx, org.UID, models.EventTypeStatusPageIncidentPublished, pub, actorUID)
 
@@ -799,24 +807,33 @@ func newHandPublication(
 }
 
 // writeFirstUpdate posts a created publication's own body, if any, with its
-// component levels; without a body the levels are written alone. A
-// born-resolved entry has nothing affected any more: its components are
+// component levels; without a body the levels are written alone. A failed
+// level write fails the call. A born-resolved entry has nothing affected any more: its components are
 // dropped rather than left open under a resolved header.
 func (s *Service) writeFirstUpdate(
 	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
 	req *CreatePublicationRequest, actorUID string, changes []models.ImpactChange,
-) {
+) error {
 	var write *impactWrite
 	if len(changes) > 0 && pub.PublicState != models.PublicationStateResolved {
-		write = &impactWrite{changes: changes, setBy: actorRef(actorUID)}
+		write = callerWrite(actorUID, changes)
 	}
 
-	if req.BodyMarkdown != nil && strings.TrimSpace(*req.BodyMarkdown) != "" {
-		s.postPlainUpdateWithImpacts(
+	if createHasBody(req) {
+		written, _ := s.postPlainUpdateWithImpacts(
 			ctx, page, pub, pub.PublicState.UpdateKind(), req.Title, *req.BodyMarkdown, &actorUID, write)
-	} else {
-		s.applyImpactsNow(ctx, pub, write)
+		if written == nil && !write.empty() {
+			// The levels rode on the update that failed: the caller asked for
+			// them, so the call fails rather than silently dropping them.
+			return ErrUpdateWriteFailed
+		}
+
+		return nil
 	}
+
+	_, err := s.writeImpacts(ctx, pub, write, nil)
+
+	return err
 }
 
 // closeRetroactiveCreate finishes a hand-authored publication that was born
@@ -906,19 +923,12 @@ func (s *Service) UpdatePublication(
 		return PublicationResponse{}, err
 	}
 
-	if err := s.updatePublicationRow(ctx, pub, update); err != nil {
+	transitions, err := s.patchPublication(ctx, page, pub, update, actorUID, changes)
+	if err != nil {
 		return PublicationResponse{}, err
 	}
 
 	pub.HumanTouchedAt = &now
-
-	// Resolving closes every open level; otherwise the listed ones change.
-	write := &impactWrite{changes: changes, setBy: actorRef(actorUID)}
-	if pub.PublicState == models.PublicationStateResolved {
-		write = &impactWrite{setBy: actorRef(actorUID), closeAll: true}
-	}
-
-	transitions := s.applyImpactsNow(ctx, pub, write)
 
 	eventType := models.EventTypeStatusPageIncidentUpdated
 	if pub.PublicState == models.PublicationStateResolved {
@@ -933,6 +943,35 @@ func (s *Service) UpdatePublication(
 	resp.Components = s.currentComponents(ctx, pub)
 
 	return resp, nil
+}
+
+// patchPublication writes a PATCH: the row, and the component levels it
+// changes, in one transaction. Resolving closes every open level, and those
+// `→ operational` changes are threaded on a `resolved` timeline update
+// written in the same transaction, only when there was a level to close.
+func (s *Service) patchPublication(
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
+	update *models.IncidentPublicationUpdate, actorUID string, changes []models.ImpactChange,
+) ([]models.ImpactTransition, error) {
+	write := callerWrite(actorUID, changes)
+
+	var timeline *models.StatusUpdate
+
+	if pub.PublicState == models.PublicationStateResolved {
+		write = callerWrite(actorUID, nil)
+		write.closeAll = true
+		write.updateOnlyIfChanged = true
+		timeline = s.newPublicationStatusUpdate(page, pub, models.StatusUpdateKindResolved,
+			renderedText{Value: pub.PublicTitle}, renderedText{}, &actorUID)
+	}
+
+	if write.empty() {
+		return nil, s.updatePublicationRow(ctx, pub, update)
+	}
+
+	write.publication = update
+
+	return s.writeImpacts(ctx, pub, write, timeline)
 }
 
 // AppendUpdate appends one narrative entry and fans it out to subscribers.
@@ -1040,9 +1079,10 @@ func (s *Service) appendUpdate(
 
 	// The update and its impact changes are one transaction. A resolving
 	// update closes every open level and records those transitions.
-	write := &impactWrite{changes: changes, setBy: actorRef(actorUID)}
+	write := callerWrite(actorUID, changes)
 	if pub.PublicState == models.PublicationStateResolved {
-		write = &impactWrite{setBy: actorRef(actorUID), closeAll: true}
+		write = callerWrite(actorUID, nil)
+		write.closeAll = true
 	}
 
 	written, componentChanges := s.postPlainUpdateWithImpacts(
@@ -1417,22 +1457,7 @@ func (s *Service) postUpdateWithImpacts(
 	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication,
 	kind models.StatusUpdateKind, title, body renderedText, authorUID *string, write *impactWrite,
 ) (*models.StatusUpdate, []ComponentChangeResponse) {
-	author := ""
-	if authorUID != nil {
-		author = *authorUID
-	}
-
-	update := models.NewStatusUpdate(pub.OrganizationUID, page.UID, author)
-	update.Kind = kind
-	update.Title = title.Value
-	update.TitleI18n = title.I18n
-	update.BodyMarkdown = body.Value
-	update.BodyI18n = body.I18n
-	update.IncidentUID = pub.IncidentUID
-	update.IncidentPublicationUID = &pub.UID
-	update.PublishedAt = s.clock.Now()
-	update.CreatedAt = update.PublishedAt
-	update.UpdatedAt = update.PublishedAt
+	update := s.newPublicationStatusUpdate(page, pub, kind, title, body, authorUID)
 
 	// writeImpacts, not s.db: the update it writes is what the page's
 	// recentUpdates timeline renders, so the write carries the eviction.
@@ -1452,6 +1477,32 @@ func (s *Service) postUpdateWithImpacts(
 	s.fanOut(ctx, page, pub, update, changes)
 
 	return update, changes
+}
+
+// newPublicationStatusUpdate builds (without writing it) one timeline update
+// of the publication.
+func (s *Service) newPublicationStatusUpdate(
+	page *models.StatusPage, pub *models.IncidentPublication,
+	kind models.StatusUpdateKind, title, body renderedText, authorUID *string,
+) *models.StatusUpdate {
+	author := ""
+	if authorUID != nil {
+		author = *authorUID
+	}
+
+	update := models.NewStatusUpdate(pub.OrganizationUID, page.UID, author)
+	update.Kind = kind
+	update.Title = title.Value
+	update.TitleI18n = title.I18n
+	update.BodyMarkdown = body.Value
+	update.BodyI18n = body.I18n
+	update.IncidentUID = pub.IncidentUID
+	update.IncidentPublicationUID = &pub.UID
+	update.PublishedAt = s.clock.Now()
+	update.CreatedAt = update.PublishedAt
+	update.UpdatedAt = update.PublishedAt
+
+	return update
 }
 
 // fanOut delivers one update to confirmed subscribers, under the

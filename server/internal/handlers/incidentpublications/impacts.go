@@ -43,12 +43,15 @@ type PublicComponentImpact struct {
 }
 
 // ComponentImpactResponse is PublicComponentImpact plus who set it, for the
-// operator. SetBy is absent when the automation set the level.
+// operator. SetByKind is absent when the automation set the level, `user`
+// (SetBy and SetByUID name them) or `api_token` (a caller without a user)
+// otherwise.
 type ComponentImpactResponse struct {
 	PublicComponentImpact
 
-	SetBy    *string `json:"setBy,omitempty"`
-	SetByUID *string `json:"setByUid,omitempty"`
+	SetBy     *string `json:"setBy,omitempty"`
+	SetByUID  *string `json:"setByUid,omitempty"`
+	SetByKind *string `json:"setByKind,omitempty"`
 }
 
 // ComponentChangeResponse is one impact change a timeline update made. From
@@ -72,12 +75,35 @@ type pageResource struct {
 // impactWrite is an impact write threaded on a status update.
 type impactWrite struct {
 	changes []models.ImpactChange
-	// setBy is the person; nil for the automation.
+	// setBy is the user; nil for the automation and for a caller without one.
 	setBy *string
+	// setByKind is the kind of caller (models.ImpactSetBy*); nil for the
+	// automation only, so every caller's level is safe from the automation.
+	setByKind *string
 	// automaticOnly leaves a person's level alone (the automation).
 	automaticOnly bool
 	// closeAll closes every open level (on resolve).
 	closeAll bool
+	// publication patches the publication row in the same transaction.
+	publication *models.IncidentPublicationUpdate
+	// updateOnlyIfChanged writes the threaded update only when a level
+	// changes.
+	updateOnlyIfChanged bool
+}
+
+// callerWrite is a write by the caller of a publication endpoint. A caller
+// without a user (an API token through MCP) is stamped api_token: still a
+// caller, never mistaken for the automation.
+func callerWrite(actorUID string, changes []models.ImpactChange) *impactWrite {
+	kind := models.ImpactSetByAPIToken
+	write := &impactWrite{changes: changes, setByKind: &kind}
+
+	if actorUID != "" {
+		kind = models.ImpactSetByUser
+		write.setBy = &actorUID
+	}
+
+	return write
 }
 
 func (w *impactWrite) empty() bool {
@@ -186,11 +212,14 @@ func (s *Service) writeImpacts(
 
 	transitions, err := s.db.SetPublicationImpacts(ctx, pub.OrganizationUID, pub.UID, write.changes,
 		models.ImpactWriteOptions{
-			At:            s.clock.Now(),
-			SetByUID:      write.setBy,
-			AutomaticOnly: write.automaticOnly,
-			CloseAll:      write.closeAll,
-			StatusUpdate:  update,
+			At:                        s.clock.Now(),
+			SetByUID:                  write.setBy,
+			SetBy:                     write.setByKind,
+			AutomaticOnly:             write.automaticOnly,
+			CloseAll:                  write.closeAll,
+			Publication:               write.publication,
+			StatusUpdate:              update,
+			StatusUpdateOnlyIfChanged: write.updateOnlyIfChanged,
 		})
 	if err != nil {
 		return nil, err
@@ -201,8 +230,9 @@ func (s *Service) writeImpacts(
 	return transitions, nil
 }
 
-// applyImpactsNow writes impacts outside any timeline update, logging a
-// failure: the impact is secondary to the state change that triggered it.
+// applyImpactsNow writes the automation's impacts outside any timeline update,
+// logging a failure: the impact is secondary to the incident event that
+// triggered it. A caller's write goes through writeImpacts and fails the call.
 func (s *Service) applyImpactsNow(
 	ctx context.Context, pub *models.IncidentPublication, write *impactWrite,
 ) []models.ImpactTransition {
@@ -284,11 +314,11 @@ func (v *impactView) current(names func(uid string) string) []ComponentImpactRes
 		return nil
 	}
 
-	setBy := make(map[string]*string, len(public))
+	openRows := make(map[string]*models.IncidentPublicationImpact, len(public))
 
 	for _, row := range v.rows {
 		if row.EndedAt == nil {
-			setBy[row.StatusPageResourceUID] = row.SetByUID
+			openRows[row.StatusPageResourceUID] = row
 		}
 	}
 
@@ -297,7 +327,11 @@ func (v *impactView) current(names func(uid string) string) []ComponentImpactRes
 	for idx := range public {
 		component := &public[idx]
 		entry := ComponentImpactResponse{PublicComponentImpact: *component}
-		if uid := setBy[component.ResourceUID]; uid != nil {
+
+		// public() only lists open rows: the lookup always hits.
+		row := openRows[component.ResourceUID]
+		entry.SetByKind = row.SetBy
+		if uid := row.SetByUID; uid != nil {
 			entry.SetByUID = uid
 			name := names(*uid)
 			entry.SetBy = &name
@@ -437,15 +471,4 @@ func mergeNames(base, extra []string) []string {
 	}
 
 	return out
-}
-
-// actorRef is the set_by of a person's impact write: nil when the caller has
-// no user (an API path without one), which stores the level as the
-// automation's.
-func actorRef(actorUID string) *string {
-	if actorUID == "" {
-		return nil
-	}
-
-	return &actorUID
 }

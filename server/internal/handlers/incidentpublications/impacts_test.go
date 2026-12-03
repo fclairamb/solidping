@@ -431,6 +431,7 @@ func TestPublicationComponentImpacts_Postgres(t *testing.T) {
 	}
 
 	runImpactScenarios(t, func(*testing.T) db.Service { return dbSvc })
+	runImpactCallerScenarios(t, func(*testing.T) db.Service { return dbSvc })
 }
 
 // TestImpactWebhooksAndSubscriberMail: the outgoing webhooks and the

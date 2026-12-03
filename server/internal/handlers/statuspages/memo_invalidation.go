@@ -119,8 +119,9 @@ const (
 	// WritePathCreatePublication is an operator publishing an incident.
 	WritePathCreatePublication PageMemoWritePath = "incidentpublications.CreatePublication"
 	// WritePathUpdatePublication edits a published incident's title, body or
-	// impact.
-	WritePathUpdatePublication PageMemoWritePath = "incidentpublications.UpdatePublication"
+	// impact (UpdatePublication writes through patchPublication, which pairs
+	// the row and the impact levels in one transaction).
+	WritePathUpdatePublication PageMemoWritePath = "incidentpublications.patchPublication"
 	// WritePathAppendUpdate posts an update onto a publication's thread: the
 	// dashboard's AppendUpdate and the Slack update path's
 	// AppendIncidentUpdate both write through appendUpdate.
@@ -222,7 +223,7 @@ var PageMemoWritePaths = []pageMemoWritePathSite{
 	{WritePathAssetClear, fileAssetsService, "Clear"},
 
 	{WritePathCreatePublication, filePublicationsSvc, "CreatePublication"},
-	{WritePathUpdatePublication, filePublicationsSvc, "UpdatePublication"},
+	{WritePathUpdatePublication, filePublicationsSvc, "patchPublication"},
 	{WritePathAppendUpdate, filePublicationsSvc, "appendUpdate"},
 	{WritePathPublishIncident, filePublicationsSvc, "PublishIncident"},
 	{WritePathUnpublishIncident, filePublicationsSvc, "UnpublishIncident"},
