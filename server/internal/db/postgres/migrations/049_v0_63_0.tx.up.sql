@@ -43,11 +43,13 @@ create table if not exists incident_publication_impacts (
   previous_impact          text not null default 'operational'
                              check (previous_impact in ('operational', 'degraded_performance', 'partial_outage', 'major_outage')),
   status_update_uid        uuid references status_updates(uid) on delete set null,
-  set_by_uid               uuid references users(uid) on delete set null
+  set_by_uid               uuid references users(uid) on delete set null,
+  set_by                   text check (set_by in ('user', 'api_token'))
 );
 comment on table incident_publication_impacts is 'Per-component impact levels of a status page incident (spec 2026-12-03-03). ended_at NULL = the current level.';
 comment on column incident_publication_impacts.previous_impact is 'Level this row replaced (operational when the component was not affected yet): the from side of the timeline change.';
-comment on column incident_publication_impacts.set_by_uid is 'User who declared the level; NULL when the auto-publish automation wrote it (which never overwrites a person''s level).';
+comment on column incident_publication_impacts.set_by_uid is 'User who declared the level; NULL when the auto-publish automation wrote it or the caller had no user (see set_by).';
+comment on column incident_publication_impacts.set_by is 'Kind of caller who declared the level (user, or api_token for a caller without a user); NULL only for the automation, which never overwrites a level whose set_by is set. Survives the user''s deletion, unlike set_by_uid.';
 comment on column incident_publication_impacts.status_update_uid is 'Timeline update that made the change, NULL for a change made outside an update.';
 create index if not exists incident_publication_impacts_pub_idx on incident_publication_impacts (incident_publication_uid, ended_at);
 create index if not exists incident_publication_impacts_resource_idx on incident_publication_impacts (status_page_resource_uid, ended_at);

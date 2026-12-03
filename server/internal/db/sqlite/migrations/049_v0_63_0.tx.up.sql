@@ -43,7 +43,8 @@ create table if not exists incident_publication_impacts (
   previous_impact          text not null default 'operational'
                              check (previous_impact in ('operational', 'degraded_performance', 'partial_outage', 'major_outage')),
   status_update_uid        text references status_updates(uid) on delete set null,
-  set_by_uid               text references users(uid) on delete set null
+  set_by_uid               text references users(uid) on delete set null,
+  set_by                   text check (set_by in ('user', 'api_token'))
 );
 create index if not exists incident_publication_impacts_pub_idx on incident_publication_impacts (incident_publication_uid, ended_at);
 create index if not exists incident_publication_impacts_resource_idx on incident_publication_impacts (status_page_resource_uid, ended_at);

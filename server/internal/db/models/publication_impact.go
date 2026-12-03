@@ -107,8 +107,29 @@ type IncidentPublicationImpact struct {
 	PreviousImpact ComponentImpact `bun:"previous_impact,notnull"`
 	// StatusUpdateUID is the timeline update that made the change.
 	StatusUpdateUID *string `bun:"status_update_uid"`
-	// SetByUID is the user who declared it; nil when the automation wrote it.
+	// SetByUID is the user who declared it; nil when the automation wrote it
+	// or when the caller has no user (an API token, MCP).
 	SetByUID *string `bun:"set_by_uid"`
+	// SetBy is the kind of caller who declared it (ImpactSetByUser or
+	// ImpactSetByAPIToken); nil only when the automation wrote it. This, not
+	// SetByUID, is what keeps the automation off a level: it survives the
+	// user's deletion and covers callers without a user.
+	SetBy *string `bun:"set_by"`
+}
+
+// Kinds of caller stored in IncidentPublicationImpact.SetBy.
+const (
+	// ImpactSetByUser is a signed-in user (SetByUID names them).
+	ImpactSetByUser = "user"
+	// ImpactSetByAPIToken is a caller authenticated by a token without a
+	// user behind it (MCP).
+	ImpactSetByAPIToken = "api_token"
+)
+
+// ManuallySet reports whether a person (or a token acting for one) declared
+// the level, which the automation never overwrites.
+func (r *IncidentPublicationImpact) ManuallySet() bool {
+	return r.SetBy != nil || r.SetByUID != nil
 }
 
 // NewIncidentPublicationImpact builds an open impact row.
@@ -144,8 +165,18 @@ type ImpactTransition struct {
 type ImpactWriteOptions struct {
 	// At is the time of the change (started_at / ended_at).
 	At time.Time
-	// SetByUID is the person making the change; nil for the automation.
+	// SetByUID is the user making the change; nil for the automation and for
+	// a caller without a user.
 	SetByUID *string
+	// SetBy is the kind of caller (ImpactSetByUser, ImpactSetByAPIToken); nil
+	// for the automation.
+	SetBy *string
+	// Publication, when set, patches the publication row in the same
+	// transaction (a state change and the impacts it closes).
+	Publication *IncidentPublicationUpdate
+	// StatusUpdateOnlyIfChanged inserts StatusUpdate only when the write
+	// changes at least one level.
+	StatusUpdateOnlyIfChanged bool
 	// AutomaticOnly skips every component whose open level a person set: the
 	// automation never overwrites a person's level. Checked inside the write
 	// transaction, so a person's edit racing the job is never clobbered.
@@ -220,7 +251,7 @@ func PlanImpactWrites(
 			// The automation never overwrites a person's level. A resolve
 			// (CloseAll) is not the automation guessing a level: it closes
 			// everything, a person's level included.
-			if opts.AutomaticOnly && write.Open.SetByUID != nil && !opts.CloseAll {
+			if opts.AutomaticOnly && write.Open.ManuallySet() && !opts.CloseAll {
 				continue
 			}
 
@@ -243,6 +274,7 @@ func (w *PlannedImpactWrite) NextRow(
 	next := NewIncidentPublicationImpact(orgUID, pubUID, w.ResourceUID, w.To, opts.At)
 	next.PreviousImpact = w.From
 	next.SetByUID = opts.SetByUID
+	next.SetBy = opts.SetBy
 
 	if opts.StatusUpdate != nil {
 		next.StatusUpdateUID = &opts.StatusUpdate.UID

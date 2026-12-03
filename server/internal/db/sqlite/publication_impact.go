@@ -88,9 +88,9 @@ func applyImpactChanges(
 	ctx context.Context, tx bun.Tx, orgUID, pubUID string,
 	changes []models.ImpactChange, opts models.ImpactWriteOptions,
 ) ([]models.ImpactTransition, error) {
-	if opts.StatusUpdate != nil {
-		if _, err := tx.NewInsert().Model(opts.StatusUpdate).Exec(ctx); err != nil {
-			return nil, fmt.Errorf("insert status update: %w", err)
+	if opts.Publication != nil {
+		if _, err := incidentPublicationUpdateQuery(tx, pubUID, opts.Publication).Exec(ctx); err != nil {
+			return nil, fmt.Errorf("update publication: %w", err)
 		}
 	}
 
@@ -107,6 +107,17 @@ func applyImpactChanges(
 	planned, err := models.PlanImpactWrites(open, changes, opts)
 	if err != nil {
 		return nil, err
+	}
+
+	if opts.StatusUpdate != nil && opts.StatusUpdateOnlyIfChanged && len(planned) == 0 {
+		// Nothing changed: no update to thread the changes on.
+		opts.StatusUpdate = nil
+	}
+
+	if opts.StatusUpdate != nil {
+		if _, err := tx.NewInsert().Model(opts.StatusUpdate).Exec(ctx); err != nil {
+			return nil, fmt.Errorf("insert status update: %w", err)
+		}
 	}
 
 	transitions := make([]models.ImpactTransition, 0, len(planned))

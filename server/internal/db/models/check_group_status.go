@@ -26,16 +26,10 @@ package models
 //     match any of the above — in practice only CheckStatusCreated, since
 //     CheckStatusDegraded is never a live per-check status).
 func RollupGroupStatus(counts map[CheckStatus]int) CheckStatus {
-	total := 0
-	for _, n := range counts {
-		total += n
-	}
-
+	down, total := GroupCounts(counts)
 	if total == 0 {
 		return CheckStatusCreated
 	}
-
-	down := counts[CheckStatusDown]
 
 	switch {
 	case down == total:
@@ -53,4 +47,17 @@ func RollupGroupStatus(counts map[CheckStatus]int) CheckStatus {
 	default:
 		return CheckStatusCreated
 	}
+}
+
+// GroupCounts reads a group's per-status member counts (the enabled,
+// non-deleted members GetCheckGroupStatusCounts returns) and returns how many
+// are down, then how many there are. The status page's group roll-up and the
+// auto-publish group impact level both count through it, so they agree.
+func GroupCounts(counts map[CheckStatus]int) (int, int) {
+	total := 0
+	for _, n := range counts {
+		total += n
+	}
+
+	return counts[CheckStatusDown], total
 }

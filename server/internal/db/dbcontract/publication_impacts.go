@@ -141,4 +141,104 @@ func runPublicationImpacts(t *testing.T, fix *fixture) {
 	open, err = svc.ListOpenImpactsForPage(ctx, fix.org.UID, page.UID)
 	must.NoError(err)
 	must.Empty(open)
+
+	runPublicationImpactsResolve(t, fix, page.UID, resA.UID)
+}
+
+// runPublicationImpactsResolve covers a caller without a user and a resolve
+// written with its impacts in one transaction.
+//
+//nolint:funlen // one scenario, read top to bottom.
+func runPublicationImpactsResolve(t *testing.T, fix *fixture, pageUID, resourceUID string) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+	svc := fix.svc
+
+	now := time.Now().UTC().Truncate(time.Second)
+	pub := models.NewIncidentPublication(fix.org.UID, pageUID, "Token trouble", now)
+	must.NoError(svc.CreateIncidentPublication(ctx, pub))
+
+	// A caller without a user: set_by is stamped, set_by_uid stays NULL.
+	token := models.ImpactSetByAPIToken
+	_, err := svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, []models.ImpactChange{
+		{ResourceUID: resourceUID, Impact: models.ComponentImpactDegraded},
+	}, models.ImpactWriteOptions{At: now, SetBy: &token})
+	must.NoError(err)
+
+	rows, err := svc.ListPublicationImpacts(ctx, fix.org.UID, pub.UID)
+	must.NoError(err)
+	must.Len(rows, 1)
+	must.Nil(rows[0].SetByUID)
+	must.Equal(&token, rows[0].SetBy)
+
+	// The automation leaves the token's level alone.
+	transitions, err := svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, []models.ImpactChange{
+		{ResourceUID: resourceUID, Impact: models.ComponentImpactMajor},
+	}, models.ImpactWriteOptions{At: now.Add(time.Minute), AutomaticOnly: true})
+	must.NoError(err)
+	must.Empty(transitions)
+
+	// Resolving: the state change, the update and the closed levels are one
+	// write, and the closed level points at the update.
+	resolved := models.PublicationStateResolved
+	resolvedAt := now.Add(2 * time.Minute)
+	update := models.NewStatusUpdate(fix.org.UID, pageUID, "")
+	update.Kind = models.StatusUpdateKindResolved
+	update.Title = "Token trouble"
+	update.IncidentPublicationUID = &pub.UID
+
+	transitions, err = svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, nil, models.ImpactWriteOptions{
+		At: resolvedAt, SetBy: &token, CloseAll: true, StatusUpdate: update, StatusUpdateOnlyIfChanged: true,
+		Publication: &models.IncidentPublicationUpdate{PublicState: &resolved, ResolvedAt: &resolvedAt},
+	})
+	must.NoError(err)
+	must.Len(transitions, 1)
+
+	stored, err := svc.GetIncidentPublication(ctx, fix.org.UID, pub.UID)
+	must.NoError(err)
+	must.Equal(resolved, stored.PublicState)
+	must.NotNil(stored.ResolvedAt)
+
+	_, err = svc.GetStatusUpdateByUID(ctx, update.UID)
+	must.NoError(err)
+
+	rows, err = svc.ListPublicationImpacts(ctx, fix.org.UID, pub.UID)
+	must.NoError(err)
+	must.Len(rows, 2)
+	must.Equal(&update.UID, rows[1].StatusUpdateUID)
+
+	// Nothing left to close: the update is not written.
+	again := models.NewStatusUpdate(fix.org.UID, pageUID, "")
+	again.Kind = models.StatusUpdateKindResolved
+	again.Title = "Token trouble"
+	again.IncidentPublicationUID = &pub.UID
+
+	transitions, err = svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, nil, models.ImpactWriteOptions{
+		At: resolvedAt, CloseAll: true, StatusUpdate: again, StatusUpdateOnlyIfChanged: true,
+	})
+	must.NoError(err)
+	must.Empty(transitions)
+
+	_, err = svc.GetStatusUpdateByUID(ctx, again.UID)
+	must.Error(err)
+
+	// A failing step rolls the whole write back: a refused state, or an
+	// update that cannot be inserted (already written).
+	bogus := models.PublicationState("bogus")
+	_, err = svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, nil, models.ImpactWriteOptions{
+		At: resolvedAt, CloseAll: true,
+		Publication: &models.IncidentPublicationUpdate{PublicState: &bogus},
+	})
+	must.Error(err)
+
+	_, err = svc.SetPublicationImpacts(ctx, fix.org.UID, pub.UID, []models.ImpactChange{
+		{ResourceUID: resourceUID, Impact: models.ComponentImpactMajor},
+	}, models.ImpactWriteOptions{At: resolvedAt, SetBy: &token, StatusUpdate: update})
+	must.Error(err)
+
+	rows, err = svc.ListPublicationImpacts(ctx, fix.org.UID, pub.UID)
+	must.NoError(err)
+	must.Len(rows, 2, "nothing written by the failed calls")
 }
