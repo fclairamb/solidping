@@ -184,3 +184,32 @@ func TestNavigateReportsRejectedCredentials(t *testing.T) {
 	_, err = other.Navigate(otherCtx, "http://127.0.0.1:8080/")
 	r.ErrorContains(err, "ERR_CONNECTION_REFUSED")
 }
+
+// TestNavigateRetriesOnceOnNetworkChange: Chrome cancels a load with
+// net::ERR_NETWORK_CHANGED when an address changes on its own host. Navigate
+// tries once more, and only for that error.
+//
+//nolint:paralleltest // mutates the process-wide settings
+func TestNavigateRetriesOnceOnNetworkChange(t *testing.T) {
+	for _, tc := range []struct {
+		errorText string
+		calls     int
+	}{
+		{"net::ERR_NETWORK_CHANGED", 2},
+		{"net::ERR_CONNECTION_REFUSED", 1},
+	} {
+		t.Run(tc.errorText, func(t *testing.T) {
+			r := require.New(t)
+			fake := newFakeBrowser(t)
+			fake.on("Page.navigate", func(json.RawMessage) (any, *fakeCDPError) {
+				return map[string]any{"frameId": "fake-target", "errorText": tc.errorText}, nil
+			})
+
+			session, ctx := openFakeSession(t, fake)
+
+			_, err := session.Navigate(ctx, "http://127.0.0.1:8080/")
+			r.ErrorContains(err, tc.errorText)
+			r.Equal(tc.calls, fake.called("Page.navigate"))
+		})
+	}
+}
