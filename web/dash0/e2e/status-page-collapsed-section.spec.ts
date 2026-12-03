@@ -70,7 +70,7 @@ test("collapsed-by-default switch persists across a reload", async ({
   const services = body.sections.find(
     (sec: { slug: string }) => sec.slug === "services",
   );
-  expect(services.collapsedByDefault).toBe(true);
+  expect(services.settings.collapsedByDefault).toBe(true);
   expect(services.status).toBe("operational");
 });
 

@@ -98,7 +98,51 @@ func testSectionSettings(t *testing.T, svc db.Service, bunDB *bun.DB, migrations
 	}))
 	r.Equal(2, read().EffectiveColumns())
 
-	testMigration050RoundTrip(t, bunDB, migrationsDir, section.UID)
+	testCollapsedInSettings(t, svc, page.UID)
+
+	testMigration050RoundTrip(t, svc, bunDB, migrationsDir, page.UID, section.UID)
+}
+
+func boolPtr(v bool) *bool { return &v }
+
+// testCollapsedInSettings pins spec 2026-12-03-05: the legacy column is the
+// read fallback, and a settings write also writes the column.
+func testCollapsedInSettings(t *testing.T, svc db.Service, pageUID string) {
+	t.Helper()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	// A row written by the previous release: only the column is set.
+	legacy := models.NewStatusPageSection(pageUID, "Legacy", "legacy", 1)
+	legacy.CollapsedByDefault = true
+	r.NoError(svc.CreateStatusPageSection(ctx, legacy))
+
+	got, err := svc.GetStatusPageSection(ctx, pageUID, legacy.UID)
+	r.NoError(err)
+	r.Nil(got.Settings.CollapsedByDefault)
+	r.True(got.IsCollapsedByDefault(), "the legacy column is the fallback")
+
+	// A settings write wins over the column and is mirrored into it.
+	r.NoError(svc.UpdateStatusPageSection(ctx, legacy.UID, &models.StatusPageSectionUpdate{
+		Settings: &models.StatusPageSectionSettings{CollapsedByDefault: boolPtr(false)},
+	}))
+
+	got, err = svc.GetStatusPageSection(ctx, pageUID, legacy.UID)
+	r.NoError(err)
+	r.NotNil(got.Settings.CollapsedByDefault)
+	r.False(*got.Settings.CollapsedByDefault)
+	r.False(got.CollapsedByDefault, "dual write: the legacy column follows")
+	r.False(got.IsCollapsedByDefault())
+
+	r.NoError(svc.UpdateStatusPageSection(ctx, legacy.UID, &models.StatusPageSectionUpdate{
+		Settings: &models.StatusPageSectionSettings{CollapsedByDefault: boolPtr(true)},
+	}))
+
+	got, err = svc.GetStatusPageSection(ctx, pageUID, legacy.UID)
+	r.NoError(err)
+	r.True(got.CollapsedByDefault)
+	r.True(got.IsCollapsedByDefault())
 }
 
 func settingsColumnDefault(t *testing.T, bunDB *bun.DB, migrationsDir string) bool {
@@ -120,11 +164,21 @@ func settingsColumnDefault(t *testing.T, bunDB *bun.DB, migrationsDir string) bo
 // testMigration050RoundTrip runs the 050 down then up again: the column goes
 // away and comes back defaulting to {}, so an existing row decodes to one
 // column.
-func testMigration050RoundTrip(t *testing.T, bunDB *bun.DB, migrationsDir, sectionUID string) {
+func testMigration050RoundTrip(
+	t *testing.T, svc db.Service, bunDB *bun.DB, migrationsDir, pageUID, sectionUID string,
+) {
 	t.Helper()
 
 	r := require.New(t)
 	ctx := t.Context()
+
+	// Two rows as the previous release left them: collapsed (column only) and not.
+	folded := models.NewStatusPageSection(pageUID, "Folded", "folded", 2)
+	folded.CollapsedByDefault = true
+	r.NoError(svc.CreateStatusPageSection(ctx, folded))
+
+	open := models.NewStatusPageSection(pageUID, "Open", "open", 3)
+	r.NoError(svc.CreateStatusPageSection(ctx, open))
 
 	script := func(file string) string {
 		content, err := os.ReadFile(filepath.Join(migrationsDir, file))
@@ -148,4 +202,16 @@ func testMigration050RoundTrip(t *testing.T, bunDB *bun.DB, migrationsDir, secti
 	r.NoError(bunDB.QueryRowContext(ctx,
 		`select cast(settings as text) from status_page_sections where uid = ?`, sectionUID).Scan(&raw))
 	r.JSONEq(`{}`, raw, "an existing row gets the default")
+
+	rawSettings := func(uid string) string {
+		var out string
+
+		r.NoError(bunDB.QueryRowContext(ctx,
+			`select cast(settings as text) from status_page_sections where uid = ?`, uid).Scan(&out))
+
+		return out
+	}
+
+	r.JSONEq(`{"collapsedByDefault":true}`, rawSettings(folded.UID), "collapsed rows are backfilled")
+	r.JSONEq(`{}`, rawSettings(open.UID), "a non-collapsed row gets no key")
 }

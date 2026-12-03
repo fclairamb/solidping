@@ -82,6 +82,9 @@ type ExportStatusPageSection struct {
 type ExportSectionSettings struct {
 	// Columns is the number of columns (1..3); nil leaves it alone.
 	Columns *int `json:"columns,omitempty"`
+	// CollapsedByDefault starts the section closed on the public page; nil
+	// leaves it alone.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
 }
 
 // HasOnlyChecks reports whether the document carries no kind besides checks.

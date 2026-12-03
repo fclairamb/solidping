@@ -42,7 +42,9 @@ function section(
     name: slug,
     slug,
     position,
-    collapsedByDefault,
+    ...(collapsedByDefault === undefined
+      ? {}
+      : { settings: { collapsedByDefault } }),
     status,
     statusCounts: counts,
     resources,
@@ -80,7 +82,7 @@ const toggle = (page: Page, slug: string) =>
   );
 
 test.describe("Public status page - collapsible sections", () => {
-  test("a collapsedByDefault operational section starts closed and opens on click", async ({
+  test("a settings.collapsedByDefault operational section starts closed and opens on click", async ({
     page,
   }) => {
     await mock(page, [
@@ -105,7 +107,7 @@ test.describe("Public status page - collapsible sections", () => {
     await expect(page.getByTestId("resource-status-badge")).toHaveCount(2);
   });
 
-  test("a collapsedByDefault section with a down resource starts open", async ({
+  test("a settings.collapsedByDefault section with a down resource starts open", async ({
     page,
   }) => {
     await mock(page, [

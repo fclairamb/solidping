@@ -17699,7 +17699,7 @@ components:
 
     StatusPageSectionSettings:
       type: object
-      required: [columns]
+      required: [columns, collapsedByDefault]
       description: Display settings of a section, on admin and public payloads.
       properties:
         columns:
@@ -17709,6 +17709,11 @@ components:
           description: >-
             Number of columns the public page lays the section's rows out in.
             1 when unset. Phones always show one column.
+        collapsedByDefault:
+          type: boolean
+          description: >-
+            The public page starts the section closed, unless the section is
+            not fully operational (it then always opens). False when unset.
 
     StatusPageSectionSettingsInput:
       type: object
@@ -17719,6 +17724,9 @@ components:
         columns:
           type: integer
           description: 1, 2 or 3. Any other value is a VALIDATION_ERROR.
+        collapsedByDefault:
+          type: boolean
+          description: Start the section closed on the public page. Defaults to false.
 
     StatusPageSection:
       type: object
@@ -17733,12 +17741,6 @@ components:
           type: string
         position:
           type: integer
-        collapsedByDefault:
-          type: boolean
-          description: >-
-            Display setting: the public page starts the section closed, unless
-            the section is not fully operational (it then always opens). On
-            admin and public payloads.
         settings:
           $ref: "#/components/schemas/StatusPageSectionSettings"
         status:
@@ -17855,9 +17857,6 @@ components:
             collision returns VALIDATION_ERROR instead.
         position:
           type: integer
-        collapsedByDefault:
-          type: boolean
-          description: Start the section closed on the public page. Defaults to false.
         settings:
           $ref: "#/components/schemas/StatusPageSectionSettingsInput"
         selector:
@@ -17876,9 +17875,6 @@ components:
           type: string
         position:
           type: integer
-        collapsedByDefault:
-          type: boolean
-          description: Omit to leave the setting unchanged.
         settings:
           $ref: "#/components/schemas/StatusPageSectionSettingsInput"
         selector:

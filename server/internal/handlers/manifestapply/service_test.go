@@ -810,3 +810,65 @@ func TestApplySectionColumnsRoundTrip(t *testing.T) {
 	e.mustApply(t, exported, checks.ApplyOptions{})
 	r.Equal(2, stored()["wide"], "no settings in the manifest leaves the stored value")
 }
+
+// TestApplySectionCollapsedRoundTrip covers spec 2026-12-03-05: the collapsed
+// state travels inside settings, in both directions.
+func TestApplySectionCollapsedRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := context.Background()
+
+	yes := true
+	doc := manifest("fold")
+	doc.StatusPages = []checks.ExportStatusPage{page("public",
+		checks.ExportStatusPageSection{
+			Slug: "folded", Name: "Folded", Settings: &checks.ExportSectionSettings{CollapsedByDefault: &yes},
+		},
+		checks.ExportStatusPageSection{Slug: "plain", Name: "Plain"})}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	pageRow, err := e.db.GetStatusPageBySlug(ctx, e.org.UID, "public")
+	r.NoError(err)
+
+	sections, err := e.db.ListStatusPageSections(ctx, pageRow.UID)
+	r.NoError(err)
+
+	collapsed := map[string]bool{}
+	for _, section := range sections {
+		collapsed[section.Slug] = section.IsCollapsedByDefault()
+	}
+
+	r.Equal(map[string]bool{"folded": true, "plain": false}, collapsed)
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Equal(&checks.ExportSectionSettings{CollapsedByDefault: &yes}, exported.StatusPages[0].Sections[0].Settings)
+	r.Nil(exported.StatusPages[0].Sections[1].Settings)
+
+	exported.Organization = "fold"
+	res := e.mustApply(t, exported, checks.ApplyOptions{})
+	r.Zero(res.Created)
+	r.Zero(res.Updated, "the exported manifest is a no-op")
+
+	// Opening a folded section is a change: a dry run reports it and writes
+	// nothing, the real apply stores it.
+	no := false
+	exported.StatusPages[0].Sections[0].Settings = &checks.ExportSectionSettings{CollapsedByDefault: &no}
+
+	res = e.mustApply(t, exported, checks.ApplyOptions{DryRun: true})
+	r.NotZero(res.Updated, "a dry run reports the change")
+
+	sections, err = e.db.ListStatusPageSections(ctx, pageRow.UID)
+	r.NoError(err)
+	r.True(sections[0].IsCollapsedByDefault(), "a dry run mutates nothing")
+
+	e.mustApply(t, exported, checks.ApplyOptions{})
+
+	sections, err = e.db.ListStatusPageSections(ctx, pageRow.UID)
+	r.NoError(err)
+
+	for _, section := range sections {
+		r.False(section.IsCollapsedByDefault(), section.Slug)
+	}
+}

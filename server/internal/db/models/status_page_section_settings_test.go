@@ -36,5 +36,18 @@ func TestStatusPageSectionSettings(t *testing.T) {
 	r.Equal(2, *got.Columns)
 	r.NoError(got.Scan([]byte(`{"columns":3}`)))
 	r.Equal(3, *got.Columns)
+	yes := true
+	r.Equal(`{"collapsedByDefault":true}`, StatusPageSectionSettings{CollapsedByDefault: &yes}.PatchJSON())
+	r.Equal(`{"columns":3,"collapsedByDefault":true}`,
+		StatusPageSectionSettings{Columns: &three, CollapsedByDefault: &yes}.PatchJSON())
+
+	// The settings key wins over the legacy column, which is only a fallback.
+	no := false
+	r.True((&StatusPageSection{CollapsedByDefault: true}).IsCollapsedByDefault())
+	r.False((&StatusPageSection{}).IsCollapsedByDefault())
+	r.False((&StatusPageSection{CollapsedByDefault: true, Settings: StatusPageSectionSettings{CollapsedByDefault: &no}}).
+		IsCollapsedByDefault())
+	r.True((&StatusPageSection{Settings: StatusPageSectionSettings{CollapsedByDefault: &yes}}).IsCollapsedByDefault())
+
 	r.ErrorIs(got.Scan(42), ErrStatusPageSectionSettingsScanType)
 }

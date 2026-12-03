@@ -93,7 +93,9 @@ async function tops(page: Page, columns: number): Promise<number[]> {
     .locator(`[data-testid="section-rows"][data-columns="${columns}"]`)
     .first()
     .locator(`[data-testid="resource-row"]`)
-    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    .evaluateAll((els) =>
+      els.map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
 }
 
 async function bodyWidth(page: Page): Promise<number> {
@@ -115,7 +117,9 @@ test.describe("Public status page - section columns", () => {
     expect(new Set(rowTops.slice(3)).size).toBe(1);
     expect(rowTops[3]).toBeGreaterThan(rowTops[0]);
 
-    await expect(page.getByText("Response Time", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Response Time", { exact: true })).toHaveCount(
+      0,
+    );
     // The page widens beyond the 768px reading column.
     expect(await bodyWidth(page)).toBeGreaterThan(900);
   });
@@ -158,7 +162,11 @@ test.describe("Public status page - section columns", () => {
 
   test("a collapsed multi-column section renders no rows", async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 900 });
-    await open(page, [section("folded", 0, 3, { collapsedByDefault: true })]);
+    await open(page, [
+      section("folded", 0, 3, {
+        settings: { columns: 3, collapsedByDefault: true },
+      }),
+    ]);
 
     await expect(page.getByTestId("resource-row")).toHaveCount(0);
     await page.getByTestId("status-section-toggle").click();

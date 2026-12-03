@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 )
 
 // Section column count bounds (spec 2026-12-03-04).
@@ -27,6 +26,10 @@ type StatusPageSectionSettings struct {
 	// Columns is how many columns the public page lays the section's rows out
 	// in (1..3). nil means 1.
 	Columns *int `json:"columns,omitempty"`
+	// CollapsedByDefault makes the public page start the section closed, unless
+	// it is not fully operational (spec 2026-12-03-05, moved from the legacy
+	// collapsed_by_default column). nil means false.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
 }
 
 // EffectiveColumns returns the column count, 1 when unset.
@@ -50,11 +53,13 @@ func (s StatusPageSectionSettings) Validate() error {
 // PatchJSON is the JSON merge patch both engines apply to the stored settings:
 // only the keys that are set, so an unset field never clears a stored value.
 func (s StatusPageSectionSettings) PatchJSON() string {
-	if s.Columns == nil {
+	data, err := json.Marshal(s)
+	if err != nil {
+		// Two optional scalars cannot fail to marshal.
 		return "{}"
 	}
 
-	return `{"columns":` + strconv.Itoa(*s.Columns) + `}`
+	return string(data)
 }
 
 // Value implements driver.Valuer; the zero value is "{}".

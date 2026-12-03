@@ -3811,6 +3811,8 @@ export interface StatusPageSectionSelector {
 export interface StatusPageSectionSettings {
   /** 1..3; the public page lays the section's rows out in this many columns. */
   columns?: number;
+  /** Start closed on the public page (a non-operational section always opens). */
+  collapsedByDefault?: boolean;
 }
 
 export interface StatusPageSection {
@@ -3818,8 +3820,6 @@ export interface StatusPageSection {
   name: string;
   slug: string;
   position: number;
-  /** Display setting; present on admin and public payloads. */
-  collapsedByDefault?: boolean;
   /** Display settings; present on admin and public payloads. */
   settings?: StatusPageSectionSettings;
   /**
@@ -3960,8 +3960,6 @@ export interface CreateSectionRequest {
   position?: number;
   /** Optional membership rule. Omit for a normal hand-curated section. */
   selector?: StatusPageSectionSelector;
-  /** Start closed on the public page (a non-operational section always opens). */
-  collapsedByDefault?: boolean;
   settings?: StatusPageSectionSettings;
 }
 
@@ -3969,8 +3967,6 @@ export interface UpdateSectionRequest {
   name?: string;
   slug?: string;
   position?: number;
-  /** Omit to leave the setting unchanged. */
-  collapsedByDefault?: boolean;
   /** Omit, or omit a key in it, to leave it unchanged. */
   settings?: StatusPageSectionSettings;
   /**

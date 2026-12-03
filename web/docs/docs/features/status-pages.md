@@ -64,8 +64,9 @@ dot and a summary such as "8/10 operational". A section that is not fully
 operational (degraded, down, in maintenance or unknown) always opens by itself,
 so a collapsed section can never hide an outage. Visitors can open and close
 sections freely; their choice is not remembered. The API exposes it as
-`collapsedByDefault` on sections, and the public payload carries each section's
-live `status` and `statusCounts`.
+`settings.collapsedByDefault` on sections (the top-level `collapsedByDefault`
+of v0.63.0 is gone), and the public payload carries each section's live `status`
+and `statusCounts`.
 
 ### Section columns
 
@@ -75,7 +76,8 @@ by side from a tablet width up (3 columns need a desktop width), and a phone
 always shows one column. A multi-column section drops the per-row response time
 chart to stay compact, and the page gets wider when at least one section uses
 columns. The API exposes it as `settings.columns` (1 to 3, 1 when unset) on
-sections, and the manifest carries it as `settings.columns` too.
+sections. The manifest carries `settings.columns` and
+`settings.collapsedByDefault` too.
 
 A section's contents are hand-curated by default. It can instead carry a
 membership rule — "all checks", or "every check labelled `public=true`" — so

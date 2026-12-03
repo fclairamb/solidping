@@ -223,8 +223,7 @@ function AddSectionDialog({
         slug: slug || slugify(name),
         // Omitted rather than null: on CREATE there is nothing to clear.
         ...(selector ? { selector } : {}),
-        collapsedByDefault,
-        settings: { columns },
+        settings: { columns, collapsedByDefault },
       });
       toast.success(t("statusPages:sections.created"));
       setName("");
@@ -274,14 +273,14 @@ function AddSectionDialog({
         </TooltipTrigger>
         <TooltipContent>{t("statusPages:sections.add")}</TooltipContent>
       </Tooltip>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.add")}</DialogTitle>
           <DialogDescription>
             {t("statusPages:sections.addDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 overflow-y-auto py-4">
           {/* Name and slug come FIRST: a section dialog should read as "create
               a section", not as a settings page. Discoverability of the
               dynamic modes is carried by the always-visible legend inside the
@@ -430,7 +429,7 @@ function EditSectionDialog({
     membershipFromSelector(section.selector),
   );
   const [collapsedByDefault, setCollapsedByDefault] = useState(
-    section.collapsedByDefault ?? false,
+    section.settings?.collapsedByDefault ?? false,
   );
   const [columns, setColumns] = useState(section.settings?.columns ?? 1);
   const updateSection = useUpdateSection(org, statusPageUid, section.uid);
@@ -444,8 +443,7 @@ function EditSectionDialog({
         name,
         slug: slug || slugify(name),
         selector: selectorFromMembership(membership),
-        collapsedByDefault,
-        settings: { columns },
+        settings: { columns, collapsedByDefault },
       });
       toast.success(t("statusPages:sections.updated"));
       onOpenChange(false);
@@ -460,14 +458,14 @@ function EditSectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.editTitle")}</DialogTitle>
           <DialogDescription>
             {t("statusPages:sections.editDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 overflow-y-auto py-4">
           <div className="space-y-2">
             <Label>{t("statusPages:sections.name")}</Label>
             <Input
@@ -1311,7 +1309,7 @@ function SectionCard({
             <div>
               <CardTitle className="text-lg" data-testid="section-name">{section.name}</CardTitle>
               <CardDescription>{section.slug}</CardDescription>
-              {section.collapsedByDefault && (
+              {section.settings?.collapsedByDefault && (
                 <Badge
                   variant="secondary"
                   className="mt-1"

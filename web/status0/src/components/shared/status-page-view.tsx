@@ -407,7 +407,7 @@ function SectionCard({
   // Open unless the operator asked for it closed AND the section is fully
   // operational: a status page never hides an outage.
   const [open, setOpen] = useState(
-    !(section.collapsedByDefault && section.status === "operational"),
+    !(section.settings?.collapsedByDefault && section.status === "operational"),
   );
   // A section that stops being operational on a refresh opens by itself (until
   // the visitor closes it again); it is never closed automatically.

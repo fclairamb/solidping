@@ -621,9 +621,11 @@ type StatusPageSection struct {
 	// stays). Never defaulted to anything non-nil: auto-inclusion has to be an
 	// explicit, deliberate act (spec 2026-08-29-11).
 	Selector *SectionSelector `bun:"selector,type:jsonb"`
-	// CollapsedByDefault is a display setting: the public page starts the
-	// section closed, unless it is not fully operational (spec 2026-12-03-03,
-	// issue #1212).
+	// CollapsedByDefault is LEGACY (spec 2026-12-03-05): the value now lives in
+	// Settings.CollapsedByDefault. The column is still written (the previous
+	// release reads it during a rolling deploy) and read only as a fallback,
+	// through IsCollapsedByDefault. Dropped by the contract step
+	// (specs/backlog/2026-12-03-06-drop-section-collapsed-column.md).
 	CollapsedByDefault bool `bun:"collapsed_by_default,notnull"`
 	// Settings holds the section's display knobs (spec 2026-12-03-04), read
 	// only while rendering. Later knobs need no migration.
@@ -631,6 +633,17 @@ type StatusPageSection struct {
 	CreatedAt time.Time                 `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt time.Time                 `bun:"updated_at,notnull,default:current_timestamp"`
 	DeletedAt *time.Time                `bun:"deleted_at"`
+}
+
+// IsCollapsedByDefault is the effective "starts closed" value: the settings key
+// when present, else the legacy column (a row written by a previous-release pod
+// during a rolling deploy only has the column).
+func (s *StatusPageSection) IsCollapsedByDefault() bool {
+	if s.Settings.CollapsedByDefault != nil {
+		return *s.Settings.CollapsedByDefault
+	}
+
+	return s.CollapsedByDefault
 }
 
 // NewStatusPageSection creates a new section with generated UID.
@@ -653,10 +666,10 @@ type StatusPageSectionUpdate struct {
 	Name     *string
 	Slug     *string
 	Position *int
-	// CollapsedByDefault is written only when non-nil (nil = leave alone).
-	CollapsedByDefault *bool
 	// Settings is a patch merged into the stored settings in SQL: a nil field
-	// inside it leaves the stored value alone. nil = no write at all.
+	// inside it leaves the stored value alone. nil = no write at all. A
+	// non-nil Settings.CollapsedByDefault is also written to the legacy
+	// collapsed_by_default column (previous release still reads it).
 	Settings *StatusPageSectionSettings
 	// SetSelector must be true for Selector to be written at all; that is what
 	// lets a caller CLEAR a selector (SetSelector true, Selector nil — the
