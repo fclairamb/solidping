@@ -54,9 +54,11 @@ With the archive on, results a compaction deleted stay readable:
 - A result page (`/results/<uid>`) of a compacted result shows the original
   result, with its output, instead of the hourly summary that replaced it.
 - On a check page, zoom on a past period: the **Show the N individual
-  results** button loads them into the results table, and the chart draws them
-  as individual points instead of rollup points. Up to 1,500 results (a day of
-  a 1-minute check) they load without a click. The API does the same:
+  results** button (above the chart and above the results table) loads them
+  into the table, and the chart draws them as individual points instead of
+  rollup points. Up to 3,000 results (two days of a 1-minute check) they load
+  without a click. The chart shows its rollup points first and switches to
+  the individual results once they are loaded. The API does the same:
   `GET /results?periodType=raw` with a `periodStartAfter` older than the raw
   retention and exactly one `checkUid` reads the archive, and the response
   window reports `"source": "archive"`.
