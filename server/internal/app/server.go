@@ -130,6 +130,7 @@ import (
 	webpushhandler "github.com/fclairamb/solidping/server/internal/handlers/webpush"
 	"github.com/fclairamb/solidping/server/internal/handlers/whatsappcb"
 	"github.com/fclairamb/solidping/server/internal/handlers/workers"
+	"github.com/fclairamb/solidping/server/internal/healthcheck"
 	"github.com/fclairamb/solidping/server/internal/heartbeatpush"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/integrations/discord"
@@ -4163,7 +4164,10 @@ func (s *Server) Start(ctx context.Context) error {
 
 // serveAPIOrWait runs every ingest surface this node's role owns — the HTTP
 // server and the embedded heartbeat beat listeners — and blocks until
-// shutdown. When the role serves no API it just waits for the signal.
+// shutdown. When the role serves no API it waits for the signal, answering
+// only /api/mgmt/health on loopback so `solidping healthcheck` works on a
+// checks or jobs node too (issue #1215). A headless process (`mcp --stdio`)
+// opens no port at all.
 //
 // runnerCtx (not ctx) drives the beat listeners for the same reason it drives
 // the job and check workers: they must keep accepting until the HTTP server
@@ -4171,6 +4175,10 @@ func (s *Server) Start(ctx context.Context) error {
 func (s *Server) serveAPIOrWait(ctx, runnerCtx context.Context) error {
 	if !s.servesAPI() {
 		slog.InfoContext(ctx, "Skipping HTTP server", "role", s.config.Node.Role, "headless", s.headless)
+
+		if !s.headless {
+			healthcheck.StartLoopback(ctx, slog.Default(), s.config.Server.Listen, s.healthy)
+		}
 
 		<-ctx.Done()
 		slog.InfoContext(ctx, "Shutting down node", "timeout", s.config.Server.ShutdownTimeout)
@@ -4199,6 +4207,12 @@ func (s *Server) reportDanglingProviderLinks(ctx context.Context) {
 	if s.servesAPI() {
 		s.authService.ReportDanglingProviderLinks(ctx)
 	}
+}
+
+// healthy is the loopback health listener's verdict on a node that serves no
+// API: the same database-fault rule as the healthCheck handler.
+func (s *Server) healthy() bool {
+	return s.dbFault.Fault() == nil
 }
 
 // servesAPI reports whether this process runs the api role's inbound

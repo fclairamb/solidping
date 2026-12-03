@@ -131,6 +131,12 @@ Rules:
 - `SP_NODE_REGION` is required as soon as `checks` is in the list.
 - Every single-value spelling keeps its exact historic behavior, so existing
   deployments need no change.
+- A node whose roles serve no API (`checks`, `jobs`, `checks,jobs`) still
+  answers `GET /api/mgmt/health` on `127.0.0.1` at the port of
+  `SP_SERVER_LISTEN`, so `solidping healthcheck` works as a container
+  healthcheck or liveness probe there too. It answers 503 when the database
+  schema is gone. Nothing else is served, and nothing is exposed outside the
+  host.
 
 `SP_NODE_NAME` pins the identity a node registers under. By default the slug
 is the OS hostname, lowercased and cut to 15 characters, and it must match

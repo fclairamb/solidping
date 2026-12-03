@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -38,8 +39,7 @@ func URLFromListen(listen string) string {
 }
 
 // LoopbackAddr maps a listen address such as ":4000" to "127.0.0.1:4000": the
-// address the probe targets, and the one agent mode binds its health listener
-// to.
+// address the probe targets, and the one StartLoopback binds to.
 func LoopbackAddr(listen string) string {
 	var port string
 
@@ -52,15 +52,12 @@ func LoopbackAddr(listen string) string {
 	return "127.0.0.1:" + port
 }
 
-// readHeaderTimeout bounds how long the agent health listener waits for a
+// readHeaderTimeout bounds how long the loopback health listener waits for a
 // request's headers (gosec G112).
 const readHeaderTimeout = 5 * time.Second
 
 // Serve answers GET /api/mgmt/health on listener until ctx is canceled: 200
-// while healthy() is true, 503 otherwise, 404 for any other path. Agent mode
-// runs it on loopback (it has no HTTP server of its own), so the image's
-// HEALTHCHECK reports whether the agent holds its link to the server (issue
-// #995).
+// while healthy() is true, 503 otherwise, 404 for any other path.
 func Serve(ctx context.Context, listener net.Listener, healthy func() bool) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET "+healthPath, func(writer http.ResponseWriter, _ *http.Request) {
@@ -86,6 +83,34 @@ func Serve(ctx context.Context, listener net.Listener, healthy func() bool) erro
 	}
 
 	return nil
+}
+
+// StartLoopback serves /api/mgmt/health on 127.0.0.1 at the port of listen
+// (SP_SERVER_LISTEN), in the background until ctx is canceled. It is for the
+// processes that have no HTTP server of their own: an agent (issue #995) and a
+// server node whose roles serve no API, e.g. SP_NODE_ROLE=checks (issue
+// #1215). `solidping healthcheck` then works on them too. Loopback only:
+// nothing is exposed. A bind failure (another process on the same host
+// network already holds the port) is logged and the process runs on without
+// it.
+func StartLoopback(ctx context.Context, logger *slog.Logger, listen string, healthy func() bool) {
+	addr := LoopbackAddr(listen)
+
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
+	if err != nil {
+		logger.WarnContext(ctx, "Health listener not started: the container healthcheck will fail",
+			"addr", addr, "error", err)
+
+		return
+	}
+
+	logger.InfoContext(ctx, "Health listener started", "addr", addr)
+
+	go func() {
+		if serveErr := Serve(ctx, listener, healthy); serveErr != nil {
+			logger.WarnContext(ctx, "Health listener stopped", "addr", addr, "error", serveErr)
+		}
+	}()
 }
 
 // Check performs a single GET against url and returns nil only when the

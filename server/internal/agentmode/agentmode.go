@@ -30,7 +30,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -149,7 +148,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 
 	setUpRewrap(ctx, cfg, logger, wsBackend)
 
-	startHealthListener(ctx, logger, cfg.Server.Listen, wsBackend.Connected)
+	healthcheck.StartLoopback(ctx, logger, cfg.Server.Listen, wsBackend.Connected)
 
 	worker := checkworker.NewAgentCheckWorker(cfg, wsBackend)
 	wsBackend.SetEgressGuard(worker.EgressGuard())
@@ -260,30 +259,6 @@ func identityFile(cfg *config.Config) string {
 	}
 
 	return cfg.Agent.KeysFile
-}
-
-// startHealthListener serves /api/mgmt/health on 127.0.0.1 at the port of
-// SP_SERVER_LISTEN, so `solidping healthcheck` (the image's HEALTHCHECK) gets
-// 200 while the agent is connected to its server and 503 while it is not
-// (issue #995). Loopback only: nothing is exposed. A bind failure (a server on
-// the same host network already holds the port) is logged and the agent runs
-// on without it.
-func startHealthListener(ctx context.Context, logger *slog.Logger, listen string, healthy func() bool) {
-	addr := healthcheck.LoopbackAddr(listen)
-
-	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
-	if err != nil {
-		logger.WarnContext(ctx, "Agent health listener not started: the container healthcheck will fail",
-			"addr", addr, "error", err)
-
-		return
-	}
-
-	go func() {
-		if serveErr := healthcheck.Serve(ctx, listener, healthy); serveErr != nil {
-			logger.WarnContext(ctx, "Agent health listener stopped", "addr", addr, "error", serveErr)
-		}
-	}()
 }
 
 // workerLoop is the part of the check worker runUntilUpgrade drives.

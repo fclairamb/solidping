@@ -1,7 +1,9 @@
 package healthcheck
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -107,8 +109,8 @@ func TestLoopbackAddr(t *testing.T) {
 	}
 }
 
-// TestServe drives the agent-mode health listener through the same Check the
-// `solidping healthcheck` subcommand runs (issue #995).
+// TestServe drives the loopback health listener through the same Check the
+// `solidping healthcheck` subcommand runs (issues #995, #1215).
 func TestServe(t *testing.T) {
 	t.Parallel()
 
@@ -164,5 +166,36 @@ func TestServe_ListenerError(t *testing.T) {
 
 	if err := Serve(t.Context(), listener, func() bool { return true }); err == nil {
 		t.Fatal("Serve() on a closed listener = nil, want an error")
+	}
+}
+
+// StartLoopback answers on the port of the listen address, and a port already
+// held (a server on the same host network) only logs a warning.
+func TestStartLoopback(t *testing.T) {
+	t.Parallel()
+
+	held, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+
+	addr := held.Addr().String()
+
+	var logs bytes.Buffer
+
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+
+	StartLoopback(t.Context(), logger, addr, func() bool { return true })
+
+	if !strings.Contains(logs.String(), "Health listener not started") {
+		t.Fatalf("logs = %q, want a bind failure warning", logs.String())
+	}
+
+	_ = held.Close()
+
+	StartLoopback(t.Context(), logger, addr, func() bool { return true })
+
+	if err := Check(t.Context(), "http://"+addr+healthPath, DefaultTimeout); err != nil {
+		t.Fatalf("Check() = %v, want nil", err)
 	}
 }
