@@ -74,6 +74,7 @@ import {
   showArchivedDetail,
   archiveHintFor,
   isPastRawWindow,
+  withArchivedDetail,
 } from "@/lib/chart-window";
 import { regionDisplayLabel, sortRegionSlugs } from "@/lib/region-label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -545,11 +546,16 @@ function CheckDetailPage() {
       enabled: showArchived,
     });
   // The chart draws the rows as soon as there are some; an empty answer (a
-  // probe that found nothing) leaves the rollups.
-  const archivedChartRows =
-    showArchived && archivedAll && archivedAll.length > 0
-      ? archivedAll
-      : undefined;
+  // probe that found nothing) leaves the rollups. The archive may cover only
+  // part of the window (archiving started inside it): the rollup buckets it has
+  // nothing under stay drawn.
+  const archivedChartRows = useMemo(
+    () =>
+      showArchived && archivedAll && archivedAll.length > 0
+        ? withArchivedDetail(chartWindowResults?.data ?? [], archivedAll)
+        : undefined,
+    [showArchived, archivedAll, chartWindowResults],
+  );
   const archivedTableRows = useMemo(
     () =>
       archivedAll?.filter(

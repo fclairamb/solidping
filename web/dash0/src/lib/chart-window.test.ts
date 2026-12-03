@@ -10,6 +10,7 @@ import {
   isPastRawWindow,
   getStartFor,
   seamStartFrom,
+  withArchivedDetail,
 } from "@/lib/chart-window";
 
 const ONE_HOUR = 3_600_000;
@@ -143,7 +144,7 @@ describe("chartRollupTier raw retention fallback", () => {
     // Sparse check: raw is the tier for the current day view...
     expect(chartRollupTier("day", 15 * 60_000, undefined, now)).toBe("");
     // ...but the previous 24h has no raw rows left, so it must read rollups.
-    expect(chartRollupTier("day", 15 * 60_000, previous, now)).toBe("hour");
+    expect(chartRollupTier("day", 15 * 60_000, previous, now)).toBe("hour,day");
     // A recent zoom stays on raw.
     expect(
       chartRollupTier("day", 15 * 60_000, { from: now - 3_600_000, to: now }, now),
@@ -158,17 +159,17 @@ describe("chartRollupTier archived past window", () => {
 
   it("reads raw from the archive for a sparse past window whose rollups are archived", () => {
     expect(chartRollupTier("day", 15 * 60_000, previous, now, true)).toBe("");
-    // Not archived: still the hourly fallback.
-    expect(chartRollupTier("day", 15 * 60_000, previous, now, false)).toBe("hour");
+    // Not archived: still the rollup fallback.
+    expect(chartRollupTier("day", 15 * 60_000, previous, now, false)).toBe("hour,day");
   });
 
   it("keeps the hourly rollup of a dense check over a day, archived or not", () => {
-    expect(chartRollupTier("day", 30_000, previous, now, true)).toBe("hour");
+    expect(chartRollupTier("day", 30_000, previous, now, true)).toBe("hour,day");
   });
 
   it("draws raw for a past hour window of a dense check when archived", () => {
     const pastHour = { from: now - 3 * DAY, to: now - 3 * DAY + 3_600_000 };
-    expect(chartRollupTier("day", 30_000, pastHour, now, false)).toBe("hour");
+    expect(chartRollupTier("day", 30_000, pastHour, now, false)).toBe("hour,day");
     expect(chartRollupTier("hour", 30_000, pastHour, now, true)).toBe("");
   });
 });
@@ -240,5 +241,93 @@ describe("showArchivedDetail", () => {
     expect(showArchivedDetail({ kind: "none" }, true)).toBe(false);
     expect(showArchivedDetail({ kind: "tooMany", total: 10_001 }, true)).toBe(false);
     expect(showArchivedDetail(null, true)).toBe(false);
+  });
+});
+
+describe("chartRollupTier past windows read the daily rollups too", () => {
+  const now = Date.parse("2026-12-02T16:37:38Z");
+  const DAY = 24 * 3_600_000;
+
+  it("asks for hour and day on a week-long zoom older than the hourly retention", () => {
+    // A month view zoomed on 6 days, 8 to 14 days ago: its hourly rollups were
+    // compacted into daily ones, so "hour" alone came back empty.
+    const zoom = { from: now - 13.6 * DAY, to: now - 7.7 * DAY };
+    expect(chartRollupTier("month", 60_000, zoom, now)).toBe("hour,day");
+    expect(chartRollupTier("week", 60_000, zoom, now)).toBe("hour,day");
+  });
+
+  it("keeps hour alone for a window within the raw retention", () => {
+    expect(chartRollupTier("week", 60_000, undefined, now)).toBe("hour");
+    expect(
+      chartRollupTier("week", 60_000, { from: now - 3 * DAY, to: now }, now),
+    ).toBe("hour,day");
+    expect(
+      chartRollupTier("week", 60_000, { from: now - 20 * 3_600_000, to: now }, now),
+    ).toBe("hour");
+  });
+});
+
+describe("withArchivedDetail", () => {
+  const H = 3_600_000;
+  const t0 = Date.parse("2026-11-27T02:00:00Z");
+  const at = (ms: number) => new Date(ms).toISOString();
+  const bucket = (h: number, region: string, archived?: boolean) => ({
+    uid: `hour-${region}-${h}`,
+    periodType: "hour",
+    periodStart: at(t0 + h * H),
+    periodEnd: at(t0 + (h + 1) * H),
+    region,
+    archived,
+  });
+  const raw = (ms: number, region: string) => ({
+    uid: `raw-${region}-${ms}`,
+    periodType: "raw",
+    periodStart: at(ms),
+    region,
+  });
+
+  it("keeps the rollup buckets the archive does not cover", () => {
+    // Archiving started at hour 2: hours 0-1 only exist as rollups.
+    const window = [0, 1, 2, 3].map((h) => bucket(h, "eu", h >= 2 ? true : undefined));
+    const archived = [2, 3].flatMap((h) => [
+      raw(t0 + h * H, "eu"),
+      raw(t0 + h * H + 30 * 60_000, "eu"),
+    ]);
+
+    const rows = withArchivedDetail(window, archived);
+
+    expect(rows.map((r) => r.uid)).toEqual([
+      `raw-eu-${t0 + 3 * H + 30 * 60_000}`,
+      `raw-eu-${t0 + 3 * H}`,
+      `raw-eu-${t0 + 2 * H + 30 * 60_000}`,
+      `raw-eu-${t0 + 2 * H}`,
+      "hour-eu-1",
+      "hour-eu-0",
+    ]);
+  });
+
+  it("matches coverage per region", () => {
+    const window = [bucket(0, "eu"), bucket(0, "us")];
+    const archived = [raw(t0 + 10 * 60_000, "eu")];
+
+    const rows = withArchivedDetail(window, archived);
+
+    expect(rows.map((r) => r.uid).sort()).toEqual(
+      [`raw-eu-${t0 + 10 * 60_000}`, "hour-us-0"].sort(),
+    );
+  });
+
+  it("covers a regionless bucket with the archived rows of any region", () => {
+    const regionless = { ...bucket(0, "eu"), region: undefined };
+    const rows = withArchivedDetail([regionless], [raw(t0 + 60_000, "eu")]);
+
+    expect(rows.map((r) => r.uid)).toEqual([`raw-eu-${t0 + 60_000}`]);
+  });
+
+  it("drops the window's raw rows, which the archive list already carries", () => {
+    const seam = raw(t0 + 5 * H, "eu");
+    const rows = withArchivedDetail([seam, bucket(0, "eu")], [seam]);
+
+    expect(rows.map((r) => r.uid)).toEqual([seam.uid, "hour-eu-0"]);
   });
 });
