@@ -143,6 +143,10 @@ never regresses a `true` when the bucket is compacted again.
 rollup rows of the window are all `archived`. The check page shows, for a zoomed
 past window, `show-archived-results` (loads the raw list into the results
 table), `archived-results-too-many` (over 10,000) or `archived-results-none`.
+The chart card has the same button (`response-time-chart-show-archived`). Up to
+`ARCHIVE_CHART_AUTO_MAX` (3,000) results load without a click. The chart always
+draws its rollup points first and swaps in the individual results when they
+arrive (`response-time-chart-archived-loading` meanwhile), never a skeleton.
 
 ## Known trade-offs
 

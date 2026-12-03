@@ -1,6 +1,6 @@
 import { type ReactNode, useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ZoomOut } from "lucide-react";
+import { ListTree, Loader2, ZoomOut } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -95,8 +95,14 @@ interface ResponseTimeChartProps {
    * 2026-11-29-01), merged with the rollup buckets the archive does not cover
    * (`withArchivedDetail`): when given they replace the window's points. */
   archivedRows?: OrgResult[];
-  /** True while those rows are still being loaded. */
+  /** True while those rows are still being loaded. The chart keeps drawing
+   * its rollup points meanwhile, it never goes back to the skeleton. */
   archivedLoading?: boolean;
+  /** How many individual results the archive holds for the zoomed window,
+   * when they are not loaded yet and wait for a click. With
+   * `onShowArchived` it draws the "Show the N individual results" button. */
+  archivedTotal?: number;
+  onShowArchived?: () => void;
   // Currently-highlighted result (its pinned detail box), driven by the URL so
   // a shared link reproduces the selection. Controlled — no local fallback.
   selectedUid?: string;
@@ -458,6 +464,8 @@ export function ResponseTimeChart({
   onZoomChange,
   archivedRows,
   archivedLoading,
+  archivedTotal,
+  onShowArchived,
   selectedUid,
   onSelectChange,
   footer,
@@ -572,12 +580,14 @@ export function ResponseTimeChart({
     { rawRefetchInterval: chartRefetchInterval },
   );
   // The archived individual rows of a zoomed past window replace the rollup
-  // points once loaded (spec 2026-11-29-01).
+  // points once loaded (spec 2026-11-29-01). Until then the rollup points stay
+  // drawn: the archive read is slow (up to 10 pages) and must not hide a chart
+  // that is already there.
   const results = useMemo(
     () => (archivedRows ? { data: archivedRows } : windowResults),
     [archivedRows, windowResults],
   );
-  const isLoading = windowLoading || !!archivedLoading;
+  const isLoading = windowLoading;
 
   const {
     chartData,
@@ -1031,6 +1041,28 @@ export function ResponseTimeChart({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {archivedLoading && (
+            <span
+              className="flex items-center gap-1.5 text-xs text-muted-foreground"
+              role="status"
+              data-testid="response-time-chart-archived-loading"
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              {t("detail.chart.archivedLoading")}
+            </span>
+          )}
+          {!archivedLoading && archivedTotal != null && onShowArchived && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onShowArchived}
+              className="gap-1 px-2 text-xs"
+              data-testid="response-time-chart-show-archived"
+            >
+              <ListTree className="h-3.5 w-3.5" />
+              {t("detail.chart.archivedShow", { total: archivedTotal })}
+            </Button>
+          )}
           {zoomed && (
             <Button
               variant="outline"
