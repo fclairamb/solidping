@@ -106,3 +106,32 @@ func TestResultForDeletedCheckDoesNotReopen(t *testing.T) {
 	r.Equal(models.IncidentStateResolved, got.State)
 	r.Equal(models.ResolutionTypeCheckDeleted, *got.ResolutionType)
 }
+
+// TestResultForDeletedCheckDoesNotReopenAutoResolved: an incident that had
+// already recovered before the delete is a reopen candidate within its
+// cooldown, and the reopen itself must not land on a deleted check (spec
+// 2026-12-03-02: the guard is the write, serialized with DeleteCheck).
+func TestResultForDeletedCheckDoesNotReopenAutoResolved(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	s := newFlapSetup(t)
+
+	s.submit(t, models.ResultStatusDown)
+	inc := s.activeIncident(t)
+	r.NotNil(inc)
+
+	s.submit(t, models.ResultStatusUp)
+	r.Nil(s.activeIncident(t), "the success resolves the incident")
+
+	r.NoError(s.dbSvc.DeleteCheck(t.Context(), s.check.UID))
+
+	// Still within the reopen cooldown, from the worker's stale snapshot.
+	s.submit(t, models.ResultStatusDown)
+	r.Nil(s.activeIncident(t), "a deleted check's in-flight result reopens nothing")
+
+	got, err := s.dbSvc.GetIncident(t.Context(), s.org.UID, inc.UID)
+	r.NoError(err)
+	r.Equal(models.IncidentStateResolved, got.State)
+	r.Equal(models.ResolutionTypeAuto, *got.ResolutionType, "its own resolution is kept")
+	r.Equal(0, got.RelapseCount)
+}
