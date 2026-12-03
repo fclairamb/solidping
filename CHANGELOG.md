@@ -5,16 +5,13 @@
 
 ### Bug Fixes
 
-* **dashboard:** load check stats progressively and index results by org and time ([#1195](https://github.com/fclairamb/solidping/issues/1195)) ([a538ac2](https://github.com/fclairamb/solidping/commit/a538ac2e7d5b5431bdcac1daa07cb08b1d58fed6))
-* **dash:** show rollups and archived results on past graph zooms ([#1194](https://github.com/fclairamb/solidping/issues/1194)) ([4f5de97](https://github.com/fclairamb/solidping/commit/4f5de970f943d13d2f91aed8eb7e0b68d83a570d))
-* **deps:** bump Go to 1.27.4 (GO-2026-6859) ([#1197](https://github.com/fclairamb/solidping/issues/1197)) ([8e40d3f](https://github.com/fclairamb/solidping/commit/8e40d3f84896bad7372378f24c788f4988b3be2d))
-* **deps:** update go dependencies (non-major) ([#1187](https://github.com/fclairamb/solidping/issues/1187)) ([2cddea8](https://github.com/fclairamb/solidping/commit/2cddea8ae1796328f84a1535c37b8dbbb9763fef))
-* **deps:** update go dependencies (non-major) ([#1189](https://github.com/fclairamb/solidping/issues/1189)) ([dfbcb6b](https://github.com/fclairamb/solidping/commit/dfbcb6b328735cf9887429a781ab477bbf0ad56a))
-* **deps:** update go dependencies (non-major) ([#1196](https://github.com/fclairamb/solidping/issues/1196)) ([669bedf](https://github.com/fclairamb/solidping/commit/669bedfc98cfe3dceeda444f7cec18dfe4dc09cc))
-* **deps:** update module github.com/posthog/posthog-go/v2 to v2.9.0 ([#1184](https://github.com/fclairamb/solidping/issues/1184)) ([aa6331f](https://github.com/fclairamb/solidping/commit/aa6331fb4179f6fdb96a636b37e0f13267327770))
-* **notifications:** email alerts survive SMTP rate limits and retry only undelivered recipients ([#1191](https://github.com/fclairamb/solidping/issues/1191)) ([0405683](https://github.com/fclairamb/solidping/commit/0405683f5534897008dcb8ce71d52c010e4900f7))
-* pre-check and downscale brand image uploads, log response status ([#1193](https://github.com/fclairamb/solidping/issues/1193)) ([528b9bf](https://github.com/fclairamb/solidping/commit/528b9bf1b20e8026e8bd1d9079faca67edd041ca))
-* remove the data races found by go test -race ([#1190](https://github.com/fclairamb/solidping/issues/1190)) ([24151f4](https://github.com/fclairamb/solidping/commit/24151f41900aa8f8d776d9784a5f6bb8d59f7bd9))
+* **notifications:** email alerts now survive SMTP rate limits, and a retry only resends to the recipients that were not delivered yet ([#1191](https://github.com/fclairamb/solidping/issues/1191)) ([0405683](https://github.com/fclairamb/solidping/commit/0405683f5534897008dcb8ce71d52c010e4900f7))
+* **dashboard:** check stats load progressively, and results are indexed by organization and time, so large dashboards open faster ([#1195](https://github.com/fclairamb/solidping/issues/1195)) ([a538ac2](https://github.com/fclairamb/solidping/commit/a538ac2e7d5b5431bdcac1daa07cb08b1d58fed6))
+* **dash:** graphs zoomed on the past show rollups and archived results instead of empty ranges ([#1194](https://github.com/fclairamb/solidping/issues/1194)) ([4f5de97](https://github.com/fclairamb/solidping/commit/4f5de970f943d13d2f91aed8eb7e0b68d83a570d))
+* **branding:** brand image uploads are checked and downscaled before upload, and the response status is logged ([#1193](https://github.com/fclairamb/solidping/issues/1193)) ([528b9bf](https://github.com/fclairamb/solidping/commit/528b9bf1b20e8026e8bd1d9079faca67edd041ca))
+* remove the data races found by `go test -race` ([#1190](https://github.com/fclairamb/solidping/issues/1190)) ([24151f4](https://github.com/fclairamb/solidping/commit/24151f41900aa8f8d776d9784a5f6bb8d59f7bd9))
+* **security:** bump Go to 1.27.4 (GO-2026-6859) ([#1197](https://github.com/fclairamb/solidping/issues/1197)) ([8e40d3f](https://github.com/fclairamb/solidping/commit/8e40d3f84896bad7372378f24c788f4988b3be2d))
+* **deps:** update Go dependencies, including posthog-go v2.9.0 ([#1184](https://github.com/fclairamb/solidping/issues/1184), [#1187](https://github.com/fclairamb/solidping/issues/1187), [#1189](https://github.com/fclairamb/solidping/issues/1189), [#1196](https://github.com/fclairamb/solidping/issues/1196))
 
 ## [0.62.0](https://github.com/fclairamb/solidping/compare/v0.61.0...v0.62.0) (2026-12-02)
 
