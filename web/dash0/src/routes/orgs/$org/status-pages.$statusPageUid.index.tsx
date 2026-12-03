@@ -274,7 +274,7 @@ function AddSectionDialog({
         </TooltipTrigger>
         <TooltipContent>{t("statusPages:sections.add")}</TooltipContent>
       </Tooltip>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.add")}</DialogTitle>
           <DialogDescription>
@@ -469,7 +469,7 @@ function EditSectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.editTitle")}</DialogTitle>
           <DialogDescription>
