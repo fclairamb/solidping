@@ -1,6 +1,7 @@
 -- v0.63.0 — postgres migration.
 --
 --   SECTION: check-deleted-incident-race   resolve the active incidents an in-flight result opened on a check while it was being deleted (spec 2026-12-03-02)
+--   SECTION: publication-component-impacts   incident_publication_impacts, the per-component impact levels of a status page incident (spec 2026-12-03-03, issue #1119)
 
 -- ==========================================================================
 -- SECTION: check-deleted-incident-race (spec 2026-12-03-02)
@@ -22,3 +23,34 @@ update incidents i
    and c.deleted_at is not null
    and i.state = 1
    and i.deleted_at is null;
+
+-- ==========================================================================
+-- SECTION: publication-component-impacts (spec 2026-12-03-03, issue #1119)
+-- ==========================================================================
+-- One row per (publication, component, period): the impact level declared on a
+-- status page component while a public incident is open. ended_at NULL is the
+-- current level; a change closes the open row and opens the next one. Additive
+-- only (the previous release never reads this table) and re-runnable.
+create table if not exists incident_publication_impacts (
+  uid                      uuid primary key default gen_random_uuid(),
+  organization_uid         uuid not null references organizations(uid) on delete cascade,
+  incident_publication_uid uuid not null references incident_publications(uid) on delete cascade,
+  status_page_resource_uid uuid not null references status_page_resources(uid) on delete cascade,
+  impact                   text not null
+                             check (impact in ('operational', 'degraded_performance', 'partial_outage', 'major_outage')),
+  started_at               timestamptz not null default now(),
+  ended_at                 timestamptz,
+  previous_impact          text not null default 'operational'
+                             check (previous_impact in ('operational', 'degraded_performance', 'partial_outage', 'major_outage')),
+  status_update_uid        uuid references status_updates(uid) on delete set null,
+  set_by_uid               uuid references users(uid) on delete set null
+);
+comment on table incident_publication_impacts is 'Per-component impact levels of a status page incident (spec 2026-12-03-03). ended_at NULL = the current level.';
+comment on column incident_publication_impacts.previous_impact is 'Level this row replaced (operational when the component was not affected yet): the from side of the timeline change.';
+comment on column incident_publication_impacts.set_by_uid is 'User who declared the level; NULL when the auto-publish automation wrote it (which never overwrites a person''s level).';
+comment on column incident_publication_impacts.status_update_uid is 'Timeline update that made the change, NULL for a change made outside an update.';
+create index if not exists incident_publication_impacts_pub_idx on incident_publication_impacts (incident_publication_uid, ended_at);
+create index if not exists incident_publication_impacts_resource_idx on incident_publication_impacts (status_page_resource_uid, ended_at);
+create unique index if not exists uq_incident_publication_impacts_open
+  on incident_publication_impacts (incident_publication_uid, status_page_resource_uid)
+  where ended_at is null;

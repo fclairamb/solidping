@@ -13,6 +13,10 @@ type PageStatus string
 const (
 	PageStatusOperational PageStatus = "operational"
 	PageStatusDegraded    PageStatus = "degraded"
+	// PageStatusPartial is a partial outage, between degraded and down. Only
+	// an operator's declared impact (spec 2026-12-03-03) produces it: probes
+	// see a component as up or down, never "partly down".
+	PageStatusPartial     PageStatus = "partial"
 	PageStatusDown        PageStatus = "down"
 	PageStatusMaintenance PageStatus = "maintenance"
 	PageStatusUnknown     PageStatus = "unknown"
@@ -22,9 +26,14 @@ const (
 // needs: the resource's live check status (a check's own CheckStatus, or a
 // check-group resource's already rolled-up status via RollupGroupStatus) and
 // whether it is currently inside an active maintenance window.
+//
+// Impact is the level an open status page incident declares on the resource
+// (spec 2026-12-03-03). When set, it replaces the live status in the rollup:
+// the operator's word wins while the incident is open.
 type PageResourceStatus struct {
 	Status        CheckStatus
 	InMaintenance bool
+	Impact        *ComponentImpact
 }
 
 // PageStatusCounts tallies how many resources landed in each PageStatus
@@ -34,6 +43,7 @@ type PageResourceStatus struct {
 type PageStatusCounts struct {
 	Operational int
 	Degraded    int
+	Partial     int
 	Down        int
 	Maintenance int
 	Unknown     int
@@ -50,7 +60,10 @@ type PageStatusCounts struct {
 //  1. Resources currently in maintenance are excluded from the outage scan —
 //     maintenance masks failures, so a resource that goes down *during* its
 //     own maintenance window never taints the page.
+//     A resource with a declared impact (an open status page incident) is
+//     classified by that impact instead of its live status.
 //  2. Else any non-maintenance resource with CheckStatusDown -> PageStatusDown.
+//     2b. Else any declared partial_outage -> PageStatusPartial.
 //  3. Else any resource with CheckStatusDegraded or CheckStatusWarning ->
 //     PageStatusDegraded.
 //  4. Else if any resource is in maintenance -> PageStatusMaintenance.
@@ -64,6 +77,7 @@ func RollupPageStatus(resources []PageResourceStatus) (PageStatus, PageStatusCou
 
 	var (
 		hasDown        bool
+		hasPartial     bool
 		hasDegraded    bool
 		hasMaintenance bool
 		hasUsable      bool
@@ -75,6 +89,21 @@ func RollupPageStatus(resources []PageResourceStatus) (PageStatus, PageStatusCou
 			counts.Maintenance++
 
 			hasMaintenance = true
+		case resource.Impact != nil && resource.Impact.Rank() > 0:
+			switch resource.Impact.PageStatus() {
+			case PageStatusDown:
+				counts.Down++
+
+				hasDown = true
+			case PageStatusPartial:
+				counts.Partial++
+
+				hasPartial = true
+			default:
+				counts.Degraded++
+
+				hasDegraded = true
+			}
 		case resource.Status == CheckStatusDown:
 			counts.Down++
 
@@ -98,6 +127,8 @@ func RollupPageStatus(resources []PageResourceStatus) (PageStatus, PageStatusCou
 	switch {
 	case hasDown:
 		return PageStatusDown, counts
+	case hasPartial:
+		return PageStatusPartial, counts
 	case hasDegraded:
 		return PageStatusDegraded, counts
 	case hasMaintenance:

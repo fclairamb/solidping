@@ -80,6 +80,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"member_removal_contacts", runMemberRemovalContacts},
 		{"incident_notifications", runIncidentNotifications},
 		{"publications_and_status_updates", runPublicationsAndStatusUpdates},
+		{"publication_impacts", runPublicationImpacts},
 		{"check_updates_and_filters", runCheckUpdatesAndFilters},
 		{"slo_and_status_page_updates", runSLOAndStatusPageUpdates},
 		{"state_entries", runStateEntries},
