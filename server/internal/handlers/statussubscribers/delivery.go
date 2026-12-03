@@ -69,6 +69,17 @@ type WebhookPayload struct {
 	BodyMarkdown string    `json:"bodyMarkdown"`
 	LinkURL      *string   `json:"linkUrl,omitempty"`
 	PublishedAt  time.Time `json:"publishedAt"`
+	// ComponentChanges are the component impact changes the update made
+	// (spec 2026-12-03-03).
+	ComponentChanges []WebhookComponentChange `json:"componentChanges,omitempty"`
+}
+
+// WebhookComponentChange is one component impact change in a subscriber
+// webhook. From is `operational` when the component was not affected yet.
+type WebhookComponentChange struct {
+	Name string `json:"name"`
+	From string `json:"from"`
+	To   string `json:"to"`
 }
 
 // slackPayload is the body a `slack` subscription receives — Slack's
@@ -148,6 +159,8 @@ func buildDeliveryBody(channel models.SubscriberChannel, event *UpdateEvent) ([]
 		BodyMarkdown:  event.BodyMarkdown,
 		LinkURL:       event.LinkURL,
 		PublishedAt:   time.Now().UTC(),
+
+		ComponentChanges: webhookComponentChanges(event),
 	})
 }
 
@@ -310,3 +323,18 @@ func (n *Notifier) recordDisabledEvent(
 // fault, so it counts against the circuit breaker, unlike a local
 // configuration fault.
 var errDeliveryRejected = errors.New("endpoint rejected the delivery")
+
+// webhookComponentChanges maps an update's component changes onto the
+// subscriber webhook shape.
+func webhookComponentChanges(event *UpdateEvent) []WebhookComponentChange {
+	if len(event.ComponentChanges) == 0 {
+		return nil
+	}
+
+	out := make([]WebhookComponentChange, 0, len(event.ComponentChanges))
+	for _, change := range event.ComponentChanges {
+		out = append(out, WebhookComponentChange{Name: change.Name, From: change.From, To: change.To})
+	}
+
+	return out
+}

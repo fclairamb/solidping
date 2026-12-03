@@ -56,6 +56,8 @@ func (n *Notifier) NotifyStatusUpdate(ctx context.Context, event *statusupdates.
 		IncidentUpdateCount: event.IncidentUpdateCount,
 		PageLogoURL:         event.PageLogoURL,
 		PageHideBranding:    event.PageHideBranding,
+		ComponentChanges:    event.ComponentChanges,
+		Components:          event.Components,
 	})
 }
 
@@ -79,6 +81,11 @@ type UpdateEvent struct {
 	// status page, so org branding must not leak into their mail.
 	PageLogoURL      *string
 	PageHideBranding bool
+	// ComponentChanges are the component impact changes the update made, and
+	// Components the incident's current ones (first mail only), spec
+	// 2026-12-03-03.
+	ComponentChanges []statusupdates.ComponentChange
+	Components       []statusupdates.ComponentChange
 }
 
 // Notifier fans a published status update out to confirmed subscribers, on
@@ -266,6 +273,7 @@ func (n *Notifier) sendOne(
 		"LinkURL":                  data.LinkURL,
 		"PageName":                 data.PageName,
 		"SubscriberUnsubscribeURL": data.UnsubscribeURL,
+		"ComponentLines":           componentLines(loc, event),
 	}
 	// STATUS PAGE branding, and it honors hide_branding: no OrgName is set
 	// here on purpose, so neither the org's logo nor the "<org> — sent by
@@ -295,6 +303,38 @@ func (n *Notifier) sendOne(
 		n.logger.ErrorContext(ctx, "status subscriber fan-out: failed to send mail",
 			"subscriberUid", sub.UID, "statusPageUid", event.StatusPageUID, "error", err)
 	}
+}
+
+// componentLines renders the update's component impacts in the reader's
+// language: its changes ("API: Major outage → Degraded performance"), else
+// the incident's current components on the first mail. Nil when there are
+// none, which leaves the mail exactly as before.
+func componentLines(loc i18n.Locale, event *UpdateEvent) []string {
+	impact := func(level string) string {
+		return loc.T("subscriber.update.impact." + level)
+	}
+
+	if len(event.ComponentChanges) > 0 {
+		lines := make([]string, 0, len(event.ComponentChanges))
+		for _, change := range event.ComponentChanges {
+			lines = append(lines, loc.T("subscriber.update.componentChange",
+				"name", change.Name, "from", impact(change.From), "to", impact(change.To)))
+		}
+
+		return lines
+	}
+
+	if len(event.Components) == 0 {
+		return nil
+	}
+
+	lines := make([]string, 0, len(event.Components))
+	for _, component := range event.Components {
+		lines = append(lines, loc.T("subscriber.update.componentImpact",
+			"name", component.Name, "impact", impact(component.To)))
+	}
+
+	return lines
 }
 
 // mailKindForUpdate maps a status update to a subscriber message kind.
