@@ -3478,20 +3478,36 @@ func (s *Service) AddCommentFromSlackCommand(
 // AcknowledgeIncidentFromDiscord marks an incident acknowledged from a Discord
 // message-component (button) interaction. Same idempotent, escalation-canceling
 // path as the Slack variant; only the attribution differs.
-// guildID is the guild the button was pressed in, skipped by the ack-notice
-// fan-out for the same reason as the Slack workspace: that message is rewritten
-// in place AND an acknowledgment notice is already posted into the incident's
+//
+// actor.UserUID is the SolidPing user the Discord account is linked to: the ack
+// gets the same write floor as the web route (a joined member at role `user`
+// or above, security finding BE1), and is credited to that user. actor.Author
+// carries the Discord id and name, kept on the event payload as the label of
+// who pressed the button, and the guild the button was pressed in
+// (WorkspaceID, "" in a DM). That guild is skipped by the ack-notice fan-out
+// for the same reason as the Slack workspace: that message is rewritten in
+// place AND an acknowledgment notice is already posted into the incident's
 // thread there.
 func (s *Service) AcknowledgeIncidentFromDiscord(
-	ctx context.Context, orgUID, incidentUID, discordUserID, discordUsername, guildID string,
+	ctx context.Context, orgUID, incidentUID string, actor models.ChatActor,
 ) (*models.Incident, error) {
-	return s.acknowledgeIncidentByOrgUID(ctx, orgUID, &AcknowledgeIncidentRequest{
-		IncidentUID:       incidentUID,
-		DiscordUserID:     discordUserID,
-		DiscordUsername:   discordUsername,
-		Via:               CommentSourceDiscord,
-		EchoOriginGuildID: guildID,
-	})
+	if err := s.requireChatWriter(ctx, orgUID, actor.UserUID); err != nil {
+		return nil, err
+	}
+
+	req := &AcknowledgeIncidentRequest{
+		IncidentUID:    incidentUID,
+		AcknowledgedBy: actor.UserUID,
+		Via:            CommentSourceDiscord,
+	}
+
+	if author := actor.Author; author != nil {
+		req.DiscordUserID = author.UserID
+		req.DiscordUsername = author.UserName
+		req.EchoOriginGuildID = author.WorkspaceID
+	}
+
+	return s.acknowledgeIncidentByOrgUID(ctx, orgUID, req)
 }
 
 // AcknowledgeIncidentFromMattermost marks an incident acknowledged from a

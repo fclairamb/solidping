@@ -273,7 +273,7 @@ func TestAckSkipsTheOriginatingDiscordGuild(t *testing.T) {
 	})
 
 	_, err := s.svc.AcknowledgeIncidentFromDiscord(
-		ctx, s.org.UID, s.incident.UID, "D0BOB", "bob", "G0ACME",
+		ctx, s.org.UID, s.incident.UID, discordActor(newAckTestUser(t, s).UID, "D0BOB", "bob", "G0ACME"),
 	)
 	r.NoError(err)
 

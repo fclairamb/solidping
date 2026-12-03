@@ -22,6 +22,7 @@ import (
 type fakeIncidents struct {
 	ackOrgUID   string
 	ackIncident string
+	ackUserUID  string
 	ackUserID   string
 	ackUserName string
 	ackGuildID  string
@@ -43,13 +44,17 @@ type fakeIncidents struct {
 }
 
 func (f *fakeIncidents) AcknowledgeIncidentFromDiscord(
-	_ context.Context, orgUID, incidentUID, discordUserID, discordUsername, guildID string,
+	_ context.Context, orgUID, incidentUID string, actor models.ChatActor,
 ) (*models.Incident, error) {
 	f.ackOrgUID = orgUID
 	f.ackIncident = incidentUID
-	f.ackUserID = discordUserID
-	f.ackUserName = discordUsername
-	f.ackGuildID = guildID
+	f.ackUserUID = actor.UserUID
+
+	if actor.Author != nil {
+		f.ackUserID = actor.Author.UserID
+		f.ackUserName = actor.Author.UserName
+		f.ackGuildID = actor.Author.WorkspaceID
+	}
 
 	if f.ackErr != nil {
 		return nil, f.ackErr
@@ -215,6 +220,7 @@ func TestDispatchInteraction_AcknowledgeButton(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc, incidents, orgUID := installedService(t)
+	aliceUID := linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	resp, err := DispatchInteraction(ctx, svc, &Interaction{
 		Type:      InteractionTypeMessageComponent,
@@ -230,6 +236,8 @@ func TestDispatchInteraction_AcknowledgeButton(t *testing.T) {
 	r.Equal("inc-1", incidents.ackIncident)
 	r.Equal("U-ALICE", incidents.ackUserID)
 	r.Equal("alice", incidents.ackUserName)
+	r.Equal("G-ACME", incidents.ackGuildID)
+	r.Equal(aliceUID, incidents.ackUserUID, "the ack is credited to the linked SolidPing user")
 
 	r.Equal(InteractionCallbackUpdateMessage, resp.Type)
 	r.NotNil(resp.Data)
@@ -272,6 +280,7 @@ func TestDispatchInteraction_AcknowledgeNoticePostsInTheThread(t *testing.T) {
 
 	r := require.New(t)
 	ctx, svc, _, orgUID, fake := installedServiceWithDiscord(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	// The forward entry the notification sender would have written when the
 	// alert was posted: alert message in the alerts channel, thread opened off
@@ -314,7 +323,8 @@ func TestDispatchInteraction_AcknowledgeNoticeFallsBackToTheChannel(t *testing.T
 	t.Parallel()
 
 	r := require.New(t)
-	ctx, svc, _, _, fake := installedServiceWithDiscord(t)
+	ctx, svc, _, orgUID, fake := installedServiceWithDiscord(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	_, err := DispatchInteraction(ctx, svc, &Interaction{
 		Type:      InteractionTypeMessageComponent,
@@ -710,7 +720,8 @@ func TestAcknowledgeReply_AllowsOnlyTheAcker(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
-	ctx, svc, incidents, _ := installedService(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+	linkDiscordMember(t, svc, orgUID, "alice@acme.com", "U-ALICE", models.MemberRoleUser)
 
 	// An incident title is free operator text, and it lands in the ack reply
 	// through IncidentLabel.
@@ -734,4 +745,90 @@ func TestAcknowledgeReply_AllowsOnlyTheAcker(t *testing.T) {
 		"an empty parse list is what stops the title's role mention from pinging")
 	r.Equal([]string{"U-ALICE"}, resp.Data.AllowedMentions.Users,
 		"only the acker, who the content mentions by id, may be pinged")
+}
+
+// TestDispatchInteraction_AcknowledgeNeedsBoundWriter: the Acknowledge button
+// in a guild used to ack for anyone who could see the alert channel, which
+// cancels the escalation (security finding BE1). A Discord user bound to
+// nobody, a viewer and a removed member get the command refusal, ephemeral,
+// with the message and its buttons left alone, and the incident service is
+// never called; a bound `user` acks as their SolidPing account.
+func TestDispatchInteraction_AcknowledgeNeedsBoundWriter(t *testing.T) {
+	t.Parallel()
+
+	press := func(discordUser string) *Interaction {
+		return &Interaction{
+			Type:      InteractionTypeMessageComponent,
+			GuildID:   "G-ACME",
+			ChannelID: "C-ALERTS",
+			Member:    &InteractionMember{User: &User{ID: discordUser, Username: discordUser + "-name"}},
+			Message:   &InteractionMessage{ID: "M-1", ChannelID: "C-ALERTS"},
+			Data:      &InteractionData{CustomID: BuildCustomID(ActionAcknowledge, "inc-1"), ComponentType: 2},
+		}
+	}
+
+	for discordUser, refusal := range floorRefusals() {
+		t.Run(discordUser, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			env := newFloorEnv(t)
+			incidents, ok := env.svc.incidentsService.(*fakeIncidents)
+			r.True(ok)
+
+			resp, err := DispatchInteraction(t.Context(), env.svc, press(discordUser))
+			r.NoError(err)
+
+			r.Empty(incidents.ackIncident, "%s must not acknowledge the incident", discordUser)
+			// A new ephemeral message, not an UPDATE_MESSAGE: the alert and its
+			// buttons stay as they are for a member who may acknowledge.
+			r.Equal(InteractionCallbackChannelMessage, resp.Type, "a refusal must not rewrite the alert")
+			r.Equal(MessageFlagEphemeral, resp.Data.Flags)
+			r.Contains(resp.Data.Content, refusal)
+		})
+	}
+
+	// A pending invite is bound but not joined: it may not act yet.
+	t.Run("D-PENDING", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newFloorEnv(t)
+		incidents, ok := env.svc.incidentsService.(*fakeIncidents)
+		r.True(ok)
+
+		user := models.NewUser("pending@acme.com")
+		r.NoError(env.svc.db.CreateUser(t.Context(), user))
+
+		member := models.NewOrganizationMember(env.org.UID, user.UID, models.MemberRoleUser)
+		member.JoinedAt = nil
+		r.NoError(env.svc.db.CreateOrganizationMember(t.Context(), member))
+		r.NoError(env.svc.db.CreateUserProvider(t.Context(),
+			models.NewUserProvider(user.UID, models.ProviderTypeDiscord, "D-PENDING")))
+
+		resp, err := DispatchInteraction(t.Context(), env.svc, press("D-PENDING"))
+		r.NoError(err)
+
+		r.Empty(incidents.ackIncident, "a pending invite must not acknowledge the incident")
+		r.Equal(MessageFlagEphemeral, resp.Data.Flags)
+		r.Contains(resp.Data.Content, "not a member of this organization")
+	})
+
+	t.Run("D-WRITER", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		env := newFloorEnv(t)
+		incidents, ok := env.svc.incidentsService.(*fakeIncidents)
+		r.True(ok)
+
+		resp, err := DispatchInteraction(t.Context(), env.svc, press("D-WRITER"))
+		r.NoError(err)
+
+		r.Equal("inc-1", incidents.ackIncident)
+		r.Equal(env.org.UID, incidents.ackOrgUID)
+		r.Equal(env.writerUID, incidents.ackUserUID, "the ack is credited to the bound SolidPing user")
+		r.Equal("D-WRITER", incidents.ackUserID, "the Discord id stays the label of who pressed")
+		r.Equal(InteractionCallbackUpdateMessage, resp.Type)
+	})
 }

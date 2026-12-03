@@ -25,10 +25,22 @@ func seedIncident(ctx context.Context, t *testing.T, svc *Service, orgUID string
 	return incident
 }
 
-// seedDiscordContact binds a Discord user id to a member of orgUID.
+// seedDiscordContact binds a Discord user id to an admin of orgUID.
 func seedDiscordContact(
 	ctx context.Context, t *testing.T, svc *Service, orgUID, email, snowflake string, verified bool,
-) {
+) string {
+	t.Helper()
+
+	return seedDiscordContactWithRole(ctx, t, svc, orgUID, email, snowflake, verified, models.MemberRoleAdmin)
+}
+
+// seedDiscordContactWithRole binds a Discord user id to a member of orgUID
+// with role, the way connecting Discord in Account → Notifications does (a
+// contact plus its notification route), and returns the member's user uid.
+func seedDiscordContactWithRole(
+	ctx context.Context, t *testing.T, svc *Service, orgUID, email, snowflake string, verified bool,
+	role models.MemberRole,
+) string {
 	t.Helper()
 
 	r := require.New(t)
@@ -36,15 +48,18 @@ func seedDiscordContact(
 	user := models.NewUser(email)
 	r.NoError(svc.db.CreateUser(ctx, user))
 	r.NoError(svc.db.CreateOrganizationMember(ctx,
-		models.NewOrganizationMember(orgUID, user.UID, models.MemberRoleAdmin)))
+		models.NewOrganizationMember(orgUID, user.UID, role)))
 
 	contact := models.NewUserContact(
 		user.UID, orgUID, models.UserContactTypeDiscord, snowflake, "Discord")
 	r.NoError(svc.db.UpsertUserContact(ctx, contact))
+	r.NoError(svc.db.EnsureUserNotificationRoute(ctx, user.UID, orgUID, contact.UID))
 
 	if verified {
 		r.NoError(svc.db.MarkUserContactVerified(ctx, contact.UID, time.Now()))
 	}
+
+	return user.UID
 }
 
 // dmAckInteraction is an Acknowledge press from inside a DM: no guild id, and
@@ -79,7 +94,7 @@ func TestDispatchInteraction_AcknowledgeFromDMResolvesTheIncident(t *testing.T) 
 	ctx, svc, incidents, orgUID := installedService(t)
 
 	incident := seedIncident(ctx, t, svc, orgUID)
-	seedDiscordContact(ctx, t, svc, orgUID, "alice@acme.test", "SNOW-ALICE", true)
+	aliceUID := seedDiscordContact(ctx, t, svc, orgUID, "alice@acme.test", "SNOW-ALICE", true)
 
 	resp, err := DispatchInteraction(ctx, svc, dmAckInteraction("SNOW-ALICE", incident.UID))
 	r.NoError(err)
@@ -87,6 +102,7 @@ func TestDispatchInteraction_AcknowledgeFromDMResolvesTheIncident(t *testing.T) 
 	r.Equal(orgUID, incidents.ackOrgUID, "the DM ack must resolve the incident's own org")
 	r.Equal(incident.UID, incidents.ackIncident)
 	r.Equal("SNOW-ALICE", incidents.ackUserID)
+	r.Equal(aliceUID, incidents.ackUserUID, "the DM ack is credited to the bound SolidPing user")
 	// No guild to echo-suppress: the channel alert SHOULD still be updated.
 	r.Empty(incidents.ackGuildID)
 
@@ -189,4 +205,53 @@ func TestDispatchInteraction_DMUnavailableAndEscalateStillWork(t *testing.T) {
 		r.NotContains(resp.Data.Content, "not connected",
 			"%s needs no org, so a DM press must not be told the server is unconnected", action)
 	}
+}
+
+// TestDispatchInteraction_AcknowledgeFromDMRefusesAViewer: a verified binding
+// proves who pressed, not that they may write. A viewer's DM press is refused
+// with the command refusal text and never reaches the incident service; a
+// `user` member's same press acks (security finding BE1).
+func TestDispatchInteraction_AcknowledgeFromDMRefusesAViewer(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+
+	incident := seedIncident(ctx, t, svc, orgUID)
+	seedDiscordContactWithRole(ctx, t, svc, orgUID, "viewer@acme.test", "SNOW-VIEWER", true,
+		models.MemberRoleViewer)
+	writerUID := seedDiscordContactWithRole(ctx, t, svc, orgUID, "writer@acme.test", "SNOW-WRITER", true,
+		models.MemberRoleUser)
+
+	resp, err := DispatchInteraction(ctx, svc, dmAckInteraction("SNOW-VIEWER", incident.UID))
+	r.NoError(err)
+	r.Empty(incidents.ackIncident, "a viewer must not acknowledge from a DM")
+	r.Equal(InteractionCallbackChannelMessage, resp.Type, "a refusal must not rewrite the message")
+	r.Equal(MessageFlagEphemeral, resp.Data.Flags)
+	r.Contains(resp.Data.Content, "read-only")
+
+	resp, err = DispatchInteraction(ctx, svc, dmAckInteraction("SNOW-WRITER", incident.UID))
+	r.NoError(err)
+	r.Equal(incident.UID, incidents.ackIncident)
+	r.Equal(writerUID, incidents.ackUserUID)
+	r.Equal(InteractionCallbackUpdateMessage, resp.Type)
+}
+
+// TestDispatchInteraction_AcknowledgeFromDMWithoutPresserIsRefused: a DM press
+// that names nobody has no binding to resolve an org from, so it is refused
+// before any lookup.
+func TestDispatchInteraction_AcknowledgeFromDMWithoutPresserIsRefused(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, incidents, orgUID := installedService(t)
+
+	incident := seedIncident(ctx, t, svc, orgUID)
+	press := dmAckInteraction("SNOW-ALICE", incident.UID)
+	press.User = nil
+
+	resp, err := DispatchInteraction(ctx, svc, press)
+	r.NoError(err)
+	r.Empty(incidents.ackIncident)
+	r.Equal(MessageFlagEphemeral, resp.Data.Flags)
 }
