@@ -217,7 +217,7 @@ func probeDef() ToolDefinition {
 
 	return ToolDefinition{
 		Name: toolProbe,
-		Description: "Try a target or a `js` check before any check exists. kind picks the mode, and the other " +
+		Description: "Run a one-off test before any check exists. kind picks the mode, and the other " +
 			"params apply only to their kind. kind=script runs a js check script as a worker would " +
 			"and returns status, output with console, and metrics. A script that overruns its timeout " +
 			"returns status timeout, not an error. env carries plaintext parameters; secrets only " +
@@ -323,7 +323,8 @@ func manageStatusPageIncidentDef() ToolDefinition {
 		Description: "Manage the customer-facing incidents a status page shows (publications), distinct from " +
 			"the internal incidents list_incidents returns. Titles and bodies are shown to CUSTOMERS: " +
 			"never paste probe output, error strings, internal hostnames or IPs. action=create " +
-			"publishes a hand-written incident (pageIdentifier, title). action=update edits a " +
+			"publishes a hand-written incident (pageIdentifier, title), in state investigating unless " +
+			"state names another. action=update edits a " +
 			"publication's title, severity or state (pageIdentifier, publicationUid; omitted fields " +
 			"are kept). action=add_update appends a narrative entry (pageIdentifier, publicationUid, " +
 			"kind, bodyMarkdown); entries are append-only. action=publish relays an EXISTING internal " +

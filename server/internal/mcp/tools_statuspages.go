@@ -122,10 +122,10 @@ func getStatusPageDef() ToolDefinition {
 		Name: toolGetStatusPage,
 		Description: "Get one status page by UID or slug. An unknown identifier fails with not found. " +
 			"Alone, it returns the page settings. with=sections nests every section and its resources, " +
-			"to render the page whole. include returns flat lists next to the page, to work on one " +
-			"kind of item: include=resources needs sectionIdentifier, and state and active filter " +
-			"only include=incidents, combined with AND. Use list_status_pages to browse pages, and " +
-			"manage_status_page_section, _resource or _incident to change them. " +
+			"to render the page whole. include returns flat lists next to the page, unpaginated, to " +
+			"work on one kind of item. include=resources lists one section: pass its sectionIdentifier. " +
+			"state and active filter only include=incidents, combined with AND. Use list_status_pages " +
+			"to browse pages, and manage_status_page_section, _resource or _incident to change them. " +
 			"Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			propIdentifier: stringProp("Status page UID or URL-friendly slug, e.g. \"public\"."),
