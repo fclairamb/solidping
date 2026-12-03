@@ -22,6 +22,7 @@
     "check.deleted": "Check gelöscht",
     "check.placement_changed": "Check in eine andere Region verschoben",
     "check.baseline_captured": "DNS-Referenz gespeichert",
+    "check.history_reset": "Check-Verlauf zurückgesetzt",
     "check.ai_repair_attempted": "KI-Reparatur versucht",
     "check.ai_repair_proposed": "KI-Reparatur vorgeschlagen",
     "check.ai_repair_applied": "KI-Reparatur angewendet",

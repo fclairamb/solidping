@@ -3374,6 +3374,14 @@ func (s *Service) DeleteResults(ctx context.Context, orgUID string, resultUIDs [
 	return result.RowsAffected()
 }
 
+// ResetCheckHistory implements db.Service. The queries are shared with the
+// other engine in the db package.
+func (s *Service) ResetCheckHistory(
+	ctx context.Context, orgUID, checkUID string, before time.Time, dryRun bool,
+) (*models.CheckHistoryReset, error) {
+	return db.ResetCheckHistory(ctx, s.db, orgUID, checkUID, before, dryRun)
+}
+
 // CompactResults implements db.Service — see that interface for the full
 // contract. Fetch → aggregate (Go) → upsert rollup → delete sources all run in
 // one transaction, so any failure rolls the whole thing back and the bucket

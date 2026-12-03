@@ -2,7 +2,9 @@ package archive_test
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -321,4 +323,137 @@ func TestRowResultRejectsInvalidJSON(t *testing.T) {
 
 	_, err = (&archive.Row{UID: "u2", Metrics: good, Output: bad}).Result("org")
 	r.ErrorContains(err, "output of u2")
+}
+
+func TestReaderDeleteBuckets(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	storage := localfs.New(t.TempDir())
+	org := uuid.New()
+	archiver := archive.New(storage)
+	reader := archive.NewReader(storage)
+
+	october := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	dayInOctober := october.AddDate(0, 0, 14)
+	novemberDay := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+	keptDay := novemberDay.AddDate(0, 0, 1)
+	lateHour := novemberDay.AddDate(0, 0, 2).Add(4 * time.Hour)
+	keptHour := lateHour.Add(time.Hour)
+
+	for _, day := range []time.Time{dayInOctober, novemberDay, keptDay} {
+		archiveHour(t, archiver, org, day.Add(time.Hour), readerResult(t, readerCheck, day.Add(time.Hour+time.Minute)))
+		r.NoError(archiver.Archive(t.Context(), org.String(), readerCheck, models.PeriodTypeDay, day,
+			[]*models.Result{{UID: "hour-rollup"}}))
+	}
+
+	archiveHour(t, archiver, org, lateHour, readerResult(t, readerCheck, lateHour.Add(time.Minute)))
+	archiveHour(t, archiver, org, keptHour, readerResult(t, readerCheck, keptHour.Add(time.Minute)))
+
+	exists := func(fileID string) bool {
+		rc, _, err := storage.ReadFile(t.Context(), org, filestorage.GroupTypeArchives, fileID)
+		if err != nil {
+			return false
+		}
+
+		_ = rc.Close()
+
+		return true
+	}
+
+	r.True(exists(archive.DayFileID(readerCheck, dayInOctober)))
+
+	r.NoError(reader.DeleteBuckets(t.Context(), org.String(), readerCheck, []models.CheckHistoryResetBucket{
+		{PeriodType: models.PeriodTypeMonth, Start: october},
+		{PeriodType: models.PeriodTypeDay, Start: novemberDay},
+		{PeriodType: models.PeriodTypeHour, Start: lateHour},
+		// A bucket with no file is not an error.
+		{PeriodType: models.PeriodTypeHour, Start: lateHour.Add(-time.Hour)},
+	}))
+
+	r.False(exists(archive.DayFileID(readerCheck, dayInOctober)), "a day of a deleted month goes")
+	r.False(exists(archive.DayFileID(readerCheck, novemberDay)), "a deleted day goes")
+	r.False(exists(archive.HourFileID(readerCheck, lateHour)), "a deleted hour goes")
+	r.True(exists(archive.DayFileID(readerCheck, keptDay)))
+	r.True(exists(archive.HourFileID(readerCheck, keptHour)))
+
+	r.Error(reader.DeleteBuckets(t.Context(), "not-a-uuid", readerCheck, nil))
+}
+
+// failingStorage wraps a storage and fails the deletions on demand.
+type failingStorage struct {
+	filestorage.FileStorage
+
+	failFile   bool
+	failPrefix bool
+}
+
+var errStorageDown = errors.New("storage down")
+
+func (s *failingStorage) DeleteFile(
+	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
+) error {
+	if s.failFile {
+		return errStorageDown
+	}
+
+	return s.FileStorage.DeleteFile(ctx, orgUID, group, fileID)
+}
+
+func (s *failingStorage) DeletePrefix(
+	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, prefix string,
+) (int, error) {
+	if s.failPrefix {
+		return 0, errStorageDown
+	}
+
+	return s.FileStorage.DeletePrefix(ctx, orgUID, group, prefix)
+}
+
+func TestReaderDeleteBuckets_StorageErrors(t *testing.T) {
+	t.Parallel()
+
+	day := time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name    string
+		storage *failingStorage
+		bucket  models.CheckHistoryResetBucket
+		wantErr string
+	}{
+		{
+			"hour file", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeHour, Start: day},
+			"delete hour archive",
+		},
+		{
+			"day file", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeDay, Start: day},
+			"delete day archive",
+		},
+		{
+			"day hours", &failingStorage{failPrefix: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeDay, Start: day},
+			"delete hour archives",
+		},
+		{
+			"month day", &failingStorage{failFile: true},
+			models.CheckHistoryResetBucket{PeriodType: models.PeriodTypeMonth, Start: day},
+			"delete day archive",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			tt.storage.FileStorage = localfs.New(t.TempDir())
+			reader := archive.NewReader(tt.storage)
+
+			err := reader.DeleteBuckets(t.Context(), uuid.NewString(), readerCheck,
+				[]models.CheckHistoryResetBucket{tt.bucket})
+			require.ErrorIs(t, err, errStorageDown)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }

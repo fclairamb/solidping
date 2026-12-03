@@ -2603,6 +2603,62 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/v1/orgs/{org}/checks/{checkUid}/results:
+    delete:
+      tags: [Checks]
+      summary: Reset the history of a check before a date
+      description: >-
+        Deletes the history of the check before `before`: its results, raw
+        and aggregated, the archive files of the deleted hours and days (when
+        the result archive is on), and its incidents resolved before the date
+        with their status page publications. An incident still open, or
+        resolved after the date, stays. The current status of the check is not
+        touched. Results are rolled up into hourly, daily and monthly buckets,
+        and a bucket cannot be split: when `before` falls inside one, the whole
+        bucket is deleted and `effectiveBefore` is its end. A date in the
+        future means now: a full wipe is the call with the date set to now.
+        SLOs, badges and status pages read the same results, so they follow;
+        public pages catch up when their HTTP cache expires. A
+        `check.history_reset` event records the user and the dates in the
+        audit log. Org admins only.
+      operationId: resetCheckHistory
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+        - name: before
+          in: query
+          required: true
+          description: RFC 3339 date; the history before it is deleted.
+          schema:
+            type: string
+            format: date-time
+          example: "2026-12-01T00:00:00Z"
+        - name: dryRun
+          in: query
+          description: >-
+            `true` deletes nothing and returns the effective date and the
+            counts a reset would have now (the dashboard shows them in its
+            confirmation).
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: History reset (or, with dryRun, what a reset would delete)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResetCheckHistoryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /api/v1/orgs/{org}/checks/{checkUid}/rotate-token:
     post:
       tags: [Checks]
@@ -15163,6 +15219,37 @@ components:
             with archiving off. Absent on raw rows and on rows compacted before
             the field existed. A hint: a `true` row whose file was deleted
             simply has no detail.
+
+    ResetCheckHistoryResponse:
+      type: object
+      required: [checkUid, before, effectiveBefore, deletedResults, deletedIncidents, deletedPublications, dryRun]
+      properties:
+        checkUid:
+          type: string
+          format: uuid
+        before:
+          type: string
+          format: date-time
+          description: The requested date (now when a future date was asked).
+        effectiveBefore:
+          type: string
+          format: date-time
+          description: >-
+            The date the history is reset before: the end of the aggregated
+            bucket `before` falls in, else `before`.
+        deletedResults:
+          type: integer
+          format: int64
+          description: Result rows deleted, raw and aggregated.
+        deletedIncidents:
+          type: integer
+          description: Resolved incidents deleted.
+        deletedPublications:
+          type: integer
+          description: Status page publications withdrawn with them.
+        dryRun:
+          type: boolean
+          description: True when nothing was deleted.
 
     GetOrgResultResponse:
       description: >

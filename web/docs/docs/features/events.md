@@ -20,6 +20,7 @@ The type filter narrows the timeline to the most common operational events:
 | `check.created` | A check was added |
 | `check.updated` | A check's configuration changed |
 | `check.deleted` | A check was removed |
+| `check.history_reset` | An admin deleted the history of a check before a date |
 | `incident.created` | A new incident opened |
 | `incident.acknowledged` | An incident was acknowledged |
 | `incident.escalated` | An incident escalated to the next step |

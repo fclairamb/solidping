@@ -233,3 +233,56 @@ func ptrOf[T any](value sql.Null[T]) *T {
 
 	return &value.V
 }
+
+// DeleteBuckets deletes the archive files of the aggregated buckets a history
+// reset deleted (issue #1211): the hour file of an hour, the day file and the
+// hour files of a day, and the day and hour files of every day of a month. A
+// missing file is not an error.
+func (r *Reader) DeleteBuckets(
+	ctx context.Context, orgUID, checkUID string, buckets []models.CheckHistoryResetBucket,
+) error {
+	org, err := uuid.Parse(orgUID)
+	if err != nil {
+		return fmt.Errorf("organization uid: %w", err)
+	}
+
+	for i := range buckets {
+		start := buckets[i].Start.UTC()
+
+		switch buckets[i].PeriodType {
+		case models.PeriodTypeHour:
+			if err := r.storage.DeleteFile(ctx, org, filestorage.GroupTypeArchives,
+				HourFileID(checkUID, start)); err != nil {
+				return fmt.Errorf("delete hour archive: %w", err)
+			}
+		case models.PeriodTypeDay:
+			if err := r.deleteDay(ctx, org, checkUID, start); err != nil {
+				return err
+			}
+		case models.PeriodTypeMonth:
+			end := start.AddDate(0, 1, 0)
+
+			for day := start; day.Before(end); day = day.AddDate(0, 0, 1) {
+				if err := r.deleteDay(ctx, org, checkUID, day); err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+// deleteDay deletes the day file of a day and the hour files left under it.
+func (r *Reader) deleteDay(ctx context.Context, org uuid.UUID, checkUID string, day time.Time) error {
+	if err := r.storage.DeleteFile(ctx, org, filestorage.GroupTypeArchives, DayFileID(checkUID, day)); err != nil {
+		return fmt.Errorf("delete day archive: %w", err)
+	}
+
+	if _, err := r.storage.DeletePrefix(ctx, org, filestorage.GroupTypeArchives,
+		HourDirPrefix(checkUID, day)); err != nil {
+		return fmt.Errorf("delete hour archives: %w", err)
+	}
+
+	return nil
+}

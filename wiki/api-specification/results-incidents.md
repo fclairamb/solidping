@@ -61,6 +61,26 @@ returns a real `pagination.total` from a bounded query.
 A single result is fetched through the check-scoped route
 `GET /api/v1/orgs/:org/checks/:check/results/:uid` — see [checks.md](checks.md).
 
+### DELETE /api/v1/orgs/:org/checks/:checkUid/results
+Reset the history of a check before a date (issue #1211). Auth: org admin
+(`RequireOrgAdmin` route chain).
+
+Query parameters:
+- `before` (required) - RFC 3339 date; a future date means now
+- `dryRun` - `true` computes the outcome and deletes nothing
+
+Deletes in one transaction (`db.ResetCheckHistory`, shared by both engines):
+the results starting before the effective date (raw and rollups), and the
+check's incidents resolved before it (soft delete) with their publications and
+threaded status updates (soft delete) and their timeline events. The effective
+date is `before` moved to the end of any rollup bucket it falls inside, until
+none straddles it. After the commit, the archive files of the deleted hour, day
+and month buckets are deleted (best effort, when the archive is on) and a
+`check.history_reset` event is written. `checks.status` is not touched.
+
+Response: `{checkUid, before, effectiveBefore, deletedResults,
+deletedIncidents, deletedPublications, dryRun}`.
+
 ## Incidents
 
 ### GET /api/v1/orgs/:org/incidents
