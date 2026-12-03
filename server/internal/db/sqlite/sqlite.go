@@ -6597,8 +6597,12 @@ func (s *Service) UpdateStatusPageSection(
 		query = query.Set("position = ?", *update.Position)
 	}
 
-	if update.CollapsedByDefault != nil {
-		query = query.Set("collapsed_by_default = ?", *update.CollapsedByDefault)
+	if update.Settings != nil && update.Settings.CollapsedByDefault != nil {
+		query = query.Set("collapsed_by_default = ?", *update.Settings.CollapsedByDefault)
+	}
+
+	if update.Settings != nil {
+		query = query.Set("settings = json_patch(settings, ?)", update.Settings.PatchJSON())
 	}
 
 	// SetSelector is what distinguishes "leave the membership rule alone" from

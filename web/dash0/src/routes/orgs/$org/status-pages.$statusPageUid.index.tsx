@@ -61,6 +61,13 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -204,6 +211,7 @@ function AddSectionDialog({
     labels: {},
   });
   const [collapsedByDefault, setCollapsedByDefault] = useState(false);
+  const [columns, setColumns] = useState(1);
   const createSection = useCreateSection(org, statusPageUid);
   const isDemoSession = useIsDemoSession();
 
@@ -215,7 +223,7 @@ function AddSectionDialog({
         slug: slug || slugify(name),
         // Omitted rather than null: on CREATE there is nothing to clear.
         ...(selector ? { selector } : {}),
-        collapsedByDefault,
+        settings: { columns, collapsedByDefault },
       });
       toast.success(t("statusPages:sections.created"));
       setName("");
@@ -223,6 +231,7 @@ function AddSectionDialog({
       setSlugManuallyEdited(false);
       setMembership({ mode: "manual", labels: {} });
       setCollapsedByDefault(false);
+      setColumns(1);
       setOpen(false);
     } catch (err) {
       // One surface, one variant (spec 2026-09-07-02 §B.2): a refused demo
@@ -264,14 +273,14 @@ function AddSectionDialog({
         </TooltipTrigger>
         <TooltipContent>{t("statusPages:sections.add")}</TooltipContent>
       </Tooltip>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.add")}</DialogTitle>
           <DialogDescription>
             {t("statusPages:sections.addDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 overflow-y-auto py-4">
           {/* Name and slug come FIRST: a section dialog should read as "create
               a section", not as a settings page. Discoverability of the
               dynamic modes is carried by the always-visible legend inside the
@@ -308,6 +317,7 @@ function AddSectionDialog({
             checked={collapsedByDefault}
             onCheckedChange={setCollapsedByDefault}
           />
+          <ColumnsField value={columns} onChange={setColumns} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
@@ -362,6 +372,38 @@ function CollapsedByDefaultField({
   );
 }
 
+// The "Columns" select both section dialogs share (spec 2026-12-03-04).
+function ColumnsField({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  const { t } = useTranslation("statusPages");
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="section-columns">{t("sections.columns")}</Label>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger id="section-columns" data-testid="section-columns-select">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {[1, 2, 3].map((n) => (
+            <SelectItem key={n} value={String(n)}>
+              {n}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        {t("sections.columnsHelp")}
+      </p>
+    </div>
+  );
+}
+
 // EditSectionDialog renders inside SectionCard so the useUpdateSection hook
 // is bound to a specific section UID; mounting/unmounting per-card keeps the
 // hook signature `(org, statusPageUid, sectionUid)` working.
@@ -387,8 +429,9 @@ function EditSectionDialog({
     membershipFromSelector(section.selector),
   );
   const [collapsedByDefault, setCollapsedByDefault] = useState(
-    section.collapsedByDefault ?? false,
+    section.settings?.collapsedByDefault ?? false,
   );
+  const [columns, setColumns] = useState(section.settings?.columns ?? 1);
   const updateSection = useUpdateSection(org, statusPageUid, section.uid);
 
   const handleSubmit = async () => {
@@ -400,7 +443,7 @@ function EditSectionDialog({
         name,
         slug: slug || slugify(name),
         selector: selectorFromMembership(membership),
-        collapsedByDefault,
+        settings: { columns, collapsedByDefault },
       });
       toast.success(t("statusPages:sections.updated"));
       onOpenChange(false);
@@ -415,14 +458,14 @@ function EditSectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{t("statusPages:sections.editTitle")}</DialogTitle>
           <DialogDescription>
             {t("statusPages:sections.editDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 overflow-y-auto py-4">
           <div className="space-y-2">
             <Label>{t("statusPages:sections.name")}</Label>
             <Input
@@ -454,6 +497,7 @@ function EditSectionDialog({
             checked={collapsedByDefault}
             onCheckedChange={setCollapsedByDefault}
           />
+          <ColumnsField value={columns} onChange={setColumns} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -1265,13 +1309,24 @@ function SectionCard({
             <div>
               <CardTitle className="text-lg" data-testid="section-name">{section.name}</CardTitle>
               <CardDescription>{section.slug}</CardDescription>
-              {section.collapsedByDefault && (
+              {section.settings?.collapsedByDefault && (
                 <Badge
                   variant="secondary"
                   className="mt-1"
                   data-testid="section-collapsed-badge"
                 >
                   {t("statusPages:sections.collapsedBadge")}
+                </Badge>
+              )}
+              {(section.settings?.columns ?? 1) > 1 && (
+                <Badge
+                  variant="secondary"
+                  className="mt-1"
+                  data-testid="section-columns-badge"
+                >
+                  {t("statusPages:sections.columnsBadge", {
+                    count: section.settings?.columns,
+                  })}
                 </Badge>
               )}
             </div>

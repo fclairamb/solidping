@@ -376,6 +376,11 @@ interface SectionCardProps {
   affectedSeverities: Map<string, string>;
 }
 
+/** Column count of a section, 1 when the payload carries none. */
+function sectionColumns(section: StatusPageSection): number {
+  return Math.min(3, Math.max(1, section.settings?.columns ?? 1));
+}
+
 function SectionCard({
   availabilityThresholds,
   section,
@@ -387,6 +392,7 @@ function SectionCard({
 }: SectionCardProps) {
   const { t } = useTranslation();
   const resources = section.resources ?? [];
+  const columns = sectionColumns(section);
   const status = section.status ?? "operational";
   const counts = section.statusCounts;
   const total = counts
@@ -401,7 +407,7 @@ function SectionCard({
   // Open unless the operator asked for it closed AND the section is fully
   // operational: a status page never hides an outage.
   const [open, setOpen] = useState(
-    !(section.collapsedByDefault && section.status === "operational"),
+    !(section.settings?.collapsedByDefault && section.status === "operational"),
   );
   // A section that stops being operational on a refresh opens by itself (until
   // the visitor closes it again); it is never closed automatically.
@@ -469,21 +475,42 @@ function SectionCard({
               {t("noResourcesConfigured")}
             </p>
           ) : (
-            <div className="divide-y">
+            <div
+              className={
+                columns > 1
+                  ? // Literal class names, so Tailwind sees them. One column on a
+                    // phone whatever the setting; the third only from `lg`.
+                    `-mt-px grid grid-cols-1 md:grid-cols-2 md:gap-x-4 ${columns === 3 ? "lg:grid-cols-3" : ""}`
+                  : "divide-y"
+              }
+              data-testid="section-rows"
+              data-columns={columns}
+            >
               {resources
                 .sort((a, b) => a.position - b.position)
-                .map((resource) => (
-                  <MemoResourceCard
-                    key={resource.uid}
-                    resource={resource}
-                    showAvailability={showAvailability}
-                    showResponseTime={showResponseTime}
-                    historyDays={historyDays}
-                    hourly={hourly}
-                    availabilityThresholds={availabilityThresholds}
-                    affectedSeverities={affectedSeverities}
-                  />
-                ))}
+                .map((resource) => {
+                  const row = (
+                    <MemoResourceCard
+                      key={resource.uid}
+                      resource={resource}
+                      showAvailability={showAvailability}
+                      // Density is the point of columns: no response time chart.
+                      showResponseTime={showResponseTime && columns === 1}
+                      historyDays={historyDays}
+                      hourly={hourly}
+                      availabilityThresholds={availabilityThresholds}
+                      affectedSeverities={affectedSeverities}
+                    />
+                  );
+                  // A grid has no divide-y: each cell carries its own top border.
+                  return columns > 1 ? (
+                    <div key={resource.uid} className="border-t border-border">
+                      {row}
+                    </div>
+                  ) : (
+                    row
+                  );
+                })}
             </div>
           )}
         </CardContent>
@@ -524,6 +551,11 @@ export function StatusPageView({
 }) {
   const { t } = useTranslation();
   const sections = page.sections ?? [];
+  // Rows side by side need room: the page widens only when some section asks
+  // for columns, so a one-column page renders exactly as before.
+  const containerWidth = sections.some((s) => sectionColumns(s) > 1)
+    ? "max-w-6xl"
+    : "max-w-3xl";
   // Server-computed (spec 2026-08-08-05); falls back to "unknown" if a
   // cached/older response ever lacks the field.
   const overallStatus = page.overallStatus ?? "unknown";
@@ -642,7 +674,7 @@ export function StatusPageView({
         {/* h-12 (48px), not py-3 around a 32px logo (56px): this bar carries a
             logo, a name and two icon buttons, and the page repeats the name as
             an <h1> right below it — it does not need the height of a nav bar. */}
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between px-4">
+        <div className={`mx-auto flex h-12 ${containerWidth} items-center justify-between px-4`}>
           <div className="flex items-center gap-2.5">
             {/* `sp-logo` is added by <Logo> itself; `sp-page-name` here.
                 Both are documented custom-CSS hooks (public API) — see
@@ -692,7 +724,10 @@ export function StatusPageView({
         </div>
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 py-12">
+      <div
+        className={`mx-auto ${containerWidth} px-4 py-12`}
+        data-testid="status-page-body"
+      >
         {/* Status hero — color is determined exclusively by status.
             Brand color is never used here so the banner reads as
             green / yellow / red, not as a sibling of the brand bar.

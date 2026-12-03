@@ -70,6 +70,51 @@ test("collapsed-by-default switch persists across a reload", async ({
   const services = body.sections.find(
     (sec: { slug: string }) => sec.slug === "services",
   );
-  expect(services.collapsedByDefault).toBe(true);
+  expect(services.settings.collapsedByDefault).toBe(true);
   expect(services.status).toBe("operational");
+});
+
+// Spec 2026-12-03-04 (issue #1220): the section "Columns" select persists, the
+// editor list shows a badge, and the public payload carries settings.columns.
+test("columns select persists across a reload and shows a badge", async ({
+  authenticatedPage,
+}) => {
+  const page = authenticatedPage;
+  await disableHttpCache(page);
+
+  const token = await getAuthToken(page);
+  const suffix = Date.now().toString().slice(-9);
+  const pageSlug = `e2e-columns-${suffix}`;
+  const statusPage = await post(page, token, "/api/v1/orgs/test/status-pages", {
+    name: `E2E Columns ${suffix}`,
+    slug: pageSlug,
+    visibility: "public",
+  });
+
+  await page.goto(`orgs/test/status-pages/${statusPage.uid}`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("section-columns-badge")).toHaveCount(0);
+
+  await page.getByTestId("section-edit-button").first().click();
+  const select = page.getByTestId("section-columns-select");
+  await expect(select).toHaveText("1");
+  await select.click();
+  await page.getByRole("option", { name: "2", exact: true }).click();
+  await page.getByTestId("section-edit-submit").click();
+  await expect(page.getByTestId("section-columns-badge")).toBeVisible();
+
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("section-columns-badge")).toBeVisible();
+  await page.getByTestId("section-edit-button").first().click();
+  await expect(page.getByTestId("section-columns-select")).toHaveText("2");
+
+  const pub = await page.request.get(
+    `${API_BASE}/api/v1/status-pages/test/${pageSlug}`,
+  );
+  const body = await pub.json();
+  const services = body.sections.find(
+    (sec: { slug: string }) => sec.slug === "services",
+  );
+  expect(services.settings.columns).toBe(2);
 });

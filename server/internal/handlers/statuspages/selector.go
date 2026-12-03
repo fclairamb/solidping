@@ -585,6 +585,11 @@ func selectorValidationError(err error) bool {
 		errors.Is(err, models.ErrSelectorLabelValueInvalid)
 }
 
+// sectionSettingsError reports a rejected section settings value.
+func sectionSettingsError(err error) bool {
+	return errors.Is(err, models.ErrSectionColumnsOutOfRange)
+}
+
 // dropManagedRowForCheck removes the selector-owned row for a check in one
 // section, if there is one. Called before a MANUAL resource is inserted for
 // the same check: the two cannot coexist (a partial unique index on
