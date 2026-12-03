@@ -1419,6 +1419,19 @@ type Service interface {
 		ctx context.Context, checkUID string, checkGroupUID *string,
 	) ([]*StatusPageTarget, error)
 
+	// Per-component impact levels of a publication (spec 2026-12-03-03).
+	// ListPublicationImpacts returns every row of a publication, oldest first.
+	ListPublicationImpacts(ctx context.Context, orgUID, pubUID string) ([]*models.IncidentPublicationImpact, error)
+	// ListOpenImpactsForPage returns the current impact rows of the page's
+	// live, non-resolved publications.
+	ListOpenImpactsForPage(ctx context.Context, orgUID, pageUID string) ([]*models.IncidentPublicationImpact, error)
+	// SetPublicationImpacts closes the open row of each changed component and
+	// opens the next one, in one transaction (with opts.StatusUpdate inserted
+	// in it when set). Returns the transitions actually applied.
+	SetPublicationImpacts(
+		ctx context.Context, orgUID, pubUID string, changes []models.ImpactChange, opts models.ImpactWriteOptions,
+	) ([]models.ImpactTransition, error)
+
 	// MaintenanceWindow operations
 	CreateMaintenanceWindow(ctx context.Context, window *models.MaintenanceWindow) error
 	GetMaintenanceWindow(ctx context.Context, orgUID, uid string) (*models.MaintenanceWindow, error)

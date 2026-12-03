@@ -160,6 +160,7 @@ import { Route as OrgsOrgChecksCheckUidBadgesRouteImport } from './routes/orgs/$
 import { Route as OrgsOrgCheckGroupsUidEditRouteImport } from './routes/orgs/$org/check-groups.$uid.edit'
 import { Route as OrgsOrgAccountOrganizationsNewRouteImport } from './routes/orgs/$org/account.organizations.new'
 import { Route as OrgsOrgOrganizationDiscoveryJobUidIndexRouteImport } from './routes/orgs/$org/organization.discovery.$jobUid.index'
+import { Route as OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid.incidents.new'
 import { Route as OrgsOrgStatusPagesStatusPageUidIncidentsUidRouteImport } from './routes/orgs/$org/status-pages.$statusPageUid.incidents.$uid'
 import { Route as OrgsOrgSlosUidAlertPoliciesPolicyUidRouteImport } from './routes/orgs/$org/slos.$uid.alert-policies.$policyUid'
 import { Route as OrgsOrgOrganizationPrivateLocationsRegionsSlugRouteImport } from './routes/orgs/$org/organization.private-locations.regions.$slug'
@@ -983,6 +984,12 @@ const OrgsOrgOrganizationDiscoveryJobUidIndexRoute =
     path: '/',
     getParentRoute: () => OrgsOrgOrganizationDiscoveryJobUidRoute,
   } as any)
+const OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute =
+  OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport.update({
+    id: '/incidents/new',
+    path: '/incidents/new',
+    getParentRoute: () => OrgsOrgStatusPagesStatusPageUidRoute,
+  } as any)
 const OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute =
   OrgsOrgStatusPagesStatusPageUidIncidentsUidRouteImport.update({
     id: '/incidents/$uid',
@@ -1184,6 +1191,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
+  '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
   '/orgs/$org/organization/discovery/$jobUid/': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRoutesByTo {
@@ -1317,6 +1325,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
+  '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
   '/orgs/$org/organization/discovery/$jobUid': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRoutesById {
@@ -1478,6 +1487,7 @@ export interface FileRoutesById {
   '/orgs/$org/organization/private-locations/regions/$slug': typeof OrgsOrgOrganizationPrivateLocationsRegionsSlugRoute
   '/orgs/$org/slos/$uid/alert-policies/$policyUid': typeof OrgsOrgSlosUidAlertPoliciesPolicyUidRoute
   '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
+  '/orgs/$org/status-pages/$statusPageUid/incidents/new': typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
   '/orgs/$org/organization/discovery/$jobUid/': typeof OrgsOrgOrganizationDiscoveryJobUidIndexRoute
 }
 export interface FileRouteTypes {
@@ -1640,6 +1650,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/regions/$slug'
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
+    | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
     | '/orgs/$org/organization/discovery/$jobUid/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1773,6 +1784,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/regions/$slug'
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
+    | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
     | '/orgs/$org/organization/discovery/$jobUid'
   id:
     | '__root__'
@@ -1933,6 +1945,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/regions/$slug'
     | '/orgs/$org/slos/$uid/alert-policies/$policyUid'
     | '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
+    | '/orgs/$org/status-pages/$statusPageUid/incidents/new'
     | '/orgs/$org/organization/discovery/$jobUid/'
   fileRoutesById: FileRoutesById
 }
@@ -3014,6 +3027,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgOrganizationDiscoveryJobUidIndexRouteImport
       parentRoute: typeof OrgsOrgOrganizationDiscoveryJobUidRoute
     }
+    '/orgs/$org/status-pages/$statusPageUid/incidents/new': {
+      id: '/orgs/$org/status-pages/$statusPageUid/incidents/new'
+      path: '/incidents/new'
+      fullPath: '/orgs/$org/status-pages/$statusPageUid/incidents/new'
+      preLoaderRoute: typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRouteImport
+      parentRoute: typeof OrgsOrgStatusPagesStatusPageUidRoute
+    }
     '/orgs/$org/status-pages/$statusPageUid/incidents/$uid': {
       id: '/orgs/$org/status-pages/$statusPageUid/incidents/$uid'
       path: '/incidents/$uid'
@@ -3536,6 +3556,7 @@ interface OrgsOrgStatusPagesStatusPageUidRouteChildren {
   OrgsOrgStatusPagesStatusPageUidEditRoute: typeof OrgsOrgStatusPagesStatusPageUidEditRoute
   OrgsOrgStatusPagesStatusPageUidIndexRoute: typeof OrgsOrgStatusPagesStatusPageUidIndexRoute
   OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute: typeof OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute
+  OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute: typeof OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute
 }
 
 const OrgsOrgStatusPagesStatusPageUidRouteChildren: OrgsOrgStatusPagesStatusPageUidRouteChildren =
@@ -3548,6 +3569,8 @@ const OrgsOrgStatusPagesStatusPageUidRouteChildren: OrgsOrgStatusPagesStatusPage
       OrgsOrgStatusPagesStatusPageUidIndexRoute,
     OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute:
       OrgsOrgStatusPagesStatusPageUidIncidentsUidRoute,
+    OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute:
+      OrgsOrgStatusPagesStatusPageUidIncidentsNewRoute,
   }
 
 const OrgsOrgStatusPagesStatusPageUidRouteWithChildren =

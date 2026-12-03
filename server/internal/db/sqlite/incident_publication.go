@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/uptrace/bun"
+
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
@@ -115,7 +117,17 @@ func (s *Service) ListIncidentPublications(
 func (s *Service) UpdateIncidentPublication(
 	ctx context.Context, uid string, update *models.IncidentPublicationUpdate,
 ) error {
-	query := s.db.NewUpdate().
+	_, err := incidentPublicationUpdateQuery(s.db, uid, update).Exec(ctx)
+
+	return err
+}
+
+// incidentPublicationUpdateQuery builds UpdateIncidentPublication's query on
+// db, a transaction or the pool.
+func incidentPublicationUpdateQuery(
+	db bun.IDB, uid string, update *models.IncidentPublicationUpdate,
+) *bun.UpdateQuery {
+	query := db.NewUpdate().
 		Model((*models.IncidentPublication)(nil)).
 		Set("updated_at = ?", time.Now()).
 		Where("uid = ?", uid).
@@ -162,9 +174,7 @@ func (s *Service) UpdateIncidentPublication(
 		query = query.Set("notify_window_count = ?", *update.NotifyWindowCount)
 	}
 
-	_, err := query.Exec(ctx)
-
-	return err
+	return query
 }
 
 // SoftDeleteIncidentPublication unpublishes: the row stays for audit, but it

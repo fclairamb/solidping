@@ -12,6 +12,7 @@ import {
   incidentDrivenKey,
   isStale,
   lastResolvedAt,
+  normalizeRollup,
   pollIntervalMs,
   recentResolved,
   resolveTvState,
@@ -613,5 +614,45 @@ describe("failingResources", () => {
     expect(failingResources(undefined)).toEqual([]);
     expect(failingResources({} as StatusPage)).toEqual([]);
     expect(failingResources(pageWith(["Empty", []]))).toEqual([]);
+  });
+});
+
+describe("declared component impacts (spec 2026-12-03-03)", () => {
+  test("a partial rollup is its own board state, between degraded and down", () => {
+    expect(normalizeRollup("partial")).toBe("partial");
+    expect(resolveTvState("partial", [])).toBe("partial");
+  });
+
+  test("a declared impact wins over the live status of a resource", () => {
+    const page = {
+      sections: [
+        {
+          uid: "s",
+          name: "Core",
+          slug: "core",
+          position: 0,
+          resources: [
+            {
+              uid: "api",
+              position: 0,
+              publicName: "API",
+              impact: "major_outage",
+              check: { type: "http", status: "up", inMaintenance: false },
+            },
+            {
+              uid: "web",
+              position: 1,
+              publicName: "Website",
+              impact: "operational",
+              check: { type: "http", status: "up", inMaintenance: false },
+            },
+          ],
+        },
+      ],
+    } as unknown as StatusPage;
+
+    const failing = failingResources(page);
+    expect(failing.map((resource) => resource.uid)).toEqual(["api"]);
+    expect(failing[0].status).toBe("down");
   });
 });

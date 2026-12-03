@@ -1094,6 +1094,30 @@ func (e CheckVersionSnapshotPlacement) Valid() bool {
 	}
 }
 
+// Defines values for ComponentImpact.
+const (
+	ComponentImpactDegradedPerformance ComponentImpact = "degraded_performance"
+	ComponentImpactMajorOutage         ComponentImpact = "major_outage"
+	ComponentImpactOperational         ComponentImpact = "operational"
+	ComponentImpactPartialOutage       ComponentImpact = "partial_outage"
+)
+
+// Valid indicates whether the value is a known member of the ComponentImpact enum.
+func (e ComponentImpact) Valid() bool {
+	switch e {
+	case ComponentImpactDegradedPerformance:
+		return true
+	case ComponentImpactMajorOutage:
+		return true
+	case ComponentImpactOperational:
+		return true
+	case ComponentImpactPartialOutage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CrawlReportKind.
 const (
 	CrawlReportKindCrawlReport CrawlReportKind = "crawl-report"
@@ -2657,6 +2681,24 @@ func (e PublicIncidentUpdateKind) Valid() bool {
 	}
 }
 
+// Defines values for PublicationComponentSetByKind.
+const (
+	PublicationComponentSetByKindApiToken PublicationComponentSetByKind = "api_token"
+	PublicationComponentSetByKindUser     PublicationComponentSetByKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the PublicationComponentSetByKind enum.
+func (e PublicationComponentSetByKind) Valid() bool {
+	switch e {
+	case PublicationComponentSetByKindApiToken:
+		return true
+	case PublicationComponentSetByKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicationUpdateKind.
 const (
 	PublicationUpdateKindIdentified    PublicationUpdateKind = "identified"
@@ -3038,6 +3080,7 @@ const (
 	StatusPageOverallStatusDown        StatusPageOverallStatus = "down"
 	StatusPageOverallStatusMaintenance StatusPageOverallStatus = "maintenance"
 	StatusPageOverallStatusOperational StatusPageOverallStatus = "operational"
+	StatusPageOverallStatusPartial     StatusPageOverallStatus = "partial"
 	StatusPageOverallStatusUnknown     StatusPageOverallStatus = "unknown"
 )
 
@@ -3051,6 +3094,8 @@ func (e StatusPageOverallStatus) Valid() bool {
 	case StatusPageOverallStatusMaintenance:
 		return true
 	case StatusPageOverallStatusOperational:
+		return true
+	case StatusPageOverallStatusPartial:
 		return true
 	case StatusPageOverallStatusUnknown:
 		return true
@@ -3161,6 +3206,7 @@ const (
 	StatusPageSummaryStatusDown        StatusPageSummaryStatus = "down"
 	StatusPageSummaryStatusMaintenance StatusPageSummaryStatus = "maintenance"
 	StatusPageSummaryStatusOperational StatusPageSummaryStatus = "operational"
+	StatusPageSummaryStatusPartial     StatusPageSummaryStatus = "partial"
 	StatusPageSummaryStatusUnknown     StatusPageSummaryStatus = "unknown"
 )
 
@@ -3174,6 +3220,8 @@ func (e StatusPageSummaryStatus) Valid() bool {
 	case StatusPageSummaryStatusMaintenance:
 		return true
 	case StatusPageSummaryStatusOperational:
+		return true
+	case StatusPageSummaryStatusPartial:
 		return true
 	case StatusPageSummaryStatusUnknown:
 		return true
@@ -4910,7 +4958,11 @@ type AdminUsersListResponse struct {
 
 // AppendPublicationUpdateRequest Updates are APPEND-ONLY: there is deliberately no edit and no delete endpoint for them.
 type AppendPublicationUpdateRequest struct {
-	BodyMarkdown string `json:"bodyMarkdown"`
+	// BodyMarkdown Required unless the update changes components.
+	BodyMarkdown *string `json:"bodyMarkdown,omitempty"`
+
+	// Components Impact changes made with this update, in the same transaction. A `resolved` update closes every level instead.
+	Components *[]ComponentImpactRequest `json:"components,omitempty"`
 
 	// Kind The first four also advance the publication's state, so the header and the timeline can never disagree.
 	Kind  AppendPublicationUpdateRequestKind `json:"kind"`
@@ -5932,6 +5984,29 @@ type CloneCheckRequest struct {
 	Slug          *string `json:"slug,omitempty"`
 }
 
+// ComponentChange One impact change an update made. `from` is `operational` when the component was not affected yet; `to` is `operational` when it was removed (resolving closes every level).
+type ComponentChange struct {
+	// From Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	From        ComponentImpact    `json:"from"`
+	Name        string             `json:"name"`
+	ResourceUid openapi_types.UUID `json:"resourceUid"`
+
+	// To Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	To ComponentImpact `json:"to"`
+}
+
+// ComponentImpact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+type ComponentImpact string
+
+// ComponentImpactRequest defines model for ComponentImpactRequest.
+type ComponentImpactRequest struct {
+	// Impact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	Impact ComponentImpact `json:"impact"`
+
+	// ResourceUid A resource of the publication's status page. Any other UID is refused with 422 VALIDATION_ERROR.
+	ResourceUid openapi_types.UUID `json:"resourceUid"`
+}
+
 // Confirm2FARequest defines model for Confirm2FARequest.
 type Confirm2FARequest struct {
 	// Code A current code from the authenticator.
@@ -6150,10 +6225,13 @@ type CreateEscalationPolicyRequest struct {
 // CreateIncidentPublicationRequest defines model for CreateIncidentPublicationRequest.
 type CreateIncidentPublicationRequest struct {
 	// BodyMarkdown Optional first narrative entry.
-	BodyMarkdown *string                                   `json:"bodyMarkdown,omitempty"`
-	IncidentUid  *openapi_types.UUID                       `json:"incidentUid,omitempty"`
-	Severity     *CreateIncidentPublicationRequestSeverity `json:"severity,omitempty"`
-	State        *CreateIncidentPublicationRequestState    `json:"state,omitempty"`
+	BodyMarkdown *string `json:"bodyMarkdown,omitempty"`
+
+	// Components Affected components and their impact level. A hand-written incident needs no linked incident to name components.
+	Components  *[]ComponentImpactRequest                 `json:"components,omitempty"`
+	IncidentUid *openapi_types.UUID                       `json:"incidentUid,omitempty"`
+	Severity    *CreateIncidentPublicationRequestSeverity `json:"severity,omitempty"`
+	State       *CreateIncidentPublicationRequestState    `json:"state,omitempty"`
 
 	// Title Customer-facing title. Never paste probe output into it.
 	Title string `json:"title"`
@@ -7414,8 +7492,11 @@ type IncidentPublication struct {
 	AffectedResources *[]string `json:"affectedResources,omitempty"`
 
 	// AutoCreated True when the auto-publish pipeline minted it. It gates group CONSOLIDATION only — the automation never appends "also affecting X" notes to a narrative a person wrote. Candidacy for auto-resolve and relapse reopen is decided by `incidentUid` instead: a publication linked to an incident follows the page's `autoResolve` policy whether a machine or a person created it, and one that tracks no incident is never touched by either.
-	AutoCreated bool       `json:"autoCreated"`
-	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	AutoCreated bool `json:"autoCreated"`
+
+	// Components The affected components and their current impact level, worst first.
+	Components *[]PublicationComponent `json:"components,omitempty"`
+	CreatedAt  *time.Time              `json:"createdAt,omitempty"`
 
 	// HumanTouched True once a person edited the publication or posted an update on it. This flag is the whole basis of the `if_untouched` auto-resolve policy. Publishing an incident onto a page does not set it.
 	HumanTouched bool `json:"humanTouched"`
@@ -8522,6 +8603,19 @@ type PromoteChecksRequest struct {
 	Uids []string `json:"uids"`
 }
 
+// PublicComponentImpact defines model for PublicComponentImpact.
+type PublicComponentImpact struct {
+	// Impact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	Impact ComponentImpact `json:"impact"`
+
+	// Name The component's public display name.
+	Name string `json:"name"`
+
+	// ResourceUid The status page resource (component).
+	ResourceUid openapi_types.UUID `json:"resourceUid"`
+	Since       time.Time          `json:"since"`
+}
+
 // PublicConfigResponse Browser-safe public configuration. Designed as a general-purpose blob:
 // future public feature flags are added as sibling properties rather than
 // as new endpoints.
@@ -8581,8 +8675,11 @@ type PublicConfigResponseDeploymentMode string
 // PublicIncident One customer-facing incident on a status page — the PUBLICATION, not the internal incident. The operational `incidents` row carries ack/snooze metadata, an auto-generated title built from the check slug, and probe diagnostics; none of that has a field here.
 type PublicIncident struct {
 	// AffectedResources Public display names of the page resources this incident covers. Resolved by walking the PAGE's own resources, so it can only ever contain names the page already renders.
-	AffectedResources *[]string  `json:"affectedResources,omitempty"`
-	ResolvedAt        *time.Time `json:"resolvedAt,omitempty"`
+	AffectedResources *[]string `json:"affectedResources,omitempty"`
+
+	// Components The affected components and their current impact level, worst first. Empty when the incident declares none.
+	Components *[]PublicComponentImpact `json:"components,omitempty"`
+	ResolvedAt *time.Time               `json:"resolvedAt,omitempty"`
 
 	// Severity Display-only public badge. Absent when the operator set none.
 	Severity  *PublicIncidentSeverity `json:"severity,omitempty"`
@@ -8616,11 +8713,12 @@ type PublicIncidentListResponse struct {
 // PublicIncidentUpdate defines model for PublicIncidentUpdate.
 type PublicIncidentUpdate struct {
 	// BodyI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
-	BodyI18n     *LocalizedText           `json:"bodyI18n,omitempty"`
-	BodyMarkdown string                   `json:"bodyMarkdown"`
-	Kind         PublicIncidentUpdateKind `json:"kind"`
-	PublishedAt  time.Time                `json:"publishedAt"`
-	Title        string                   `json:"title"`
+	BodyI18n         *LocalizedText           `json:"bodyI18n,omitempty"`
+	BodyMarkdown     string                   `json:"bodyMarkdown"`
+	ComponentChanges *[]ComponentChange       `json:"componentChanges,omitempty"`
+	Kind             PublicIncidentUpdateKind `json:"kind"`
+	PublishedAt      time.Time                `json:"publishedAt"`
+	Title            string                   `json:"title"`
 
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
@@ -8710,17 +8808,43 @@ type PublicWhatsAppConfig struct {
 	Enabled bool `json:"enabled"`
 }
 
+// PublicationComponent defines model for PublicationComponent.
+type PublicationComponent struct {
+	// Impact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	Impact ComponentImpact `json:"impact"`
+
+	// Name The component's public display name.
+	Name string `json:"name"`
+
+	// ResourceUid The status page resource (component).
+	ResourceUid openapi_types.UUID `json:"resourceUid"`
+
+	// SetBy Display name of the user who set the level. Absent when the auto-publish automation set it, or a caller without a user (see setByKind).
+	SetBy *string `json:"setBy,omitempty"`
+
+	// SetByKind Who set the level: a user, or an API token without a user (MCP). Absent only when the auto-publish automation set it; the automation never overwrites a level whose setByKind is set.
+	SetByKind *PublicationComponentSetByKind `json:"setByKind,omitempty"`
+	SetByUid  *openapi_types.UUID            `json:"setByUid,omitempty"`
+	Since     time.Time                      `json:"since"`
+}
+
+// PublicationComponentSetByKind Who set the level: a user, or an API token without a user (MCP). Absent only when the auto-publish automation set it; the automation never overwrites a level whose setByKind is set.
+type PublicationComponentSetByKind string
+
 // PublicationUpdate defines model for PublicationUpdate.
 type PublicationUpdate struct {
 	// AuthorUid Absent for updates generated by the auto-publish pipeline — a machine post has no author, and attributing it to a human would be a lie the UI then renders.
 	AuthorUid *openapi_types.UUID `json:"authorUid,omitempty"`
 
 	// BodyI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
-	BodyI18n     *LocalizedText        `json:"bodyI18n,omitempty"`
-	BodyMarkdown string                `json:"bodyMarkdown"`
-	Kind         PublicationUpdateKind `json:"kind"`
-	PublishedAt  time.Time             `json:"publishedAt"`
-	Title        string                `json:"title"`
+	BodyI18n     *LocalizedText `json:"bodyI18n,omitempty"`
+	BodyMarkdown string         `json:"bodyMarkdown"`
+
+	// ComponentChanges The component impact changes this update made.
+	ComponentChanges *[]ComponentChange    `json:"componentChanges,omitempty"`
+	Kind             PublicationUpdateKind `json:"kind"`
+	PublishedAt      time.Time             `json:"publishedAt"`
+	Title            string                `json:"title"`
 
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText `json:"titleI18n,omitempty"`
@@ -9319,7 +9443,10 @@ type StatusCounts struct {
 	Down        int `json:"down"`
 	Maintenance int `json:"maintenance"`
 	Operational int `json:"operational"`
-	Unknown     int `json:"unknown"`
+
+	// Partial Resources an open incident declares in partial outage.
+	Partial int `json:"partial"`
+	Unknown int `json:"unknown"`
 }
 
 // StatusPage defines model for StatusPage.
@@ -9509,6 +9636,9 @@ type StatusPageResource struct {
 	CheckUid    *openapi_types.UUID `json:"checkUid,omitempty"`
 	CreatedAt   *time.Time          `json:"createdAt,omitempty"`
 	Explanation *string             `json:"explanation,omitempty"`
+
+	// Impact Impact level an incident declares on a status page component, worst last. While the incident is open, a declared level replaces the component's live status on the public page and in the page rollup (`degraded_performance` → degraded, `partial_outage` → partial, `major_outage` → down). Uptime numbers never change: they keep reading probe results. `operational` removes the component from the incident.
+	Impact *ComponentImpact `json:"impact,omitempty"`
 
 	// ManagedBySelector True when the row was materialized by the section's selector and is owned by it (spec 2026-08-29-11). Deleting it, re-targeting it, writing its `position`, or reordering it away from the arrangement the reconciler maintains all answer `409 CONFLICT` — those edits would be undone on the next reconcile, and a write that reports success and then silently reverts is worse than a refusal. Change the selector instead, or add the check manually (which always wins, and takes over the managed row in place). Its `publicName`, `explanation` and `autoPublish` stay editable — the reconciler never touches them. Manual resources in the same section remain freely deletable and reorderable.
 	// Absent means a normal manual resource. AUTHENTICATED responses only — the public payload omits it, because a materialized component renders exactly like a manual one and how it got there is operator context.
@@ -9883,7 +10013,10 @@ type ThemeTokens struct {
 	Primary        *string `json:"primary,omitempty"`
 	StatusError    *string `json:"statusError,omitempty"`
 	StatusOk       *string `json:"statusOk,omitempty"`
-	StatusWarning  *string `json:"statusWarning,omitempty"`
+
+	// StatusPartial Partial outage color (a declared component impact).
+	StatusPartial *string `json:"statusPartial,omitempty"`
+	StatusWarning *string `json:"statusWarning,omitempty"`
 }
 
 // Token defines model for Token.
@@ -10089,6 +10222,9 @@ type UpdateEscalationPolicyRequest struct {
 
 // UpdateIncidentPublicationRequest PATCH semantics. ANY field present stamps human_touched_at, which stops the auto-resolve pipeline from closing the incident behind the operator's back.
 type UpdateIncidentPublicationRequest struct {
+	// Components Changes the listed components' impact levels (`operational` removes one); unlisted components keep theirs. Resolving the publication closes every level.
+	Components *[]ComponentImpactRequest `json:"components,omitempty"`
+
 	// Severity One of minor | major | critical, or an empty string to clear the badge.
 	Severity *string                                `json:"severity,omitempty"`
 	State    *UpdateIncidentPublicationRequestState `json:"state,omitempty"`

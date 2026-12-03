@@ -147,5 +147,14 @@
   "unlockWrongPassword": "Incorrect password",
   "unlockTooManyAttempts": "Too many attempts. Please try again in a few minutes.",
   "pageUnavailable": "This status page is unavailable right now.",
-  "pageUnavailableReload": "Reload"
+  "pageUnavailableReload": "Reload",
+  "partialOutage": "Partial outage",
+  "partialSystemOutage": "Partial System Outage",
+  "componentChange": "{{name}}: {{from}} → {{to}}",
+  "impact": {
+    "operational": "Operational",
+    "degraded_performance": "Degraded performance",
+    "partial_outage": "Partial outage",
+    "major_outage": "Major outage"
+  }
 }

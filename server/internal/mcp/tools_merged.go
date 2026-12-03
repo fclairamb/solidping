@@ -327,7 +327,9 @@ func manageStatusPageIncidentDef() ToolDefinition {
 			"state names another. action=update edits a " +
 			"publication's title, severity or state (pageIdentifier, publicationUid; omitted fields " +
 			"are kept). action=add_update appends a narrative entry (pageIdentifier, publicationUid, " +
-			"kind, bodyMarkdown); entries are append-only. action=publish relays an EXISTING internal " +
+			"kind, and bodyMarkdown or components); entries are append-only. create, update and " +
+			"add_update take components, the impact levels to declare per page resource " +
+			"(operational removes one); the others are kept. action=publish relays an EXISTING internal " +
 			"incident (incidentUid, pageIdentifier) with a title templated from the page; one already " +
 			"on that page is refused with a conflict. action=unpublish removes a relayed incident " +
 			"from the page (incidentUid, publicationUid), keeping the row for audit. An unknown page, " +

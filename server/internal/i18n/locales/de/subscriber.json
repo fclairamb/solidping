@@ -18,7 +18,16 @@
     },
     "viewStatusPage": "Statusseite anzeigen",
     "moreInfo": "Weitere Informationen",
-    "reason": "Sie erhalten diese E-Mail, weil Sie {page} abonniert haben."
+    "reason": "Sie erhalten diese E-Mail, weil Sie {page} abonniert haben.",
+    "components": "Betroffene Komponenten",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Betriebsbereit",
+      "degraded_performance": "Eingeschränkte Leistung",
+      "partial_outage": "Teilausfall",
+      "major_outage": "Schwerer Ausfall"
+    }
   },
   "landing": {
     "confirmed": {

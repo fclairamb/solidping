@@ -8,6 +8,7 @@
  */
 
 import type { PublicIncident, StatusPage } from "@/api/hooks";
+import { impactStatus } from "./status-style";
 
 /**
  * The ambient state the whole board is tinted by. `stale` is not a page state
@@ -17,6 +18,7 @@ import type { PublicIncident, StatusPage } from "@/api/hooks";
 export type TvState =
   | "operational"
   | "degraded"
+  | "partial"
   | "down"
   | "maintenance"
   | "unknown"
@@ -52,7 +54,8 @@ const STATE_RANK: Record<TvState, number> = {
   maintenance: 2,
   stale: 3,
   degraded: 4,
-  down: 5,
+  partial: 5,
+  down: 6,
 };
 
 /**
@@ -139,6 +142,7 @@ export function normalizeRollup(rollup: string | undefined): TvState {
   switch (rollup) {
     case "operational":
     case "degraded":
+    case "partial":
     case "down":
     case "maintenance":
       return rollup;
@@ -362,6 +366,7 @@ function resourceRank(status: string): number {
     case "error":
     case "down":
       return 3;
+    case "partial":
     case "degraded":
     case "warning":
       return 2;
@@ -407,7 +412,11 @@ export function failingResources(
     for (const resource of section.resources ?? []) {
       if (resource.check?.inMaintenance) continue;
 
-      const status = resource.check?.status ?? "unknown";
+      // A declared impact (spec 2026-12-03-03) wins over the live status.
+      const status =
+        resource.impact && resource.impact !== "operational"
+          ? impactStatus(resource.impact)
+          : (resource.check?.status ?? "unknown");
       const rank = resourceRank(status);
       if (rank === 0) continue;
 

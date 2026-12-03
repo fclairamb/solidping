@@ -311,6 +311,7 @@
         "border": "边框",
         "statusOk": "状态：正常",
         "statusWarning": "状态：警告",
+        "statusPartial": "状态：部分中断",
         "statusError": "状态：错误"
       },
       "resetToken": "清除此颜色",

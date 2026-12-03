@@ -25,6 +25,8 @@
   --color-status-ok-foreground: var(--status-ok-foreground);
   --color-status-warning: var(--status-warning);
   --color-status-warning-foreground: var(--status-warning-foreground);
+  --color-status-partial: var(--status-partial);
+  --color-status-partial-foreground: var(--status-partial-foreground);
   --color-status-error: var(--status-error);
   --color-status-error-foreground: var(--status-error-foreground);
   --color-chart-degraded: var(--chart-degraded);
@@ -164,6 +166,10 @@
   --status-ok-foreground: oklch(0.44 0.14 145);
   --status-warning: oklch(0.75 0.18 85);
   --status-warning-foreground: oklch(0.47 0.12 80);
+  /* Partial outage (spec 2026-12-03-03): orange, between the warning amber
+     and the error red. */
+  --status-partial: oklch(0.7 0.19 50);
+  --status-partial-foreground: oklch(0.5 0.16 45);
   --status-error: oklch(0.6 0.22 25);
   --status-error-foreground: oklch(0.48 0.19 25);
 
@@ -257,6 +263,8 @@
   --status-ok-foreground: oklch(0.8 0.15 145);
   --status-warning: oklch(0.8 0.16 85);
   --status-warning-foreground: oklch(0.85 0.13 85);
+  --status-partial: oklch(0.74 0.17 50);
+  --status-partial-foreground: oklch(0.82 0.13 50);
   --status-error: oklch(0.65 0.2 25);
   --status-error-foreground: oklch(0.78 0.15 25);
 

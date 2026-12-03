@@ -147,5 +147,14 @@
   "unlockWrongPassword": "密码错误",
   "unlockTooManyAttempts": "尝试次数过多。请几分钟后重试。",
   "pageUnavailable": "此状态页当前不可用。",
-  "pageUnavailableReload": "重新加载"
+  "pageUnavailableReload": "重新加载",
+  "partialOutage": "部分中断",
+  "partialSystemOutage": "部分系统中断",
+  "componentChange": "{{name}}：{{from}} → {{to}}",
+  "impact": {
+    "operational": "正常运行",
+    "degraded_performance": "性能下降",
+    "partial_outage": "部分中断",
+    "major_outage": "严重中断"
+  }
 }

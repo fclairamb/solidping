@@ -31,6 +31,11 @@ type WebhookPayload struct {
 	AutoCreated   bool       `json:"autoCreated"`
 	PublishedAt   time.Time  `json:"publishedAt"`
 	ResolvedAt    *time.Time `json:"resolvedAt,omitempty"`
+	// Components are the current affected components and their impact level
+	// (spec 2026-12-03-03).
+	Components []PublicComponentImpact `json:"components,omitempty"`
+	// ComponentChanges are the impact changes the event made.
+	ComponentChanges []ComponentChangeResponse `json:"componentChanges,omitempty"`
 }
 
 // webhookJobConfig mirrors jobtypes.WebhookJobConfig on the wire. It is
@@ -60,6 +65,7 @@ func (s *Service) SetJobsService(jobs jobsvc.Service) {
 // status page was updated.
 func (s *Service) dispatchWebhooks(
 	ctx context.Context, orgUID string, eventType models.EventType, pub *models.IncidentPublication,
+	changes []ComponentChangeResponse,
 ) {
 	if s.jobs == nil {
 		return
@@ -96,6 +102,9 @@ func (s *Service) dispatchWebhooks(
 		AutoCreated:   pub.AutoCreated,
 		PublishedAt:   pub.PublishedAt,
 		ResolvedAt:    pub.ResolvedAt,
+
+		Components:       s.loadImpacts(ctx, pub).public(),
+		ComponentChanges: changes,
 	}
 
 	body := map[string]any{}

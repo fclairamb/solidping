@@ -226,7 +226,7 @@ func (s *Service) consolidateIntoSibling(
 			"incidentUid", incident.UID, "siblingIncidentUid", sibling.UID,
 			"publicationUid", pub.UID, "checkGroupUid", groupUID)
 
-		s.noteAlsoAffecting(ctx, page, pub, incident.OrganizationUID, incident.CheckUID)
+		s.noteAlsoAffecting(ctx, page, pub, incident)
 
 		return true
 	}
@@ -291,9 +291,16 @@ const groupMemberNoteInterval = 5 * time.Minute
 // incident state machine (the PublicationHook lost OnGroupMemberJoined with
 // the group write path): consolidation is a publication decision, and only
 // this package knows whether a sibling entry exists on this page.
+//
+// The member's impact levels (spec 2026-12-03-03) are written either way: a
+// member only visible through a group resource has nothing new to say in the
+// timeline, but it does move the group from partial to major outage.
 func (s *Service) noteAlsoAffecting(
-	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication, orgUID, checkUID string,
+	ctx context.Context, page *models.StatusPage, pub *models.IncidentPublication, incident *models.Incident,
 ) {
+	orgUID, checkUID := incident.OrganizationUID, incident.CheckUID
+	write := s.automaticWrite(ctx, pub, incident, true)
+
 	// nil group UID ON PURPOSE: this asks "does the JOINING CHECK have a
 	// component of its own on this page?", not "is its group displayed here?".
 	// Passing the group through would match the group resource and announce
@@ -302,21 +309,22 @@ func (s *Service) noteAlsoAffecting(
 	// group resource renders as ONE component and never lists its members, so
 	// a member that is only visible through it has nothing new to say.
 	names := s.resourceNamesOnPage(ctx, orgUID, page.UID, checkUID, nil)
-	if len(names) == 0 {
-		return
-	}
+	if len(names) == 0 || s.recentlyNotedMember(ctx, pub) {
+		if transitions := s.applyImpactsNow(ctx, pub, write); len(transitions) > 0 {
+			s.emitWithChanges(ctx, orgUID, models.EventTypeStatusPageIncidentUpdated, pub, "",
+				transitionChanges(transitions, s.pageResources(ctx, orgUID, page.UID)))
+		}
 
-	if s.recentlyNotedMember(ctx, pub) {
 		return
 	}
 
 	tpl := templatesFor(page.Language)
 
-	s.postUpdate(ctx, page, pub, models.StatusUpdateKindInfo,
+	_, changes := s.postUpdateWithImpacts(ctx, page, pub, models.StatusUpdateKindInfo,
 		tpl.render(keyAlsoAffectingTitle, names[0]),
-		tpl.render(keyAlsoAffectingBody, names[0]), nil)
+		tpl.render(keyAlsoAffectingBody, names[0]), nil, write)
 
-	s.emit(ctx, orgUID, models.EventTypeStatusPageIncidentUpdated, pub, "")
+	s.emitWithChanges(ctx, orgUID, models.EventTypeStatusPageIncidentUpdated, pub, "", changes)
 }
 
 // recentlyNotedMember reports whether an "also affecting" note was already

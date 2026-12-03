@@ -311,6 +311,7 @@
         "border": "Border",
         "statusOk": "Status: operational",
         "statusWarning": "Status: warning",
+        "statusPartial": "Status: partial outage",
         "statusError": "Status: error"
       },
       "resetToken": "Clear this color",
