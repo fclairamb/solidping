@@ -151,6 +151,11 @@ export interface StatusPageSection {
   name: string;
   slug: string;
   position: number;
+  /** Display setting: start closed unless the section is not operational. */
+  collapsedByDefault?: boolean;
+  /** Server-computed live rollup of this section (public view payloads only). */
+  status?: string;
+  statusCounts?: StatusCounts;
   resources?: StatusPageResource[];
   createdAt?: string;
 }
