@@ -1951,5 +1951,20 @@
     "warning": "Avertissement",
     "critical": "Critique",
     "help": "Laissez un seuil vide pour seulement enregistrer la métrique. Le CPU est échantillonné sur une seconde."
+  },
+  "resetHistory": {
+    "menuItem": "Réinitialiser l'historique",
+    "title": "Réinitialiser l'historique",
+    "description": "Supprime les résultats de ce contrôle avant la date, ainsi que ses incidents résolus avant celle-ci et leurs publications sur les pages de statut. Les incidents ouverts et le statut actuel sont conservés. Cette action est irréversible.",
+    "dateLabel": "Supprimer l'historique avant le",
+    "computing": "Calcul de ce qui sera supprimé…",
+    "effective": "L'historique antérieur au {{date}} sera supprimé.",
+    "bucketMoved": "Les résultats anciens sont regroupés par heure, jour ou mois, et un groupe ne peut pas être coupé : la date passe à la fin du groupe où elle tombe.",
+    "counts": "Résultats : {{results}} · Incidents : {{incidents}} · Publications sur les pages de statut : {{publications}}",
+    "previewFailed": "Impossible de calculer ce qui serait supprimé.",
+    "confirm": "Réinitialiser l'historique",
+    "resetting": "Réinitialisation…",
+    "done": "Historique réinitialisé avant le {{date}}",
+    "failed": "Impossible de réinitialiser l'historique"
   }
 }

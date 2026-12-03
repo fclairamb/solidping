@@ -718,6 +718,15 @@ type Service interface {
 	// Global, not per-org — mirrors ReapStuckJobs.
 	ReapAbandonedResults(ctx context.Context) (models.ReapAbandonedResultsOutcome, error)
 	DeleteResults(ctx context.Context, orgUID string, resultUIDs []string) (int64, error)
+	// ResetCheckHistory deletes the history of a check before a date (issue
+	// #1211): its results, raw and aggregated, and its incidents resolved
+	// before the effective date with their status page publications. The
+	// effective date is `before` moved to the end of the aggregated bucket it
+	// falls in. dryRun computes the outcome and rolls everything back. See
+	// db.ResetCheckHistory.
+	ResetCheckHistory(
+		ctx context.Context, orgUID, checkUID string, before time.Time, dryRun bool,
+	) (*models.CheckHistoryReset, error)
 	// CompactResults atomically compacts one source bucket into a single
 	// aggregated row inside one transaction: it fetches the source rows matching
 	// filter, computes the rollup via aggregate (pure Go), upserts the rollup

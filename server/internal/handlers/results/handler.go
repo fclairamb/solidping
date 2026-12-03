@@ -185,3 +185,43 @@ func (h *Handler) GetResult(writer http.ResponseWriter, req *http.Request) error
 
 	return h.WriteJSON(writer, http.StatusOK, resp)
 }
+
+// ResetHistory handles DELETE /api/v1/orgs/:org/checks/:checkUid/results
+// (issue #1211): it deletes the history of the check before the required
+// `before` RFC 3339 date. Org admins only (route middleware). `dryRun=true`
+// returns the effective date and the counts without deleting anything.
+func (h *Handler) ResetHistory(writer http.ResponseWriter, req *http.Request) error {
+	orgSlug := httpx.Param(req, "org")
+	checkIdent := httpx.Param(req, "checkUid")
+	query := req.URL.Query()
+
+	rawBefore := query.Get("before")
+	if rawBefore == "" {
+		return h.WriteValidationError(writer, "Missing date", []base.ValidationErrorField{
+			{Name: "before", Message: "before is required (RFC 3339 date)"},
+		})
+	}
+
+	before, err := time.Parse(time.RFC3339, rawBefore)
+	if err != nil {
+		return h.WriteValidationError(writer, "Invalid date", []base.ValidationErrorField{
+			{Name: "before", Message: "before must be an RFC 3339 date"},
+		})
+	}
+
+	resp, err := h.svc.ResetHistory(req.Context(), orgSlug, checkIdent, before, query.Get("dryRun") == "true")
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrOrganizationNotFound):
+			return h.WriteErrorErr(
+				writer, req, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found", err)
+		case errors.Is(err, ErrCheckNotFound):
+			return h.WriteErrorErr(
+				writer, req, http.StatusNotFound, base.ErrorCodeCheckNotFound, "Check not found", err)
+		default:
+			return h.WriteInternalError(writer, req, err)
+		}
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, resp)
+}

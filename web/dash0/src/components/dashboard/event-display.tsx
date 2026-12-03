@@ -29,6 +29,7 @@ import {
   Shuffle,
   Sparkles,
   Pin,
+  Eraser,
   TrendingUp,
   Undo2,
   Unplug,
@@ -120,6 +121,9 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // A dns check stored its first change-detection baseline for a region (spec
   // 2026-10-03-04). Bookkeeping, nothing to fix: emerald, 📌 for "pinned".
   "check.baseline_captured": { emoji: "📌", tone: TONE_EMERALD },
+  // An admin deleted the history of a check before a date (issue #1211).
+  // Amber: deliberate, but data went. 🧹 for "swept".
+  "check.history_reset": { emoji: "🧹", tone: TONE_AMBER },
   // AI-authored js checks (spec 2026-10-03-07). An attempt and the token
   // usage are bookkeeping (slate); a proposal waits on a human (amber); an
   // applied repair changed the check by itself (violet, it is not an outage).
@@ -401,6 +405,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "region.recovered": { icon: Wifi, tone: MARK_SUCCESS },
   "check.placement_changed": { icon: Shuffle, tone: MARK_SUCCESS },
   "check.baseline_captured": { icon: Pin, tone: MARK_QUIET },
+  "check.history_reset": { icon: Eraser, tone: MARK_WARNING },
   "check.ai_repair_attempted": { icon: Sparkles, tone: MARK_QUIET },
   "check.ai_repair_proposed": { icon: Sparkles, tone: MARK_WARNING },
   "check.ai_repair_applied": { icon: Wrench, tone: MARK_SUCCESS },

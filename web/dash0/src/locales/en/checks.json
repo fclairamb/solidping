@@ -1951,5 +1951,20 @@
     "warning": "Warning",
     "critical": "Critical",
     "help": "Leave a threshold empty to only record the metric. The CPU figure is sampled over one second."
+  },
+  "resetHistory": {
+    "menuItem": "Reset history",
+    "title": "Reset history",
+    "description": "Deletes the results of this check before the date, and its incidents resolved before it with their status page publications. Open incidents and the current status stay. This cannot be undone.",
+    "dateLabel": "Delete the history before",
+    "computing": "Computing what will be deleted…",
+    "effective": "The history before {{date}} will be deleted.",
+    "bucketMoved": "Older results are grouped by hour, day or month, and a group cannot be split: the date moves to the end of the group it falls in.",
+    "counts": "Results: {{results}} · Incidents: {{incidents}} · Status page publications: {{publications}}",
+    "previewFailed": "Could not compute what would be deleted.",
+    "confirm": "Reset history",
+    "resetting": "Resetting…",
+    "done": "History reset before {{date}}",
+    "failed": "Could not reset the history"
   }
 }

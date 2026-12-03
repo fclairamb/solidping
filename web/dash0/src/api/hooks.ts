@@ -1556,6 +1556,57 @@ export function useRotateHeartbeatToken(org: string, uid: string) {
   });
 }
 
+/** Outcome of a check history reset (issue #1211). With dryRun nothing was
+ *  deleted: the counts are what a reset would delete now. */
+export interface ResetCheckHistoryResponse {
+  checkUid: string;
+  before: string;
+  /** The date the history is reset before: the end of the aggregated bucket
+   *  `before` falls in (a bucket cannot be split), else `before`. */
+  effectiveBefore: string;
+  deletedResults: number;
+  deletedIncidents: number;
+  deletedPublications: number;
+  dryRun: boolean;
+}
+
+function resetCheckHistoryUrl(org: string, uid: string, before: string, dryRun: boolean) {
+  const params = new URLSearchParams({ before });
+  if (dryRun) params.set("dryRun", "true");
+  return `/api/v1/orgs/${org}/checks/${uid}/results?${params.toString()}`;
+}
+
+/** Previews a history reset: the effective date and what would go. Org admins
+ *  only. `before` is an RFC 3339 date, empty disables the query. */
+export function useResetCheckHistoryPreview(org: string, uid: string, before: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["check-history-reset-preview", org, uid, before],
+    queryFn: () =>
+      apiFetch<ResetCheckHistoryResponse>(resetCheckHistoryUrl(org, uid, before, true), {
+        method: "DELETE",
+      }),
+    enabled: enabled && before !== "",
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** Deletes the history of a check before a date: results, archives, resolved
+ *  incidents and their status page publications. The current status stays. */
+export function useResetCheckHistory(org: string, uid: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (before: string) =>
+      apiFetch<ResetCheckHistoryResponse>(resetCheckHistoryUrl(org, uid, before, false), {
+        method: "DELETE",
+      }),
+    // Results, availability, incidents, SLOs, status pages and events all read
+    // what just went: refetch everything rather than chase every key.
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
 /** Check version history (spec 2026-10-03-06). */
 export type CheckVersionStatus = "applied" | "proposed" | "rejected";
 
