@@ -863,7 +863,9 @@ function ChecksGlanceList({
 
   return (
     <Card data-testid="checks-glance">
-      <CardHeader className="flex flex-row items-center justify-between py-4">
+      {/* On a phone the title and the controls stack: side by side, the row
+          picker was squeezed until its four values wrapped onto two lines. */}
+      <CardHeader className="flex flex-col gap-3 space-y-0 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-base font-semibold" data-testid="checks-glance-title">
             {t("glance.title")}
@@ -872,8 +874,9 @@ function ChecksGlanceList({
             {t("glance.description")}
           </CardDescription>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
           <SegmentedControl<`${GlanceRows}`>
+            className="flex-nowrap"
             value={`${glanceRows}`}
             onValueChange={(value) => onGlanceRowsChange(Number(value) as GlanceRows)}
             aria-label={t("glance.rows")}
@@ -888,9 +891,9 @@ function ChecksGlanceList({
             asChild
             variant="ghost"
             size="sm"
-            className="text-xs font-medium gap-1 text-primary"
+            className="shrink-0 whitespace-nowrap text-xs font-medium gap-1 text-primary"
           >
-            <Link to="/orgs/$org/checks" params={{ org }}>
+            <Link to="/orgs/$org/checks" params={{ org }} data-testid="checks-glance-view-all">
               {t("glance.viewAll", { count: totalCount })} <ArrowRight className="h-3 w-3" />
             </Link>
           </Button>
