@@ -4,10 +4,8 @@
 
 # SolidPing
 
-**The next step after Uptime Kuma: a REST API, checks from several locations, PostgreSQL, SSO, and an importer that brings your monitors over in one command.**
-
-Distributed, self-hostable uptime monitoring: 47 check types, multi-region workers, private agents, status pages,
-incidents and on-call escalation, in a single Go binary.
+**Distributed, self-hostable uptime monitoring.**
+47 check types, multi-region workers, private agents, status pages,
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
