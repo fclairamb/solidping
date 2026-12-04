@@ -18,7 +18,8 @@
     "entitlements": "Entitlements",
     "users": "Users",
     "notifications": "Notifications",
-    "activation": "Activation"
+    "activation": "Activation",
+    "usage": "Usage"
   },
   "aggregation": {
     "title": "Aggregation",
@@ -551,5 +552,42 @@
       "exit": "Exit"
     },
     "forbidden": "Not available while viewing the dashboard as another user."
+  },
+  "usage": {
+    "title": "Usage ping",
+    "description": "Why SolidPing sends a daily anonymous usage ping, how it works, and the exact data your install sends.",
+    "why": {
+      "title": "Why",
+      "body": "SolidPing is self-hosted, so the project cannot see how many installs exist or which features are used. This ping is the only signal, and it decides what gets built and what gets kept."
+    },
+    "how": {
+      "title": "How",
+      "schedule": "Once a day, a ping is sent to:",
+      "content": "It carries a random install ID, counts, versions and host facts only: no name, URL, email, slug or check configuration.",
+      "privacy": "The receiver does not store the IP address (it keeps a hash whose key changes daily, to limit spam), and its source is public.",
+      "docs": "Read the documentation",
+      "source": "View the receiver source",
+      "optOut": "To turn it off, set this environment variable and restart the server:"
+    },
+    "sent": {
+      "title": "What is sent",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "reasons": {
+        "opt_out": "Disabled by the opt-out environment variable.",
+        "run_mode": "Disabled in test or demo run mode.",
+        "dev_build": "Disabled in a development build.",
+        "unknown": "Disabled."
+      },
+      "headingEnabled": "This is exactly what is sent",
+      "headingDisabled": "This is what would be sent if the ping were enabled",
+      "nextPing": "Next ping",
+      "lastSent": "Last sent",
+      "lastStatus": "Last status",
+      "never": "Never",
+      "installUid": "Install ID",
+      "copy": "Copy payload"
+    },
+    "loadError": "Could not load the usage ping details."
   }
 }

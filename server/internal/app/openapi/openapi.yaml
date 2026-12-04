@@ -557,6 +557,30 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/v1/system/usage:
+    get:
+      tags: [System]
+      summary: Anonymous usage ping
+      description: >
+        Returns whether the daily anonymous usage ping is on, where it goes,
+        when the next one is due, the outcome of the last one, and the exact
+        payload it sends (also when the ping is off, so an operator sees what
+        they refuse). Never creates the install identity. Super-admin only.
+      operationId: getUsage
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Usage ping state and payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/v1/system/discord-setup:
     get:
       tags: [System]
@@ -11669,6 +11693,32 @@ components:
             $ref: "#/components/schemas/Error"
 
   schemas:
+    UsageResponse:
+      type: object
+      required: [enabled, disabledReason, endpoint, optOutEnvVar, lastStatus, payload]
+      properties:
+        enabled:
+          type: boolean
+        disabledReason:
+          type: string
+          description: One of opt_out, run_mode, dev_build; empty when enabled.
+        endpoint:
+          type: string
+        optOutEnvVar:
+          type: string
+        nextPingAt:
+          type: string
+          format: date-time
+        lastSentAt:
+          type: string
+          format: date-time
+        lastStatus:
+          type: string
+          description: "ok, or error: <HTTP status or network error class>."
+        payload:
+          type: object
+          description: The exact ping payload (schemaVersion, installUid, date, version, context, metrics).
+          additionalProperties: true
     IncidentInsightsDuration:
       type: object
       properties:

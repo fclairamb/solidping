@@ -68,6 +68,19 @@ const (
 	ConnectionTypeA2A ConnectionType = "a2a"
 )
 
+// AllConnectionTypes lists every built-in ConnectionType constant. A test fails
+// when a constant is missing from it.
+func AllConnectionTypes() []ConnectionType {
+	return []ConnectionType{
+		ConnectionTypeSlack, ConnectionTypeDiscord, ConnectionTypeWebhook, ConnectionTypeEmail,
+		ConnectionTypeGoogleChat, ConnectionTypeMattermost, ConnectionTypeNtfy, ConnectionTypeGotify,
+		ConnectionTypePagerduty, ConnectionTypePushover, ConnectionTypeFreebox, ConnectionTypeWebPush,
+		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
+		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,
+		ConnectionTypeA2A,
+	}
+}
+
 // Capabilities describes what roles an integration type can play. The two
 // flags are independent: a single type may be both a notification sink and a
 // data source. They replace the former hard-coded "Freebox is a source, not a

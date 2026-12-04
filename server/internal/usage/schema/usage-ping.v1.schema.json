@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/fclairamb/solidping/main/server/internal/usage/schema/usage-ping.v1.schema.json",
+  "title": "SolidPing usage ping, schemaVersion 1",
+  "description": "The anonymous payload a SolidPing install sends once a day. It never carries anything a user typed. Objects are closed: a field that is not listed here is not sent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "installUid", "date", "version", "context", "metrics"],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this payload. It changes only when a field changes meaning.",
+      "const": 1
+    },
+    "installUid": {
+      "description": "Random identifier generated at first start and kept forever.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "date": {
+      "description": "When the install built this report, UTC.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "version": {
+      "description": "The running SolidPing version.",
+      "type": "string",
+      "minLength": 1
+    },
+    "context": {
+      "description": "Facts that describe the install and its host. A host fact that cannot be read is left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "deploymentMode", "dbType", "runtime", "os", "arch", "cpus"],
+      "properties": {
+        "commit": {
+          "description": "Git commit of the build.",
+          "type": "string"
+        },
+        "firstVersion": {
+          "description": "Version that first ran on this install. Absent for an install older than this feature.",
+          "type": "string"
+        },
+        "firstInstalledAt": {
+          "description": "When the install was first started.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "deploymentMode": {
+          "type": "string",
+          "enum": ["self-hosted", "saas"]
+        },
+        "dbType": {
+          "type": "string",
+          "enum": ["sqlite", "postgres", "other"]
+        },
+        "runtime": {
+          "description": "Where the server runs.",
+          "type": "string",
+          "enum": ["binary", "docker", "podman", "kubernetes"]
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cpus": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cpuModel": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "string"
+        },
+        "memoryTotalBytes": {
+          "description": "Memory the process may use (the cgroup limit when there is one).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "memoryUsedBytes": {
+          "description": "Memory the process uses.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "metrics": {
+      "description": "What the install uses. Deleted rows are not counted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "users", "orgs", "statusPages", "checks", "checksByType",
+        "integrations", "integrationsByType", "archiveEnabled"
+      ],
+      "properties": {
+        "users": { "$ref": "#/$defs/count" },
+        "orgs": { "$ref": "#/$defs/count" },
+        "statusPages": { "$ref": "#/$defs/count" },
+        "checks": { "$ref": "#/$defs/count" },
+        "checksByType": { "$ref": "#/$defs/countByType" },
+        "integrations": { "$ref": "#/$defs/count" },
+        "integrationsByType": { "$ref": "#/$defs/countByType" },
+        "archiveEnabled": {
+          "description": "Whether the result archive is on.",
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "countByType": {
+      "description": "A count per built-in type name. Any other type is summed under \"other\".",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/count" }
+    }
+  }
+}

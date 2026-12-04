@@ -4525,6 +4525,8 @@ function CopyableCodeSection() {
         <div className="space-y-2">
           <CopyableCode code="https://monitoring.example.com/api/v1/mcp" />
           <CopyableCode code="claude mcp add --transport http solidping <url>" />
+          {/* Multi-line variant: the block scrolls horizontally inside its card (Server > Usage payload). */}
+          <CopyableCode code={'{\n  "schema": 1,\n  "version": "1.2.3",\n  "metrics": { "checks": 12 }\n}'} />
         </div>
         <CodeSnippet
           code={`import { CopyableCode } from "@/components/shared/copyable-code";\n\n<CopyableCode code="https://monitoring.example.com/api/v1/mcp" />`}
