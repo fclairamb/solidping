@@ -166,5 +166,8 @@ test.describe("Public status page - collapsible sections", () => {
       return { top: b.top - c.top, bottom: c.bottom - b.bottom };
     });
     expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
+    // Compact: the 12 px the open header keeps under its title (pb-3), plus
+    // the 1 px border, not the 24 px default card padding.
+    expect(gaps.top).toBeLessThanOrEqual(14);
   });
 });
