@@ -491,41 +491,70 @@ here. The image already defaults to SQLite under `/data`:
 
 ### Writing the description
 
-Descriptions are graded (Glama TDQS re-scores the published server on
-Behavior / Conciseness / Completeness / Parameters / Purpose / Usage
-Guidelines), and the four things every description must carry are:
+Every fact has one home. Writing it in two places is what starts the
+add-then-remove edits described below.
 
-1. **What it returns** — one sentence, e.g. `Returns the updated section.`
-   or `Returns {data: [...]}.`
-2. **Side effects and prerequisites** — what a successful call does to
-   the world, what must already exist, what is refused.
-3. **Sibling routing** — `Use X instead of Y when Z.`, explicit, so an
-   agent never has to infer usage from the tool name.
-4. **The exact auth trailer** — reads end with
-   `Read-only: works with mcp:read tokens.`; writes end with
-   `Requires the mcp scope (mcp:read tokens are refused) and at least
-   the user role in the organization.`
+| Fact | Home |
+|---|---|
+| What the tool does and returns (shape and volume, one sentence, never a field list) | description |
+| Side effects, prerequisites, what is refused | description |
+| A rule that involves several parameters (which combine, which only apply with another) | description |
+| Sibling routing (`Use X instead of Y when Z.`) | description |
+| The auth trailer | description, last sentence |
+| Anything about one parameter: default, bounds, what an out-of-range value does, accepted forms, where the value comes from | that parameter's schema description |
+| Returned fields | output schema |
+| Read-only, destructive, idempotent | annotations (say why only when a hint looks wrong, as `probe` does) |
 
-Keep it front-loaded and tight (~4–6 sentences); never restate what
-the input schema already documents parameter-by-parameter — that earns
-no points and costs tokens. `TestAllToolDescriptionsMeetMinimum`
-enforces the floor.
+The auth trailer is exact. Reads end with
+`Read-only: works with mcp:read tokens.` Writes end with
+`Requires the mcp scope (mcp:read tokens are refused) and at least
+the user role in the organization.`
 
-What Glama's graders penalised on the 2026-11-07 run (server A, 4.3/5,
-23 tools; listing `glama.ai/mcp/connectors/io.github.fclairamb/solidping`):
+Names in a description must be tools the default list exposes: point to
+`manage_status_page_*` with an `action`, never the legacy per-verb names.
 
-- **Parameters 3** whenever the text only restates the schema. Say what the
-  schema cannot: which params combine, which only apply with another one
-  (`status` only filters `include=notifications`), what an unknown
-  identifier does.
-- **Behavior** when the return shape or volume is missing: page size and
-  cap, "one unpaginated response", "no result history".
-- **Usage** when no sibling is named (`list_check_groups`, `list_regions`
-  scored 3–4 for this alone).
-- **Conciseness** for pagination mechanics in prose and for enumerating
-  `include` values the schema already lists.
-- Names in a description must be tools the default list exposes: point to
-  `manage_status_page_*` with an `action`, never the legacy per-verb names.
+Two tests hold the bounds. `TestAllToolDescriptionsMeetMinimum` is the
+floor. `TestToolDescriptionsStayWithinBudget` is the ceiling (900
+characters for a listed tool, 1500 for `manage_status_page_incident` and
+its five actions). Never raise the ceiling to fit a
+description: move a per-parameter fact to the schema, or replace a
+sentence.
+
+### When a description changes
+
+A description changes when the tool's behavior changes, when a sentence
+is false, or when an agent was seen picking the wrong tool or the wrong
+parameters because of it. Nothing else.
+
+A directory grade is not a reason. Glama's TDQS
+(`glama.ai/mcp/connectors/io.github.fclairamb/solidping`) is marked by a
+model. It gives a different mark to the same text on another day, and
+its dimensions pull against each other: Behavior and Parameters ask for
+more facts, Conciseness asks for fewer.
+
+From 2026-11-11 to 2026-12-04 a daily job rewrote descriptions from the
+reviewer's latest rationale. It made nine PRs for +0.2 (4.3 to 4.5, the
+grade was A the whole time):
+
+- `list_checks` lost its page sizes in #1094 ("repeats the schema"), got
+  them back in #1181 ("no default page size"), lost them again in #1202.
+  Its score went 4.6, 4.7, 4.4, 4.3 while it was edited every day.
+- `get_status_page` lost its `state` / `active` / `sectionIdentifier`
+  rules in #1140 ("restates the schema") and got them back in #1181
+  ("left to the schema").
+- The same reviewer run marked `create_status_page` down for listing its
+  returned fields and `list_checks` down for not describing its response.
+- Glama scored the server again after each release, and each new score
+  started the next run.
+- Quality is 0.6 × mean + 0.4 × minimum of 23 noisy tool scores. There
+  is always a lowest tool, so there was always a next PR.
+
+What is left is not description work. Coherence (30 % of the score) is
+4.25: Tool Count 4 (23 listed tools, 15 or fewer scores 5), Naming 4
+(`probe` is a bare verb), Completeness 4 (no tool to acknowledge or
+resolve an incident, check groups are read-only). Each needs a rename, a
+merge or a new tool, which breaks clients or adds to the count. These
+are product decisions.
 
 ## Caveats
 

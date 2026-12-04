@@ -16,13 +16,12 @@ import (
 func listChecksDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListChecks,
-		Description: "List the organization's monitoring checks, newest first. A limit above 100 is " +
-			"clamped to 100, not refused. q, labels and checkGroupUid combine with AND, and no filter " +
-			"returns every check. For the next page, pass pagination.cursor back as cursor with the " +
-			"same filters, or the cursor no longer matches. with=lastResult gives each check's latest " +
-			"status, which spares a list_results call per check. For one check's full health, use " +
-			"diagnose_check; with a known UID or slug, get_check is more direct. " +
-			"Read-only: works with mcp:read tokens.",
+		Description: "List the organization's monitoring checks, newest first. Returns one page in " +
+			"data, with pagination.total counting every match and pagination.cursor absent on the " +
+			"last page. q, labels and checkGroupUid combine with AND, and no filter returns every " +
+			"check. For the next page, pass pagination.cursor back as cursor with the same filters. " +
+			"For one check's full health, use diagnose_check. With a known UID or slug, get_check " +
+			"is more direct. Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			"q": stringProp(
 				"Case-insensitive substring match on check name or slug; several words must all match, e.g. \"api prod\".",
@@ -32,10 +31,12 @@ func listChecksDef() ToolDefinition {
 					"given labels with matching values (AND semantics), at most 20 labels. " +
 					"Example: {\"env\": \"production\", \"team\": \"api\"}.",
 			),
-			propCheckGroupUID: stringProp("Filter to checks in this group (UID or slug), e.g. \"core-services\"."),
+			propCheckGroupUID: stringProp(
+				"Filter to checks in this group: a UID or slug from list_check_groups, e.g. \"core-services\".",
+			),
 			propWith: stringProp(
 				"Comma-separated extra fields:\n" +
-					"  lastResult       — most recent result for each check\n" +
+					"  lastResult       — most recent result for each check (spares a list_results call per check)\n" +
 					"  lastStatusChange — when each check last changed status\n" +
 					"Example: \"lastResult,lastStatusChange\".",
 			),
