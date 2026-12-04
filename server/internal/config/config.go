@@ -831,6 +831,7 @@ type Config struct {
 	ACME         ACMEConfig         `koanf:"acme"`
 	Heartbeat    HeartbeatConfig    `koanf:"heartbeat"`
 	Demo         DemoConfig         `koanf:"demo"`
+	Usage        UsageConfig        `koanf:"usage"`
 	Headers      HeadersConfig      `koanf:"headers"`
 	AI           AIConfig           `koanf:"ai"`
 	RunMode      string             `koanf:"runmode"`   // "test" for test mode, empty for normal mode
@@ -2672,6 +2673,7 @@ func Load() (*Config, error) {
 		// so the dashboard captures through the first-party PostHogProxyPath; see
 		// BrowserAPIHost.
 		PostHog: PostHogConfig{Enabled: true},
+		Usage:   UsageConfig{URL: DefaultUsageURL},
 		// TracesSampleRate defaults to 0.0, explicitly (not a leftover Go zero
 		// value). SolidPing already ships OpenTelemetry tracing behind
 		// SP_OTEL_ENABLED; paying Sentry's transaction quota for a second,
@@ -2844,6 +2846,7 @@ func Load() (*Config, error) {
 	applyFileStorageEnv(&cfg.FileStorage)
 	applyWebPushEnv(&cfg.WebPush)
 	applyPostHogEnv(&cfg.PostHog)
+	applyUsageEnv(&cfg.Usage)
 	applySentryEnv(&cfg.Sentry)
 	applyWhatsAppEnv(&cfg.WhatsApp)
 	applyTelegramEnv(&cfg.Telegram)
@@ -3842,6 +3845,33 @@ func applyWebPushEnv(cfg *WebPushConfig) {
 	if v := os.Getenv("SP_WEBPUSH_ENABLED"); v == envTrue || v == "1" {
 		cfg.Enabled = true
 	}
+}
+
+// DefaultUsageURL is where the daily anonymous usage ping goes.
+const DefaultUsageURL = "https://usage.solidping.io/v1/solidping/pings"
+
+// EnvUsageOptOut is the operator opt-out of the daily usage ping. Environment
+// only, deliberately: there is no UI switch and no config key.
+const EnvUsageOptOut = "SP_I_USE_BUT_DONT_WANT_TO_HELP"
+
+// UsageConfig configures the daily anonymous usage ping.
+type UsageConfig struct {
+	// Disabled is set by SP_I_USE_BUT_DONT_WANT_TO_HELP (read by hand).
+	Disabled bool `koanf:"-"`
+	// URL is the receiver (SP_USAGE_URL).
+	URL string `koanf:"url"`
+}
+
+// applyUsageEnv reads the opt-out. It never fails open: a non-empty value that
+// is not a boolean disables the ping too.
+func applyUsageEnv(cfg *UsageConfig) {
+	v := strings.TrimSpace(os.Getenv(EnvUsageOptOut))
+	if v == "" {
+		return
+	}
+
+	parsed, err := strconv.ParseBool(v)
+	cfg.Disabled = err != nil || parsed
 }
 
 // applyPostHogEnv reads SP_POSTHOG_* into cfg. posthog.enabled and posthog.host

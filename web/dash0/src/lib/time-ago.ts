@@ -35,6 +35,18 @@ export function formatRelativeTime(
   const diffHour = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHour / 24);
 
+  // A future date (a scheduled run) reads "in 3h"; a few seconds of clock skew
+  // still reads "just now".
+  if (diffMs < -60_000) {
+    const aheadMin = Math.floor(-diffMs / 60_000);
+    const aheadHour = Math.floor(aheadMin / 60);
+    const aheadDay = Math.floor(aheadHour / 24);
+    if (aheadDay > 30) return date.toLocaleDateString();
+    if (aheadDay > 0) return t("timeAgo.inDays", { count: aheadDay });
+    if (aheadHour > 0) return t("timeAgo.inHours", { count: aheadHour });
+    return t("timeAgo.inMinutes", { count: aheadMin });
+  }
+
   if (diffDay > 30) return date.toLocaleDateString();
   if (diffDay > 0) return t("timeAgo.daysAgo", { count: diffDay });
   if (diffHour > 0) return t("timeAgo.hoursAgo", { count: diffHour });

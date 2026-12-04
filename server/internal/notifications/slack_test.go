@@ -2906,6 +2906,14 @@ func (m *mockDBService) CreateAppSettingsIfAbsent(_ context.Context, _ map[strin
 	panic("not implemented")
 }
 
+func (m *mockDBService) GetUsageCounts(_ context.Context) (*models.UsageCounts, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) NextPendingGlobalJobAt(_ context.Context, _ string) (*time.Time, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) SetAppSettings(_ context.Context, _ map[string]string) error {
 	panic("not implemented")
 }

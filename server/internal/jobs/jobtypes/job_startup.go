@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/registry"
@@ -13,7 +14,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
+	"github.com/fclairamb/solidping/server/internal/usage"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
@@ -215,6 +218,9 @@ func (r *StartupJobRun) ensureGlobalSweeps(ctx context.Context, jctx *jobdef.Job
 	if err := r.ensureGlobalSweep(ctx, jctx, jobdef.JobTypeRegionHealthSweep, "region health sweep"); err != nil {
 		return err
 	}
+
+	// The anonymous usage ping (spec 2026-12-04-02), a no-op when it is off.
+	r.ensureUsageJob(ctx, jctx)
 
 	// The platform watchdog, hourly: an instance that went blind between two
 	// deploys is reported on the first cycle after the restart rather than an
@@ -926,4 +932,63 @@ func seedAdminEmail(cfg *config.Config) string {
 	}
 
 	return defaults.Email
+}
+
+// usageFirstPingDelay is how long after enrolment the first usage ping goes.
+const usageFirstPingDelay = 12 * time.Hour
+
+// ensureUsageJob enrolls the install and schedules its first usage ping, when
+// the ping is on. A pending usage job is left alone: CreateJob would move its
+// scheduled_at, and a restart must not pull the next ping forward. Best effort.
+func (r *StartupJobRun) ensureUsageJob(ctx context.Context, jctx *jobdef.JobContext) {
+	if jctx.AppConfig == nil || jctx.DBService == nil || jctx.Services == nil || jctx.Services.Jobs == nil {
+		return
+	}
+
+	log := jctx.Logger
+
+	enabled, reason := usage.Enabled(jctx.AppConfig)
+	if !enabled {
+		log.InfoContext(ctx, "Anonymous usage ping is off", "reason", reason)
+
+		return
+	}
+
+	now := jctx.ClockNow()
+
+	identity, err := usage.EnsureIdentity(ctx, jctx.DBService, now)
+	if err != nil {
+		log.WarnContext(ctx, "Failed to enroll the usage ping (non-fatal)", "error", err)
+
+		return
+	}
+
+	next, err := jctx.DBService.NextPendingGlobalJobAt(ctx, string(jobdef.JobTypeUsage))
+	if err != nil {
+		log.WarnContext(ctx, "Failed to look up the usage ping job (non-fatal)", "error", err)
+
+		return
+	}
+
+	if next == nil {
+		firstPing := identity.EnrolledAt.Add(usageFirstPingDelay)
+		if firstPing.Before(now) {
+			firstPing = now
+		}
+
+		if _, err = jctx.Services.Jobs.CreateJob(
+			ctx, "", string(jobdef.JobTypeUsage), nil, &jobsvc.JobOptions{ScheduledAt: &firstPing},
+		); err != nil {
+			log.WarnContext(ctx, "Failed to schedule the usage ping (non-fatal)", "error", err)
+
+			return
+		}
+
+		next = &firstPing
+	}
+
+	log.InfoContext(ctx, "Anonymous usage ping is on: one daily JSON of counts, versions and host facts, never user data",
+		"nextPingAt", next.UTC().Format(time.RFC3339),
+		"docs", "https://docs.solidping.io/configuration/usage-ping",
+		"optOut", config.EnvUsageOptOut+"=true")
 }

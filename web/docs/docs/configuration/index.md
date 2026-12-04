@@ -333,6 +333,17 @@ nothing and the dashboard loads no analytics code whatsoever.
 
 See [Product Analytics](/configuration/analytics) for exactly what is and is not sent.
 
+### Anonymous Usage Ping
+
+Release builds send one anonymous usage ping a day. It is **on by default**.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_I_USE_BUT_DONT_WANT_TO_HELP` | - | `true` turns the ping off. A value that is not a boolean also turns it off |
+| `SP_USAGE_URL` | `https://usage.solidping.io/v1/solidping/pings` | Where the ping is sent |
+
+See [Usage Ping](/configuration/usage-ping) for exactly what is and is not sent.
+
 ### GitHub star nudges
 
 SolidPing discreetly invites users to star the GitHub repository: a link in the dashboard

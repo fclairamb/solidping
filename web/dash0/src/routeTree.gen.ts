@@ -76,6 +76,7 @@ import { Route as OrgsOrgStatusPagesStatusPageUidRouteImport } from './routes/or
 import { Route as OrgsOrgSlosNewRouteImport } from './routes/orgs/$org/slos.new'
 import { Route as OrgsOrgSlosUidRouteImport } from './routes/orgs/$org/slos.$uid'
 import { Route as OrgsOrgServerWebRouteImport } from './routes/orgs/$org/server.web'
+import { Route as OrgsOrgServerUsageRouteImport } from './routes/orgs/$org/server.usage'
 import { Route as OrgsOrgServerSlackRouteImport } from './routes/orgs/$org/server.slack'
 import { Route as OrgsOrgServerPerformanceRouteImport } from './routes/orgs/$org/server.performance'
 import { Route as OrgsOrgServerNotificationsRouteImport } from './routes/orgs/$org/server.notifications'
@@ -512,6 +513,11 @@ const OrgsOrgSlosUidRoute = OrgsOrgSlosUidRouteImport.update({
 const OrgsOrgServerWebRoute = OrgsOrgServerWebRouteImport.update({
   id: '/web',
   path: '/web',
+  getParentRoute: () => OrgsOrgServerRoute,
+} as any)
+const OrgsOrgServerUsageRoute = OrgsOrgServerUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => OrgsOrgServerRoute,
 } as any)
 const OrgsOrgServerSlackRoute = OrgsOrgServerSlackRouteImport.update({
@@ -1125,6 +1131,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/server/notifications': typeof OrgsOrgServerNotificationsRoute
   '/orgs/$org/server/performance': typeof OrgsOrgServerPerformanceRoute
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
+  '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
   '/orgs/$org/slos/$uid': typeof OrgsOrgSlosUidRouteWithChildren
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
@@ -1262,6 +1269,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/server/notifications': typeof OrgsOrgServerNotificationsRoute
   '/orgs/$org/server/performance': typeof OrgsOrgServerPerformanceRoute
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
+  '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
   '/orgs/$org/status-pages/new': typeof OrgsOrgStatusPagesNewRoute
@@ -1421,6 +1429,7 @@ export interface FileRoutesById {
   '/orgs/$org/server/notifications': typeof OrgsOrgServerNotificationsRoute
   '/orgs/$org/server/performance': typeof OrgsOrgServerPerformanceRoute
   '/orgs/$org/server/slack': typeof OrgsOrgServerSlackRoute
+  '/orgs/$org/server/usage': typeof OrgsOrgServerUsageRoute
   '/orgs/$org/server/web': typeof OrgsOrgServerWebRoute
   '/orgs/$org/slos/$uid': typeof OrgsOrgSlosUidRouteWithChildren
   '/orgs/$org/slos/new': typeof OrgsOrgSlosNewRoute
@@ -1584,6 +1593,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/notifications'
     | '/orgs/$org/server/performance'
     | '/orgs/$org/server/slack'
+    | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
     | '/orgs/$org/slos/$uid'
     | '/orgs/$org/slos/new'
@@ -1721,6 +1731,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/notifications'
     | '/orgs/$org/server/performance'
     | '/orgs/$org/server/slack'
+    | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
     | '/orgs/$org/slos/new'
     | '/orgs/$org/status-pages/new'
@@ -1879,6 +1890,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/notifications'
     | '/orgs/$org/server/performance'
     | '/orgs/$org/server/slack'
+    | '/orgs/$org/server/usage'
     | '/orgs/$org/server/web'
     | '/orgs/$org/slos/$uid'
     | '/orgs/$org/slos/new'
@@ -2437,6 +2449,13 @@ declare module '@tanstack/react-router' {
       path: '/web'
       fullPath: '/orgs/$org/server/web'
       preLoaderRoute: typeof OrgsOrgServerWebRouteImport
+      parentRoute: typeof OrgsOrgServerRoute
+    }
+    '/orgs/$org/server/usage': {
+      id: '/orgs/$org/server/usage'
+      path: '/usage'
+      fullPath: '/orgs/$org/server/usage'
+      preLoaderRoute: typeof OrgsOrgServerUsageRouteImport
       parentRoute: typeof OrgsOrgServerRoute
     }
     '/orgs/$org/server/slack': {
@@ -3484,6 +3503,7 @@ interface OrgsOrgServerRouteChildren {
   OrgsOrgServerNotificationsRoute: typeof OrgsOrgServerNotificationsRoute
   OrgsOrgServerPerformanceRoute: typeof OrgsOrgServerPerformanceRoute
   OrgsOrgServerSlackRoute: typeof OrgsOrgServerSlackRoute
+  OrgsOrgServerUsageRoute: typeof OrgsOrgServerUsageRoute
   OrgsOrgServerWebRoute: typeof OrgsOrgServerWebRoute
   OrgsOrgServerIndexRoute: typeof OrgsOrgServerIndexRoute
   OrgsOrgServerEntitlementsTargetOrgRoute: typeof OrgsOrgServerEntitlementsTargetOrgRoute
@@ -3505,6 +3525,7 @@ const OrgsOrgServerRouteChildren: OrgsOrgServerRouteChildren = {
   OrgsOrgServerNotificationsRoute: OrgsOrgServerNotificationsRoute,
   OrgsOrgServerPerformanceRoute: OrgsOrgServerPerformanceRoute,
   OrgsOrgServerSlackRoute: OrgsOrgServerSlackRoute,
+  OrgsOrgServerUsageRoute: OrgsOrgServerUsageRoute,
   OrgsOrgServerWebRoute: OrgsOrgServerWebRoute,
   OrgsOrgServerIndexRoute: OrgsOrgServerIndexRoute,
   OrgsOrgServerEntitlementsTargetOrgRoute:

@@ -237,6 +237,13 @@ const (
 	// delivered to super admins, which is exactly what must not be reachable
 	// from POST /orgs/:org/jobs.
 	JobTypeOperatorNotice JobType = "operator_notice"
+	// JobTypeUsage sends the daily anonymous usage ping (counts, versions,
+	// host facts). Global and self-rescheduling every 24h; a disabled ping
+	// does not reschedule.
+	//
+	// Deliberately absent from publiclyCreatableJobTypes — it makes an
+	// outbound call and reads instance-wide data.
+	JobTypeUsage JobType = "usage"
 )
 
 // publiclyCreatableJobTypes is the allowlist of job types that may be enqueued

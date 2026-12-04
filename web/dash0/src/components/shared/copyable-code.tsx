@@ -31,10 +31,13 @@ export function CopyableCode({
   code,
   secret = false,
   "data-testid": testId,
+  copyTestId,
 }: {
   code: string;
   secret?: boolean;
   "data-testid"?: string;
+  /** Test id of the copy button. */
+  copyTestId?: string;
 }) {
   const { t } = useTranslation("common");
   const [copied, setCopied] = useState(false);
@@ -57,6 +60,7 @@ export function CopyableCode({
       <button
         type="button"
         onClick={onCopy}
+        data-testid={copyTestId}
         aria-label={copied ? t("copied") : t("copyToClipboard")}
         className="absolute right-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
       >

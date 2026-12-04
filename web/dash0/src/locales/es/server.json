@@ -18,7 +18,8 @@
     "entitlements": "Límites",
     "users": "Usuarios",
     "notifications": "Notificaciones",
-    "activation": "Activación"
+    "activation": "Activación",
+    "usage": "Uso"
   },
   "aggregation": {
     "title": "Agregación",
@@ -551,5 +552,42 @@
       "exit": "Salir"
     },
     "forbidden": "No disponible mientras ves el panel como otro usuario."
+  },
+  "usage": {
+    "title": "Ping de uso",
+    "description": "Por qué SolidPing envía cada día un ping de uso anónimo, cómo funciona y los datos exactos que envía su instalación.",
+    "why": {
+      "title": "Por qué",
+      "body": "SolidPing es autoalojado, así que el proyecto no puede saber cuántas instalaciones existen ni qué funciones se usan. Este ping es la única señal y decide qué se construye y qué se mantiene."
+    },
+    "how": {
+      "title": "Cómo",
+      "schedule": "Una vez al día se envía un ping a:",
+      "content": "Solo contiene un ID de instalación aleatorio, recuentos, versiones y datos del host: ningún nombre, URL, correo, slug ni configuración de checks.",
+      "privacy": "El receptor no almacena la dirección IP (conserva un hash cuya clave cambia a diario, para limitar el spam) y su código fuente es público.",
+      "docs": "Leer la documentación",
+      "source": "Ver el código del receptor",
+      "optOut": "Para desactivarlo, defina esta variable de entorno y reinicie el servidor:"
+    },
+    "sent": {
+      "title": "Qué se envía",
+      "enabled": "Activado",
+      "disabled": "Desactivado",
+      "reasons": {
+        "opt_out": "Desactivado por la variable de entorno de exclusión.",
+        "run_mode": "Desactivado en modo de ejecución de prueba o demo.",
+        "dev_build": "Desactivado en una compilación de desarrollo.",
+        "unknown": "Desactivado."
+      },
+      "headingEnabled": "Esto es exactamente lo que se envía",
+      "headingDisabled": "Esto es lo que se enviaría si el ping estuviera activado",
+      "nextPing": "Próximo ping",
+      "lastSent": "Último envío",
+      "lastStatus": "Último estado",
+      "never": "Nunca",
+      "installUid": "ID de instalación",
+      "copy": "Copiar contenido"
+    },
+    "loadError": "No se pudieron cargar los detalles del ping de uso."
   }
 }

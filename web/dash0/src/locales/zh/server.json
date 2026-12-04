@@ -18,7 +18,8 @@
     "entitlements": "组织限额",
     "users": "用户",
     "notifications": "通知",
-    "activation": "上手进度"
+    "activation": "上手进度",
+    "usage": "使用情况"
   },
   "aggregation": {
     "title": "聚合",
@@ -551,5 +552,42 @@
       "exit": "退出"
     },
     "forbidden": "以其他用户身份查看仪表盘时不可用。"
+  },
+  "usage": {
+    "title": "使用情况上报",
+    "description": "SolidPing 为什么每天发送匿名使用情况上报、它如何工作,以及您的安装实际发送的数据。",
+    "why": {
+      "title": "原因",
+      "body": "SolidPing 是自托管的,因此项目无法得知有多少安装实例,也不知道哪些功能被使用。这个上报是唯一的信号,它决定了开发什么、保留什么。"
+    },
+    "how": {
+      "title": "方式",
+      "schedule": "每天发送一次上报,目标地址:",
+      "content": "仅包含随机的安装 ID、计数、版本和主机信息:不含名称、URL、邮箱、slug 或检查配置。",
+      "privacy": "接收方不会存储 IP 地址(只保留每天更换密钥的哈希,以限制垃圾请求),其源代码是公开的。",
+      "docs": "阅读文档",
+      "source": "查看接收端源代码",
+      "optOut": "如需关闭,请设置此环境变量并重启服务器:"
+    },
+    "sent": {
+      "title": "发送的内容",
+      "enabled": "已启用",
+      "disabled": "已禁用",
+      "reasons": {
+        "opt_out": "已被退出环境变量禁用。",
+        "run_mode": "在测试或演示运行模式下已禁用。",
+        "dev_build": "在开发构建中已禁用。",
+        "unknown": "已禁用。"
+      },
+      "headingEnabled": "以下正是实际发送的内容",
+      "headingDisabled": "如果启用上报,将发送以下内容",
+      "nextPing": "下次上报",
+      "lastSent": "上次发送",
+      "lastStatus": "上次状态",
+      "never": "从未",
+      "installUid": "安装 ID",
+      "copy": "复制内容"
+    },
+    "loadError": "无法加载使用情况上报详情。"
   }
 }
