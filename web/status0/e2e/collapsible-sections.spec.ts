@@ -144,4 +144,27 @@ test.describe("Public status page - collapsible sections", () => {
     await expect(header).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("resource-status-badge")).toHaveCount(0);
   });
+
+  test("a closed section header is vertically centred in its card", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mock(page, [
+      section("folded", 0, "operational", true, [resource("a", "Alpha", "up")]),
+    ]);
+
+    const header = toggle(page, "folded");
+    await expect(header).toHaveAttribute("aria-expanded", "false");
+    // The card is the toggle's nearest ancestor with a border.
+    const gaps = await header.evaluate((el) => {
+      let card = el.parentElement;
+      while (card && getComputedStyle(card).borderTopWidth === "0px") {
+        card = card.parentElement;
+      }
+      const c = card!.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      return { top: b.top - c.top, bottom: c.bottom - b.bottom };
+    });
+    expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
+  });
 });

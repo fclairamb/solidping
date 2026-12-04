@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
@@ -431,7 +432,10 @@ function SectionCard({
           section stops competing with the page h1. The uppercase micro-label
           style is deliberately NOT used here — in dash0 that belongs to KPI
           tiles, and a section is a list container. */}
-      <CardHeader className="pb-3">
+      {/* Collapsed, the header is the whole card: keep its padding symmetric
+          so the row sits centred. The tighter bottom only applies when the
+          rows follow. */}
+      <CardHeader className={open ? "pb-3" : undefined}>
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -463,9 +467,11 @@ function SectionCard({
               </span>
             </>
           )}
-          <span aria-hidden="true" className="text-muted-foreground">
-            {open ? "▾" : "▸"}
-          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`}
+            data-testid="status-section-chevron"
+          />
         </button>
       </CardHeader>
       {open && (
