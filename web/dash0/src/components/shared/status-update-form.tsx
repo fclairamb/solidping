@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TranslationsEditor } from "@/components/shared/translations-editor";
 import type { Translations } from "@/lib/localized-text";
+import { toDatetimeLocalValue } from "@/lib/datetime-local-input";
 import {
   Select,
   SelectContent,
@@ -53,7 +54,7 @@ export function emptyFormData(defaultPageUid = ""): StatusUpdateFormData {
     title: "",
     bodyMarkdown: "",
     linkUrl: "",
-    publishedAt: new Date().toISOString().slice(0, 16),
+    publishedAt: toDatetimeLocalValue(),
     translations: {},
   };
 }
@@ -67,7 +68,7 @@ export function formDataFromUpdate(update: StatusUpdate): StatusUpdateFormData {
     title: update.title,
     bodyMarkdown: update.bodyMarkdown,
     linkUrl: update.linkUrl ?? "",
-    publishedAt: new Date(update.publishedAt).toISOString().slice(0, 16),
+    publishedAt: toDatetimeLocalValue(update.publishedAt),
     translations: { ...(update.translations ?? {}) },
   };
 }
