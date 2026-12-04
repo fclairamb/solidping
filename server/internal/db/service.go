@@ -1830,6 +1830,15 @@ type Service interface {
 	// sees some of the new values next to some of the old ones.
 	SetAppSettings(ctx context.Context, settings map[string]string) error
 
+	// GetUsageCounts returns the anonymous census behind the usage ping
+	// (users, orgs, status pages, checks and integrations by type). Soft-deleted
+	// rows are excluded.
+	GetUsageCounts(ctx context.Context) (*models.UsageCounts, error)
+
+	// NextPendingGlobalJobAt returns the scheduled_at of the pending job of the
+	// type that belongs to no organization, nil when there is none.
+	NextPendingGlobalJobAt(ctx context.Context, jobType string) (*time.Time, error)
+
 	// --- TLS asset storage (spec 2026-07-26-01) ---
 	//
 	// Backing store for the certmagic.Storage implementation in

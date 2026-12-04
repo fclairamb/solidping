@@ -1960,6 +1960,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	systemActions.POST("/email-inbox/test", systemHandler.EmailInboxTest)
 	systemActions.POST("/email-inbox/sync", systemHandler.EmailInboxSync)
 	systemActions.GET("/activation", systemHandler.ListActivationFunnel)
+	// The exact payload of the daily anonymous usage ping and its schedule
+	// (spec 2026-12-04-02).
+	systemActions.GET("/usage", systemHandler.GetUsage)
 	systemActions.GET("/discord-setup", systemHandler.DiscordSetup)
 	systemActions.GET("/scheduling/lane-load", systemHandler.LaneLoad)
 	// Global user directory (spec 2026-09-19-04): search/page every user
