@@ -700,13 +700,14 @@ test.describe("Dashboard", () => {
     );
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
 
-    // The header link is hidden on a phone; the footer link stays.
-    await expect(page.getByTestId("checks-glance-view-all")).toBeHidden();
-    await expect(page.getByTestId("checks-glance-footer")).toBeVisible();
-
-    // Positive control: on a desktop width the header link shows.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.getByTestId("checks-glance-view-all")).toBeVisible();
+    // The header "View all" link stays, on the picker's row and inside the card.
+    const viewAll = page.getByTestId("checks-glance-view-all");
+    await expect(viewAll).toBeVisible();
+    const link = (await viewAll.boundingBox())!;
+    const picker = (await page.getByTestId("glance-rows-10").boundingBox())!;
+    expect(Math.abs(link.y + link.height / 2 - (picker.y + picker.height / 2))).toBeLessThanOrEqual(2);
+    const card = (await page.getByTestId("checks-glance").boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(card.x + card.width);
   });
 
   test("with 100 rows on a phone the card scrolls with the page and the footer link is reachable", async ({

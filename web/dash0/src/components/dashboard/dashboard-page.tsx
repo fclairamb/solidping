@@ -874,7 +874,7 @@ function ChecksGlanceList({
             {t("glance.description")}
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2 sm:justify-end">
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
           <SegmentedControl<`${GlanceRows}`>
             className="flex-nowrap"
             value={`${glanceRows}`}
@@ -887,12 +887,11 @@ function ChecksGlanceList({
               testId: `glance-rows-${value}`,
             }))}
           />
-          {/* Hidden on a phone: the card footer links to the same list. */}
           <Button
             asChild
             variant="ghost"
             size="sm"
-            className="hidden text-xs font-medium gap-1 text-primary sm:inline-flex"
+            className="shrink-0 whitespace-nowrap text-xs font-medium gap-1 text-primary"
           >
             <Link to="/orgs/$org/checks" params={{ org }} data-testid="checks-glance-view-all">
               {t("glance.viewAll", { count: totalCount })} <ArrowRight className="h-3 w-3" />
