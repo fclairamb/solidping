@@ -18,7 +18,8 @@
     "entitlements": "Kontingente",
     "users": "Benutzer",
     "notifications": "Benachrichtigungen",
-    "activation": "Aktivierung"
+    "activation": "Aktivierung",
+    "usage": "Nutzung"
   },
   "aggregation": {
     "title": "Aggregation",
@@ -551,5 +552,42 @@
       "exit": "Beenden"
     },
     "forbidden": "Nicht verfügbar, während Sie das Dashboard als anderer Benutzer ansehen."
+  },
+  "usage": {
+    "title": "Nutzungs-Ping",
+    "description": "Warum SolidPing täglich einen anonymen Nutzungs-Ping sendet, wie er funktioniert und welche Daten Ihre Installation genau sendet.",
+    "why": {
+      "title": "Warum",
+      "body": "SolidPing wird selbst gehostet, daher kann das Projekt weder sehen, wie viele Installationen es gibt, noch welche Funktionen genutzt werden. Dieser Ping ist das einzige Signal und entscheidet, was gebaut und was behalten wird."
+    },
+    "how": {
+      "title": "Wie",
+      "schedule": "Einmal täglich wird ein Ping gesendet an:",
+      "content": "Er enthält nur eine zufällige Installations-ID, Zählwerte, Versionen und Host-Angaben: keine Namen, URLs, E-Mail-Adressen, Slugs oder Check-Konfigurationen.",
+      "privacy": "Der Empfänger speichert die IP-Adresse nicht (er behält einen Hash, dessen Schlüssel sich täglich ändert, um Spam zu begrenzen), und sein Quellcode ist öffentlich.",
+      "docs": "Dokumentation lesen",
+      "source": "Quellcode des Empfängers ansehen",
+      "optOut": "Zum Deaktivieren setzen Sie diese Umgebungsvariable und starten den Server neu:"
+    },
+    "sent": {
+      "title": "Was gesendet wird",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "reasons": {
+        "opt_out": "Durch die Opt-out-Umgebungsvariable deaktiviert.",
+        "run_mode": "Im Test- oder Demo-Modus deaktiviert.",
+        "dev_build": "In einem Entwicklungs-Build deaktiviert.",
+        "unknown": "Deaktiviert."
+      },
+      "headingEnabled": "Genau das wird gesendet",
+      "headingDisabled": "Das würde gesendet, wenn der Ping aktiviert wäre",
+      "nextPing": "Nächster Ping",
+      "lastSent": "Zuletzt gesendet",
+      "lastStatus": "Letzter Status",
+      "never": "Nie",
+      "installUid": "Installations-ID",
+      "copy": "Inhalt kopieren"
+    },
+    "loadError": "Die Details des Nutzungs-Pings konnten nicht geladen werden."
   }
 }

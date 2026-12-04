@@ -5528,6 +5528,25 @@ export function useDiscordSetup() {
   });
 }
 
+export interface SystemUsageResponse {
+  enabled: boolean;
+  disabledReason: string;
+  endpoint: string;
+  optOutEnvVar: string;
+  nextPingAt?: string;
+  lastSentAt?: string;
+  lastStatus: string;
+  payload: Record<string, unknown> | null;
+}
+
+/** GET /api/v1/system/usage: the exact usage-ping payload and its schedule. */
+export function useSystemUsage() {
+  return useQuery({
+    queryKey: ["system-usage"],
+    queryFn: () => apiFetch<SystemUsageResponse>("/api/v1/system/usage"),
+  });
+}
+
 export function useSystemParameters() {
   return useQuery({
     queryKey: ["system-parameters"],

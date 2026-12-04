@@ -18,7 +18,8 @@
     "entitlements": "Droits",
     "users": "Utilisateurs",
     "notifications": "Notifications",
-    "activation": "Activation"
+    "activation": "Activation",
+    "usage": "Utilisation"
   },
   "aggregation": {
     "title": "Agrégation",
@@ -551,5 +552,42 @@
       "exit": "Quitter"
     },
     "forbidden": "Indisponible pendant que vous voyez le tableau de bord en tant qu'un autre utilisateur."
+  },
+  "usage": {
+    "title": "Ping d'utilisation",
+    "description": "Pourquoi SolidPing envoie un ping d'utilisation anonyme chaque jour, comment il fonctionne et les données exactes envoyées par votre installation.",
+    "why": {
+      "title": "Pourquoi",
+      "body": "SolidPing est auto-hébergé : le projet ne peut pas savoir combien d'installations existent ni quelles fonctionnalités sont utilisées. Ce ping est le seul signal, et il décide de ce qui est développé et de ce qui est conservé."
+    },
+    "how": {
+      "title": "Comment",
+      "schedule": "Une fois par jour, un ping est envoyé à :",
+      "content": "Il ne contient qu'un identifiant d'installation aléatoire, des compteurs, des versions et des informations sur l'hôte : aucun nom, URL, e-mail, slug ni configuration de check.",
+      "privacy": "Le récepteur ne stocke pas l'adresse IP (il garde un hachage dont la clé change chaque jour, pour limiter le spam), et son code source est public.",
+      "docs": "Lire la documentation",
+      "source": "Voir le code du récepteur",
+      "optOut": "Pour le désactiver, définissez cette variable d'environnement puis redémarrez le serveur :"
+    },
+    "sent": {
+      "title": "Ce qui est envoyé",
+      "enabled": "Activé",
+      "disabled": "Désactivé",
+      "reasons": {
+        "opt_out": "Désactivé par la variable d'environnement de désactivation.",
+        "run_mode": "Désactivé en mode d'exécution test ou démo.",
+        "dev_build": "Désactivé dans une version de développement.",
+        "unknown": "Désactivé."
+      },
+      "headingEnabled": "Voici exactement ce qui est envoyé",
+      "headingDisabled": "Voici ce qui serait envoyé si le ping était activé",
+      "nextPing": "Prochain ping",
+      "lastSent": "Dernier envoi",
+      "lastStatus": "Dernier statut",
+      "never": "Jamais",
+      "installUid": "ID d'installation",
+      "copy": "Copier le contenu"
+    },
+    "loadError": "Impossible de charger les détails du ping d'utilisation."
   }
 }
