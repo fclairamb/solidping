@@ -153,7 +153,10 @@
     "minutesAgo": "il y a {{count}} min",
     "hoursAgo": "il y a {{count}} h",
     "daysAgo": "il y a {{count}} j",
-    "localSuffix": "locale"
+    "localSuffix": "locale",
+    "inMinutes": "dans {{count}} min",
+    "inHours": "dans {{count}} h",
+    "inDays": "dans {{count}} j"
   },
   "agentVersion": {
     "unknown": "inconnu",

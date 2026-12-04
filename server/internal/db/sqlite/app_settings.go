@@ -8,6 +8,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/db/usagecounts"
 )
 
 // GetAppSetting returns the value for the given key.
@@ -107,4 +108,15 @@ func (s *Service) SetAppSettings(ctx context.Context, settings map[string]string
 	}
 
 	return nil
+}
+
+// GetUsageCounts returns the anonymous census behind the usage ping.
+func (s *Service) GetUsageCounts(ctx context.Context) (*models.UsageCounts, error) {
+	return usagecounts.Query(ctx, s.db)
+}
+
+// NextPendingGlobalJobAt returns the scheduled_at of the pending global job of
+// the type, nil when there is none.
+func (s *Service) NextPendingGlobalJobAt(ctx context.Context, jobType string) (*time.Time, error) {
+	return usagecounts.NextPendingGlobalJobAt(ctx, s.db, jobType)
 }

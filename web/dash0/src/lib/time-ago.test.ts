@@ -44,6 +44,17 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(now, t, now)).toBe("just now");
   });
 
+  it("renders future dates (a scheduled run)", () => {
+    expect(formatRelativeTime(new Date("2026-08-14T12:14:00Z"), t, now)).toBe("in 14m");
+    expect(formatRelativeTime(new Date("2026-08-14T15:00:00Z"), t, now)).toBe("in 3h");
+    expect(formatRelativeTime(new Date("2026-08-18T12:00:00Z"), t, now)).toBe("in 4d");
+    expect(formatRelativeTime(new Date("2026-10-18T12:00:00Z"), t, now)).toBe(
+      new Date("2026-10-18T12:00:00Z").toLocaleDateString(),
+    );
+    // Small clock skew stays "just now".
+    expect(formatRelativeTime(new Date("2026-08-14T12:00:30Z"), t, now)).toBe("just now");
+  });
+
   it("renders minutes", () => {
     expect(
       formatRelativeTime(new Date("2026-08-14T11:46:00Z"), t, now),

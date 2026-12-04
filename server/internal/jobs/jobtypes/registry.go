@@ -87,6 +87,7 @@ var jobDefinitionFactories = map[jobdef.JobType]func() jobdef.JobDefinition{
 	jobdef.JobTypeOperatorNotice: func() jobdef.JobDefinition {
 		return &OperatorNoticeJobDefinition{}
 	},
+	jobdef.JobTypeUsage: func() jobdef.JobDefinition { return &UsageJobDefinition{} },
 }
 
 // GetJobDefinition retrieves a job definition by type.
