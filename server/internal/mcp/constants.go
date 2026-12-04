@@ -12,7 +12,7 @@ const (
 	descRegionsFilter = "Comma-separated region slugs, e.g. \"eu-west-1,us-east-1\"."
 	descLabelFilter   = "Label filter as \"key:value,key2:value2\". " +
 		"Example: \"env:prod,team:api\"."
-	descLimit  = "Max results (1-100, default 20)."
+	descLimit  = "Page size, 20 by default. A value outside 1-100 is clamped, not refused."
 	descCursor = "Opaque pagination cursor returned by a previous response. " +
 		"Omit on the first page."
 )

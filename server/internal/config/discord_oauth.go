@@ -42,7 +42,7 @@ const (
 	DefaultJWTSecret = "change-me-in-production"
 
 	// DevJWTSecret is the publicly-known constant the repository's development
-	// docker-compose.yml ships. Like DefaultJWTSecret it is never a real secret:
+	// docker-compose.dev.yml ships. Like DefaultJWTSecret it is never a real secret:
 	// an operator who copies the dev compose into production must not end up
 	// with a world-readable JWT signing key, so it is treated as a placeholder
 	// too (see IsPlaceholderJWTSecret).

@@ -122,7 +122,7 @@ export default async function globalTeardown(): Promise<void> {
 
     // Step 2: Stop PostgreSQL
     console.log("[teardown] Step 2: Stopping PostgreSQL...");
-    await execCommand("docker", ["compose", "down"], { cwd: PROJECT_ROOT });
+    await execCommand("docker", ["compose", "-f", "docker-compose.dev.yml", "down"], { cwd: PROJECT_ROOT });
     console.log("[teardown] PostgreSQL stopped successfully.\n");
 
     console.log("[teardown] Global teardown completed successfully!\n");

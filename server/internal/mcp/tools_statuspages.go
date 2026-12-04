@@ -219,13 +219,12 @@ func (h *Handler) statusPageWithIncludes(
 func createStatusPageDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolCreateStatusPage,
-		Description: "Create a status page and return it: uid, slug, name, visibility, default and " +
-			"enabled flags. A duplicate slug fails with a conflict. The first page of an organization " +
-			"becomes its default, and isDefault:true moves the default to the new page. A new page is " +
-			"enabled, public, and seeded with one \"Services\" section: add sections with " +
-			"manage_status_page_section and pin checks with manage_status_page_resource. Not " +
-			"quota-limited; reversible with delete_status_page. Use update_status_page " +
-			"instead to change an existing page. Requires the mcp scope (mcp:read tokens are " +
+		Description: "Create a status page and return it. A duplicate slug fails with a conflict. " +
+			"The first page of an organization becomes its default, and isDefault:true moves the " +
+			"default to the new page. A new page is enabled, public, and seeded with one \"Services\" " +
+			"section. Add sections with manage_status_page_section and pin checks with " +
+			"manage_status_page_resource. Not quota-limited, and reversible with delete_status_page. " +
+			"Use update_status_page instead to change an existing page. Requires the mcp scope (mcp:read tokens are " +
 			"refused) and at least the user role in the organization.",
 		InputSchema: objectSchema(autoPublishProps(map[string]any{
 			schemaKeyName:        stringProp("Status page display name (required), e.g. \"Public status\"."),

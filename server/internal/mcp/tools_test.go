@@ -254,6 +254,38 @@ func TestAllToolDescriptionsMeetMinimum(t *testing.T) {
 	}
 }
 
+// TestToolDescriptionsStayWithinBudget caps the description of every listed
+// tool. From 2026-11-11 to 2026-12-04, nine passes chasing a directory grade
+// added and removed the same sentences, and the descriptions only grew
+// (wiki/features/mcp.md, "Writing the description"). A fact about one
+// parameter goes in that parameter's schema description. A new sentence here
+// replaces another one. Never raise the budget to fit a description.
+func TestToolDescriptionsStayWithinBudget(t *testing.T) {
+	t.Parallel()
+
+	const maxToolDescChars = 900
+
+	// manage_status_page_incident documents five actions on customer-visible data.
+	overBudget := map[string]int{toolManageStatusPageIncident: 1500}
+
+	handler := newTestHandler()
+
+	for i := range handler.tools {
+		tool := handler.tools[i]
+		if handler.toolsets[tool.Name] == toolsetLegacy {
+			continue
+		}
+
+		limit := maxToolDescChars
+		if custom, ok := overBudget[tool.Name]; ok {
+			limit = custom
+		}
+
+		require.LessOrEqual(t, len(tool.Description), limit,
+			"tool %q description is over its budget: move per-parameter facts to the input schema", tool.Name)
+	}
+}
+
 // lintToolDefinition returns every registry-quality violation of one tool
 // (spec 2026-09-30-03). Directories such as Smithery and Glama score exactly
 // these: a real description that opens with a verb and every input property,
