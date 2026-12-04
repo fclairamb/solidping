@@ -9,7 +9,7 @@
 # Env:
 #   HEAD_BIN   the HEAD server binary (default: ./solidping, see `make test-upgrade`)
 #   SKIP_TAGS  space-separated tags left out of the matrix (default: SKIP_TAGS below)
-#   PG_IMAGE   Postgres image for the old and new side (default: docker-compose.yml's)
+#   PG_IMAGE   Postgres image for the old and new side (default: docker-compose.dev.yml's)
 #   IMAGE_WAIT seconds to wait for the released image to be published (default: 0).
 #              CI sets it: a tag exists minutes before the image its own CI pushes.
 #
@@ -89,8 +89,8 @@ if [[ "$engine" == "sqlite" ]]; then
     command -v sqlite3 >/dev/null || { echo "upgrade-test: sqlite3 is required" >&2; exit 2; }
 fi
 
-pg_image="${PG_IMAGE:-$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$root/docker-compose.yml" | head -n 1)}"
-# 18.6 is what docker-compose.yml and docker-compose.build.yml run (no Helm chart
+pg_image="${PG_IMAGE:-$(sed -n 's/^ *image: *\(postgres:[^ ]*\).*/\1/p' "$root/docker-compose.dev.yml" | head -n 1)}"
+# 18.6 is what docker-compose.dev.yml and docker-compose.build.yml run (no Helm chart
 # in this repo); the fallback only matters if the sed finds nothing.
 pg_image="${pg_image:-postgres:18.6}"
 

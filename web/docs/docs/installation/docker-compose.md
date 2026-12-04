@@ -62,7 +62,17 @@ no such constraint and is the only option once you run more than one
 
 ## Production Setup
 
-For production, use stronger credentials and persistent storage:
+The repository's root
+[`docker-compose.yml`](https://github.com/fclairamb/solidping/blob/main/docker-compose.yml)
+is a ready-to-run production file (released image, PostgreSQL, persistent
+volumes, no default credential). From a clone:
+
+```bash
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
+```
+
+To write your own, use stronger credentials and persistent storage:
 
 ```yaml
 version: '3.8'
@@ -253,8 +263,8 @@ Notes:
   SolidPing hands the proxy to Chrome and answers its authentication. The
   proxy must be reachable from the `browser` container. See
   [Outbound HTTP proxy](/configuration/outbound-proxy#browser-checks).
-- The repository's own `docker-compose.yml` carries this service behind a
-  profile — `docker compose --profile browser up -d`.
+- The repository's development `docker-compose.dev.yml` carries this service behind a
+  profile — `docker compose -f docker-compose.dev.yml --profile browser up -d`.
 - Without `SP_CHECKERS_BROWSER_CDP_URL`, SolidPing falls back to a locally
   installed Chrome (`SP_CHECKERS_BROWSER_CHROME_PATH`, or the usual binary
   names). It never downloads one.
