@@ -218,7 +218,7 @@ func TestReportJSONShape(t *testing.T) {
 		}
 
 		require.ElementsMatch(t,
-			[]string{"schema", "sentAt", "version", "context", "metrics"}, keys,
+			[]string{"schema", "date", "version", "context", "metrics"}, keys,
 			"installUid is omitted while no identity exists")
 
 		var metrics map[string]any
@@ -250,5 +250,5 @@ func TestReportJSONRootKeysWithIdentity(t *testing.T) {
 		keys = append(keys, key)
 	}
 
-	require.ElementsMatch(t, []string{"schema", "installUid", "sentAt", "version", "context", "metrics"}, keys)
+	require.ElementsMatch(t, []string{"schema", "installUid", "date", "version", "context", "metrics"}, keys)
 }

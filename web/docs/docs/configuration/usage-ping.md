@@ -25,7 +25,7 @@ That signal decides what gets built and what gets kept.
 {
   "schema": 1,
   "installUid": "8c1f0e0e-5d0b-4e55-9c0a-2f6f1f0c7a11",
-  "sentAt": "2026-12-04T10:00:00Z",
+  "date": "2026-12-04T10:00:00Z",
   "version": "0.65.0",
   "context": {
     "commit": "0ae8a29ba",
@@ -47,7 +47,7 @@ That signal decides what gets built and what gets kept.
 - `schema`: version of the payload, bumped only when a field changes meaning.
 - `installUid`: a random identifier generated at first start and kept forever.
   It is not derived from anything on your machine.
-- `sentAt`: when the ping was built.
+- `date`: when the ping was built.
 - `version`: the running SolidPing version.
 - `context`: facts about the install and its host. The build `commit`;
   `firstVersion` and `firstInstalledAt` (an install that predates this feature

@@ -32,7 +32,7 @@ const otherType = "other"
 type Report struct {
 	Schema     int       `json:"schema"`
 	InstallUID string    `json:"installUid,omitempty"`
-	SentAt     time.Time `json:"sentAt"`
+	Date       time.Time `json:"date"`
 	Version    string    `json:"version"`
 	Context    Context   `json:"context"`
 	Metrics    Metrics   `json:"metrics"`
@@ -107,7 +107,7 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 	info := version.Get()
 	report := &Report{
 		Schema:  SchemaVersion,
-		SentAt:  now().UTC(),
+		Date:    now().UTC(),
 		Version: info.Version,
 		Context: Context{
 			Commit:         info.Commit,
