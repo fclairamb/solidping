@@ -337,10 +337,10 @@ func TestRetentionFromConfig_DefaultsAndDBParameter(t *testing.T) {
 	jctx := &jobdef.JobContext{DBService: dbSvc, Logger: slog.Default()}
 
 	// The literal default triple is the user-facing contract (spec 2026-07-14-02):
-	// raw stays 24h, hourly tightened to 7 days, daily to 2 months.
+	// raw stays 24h, hourly 7 days, daily 13 months (spec 2026-12-04-01).
 	r.Equal(24, defaultRetentionRawHours)
 	r.Equal(7, defaultRetentionHourDays)
-	r.Equal(2, defaultRetentionDayMonths)
+	r.Equal(13, defaultRetentionDayMonths)
 
 	raw, hour, day := retentionFromConfig(ctx, jctx)
 	r.Equal(defaultRetentionRawHours, raw, "raw retention defaults to 24h, not 1")

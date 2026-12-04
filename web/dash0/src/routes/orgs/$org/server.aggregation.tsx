@@ -33,7 +33,7 @@ const DAY_MONTHS_KEY = "performance.aggregation_retention_day_months";
 // unconfigured deployment shows the same values the job would apply.
 const DEFAULT_RAW_HOURS = "24";
 const DEFAULT_HOUR_DAYS = "7";
-const DEFAULT_DAY_MONTHS = "2";
+const DEFAULT_DAY_MONTHS = "13";
 
 function AggregationSettingsPage() {
   const { t } = useTranslation(["server", "common"]);
