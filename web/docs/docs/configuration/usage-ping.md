@@ -68,6 +68,16 @@ Nothing a user typed: no name, slug, URL, hostname, email address, label, check
 configuration or integration setting, and no check result. Only counts, versions
 and host facts leave the instance.
 
+## JSON Schema
+
+The payload is described by a
+[JSON Schema](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.schema.json),
+with a
+[sample](https://github.com/fclairamb/solidping/blob/main/server/internal/usage/schema/usage-ping.v1.sample.json)
+that validates against it. Its objects are closed: a field that is not in the
+schema is not sent. A test builds a real report and validates it against the
+schema, so the two cannot drift apart.
+
 ## What the receiver does
 
 The receiver is open source:
