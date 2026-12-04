@@ -33,7 +33,7 @@ The daily usage ping (spec `2026-12-04-02`) is on by default. An operator must b
 - `web/dash0/e2e/server-usage.spec.ts` (side-car server in test mode, see `wiki/testing/local-e2e.md`), signed in as the super admin `test@test.com`:
   - the Usage tab opens the page, the URL ends with `/server/usage`;
   - `usage-status-badge` shows the disabled state and `usage-disabled-reason` names the run mode (test mode never sends);
-  - `usage-payload` parses as JSON, has `schema`, `version` and `metrics.checks`, and has no `installUid`;
+  - `usage-payload` parses as JSON, has `schemaVersion`, `version` and `metrics.checks`, and has no `installUid`;
   - `usage-optout-code` contains `SP_I_USE_BUT_DONT_WANT_TO_HELP`;
   - a 375px-wide viewport has no horizontal page scroll.
 - The same spec, enabled state: route-mock `GET /api/v1/system/usage` with `enabled: true`, an `installUid`, `nextPingAt` and `lastStatus: "ok"`, and assert the badge, the next ping and the UID render. This is the positive control for the disabled assertions.

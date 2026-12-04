@@ -103,7 +103,7 @@ func TestBuildCountsAndSoftDeletes(t *testing.T) {
 
 	require.Equal(t, "sqlite", report.Context.DBType)
 	require.Equal(t, "self-hosted", report.Context.DeploymentMode)
-	require.Equal(t, usage.SchemaVersion, report.Schema)
+	require.Equal(t, usage.SchemaVersion, report.SchemaVersion)
 	require.Empty(t, report.InstallUID, "no identity yet: Build never creates one")
 
 	body := mustJSON(t, report)
@@ -218,7 +218,7 @@ func TestReportJSONShape(t *testing.T) {
 		}
 
 		require.ElementsMatch(t,
-			[]string{"schema", "date", "version", "context", "metrics"}, keys,
+			[]string{"schemaVersion", "date", "version", "context", "metrics"}, keys,
 			"installUid is omitted while no identity exists")
 
 		var metrics map[string]any
@@ -250,5 +250,5 @@ func TestReportJSONRootKeysWithIdentity(t *testing.T) {
 		keys = append(keys, key)
 	}
 
-	require.ElementsMatch(t, []string{"schema", "installUid", "date", "version", "context", "metrics"}, keys)
+	require.ElementsMatch(t, []string{"schemaVersion", "installUid", "date", "version", "context", "metrics"}, keys)
 }

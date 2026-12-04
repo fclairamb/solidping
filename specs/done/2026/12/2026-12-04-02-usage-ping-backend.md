@@ -24,7 +24,7 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
 
 ```json
 {
-  "schema": 1,
+  "schemaVersion": 1,
   "installUid": "8c1f0e0e-5d0b-4e55-9c0a-2f6f1f0c7a11",
   "date": "2026-12-04T10:00:00Z",
   "version": "0.65.0",
@@ -45,7 +45,7 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
 }
 ```
 
-`schema` and `installUid` are the receiver's envelope. The rest is free and will change: bump `schema` only when a field changes meaning.
+`schemaVersion`, `installUid` and `date` are the receiver's envelope. The rest is free and will change: bump `schemaVersion` only when a field changes meaning.
 
 - `version` is at the root: it is the one field every product has.
 - `context` describes the install: where and how it runs. Facts, not usage.
@@ -115,7 +115,7 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
 
 - `server/internal/usage/report_test.go` (SQLite, and Postgres in the non-short layer):
   - `metrics` match a seeded database, soft-deleted rows excluded, and `archiveEnabled` follows the config;
-  - the JSON has exactly the root keys `schema`, `installUid`, `date`, `version`, `context`, `metrics`;
+  - the JSON has exactly the root keys `schemaVersion`, `installUid`, `date`, `version`, `context`, `metrics`;
   - a check and an integration with a type outside the built-in lists are counted under `other`, and their type string is absent from the JSON;
   - **leak test**: seed one of everything with a marker string in every user-entered field (org name and slug, user name and email, check name, slug, URL and config, integration name and settings, status page name and slug, labels), build the report, assert the marker is absent from the JSON. Positive control: the same assertion helper, run on the JSON of the seeded check row itself, must report the marker.
 - `server/internal/usage/identity_test.go`: two concurrent `EnsureIdentity` calls end with one UID; a second call changes nothing; a database whose oldest org is 30 days old gets that date and an empty `firstVersion`.

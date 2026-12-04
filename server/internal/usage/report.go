@@ -30,12 +30,12 @@ const otherType = "other"
 
 // Report is the payload of one ping. Build is its only producer.
 type Report struct {
-	Schema     int       `json:"schema"`
-	InstallUID string    `json:"installUid,omitempty"`
-	Date       time.Time `json:"date"`
-	Version    string    `json:"version"`
-	Context    Context   `json:"context"`
-	Metrics    Metrics   `json:"metrics"`
+	SchemaVersion int       `json:"schemaVersion"`
+	InstallUID    string    `json:"installUid,omitempty"`
+	Date          time.Time `json:"date"`
+	Version       string    `json:"version"`
+	Context       Context   `json:"context"`
+	Metrics       Metrics   `json:"metrics"`
 }
 
 // Context holds the facts about the install and its host. The host facts are
@@ -106,9 +106,9 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 
 	info := version.Get()
 	report := &Report{
-		Schema:  SchemaVersion,
-		Date:    now().UTC(),
-		Version: info.Version,
+		SchemaVersion: SchemaVersion,
+		Date:          now().UTC(),
+		Version:       info.Version,
 		Context: Context{
 			Commit:         info.Commit,
 			DeploymentMode: deps.Config.Deployment.Mode,

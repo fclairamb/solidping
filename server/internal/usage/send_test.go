@@ -29,7 +29,7 @@ func TestSend(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	report := &usage.Report{Schema: usage.SchemaVersion, Date: time.Now().UTC()}
+	report := &usage.Report{SchemaVersion: usage.SchemaVersion, Date: time.Now().UTC()}
 	require.NoError(t, usage.Send(t.Context(), usage.NewClient(), srv.URL, report))
 
 	require.Equal(t, "application/json", gotHeaders.Get("Content-Type"))
@@ -37,7 +37,7 @@ func TestSend(t *testing.T) {
 
 	var decoded usage.Report
 	require.NoError(t, json.Unmarshal(gotBody, &decoded))
-	require.Equal(t, usage.SchemaVersion, decoded.Schema)
+	require.Equal(t, usage.SchemaVersion, decoded.SchemaVersion)
 	require.Equal(t, "ok", usage.StatusOf(nil))
 }
 

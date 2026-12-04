@@ -24,7 +24,7 @@ test.describe("Server > Usage", () => {
 
     const text = await page.getByTestId("usage-payload").locator("code").innerText();
     const payload = JSON.parse(text);
-    expect(payload.schema).toBeDefined();
+    expect(payload.schemaVersion).toBeDefined();
     expect(payload.version).toBeDefined();
     expect(payload.metrics.checks).toBeDefined();
     expect(payload.installUid).toBeUndefined();
@@ -46,7 +46,7 @@ test.describe("Server > Usage", () => {
           lastSentAt: new Date(Date.now() - 3600_000).toISOString(),
           lastStatus: "ok",
           payload: {
-            schema: 1,
+            schemaVersion: 1,
             installUid: "11111111-2222-3333-4444-555555555555",
             version: "1.2.3",
             metrics: { checks: 4 },

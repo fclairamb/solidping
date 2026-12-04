@@ -23,7 +23,7 @@ That signal decides what gets built and what gets kept.
 
 ```json
 {
-  "schema": 1,
+  "schemaVersion": 1,
   "installUid": "8c1f0e0e-5d0b-4e55-9c0a-2f6f1f0c7a11",
   "date": "2026-12-04T10:00:00Z",
   "version": "0.65.0",
@@ -44,7 +44,7 @@ That signal decides what gets built and what gets kept.
 }
 ```
 
-- `schema`: version of the payload, bumped only when a field changes meaning.
+- `schemaVersion`: version of the payload, bumped only when a field changes meaning.
 - `installUid`: a random identifier generated at first start and kept forever.
   It is not derived from anything on your machine.
 - `date`: when the ping was built.

@@ -119,7 +119,7 @@ func TestUsageJob_Sends(t *testing.T) {
 	want.Context.Host, sent.Context.Host = usage.Host{}, usage.Host{} // host facts vary between builds
 	require.Equal(t, want.Version, sent.Version)
 	require.Equal(t, want.Context, sent.Context)
-	require.Equal(t, want.Schema, sent.Schema)
+	require.Equal(t, want.SchemaVersion, sent.SchemaVersion)
 
 	next := pendingUsageJobAt(t, dbSvc)
 	require.NotNil(t, next)
