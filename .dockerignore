@@ -31,7 +31,7 @@ solidping
 # Docker
 Dockerfile
 .dockerignore
-docker-compose.yml
+docker-compose*.yml
 
 # Testing
 apps/dash/playwright-report/

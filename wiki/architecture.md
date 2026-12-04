@@ -548,7 +548,7 @@ notifications:
 
 ## Development Workflow
 
-1. **Infrastructure**: `docker-compose up -d` for PostgreSQL
+1. **Infrastructure**: `docker compose -f docker-compose.dev.yml up -d` for PostgreSQL
 2. **Full stack**: `make dev` (backend + dash0 + status0 with hot reload)
 3. **Test mode**: `make dev-test` (same but with `SP_RUNMODE=test`)
 4. **Database changes**: Add migration, run `make migrate`

@@ -21,7 +21,7 @@ Laptop only: if a server already runs on port 4000, apply code changes directly 
 
 Before calling the API of any server, `GET /api/mgmt/version`: it gives the run mode (which credentials apply) and the commit actually serving.
 
-1. Start infrastructure: `docker-compose up -d`
+1. Start infrastructure: `docker compose -f docker-compose.dev.yml up -d` (the root `docker-compose.yml` is the production example, never the devloop)
 2. Run everything: `make dev` (backend + dash0 + status0 with hot reload)
 2b. Local env: `make dev` sources `dev.priv.env` (git-ignored, shell `KEY=value` lines) when it exists, e.g. the `SP_AI_*` variables. A git worktree without one uses the main checkout's. Read secrets there with `$(gopass show -o <path>)`.
 2c. Browser checks on macOS: `make dev` starts the `browser` compose container (`make dev-browser`) and points the server at it (`SP_CHECKERS_BROWSER_CDP_URL=ws://127.0.0.1:9322`). A local Chrome holds a "Capturing" assertion on each screenshot that keeps the display awake. That Chrome maps `localhost`/`127.0.0.1` to the Mac, so localhost targets work. `make dev BROWSER_CDP_URL=` uses a local Chrome again.

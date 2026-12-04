@@ -332,7 +332,7 @@ endif
 
 dev-browser: ## Start the headless Chrome container `make dev` uses on macOS (no-op when BROWSER_CDP_URL is empty)
 	@if [ -n "$(BROWSER_CDP_URL)" ]; then \
-		docker compose --profile browser up -d browser || \
+		docker compose -f docker-compose.dev.yml --profile browser up -d browser || \
 		echo "WARNING: browser container not started, browser checks will fail (BROWSER_CDP_URL= to use a local Chrome)"; \
 	fi
 
