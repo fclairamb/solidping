@@ -675,6 +675,41 @@ test.describe("Dashboard", () => {
     await expect(page.getByTestId("glance-rows-25")).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("on a phone the glance row picker keeps its four values on one line", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    // 360 px: a common Android width, where the old side-by-side header wrapped.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await mockDashboard(page, {
+      checks: Array.from({ length: 12 }, (_, i) => ({
+        uid: `9${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
+        name: `Picker Check ${String(i).padStart(2, "0")}`,
+        status: "up",
+      })),
+      incidents: [],
+    });
+
+    await page.goto("orgs/test");
+    // Not a row count: another test in this file saves glanceRows on the
+    // shared test user, so the default 10 is not guaranteed here.
+    await expect(page.getByTestId("glance-row").first()).toBeVisible({ timeout: 10000 });
+
+    const tops = await Promise.all(
+      [10, 25, 50, 100].map(async (n) => (await page.getByTestId(`glance-rows-${n}`).boundingBox())!.y),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+
+    // The header "View all" link stays, on the picker's row and inside the card.
+    const viewAll = page.getByTestId("checks-glance-view-all");
+    await expect(viewAll).toBeVisible();
+    const link = (await viewAll.boundingBox())!;
+    const picker = (await page.getByTestId("glance-rows-10").boundingBox())!;
+    expect(Math.abs(link.y + link.height / 2 - (picker.y + picker.height / 2))).toBeLessThanOrEqual(2);
+    const card = (await page.getByTestId("checks-glance").boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(card.x + card.width);
+  });
+
   test("with 100 rows on a phone the card scrolls with the page and the footer link is reachable", async ({
     authenticatedPage,
   }) => {
