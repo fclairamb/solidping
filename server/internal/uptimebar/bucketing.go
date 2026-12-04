@@ -27,7 +27,7 @@
 // The month tier is deliberately NOT part of the per-bucket union: a month rollup
 // spans many hour/day ticks and cannot be honestly attributed to any single one —
 // truncating it to its period_start would dump a whole month's counts into one
-// bucket. Ticks older than the day-tier horizon (RetentionDay, 2 months by
+// bucket. Ticks older than the day-tier horizon (RetentionDay, 13 months by
 // default) therefore render as "no data", which is the truthful answer at that
 // granularity. Whole-window folds don't have this problem — WindowAvailability
 // (window.go) does include the month tier.

@@ -56,7 +56,7 @@ func TestResolveAggregationRetention_Precedence(t *testing.T) {
 	r.Equal(DefaultRetentionDayMonths, day)
 	r.Equal(24, DefaultRetentionRawHours, "the default triple is a user-facing contract")
 	r.Equal(7, DefaultRetentionHourDays)
-	r.Equal(2, DefaultRetentionDayMonths)
+	r.Equal(13, DefaultRetentionDayMonths)
 
 	// 2. Legacy koanf field beats the default.
 	cfg := &config.Config{}

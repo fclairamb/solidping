@@ -563,16 +563,18 @@ func (r *AggregationJobRun) findAggregatableResults(
 
 // Default per-tier aggregation retention. These replace the historical "1/1/1"
 // fallback: an unconfigured deployment keeps a full day of raw data (24 hours)
-// before the hourly rollup, a week of hourly rollups, and two months of daily
-// rollups — never the most aggressive possible schedule, which was what let a
+// before the hourly rollup, a week of hourly rollups, and a full rolling year of
+// daily rollups (13 = the current month plus 12 completed ones, spec
+// 2026-12-04-01) — never the most aggressive possible schedule, which was what let a
 // lifecycle marker become "aggregatable" within the hour. The raw floor stays
-// 24h; the hourly (30→7) and daily (12→2) defaults were tightened by spec
-// 2026-07-14-02 to bound how much granular history accumulates by default.
+// 24h; the hourly default (30→7) was tightened by spec 2026-07-14-02. The daily
+// default went 12→2 there and back up to 13 in spec 2026-12-04-01: two months
+// left most of a 90-day status-page bar as "no data".
 // Operators raise them from the server "Aggregation" settings tab.
 const (
 	defaultRetentionRawHours  = 24
 	defaultRetentionHourDays  = 7
-	defaultRetentionDayMonths = 2
+	defaultRetentionDayMonths = 13
 )
 
 // lifecycleMarkerStatuses returns the raw statuses (created, running) that must

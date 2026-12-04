@@ -200,9 +200,10 @@ tier has it.
 
 ## Retention configuration
 
-Defaults **24 raw hours / 7 hourly days / 2 daily months**
-(`job_aggregation.go`; the old aggressive `1/1/1` fallback is gone, and 30→7 /
-12→2 were tightened by spec `2026-07-14-02`).
+Defaults **24 raw hours / 7 hourly days / 13 daily months**
+(`job_aggregation.go`; the old aggressive `1/1/1` fallback is gone, 30→7 /
+12→2 were tightened by spec `2026-07-14-02`, and daily went 2→13 in spec
+`2026-12-04-01` so per-day uptime bars cover 90 and 365 days).
 
 Resolution happens **on every job run** (`retentionFromConfig` →
 `resolveRetentionTier`), so edits apply without a restart. Precedence per tier:
