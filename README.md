@@ -6,6 +6,7 @@
 
 **Distributed, self-hostable uptime monitoring.**
 47 check types, multi-region workers, private agents, status pages,
+incidents and on-call escalation, in a single Go binary.
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
