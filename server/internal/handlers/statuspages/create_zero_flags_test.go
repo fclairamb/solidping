@@ -25,19 +25,22 @@ func TestCreateStatusPageHonorsFalseFlags(t *testing.T) {
 	ctx, svc, org := setupStatusPagesTest(t)
 
 	page, err := svc.CreateStatusPage(ctx, org.Slug, &CreateStatusPageRequest{
-		Name:             "Quiet",
-		Slug:             "quiet",
-		ShowAvailability: boolPtr(false),
-		ShowResponseTime: boolPtr(false),
+		Name:              "Quiet",
+		Slug:              "quiet",
+		ShowAvailability:  boolPtr(false),
+		ShowResponseTime:  boolPtr(false),
+		ShowSubscriptions: boolPtr(false),
 	})
 	r.NoError(err)
 	r.False(page.ShowAvailability, "the create response reported the value the caller did not send")
 	r.False(page.ShowResponseTime)
+	r.False(page.ShowSubscriptions)
 
 	stored, err := svc.db.GetStatusPageBySlug(ctx, org.UID, "quiet")
 	r.NoError(err)
 	r.False(stored.ShowAvailability, "showAvailability=false never reached the database")
 	r.False(stored.ShowResponseTime, "showResponseTime=false never reached the database")
+	r.False(stored.ShowSubscriptions, "showSubscriptions=false never reached the database")
 
 	// Positive control: omitting the flags still yields the true default, now
 	// sourced from models.NewStatusPage rather than the column DDL.
@@ -48,11 +51,13 @@ func TestCreateStatusPageHonorsFalseFlags(t *testing.T) {
 	r.NoError(err)
 	r.True(loud.ShowAvailability)
 	r.True(loud.ShowResponseTime)
+	r.True(loud.ShowSubscriptions)
 	r.True(loud.Enabled)
 
 	storedLoud, err := svc.db.GetStatusPageBySlug(ctx, org.UID, "loud")
 	r.NoError(err)
 	r.True(storedLoud.ShowAvailability)
 	r.True(storedLoud.ShowResponseTime)
+	r.True(storedLoud.ShowSubscriptions)
 	r.True(storedLoud.Enabled)
 }

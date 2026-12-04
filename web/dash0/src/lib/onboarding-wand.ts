@@ -106,6 +106,7 @@ export function buildStatusPageWandAutoCreatePayload(
     isDefault: false,
     showAvailability: true,
     showResponseTime: true,
+    showSubscriptions: true,
     historyPeriod: "90d",
     hideBranding: false,
     autoPublish: true,

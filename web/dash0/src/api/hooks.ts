@@ -3727,6 +3727,8 @@ export interface StatusPage {
   enabled: boolean;
   showAvailability: boolean;
   showResponseTime: boolean;
+  /** Whether the public page renders the email-subscription widget. */
+  showSubscriptions: boolean;
   historyDays: number;
   historyPeriod: StatusPagePeriod;
   /** The page's own language (en, fr, de, es, zh); absent means English. */
@@ -3899,6 +3901,7 @@ export interface CreateStatusPageRequest {
   isDefault?: boolean;
   showAvailability?: boolean;
   showResponseTime?: boolean;
+  showSubscriptions?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
   autoPublish?: boolean;
@@ -3932,6 +3935,7 @@ export interface UpdateStatusPageRequest {
   enabled?: boolean;
   showAvailability?: boolean;
   showResponseTime?: boolean;
+  showSubscriptions?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
   autoPublish?: boolean;

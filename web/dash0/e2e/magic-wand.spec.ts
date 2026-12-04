@@ -487,6 +487,7 @@ test.describe("Magic wand defaults", () => {
       historyPeriod: string;
       showAvailability: boolean;
       showResponseTime: boolean;
+      showSubscriptions: boolean;
       hideBranding: boolean;
       isDefault: boolean;
       sections?: { resources?: { checkUid?: string }[] }[];
@@ -511,6 +512,7 @@ test.describe("Magic wand defaults", () => {
     expect(detail.isDefault).toBe(true);
     expect(detail.showAvailability).toBe(true);
     expect(detail.showResponseTime).toBe(true);
+    expect(detail.showSubscriptions).toBe(true);
     expect(detail.hideBranding).toBe(false);
     expect(detail.historyPeriod).toBe("90d");
     expect(detail.autoPublish).toBe(true);

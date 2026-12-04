@@ -16602,6 +16602,7 @@ components:
         - enabled
         - showAvailability
         - showResponseTime
+        - showSubscriptions
         - historyDays
         - historyPeriod
         - availabilityThresholds
@@ -16668,6 +16669,12 @@ components:
           type: boolean
         showAvailability:
           type: boolean
+        showSubscriptions:
+          type: boolean
+          description: >-
+            Whether the public page renders the visitor email-subscription
+            widget (email double opt-in + RSS/Atom link). Present on public
+            view payloads too — status0 gates the widget on it.
         showResponseTime:
           type: boolean
         historyDays:
@@ -17543,6 +17550,12 @@ components:
           type: boolean
         showAvailability:
           type: boolean
+        showSubscriptions:
+          type: boolean
+          description: >-
+            Whether the new page renders the visitor email-subscription
+            widget (email double opt-in + RSS/Atom link). Defaults to true;
+            false hides it.
         showResponseTime:
           type: boolean
         historyDays:
@@ -17666,6 +17679,11 @@ components:
           type: boolean
         showAvailability:
           type: boolean
+        showSubscriptions:
+          type: boolean
+          description: >-
+            Whether the page renders the visitor email-subscription widget.
+            Omitting it leaves the stored value untouched.
         showResponseTime:
           type: boolean
         historyDays:

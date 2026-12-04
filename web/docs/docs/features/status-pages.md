@@ -1064,7 +1064,8 @@ A status page can notify people and systems on three channels: **email**,
 
 ### Email — self-serve
 
-Visitors subscribe themselves from the page:
+Visitors subscribe themselves from the page (owners can hide the widget per
+page with the page's `showSubscriptions` flag):
 
 - **Double opt-in** — a confirmation link is emailed before any updates are sent.
 - Subscribers can unsubscribe at any time via a link in every message.

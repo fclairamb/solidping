@@ -106,6 +106,7 @@ function StatusPageNewPage() {
           isDefault: data.isDefault || undefined,
           showAvailability: data.showAvailability,
           showResponseTime: data.showResponseTime,
+          showSubscriptions: data.showSubscriptions,
           historyPeriod: data.historyPeriod,
           hideBranding: data.hideBranding,
           password: data.password,

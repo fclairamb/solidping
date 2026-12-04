@@ -42,6 +42,7 @@ interface StatusPageFormData {
   enabled: boolean;
   showAvailability: boolean;
   showResponseTime: boolean;
+  showSubscriptions: boolean;
   historyPeriod: StatusPagePeriod;
   // White-label opt-in (spec 2026-08-21-07). Stored whether or not the org is
   // entitled, so an upgrade takes effect without the operator re-ticking it.
@@ -136,6 +137,7 @@ export function StatusPageForm({
   const [enabled, setEnabled] = useState(initialData?.enabled ?? true);
   const [showAvailability, setShowAvailability] = useState(initialData?.showAvailability ?? true);
   const [showResponseTime, setShowResponseTime] = useState(initialData?.showResponseTime ?? true);
+  const [showSubscriptions, setShowSubscriptions] = useState(initialData?.showSubscriptions ?? true);
   const [historyPeriod, setHistoryPeriod] = useState<StatusPagePeriod>(
     initialData?.historyPeriod ?? "90d"
   );
@@ -248,6 +250,7 @@ export function StatusPageForm({
       enabled,
       showAvailability,
       showResponseTime,
+      showSubscriptions,
       historyPeriod,
       hideBranding,
       // Send the password only when the operator typed one. An empty field on
@@ -566,6 +569,16 @@ export function StatusPageForm({
               </p>
             </div>
             <Switch checked={showResponseTime} onCheckedChange={setShowResponseTime} />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label>{t("form.showSubscriptions")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("form.showSubscriptionsHint")}
+              </p>
+            </div>
+            <Switch checked={showSubscriptions} onCheckedChange={setShowSubscriptions} />
           </div>
 
           <div className="space-y-2">

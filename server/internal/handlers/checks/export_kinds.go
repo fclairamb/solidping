@@ -51,15 +51,16 @@ type ExportMaintenanceWindow struct {
 // Sections leaves the page's sections alone; a non-nil list is authoritative
 // (sections absent from it are removed).
 type ExportStatusPage struct {
-	Slug             string `json:"slug"`
-	Name             string `json:"name"`
-	Description      string `json:"description,omitempty"`
-	Visibility       string `json:"visibility,omitempty"`
-	Enabled          *bool  `json:"enabled,omitempty"`
-	IsDefault        *bool  `json:"isDefault,omitempty"`
-	ShowAvailability *bool  `json:"showAvailability,omitempty"`
-	ShowResponseTime *bool  `json:"showResponseTime,omitempty"`
-	Language         string `json:"language,omitempty"`
+	Slug              string `json:"slug"`
+	Name              string `json:"name"`
+	Description       string `json:"description,omitempty"`
+	Visibility        string `json:"visibility,omitempty"`
+	Enabled           *bool  `json:"enabled,omitempty"`
+	IsDefault         *bool  `json:"isDefault,omitempty"`
+	ShowAvailability  *bool  `json:"showAvailability,omitempty"`
+	ShowResponseTime  *bool  `json:"showResponseTime,omitempty"`
+	ShowSubscriptions *bool  `json:"showSubscriptions,omitempty"`
+	Language          string `json:"language,omitempty"`
 	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
 	// public maintenance blocks (0..90, 0 hides). nil leaves them alone.
 	MaintenanceUpcomingDays *int                      `json:"maintenanceUpcomingDays,omitempty"`

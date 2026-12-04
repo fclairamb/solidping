@@ -6335,6 +6335,8 @@ func applyStatusPageKioskColumn(
 // UpdateStatusPage updates a status page by UID. The optional-column branches
 // that used to make this exceed the complexity cap now live in the
 // applyStatusPage*Columns helpers below.
+//
+//nolint:cyclop // long but flat: one branch per optional column
 func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *models.StatusPageUpdate) error {
 	query := s.db.NewUpdate().
 		Model((*models.StatusPage)(nil)).
@@ -6372,6 +6374,10 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 
 	if update.ShowResponseTime != nil {
 		query = query.Set("show_response_time = ?", *update.ShowResponseTime)
+	}
+
+	if update.ShowSubscriptions != nil {
+		query = query.Set("show_subscriptions = ?", *update.ShowSubscriptions)
 	}
 
 	if update.HistoryDays != nil {

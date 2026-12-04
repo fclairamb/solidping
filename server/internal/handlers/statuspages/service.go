@@ -678,9 +678,12 @@ type StatusPageResponse struct {
 	Enabled          bool    `json:"enabled"`
 	ShowAvailability bool    `json:"showAvailability"`
 	ShowResponseTime bool    `json:"showResponseTime"`
-	HistoryDays      int     `json:"historyDays"`
-	HistoryPeriod    string  `json:"historyPeriod"`
-	Language         *string `json:"language,omitempty"`
+	// ShowSubscriptions is emitted on both admin and public payloads: status0
+	// cannot gate the subscribe widget without it.
+	ShowSubscriptions bool    `json:"showSubscriptions"`
+	HistoryDays       int     `json:"historyDays"`
+	HistoryPeriod     string  `json:"historyPeriod"`
+	Language          *string `json:"language,omitempty"`
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve are the incident
 	// auto-publication settings (spec 2026-08-19-08). They are OPERATOR
 	// settings and are echoed on both admin and public payloads, like the other
@@ -1121,17 +1124,18 @@ type SettingsInput struct {
 // CreateStatusPageRequest represents a request to create a status page.
 type CreateStatusPageRequest struct {
 	// ManagedBy is set by `sp apply` only (never decoded from a body).
-	ManagedBy        *string `json:"-"`
-	Name             string  `json:"name"`
-	Slug             string  `json:"slug"`
-	Description      *string `json:"description,omitempty"`
-	Visibility       *string `json:"visibility,omitempty"`
-	IsDefault        *bool   `json:"isDefault,omitempty"`
-	ShowAvailability *bool   `json:"showAvailability,omitempty"`
-	ShowResponseTime *bool   `json:"showResponseTime,omitempty"`
-	HistoryDays      *int    `json:"historyDays,omitempty"`
-	HistoryPeriod    *string `json:"historyPeriod,omitempty"`
-	Language         *string `json:"language,omitempty"`
+	ManagedBy         *string `json:"-"`
+	Name              string  `json:"name"`
+	Slug              string  `json:"slug"`
+	Description       *string `json:"description,omitempty"`
+	Visibility        *string `json:"visibility,omitempty"`
+	IsDefault         *bool   `json:"isDefault,omitempty"`
+	ShowAvailability  *bool   `json:"showAvailability,omitempty"`
+	ShowResponseTime  *bool   `json:"showResponseTime,omitempty"`
+	ShowSubscriptions *bool   `json:"showSubscriptions,omitempty"`
+	HistoryDays       *int    `json:"historyDays,omitempty"`
+	HistoryPeriod     *string `json:"historyPeriod,omitempty"`
+	Language          *string `json:"language,omitempty"`
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve configure the
 	// incident auto-publication pipeline (spec 2026-08-19-08). Omitting
 	// autoPublish on a NEW page leaves it at the create-path default, which is
@@ -1178,18 +1182,19 @@ type CreateStatusPageRequest struct {
 // UpdateStatusPageRequest represents a request to update a status page.
 type UpdateStatusPageRequest struct {
 	// ManagedBy is set by `sp apply` only (never decoded from a body).
-	ManagedBy        *string `json:"-"`
-	Name             *string `json:"name,omitempty"`
-	Slug             *string `json:"slug,omitempty"`
-	Description      *string `json:"description,omitempty"`
-	Visibility       *string `json:"visibility,omitempty"`
-	IsDefault        *bool   `json:"isDefault,omitempty"`
-	Enabled          *bool   `json:"enabled,omitempty"`
-	ShowAvailability *bool   `json:"showAvailability,omitempty"`
-	ShowResponseTime *bool   `json:"showResponseTime,omitempty"`
-	HistoryDays      *int    `json:"historyDays,omitempty"`
-	HistoryPeriod    *string `json:"historyPeriod,omitempty"`
-	Language         *string `json:"language,omitempty"`
+	ManagedBy         *string `json:"-"`
+	Name              *string `json:"name,omitempty"`
+	Slug              *string `json:"slug,omitempty"`
+	Description       *string `json:"description,omitempty"`
+	Visibility        *string `json:"visibility,omitempty"`
+	IsDefault         *bool   `json:"isDefault,omitempty"`
+	Enabled           *bool   `json:"enabled,omitempty"`
+	ShowAvailability  *bool   `json:"showAvailability,omitempty"`
+	ShowResponseTime  *bool   `json:"showResponseTime,omitempty"`
+	ShowSubscriptions *bool   `json:"showSubscriptions,omitempty"`
+	HistoryDays       *int    `json:"historyDays,omitempty"`
+	HistoryPeriod     *string `json:"historyPeriod,omitempty"`
+	Language          *string `json:"language,omitempty"`
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve configure the
 	// incident auto-publication pipeline (spec 2026-08-19-08).
 	AutoPublish             *bool   `json:"autoPublish,omitempty"`
@@ -1376,6 +1381,10 @@ func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
 
 	if req.ShowResponseTime != nil {
 		page.ShowResponseTime = *req.ShowResponseTime
+	}
+
+	if req.ShowSubscriptions != nil {
+		page.ShowSubscriptions = *req.ShowSubscriptions
 	}
 
 	// History window: the period enum is the source of truth. Accept the legacy
@@ -1722,6 +1731,8 @@ func (s *Service) validateStatusPageUpdate(
 }
 
 // UpdateStatusPage updates an existing status page.
+//
+//nolint:funlen // long but flat: one block per optional request field
 func (s *Service) UpdateStatusPage(
 	ctx context.Context, orgSlug, identifier string, req *UpdateStatusPageRequest,
 ) (StatusPageResponse, error) {
@@ -1753,22 +1764,23 @@ func (s *Service) UpdateStatusPage(
 	}
 
 	update := models.StatusPageUpdate{
-		ManagedBy:        req.ManagedBy,
-		Name:             req.Name,
-		Slug:             req.Slug,
-		Description:      req.Description,
-		Visibility:       req.Visibility,
-		IsDefault:        req.IsDefault,
-		Enabled:          req.Enabled,
-		ShowAvailability: req.ShowAvailability,
-		ShowResponseTime: req.ShowResponseTime,
-		HistoryDays:      req.HistoryDays,
-		HistoryPeriod:    req.HistoryPeriod,
-		Language:         req.Language,
-		HideBranding:     req.HideBranding,
-		PasswordHash:     passwordHash,
-		CustomCSS:        req.CustomCSS,
-		Settings:         newSettings,
+		ManagedBy:         req.ManagedBy,
+		Name:              req.Name,
+		Slug:              req.Slug,
+		Description:       req.Description,
+		Visibility:        req.Visibility,
+		IsDefault:         req.IsDefault,
+		Enabled:           req.Enabled,
+		ShowAvailability:  req.ShowAvailability,
+		ShowResponseTime:  req.ShowResponseTime,
+		ShowSubscriptions: req.ShowSubscriptions,
+		HistoryDays:       req.HistoryDays,
+		HistoryPeriod:     req.HistoryPeriod,
+		Language:          req.Language,
+		HideBranding:      req.HideBranding,
+		PasswordHash:      passwordHash,
+		CustomCSS:         req.CustomCSS,
+		Settings:          newSettings,
 
 		AutoPublish:             req.AutoPublish,
 		AutoPublishDelaySeconds: req.AutoPublishDelaySeconds,
@@ -1845,6 +1857,7 @@ func auditSnapshot(page *models.StatusPage) map[string]any {
 		"is_default":         page.IsDefault,
 		"show_availability":  page.ShowAvailability,
 		"show_response_time": page.ShowResponseTime,
+		"show_subscriptions": page.ShowSubscriptions,
 		"history_period":     page.HistoryPeriod,
 		"custom_domain":      customDomain,
 		"auto_publish":       page.AutoPublish,
@@ -5160,6 +5173,7 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 		Enabled:                 page.Enabled,
 		ShowAvailability:        page.ShowAvailability,
 		ShowResponseTime:        page.ShowResponseTime,
+		ShowSubscriptions:       page.ShowSubscriptions,
 		HistoryDays:             page.HistoryDays,
 		HistoryPeriod:           string(pagePeriod(page)),
 		Language:                page.Language,

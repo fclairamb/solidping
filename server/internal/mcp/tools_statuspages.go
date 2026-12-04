@@ -21,6 +21,7 @@ const (
 	propIsDefault         = "isDefault"
 	propShowAvailability  = "showAvailability"
 	propShowResponseTime  = "showResponseTime"
+	propShowSubscriptions = "showSubscriptions"
 	propHistoryDays       = "historyDays"
 	propLanguage          = "language"
 	propCustomCSS         = "customCss"
@@ -234,11 +235,12 @@ func createStatusPageDef() ToolDefinition {
 				"Visibility setting. Allowed: \"public\" (world-readable), \"private\" (visible only to " +
 					"signed-in members of the organization). Default \"public\".",
 			),
-			propIsDefault:        boolProp("Whether this is the org's default status page (only one allowed)."),
-			propShowAvailability: boolProp("Display availability percentage on the public page."),
-			propShowResponseTime: boolProp("Display response-time charts on the public page."),
-			propHistoryDays:      historyDaysProp(),
-			propLanguage:         stringProp("Language code, e.g. \"en\" or \"fr\"."),
+			propIsDefault:         boolProp("Whether this is the org's default status page (only one allowed)."),
+			propShowAvailability:  boolProp("Display availability percentage on the public page."),
+			propShowResponseTime:  boolProp("Display response-time charts on the public page."),
+			propShowSubscriptions: boolProp("Display the visitor email-subscription widget on the public page."),
+			propHistoryDays:       historyDaysProp(),
+			propLanguage:          stringProp("Language code, e.g. \"en\" or \"fr\"."),
 			propCustomCSS: withMaxLength(stringProp(
 				"Custom CSS injected into the public page as a <style> element. Overrides the theme's CSS "+
 					"custom properties (--brand, --background, --foreground, --card, --border, the status "+
@@ -270,6 +272,7 @@ func (h *Handler) toolCreateStatusPage(ctx context.Context, orgSlug string, args
 	req.IsDefault = getBoolArg(args, propIsDefault)
 	req.ShowAvailability = getBoolArg(args, propShowAvailability)
 	req.ShowResponseTime = getBoolArg(args, propShowResponseTime)
+	req.ShowSubscriptions = getBoolArg(args, propShowSubscriptions)
 	if _, ok := args[propHistoryDays]; ok {
 		v := getIntArg(args, propHistoryDays, 0)
 		req.HistoryDays = &v
@@ -321,12 +324,13 @@ func updateStatusPageDef() ToolDefinition {
 			schemaKeyDescription: stringProp("New free-text description shown in the UI."),
 			propVisibility: stringProp("Visibility setting. Allowed: \"public\" (world-readable), " +
 				"\"private\" (visible only to signed-in members of the organization)."),
-			propIsDefault:        boolProp("Mark as the org's default page (only one allowed)."),
-			schemaKeyEnabled:     boolProp("Enable or disable the public-facing page."),
-			propShowAvailability: boolProp("Toggle availability percentage on the public page."),
-			propShowResponseTime: boolProp("Toggle response-time charts on the public page."),
-			propHistoryDays:      historyDaysProp(),
-			propLanguage:         stringProp("Language code, e.g. \"en\" or \"fr\"."),
+			propIsDefault:         boolProp("Mark as the org's default page (only one allowed)."),
+			schemaKeyEnabled:      boolProp("Enable or disable the public-facing page."),
+			propShowAvailability:  boolProp("Toggle availability percentage on the public page."),
+			propShowResponseTime:  boolProp("Toggle response-time charts on the public page."),
+			propShowSubscriptions: boolProp("Toggle the visitor email-subscription widget on the public page."),
+			propHistoryDays:       historyDaysProp(),
+			propLanguage:          stringProp("Language code, e.g. \"en\" or \"fr\"."),
 			propCustomCSS: withMaxLength(stringProp(
 				"Custom CSS injected into the public page as a <style> element (see create_status_page). "+
 					"Max 64 KB; @import is rejected. Pass an empty string to clear it.",
@@ -377,6 +381,7 @@ func buildUpdateStatusPageRequest(args map[string]any) *statuspages.UpdateStatus
 	req.Enabled = getBoolArg(args, schemaKeyEnabled)
 	req.ShowAvailability = getBoolArg(args, propShowAvailability)
 	req.ShowResponseTime = getBoolArg(args, propShowResponseTime)
+	req.ShowSubscriptions = getBoolArg(args, propShowSubscriptions)
 	if _, ok := args[propHistoryDays]; ok {
 		v := getIntArg(args, propHistoryDays, 0)
 		req.HistoryDays = &v

@@ -85,7 +85,8 @@ type StatusPage struct {
 	Description     *string `bun:"description"`
 	Visibility      string  `bun:"visibility,notnull"`
 	IsDefault       bool    `bun:"is_default,notnull"`
-	// Enabled, ShowAvailability and ShowResponseTime all default to TRUE in the
+	// Enabled, ShowAvailability, ShowResponseTime and ShowSubscriptions all
+	// default to TRUE in the
 	// DDL and all three are legal as `false` on create, so none of them may
 	// carry a `default:` clause here — see the AutoPublishDelaySeconds note
 	// below for why the tag would make the zero value unwritable. NewStatusPage
@@ -94,6 +95,10 @@ type StatusPage struct {
 	Enabled          bool `bun:"enabled,notnull"`
 	ShowAvailability bool `bun:"show_availability,notnull"`
 	ShowResponseTime bool `bun:"show_response_time,notnull"`
+	// ShowSubscriptions hides the public page's visitor email-subscription
+	// widget (email double opt-in + RSS/Atom link) when false. Default TRUE:
+	// owners opt out, matching today's always-on behavior.
+	ShowSubscriptions bool `bun:"show_subscriptions,notnull"`
 	// HistoryDays is the deprecated back-compat column; HistoryPeriod is the
 	// source of truth and NewStatusPage sets both. Its `default:90` was dropped
 	// with the rest rather than kept as the one surviving exception: nothing
@@ -226,16 +231,17 @@ func NewStatusPage(orgUID, name, slug string) *StatusPage {
 	now := time.Now()
 
 	return &StatusPage{
-		UID:              uuid.New().String(),
-		OrganizationUID:  orgUID,
-		Name:             name,
-		Slug:             slug,
-		Visibility:       "public",
-		Enabled:          true,
-		ShowAvailability: true,
-		ShowResponseTime: true,
-		HistoryDays:      90,
-		HistoryPeriod:    string(StatusPagePeriod90d),
+		UID:               uuid.New().String(),
+		OrganizationUID:   orgUID,
+		Name:              name,
+		Slug:              slug,
+		Visibility:        "public",
+		Enabled:           true,
+		ShowAvailability:  true,
+		ShowResponseTime:  true,
+		ShowSubscriptions: true,
+		HistoryDays:       90,
+		HistoryPeriod:     string(StatusPagePeriod90d),
 		// Auto-publish is ON for pages created from here on. The migration
 		// deliberately leaves existing rows at false — see the column comment.
 		AutoPublish:             true,
@@ -263,18 +269,19 @@ const (
 // StatusPageUpdate represents fields that can be updated on a status page.
 type StatusPageUpdate struct {
 	// ManagedBy is written by `sp apply` only.
-	ManagedBy        *string
-	Name             *string
-	Slug             *string
-	Description      *string
-	Visibility       *string
-	IsDefault        *bool
-	Enabled          *bool
-	ShowAvailability *bool
-	ShowResponseTime *bool
-	HistoryDays      *int
-	HistoryPeriod    *string
-	Language         *string
+	ManagedBy         *string
+	Name              *string
+	Slug              *string
+	Description       *string
+	Visibility        *string
+	IsDefault         *bool
+	Enabled           *bool
+	ShowAvailability  *bool
+	ShowResponseTime  *bool
+	ShowSubscriptions *bool
+	HistoryDays       *int
+	HistoryPeriod     *string
+	Language          *string
 	// AutoPublish / AutoPublishDelaySeconds / AutoResolve are the incident
 	// auto-publication settings (spec 2026-08-19-08). nil leaves untouched.
 	AutoPublish             *bool

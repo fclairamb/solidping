@@ -60,6 +60,7 @@ func TestZeroValuesSurviveCreate_Postgres(t *testing.T) {
 	off.Enabled = false
 	off.ShowAvailability = false
 	off.ShowResponseTime = false
+	off.ShowSubscriptions = false
 	r.NoError(s.CreateStatusPage(ctx, off))
 
 	gotOff, err := s.GetStatusPageBySlug(ctx, orgUID, "off")
@@ -67,6 +68,7 @@ func TestZeroValuesSurviveCreate_Postgres(t *testing.T) {
 	r.False(gotOff.Enabled, "enabled=false was rewritten to the DDL default on create")
 	r.False(gotOff.ShowAvailability, "showAvailability=false was rewritten to the DDL default on create")
 	r.False(gotOff.ShowResponseTime, "showResponseTime=false was rewritten to the DDL default on create")
+	r.False(gotOff.ShowSubscriptions, "showSubscriptions=false was rewritten to the DDL default on create")
 
 	// Positive control: NewStatusPage is now the only source of the defaults.
 	on := models.NewStatusPage(orgUID, "On", "always-on")
@@ -77,6 +79,7 @@ func TestZeroValuesSurviveCreate_Postgres(t *testing.T) {
 	r.True(gotOn.Enabled)
 	r.True(gotOn.ShowAvailability)
 	r.True(gotOn.ShowResponseTime)
+	r.True(gotOn.ShowSubscriptions)
 	r.Equal(models.CustomDomainStateNone, gotOn.CustomDomainState)
 	r.Equal(string(models.StatusPagePeriod90d), gotOn.HistoryPeriod)
 	r.Equal(90, gotOn.HistoryDays)

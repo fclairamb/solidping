@@ -57,6 +57,7 @@ func TestStatusPageZeroFlagsSurviveCreate(t *testing.T) {
 	off.Enabled = false
 	off.ShowAvailability = false
 	off.ShowResponseTime = false
+	off.ShowSubscriptions = false
 	r.NoError(s.CreateStatusPage(ctx, off))
 
 	got, err := s.GetStatusPageBySlug(ctx, org.UID, "off")
@@ -64,6 +65,7 @@ func TestStatusPageZeroFlagsSurviveCreate(t *testing.T) {
 	r.False(got.Enabled, "enabled=false was rewritten to the DDL default on create")
 	r.False(got.ShowAvailability, "showAvailability=false was rewritten to the DDL default on create")
 	r.False(got.ShowResponseTime, "showResponseTime=false was rewritten to the DDL default on create")
+	r.False(got.ShowSubscriptions, "showSubscriptions=false was rewritten to the DDL default on create")
 
 	// Positive control: with the `default:` clauses gone, NewStatusPage is the
 	// only thing left supplying the true-by-default. If it ever stops, this
@@ -76,6 +78,7 @@ func TestStatusPageZeroFlagsSurviveCreate(t *testing.T) {
 	r.True(gotOn.Enabled)
 	r.True(gotOn.ShowAvailability)
 	r.True(gotOn.ShowResponseTime)
+	r.True(gotOn.ShowSubscriptions)
 	r.Equal(models.CustomDomainStateNone, gotOn.CustomDomainState)
 	r.Equal(string(models.StatusPagePeriod90d), gotOn.HistoryPeriod)
 	r.Equal(90, gotOn.HistoryDays)

@@ -273,6 +273,8 @@ export interface StatusPage {
   enabled: boolean;
   showAvailability: boolean;
   showResponseTime: boolean;
+  /** Whether the page renders the email-subscription widget. */
+  showSubscriptions: boolean;
   historyDays: number;
   historyPeriod: "24h" | "7d" | "30d" | "90d";
   language?: string;
