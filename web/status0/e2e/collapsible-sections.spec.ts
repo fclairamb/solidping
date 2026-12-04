@@ -144,4 +144,42 @@ test.describe("Public status page - collapsible sections", () => {
     await expect(header).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("resource-status-badge")).toHaveCount(0);
   });
+
+  test("a closed section header is vertically centred in its card", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mock(page, [
+      section("folded", 0, "operational", true, [resource("a", "Alpha", "up")]),
+    ]);
+
+    const header = toggle(page, "folded");
+    await expect(header).toHaveAttribute("aria-expanded", "false");
+    // The card is the toggle's nearest ancestor with a border.
+    const gaps = await header.evaluate((el) => {
+      let card = el.parentElement;
+      while (card && getComputedStyle(card).borderTopWidth === "0px") {
+        card = card.parentElement;
+      }
+      const c = card!.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      return { top: b.top - c.top, bottom: c.bottom - b.bottom };
+    });
+    expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
+    // Compact: 12 px (py-3) plus the 1 px border, not the 24 px default card
+    // padding.
+    expect(gaps.top).toBeLessThanOrEqual(14);
+
+    // Opening the section keeps the header where it was.
+    await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true");
+    const openTop = await header.evaluate((el) => {
+      let card = el.parentElement;
+      while (card && getComputedStyle(card).borderTopWidth === "0px") {
+        card = card.parentElement;
+      }
+      return el.getBoundingClientRect().top - card!.getBoundingClientRect().top;
+    });
+    expect(Math.abs(openTop - gaps.top)).toBeLessThanOrEqual(1);
+  });
 });
