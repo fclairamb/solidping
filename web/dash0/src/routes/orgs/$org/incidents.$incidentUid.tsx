@@ -120,6 +120,7 @@ import { channelTypeLabel } from "@/lib/channel-labels";
 import { cn } from "@/lib/utils";
 import { statusUpdateKindTone } from "@/lib/status-update-kind";
 import { localizeGenerated } from "@/lib/localized-text";
+import { toDatetimeLocalValue } from "@/lib/datetime-local-input";
 
 export const Route = createFileRoute("/orgs/$org/incidents/$incidentUid")({
   component: IncidentDetailPage,
@@ -307,8 +308,8 @@ function IncidentStatusUpdateDialog({
     bodyMarkdown: editTarget?.bodyMarkdown ?? "",
     linkUrl: editTarget?.linkUrl ?? "",
     publishedAt: editTarget
-      ? new Date(editTarget.publishedAt).toISOString().slice(0, 16)
-      : new Date().toISOString().slice(0, 16),
+      ? toDatetimeLocalValue(editTarget.publishedAt)
+      : toDatetimeLocalValue(),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
