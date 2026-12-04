@@ -29,7 +29,7 @@ const SERVER_URLS = e2eBaseUrls().map((url) => `${new URL(url).origin}/api/mgmt/
 const MAX_RETRIES = 30; // 30 seconds
 const RETRY_DELAY = 1000; // 1 second
 
-// Connection info for the PostgreSQL container started below (docker-compose.yml's
+// Connection info for the PostgreSQL container started below (docker-compose.dev.yml's
 // `postgres` service, host-mapped port + the `solidping` role provisioned by
 // docker-compose/scripts/init-db.sh). Without this, SP_RUNMODE=test with no
 // SP_DB_TYPE silently falls back to sqlite-memory (config.go's
@@ -178,7 +178,7 @@ export default async function globalSetup(): Promise<void> {
 
     // Step 2: Start PostgreSQL with docker-compose
     console.log("[setup] Step 2: Starting PostgreSQL...");
-    await execCommand("docker", ["compose", "up", "-d", "postgres"], {
+    await execCommand("docker", ["compose", "-f", "docker-compose.dev.yml", "up", "-d", "postgres"], {
       cwd: PROJECT_ROOT,
     });
     console.log("[setup] PostgreSQL started successfully.\n");
@@ -255,7 +255,7 @@ export default async function globalSetup(): Promise<void> {
       await stopServer(serverProcess.pid);
     }
     try {
-      await execCommand("docker", ["compose", "down"], { cwd: PROJECT_ROOT });
+      await execCommand("docker", ["compose", "-f", "docker-compose.dev.yml", "down"], { cwd: PROJECT_ROOT });
     } catch {
       // Ignore cleanup errors
     }

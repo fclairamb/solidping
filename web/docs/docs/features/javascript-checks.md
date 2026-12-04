@@ -454,7 +454,7 @@ as a browser check does.
 **No Chrome, no page.** `browser.open()` throws when this worker has no
 browser, and the check reports `error`, never `down` — your monitored site is
 not implicated by our sidecar being down. Give every region that runs `js`
-checks a headless-shell sidecar (the shipped `docker-compose.yml` does), or
+checks a headless-shell sidecar (the repository's `docker-compose.dev.yml` has one), or
 pin such checks to regions whose capability list shows `browser`; a `js` check
 is scheduled as a `js` check, so nothing routes it to a browser-capable region
 for you. An operator who disabled the `browser` check type

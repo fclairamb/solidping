@@ -590,6 +590,20 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: docker compose -f deploy/coolify/solidping.yaml config
 
+      # The root docker-compose.yml is the production example a fresh clone
+      # starts with `docker compose up -d` (issue #1236): it must parse, and it
+      # must refuse to start without a password in .env, never fall back to a
+      # publicly-known default. docker-compose.dev.yml is the devloop.
+      - name: Validate root compose files
+        working-directory: ${{ github.workspace }}
+        run: |
+          docker compose -f docker-compose.dev.yml config --quiet
+          if POSTGRES_PASSWORD= docker compose config --quiet 2>/dev/null; then
+            echo "docker-compose.yml starts without POSTGRES_PASSWORD" >&2
+            exit 1
+          fi
+          POSTGRES_PASSWORD=ci-check docker compose config --quiet
+
       # deploy/railway/.railway/railway.ts is Railway Infrastructure as Code,
       # linked from installation/railway.md. Type-check it against the SDK so
       # an API change in `railway/iac` fails here, not on a user's apply.
@@ -1023,7 +1037,7 @@ jobs:
   e2e-tests:
     name: E2E Tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-26.04
-    # docker-compose.yml publishes Postgres on 55432 by default, inside the
+    # docker-compose.dev.yml publishes Postgres on 55432 by default, inside the
     # kernel's ephemeral range (32768-60999). An outgoing connection can hold it
     # as its source port and `docker compose up` then fails with "address already
     # in use" (runs 38346124209, 39863144085). Reserving it with
@@ -1086,7 +1100,7 @@ jobs:
         run: chmod +x solidping
 
       # --wait blocks until the container's own healthcheck (defined in
-      # docker-compose.yml) reports healthy. A hand-rolled `pg_isready` loop
+      # docker-compose.dev.yml) reports healthy. A hand-rolled `pg_isready` loop
       # starting immediately after `up -d` can race the official postgres
       # image's first-start behavior (initdb runs a short-lived temporary
       # instance before the real one starts) and false-positive against that
@@ -1101,8 +1115,8 @@ jobs:
       - name: Start PostgreSQL
         working-directory: .
         run: |
-          docker compose up -d --wait postgres
-          docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 \
+          docker compose -f docker-compose.dev.yml up -d --wait postgres
+          docker compose -f docker-compose.dev.yml exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 \
             -c "ALTER SYSTEM SET fsync = off" \
             -c "ALTER SYSTEM SET synchronous_commit = off" \
             -c "ALTER SYSTEM SET full_page_writes = off" \
@@ -1134,7 +1148,7 @@ jobs:
           # Point the E2E server at the PostgreSQL container started above
           # instead of falling back to the single-connection sqlite-memory
           # default (config.go: RunMode=="test" && Database.Type=="" ->
-          # sqlite-memory). Matches docker-compose.yml's postgres service +
+          # sqlite-memory). Matches docker-compose.dev.yml's postgres service +
           # docker-compose/scripts/init-db.sh's provisioned `solidping` role.
           # See spec 2026-07-06-02.
           SP_DB_TYPE: postgres
@@ -1170,7 +1184,7 @@ jobs:
       - name: Start a second server (second worker)
         working-directory: .
         run: |
-          docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 \
+          docker compose -f docker-compose.dev.yml exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 \
             -c "CREATE DATABASE solidping_w1 OWNER solidping"
           ./solidping serve > "$GITHUB_WORKSPACE/solidping-server-w1.log" 2>&1 &
           echo "solidping second server pid $!"

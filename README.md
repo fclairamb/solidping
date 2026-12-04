@@ -46,6 +46,14 @@ Set `SP_ADMIN_PASSWORD` before the first start to choose it, or to recover a los
 - Data (SQLite database and uploads) lives in `/data`, so keep the volume.
 - For production, use PostgreSQL: add `-e SP_DB_TYPE=postgres -e SP_DB_URL='postgresql://user:pass@host:5432/solidping'`. Migrations run on first boot.
 
+For production, with PostgreSQL and persistent volumes, from a clone of this repository ([`docker-compose.yml`](docker-compose.yml), no default credential):
+
+```bash
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
+docker compose logs solidping | grep "First login"
+```
+
 Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
 
 Other ways to run it:
