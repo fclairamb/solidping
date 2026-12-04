@@ -66,6 +66,7 @@ func TestIsolationRunsTheScriptInAChild(t *testing.T) {
 // the child passes its memory limit and is killed, the run ends as an error
 // naming the limit, and this process carries on.
 func TestIsolationRopeFlattenHitsTheMemoryLimit(t *testing.T) {
+	skipUnderRace(t)
 	t.Parallel()
 
 	r := require.New(t)

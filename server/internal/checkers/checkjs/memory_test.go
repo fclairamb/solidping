@@ -665,6 +665,7 @@ return {
 // harm when the cap is missing: the test then fails on its status or its
 // duration.
 func TestMemoryBudgetRefusesAmplifyingBuiltins(t *testing.T) {
+	skipUnderRace(t)
 	t.Parallel()
 
 	const (
@@ -723,6 +724,7 @@ console.log(o);`},
 // result quickly, with an error text of at most 16 KiB, and so does a long
 // string the budget lets through.
 func TestMemoryBudgetThrownRopeErrorIsCapped(t *testing.T) {
+	skipUnderRace(t)
 	t.Parallel()
 
 	for _, script := range []string{
@@ -964,4 +966,17 @@ return {
 	r.Equal("1|3|5", out["matchAll"])
 	r.EqualValues(2, out["search"])
 	r.EqualValues(100000, out["bigMatch"])
+}
+
+// skipUnderRace skips a test that bounds the time or the memory of a script
+// run: under the race detector every access is instrumented (several times
+// slower) and the child cannot map ThreadSanitizer's shadow memory under its
+// rlimit, so these bounds measure the detector, not the budget. The nightly
+// race job runs the rest of the package.
+func skipUnderRace(t *testing.T) {
+	t.Helper()
+
+	if raceEnabled {
+		t.Skip("time and memory bounds are not meaningful under the race detector")
+	}
 }
