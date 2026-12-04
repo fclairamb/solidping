@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/db/usagecounts"
 )
@@ -37,4 +38,29 @@ func TestQueryFailsOnBrokenDatabase(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+func TestQueryCountsRows(t *testing.T) {
+	t.Parallel()
+
+	database, openErr := sqlite.New(t.Context(), sqlite.Config{InMemory: true})
+	require.NoError(t, openErr)
+	require.NoError(t, database.Initialize(t.Context()))
+	t.Cleanup(func() { _ = database.Close() })
+
+	empty, err := usagecounts.Query(t.Context(), database.DB())
+	require.NoError(t, err)
+	require.Nil(t, empty.OldestOrgCreatedAt)
+
+	org := models.NewOrganization("acme", "Acme")
+	require.NoError(t, database.CreateOrganization(t.Context(), org))
+	require.NoError(t, database.CreateChannel(t.Context(),
+		models.NewIntegration(org.UID, models.ConnectionTypeWebhook, "hook")))
+
+	counts, err := usagecounts.Query(t.Context(), database.DB())
+	require.NoError(t, err)
+	require.Equal(t, 1, counts.Orgs)
+	require.Equal(t, 1, counts.Integrations)
+	require.Equal(t, 1, counts.IntegrationsByType["webhook"])
+	require.NotNil(t, counts.OldestOrgCreatedAt)
 }
