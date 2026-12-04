@@ -27,26 +27,29 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
   "schema": 1,
   "installUid": "8c1f0e0e-5d0b-4e55-9c0a-2f6f1f0c7a11",
   "sentAt": "2026-12-04T10:00:00Z",
-  "core": {
-    "version": "0.65.0", "commit": "0ae8a29ba",
+  "version": "0.65.0",
+  "context": {
+    "commit": "0ae8a29ba",
     "firstVersion": "0.65.0", "firstInstalledAt": "2026-12-03T22:00:00Z",
-    "deploymentMode": "self-hosted", "dbType": "sqlite",
-    "runtime": "docker", "archiveEnabled": false
-  },
-  "counts": {
-    "users": 3, "orgs": 1, "statusPages": 2,
-    "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
-    "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 }
-  },
-  "host": {
+    "deploymentMode": "self-hosted", "dbType": "sqlite", "runtime": "docker",
     "os": "linux", "arch": "amd64", "cpus": 4, "cpuModel": "…",
     "kernel": "6.8.0-45-generic",
     "memoryTotalBytes": 8323432448, "memoryUsedBytes": 123456789
+  },
+  "metrics": {
+    "users": 3, "orgs": 1, "statusPages": 2,
+    "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
+    "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 },
+    "archiveEnabled": false
   }
 }
 ```
 
-`schema` and `installUid` are the receiver's envelope. The three sections are free and will change: bump `schema` only when a field changes meaning.
+`schema` and `installUid` are the receiver's envelope. The rest is free and will change: bump `schema` only when a field changes meaning.
+
+- `version` is at the root: it is the one field every product has.
+- `context` describes the install: where and how it runs. Facts, not usage.
+- `metrics` says what the install uses: counts, and feature switches such as `archiveEnabled`.
 
 ## Proposal
 
@@ -64,17 +67,17 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
    - `Build(ctx, deps) (Report, error)`: the typed `Report` struct whose JSON is the payload above. It is the only producer of the payload, used by the job and by the API.
    - `Send(ctx, client, url, report) error`: `POST`, `Content-Type: application/json`, `User-Agent` from `version.DefaultUserAgent()`, 10s timeout, a client from `httpclientpool.NewClient` (`httpclientpool/httpclientpool.go:43`) so the outbound proxy settings apply. Any 2xx is a success. The response body is not read beyond draining it.
 
-3. **Counts**: one new `db.Service` method `GetUsageCounts(ctx)`, implemented in `db/sqlite` and `db/postgres` (and passed through by `db/sysparamseal`, like `app_settings.go`). Soft-deleted rows are excluded everywhere. Users, orgs and status pages are plain counts. Checks and integrations are `GROUP BY type`.
+3. **Metrics**: one new `db.Service` method `GetUsageCounts(ctx)`, implemented in `db/sqlite` and `db/postgres` (and passed through by `db/sysparamseal`, like `app_settings.go`). Soft-deleted rows are excluded everywhere. Users, orgs and status pages are plain counts. Checks and integrations are `GROUP BY type`. `archiveEnabled` is `cfg.Archive.Enabled`.
 
 4. **Type keys never come from user data.** Only a type present in the built-in list is reported under its name: `checkerdef.ListCheckTypes` (`checkers/checkerdef/types.go:689`) for checks, the `ConnectionType` constants (`db/models/integration.go:17-62`) for integrations. Any other type (a plugin can name its own) is summed under `other`.
 
-5. **Host and core facts**:
+5. **`version` and `context`**:
    - `os`, `arch`, `cpus`: `runtime.GOOS`, `runtime.GOARCH`, `runtime.NumCPU()`.
    - `cpuModel`, `kernel`: `gopsutil` (`cpu.Info`, `host.KernelVersion`), already a dependency (`checkers/checkhost/sampler.go:8`).
    - `memoryTotalBytes`: `memlimit.EffectiveMemoryBytes()` (`memlimit/memlimit.go:184`, honours a cgroup limit).
    - `memoryUsedBytes`: the process RSS from `meminfo.Collect`, or `runtime.MemStats.Sys` where `/proc` is absent.
-   - `runtime`: `runtimeenv.Detect()`. `deploymentMode`: `cfg.Deployment.Mode`. `dbType`: the database type. `archiveEnabled`: `cfg.Archive.Enabled`. `version`, `commit`: `version.Get()`.
-   - A host fact that cannot be read is omitted (`omitempty`). It never fails the report.
+   - `runtime`: `runtimeenv.Detect()`. `deploymentMode`: `cfg.Deployment.Mode`. `dbType`: the database type. `version` (root) and `commit`: `version.Get()`. `firstVersion`, `firstInstalledAt`: the identity (step 2).
+   - A context fact that cannot be read is omitted (`omitempty`). It never fails the report.
 
 6. **Job**: `JobTypeUsage JobType = "usage"` in `jobs/jobdef/types.go`, a `job_usage.go` in `jobs/jobtypes`, registered in `registry.go:14`. Not publicly creatable (`publicly_creatable_test.go` stays green without touching its allowlist).
    - When `usage.Enabled` is false the run returns nil without sending and **without rescheduling**.
@@ -111,7 +114,8 @@ SolidPing is self-hosted, so nobody knows how many installs exist, which version
 ## Tests
 
 - `server/internal/usage/report_test.go` (SQLite, and Postgres in the non-short layer):
-  - counts match a seeded database, soft-deleted rows excluded;
+  - `metrics` match a seeded database, soft-deleted rows excluded, and `archiveEnabled` follows the config;
+  - the JSON has exactly the root keys `schema`, `installUid`, `sentAt`, `version`, `context`, `metrics`;
   - a check and an integration with a type outside the built-in lists are counted under `other`, and their type string is absent from the JSON;
   - **leak test**: seed one of everything with a marker string in every user-entered field (org name and slug, user name and email, check name, slug, URL and config, integration name and settings, status page name and slug, labels), build the report, assert the marker is absent from the JSON. Positive control: the same assertion helper, run on the JSON of the seeded check row itself, must report the marker.
 - `server/internal/usage/identity_test.go`: two concurrent `EnsureIdentity` calls end with one UID; a second call changes nothing; a database whose oldest org is 30 days old gets that date and an empty `firstVersion`.
