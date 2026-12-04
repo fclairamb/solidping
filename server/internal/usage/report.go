@@ -33,25 +33,26 @@ type Report struct {
 	Schema     int       `json:"schema"`
 	InstallUID string    `json:"installUid,omitempty"`
 	SentAt     time.Time `json:"sentAt"`
-	Core       Core      `json:"core"`
-	Counts     Counts    `json:"counts"`
-	Host       Host      `json:"host"`
+	Version    string    `json:"version"`
+	Context    Context   `json:"context"`
+	Metrics    Metrics   `json:"metrics"`
 }
 
-// Core holds version and deployment facts.
-type Core struct {
-	Version          string     `json:"version"`
+// Context holds the facts about the install and its host. The host facts are
+// inlined in the JSON object.
+type Context struct {
 	Commit           string     `json:"commit"`
 	FirstVersion     string     `json:"firstVersion,omitempty"`
 	FirstInstalledAt *time.Time `json:"firstInstalledAt,omitempty"`
 	DeploymentMode   string     `json:"deploymentMode"`
 	DBType           string     `json:"dbType"`
 	Runtime          string     `json:"runtime"`
-	ArchiveEnabled   bool       `json:"archiveEnabled"`
+	Host
 }
 
-// Counts holds the census. Type keys are only ever built-in type names or "other".
-type Counts struct {
+// Metrics holds the census and the archive switch. Type keys are only ever
+// built-in type names or "other".
+type Metrics struct {
 	Users              int            `json:"users"`
 	Orgs               int            `json:"orgs"`
 	StatusPages        int            `json:"statusPages"`
@@ -59,6 +60,7 @@ type Counts struct {
 	ChecksByType       map[string]int `json:"checksByType"`
 	Integrations       int            `json:"integrations"`
 	IntegrationsByType map[string]int `json:"integrationsByType"`
+	ArchiveEnabled     bool           `json:"archiveEnabled"`
 }
 
 // Host holds host facts; one that cannot be read is omitted.
@@ -104,17 +106,17 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 
 	info := version.Get()
 	report := &Report{
-		Schema: SchemaVersion,
-		SentAt: now().UTC(),
-		Core: Core{
-			Version:        info.Version,
+		Schema:  SchemaVersion,
+		SentAt:  now().UTC(),
+		Version: info.Version,
+		Context: Context{
 			Commit:         info.Commit,
 			DeploymentMode: deps.Config.Deployment.Mode,
 			DBType:         dbType(deps.Config.Database.Type),
 			Runtime:        string(runtimeenv.Detect()),
-			ArchiveEnabled: deps.Config.Archive.Enabled,
+			Host:           hostFn(ctx),
 		},
-		Counts: Counts{
+		Metrics: Metrics{
 			Users:              counts.Users,
 			Orgs:               counts.Orgs,
 			StatusPages:        counts.StatusPages,
@@ -122,17 +124,17 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 			ChecksByType:       bucketTypes(counts.ChecksByType, builtinCheckTypes()),
 			Integrations:       counts.Integrations,
 			IntegrationsByType: bucketTypes(counts.IntegrationsByType, builtinIntegrationTypes()),
+			ArchiveEnabled:     deps.Config.Archive.Enabled,
 		},
-		Host: hostFn(ctx),
 	}
 
 	if identity != nil {
 		report.InstallUID = identity.InstallUID
-		report.Core.FirstVersion = identity.FirstVersion
+		report.Context.FirstVersion = identity.FirstVersion
 
 		if !identity.FirstInstalledAt.IsZero() {
 			first := identity.FirstInstalledAt
-			report.Core.FirstInstalledAt = &first
+			report.Context.FirstInstalledAt = &first
 		}
 	}
 

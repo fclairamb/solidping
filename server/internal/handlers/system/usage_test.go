@@ -154,8 +154,10 @@ func TestGetUsage(t *testing.T) {
 	want, err := usage.Build(ctx, usage.Deps{DB: setup.dbSvc, Config: setup.cfg})
 	require.NoError(t, err)
 	require.Equal(t, identity.InstallUID, resp.Payload.InstallUID)
-	require.Equal(t, want.Counts, resp.Payload.Counts)
-	require.Equal(t, want.Core, resp.Payload.Core)
+	require.Equal(t, want.Metrics, resp.Payload.Metrics)
+	want.Context.Host, resp.Payload.Context.Host = usage.Host{}, usage.Host{} // host facts vary between builds
+	require.Equal(t, want.Version, resp.Payload.Version)
+	require.Equal(t, want.Context, resp.Payload.Context)
 }
 
 //nolint:paralleltest // sets the process-wide version

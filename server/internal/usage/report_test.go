@@ -93,16 +93,16 @@ func TestBuildCountsAndSoftDeletes(t *testing.T) {
 
 	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
 
-	require.Equal(t, 1, report.Counts.Orgs)
-	require.Equal(t, 1, report.Counts.Users)
-	require.Equal(t, 1, report.Counts.StatusPages)
-	require.Equal(t, 4, report.Counts.Checks)
-	require.Equal(t, map[string]int{"http": 2, "tcp": 1, "other": 1}, report.Counts.ChecksByType)
-	require.Equal(t, 2, report.Counts.Integrations)
-	require.Equal(t, map[string]int{"slack": 1, "other": 1}, report.Counts.IntegrationsByType)
+	require.Equal(t, 1, report.Metrics.Orgs)
+	require.Equal(t, 1, report.Metrics.Users)
+	require.Equal(t, 1, report.Metrics.StatusPages)
+	require.Equal(t, 4, report.Metrics.Checks)
+	require.Equal(t, map[string]int{"http": 2, "tcp": 1, "other": 1}, report.Metrics.ChecksByType)
+	require.Equal(t, 2, report.Metrics.Integrations)
+	require.Equal(t, map[string]int{"slack": 1, "other": 1}, report.Metrics.IntegrationsByType)
 
-	require.Equal(t, "sqlite", report.Core.DBType)
-	require.Equal(t, "self-hosted", report.Core.DeploymentMode)
+	require.Equal(t, "sqlite", report.Context.DBType)
+	require.Equal(t, "self-hosted", report.Context.DeploymentMode)
 	require.Equal(t, usage.SchemaVersion, report.Schema)
 	require.Empty(t, report.InstallUID, "no identity yet: Build never creates one")
 
@@ -121,8 +121,8 @@ func TestBuildWithIdentity(t *testing.T) {
 
 	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
 	require.Equal(t, identity.InstallUID, report.InstallUID)
-	require.Equal(t, "1.2.3", report.Core.FirstVersion)
-	require.NotNil(t, report.Core.FirstInstalledAt)
+	require.Equal(t, "1.2.3", report.Context.FirstVersion)
+	require.NotNil(t, report.Context.FirstInstalledAt)
 }
 
 func TestBuildDBTypes(t *testing.T) {
@@ -135,7 +135,7 @@ func TestBuildDBTypes(t *testing.T) {
 		cfg.Database.Type = configured
 
 		report := build(t, usage.Deps{DB: newDB(t), Config: cfg})
-		require.Equal(t, want, report.Core.DBType, configured)
+		require.Equal(t, want, report.Context.DBType, configured)
 	}
 }
 
@@ -180,7 +180,7 @@ func TestBuildNeverLeaksUserData(t *testing.T) {
 	require.NoError(t, err)
 
 	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
-	require.Equal(t, 1, report.Counts.Checks)
+	require.Equal(t, 1, report.Metrics.Checks)
 	require.False(t, leaksMarker(t, report))
 
 	// Positive control: the same assertion, run on the seeded check row, must
@@ -198,4 +198,57 @@ func TestCollectHost(t *testing.T) {
 	require.NotEmpty(t, host.Arch)
 	require.Positive(t, host.CPUs)
 	require.Positive(t, host.MemoryUsedBytes)
+}
+
+func TestReportJSONShape(t *testing.T) {
+	t.Parallel()
+
+	for _, archive := range []bool{false, true} {
+		cfg := testConfig()
+		cfg.Archive.Enabled = archive
+
+		report := build(t, usage.Deps{DB: newDB(t), Config: cfg})
+
+		var root map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal([]byte(mustJSON(t, report)), &root))
+
+		keys := make([]string, 0, len(root))
+		for key := range root {
+			keys = append(keys, key)
+		}
+
+		require.ElementsMatch(t,
+			[]string{"schema", "sentAt", "version", "context", "metrics"}, keys,
+			"installUid is omitted while no identity exists")
+
+		var metrics map[string]any
+		require.NoError(t, json.Unmarshal(root["metrics"], &metrics))
+		require.Equal(t, archive, metrics["archiveEnabled"])
+
+		var ctxObj map[string]any
+		require.NoError(t, json.Unmarshal(root["context"], &ctxObj))
+		require.Equal(t, "linux", ctxObj["os"])
+		require.Contains(t, ctxObj, "commit")
+		require.NotContains(t, ctxObj, "version")
+	}
+}
+
+func TestReportJSONRootKeysWithIdentity(t *testing.T) {
+	t.Parallel()
+
+	svc := newDB(t)
+	_, err := usage.EnsureIdentity(t.Context(), svc, time.Now())
+	require.NoError(t, err)
+
+	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
+
+	var root map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal([]byte(mustJSON(t, report)), &root))
+
+	keys := make([]string, 0, len(root))
+	for key := range root {
+		keys = append(keys, key)
+	}
+
+	require.ElementsMatch(t, []string{"schema", "installUid", "sentAt", "version", "context", "metrics"}, keys)
 }

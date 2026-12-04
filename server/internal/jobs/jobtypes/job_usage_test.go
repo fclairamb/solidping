@@ -115,8 +115,10 @@ func TestUsageJob_Sends(t *testing.T) {
 
 	want, err := usage.Build(t.Context(), usage.Deps{DB: dbSvc, Config: jctx.AppConfig})
 	require.NoError(t, err)
-	require.Equal(t, want.Counts, sent.Counts)
-	require.Equal(t, want.Core, sent.Core)
+	require.Equal(t, want.Metrics, sent.Metrics)
+	want.Context.Host, sent.Context.Host = usage.Host{}, usage.Host{} // host facts vary between builds
+	require.Equal(t, want.Version, sent.Version)
+	require.Equal(t, want.Context, sent.Context)
 	require.Equal(t, want.Schema, sent.Schema)
 
 	next := pendingUsageJobAt(t, dbSvc)

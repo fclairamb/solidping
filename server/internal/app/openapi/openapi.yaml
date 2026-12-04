@@ -11717,7 +11717,7 @@ components:
           description: "ok, or error: <HTTP status or network error class>."
         payload:
           type: object
-          description: The exact ping payload (schema, installUid, sentAt, core, counts, host).
+          description: The exact ping payload (schema, installUid, sentAt, version, context, metrics).
           additionalProperties: true
     IncidentInsightsDuration:
       type: object

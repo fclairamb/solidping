@@ -26,21 +26,20 @@ That signal decides what gets built and what gets kept.
   "schema": 1,
   "installUid": "8c1f0e0e-5d0b-4e55-9c0a-2f6f1f0c7a11",
   "sentAt": "2026-12-04T10:00:00Z",
-  "core": {
-    "version": "0.65.0", "commit": "0ae8a29ba",
+  "version": "0.65.0",
+  "context": {
+    "commit": "0ae8a29ba",
     "firstVersion": "0.65.0", "firstInstalledAt": "2026-12-03T22:00:00Z",
-    "deploymentMode": "self-hosted", "dbType": "sqlite",
-    "runtime": "docker", "archiveEnabled": false
-  },
-  "counts": {
-    "users": 3, "orgs": 1, "statusPages": 2,
-    "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
-    "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 }
-  },
-  "host": {
+    "deploymentMode": "self-hosted", "dbType": "sqlite", "runtime": "docker",
     "os": "linux", "arch": "amd64", "cpus": 4, "cpuModel": "...",
     "kernel": "6.8.0-45-generic",
     "memoryTotalBytes": 8323432448, "memoryUsedBytes": 123456789
+  },
+  "metrics": {
+    "users": 3, "orgs": 1, "statusPages": 2,
+    "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
+    "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 },
+    "archiveEnabled": false
   }
 }
 ```
@@ -49,18 +48,19 @@ That signal decides what gets built and what gets kept.
 - `installUid`: a random identifier generated at first start and kept forever.
   It is not derived from anything on your machine.
 - `sentAt`: when the ping was built.
-- `core`: the running `version` and `commit`; `firstVersion` and
-  `firstInstalledAt` (an install that predates this feature reports the date of
-  its oldest organization and no first version); the deployment mode, the
-  database type (`sqlite` or `postgres`), where it runs (`binary`, `docker`,
-  `podman`, `kubernetes`) and whether the result archive is on.
-- `counts`: how many users, organizations, status pages, checks and
+- `version`: the running SolidPing version.
+- `context`: facts about the install and its host. The build `commit`;
+  `firstVersion` and `firstInstalledAt` (an install that predates this feature
+  reports the date of its oldest organization and no first version); the
+  deployment mode, the database type (`sqlite` or `postgres`), where it runs
+  (`binary`, `docker`, `podman`, `kubernetes`); operating system, architecture,
+  CPU count and model, kernel version, the memory the process may use and the
+  memory it uses. A fact that cannot be read is left out.
+- `metrics`: how many users, organizations, status pages, checks and
   integrations exist (deleted ones are not counted), and how many checks and
   integrations of each built-in type. A type that is not built in (a plugin can
-  name its own) is summed under `other`.
-- `host`: operating system, architecture, CPU count and model, kernel version,
-  the memory the process may use and the memory it uses. A fact that cannot be
-  read is left out.
+  name its own) is summed under `other`. `archiveEnabled` tells whether the
+  result archive is on.
 
 ## What is never sent
 
