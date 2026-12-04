@@ -432,10 +432,10 @@ function SectionCard({
           section stops competing with the page h1. The uppercase micro-label
           style is deliberately NOT used here — in dash0 that belongs to KPI
           tiles, and a section is a list container. */}
-      {/* Collapsed, the header is the whole card: it gets the tight 12 px
-          (pb-3) the open header keeps above its rows, on both sides, so the
-          row sits centred in a compact card. */}
-      <CardHeader className={open ? "pb-3" : "py-3"}>
+      {/* 12 px above and below the header, open or collapsed: the header
+          sits at the same place in both states, and a collapsed card is a
+          compact, centred row. */}
+      <CardHeader className="py-3">
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}

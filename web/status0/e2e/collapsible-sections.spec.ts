@@ -166,8 +166,20 @@ test.describe("Public status page - collapsible sections", () => {
       return { top: b.top - c.top, bottom: c.bottom - b.bottom };
     });
     expect(Math.abs(gaps.top - gaps.bottom)).toBeLessThanOrEqual(1);
-    // Compact: the 12 px the open header keeps under its title (pb-3), plus
-    // the 1 px border, not the 24 px default card padding.
+    // Compact: 12 px (py-3) plus the 1 px border, not the 24 px default card
+    // padding.
     expect(gaps.top).toBeLessThanOrEqual(14);
+
+    // Opening the section keeps the header where it was.
+    await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true");
+    const openTop = await header.evaluate((el) => {
+      let card = el.parentElement;
+      while (card && getComputedStyle(card).borderTopWidth === "0px") {
+        card = card.parentElement;
+      }
+      return el.getBoundingClientRect().top - card!.getBoundingClientRect().top;
+    });
+    expect(Math.abs(openTop - gaps.top)).toBeLessThanOrEqual(1);
   });
 });
