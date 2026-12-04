@@ -679,7 +679,8 @@ test.describe("Dashboard", () => {
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await page.setViewportSize({ width: 390, height: 844 });
+    // 360 px: a common Android width, where the old side-by-side header wrapped.
+    await page.setViewportSize({ width: 360, height: 800 });
     await mockDashboard(page, {
       checks: Array.from({ length: 12 }, (_, i) => ({
         uid: `9${String(i).padStart(7, "0")}-4444-4444-4444-444444444444`,
