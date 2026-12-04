@@ -21,7 +21,7 @@ the version pinned in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)),
 Docker for PostgreSQL.
 
 ```bash
-docker-compose up -d   # infrastructure (Postgres)
+docker compose -f docker-compose.dev.yml up -d   # infrastructure (Postgres)
 make dev                # backend + dash0 + status0, hot reload
 make dev-test           # same, with SP_RUNMODE=test
 ```

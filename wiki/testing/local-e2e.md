@@ -22,7 +22,7 @@ Copy it literally. `build-dash0` + `build-backend` reads complete and is not.
 
 ```bash
 make build-dash0 copy-dash0 && make build-backend        # order matters, see trap 1
-nc -z localhost 55432 || docker-compose up -d postgres   # the repo's solidping-postgres
+nc -z localhost 55432 || docker compose -f docker-compose.dev.yml up -d postgres   # the repo's solidping-postgres
 docker exec solidping-postgres psql -U postgres -c "DROP DATABASE IF EXISTS solidping_e2e WITH (FORCE)"
 docker exec solidping-postgres psql -U postgres -c "CREATE DATABASE solidping_e2e OWNER solidping"
 mkdir -p /tmp/e2e-sidecar
