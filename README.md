@@ -4,8 +4,9 @@
 
 # SolidPing
 
-**Distributed, self-hostable uptime monitoring.**
-47 check types, multi-region workers, private agents, status pages,
+**The next step after Uptime Kuma: a REST API, checks from several locations, PostgreSQL, SSO, and an importer that brings your monitors over in one command.**
+
+Distributed, self-hostable uptime monitoring: 47 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
@@ -61,6 +62,10 @@ Other ways to run it:
 | Scoop | `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket` then `scoop install solidping` |
 | Kubernetes | [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
+
+**Coming from Uptime Kuma, Gatus, UptimeRobot or Better Stack?** The [migration guides](https://solidping.io/docs/features/migrate/) ([Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot), [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack)) convert your existing monitors into checks, with a preview before anything is written. From Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
+
+**Working with an AI agent?** The built-in [MCP server](https://solidping.io/docs/features/mcp) lets it create checks, read incidents and diagnose failing checks.
 
 ## Screenshots
 
