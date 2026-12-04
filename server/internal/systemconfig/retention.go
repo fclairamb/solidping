@@ -17,7 +17,7 @@ import (
 const (
 	DefaultRetentionRawHours  = 24
 	DefaultRetentionHourDays  = 7
-	DefaultRetentionDayMonths = 2
+	DefaultRetentionDayMonths = 13
 )
 
 // Env vars that override the corresponding performance.* parameter.

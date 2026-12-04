@@ -39,7 +39,8 @@ settings below are tuned.
   window; older ranges show hourly/daily averages.
 - **Status-page and badge uptime bars** need hour or day rows for their
   per-hour/per-day ticks. Ticks older than the day-tier horizon show as
-  "no data" — raising the day retention extends how far back daily bars reach.
+  "no data". The default day retention (13 months) covers a 90-day bar and a
+  365-day one; lowering it shortens how far back daily bars reach.
 - **Availability percentages** (check detail, `365d`, `ytd`) read all tiers,
   including monthly summaries, so they stay accurate beyond the horizons above.
 
@@ -49,10 +50,15 @@ settings below are tuned.
 |---------|---------|---------|
 | Raw retention | `24` hours | Per-execution detail for about a day |
 | Hourly retention | `7` days | Hourly summaries for about a week |
-| Daily retention | `2` months | Daily summaries for about two months |
+| Daily retention | `13` months | Daily summaries for a full rolling year |
 
 A value of `N` keeps the current in-progress period plus `N − 1` completed
 ones; older periods are rolled up on the aggregation job's next pass.
+
+The daily default was `2` months before v0.65. An existing deployment that
+kept that default gets the new value on upgrade, but days already rolled up
+into monthly summaries stay monthly: daily detail builds up again from the
+upgrade on.
 
 ## Configuration
 
@@ -64,7 +70,7 @@ the dashboard setting — if the env var is set, edits in the UI have no effect.
 ```bash
 SP_PERFORMANCE_AGGREGATION_RETENTION_RAW_HOURS=24
 SP_PERFORMANCE_AGGREGATION_RETENTION_HOUR_DAYS=7
-SP_PERFORMANCE_AGGREGATION_RETENTION_DAY_MONTHS=2
+SP_PERFORMANCE_AGGREGATION_RETENTION_DAY_MONTHS=13
 ```
 
 **Dashboard:** as a server administrator, open **Server → Aggregation** and
