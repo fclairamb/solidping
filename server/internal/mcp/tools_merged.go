@@ -218,16 +218,14 @@ func probeDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolProbe,
 		Description: "Run a one-off test before any check exists. kind picks the mode, and the other " +
-			"params apply only to their kind. kind=script runs a js check script as a worker would " +
-			"and returns status, output with console, and metrics. A script that overruns its timeout " +
-			"returns status timeout, not an error. env carries plaintext parameters; secrets only " +
-			"names the secret parameters, which run empty. kind=fetch GETs a URL from the server. " +
-			"kind=browser snapshots a page to pick selectors for browser steps. It stores nothing but " +
-			"sends real traffic to the target. Use validate_check to check a config without traffic, " +
-			"and run_check to run a saved check and record its result. Each organization gets one run " +
-			"at a time and 20 per minute. A call over either limit is refused with a retry delay. " +
-			"kind=fetch works with mcp:read tokens. kind=script and kind=browser need the mcp scope " +
-			"and the user role.",
+			"params apply only to their kind. A script that overruns its timeout returns status timeout, " +
+			"not an error. env carries plaintext parameters. secrets only names the secret parameters, " +
+			"which run empty. Nothing is stored, but every kind sends real requests from the server to " +
+			"the target, which is why the tool is not read-only. Use validate_check to check a config " +
+			"without traffic, and run_check to run a saved check and record its result. Each " +
+			"organization gets one run at a time and 20 per minute. A call over either limit returns an " +
+			"error ending in \"retry in 5 s\" and runs nothing. kind=fetch works with mcp:read tokens. " +
+			"kind=script and kind=browser need the mcp scope and the user role.",
 		InputSchema:  objectSchema(props, []string{propKind}),
 		OutputSchema: runResultOutputSchema(),
 		Annotations:  execProbeAnnotations("Probe a target"),

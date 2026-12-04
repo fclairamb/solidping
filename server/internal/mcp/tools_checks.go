@@ -16,13 +16,14 @@ import (
 func listChecksDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolListChecks,
-		Description: "List the organization's monitoring checks, newest first. A limit above 100 is " +
-			"clamped to 100, not refused. q, labels and checkGroupUid combine with AND, and no filter " +
-			"returns every check. For the next page, pass pagination.cursor back as cursor with the " +
-			"same filters, or the cursor no longer matches. with=lastResult gives each check's latest " +
-			"status, which spares a list_results call per check. For one check's full health, use " +
-			"diagnose_check; with a known UID or slug, get_check is more direct. " +
-			"Read-only: works with mcp:read tokens.",
+		Description: "List the organization's monitoring checks, newest first, one page at a time. " +
+			"A limit above 100 is clamped to 100, not refused. pagination.total counts every match, and " +
+			"the last page has no cursor. q, labels and checkGroupUid combine with AND, and no filter " +
+			"returns every check. checkGroupUid takes a UID or slug from list_check_groups. For the next " +
+			"page, pass pagination.cursor back as cursor with the same filters, or the cursor no longer " +
+			"matches. with=lastResult gives each check's latest status, which spares a list_results call " +
+			"per check. For one check's full health, use diagnose_check. With a known UID or slug, " +
+			"get_check is more direct. Read-only: works with mcp:read tokens.",
 		InputSchema: objectSchema(map[string]any{
 			"q": stringProp(
 				"Case-insensitive substring match on check name or slug; several words must all match, e.g. \"api prod\".",
