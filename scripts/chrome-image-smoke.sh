@@ -6,6 +6,9 @@
 #
 #   scripts/chrome-image-smoke.sh <image> [host-port]
 #
+# EXPECT_VERSION=0.64.0 also asserts the SolidPing version the image runs
+# (/api/mgmt/version), so a tag can never announce another release than it holds.
+#
 # Needs: bash, docker, curl, jq.
 set -euo pipefail
 
@@ -33,6 +36,9 @@ for _ in $(seq 1 60); do
 done
 curl -sf "$BASE/api/mgmt/health"; echo
 docker exec "$NAME" /app/solidping healthcheck
+GOT_VERSION=$(curl -sf "$BASE/api/mgmt/version" | jq -r .version)
+echo "solidping version: $GOT_VERSION"
+if [ -n "${EXPECT_VERSION:-}" ]; then [ "${GOT_VERSION#v}" = "${EXPECT_VERSION#v}" ]; fi
 ENV_LIST=$(docker inspect "$NAME" --format '{{.Config.Env}}')
 [[ "$ENV_LIST" == *SP_CHECKERS_BROWSER_CHROME_PATH=/headless-shell/headless-shell* ]]
 echo "container user: $(docker inspect "$NAME" --format '{{.Config.User}}')"

@@ -7,16 +7,20 @@ name: Chrome image
 # from the release jobs and is not a required status, so a failure here never
 # blocks or breaks a release.
 on:
+  # The CI run of a v* tag is the one that pushes the release image.
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+  # A Chrome bump (renovate) or the release PR (release-please bumps
+  # SOLIDPING_VERSION). On the release PR the image is not published yet: the
+  # run stops at the `version` job and the workflow_run above builds it later.
   push:
     branches: [main]
     paths: [Dockerfile.chrome]
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version to build (e.g. 0.64.0); empty = the latest release"
+        description: "Older release to rebuild (e.g. 0.64.0); empty = the version pinned in Dockerfile.chrome"
         required: false
 
 env:
@@ -27,42 +31,71 @@ permissions:
   contents: read
 
 jobs:
-  chrome-image:
-    name: Build and publish the -chrome image
+  # Which SolidPing to build is written in Dockerfile.chrome (ARG
+  # SOLIDPING_VERSION, bumped by release-please), never computed here. A
+  # workflow_run checks out the default branch, not the tag: the file on main
+  # decides, and it already names the release whose image CI just pushed.
+  version:
+    name: Read the pinned SolidPing version
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      packages: write
     # workflow_run: only the CI run of a v* tag (the one that pushed the image).
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' &&
        startsWith(github.event.workflow_run.head_branch, 'v'))
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      short: ${{ steps.version.outputs.short }}
+      is_latest: ${{ steps.version.outputs.is_latest }}
+      build: ${{ steps.version.outputs.build }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Resolve the version to build
+      - name: Read the version to build
         id: version
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          LATEST=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
-          LATEST="${LATEST#v}"
-          case "$EVENT" in
-            workflow_run) VERSION="${RUN_BRANCH#v}" ;;
-            workflow_dispatch) VERSION="${INPUT_VERSION#v}"; VERSION="${VERSION:-$LATEST}" ;;
-            *) VERSION="$LATEST" ;; # Chrome bump on main: rebuild the latest release only
-          esac
-          # latest-chrome and <x.y>-chrome only move for the latest stable release.
+          PINNED=$(sed -n 's/^ARG SOLIDPING_VERSION=//p' Dockerfile.chrome)
+          VERSION="${INPUT_VERSION#v}"
+          VERSION="${VERSION:-$PINNED}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::not a release version: '$VERSION' (Dockerfile.chrome pins '$PINNED')"
+            exit 1
+          fi
+          # latest-chrome and <x.y>-chrome only move for the pinned stable release.
           IS_LATEST=false
-          if [ "$VERSION" = "$LATEST" ] && [[ "$VERSION" != *-* ]]; then IS_LATEST=true; fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "is_latest=$IS_LATEST" >> "$GITHUB_OUTPUT"
-          echo "short=$(echo "$VERSION" | cut -d. -f1,2)" >> "$GITHUB_OUTPUT"
+          if [ "$VERSION" = "$PINNED" ] && [[ "$VERSION" != *-* ]]; then IS_LATEST=true; fi
+          # The release image must exist. It does not yet when the release PR
+          # lands on main: the tag's CI run pushes it a few minutes later.
+          BUILD=true
+          if ! ERR=$(docker manifest inspect "$REGISTRY/$IMAGE_NAME:$VERSION" 2>&1 > /dev/null); then
+            if [[ "$ERR" != *"manifest unknown"* ]] || [ "$EVENT" = workflow_dispatch ]; then
+              echo "::error::cannot read $REGISTRY/$IMAGE_NAME:$VERSION: $ERR"
+              exit 1
+            fi
+            echo "::notice::$REGISTRY/$IMAGE_NAME:$VERSION is not published yet, nothing to build. The CI run of its tag starts this workflow again."
+            BUILD=false
+          fi
+          {
+            echo "version=$VERSION"
+            echo "is_latest=$IS_LATEST"
+            echo "short=$(echo "$VERSION" | cut -d. -f1,2)"
+            echo "build=$BUILD"
+          } >> "$GITHUB_OUTPUT"
+
+  chrome-image:
+    name: Build and publish the -chrome image
+    runs-on: ubuntu-26.04
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
 
       - name: Log in to the Container registry
         uses: docker/login-action@v4.8.0
@@ -77,9 +110,9 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=${{ steps.version.outputs.version }}-chrome
-            type=raw,value=${{ steps.version.outputs.short }}-chrome,enable=${{ steps.version.outputs.is_latest }}
-            type=raw,value=latest-chrome,enable=${{ steps.version.outputs.is_latest }}
+            type=raw,value=${{ needs.version.outputs.version }}-chrome
+            type=raw,value=${{ needs.version.outputs.short }}-chrome,enable=${{ needs.version.outputs.is_latest }}
+            type=raw,value=latest-chrome,enable=${{ needs.version.outputs.is_latest }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
@@ -95,12 +128,15 @@ jobs:
           file: Dockerfile.chrome
           load: true
           tags: sp-chrome-smoke
-          build-args: SOLIDPING_VERSION=${{ steps.version.outputs.version }}
+          build-args: SOLIDPING_VERSION=${{ needs.version.outputs.version }}
 
       # Runs a real browser check through the API inside the image, as the
       # container user: a release whose binary lacks the container-safe Chrome
       # flags ("No usable sandbox") fails here, so nothing below is pushed for it.
+      # EXPECT_VERSION: the image must run the SolidPing its tag announces.
       - name: Smoke test (real browser check)
+        env:
+          EXPECT_VERSION: ${{ needs.version.outputs.version }}
         run: scripts/chrome-image-smoke.sh sp-chrome-smoke
 
       - name: Image size
@@ -115,4 +151,4 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: SOLIDPING_VERSION=${{ steps.version.outputs.version }}
+          build-args: SOLIDPING_VERSION=${{ needs.version.outputs.version }}
