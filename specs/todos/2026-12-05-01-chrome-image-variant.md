@@ -82,3 +82,8 @@ The report is right on the gap. Two details in it are off, corrected below: the 
 This spec closes #1237. The implementing PR body **must** carry a `Closes #1237` line so the squash-merge closes it. When the spec is archived to `specs/done/`, verify the issue is closed and, if the merge did not close it, close it by hand:
 
     gh issue close 1237 --comment "Implemented by <PR or commit>; spec: <archived spec path>"
+
+## Resolved open questions
+
+1. **Docs link:** dash0 maps the `REGION_NO_BROWSER` code to a translated message with a link to the install docs; the API message stays plain text. (autopilot: recommended answer)
+2. **Chrome-bump rebuild scope:** a Chrome bump on `main` rebuilds only the latest release's `-chrome` tags. (autopilot: recommended answer)
