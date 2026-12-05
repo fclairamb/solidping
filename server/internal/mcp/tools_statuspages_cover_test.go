@@ -364,6 +364,50 @@ func TestStatusPageToolsTheme(t *testing.T) {
 	r.Nil(themeOf(reset))
 }
 
+func TestStatusPageToolsHideSubscriptions(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newCoverEnv(t)
+	ctx := t.Context()
+	h := env.handler
+	org := env.org.Slug
+
+	hiddenOf := func(page map[string]any) any {
+		settings, ok := page["settings"].(map[string]any)
+		r.True(ok)
+		section, ok := settings["subscriptions"].(map[string]any)
+		r.True(ok)
+
+		return section["hidden"]
+	}
+
+	// Theme and hideSubscriptions combine into one settings input.
+	created := decodeResult(t, h.toolCreateStatusPage(ctx, org, map[string]any{
+		"name": "Quiet", "slug": "quiet",
+		propTheme:             map[string]any{"radius": float64(4)},
+		propHideSubscriptions: true,
+	}))
+	r.Equal(true, hiddenOf(created))
+
+	settings, ok := created["settings"].(map[string]any)
+	r.True(ok)
+	r.NotNil(settings["theme"])
+
+	// hideSubscriptions alone, on update.
+	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier: "quiet", propHideSubscriptions: false,
+	}))
+	r.Nil(hiddenOf(upd), "hidden=false is omitted on the wire")
+
+	// Absent: no settings input.
+	absent, err := applySettingsArgs(map[string]any{})
+	r.NoError(err)
+	r.Nil(absent)
+
+	_, err = applySettingsArgs(map[string]any{propTheme: map[string]any{"bogus": 1}})
+	r.ErrorContains(err, "invalid theme")
+}
+
 func TestStatusPageToolsThemeRoundTrip(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)

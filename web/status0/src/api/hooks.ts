@@ -282,8 +282,8 @@ export interface StatusPage {
    * endpoint — this page is its only consumer.
    */
   customCss?: string;
-  /** Per-page display settings; only `theme` is read by status0. */
-  settings?: { theme?: ThemeSettings };
+  /** Per-page display settings; status0 reads `theme` and `subscriptions`. */
+  settings?: { theme?: ThemeSettings; subscriptions?: { hidden?: boolean } };
   /**
    * Stable public path of the page's uploaded logo, e.g.
    * `/pub/status-page-assets/<file uid>`. Absent when the operator uploaded
