@@ -64,7 +64,7 @@
       "enabled": false
     },
     {
-      "description": "chromedp/headless-shell: always automerge, whatever the update type. Its version IS the Chrome version (151.0.7922.109 -> 152.x), so every ~4-week Chrome release reads to renovate as a major and is held by the no-major-automerge rule above, even though nothing breaking happened (PR #263). It is pinned only in docker-compose.dev.yml — local dev and the E2E browser, never a shipped artifact — and CI's E2E job exercises it on every PR. Must stay AFTER the major rule: renovate applies packageRules in order and the last match wins. Only the numbered tag that the `stable` tag points to is offered (custom datasource `headless-shell-stable`): the numbered tags mix stable, beta and dev builds (157.0.8092.0 was a dev build), so the tag name alone cannot tell them apart.",
+      "description": "chromedp/headless-shell: always automerge, whatever the update type. Its version IS the Chrome version (151.0.7922.109 -> 152.x), so every ~4-week Chrome release reads to renovate as a major and is held by the no-major-automerge rule above, even though nothing breaking happened (PR #263). The pin now ships: Dockerfile.chrome builds the -chrome image from it, and docker-compose.yml and the install docs carry the same tag. CI's E2E job exercises it on every PR, and a merge to main republishes the latest release's -chrome tags (chrome-image.yml). Must stay AFTER the major rule: renovate applies packageRules in order and the last match wins. Only the numbered tag that the `stable` tag points to is offered (custom datasource `headless-shell-stable`): the numbered tags mix stable, beta and dev builds (157.0.8092.0 was a dev build), so the tag name alone cannot tell them apart.",
       "matchDepNames": ["chromedp/headless-shell"],
       "addLabels": ["deps"],
       "automerge": true,
@@ -86,10 +86,15 @@
       "customType": "regex",
       "description": "chromedp/headless-shell pinned to the numbered tag that the image's `stable` tag currently points to",
       "managerFilePatterns": [
-        "//^docker-compose\\.dev\\.yml$//"
+        "//^docker-compose\\.dev\\.yml$//",
+        "//^docker-compose\\.yml$//",
+        "//^Dockerfile\\.chrome$//",
+        "//^web/docs/docs/installation/docker-compose\\.md$//",
+        "//^web/docs/docs/installation/kubernetes\\.md$//"
       ],
       "matchStrings": [
-        "image: chromedp/headless-shell:(?<currentValue>\\d+\\.\\d+\\.\\d+\\.\\d+)"
+        "image: chromedp/headless-shell:(?<currentValue>\\d+\\.\\d+\\.\\d+\\.\\d+)",
+        "FROM chromedp/headless-shell:(?<currentValue>\\d+\\.\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "chromedp/headless-shell",
       "datasourceTemplate": "custom.headless-shell-stable",

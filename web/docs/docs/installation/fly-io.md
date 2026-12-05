@@ -9,6 +9,8 @@ title: Fly.io
 persistent volumes. SolidPing runs there as one Machine from the published image, with SQLite
 on a volume.
 
+For browser checks, use the `ghcr.io/fclairamb/solidping:latest-chrome` image instead (see [Docker](./docker.md#browser-checks)).
+
 ## What you get
 
 One Machine, SQLite storage, a volume at `/data` for the database and uploaded files (org

@@ -194,3 +194,23 @@ func TestCreateICMPCheckInSocketlessRegionWarns(t *testing.T) {
 	r.Equal(checks.CodeRegionNoICMP, resp.Warnings[0].Code)
 	r.Contains(resp.Warnings[0].Message, "Tokyo")
 }
+
+// TestCreateBrowserCheckOnServerWithoutChromeWarnsServerWide: when no region
+// advertises Chrome, the warning says the server has none and names the fix.
+func TestCreateBrowserCheckOnServerWithoutChromeWarnsServerWide(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newWarnEnv(t)
+
+	env.setRegions([]regions.RegionDefinition{{Slug: "eu", Emoji: "🇪🇺", Name: "Europe"}})
+	env.browserWorker("wrk-eu", "eu-west-1", []string{models.CapabilityIPv4})
+
+	resp, err := env.svc.CreateCheck(t.Context(), env.org.Slug, browserCheckRequest("br-none", []string{"eu"}))
+	r.NoError(err)
+	r.Len(resp.Warnings, 1)
+	r.Equal(checks.CodeRegionNoBrowser, resp.Warnings[0].Code)
+	r.Contains(resp.Warnings[0].Message, "this server has no headless Chrome")
+	r.Contains(resp.Warnings[0].Message, "-chrome image")
+	r.NotContains(resp.Warnings[0].Message, "Europe")
+}

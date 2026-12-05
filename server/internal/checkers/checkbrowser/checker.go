@@ -570,6 +570,12 @@ func allocator(
 	// array and appending to a full slice of it would write into it.
 	opts := append([]chromedp.ExecAllocatorOption{}, chromedp.DefaultExecAllocatorOptions[:]...)
 	opts = append(opts, chromedp.WSURLReadTimeout(chromeStartTimeout))
+	// A default container (the -chrome image) has no SYS_ADMIN for the
+	// sandbox and a 64 MB /dev/shm: without these Chrome fails to start or
+	// crashes tabs.
+	for name, value := range containerExecFlags() {
+		opts = append(opts, chromedp.Flag(name, value))
+	}
 	if current.ChromePath != "" {
 		opts = append(opts, chromedp.ExecPath(current.ChromePath))
 	}
@@ -589,6 +595,15 @@ func allocator(
 	}
 
 	return chromedp.NewExecAllocator(ctx, opts...)
+}
+
+// containerExecFlags are the flags a Chrome started by this process needs to
+// run in a default container (no extra capability, default shared memory).
+func containerExecFlags() map[string]any {
+	return map[string]any{
+		"no-sandbox":            true,
+		"disable-dev-shm-usage": true,
+	}
 }
 
 // envProxyExecFlags is the command-line flags of the environment's proxy for
