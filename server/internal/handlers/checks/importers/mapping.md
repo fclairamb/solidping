@@ -21,7 +21,7 @@ Shared rules (all sources):
     whose own config struct has no `Timeout` field. Uptime Kuma's 48s default
     timeout lands here on essentially every import;
   - **`confirmationPeriodSeconds`** / **`recoveryPeriodSeconds`** are clamped to
-    `checks.MaxIncidentPeriodSeconds` (86400). Better Stack routinely allows
+    `checks.MaxIncidentPeriodSeconds` (2592000, 30 days). Better Stack routinely allows
     multi-day heartbeat grace periods, and Kuma's
     `maxretries × retryInterval` product easily exceeds a day.
 - **Credentials are never imported — deliberately** (Gatus, Better Stack,

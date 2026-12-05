@@ -238,7 +238,7 @@ restarts either period.
 | Recovery Period | `recoveryPeriodSeconds` | `recoveryPeriod` | `120` (2 minutes) |
 | Regions that must fail | `failQuorum` | `failQuorum` | `default` |
 
-Both periods accept 0 to 86400 seconds (one day). The API takes seconds,
+Both periods accept 0 to 2592000 seconds (30 days). A long confirmation period (a week, a month) is the way to keep a noisy, low-stakes check from opening incidents: the clock resets on the first success, so a check that only fails now and then never opens one, while a check that keeps failing still does. The API takes seconds,
 config as code a duration such as `90s` or `2m`.
 
 **Escalation** is still a count. `incident.escalated` is sent once, when the

@@ -33,7 +33,7 @@
         "url": "https://uptime.betterstack.com/api/v1/heartbeat/mnopqr",
         "name": "Weekly report",
         "period": 604800,
-        "grace": 172800,
+        "grace": 3600000,
         "paused": false
       }
     }

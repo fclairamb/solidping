@@ -245,12 +245,12 @@ func createCheckDef() ToolDefinition {
 			),
 			"confirmationPeriodSeconds": intProp(
 				"Wall-clock seconds to wait after the first failure before opening an incident. " +
-					"0 = open immediately on the first failure. Range 0–86400 (one day). Default 120.",
+					"0 = open immediately on the first failure. Range 0–2592000 (30 days). Default 120.",
 			),
 			"recoveryPeriodSeconds": intProp(
 				"Wall-clock seconds the check must stay UP before auto-resolving an incident. " +
 					"Any failure inside the window resets the recovery clock. " +
-					"0 = resolve immediately. Range 0–86400. Default 120.",
+					"0 = resolve immediately. Range 0–2592000 (30 days). Default 120.",
 			),
 			"failQuorum": stringProp(failQuorumDescription +
 				" Omit for the default."),
@@ -367,11 +367,11 @@ func updateCheckDef() ToolDefinition {
 			),
 			"confirmationPeriodSeconds": intProp(
 				"Wall-clock seconds to wait after the first failure before opening an incident. " +
-					"0 = open immediately. Range 0–86400 (one day).",
+					"0 = open immediately. Range 0–2592000 (30 days).",
 			),
 			"recoveryPeriodSeconds": intProp(
 				"Wall-clock seconds the check must stay UP before auto-resolving. Any failure " +
-					"inside the window resets the recovery clock. 0 = resolve immediately. Range 0–86400.",
+					"inside the window resets the recovery clock. 0 = resolve immediately. Range 0–2592000 (30 days).",
 			),
 			"failQuorum": stringProp(failQuorumDescription +
 				" Pass \"default\" to put the check back on the default."),

@@ -41,7 +41,7 @@
         "enabled": true,
         "period": "2m",
         "group": "Production",
-        "confirmationPeriodSeconds": 86400,
+        "confirmationPeriodSeconds": 2592000,
         "degradedEnabled": false
       },
       {
@@ -342,7 +342,7 @@
     {
       "item": "Docs keyword",
       "field": "confirmationPeriodSeconds",
-      "message": "confirmationPeriodSeconds of 120h exceeds SolidPing's 24h maximum; clamped to 24h"
+      "message": "confirmationPeriodSeconds of 5000000s exceeds SolidPing's 720h maximum; clamped to 720h"
     }
   ]
 }

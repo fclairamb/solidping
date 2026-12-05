@@ -1287,7 +1287,7 @@ Each check sets when its notifications are sent:
 | `recoveryPeriodSeconds` | `120` | Seconds the check must keep passing before the incident resolves and `incident.resolved` is sent. `0` sends it on the first success |
 | `escalationThreshold` | `10` | Failing results an incident counts before `incident.escalated` is sent (once). Not editable |
 
-Both periods accept 0 to 86400 seconds. In the dashboard they are
+Both periods accept 0 to 2592000 seconds (30 days). In the dashboard they are
 **Confirmation Period** and **Recovery Period** under **Incident tracking**. In
 config as code they are `confirmationPeriod` and `recoveryPeriod`, written as
 durations (`2m`). Checks with several regions, flap backoff and a worked

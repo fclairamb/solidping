@@ -41,7 +41,7 @@
         "enabled": true,
         "period": "2m",
         "group": "Production",
-        "confirmationPeriodSeconds": 86400,
+        "confirmationPeriodSeconds": 432000,
         "degradedEnabled": false
       },
       {
@@ -323,11 +323,6 @@
       "item": "Website",
       "field": "timeout",
       "message": "timeout 48s is outside SolidPing's 1s–30s range; clamped to 30s"
-    },
-    {
-      "item": "Docs keyword",
-      "field": "confirmationPeriodSeconds",
-      "message": "confirmationPeriodSeconds of 120h exceeds SolidPing's 24h maximum; clamped to 24h"
     }
   ]
 }

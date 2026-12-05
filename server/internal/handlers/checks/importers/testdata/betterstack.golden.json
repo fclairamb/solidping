@@ -212,7 +212,7 @@
         "config": {},
         "enabled": true,
         "period": "168h",
-        "confirmationPeriodSeconds": 86400,
+        "confirmationPeriodSeconds": 2592000,
         "degradedEnabled": false
       }
     ]
@@ -262,7 +262,7 @@
     {
       "item": "Weekly report",
       "field": "confirmationPeriodSeconds",
-      "message": "confirmationPeriodSeconds of 48h exceeds SolidPing's 24h maximum; clamped to 24h"
+      "message": "confirmationPeriodSeconds of 1000h exceeds SolidPing's 720h maximum; clamped to 720h"
     }
   ]
 }

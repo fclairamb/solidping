@@ -355,7 +355,7 @@ func normalizeConfigTimeout(check *checks.ExportCheck, warn *warnings) {
 }
 
 // normalizeIncidentPeriods clamps the confirmation/recovery periods into the
-// 0–86400s window the checks service accepts. Source tools are more permissive:
+// 0–2592000s (30 days) window the checks service accepts. Source tools are more permissive:
 // a Better Stack heartbeat grace period or an Uptime Kuma
 // maxretries × retryInterval product routinely exceeds a day.
 func normalizeIncidentPeriods(check *checks.ExportCheck, warn *warnings) {
