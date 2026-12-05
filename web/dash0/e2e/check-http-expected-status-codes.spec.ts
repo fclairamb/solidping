@@ -149,7 +149,7 @@ test.describe("HTTP check expected-status codes", () => {
     // the field error (handleSubmit returns before ever calling the create
     // mutation, so by the time this is visible no navigation was queued),
     // and the page never left the create form.
-    await expect(page.getByRole("alert")).toContainText("6XX");
+    await expect(page.getByTestId("check-form-error")).toContainText("6XX");
     expect(page.url()).toBe(urlBefore);
 
     // Removing the invalid chip and adding a valid one restores save-ability.
