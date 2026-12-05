@@ -19,10 +19,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
-// dekParameterKey is where the wrapped DEK lives in the parameters table.
+// OrgDEKParameterKey is where an org's wrapped DEK lives in the parameters table.
 // The key follows the convention documented in server/AGENTS.md (dotted
 // hierarchy, snake_case within a segment).
-const dekParameterKey = "encryption.dek"
+const OrgDEKParameterKey = "encryption.dek"
 
 // ErrDEKParamShape is returned when the stored `encryption.dek` value is JSON
 // we cannot recognize as either the scalar parameter envelope or a raw DEK
@@ -84,7 +84,7 @@ func NewParamStore(database OrgParameterDB) ParamStore {
 
 // LoadDEK reads the wrapped DEK envelope from the parameters table.
 func (s ParamStore) LoadDEK(ctx context.Context, orgUID string) ([]byte, bool, error) {
-	value, found, err := s.Load(ctx, orgUID, dekParameterKey)
+	value, found, err := s.Load(ctx, orgUID, OrgDEKParameterKey)
 	if err != nil {
 		return nil, false, fmt.Errorf("get org dek: %w", err)
 	}
@@ -181,7 +181,7 @@ func unwrapDEKParameterObject(trimmed json.RawMessage, depth int) ([]byte, error
 // value is passed as a string; the parameters table wraps every scalar as
 // {"value": …} on the way in, which LoadDEK unwraps on the way out.
 func (s ParamStore) SaveDEK(ctx context.Context, orgUID string, wrapped []byte) error {
-	if err := s.Save(ctx, orgUID, dekParameterKey, string(wrapped), true); err != nil {
+	if err := s.Save(ctx, orgUID, OrgDEKParameterKey, string(wrapped), true); err != nil {
 		return fmt.Errorf("set org dek: %w", err)
 	}
 

@@ -300,6 +300,7 @@ install.
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte key for credential encryption at rest |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file holding the base64 master key |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt existing plaintext credentials on startup |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Generate `SP_ENCRYPTION_MASTER_KEY_FILE` on first start when it does not exist |
 
 See [Security & Encryption](/configuration/security) for the full guide — credential encryption, and why refresh tokens, API tokens and single-use links are stored only as hashes.
 

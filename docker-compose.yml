@@ -8,8 +8,16 @@
 #   docker compose logs solidping | grep "First login"
 #
 # No credential has a default: `docker compose up` refuses to start until .env
-# sets POSTGRES_PASSWORD. The JWT signing secret is generated on first boot and
-# kept in the database. Every other setting is an optional SP_ variable, see
+# sets POSTGRES_PASSWORD. Every secret SolidPing stores (check credentials,
+# integration tokens, secret parameters, and the JWT signing key) is encrypted
+# with a master key that never enters the database: a dump alone reveals none
+# of them. On first start the server generates that key in the solidping-data
+# volume (/data/encryption.key). Back that volume up separately from the
+# database: losing the key loses the stored credentials. To manage the key
+# yourself, set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32).
+# See https://solidping.io/docs/configuration/security
+#
+# Every other setting is an optional SP_ variable, see
 # https://solidping.io/docs/configuration/ (add them under `environment:` or
 # in .env and reference them here).
 #
@@ -51,11 +59,17 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/solidping?sslmode=disable
+      # Encrypts stored secrets. Keep it stable: a different key cannot read them.
+      # A key set in .env wins; otherwise the server generates one in the file.
+      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:-}
+      SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
+      SP_ENCRYPTION_GENERATE_KEY: "true"
       # Only reachable with `--profile browser`; no depends_on on purpose, it
       # would break the profile-off case.
       SP_CHECKERS_BROWSER_CDP_URL: ws://browser:9222
     volumes:
-      # Uploads (org logos, status-page assets, incident screenshots).
+      # Uploads (org logos, status-page assets, incident screenshots) and the
+      # generated encryption key.
       - solidping-data:/data
     # ICMP checks need a raw socket; drop this block if you never use ping checks.
     cap_add:

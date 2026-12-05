@@ -373,6 +373,11 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		return nil, fmt.Errorf("%w: %s", ErrUnsupportedDatabaseType, cfg.Database.Type)
 	}
 
+	// Create the master key file first when SP_ENCRYPTION_GENERATE_KEY asks for it.
+	if err = ensureGeneratedMasterKey(ctx, &cfg.Encryption, dbService); err != nil {
+		return nil, fmt.Errorf("init master key: %w", err)
+	}
+
 	// Seal the secret system parameters at rest (spec 2026-11-25-04). The
 	// decorator is installed before anything else holds the service, so every
 	// reader sees plaintext and every secret write is sealed. Installed even
@@ -589,6 +594,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// caps inside JoinOrgViaLogin (every OAuth/SAML/LDAP callback) and inside
 	// autoJoinMatchingOrgs.
 	authService := auth.NewService(dbService, cfg.Auth, cfg, jobService, entitlementsService)
+	authService.SetCredentialsEncryption(credSvc.Enabled())
 	// PAT revocations are broadcast so every replica evicts its cache.
 	authService.SetEventNotifier(ctx, eventNotifier)
 

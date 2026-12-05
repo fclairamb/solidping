@@ -622,5 +622,10 @@
     "title": "Tarif ändern",
     "redirecting": "Weiterleitung zur Tarifseite...",
     "unavailable": "Nur Organisationsadmins können den Tarif ändern, oder diese Installation hat keine Abrechnung. Fragen Sie einen Admin Ihrer Organisation."
+  },
+  "credentialsEncryption": {
+    "title": "Gespeicherte Zugangsdaten sind nicht verschlüsselt",
+    "description": "Auf diesem Server ist kein Master-Schlüssel gesetzt, daher werden Check-Zugangsdaten und Integrations-Tokens im Klartext in der Datenbank gespeichert. Setzen Sie SP_ENCRYPTION_MASTER_KEY (oder SP_ENCRYPTION_GENERATE_KEY mit SP_ENCRYPTION_MASTER_KEY_FILE) und starten Sie neu: Vorhandene Geheimnisse werden automatisch verschlüsselt.",
+    "docs": "Einrichtung"
   }
 }

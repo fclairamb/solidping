@@ -207,6 +207,21 @@ type Service struct {
 	// eventNotifier broadcasts PAT revocations to the other replicas. Nil
 	// means local-only eviction (unit tests, `solidping mcp --stdio`).
 	eventNotifier notifier.EventNotifier
+	// credentialsEncrypted is false when no master key is configured, so
+	// /auth/me can warn super admins that secrets are stored in plaintext.
+	credentialsEncrypted bool
+}
+
+// SetCredentialsEncryption records whether a master key encrypts stored
+// secrets. Wired late, like SetSupportInbox.
+func (s *Service) SetCredentialsEncryption(enabled bool) {
+	s.credentialsEncrypted = enabled
+}
+
+// CredentialsEncryptionDisabledFor reports whether /auth/me should tell this
+// caller that secrets are stored in plaintext: only a super admin can fix it.
+func (s *Service) CredentialsEncryptionDisabledFor(claims *Claims) bool {
+	return !s.credentialsEncrypted && claims.IsSuperAdmin()
 }
 
 // EntitlementsChecker is the slice of the entitlements service the auth
@@ -543,6 +558,9 @@ type MeResponse struct {
 	// impersonation token (spec 2026-09-29-03), so every tab of the dashboard,
 	// including a freshly opened one, shows the "viewing as" banner.
 	Impersonation *ImpersonationInfo `json:"impersonation,omitempty"`
+	// CredentialsEncryptionDisabled is set for a super admin when no master
+	// key is configured: the dashboard shows a banner asking for one.
+	CredentialsEncryptionDisabled bool `json:"credentialsEncryptionDisabled,omitempty"`
 }
 
 // MembershipRequestSummary is the compact form returned on /auth/me and

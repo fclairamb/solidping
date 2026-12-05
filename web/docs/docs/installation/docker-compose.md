@@ -72,6 +72,21 @@ echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up -d
 ```
 
+`docker compose up` refuses to start until `.env` sets the password. Every
+secret SolidPing stores (check credentials, integration tokens, the JWT signing
+key) is encrypted with a master key that never enters the database. On first
+start the server generates it in the `solidping-data` volume
+(`/data/encryption.key`, `SP_ENCRYPTION_GENERATE_KEY`). Back that volume up
+separately from the database: losing the key loses those secrets. To manage the
+key yourself instead, add `SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)`
+to `.env`: it wins over the generated file. See
+[Security](/configuration/security).
+
+An install made from this file before it set up the key needs nothing: after
+the upgrade the server generates the key, and `SP_ENCRYPTION_AUTO_MIGRATE` (on
+by default) encrypts the secrets stored in plaintext until then, the JWT
+signing key included. Signed-in users stay signed in.
+
 To write your own, use stronger credentials and persistent storage:
 
 ```yaml
@@ -101,6 +116,8 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
+      SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
+      SP_ENCRYPTION_GENERATE_KEY: "true"
       SP_EMAIL_ENABLED: "true"
       SP_EMAIL_HOST: ${SMTP_HOST}
       SP_EMAIL_PORT: "587"
@@ -194,6 +211,8 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
+      SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
+      SP_ENCRYPTION_GENERATE_KEY: "true"
     volumes:
       - solidping-data:/data
     labels:

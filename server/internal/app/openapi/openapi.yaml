@@ -12748,6 +12748,12 @@ components:
             expiresAt:
               type: string
               format: date-time
+        credentialsEncryptionDisabled:
+          type: boolean
+          description: >-
+            True only for a super admin when no master key is configured: stored
+            secrets are in plaintext until SP_ENCRYPTION_MASTER_KEY (or
+            SP_ENCRYPTION_MASTER_KEY_FILE) is set. Absent otherwise.
 
     OrganizationSummary:
       type: object
