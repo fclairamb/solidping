@@ -203,7 +203,7 @@ docker run -d -p 4000:4000 -v solidping-data:/data ghcr.io/fclairamb/solidping:l
 
 Tags: `<version>-chrome`, `<major>.<minor>-chrome` and `latest-chrome`. It is
 built for `linux/amd64` and `linux/arm64` only (headless Chrome has no riscv64
-build) and is about 280 MB compressed, against about 125 MB for the default
+build) and is 263 MB compressed (measured on arm64 with `docker save`, 0.64.0), against 122 MB for the default
 image. No extra flag is needed: no `--shm-size`, no added capability. With
 Docker Compose, `docker compose --profile browser up -d` does the same with a
 separate Chrome container, see
