@@ -54,12 +54,6 @@ type SubscriptionsSettings struct {
 	Hidden bool `json:"hidden,omitempty"`
 }
 
-// SubscriptionsHidden reports whether the page hides its subscription widget
-// (false when the section is absent).
-func (s StatusPageSettings) SubscriptionsHidden() bool {
-	return s.Subscriptions != nil && s.Subscriptions.Hidden
-}
-
 // ThemeSettings is the structured theme of a status page: a radius shared by
 // both modes and per-mode color tokens. Nil fields fall back to status0's
 // built-in values.
