@@ -336,6 +336,10 @@ func resolveSettingsUpdate(
 		next.Theme = req.Settings.Theme
 	}
 
+	if req.Settings != nil && req.Settings.SubscriptionsSet {
+		next.Subscriptions = req.Settings.Subscriptions
+	}
+
 	if err := validateAvailabilitySettings(next.Availability); err != nil {
 		return nil, err
 	}
@@ -855,6 +859,9 @@ type AvailabilitySettingsResponse struct {
 type SettingsResponse struct {
 	Availability *AvailabilitySettingsResponse `json:"availability,omitempty"`
 	Theme        *models.ThemeSettings         `json:"theme,omitempty"`
+	// Subscriptions is on public payloads too: status0 reads it to decide
+	// whether to render the subscription widget.
+	Subscriptions *models.SubscriptionsSettings `json:"subscriptions,omitempty"`
 }
 
 // AvailabilityThresholdsResponse carries the resolved (never-nil) effective
@@ -1116,6 +1123,10 @@ type SettingsInput struct {
 	// same present/absent/null meaning as AvailabilitySet.
 	Theme    *models.ThemeSettings `json:"theme,omitempty"`
 	ThemeSet bool                  `json:"-"`
+	// Subscriptions mirrors the "subscriptions" section (spec 2026-12-05-01);
+	// SubscriptionsSet has the same present/absent/null meaning.
+	Subscriptions    *models.SubscriptionsSettings `json:"subscriptions,omitempty"`
+	SubscriptionsSet bool                          `json:"-"`
 }
 
 // CreateStatusPageRequest represents a request to create a status page.
@@ -1408,15 +1419,28 @@ func applyCreateFields(page *models.StatusPage, req *CreateStatusPageRequest) {
 		page.CustomCSS = req.CustomCSS
 	}
 
-	// No PATCH merge semantics at create time (nothing to merge against): a
-	// given "availability" object sets the section directly; an explicit null
-	// or an omitted key both leave it at the zero value (defaults).
+	applyCreateSettings(page, req)
+}
+
+// applyCreateSettings copies the create request's settings sections onto the
+// new page. No PATCH merge semantics at create time (nothing to merge
+// against): a given section object sets it directly; an explicit null or an
+// omitted key both leave it at the zero value (defaults).
+func applyCreateSettings(page *models.StatusPage, req *CreateStatusPageRequest) {
 	if avail := createRequestAvailability(req); avail != nil {
 		page.Settings.Availability = avail
 	}
 
-	if req.Settings != nil && req.Settings.Theme != nil {
+	if req.Settings == nil {
+		return
+	}
+
+	if req.Settings.Theme != nil {
 		page.Settings.Theme = req.Settings.Theme
+	}
+
+	if req.Settings.Subscriptions != nil {
+		page.Settings.Subscriptions = req.Settings.Subscriptions
 	}
 }
 
@@ -5188,7 +5212,7 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 // (nil) round-trips as nil, not as zero-valued numbers, so the admin UI can
 // tell "no override" from "override set to 0".
 func convertSettingsToResponse(settings models.StatusPageSettings) *SettingsResponse {
-	resp := &SettingsResponse{Theme: settings.Theme}
+	resp := &SettingsResponse{Theme: settings.Theme, Subscriptions: settings.Subscriptions}
 
 	if settings.Availability != nil {
 		resp.Availability = &AvailabilitySettingsResponse{
