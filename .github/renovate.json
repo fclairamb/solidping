@@ -71,6 +71,11 @@
       "automergeType": "pr",
       "automergeStrategy": "squash",
       "platformAutomerge": true
+    },
+    {
+      "description": "chromedp/headless-shell 161.0.8198.0 ships without libgbm.so.1, so Chrome cannot start ('error while loading shared libraries: libgbm.so.1') and the -chrome image smoke test failed after #1260. Dockerfile.chrome cannot RUN apt-get (the arm64 image is built without QEMU): skip that tag and wait for the next stable one.",
+      "matchDepNames": ["chromedp/headless-shell"],
+      "allowedVersions": "!/^161\\.0\\.8198\\.0$/"
     }
   ],
   "customDatasources": {
