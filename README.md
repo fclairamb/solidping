@@ -159,8 +159,9 @@ The project spans these repositories, all under the same maintainer:
 
 ## Contributing
 
-Bug reports and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers local setup (`make dev`)
-and PR conventions. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
+Bug reports, ideas and use cases are welcome, in [issues](https://github.com/fclairamb/solidping/issues) or
+[discussions](https://github.com/fclairamb/solidping/discussions). Before writing code, read
+[`CONTRIBUTING.md`](CONTRIBUTING.md): most changes are made by the maintainer from the issue. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
 
 ## License
 
