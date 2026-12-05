@@ -2194,6 +2194,37 @@ const showSlugFromNameOffer =
                 )}
               </div>
 
+              {/* Outside the regions picker: a single-region install hides the
+                  picker, and that is exactly where Chrome is most often missing. */}
+            {browserWarning && (
+              <Alert
+                variant="warning"
+                className="mt-2"
+                data-testid="check-browser-warning"
+              >
+                <AlertTriangle />
+                <AlertDescription className="space-y-2">
+                  <span className="block">
+                    {t("form.browserWarning", {
+                      defaultValue:
+                        "Browser checks need headless Chrome. Use the -chrome image or start the compose browser profile.",
+                    })}
+                  </span>
+                  <span className="block text-xs">{browserWarning.message}</span>
+                  <a
+                    href="/docs/features/check-types#browser"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                    data-testid="check-browser-warning-link"
+                  >
+                    {t("form.browserWarningLink", {
+                      defaultValue: "How to enable browser checks",
+                    })}
+                  </a>
+                </AlertDescription>
+              </Alert>
+            )}
               {showRegions && (
                 <div className="space-y-2" data-testid="check-regions-picker" data-placement={placement}>
                   <Label>{t("form.regions")}</Label>
@@ -2393,35 +2424,6 @@ const showSlugFromNameOffer =
                     >
                       <AlertTriangle />
                       <AlertDescription>{regionsWarning}</AlertDescription>
-                    </Alert>
-                  )}
-                  {browserWarning && (
-                    <Alert
-                      variant="warning"
-                      className="mt-2"
-                      data-testid="check-browser-warning"
-                    >
-                      <AlertTriangle />
-                      <AlertDescription className="space-y-2">
-                        <span className="block">
-                          {t("form.browserWarning", {
-                            defaultValue:
-                              "Browser checks need headless Chrome. Use the -chrome image or start the compose browser profile.",
-                          })}
-                        </span>
-                        <span className="block text-xs">{browserWarning.message}</span>
-                        <a
-                          href="/docs/features/check-types#browser"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline"
-                          data-testid="check-browser-warning-link"
-                        >
-                          {t("form.browserWarningLink", {
-                            defaultValue: "How to enable browser checks",
-                          })}
-                        </a>
-                      </AlertDescription>
                     </Alert>
                   )}
                   {pinnedIpv6 && (
