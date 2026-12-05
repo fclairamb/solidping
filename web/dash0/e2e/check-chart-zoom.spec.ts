@@ -97,6 +97,9 @@ async function gotoCheckDetail(page: Page): Promise<string[]> {
 // Drag horizontally across the middle of the chart to select a sub-window.
 async function dragZoom(page: Page) {
   const surface = page.locator(".recharts-wrapper").first();
+  // The chart can sit below the fold (the credentials-encryption banner shown
+  // to super admins pushes it down), and mouse coordinates are viewport-based.
+  await surface.scrollIntoViewIfNeeded();
   const box = await surface.boundingBox();
   if (!box) throw new Error("chart has no bounding box");
   const y = box.y + box.height / 2;

@@ -17,9 +17,12 @@ func TestApplyEncryptionEnv(t *testing.T) {
 	t.Setenv("SP_ENCRYPTION_MASTER_KEY", "dGVzdC1rZXktbm90LWEtcmVhbC1vbmUtMzJiCg==")
 	t.Setenv("SP_ENCRYPTION_MASTER_KEY_FILE", "/run/secrets/kek")
 	t.Setenv("SP_ENCRYPTION_AUTO_MIGRATE", "false")
+	t.Setenv("SP_ENCRYPTION_GENERATE_KEY", "true")
 
 	cfg := EncryptionConfig{AutoMigrate: true}
 	applyEncryptionEnv(&cfg)
+
+	r.True(cfg.GenerateKey)
 
 	r.Equal("dGVzdC1rZXktbm90LWEtcmVhbC1vbmUtMzJiCg==", cfg.MasterKey)
 	r.Equal("/run/secrets/kek", cfg.MasterKeyFile)
@@ -39,9 +42,12 @@ func TestApplyEncryptionEnv_UnsetKeepsDefaults(t *testing.T) {
 	t.Setenv("SP_ENCRYPTION_MASTER_KEY", "")
 	t.Setenv("SP_ENCRYPTION_MASTER_KEY_FILE", "")
 	t.Setenv("SP_ENCRYPTION_AUTO_MIGRATE", "")
+	t.Setenv("SP_ENCRYPTION_GENERATE_KEY", "")
 
 	cfg := EncryptionConfig{AutoMigrate: true}
 	applyEncryptionEnv(&cfg)
+
+	r.False(cfg.GenerateKey)
 
 	r.Empty(cfg.MasterKey)
 	r.Empty(cfg.MasterKeyFile)

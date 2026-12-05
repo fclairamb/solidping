@@ -191,7 +191,7 @@ func TestSystemParameterKeyValidation_AdHocKeysMatchPattern(t *testing.T) {
 	r := require.New(t)
 
 	adHocKeys := []string{
-		"encryption.dek", // internal/crypto/credentials: dekParameterKey (unexported)
+		"encryption.dek", // internal/crypto/credentials: OrgDEKParameterKey
 		regions.ParamRegions,
 		regions.ParamCustomRegions,
 		regions.ParamDefaultRegions,

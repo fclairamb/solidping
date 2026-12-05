@@ -5303,6 +5303,22 @@ export function useUpdateOrgSettings(org: string) {
   });
 }
 
+/**
+ * Whether stored secrets are in plaintext because no master key is set. Only
+ * /auth/me knows, and only for a super admin: everyone else gets false without
+ * a request.
+ */
+export function useCredentialsEncryptionDisabled(enabled: boolean) {
+  return useQuery({
+    queryKey: ["auth-me", "credentials-encryption"],
+    queryFn: () =>
+      apiFetch<{ credentialsEncryptionDisabled?: boolean }>("/api/v1/auth/me"),
+    select: (data) => Boolean(data.credentialsEncryptionDisabled),
+    enabled,
+    staleTime: 15 * 60 * 1000,
+  });
+}
+
 // Server hooks
 export function useHealth() {
   return useQuery({
