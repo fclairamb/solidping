@@ -104,7 +104,7 @@ jobs:
         run: scripts/chrome-image-smoke.sh sp-chrome-smoke
 
       - name: Image size
-        run: docker image inspect sp-chrome-smoke --format 'uncompressed size: {{.Size}} bytes'
+        run: docker image inspect sp-chrome-smoke --format 'size {{.Size}} bytes'
 
       - name: Build and push
         uses: docker/build-push-action@v7.4.0
