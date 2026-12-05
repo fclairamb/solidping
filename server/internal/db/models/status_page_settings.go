@@ -39,6 +39,25 @@ type StatusPageSettings struct {
 	// Theme is the page's color/radius overrides, rendered by status0 as CSS
 	// variables (spec 2026-11-29-01). Read only while rendering, like Branding.
 	Theme *ThemeSettings `json:"theme,omitempty"`
+	// Subscriptions controls the public page's visitor subscription widget
+	// (email double opt-in + RSS/Atom link, spec 2026-12-05-01). Read only
+	// while rendering, like Theme.
+	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
+}
+
+// SubscriptionsSettings is the subscription section of a status page. A nil
+// section, like a false Hidden, keeps the widget on: every page shows it
+// unless its owner opts out.
+type SubscriptionsSettings struct {
+	// Hidden removes the subscription widget from the public page. It only
+	// hides the widget: the subscribe endpoints and the feeds keep answering.
+	Hidden bool `json:"hidden,omitempty"`
+}
+
+// SubscriptionsHidden reports whether the page hides its subscription widget
+// (false when the section is absent).
+func (s StatusPageSettings) SubscriptionsHidden() bool {
+	return s.Subscriptions != nil && s.Subscriptions.Hidden
 }
 
 // ThemeSettings is the structured theme of a status page: a radius shared by

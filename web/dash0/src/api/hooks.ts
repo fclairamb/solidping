@@ -3676,6 +3676,12 @@ export interface AvailabilitySettings {
 export interface StatusPageSettings {
   availability?: AvailabilitySettings;
   theme?: StatusPageTheme;
+  subscriptions?: StatusPageSubscriptionsSettings;
+}
+
+/** `hidden` removes the visitor subscription widget from the public page. */
+export interface StatusPageSubscriptionsSettings {
+  hidden?: boolean;
 }
 
 /**
@@ -3914,6 +3920,7 @@ export interface CreateStatusPageRequest {
    * the page itself.
    */
   checkUids?: string[];
+  settings?: { subscriptions?: StatusPageSubscriptionsSettings };
 }
 
 export interface UpdateStatusPageRequest {
@@ -3951,6 +3958,7 @@ export interface UpdateStatusPageRequest {
   settings?: {
     availability?: AvailabilitySettings | null;
     theme?: StatusPageTheme | null;
+    subscriptions?: StatusPageSubscriptionsSettings | null;
   } | null;
 }
 

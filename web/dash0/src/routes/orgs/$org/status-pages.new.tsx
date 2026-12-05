@@ -113,6 +113,7 @@ function StatusPageNewPage() {
           autoPublishDelaySeconds: data.autoPublishDelaySeconds,
           autoResolve: data.autoResolve,
           checkUids: data.checkUids.length > 0 ? data.checkUids : undefined,
+          settings: data.settings,
         });
         toast.success(t("toast.created"));
         navigate({
