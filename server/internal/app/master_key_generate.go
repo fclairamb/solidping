@@ -60,10 +60,10 @@ func ensureGeneratedMasterKey(ctx context.Context, cfg *config.EncryptionConfig,
 			errKeyFileLost, cfg.MasterKeyFile)
 	}
 
+	// rand.Read never returns an error (it aborts the process if the system
+	// source fails), so there is nothing to handle.
 	raw := make([]byte, 32)
-	if _, err = rand.Read(raw); err != nil {
-		return fmt.Errorf("generate master key: %w", err)
-	}
+	_, _ = rand.Read(raw)
 
 	file, err := os.OpenFile(cfg.MasterKeyFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
@@ -76,11 +76,7 @@ func ensureGeneratedMasterKey(ctx context.Context, cfg *config.EncryptionConfig,
 	}
 
 	_, writeErr := file.WriteString(base64.StdEncoding.EncodeToString(raw) + "\n")
-	if closeErr := file.Close(); writeErr == nil {
-		writeErr = closeErr
-	}
-
-	if writeErr != nil {
+	if writeErr = errors.Join(writeErr, file.Close()); writeErr != nil {
 		_ = os.Remove(cfg.MasterKeyFile)
 
 		return fmt.Errorf("write master key file: %w", writeErr)

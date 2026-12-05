@@ -126,6 +126,18 @@ func TestNewServerRejectsUnknownPasswordAlgorithm(t *testing.T) {
 	require.ErrorContains(t, err, "password hashing policy")
 }
 
+func TestNewServerRejectsUncreatableGeneratedKey(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.Config{}
+	cfg.Database.Type = dbTypeSQLiteMemory
+	cfg.Encryption.GenerateKey = true
+	cfg.Encryption.MasterKeyFile = filepath.Join(t.TempDir(), "missing-dir", "encryption.key")
+
+	_, err := NewServer(context.Background(), cfg)
+	require.ErrorContains(t, err, "init master key")
+}
+
 func TestEncryptionMasterKeyLoading(t *testing.T) {
 	t.Parallel()
 

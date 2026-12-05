@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,13 +14,21 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+var errBoom = errors.New("boom")
+
 type fakeKeyDB struct {
 	systemDEK bool
 	orgDEKs   int
+	sysErr    error
+	orgErr    error
 }
 
 //nolint:nilnil // mirrors db.Service: a missing parameter is (nil, nil)
 func (f fakeKeyDB) GetSystemParameter(_ context.Context, key string) (*models.Parameter, error) {
+	if f.sysErr != nil {
+		return nil, f.sysErr
+	}
+
 	if key == credentials.SystemDEKParameterKey && f.systemDEK {
 		return &models.Parameter{}, nil
 	}
@@ -28,6 +37,10 @@ func (f fakeKeyDB) GetSystemParameter(_ context.Context, key string) (*models.Pa
 }
 
 func (f fakeKeyDB) ListOrgParametersByKey(_ context.Context, key string) ([]*models.Parameter, error) {
+	if f.orgErr != nil {
+		return nil, f.orgErr
+	}
+
 	if key != credentials.OrgDEKParameterKey {
 		return nil, nil
 	}
@@ -97,6 +110,69 @@ func TestEnsureGeneratedMasterKey(t *testing.T) {
 		r.NoFileExists(path)
 		r.Empty(cfg.MasterKeyFile)
 		r.Equal("explicit", cfg.MasterKey)
+	})
+
+	t.Run("database lookup failures are reported and nothing is generated", func(t *testing.T) {
+		t.Parallel()
+
+		for name, tc := range map[string]struct {
+			database fakeKeyDB
+			contains string
+		}{
+			"system dek": {fakeKeyDB{sysErr: errBoom}, "look up system dek"},
+			"org deks":   {fakeKeyDB{orgErr: errBoom}, "look up org deks"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				r := require.New(t)
+
+				path := filepath.Join(t.TempDir(), "encryption.key")
+				cfg := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+
+				err := ensureGeneratedMasterKey(ctx, cfg, tc.database)
+				r.ErrorIs(err, errBoom)
+				r.ErrorContains(err, tc.contains)
+				r.NoFileExists(path)
+			})
+		}
+	})
+
+	t.Run("an unreadable key file path is left to the loader", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		// A file used as a directory makes Stat fail with ENOTDIR, not ErrNotExist.
+		blocker := filepath.Join(t.TempDir(), "file")
+		r.NoError(os.WriteFile(blocker, []byte("x"), 0o600))
+		cfg := &config.EncryptionConfig{MasterKeyFile: filepath.Join(blocker, "key"), GenerateKey: true}
+
+		r.NoError(ensureGeneratedMasterKey(ctx, cfg, fakeKeyDB{}))
+	})
+
+	t.Run("a directory that cannot be written to fails", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		cfg := &config.EncryptionConfig{
+			MasterKeyFile: filepath.Join(t.TempDir(), "missing-dir", "encryption.key"),
+			GenerateKey:   true,
+		}
+
+		r.ErrorContains(ensureGeneratedMasterKey(ctx, cfg, fakeKeyDB{}), "create master key file")
+	})
+
+	t.Run("a key file created concurrently is kept", func(t *testing.T) {
+		t.Parallel()
+		r := require.New(t)
+
+		// Stat sees a dangling symlink as missing, yet O_EXCL refuses to create it.
+		dir := t.TempDir()
+		path := filepath.Join(dir, "encryption.key")
+		r.NoError(os.Symlink(filepath.Join(dir, "target"), path))
+		cfg := &config.EncryptionConfig{MasterKeyFile: path, GenerateKey: true}
+
+		r.NoError(ensureGeneratedMasterKey(ctx, cfg, fakeKeyDB{}))
+		r.NoFileExists(filepath.Join(dir, "target"))
 	})
 
 	t.Run("off by default", func(t *testing.T) {
