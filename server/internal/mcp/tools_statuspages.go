@@ -29,6 +29,7 @@ const (
 	propAutoPublishDelay  = "autoPublishDelaySeconds"
 	propAutoResolve       = "autoResolve"
 	propTheme             = "theme"
+	propHideSubscriptions = "hideSubscriptions"
 )
 
 // themeProp is the `theme` input shared by create_status_page and
@@ -40,6 +41,27 @@ func themeProp() map[string]any {
 			"border, statusOk, statusWarning, statusPartial, statusError. Unset tokens keep the built-in value. On update " +
 			"the object replaces the whole theme; pass null to reset it. Unknown keys are rejected.",
 	)
+}
+
+// applySettingsArgs builds the settings input of create_status_page and
+// update_status_page from their `theme` and `hideSubscriptions` arguments, or
+// returns nil when both are absent.
+func applySettingsArgs(args map[string]any) (*statuspages.SettingsInput, error) {
+	input, err := applyThemeArg(args)
+	if err != nil {
+		return nil, err
+	}
+
+	if hide := getBoolArg(args, propHideSubscriptions); hide != nil {
+		if input == nil {
+			input = &statuspages.SettingsInput{}
+		}
+
+		input.SubscriptionsSet = true
+		input.Subscriptions = &models.SubscriptionsSettings{Hidden: *hide}
+	}
+
+	return input, nil
 }
 
 // applyThemeArg decodes the presence-based `theme` argument (strictly: unknown
@@ -244,7 +266,8 @@ func createStatusPageDef() ToolDefinition {
 					"custom properties (--brand, --background, --foreground, --card, --border, the status "+
 					"colors, and the .dark variant). Max 64 KB; @import is rejected.",
 			), maxLongStringLength),
-			propTheme: themeProp(),
+			propTheme:             themeProp(),
+			propHideSubscriptions: boolProp("Hide the visitor subscription widget (email, RSS/Atom) on the public page."),
 		}), []string{schemaKeyName, schemaKeySlug}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  createAnnotations("Create status page"),
@@ -291,7 +314,7 @@ func (h *Handler) toolCreateStatusPage(ctx context.Context, orgSlug string, args
 	if v := getStringArg(args, propAutoResolve); v != "" {
 		req.AutoResolve = &v
 	}
-	settings, tErr := applyThemeArg(args)
+	settings, tErr := applySettingsArgs(args)
 	if tErr != nil {
 		return errorResult(tErr.Error())
 	}
@@ -331,7 +354,8 @@ func updateStatusPageDef() ToolDefinition {
 				"Custom CSS injected into the public page as a <style> element (see create_status_page). "+
 					"Max 64 KB; @import is rejected. Pass an empty string to clear it.",
 			), maxLongStringLength),
-			propTheme: themeProp(),
+			propTheme:             themeProp(),
+			propHideSubscriptions: boolProp("Hide (true) or show (false) the visitor subscription widget on the public page."),
 		}), []string{propIdentifier}),
 		OutputSchema: statusPageOutputSchema(),
 		Annotations:  updateAnnotations("Update status page"),
@@ -344,7 +368,7 @@ func (h *Handler) toolUpdateStatusPage(ctx context.Context, orgSlug string, args
 		return errorResult("identifier is required")
 	}
 	req := buildUpdateStatusPageRequest(args)
-	settings, tErr := applyThemeArg(args)
+	settings, tErr := applySettingsArgs(args)
 	if tErr != nil {
 		return errorResult(tErr.Error())
 	}

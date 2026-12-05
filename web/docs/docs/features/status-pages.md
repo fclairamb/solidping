@@ -1070,6 +1070,19 @@ Visitors subscribe themselves from the page:
 - Subscribers can unsubscribe at any time via a link in every message.
 - The subscriber list is admin-only; addresses are redacted in API responses.
 
+To remove the subscription widget (email form and RSS/Atom link) from a page,
+turn off **Show Subscriptions** in the page's settings, or send
+`settings.subscriptions.hidden: true`:
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"settings":{"subscriptions":{"hidden":true}}}' \
+  http://localhost:4000/api/v1/orgs/default/status-pages/public
+```
+
+This only hides the widget: existing subscribers keep receiving updates and the
+feeds keep answering. `"subscriptions": null` shows it again.
+
 ### Webhook and Slack — you set these up
 
 Webhook and Slack deliveries are registered by *you*, from **Status page → Edit
