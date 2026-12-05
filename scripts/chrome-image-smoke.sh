@@ -40,7 +40,7 @@ GOT_VERSION=$(curl -sf "$BASE/api/mgmt/version" | jq -r .version)
 echo "solidping version: $GOT_VERSION"
 if [ -n "${EXPECT_VERSION:-}" ]; then [ "${GOT_VERSION#v}" = "${EXPECT_VERSION#v}" ]; fi
 ENV_LIST=$(docker inspect "$NAME" --format '{{.Config.Env}}')
-[[ "$ENV_LIST" == *SP_CHECKERS_BROWSER_CHROME_PATH=/headless-shell/headless-shell* ]]
+[[ "$ENV_LIST" == *SP_CHECKERS_BROWSER_CHROME_PATH=/usr/local/bin/chrome* ]]
 echo "container user: $(docker inspect "$NAME" --format '{{.Config.User}}')"
 
 # Forced first-login password rotation, then a browser check on the local health URL.
@@ -71,5 +71,11 @@ for _ in $(seq 1 90); do
     sleep 2
 done
 echo "browser check status: ${STATUS:-none}"
-[ "$STATUS" = up ]
+if [ "$STATUS" != up ]; then
+    # The status alone hid "No usable sandbox!" in the first failed run.
+    curl -sf -H "Authorization: Bearer $TOKEN" \
+        "$BASE/api/v1/orgs/default/results?checkUid=$CHECK&periodType=raw&limit=1&with=output" |
+        jq '.data[0].output'
+    exit 1
+fi
 echo "smoke test passed"
