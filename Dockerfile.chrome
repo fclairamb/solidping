@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # SolidPing with headless Chrome: the released image plus chromedp/headless-shell,
 # so browser checks work with a plain `docker run`. It builds nothing: it takes
 # the already published ghcr.io/fclairamb/solidping:<version> binary and puts it
@@ -29,14 +30,26 @@ COPY --from=app --chown=65532:65532 /data /data
 # The distroless base carries tzdata, headless-shell may not.
 COPY --from=app /usr/share/zoneinfo /usr/share/zoneinfo
 
+# The checker starts Chrome through this wrapper, which adds the two flags a
+# default container needs: --no-sandbox (no user namespaces nor SYS_ADMIN for
+# Chrome's sandbox) and --disable-dev-shm-usage (Docker's /dev/shm is 64 MB).
+# The image owns them rather than relying on the pinned release: the checker
+# passes them only since #1256, and 0.64.0 failed with "No usable sandbox!".
+# Passed twice by a newer checker, they are harmless.
+# A COPY, not a RUN: the arm64 image is built without emulation (no QEMU in
+# chrome-image.yml), so nothing may execute in this stage at build time.
+COPY --chmod=0755 <<"EOF" /usr/local/bin/chrome
+#!/bin/sh
+exec /headless-shell/headless-shell --no-sandbox --disable-dev-shm-usage "$@"
+EOF
+
 # Same environment as Dockerfile, plus the local Chrome. No CDP URL: the
-# checker starts this Chrome for each check (--no-sandbox and
-# --disable-dev-shm-usage are passed by the checker itself).
+# checker starts this Chrome for each check.
 ENV SP_DB_TYPE=sqlite \
     SP_DB_DIR=/data \
     SP_FILESTORAGE_LOCAL_ROOT=/data/files \
     SP_RUNS_IN_IMAGE=true \
-    SP_CHECKERS_BROWSER_CHROME_PATH=/headless-shell/headless-shell \
+    SP_CHECKERS_BROWSER_CHROME_PATH=/usr/local/bin/chrome \
     HOME=/tmp
 VOLUME /data
 
