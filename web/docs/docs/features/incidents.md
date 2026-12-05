@@ -480,3 +480,9 @@ SolidPing tracks incident metrics:
 
 - **Incident Count** - Number of incidents over time
 - **Availability** - Share of results that were `up` or `warning`, over every region's results
+
+## Declaring an incident from the dashboard
+
+Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and an optional target: one check or one check group, never both.
+
+Once declared, you land on the incident page, where it shows "Declared by a person". Declaring a second incident on a check group that already has an open one is refused with a conflict error.

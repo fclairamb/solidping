@@ -443,5 +443,27 @@
     "saveFailed": "Post-mortem konnte nicht gespeichert werden",
     "drafted": "Post-mortem aus der Zeitleiste entworfen",
     "draftFailed": "Post-mortem konnte nicht entworfen werden"
+  },
+  "declare": {
+    "button": "Vorfall melden",
+    "title": "Einen Vorfall manuell melden",
+    "description": "Eröffnen Sie selbst einen Vorfall für ein Problem, das die Prüfungen nicht erkennen.",
+    "fieldTitle": "Titel",
+    "fieldSeverity": "Schweregrad",
+    "severityCritical": "Kritisch",
+    "severityMajor": "Schwerwiegend",
+    "severityMinor": "Gering",
+    "fieldDescription": "Beschreibung (optional)",
+    "fieldTarget": "Ziel",
+    "targetNone": "Kein Ziel",
+    "targetCheck": "Eine Prüfung",
+    "targetGroup": "Eine Prüfungsgruppe",
+    "pickCheck": "Prüfung auswählen",
+    "pickGroup": "Prüfungsgruppe auswählen",
+    "titleRequired": "Der Titel ist erforderlich.",
+    "titleTooLong": "Der Titel darf höchstens {{max}} Zeichen lang sein.",
+    "descriptionTooLong": "Die Beschreibung darf höchstens {{max}} Zeichen lang sein.",
+    "success": "Vorfall gemeldet.",
+    "failed": "Der Vorfall konnte nicht gemeldet werden."
   }
 }

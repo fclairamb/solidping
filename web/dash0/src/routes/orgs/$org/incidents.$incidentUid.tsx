@@ -1154,6 +1154,7 @@ function IncidentDetailPage() {
                     graphFull: undefined,
                     region: undefined,
                   }}
+                  data-testid="incident-check-link"
                   className="text-primary hover:underline inline-flex items-center gap-1"
                 >
                   {incident.checkName || incident.checkSlug || incident.checkUid}

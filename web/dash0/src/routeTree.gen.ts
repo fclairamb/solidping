@@ -110,6 +110,7 @@ import { Route as OrgsOrgMaintenanceWindowsMaintenanceWindowUidRouteImport } fro
 import { Route as OrgsOrgJobsJobUidRouteImport } from './routes/orgs/$org/jobs.$jobUid'
 import { Route as OrgsOrgIntegrationsNewRouteImport } from './routes/orgs/$org/integrations.new'
 import { Route as OrgsOrgIntegrationsIntegrationUidRouteImport } from './routes/orgs/$org/integrations.$integrationUid'
+import { Route as OrgsOrgIncidentsNewRouteImport } from './routes/orgs/$org/incidents.new'
 import { Route as OrgsOrgIncidentsInsightsRouteImport } from './routes/orgs/$org/incidents.insights'
 import { Route as OrgsOrgIncidentsIncidentUidRouteImport } from './routes/orgs/$org/incidents.$incidentUid'
 import { Route as OrgsOrgEscalationPoliciesNewRouteImport } from './routes/orgs/$org/escalation-policies.new'
@@ -702,6 +703,11 @@ const OrgsOrgIntegrationsIntegrationUidRoute =
     path: '/$integrationUid',
     getParentRoute: () => OrgsOrgIntegrationsRoute,
   } as any)
+const OrgsOrgIncidentsNewRoute = OrgsOrgIncidentsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => OrgsOrgIncidentsRoute,
+} as any)
 const OrgsOrgIncidentsInsightsRoute =
   OrgsOrgIncidentsInsightsRouteImport.update({
     id: '/insights',
@@ -1098,6 +1104,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
   '/orgs/$org/incidents/insights': typeof OrgsOrgIncidentsInsightsRoute
+  '/orgs/$org/incidents/new': typeof OrgsOrgIncidentsNewRoute
   '/orgs/$org/integrations/$integrationUid': typeof OrgsOrgIntegrationsIntegrationUidRoute
   '/orgs/$org/integrations/new': typeof OrgsOrgIntegrationsNewRoute
   '/orgs/$org/jobs/$jobUid': typeof OrgsOrgJobsJobUidRoute
@@ -1241,6 +1248,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
   '/orgs/$org/incidents/insights': typeof OrgsOrgIncidentsInsightsRoute
+  '/orgs/$org/incidents/new': typeof OrgsOrgIncidentsNewRoute
   '/orgs/$org/integrations/$integrationUid': typeof OrgsOrgIntegrationsIntegrationUidRoute
   '/orgs/$org/integrations/new': typeof OrgsOrgIntegrationsNewRoute
   '/orgs/$org/jobs/$jobUid': typeof OrgsOrgJobsJobUidRoute
@@ -1396,6 +1404,7 @@ export interface FileRoutesById {
   '/orgs/$org/escalation-policies/new': typeof OrgsOrgEscalationPoliciesNewRoute
   '/orgs/$org/incidents/$incidentUid': typeof OrgsOrgIncidentsIncidentUidRoute
   '/orgs/$org/incidents/insights': typeof OrgsOrgIncidentsInsightsRoute
+  '/orgs/$org/incidents/new': typeof OrgsOrgIncidentsNewRoute
   '/orgs/$org/integrations/$integrationUid': typeof OrgsOrgIntegrationsIntegrationUidRoute
   '/orgs/$org/integrations/new': typeof OrgsOrgIntegrationsNewRoute
   '/orgs/$org/jobs/$jobUid': typeof OrgsOrgJobsJobUidRoute
@@ -1560,6 +1569,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
     | '/orgs/$org/incidents/insights'
+    | '/orgs/$org/incidents/new'
     | '/orgs/$org/integrations/$integrationUid'
     | '/orgs/$org/integrations/new'
     | '/orgs/$org/jobs/$jobUid'
@@ -1703,6 +1713,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
     | '/orgs/$org/incidents/insights'
+    | '/orgs/$org/incidents/new'
     | '/orgs/$org/integrations/$integrationUid'
     | '/orgs/$org/integrations/new'
     | '/orgs/$org/jobs/$jobUid'
@@ -1857,6 +1868,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/escalation-policies/new'
     | '/orgs/$org/incidents/$incidentUid'
     | '/orgs/$org/incidents/insights'
+    | '/orgs/$org/incidents/new'
     | '/orgs/$org/integrations/$integrationUid'
     | '/orgs/$org/integrations/new'
     | '/orgs/$org/jobs/$jobUid'
@@ -2689,6 +2701,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgIntegrationsIntegrationUidRouteImport
       parentRoute: typeof OrgsOrgIntegrationsRoute
     }
+    '/orgs/$org/incidents/new': {
+      id: '/orgs/$org/incidents/new'
+      path: '/new'
+      fullPath: '/orgs/$org/incidents/new'
+      preLoaderRoute: typeof OrgsOrgIncidentsNewRouteImport
+      parentRoute: typeof OrgsOrgIncidentsRoute
+    }
     '/orgs/$org/incidents/insights': {
       id: '/orgs/$org/incidents/insights'
       path: '/insights'
@@ -3243,6 +3262,7 @@ const OrgsOrgEscalationPoliciesRouteWithChildren =
 interface OrgsOrgIncidentsRouteChildren {
   OrgsOrgIncidentsIncidentUidRoute: typeof OrgsOrgIncidentsIncidentUidRoute
   OrgsOrgIncidentsInsightsRoute: typeof OrgsOrgIncidentsInsightsRoute
+  OrgsOrgIncidentsNewRoute: typeof OrgsOrgIncidentsNewRoute
   OrgsOrgIncidentsIndexRoute: typeof OrgsOrgIncidentsIndexRoute
   OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute: typeof OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute
 }
@@ -3250,6 +3270,7 @@ interface OrgsOrgIncidentsRouteChildren {
 const OrgsOrgIncidentsRouteChildren: OrgsOrgIncidentsRouteChildren = {
   OrgsOrgIncidentsIncidentUidRoute: OrgsOrgIncidentsIncidentUidRoute,
   OrgsOrgIncidentsInsightsRoute: OrgsOrgIncidentsInsightsRoute,
+  OrgsOrgIncidentsNewRoute: OrgsOrgIncidentsNewRoute,
   OrgsOrgIncidentsIndexRoute: OrgsOrgIncidentsIndexRoute,
   OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute:
     OrgsOrgIncidentsIncidentUidNotificationsNotificationUidRoute,

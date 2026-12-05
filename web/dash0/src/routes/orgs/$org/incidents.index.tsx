@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle,
   Layers,
+  Plus,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -52,6 +53,7 @@ import {
 import { QueryErrorView } from "@/components/shared/error-views";
 import { PageHeader } from "@/components/shared/page-header";
 import { CheckPicker } from "@/components/shared/check-picker";
+import { useAuth } from "@/contexts/AuthContext";
 import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
@@ -304,6 +306,10 @@ function IncidentsIndexPage() {
   const { data: checks } = useChecks(org, { limit: 100 });
   const { data: checkGroups } = useCheckGroups(org);
 
+  // A viewer cannot write: the declare button follows that.
+  const { user } = useAuth();
+  const canWrite = !user?.roles.includes("viewer");
+
   const rows = groupIncidentsByCheckGroup(incidents?.data, checks, checkGroups);
 
   // An escalated degraded incident links to the outage that superseded it:
@@ -323,6 +329,19 @@ function IncidentsIndexPage() {
         docsHref="/docs/features/incidents"
         className="flex-wrap"
         actions={
+          <>
+          {canWrite && (
+            <Button asChild size="sm" data-testid="incidents-declare-button">
+              <Link
+                to="/orgs/$org/incidents/new"
+                params={{ org }}
+                data-testid="incidents-declare-button"
+              >
+                <Plus className="h-4 w-4" />
+                {t("declare.button")}
+              </Link>
+            </Button>
+          )}
           <Button
             asChild
             variant="outline"
@@ -330,6 +349,7 @@ function IncidentsIndexPage() {
             data-testid="incidents-insights-button"
           >
             <Link
+              data-testid="incidents-insights-button"
               to="/orgs/$org/incidents/insights"
               params={{ org }}
               search={{ period: "30d" }}
@@ -338,6 +358,7 @@ function IncidentsIndexPage() {
               {t("insights.button")}
             </Link>
           </Button>
+          </>
         }
       />
 
