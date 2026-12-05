@@ -9,8 +9,8 @@ test.describe("Declare an incident from the dashboard", () => {
     const token = await getAuthToken(page);
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
     const count = async () => {
-      const r = await page.request.get(`${API_BASE}/api/v1/orgs/test/incidents?limit=100`, { headers });
-      return ((await r.json()) as { data: unknown[] }).data.length;
+      const r = await page.request.get(`${API_BASE}/api/v1/orgs/test/incidents?limit=1`, { headers });
+      return ((await r.json()) as { pagination: { total: number } }).pagination.total;
     };
 
     await page.goto("orgs/test/incidents");
