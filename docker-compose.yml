@@ -1,6 +1,7 @@
 # Production install: SolidPing + PostgreSQL, released image, persistent volumes.
 #
 #   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+#   echo "SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)" >> .env
 #   docker compose up -d
 #
 # Then open http://localhost:4000 and sign in as admin@solidping.io with the
@@ -8,8 +9,14 @@
 #   docker compose logs solidping | grep "First login"
 #
 # No credential has a default: `docker compose up` refuses to start until .env
-# sets POSTGRES_PASSWORD. The JWT signing secret is generated on first boot and
-# kept in the database. Every other setting is an optional SP_ variable, see
+# sets POSTGRES_PASSWORD and SP_ENCRYPTION_MASTER_KEY. Every secret SolidPing
+# stores (check credentials, integration tokens, secret parameters, and the JWT
+# signing key generated on first boot) is encrypted with that master key, which
+# never enters the database: a dump alone reveals none of them. Back .env up
+# separately from the database: losing the key loses the stored credentials.
+# See https://solidping.io/docs/configuration/security
+#
+# Every other setting is an optional SP_ variable, see
 # https://solidping.io/docs/configuration/ (add them under `environment:` or
 # in .env and reference them here).
 #
@@ -44,6 +51,8 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/solidping?sslmode=disable
+      # Encrypts stored secrets. Keep it stable: a different key cannot read them.
+      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:?set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32)}
     volumes:
       # Uploads (org logos, status-page assets, incident screenshots).
       - solidping-data:/data

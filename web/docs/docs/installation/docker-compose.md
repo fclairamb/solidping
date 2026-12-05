@@ -69,8 +69,21 @@ volumes, no default credential). From a clone:
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+echo "SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)" >> .env
 docker compose up -d
 ```
+
+`docker compose up` refuses to start until `.env` sets both values. The master
+key encrypts every secret SolidPing stores (check credentials, integration
+tokens, the JWT signing key) and never enters the database. Back `.env` up
+separately from the database: losing the key loses those secrets. See
+[Security](/configuration/security).
+
+An install made from this file before it required the key refuses to start
+after the upgrade until you append the key to `.env` as above. On the next
+start, `SP_ENCRYPTION_AUTO_MIGRATE` (on by default) encrypts the secrets stored
+in plaintext until then, the JWT signing key included: signed-in users stay
+signed in.
 
 To write your own, use stronger credentials and persistent storage:
 
@@ -101,6 +114,7 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
+      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:?set SP_ENCRYPTION_MASTER_KEY in .env}
       SP_EMAIL_ENABLED: "true"
       SP_EMAIL_HOST: ${SMTP_HOST}
       SP_EMAIL_PORT: "587"
@@ -123,6 +137,7 @@ Create a `.env` file with your secrets:
 
 ```bash
 POSTGRES_PASSWORD=your-secure-database-password
+SP_ENCRYPTION_MASTER_KEY=output-of-openssl-rand-base64-32
 SMTP_HOST=smtp.example.com
 SMTP_USERNAME=your-smtp-username
 SMTP_PASSWORD=your-smtp-password
@@ -194,6 +209,7 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
+      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:?set SP_ENCRYPTION_MASTER_KEY in .env}
     volumes:
       - solidping-data:/data
     labels:

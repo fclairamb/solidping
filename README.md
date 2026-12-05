@@ -49,9 +49,12 @@ For production, with PostgreSQL and persistent volumes, from a clone of this rep
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+echo "SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)" >> .env
 docker compose up -d
 docker compose logs solidping | grep "First login"
 ```
+
+The master key encrypts every secret stored in the database: back `.env` up apart from the database, since losing the key loses those secrets ([security docs](https://solidping.io/docs/configuration/security)).
 
 Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
 
