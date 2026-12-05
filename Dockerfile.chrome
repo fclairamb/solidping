@@ -20,7 +20,7 @@ FROM ghcr.io/fclairamb/solidping:${SOLIDPING_VERSION} AS app
 
 # Renovate keeps this tag on the numbered tag `stable` points to, like the
 # `browser` service of docker-compose.yml: bump them together.
-FROM chromedp/headless-shell:160.0.8195.7
+FROM chromedp/headless-shell:161.0.8198.0
 
 WORKDIR /app
 
