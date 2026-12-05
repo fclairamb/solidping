@@ -308,6 +308,7 @@ func (h *Handler) Me(writer http.ResponseWriter, req *http.Request) error {
 	}
 
 	resp.Impersonation = h.svc.ImpersonationInfoFor(req.Context(), claims)
+	resp.CredentialsEncryptionDisabled = h.svc.CredentialsEncryptionDisabledFor(claims)
 
 	return h.WriteJSON(writer, http.StatusOK, resp)
 }

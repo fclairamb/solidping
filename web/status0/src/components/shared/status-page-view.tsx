@@ -930,14 +930,17 @@ export function StatusPageView({
             more than the current state. */}
         <IncidentHistory org={org} slug={page.slug} />
 
-        {/* Subscribe to updates (email double opt-in) + RSS/Atom feed */}
-        <section aria-label={t("subscribe.title")} className="mt-8">
-          <SubscribeWidget
-            org={org}
-            statusPageUid={page.uid}
-            feedUrl={feedUrl}
-          />
-        </section>
+        {/* Subscribe to updates (email double opt-in) + RSS/Atom feed, unless
+            the owner hid it (settings.subscriptions.hidden). */}
+        {!page.settings?.subscriptions?.hidden && (
+          <section aria-label={t("subscribe.title")} className="mt-8">
+            <SubscribeWidget
+              org={org}
+              statusPageUid={page.uid}
+              feedUrl={feedUrl}
+            />
+          </section>
+        )}
 
         {/* Footer — outbound brand link to solidping.io. text-brand
             (pink) signals "leaves this page" vs internal nav which

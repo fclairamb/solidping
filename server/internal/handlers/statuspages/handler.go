@@ -95,6 +95,7 @@ func parseSettingsField(body []byte) (*SettingsInput, bool, error) {
 
 	_, settingsInput.AvailabilitySet = sectionPresence["availability"]
 	_, settingsInput.ThemeSet = sectionPresence["theme"]
+	_, settingsInput.SubscriptionsSet = sectionPresence["subscriptions"]
 
 	return &settingsInput, true, nil
 }

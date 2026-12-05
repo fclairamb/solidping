@@ -12748,6 +12748,12 @@ components:
             expiresAt:
               type: string
               format: date-time
+        credentialsEncryptionDisabled:
+          type: boolean
+          description: >-
+            True only for a super admin when no master key is configured: stored
+            secrets are in plaintext until SP_ENCRYPTION_MASTER_KEY (or
+            SP_ENCRYPTION_MASTER_KEY_FILE) is set. Absent otherwise.
 
     OrganizationSummary:
       type: object
@@ -17464,6 +17470,19 @@ components:
         dark:
           $ref: "#/components/schemas/ThemeTokens"
 
+    SubscriptionsSettings:
+      type: object
+      additionalProperties: false
+      description: >-
+        Visitor subscription widget of a status page (email double opt-in and
+        RSS/Atom link). Replaced as a whole on update; null resets it.
+      properties:
+        hidden:
+          type: boolean
+          description: >-
+            Hide the widget on the public page. The subscribe endpoints and the
+            feeds keep answering. Default false.
+
     StatusPageSettings:
       type: object
       description: >-
@@ -17475,6 +17494,9 @@ components:
           nullable: true
         theme:
           $ref: "#/components/schemas/ThemeSettings"
+          nullable: true
+        subscriptions:
+          $ref: "#/components/schemas/SubscriptionsSettings"
           nullable: true
 
     AvailabilityThresholds:

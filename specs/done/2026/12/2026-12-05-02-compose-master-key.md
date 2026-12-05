@@ -53,3 +53,11 @@ The master key must stay out of the database (decision 1 of `specs/done/2026/05/
 
 ## Resolved open questions
 - Key location: keep the master key in `.env`, next to `POSTGRES_PASSWORD`, not in a key file on a separate volume. (autopilot: recommended answer)
+
+## Revision (2026-12-05, Florent): generate the key, warn in the dashboard
+Refusing to start was too disruptive for a Low finding: every install made from the compose file since #1245 would stop at the next upgrade. Replaced by:
+- `SP_ENCRYPTION_GENERATE_KEY`: with no `SP_ENCRYPTION_MASTER_KEY`, the server creates `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key (mode `0600`) when it does not exist, and logs its path. An explicit `SP_ENCRYPTION_MASTER_KEY` wins over the file.
+  - It refuses to start if the file is missing but the database holds a wrapped DEK (system or org): a new key could not read those secrets, so the lost file must be restored.
+  - The key stays out of the database (decision 1 above holds): it lives in the `solidping-data` volume, so a Postgres dump or backup reveals no secret.
+- The compose file sets `SP_ENCRYPTION_MASTER_KEY_FILE=/data/encryption.key` and `SP_ENCRYPTION_GENERATE_KEY=true`, and passes `SP_ENCRYPTION_MASTER_KEY` from `.env` when set. `docker compose up` needs only `POSTGRES_PASSWORD` again. Existing installs get a key and their plaintext secrets encrypted at the next start, with nothing to do.
+- `/auth/me` carries `credentialsEncryptionDisabled: true` for a super admin when no master key is configured, and dash0 shows a warning banner on every org page saying so, with a link to the security docs.

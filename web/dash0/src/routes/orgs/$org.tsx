@@ -37,6 +37,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { CredentialsEncryptionBanner } from "@/components/shared/credentials-encryption-banner";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { ImpersonationBanner } from "@/components/shared/impersonation-banner";
 import { CommandMenu, CommandMenuTrigger } from "@/components/CommandMenu";
@@ -1281,6 +1282,8 @@ function OrgLayout() {
             {/* Super-admin impersonation (spec 2026-09-29-03): on every org
                 page, never dismissible. */}
             <ImpersonationBanner />
+            {/* Super admins only: no master key, secrets in plaintext. */}
+            <CredentialsEncryptionBanner />
             <Outlet />
           </div>
         </div>

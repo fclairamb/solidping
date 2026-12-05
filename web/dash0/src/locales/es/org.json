@@ -622,5 +622,10 @@
     "title": "Mejorar el plan",
     "redirecting": "Redirigiendo a la página de planes...",
     "unavailable": "Solo los administradores de la organización pueden cambiar el plan, o este despliegue no tiene facturación. Pregunta a un administrador de tu organización."
+  },
+  "credentialsEncryption": {
+    "title": "Las credenciales guardadas no están cifradas",
+    "description": "Este servidor no tiene una clave maestra, así que las credenciales de los checks y los tokens de integración se guardan en texto plano en la base de datos. Defina SP_ENCRYPTION_MASTER_KEY (o SP_ENCRYPTION_GENERATE_KEY con SP_ENCRYPTION_MASTER_KEY_FILE) y reinicie: los secretos existentes se cifran automáticamente.",
+    "docs": "Cómo configurarla"
   }
 }

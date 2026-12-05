@@ -378,6 +378,10 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// reader sees plaintext and every secret write is sealed. Installed even
 	// without a master key: a sealed row must then fail loudly, never read as
 	// missing.
+	if err = ensureGeneratedMasterKey(ctx, &cfg.Encryption, dbService); err != nil {
+		return nil, fmt.Errorf("init master key: %w", err)
+	}
+
 	sysParams, err := BuildSystemParamSealer(cfg, dbService)
 	if err != nil {
 		return nil, fmt.Errorf("init system parameter encryption: %w", err)
@@ -589,6 +593,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// caps inside JoinOrgViaLogin (every OAuth/SAML/LDAP callback) and inside
 	// autoJoinMatchingOrgs.
 	authService := auth.NewService(dbService, cfg.Auth, cfg, jobService, entitlementsService)
+	authService.SetCredentialsEncryption(credSvc.Enabled())
 	// PAT revocations are broadcast so every replica evicts its cache.
 	authService.SetEventNotifier(ctx, eventNotifier)
 

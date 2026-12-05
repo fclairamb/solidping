@@ -30,6 +30,7 @@ import type {
   AvailabilitySettings,
   StatusPage,
   StatusPagePeriod,
+  StatusPageSubscriptionsSettings,
   StatusPageVisibility,
 } from "@/api/hooks";
 
@@ -57,10 +58,12 @@ interface StatusPageFormData {
   // Horizons of the public maintenance blocks, in days (0 hides the block).
   maintenanceUpcomingDays: number;
   maintenancePastDays: number;
-  // Edit mode only (see StatusPageForm's mode==="edit" gate below). No deep
-  // merge: null resets the section to the platform defaults (99.9/99.0),
-  // an object replaces it wholly.
-  settings?: { availability: AvailabilitySettings | null };
+  // No deep merge: each section sent replaces the stored one. availability
+  // is edit mode only (null resets it to the platform defaults, 99.9/99.0).
+  settings?: {
+    availability?: AvailabilitySettings | null;
+    subscriptions?: StatusPageSubscriptionsSettings;
+  };
   // Checks attached to the page's default section, in submit order. Only
   // ever populated (and only ever sent) in create mode — editing a page's
   // resources happens on the page detail route, not here.
@@ -136,6 +139,9 @@ export function StatusPageForm({
   const [enabled, setEnabled] = useState(initialData?.enabled ?? true);
   const [showAvailability, setShowAvailability] = useState(initialData?.showAvailability ?? true);
   const [showResponseTime, setShowResponseTime] = useState(initialData?.showResponseTime ?? true);
+  const [showSubscriptions, setShowSubscriptions] = useState(
+    !initialData?.settings?.subscriptions?.hidden
+  );
   const [historyPeriod, setHistoryPeriod] = useState<StatusPagePeriod>(
     initialData?.historyPeriod ?? "90d"
   );
@@ -201,9 +207,11 @@ export function StatusPageForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const subscriptions = { hidden: !showSubscriptions };
     const settings =
       mode === "edit"
         ? {
+            subscriptions,
             availability:
               thresholdUpInput.trim() === "" && thresholdDegradedInput.trim() === ""
                 ? null
@@ -216,7 +224,9 @@ export function StatusPageForm({
                         : Number(thresholdDegradedInput),
                   },
           }
-        : undefined;
+        : showSubscriptions
+          ? undefined
+          : { subscriptions };
 
     setSlugError(undefined);
     try {
@@ -566,6 +576,21 @@ export function StatusPageForm({
               </p>
             </div>
             <Switch checked={showResponseTime} onCheckedChange={setShowResponseTime} />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="show-subscriptions">{t("form.showSubscriptions")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("form.showSubscriptionsHint")}
+              </p>
+            </div>
+            <Switch
+              id="show-subscriptions"
+              data-testid="show-subscriptions-switch"
+              checked={showSubscriptions}
+              onCheckedChange={setShowSubscriptions}
+            />
           </div>
 
           <div className="space-y-2">
