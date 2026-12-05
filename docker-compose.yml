@@ -1,7 +1,6 @@
 # Production install: SolidPing + PostgreSQL, released image, persistent volumes.
 #
 #   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-#   echo "SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)" >> .env
 #   docker compose up -d
 #
 # Then open http://localhost:4000 and sign in as admin@solidping.io with the
@@ -9,11 +8,13 @@
 #   docker compose logs solidping | grep "First login"
 #
 # No credential has a default: `docker compose up` refuses to start until .env
-# sets POSTGRES_PASSWORD and SP_ENCRYPTION_MASTER_KEY. Every secret SolidPing
-# stores (check credentials, integration tokens, secret parameters, and the JWT
-# signing key generated on first boot) is encrypted with that master key, which
-# never enters the database: a dump alone reveals none of them. Back .env up
-# separately from the database: losing the key loses the stored credentials.
+# sets POSTGRES_PASSWORD. Every secret SolidPing stores (check credentials,
+# integration tokens, secret parameters, and the JWT signing key) is encrypted
+# with a master key that never enters the database: a dump alone reveals none
+# of them. On first start the server generates that key in the solidping-data
+# volume (/data/encryption.key). Back that volume up separately from the
+# database: losing the key loses the stored credentials. To manage the key
+# yourself, set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32).
 # See https://solidping.io/docs/configuration/security
 #
 # Every other setting is an optional SP_ variable, see
@@ -52,9 +53,13 @@ services:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/solidping?sslmode=disable
       # Encrypts stored secrets. Keep it stable: a different key cannot read them.
-      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:?set SP_ENCRYPTION_MASTER_KEY in .env (openssl rand -base64 32)}
+      # A key set in .env wins; otherwise the server generates one in the file.
+      SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:-}
+      SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
+      SP_ENCRYPTION_GENERATE_KEY: "true"
     volumes:
-      # Uploads (org logos, status-page assets, incident screenshots).
+      # Uploads (org logos, status-page assets, incident screenshots) and the
+      # generated encryption key.
       - solidping-data:/data
     # ICMP checks need a raw socket; drop this block if you never use ping checks.
     cap_add:

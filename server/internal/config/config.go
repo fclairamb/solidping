@@ -416,6 +416,11 @@ type EncryptionConfig struct {
 	// manually instead. Idempotent either way — only rows still in
 	// plaintext are touched.
 	AutoMigrate bool `koanf:"auto_migrate"`
+	// GenerateKey makes the server create MasterKeyFile with a random key when
+	// it does not exist yet. SP_ENCRYPTION_GENERATE_KEY. An explicit MasterKey
+	// still wins, and the server refuses to generate a key for a database that
+	// already holds secrets encrypted under another one.
+	GenerateKey bool `koanf:"generate_key"`
 }
 
 // PrometheusConfig contains Prometheus metrics endpoint configuration.
@@ -3514,6 +3519,10 @@ func applyEncryptionEnv(cfg *EncryptionConfig) {
 
 	if v := os.Getenv("SP_ENCRYPTION_AUTO_MIGRATE"); v != "" {
 		cfg.AutoMigrate = v == envTrue || v == "1"
+	}
+
+	if v := os.Getenv("SP_ENCRYPTION_GENERATE_KEY"); v != "" {
+		cfg.GenerateKey = v == envTrue || v == "1"
 	}
 }
 

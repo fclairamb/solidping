@@ -592,26 +592,27 @@ jobs:
 
       # The root docker-compose.yml is the production example a fresh clone
       # starts with `docker compose up -d` (issue #1236): it must parse, and it
-      # must refuse to start without a password or a credentials master key in
-      # .env, never fall back to a publicly-known default or to plaintext
-      # secrets in the database. docker-compose.dev.yml is the devloop.
+      # must refuse to start without a password in .env, never fall back to a
+      # publicly-known default. Stored secrets must never fall back to
+      # plaintext: with no key in .env the server generates one on the data
+      # volume, and a key in .env reaches the server. docker-compose.dev.yml is
+      # the devloop.
       - name: Validate root compose files
         working-directory: ${{ github.workspace }}
         run: |
           docker compose -f docker-compose.dev.yml config --quiet
-          if POSTGRES_PASSWORD= SP_ENCRYPTION_MASTER_KEY=ci-key docker compose config --quiet 2>/dev/null; then
+          if POSTGRES_PASSWORD= docker compose config --quiet 2>/dev/null; then
             echo "docker-compose.yml starts without POSTGRES_PASSWORD" >&2
             exit 1
           fi
-          if POSTGRES_PASSWORD=ci-check SP_ENCRYPTION_MASTER_KEY= docker compose config --quiet 2>/dev/null; then
-            echo "docker-compose.yml starts without SP_ENCRYPTION_MASTER_KEY" >&2
-            exit 1
-          fi
-          export POSTGRES_PASSWORD=ci-check SP_ENCRYPTION_MASTER_KEY=ci-key
-          docker compose config --quiet
-          docker compose config --format json \
+          POSTGRES_PASSWORD=ci-check SP_ENCRYPTION_MASTER_KEY= docker compose config --format json \
+            | jq -e '.services.solidping.environment
+                | .SP_ENCRYPTION_GENERATE_KEY == "true"
+                  and (.SP_ENCRYPTION_MASTER_KEY_FILE | startswith("/data/"))' >/dev/null \
+            || { echo "docker-compose.yml does not generate a master key on the data volume" >&2; exit 1; }
+          POSTGRES_PASSWORD=ci-check SP_ENCRYPTION_MASTER_KEY=ci-key docker compose config --format json \
             | jq -e '.services.solidping.environment.SP_ENCRYPTION_MASTER_KEY == "ci-key"' >/dev/null \
-            || { echo "docker-compose.yml does not pass SP_ENCRYPTION_MASTER_KEY to solidping" >&2; exit 1; }
+            || { echo "docker-compose.yml does not pass SP_ENCRYPTION_MASTER_KEY from .env to solidping" >&2; exit 1; }
 
       # deploy/railway/.railway/railway.ts is Railway Infrastructure as Code,
       # linked from installation/railway.md. Type-check it against the SDK so

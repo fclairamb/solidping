@@ -57,6 +57,7 @@ Without a master key, the server logs a warning at startup that lists the secret
 | `SP_ENCRYPTION_MASTER_KEY` | - | Base64-encoded 32-byte master key (KEK) |
 | `SP_ENCRYPTION_MASTER_KEY_FILE` | - | Path to a file containing the base64 master key (wins over `SP_ENCRYPTION_MASTER_KEY` when both are set) |
 | `SP_ENCRYPTION_AUTO_MIGRATE` | `true` | Encrypt any existing plaintext credentials on startup |
+| `SP_ENCRYPTION_GENERATE_KEY` | `false` | Create `SP_ENCRYPTION_MASTER_KEY_FILE` with a random key when it does not exist. `SP_ENCRYPTION_MASTER_KEY` still wins when set |
 
 Generate a key with:
 
@@ -69,6 +70,10 @@ SP_ENCRYPTION_MASTER_KEY=$(openssl rand -base64 32)
 ```
 
 For Kubernetes, mount the key as a secret file and point `SP_ENCRYPTION_MASTER_KEY_FILE` at it.
+
+To let the server create the key itself, set `SP_ENCRYPTION_GENERATE_KEY=true` and point `SP_ENCRYPTION_MASTER_KEY_FILE` at a path on a persistent volume (the [Docker Compose example](/installation/docker-compose) uses `/data/encryption.key`). On the first start with no file, the server writes a random key there (mode `0600`) and logs its path. It refuses to start instead if the database already holds secrets encrypted with a master key: restore the lost file rather than lose those secrets. The key then sits on the same host as the database, but not in it: a dump or a database backup still reveals none of the secrets.
+
+Without a master key, a super admin also sees a banner at the top of the dashboard saying that secrets are stored in plaintext.
 
 :::warning Keep the master key safe
 The master key is required to decrypt stored secrets. **Back it up** and keep it stable — losing it means losing access to every encrypted credential. Rotating it requires re-encrypting existing data.
