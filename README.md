@@ -53,6 +53,8 @@ docker compose up -d
 docker compose logs solidping | grep "First login"
 ```
 
+Stored secrets are encrypted with a master key the server generates on first start in the `solidping-data` volume. Back that volume up apart from the database: losing the key loses those secrets ([security docs](https://solidping.io/docs/configuration/security)).
+
 Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
 
 Other ways to run it:

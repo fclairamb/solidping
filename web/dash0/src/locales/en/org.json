@@ -622,5 +622,10 @@
     "title": "Upgrade your plan",
     "redirecting": "Redirecting you to the plan page...",
     "unavailable": "Only organization admins can change the plan, or this deployment has no billing. Ask an admin of your organization."
+  },
+  "credentialsEncryption": {
+    "title": "Stored credentials are not encrypted",
+    "description": "No master key is set on this server, so check credentials and integration tokens are stored in plaintext in the database. Set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_GENERATE_KEY with SP_ENCRYPTION_MASTER_KEY_FILE) and restart: existing secrets are encrypted automatically.",
+    "docs": "How to set it up"
   }
 }

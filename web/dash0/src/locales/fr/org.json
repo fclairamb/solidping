@@ -622,5 +622,10 @@
     "title": "Changer de formule",
     "redirecting": "Redirection vers la page des formules...",
     "unavailable": "Seuls les administrateurs de l'organisation peuvent changer de formule, ou ce déploiement n'a pas de facturation. Demandez à un administrateur de votre organisation."
+  },
+  "credentialsEncryption": {
+    "title": "Les identifiants enregistrés ne sont pas chiffrés",
+    "description": "Aucune clé maître n'est définie sur ce serveur : les identifiants des checks et les jetons d'intégration sont stockés en clair dans la base de données. Définissez SP_ENCRYPTION_MASTER_KEY (ou SP_ENCRYPTION_GENERATE_KEY avec SP_ENCRYPTION_MASTER_KEY_FILE) puis redémarrez : les secrets existants sont chiffrés automatiquement.",
+    "docs": "Comment la configurer"
   }
 }
