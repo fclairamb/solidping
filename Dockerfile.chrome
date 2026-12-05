@@ -1,0 +1,45 @@
+# SolidPing with headless Chrome: the released image plus chromedp/headless-shell,
+# so browser checks work with a plain `docker run`. It builds nothing: it takes
+# the already published ghcr.io/fclairamb/solidping:<version> binary and puts it
+# on a headless-shell base. Built by .github/workflows/chrome-image.yml and
+# published as <version>-chrome, <major>.<minor>-chrome and latest-chrome.
+#
+#   docker build -f Dockerfile.chrome --build-arg SOLIDPING_VERSION=0.64.0 .
+#
+# Platforms: linux/amd64 and linux/arm64 (headless-shell has no riscv64).
+ARG SOLIDPING_VERSION=latest
+
+FROM ghcr.io/fclairamb/solidping:${SOLIDPING_VERSION} AS app
+
+# Renovate keeps this tag on the numbered tag `stable` points to, like the
+# `browser` service of docker-compose.yml: bump them together.
+FROM chromedp/headless-shell:160.0.8195.7
+
+WORKDIR /app
+
+COPY --from=app /app/solidping /app/solidping
+COPY --from=app --chown=65532:65532 /data /data
+# The distroless base carries tzdata, headless-shell may not.
+COPY --from=app /usr/share/zoneinfo /usr/share/zoneinfo
+
+# Same environment as Dockerfile, plus the local Chrome. No CDP URL: the
+# checker starts this Chrome for each check (--no-sandbox and
+# --disable-dev-shm-usage are passed by the checker itself).
+ENV SP_DB_TYPE=sqlite \
+    SP_DB_DIR=/data \
+    SP_FILESTORAGE_LOCAL_ROOT=/data/files \
+    SP_RUNS_IN_IMAGE=true \
+    SP_CHECKERS_BROWSER_CHROME_PATH=/headless-shell/headless-shell \
+    HOME=/tmp
+VOLUME /data
+
+EXPOSE 4000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["/app/solidping", "healthcheck"]
+
+USER 65532:65532
+
+# headless-shell's own ENTRYPOINT/CMD (run.sh) must not survive.
+ENTRYPOINT ["/app/solidping", "serve"]
+CMD []

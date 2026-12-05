@@ -191,6 +191,24 @@ docker-compose pull
 docker-compose up -d
 ```
 
+## Browser checks (headless Chrome) {#browser-checks}
+
+The default image is distroless and ships no browser. For
+[browser checks](/features/check-types#browser) in a single container, use the
+`-chrome` variant, which is the same release on a headless Chrome base:
+
+```bash
+docker run -d -p 4000:4000 -v solidping-data:/data ghcr.io/fclairamb/solidping:latest-chrome
+```
+
+Tags: `<version>-chrome`, `<major>.<minor>-chrome` and `latest-chrome`. It is
+built for `linux/amd64` and `linux/arm64` only (headless Chrome has no riscv64
+build) and is about 280 MB compressed, against about 125 MB for the default
+image. No extra flag is needed: no `--shm-size`, no added capability. With
+Docker Compose, `docker compose --profile browser up -d` does the same with a
+separate Chrome container, see
+[Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
+
 ## Health Check
 
 The server exposes a health check endpoint:

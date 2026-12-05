@@ -1,0 +1,124 @@
+name: Chrome image
+
+# Publishes ghcr.io/fclairamb/solidping:<version>-chrome (and <major>.<minor>-chrome,
+# latest-chrome): the release image on a headless-shell base, for browser checks.
+#
+# Deliberately separate from ci.yml and release-please.yml: it has no `needs:`
+# from the release jobs and is not a required status, so a failure here never
+# blocks or breaks a release.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [Dockerfile.chrome]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to build (e.g. 0.64.0); empty = the latest release"
+        required: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+permissions:
+  contents: read
+
+jobs:
+  chrome-image:
+    name: Build and publish the -chrome image
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    # workflow_run: only the CI run of a v* tag (the one that pushed the image).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve the version to build
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          LATEST=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          LATEST="${LATEST#v}"
+          case "$EVENT" in
+            workflow_run) VERSION="${RUN_BRANCH#v}" ;;
+            workflow_dispatch) VERSION="${INPUT_VERSION#v}"; VERSION="${VERSION:-$LATEST}" ;;
+            *) VERSION="$LATEST" ;; # Chrome bump on main: rebuild the latest release only
+          esac
+          # latest-chrome and <x.y>-chrome only move for the latest stable release.
+          IS_LATEST=false
+          if [ "$VERSION" = "$LATEST" ] && [[ "$VERSION" != *-* ]]; then IS_LATEST=true; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "is_latest=$IS_LATEST" >> "$GITHUB_OUTPUT"
+          echo "short=$(echo "$VERSION" | cut -d. -f1,2)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.version }}-chrome
+            type=raw,value=${{ steps.version.outputs.short }}-chrome,enable=${{ steps.version.outputs.is_latest }}
+            type=raw,value=latest-chrome,enable=${{ steps.version.outputs.is_latest }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      # Smoke test before anything is pushed: build the amd64 image locally,
+      # start it, and check it is healthy and that its Chrome starts as the
+      # container user (the same Chrome the server probes for the `browser`
+      # capability through SP_CHECKERS_BROWSER_CHROME_PATH).
+      - name: Build the amd64 image for the smoke test
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: Dockerfile.chrome
+          load: true
+          tags: sp-chrome-smoke
+          build-args: SOLIDPING_VERSION=${{ steps.version.outputs.version }}
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          docker run -d --name sp-chrome-smoke -p 4000:4000 sp-chrome-smoke
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:4000/api/mgmt/health > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:4000/api/mgmt/health
+          docker exec sp-chrome-smoke /headless-shell/headless-shell --version
+          docker exec sp-chrome-smoke /app/solidping healthcheck
+          docker inspect sp-chrome-smoke --format '{{.Config.Env}}' | grep -q SP_CHECKERS_BROWSER_CHROME_PATH=/headless-shell/headless-shell
+          docker rm -f sp-chrome-smoke
+          docker image inspect sp-chrome-smoke --format 'uncompressed size: {{.Size}} bytes'
+
+      - name: Build and push
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: Dockerfile.chrome
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: SOLIDPING_VERSION=${{ steps.version.outputs.version }}

@@ -2090,6 +2090,11 @@ region that runs `js` checks one, or pin browser-using scripts to regions whose
 capability list shows `browser` — a `js` check is scheduled as a `js` check and
 is not routed to a browser-capable region for you.
 
+**3. The `-chrome` image.** `ghcr.io/fclairamb/solidping:latest-chrome` is the
+release image with a headless Chrome inside and
+`SP_CHECKERS_BROWSER_CHROME_PATH` already set: `docker run` is enough, see
+[Docker installation](../installation/docker.md#browser-checks).
+
 **2. Local Chrome binary (fallback).** With no `cdp_url` configured, SolidPing
 executes a locally installed Chrome/Chromium: `chrome_path` if set, otherwise
 the usual binary names (`google-chrome`, `chromium`, `chromium-browser`, …).
