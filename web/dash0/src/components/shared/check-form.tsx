@@ -1297,6 +1297,16 @@ const showSlugFromNameOffer =
     VALIDATION_CODES.orgRateOverLimit,
   );
 
+  // Advisory: a browser check that no worker can run. The API message names
+  // the regions; the UI adds the fix and a link to it.
+  const browserWarning = findFinding(
+    fieldWarnings,
+    VALIDATION_CODES.regionNoBrowser,
+  );
+  const regionsWarning = fieldWarnings.find(
+    (w) => w.name === "regions" && w.code !== VALIDATION_CODES.regionNoBrowser,
+  )?.message;
+
   const toggleRegion = (slug: string) => {
     // The checkbox has no id/name, so the form-level blur/input handler cannot
     // see it: record the touch here (see the tunnelCheckUid gating above).
@@ -2375,15 +2385,42 @@ const showSlugFromNameOffer =
                       selected regions report no headless Chrome. Never blocks
                       submit — the advertised value lags by a heartbeat, and
                       "unknown" never warns at all. */}
-                  {getFieldError(fieldWarnings, "regions") && (
+                  {regionsWarning && (
                     <Alert
                       variant="warning"
                       className="mt-2"
                       data-testid="check-regions-warning"
                     >
                       <AlertTriangle />
-                      <AlertDescription>
-                        {getFieldError(fieldWarnings, "regions")}
+                      <AlertDescription>{regionsWarning}</AlertDescription>
+                    </Alert>
+                  )}
+                  {browserWarning && (
+                    <Alert
+                      variant="warning"
+                      className="mt-2"
+                      data-testid="check-browser-warning"
+                    >
+                      <AlertTriangle />
+                      <AlertDescription className="space-y-2">
+                        <span className="block">
+                          {t("form.browserWarning", {
+                            defaultValue:
+                              "Browser checks need headless Chrome. Use the -chrome image or start the compose browser profile.",
+                          })}
+                        </span>
+                        <span className="block text-xs">{browserWarning.message}</span>
+                        <a
+                          href="/docs/features/check-types#browser"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline"
+                          data-testid="check-browser-warning-link"
+                        >
+                          {t("form.browserWarningLink", {
+                            defaultValue: "How to enable browser checks",
+                          })}
+                        </a>
                       </AlertDescription>
                     </Alert>
                   )}

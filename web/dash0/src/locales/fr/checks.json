@@ -262,6 +262,8 @@
     "reminderIntervalOff": "Désactivé",
     "reminderIntervalHelp": "Tant qu'un incident reste ouvert sans être acquitté, notifier à nouveau les canaux de ce check à cet intervalle. Acquitter, mettre en pause ou résoudre l'incident arrête les relances. Les canaux SMS et PagerDuty n'en reçoivent jamais.",
     "customPeriod": "{{period}} (personnalisé)",
+    "browserWarning": "Les checks navigateur nécessitent Chrome headless. Utilisez l'image -chrome ou démarrez le profil compose browser.",
+    "browserWarningLink": "Comment activer les checks navigateur",
     "reviewScheduling": "Revoir la planification des checks",
     "editCheckSubtitle": "Modifier les paramètres du check de supervision",
     "newCheckSubtitle": "Créer un nouveau check de supervision",

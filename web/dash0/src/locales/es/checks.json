@@ -262,6 +262,8 @@
     "reminderIntervalOff": "Desactivado",
     "reminderIntervalHelp": "Mientras un incidente siga abierto y nadie lo haya reconocido, volver a notificar a los canales de este check con este intervalo. Reconocer, posponer o resolver el incidente detiene los recordatorios. Los canales de SMS y PagerDuty nunca los reciben.",
     "customPeriod": "{{period}} (personalizado)",
+    "browserWarning": "Los checks de navegador necesitan Chrome headless. Usa la imagen -chrome o inicia el perfil compose browser.",
+    "browserWarningLink": "Cómo activar los checks de navegador",
     "reviewScheduling": "Revisar la planificación de checks",
     "editCheckSubtitle": "Actualizar los parámetros de monitoreo del check",
     "newCheckSubtitle": "Crear un nuevo check de monitoreo",

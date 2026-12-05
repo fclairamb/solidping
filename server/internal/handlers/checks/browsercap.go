@@ -168,9 +168,20 @@ func browserCapableRegions(index map[string]regions.RegionDefinition) []string {
 	return capable
 }
 
+// serverWideBrowserWarning is the message when no region of the server
+// advertises a browser: naming regions would only hide that the whole install
+// lacks Chrome, and the fix is the same everywhere.
+const serverWideBrowserWarning = "this server has no headless Chrome, so browser checks cannot run. " +
+	"Use the -chrome image or start the compose browser profile. " +
+	"The check is still saved and will still run — this is only what the regions last reported."
+
 // browserRegionWarningMessage names the offending regions and, when one exists,
 // points at a region that can actually run the check.
 func browserRegionWarningMessage(lacking, capable []string) string {
+	if len(capable) == 0 {
+		return serverWideBrowserWarning
+	}
+
 	var builder strings.Builder
 
 	builder.WriteString("this is a browser check, but ")
@@ -183,20 +194,16 @@ func browserRegionWarningMessage(lacking, capable []string) string {
 
 	builder.WriteString(" on its live workers")
 
-	if len(capable) > 0 {
-		builder.WriteString(", so runs there will fail with a browser-unavailable error. ")
-		builder.WriteString(strings.Join(capable, ", "))
+	builder.WriteString(", so runs there will fail with a browser-unavailable error. ")
+	builder.WriteString(strings.Join(capable, ", "))
 
-		if len(capable) == 1 {
-			builder.WriteString(" advertises headless Chrome")
-		} else {
-			builder.WriteString(" advertise headless Chrome")
-		}
-
-		builder.WriteString(".")
+	if len(capable) == 1 {
+		builder.WriteString(" advertises headless Chrome")
 	} else {
-		builder.WriteString(", so runs there will fail with a browser-unavailable error.")
+		builder.WriteString(" advertise headless Chrome")
 	}
+
+	builder.WriteString(".")
 
 	builder.WriteString(
 		" The check is still saved and will still run — this is only what the region last reported.",

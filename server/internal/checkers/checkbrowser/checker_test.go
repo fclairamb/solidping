@@ -360,3 +360,13 @@ func TestTestRunsKeepBrowserSlotsForScheduledChecks(t *testing.T) {
 
 	r.Equal(MaxConcurrentBrowsers, browserSlots.InUse())
 }
+
+// TestContainerExecFlags pins the flags a default container needs, so a
+// refactor cannot silently drop them.
+func TestContainerExecFlags(t *testing.T) {
+	t.Parallel()
+
+	flags := containerExecFlags()
+	require.Equal(t, true, flags["no-sandbox"])
+	require.Equal(t, true, flags["disable-dev-shm-usage"])
+}
