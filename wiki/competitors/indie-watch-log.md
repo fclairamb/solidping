@@ -6,6 +6,17 @@ out of the catalog on 2026-11-29 to keep both files under the wiki size limit.
 An entry is a record of its date: later corrections are marked in place, not
 rewritten.
 
+### 2026-12-05 — Uptime Herald added (Mastodon #selfhosted scan)
+
+New indie entrant surfaced by the replies run's Mastodon tag scan:
+**Uptime Herald** (uptimeherald.org, herald-stack/uptime-herald, AGPL-3.0, 3★,
+Python + vanilla JS, MariaDB/PostgreSQL, YAML-only config with no management UI
+and no accounts, ntfy/CallMeBot among 8+ channels). v1.0.1 released, 1.0.2
+announced for 2026-12-06 by the solo author (zero@fedi.nulldivision.org).
+Logged `track: false` in the catalog: the config-in-git niche (Gatus crowd),
+no multi-region / status pages / on-call surfaced, minimal traction. Facts
+from the project's own site, license page and the GitHub API.
+
 ### 2026-11-29 — corrections after the website comparison refresh
 
 Facts re-checked on each project's own repo or site. Several lines below were

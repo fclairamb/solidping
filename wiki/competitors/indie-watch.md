@@ -23,8 +23,9 @@ community demand.
 ## Refresh log
 
 Dated refreshes (what was re-checked, what changed) live in
-[indie-watch-log.md](indie-watch-log.md). Latest: **2026-11-29**, corrections to
-Uptime Kuma (34 monitor types, not 14), OpenStatus, Gatus, Kuvasz and Maintenant.
+[indie-watch-log.md](indie-watch-log.md). Latest: **2026-12-05**, Uptime Herald
+added; 2026-11-29 corrections to Uptime Kuma (34 monitor types, not 14),
+OpenStatus, Gatus, Kuvasz and Maintenant.
 
 ---
 
@@ -679,6 +680,19 @@ since 2026-07-15. None changes a SolidPing axis; logged so the names resolve.
 - **monitor-probe/monitor** — github.com/monitor-probe/monitor, Rust, 336★,
   created 2026-08-27. Chinese-language lightweight server probe (agent + axum +
   SQLite). The Nezha / Komari server-metrics category, not uptime monitoring.
+- **Uptime Herald** — https://uptimeherald.org · github.com/herald-stack/uptime-herald
+  (AGPL-3.0, **3★**, repo created 2026-09-10, added 2026-12-05). Solo-dev
+  self-hosted uptime monitor, Python + vanilla JS, deliberately minimal
+  dependencies (anti-Node/npm pitch). MariaDB or PostgreSQL (Galera HA option),
+  docker-compose deploy, **YAML config only — no management UI, no user
+  accounts**, admin over SSH; config tracked in git. Notifications: email,
+  Discord, Slack, Mattermost, Rocket.Chat, Telegram, ntfy, CallMeBot
+  (WhatsApp/Signal/Messenger), global or per tag. Maintenance windows, theming,
+  kiosk mode, live demo, donation-funded. v1.0.1 out, 1.0.2 announced for
+  2026-12-06 by the author (zero@fedi.nulldivision.org, Mastodon 12-05). The
+  Gatus-style config-in-git niche, not the Kuma UI crowd: no multi-region, no
+  status pages, no on-call surfaced. `track: false` at 3★; re-check if traction
+  grows. Surfaced via the #selfhosted Mastodon tag (replies run).
 - One-liners, all under 65★: **Uptime Guard** (CalmRay-Solutions, uptime on
   Cloudflare Workers), **nabiz** (status page on one Cloudflare Worker),
   **Lantern** (homelab Docker-socket status dashboard), **gotcha** (self-hosted
