@@ -1,17 +1,27 @@
 # Contributing to SolidPing
 
-Thanks for considering a contribution. This is a one-page on-ramp; deeper
+The most useful contribution is an idea, a use case or a bug report. Open an
+[issue](https://github.com/fclairamb/solidping/issues) or a
+[discussion](https://github.com/fclairamb/solidping/discussions) and say what
+you were trying to do and what got in the way.
+
+## Ideas before code
+
+Most of the code is written by the maintainer, from the issue. Reviewing a pull
+request often takes longer than making the change, so:
+
+- Open an issue or a discussion before writing any code, and wait for an answer.
+- Expect that the change may be implemented from your issue rather than merged
+  from your pull request.
+- A pull request with no issue behind it may be closed without a review.
+
+Larger work is tracked as a spec file in `specs/todos/` (see the naming
+convention in [`AGENTS.md`](AGENTS.md#specs)). You don't need to write one, but
+it explains why a PR may reference `specs/todos/YYYY-MM-DD-NN-*.md`.
+
+The rest of this page is for the pull requests that do get opened. Deeper
 conventions live in [`AGENTS.md`](AGENTS.md) (repo-wide) and the `AGENTS.md`
 files under `server/` and `web/dash0/`.
-
-## Before you start
-
-Search [open issues](https://github.com/fclairamb/solidping/issues) first.
-For anything beyond a small fix, open an issue to discuss the approach before
-writing code. Larger work at SolidPing is tracked as a spec file in
-`specs/todos/` (see the naming convention in [`AGENTS.md`](AGENTS.md#specs));
-you don't need to write one yourself, but it explains why a PR may reference
-`specs/todos/YYYY-MM-DD-NN-*.md`.
 
 ## Local setup
 
