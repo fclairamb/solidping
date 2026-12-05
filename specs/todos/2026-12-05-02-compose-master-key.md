@@ -50,3 +50,6 @@ The master key must stay out of the database (decision 1 of `specs/done/2026/05/
 
 ## Open questions
 - Should `.env` hold the key, or should a key file on a separate volume, via `SP_ENCRYPTION_MASTER_KEY_FILE`, keep it out of the same directory as the Postgres password? Recommended answer: `.env`. It is one step for the user, keeps the key outside the database volume and its dumps, and matches how the file already handles `POSTGRES_PASSWORD`.
+
+## Resolved open questions
+- Key location: keep the master key in `.env`, next to `POSTGRES_PASSWORD`, not in a key file on a separate volume. (autopilot: recommended answer)
