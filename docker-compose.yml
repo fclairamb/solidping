@@ -21,6 +21,13 @@
 # https://solidping.io/docs/configuration/ (add them under `environment:` or
 # in .env and reference them here).
 #
+# Browser checks (headless Chrome) are one flag away:
+#   docker compose --profile browser up -d
+# SolidPing is already pointed at the `browser` service below; it stays idle
+# (and the dashboard warns that the server has no Chrome) until the profile is
+# started, and picks it up within a minute without a restart. Single container
+# alternative: the ghcr.io/fclairamb/solidping:latest-chrome image.
+#
 # Development (hot reload, source mounted) uses docker-compose.dev.yml instead.
 # The service names differ from it on purpose (`db`, not `postgres`), so running
 # this file in a dev checkout never recreates the dev database container.
@@ -57,6 +64,9 @@ services:
       SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:-}
       SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
       SP_ENCRYPTION_GENERATE_KEY: "true"
+      # Only reachable with `--profile browser`; no depends_on on purpose, it
+      # would break the profile-off case.
+      SP_CHECKERS_BROWSER_CDP_URL: ws://browser:9222
     volumes:
       # Uploads (org logos, status-page assets, incident screenshots) and the
       # generated encryption key.
@@ -72,6 +82,31 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # Headless Chrome for browser checks. Off unless `--profile browser`.
+  # No published port: CDP is unauthenticated, keep it on the compose network.
+  browser:
+    # Keep in sync with Dockerfile.chrome (renovate bumps both).
+    image: chromedp/headless-shell:160.0.8195.7
+    restart: unless-stopped
+    profiles: ["browser"]
+    # Replaces the image's run.sh, which word-splits its arguments. Chrome only
+    # listens on 127.0.0.1, socat relays 9222 to it. --remote-allow-origins is
+    # required from Chrome 111 on for a non-browser websocket client; the
+    # webrtc flags keep UDP from going around the checks' egress proxy
+    # (headless-shell reads the "force-" spelling only).
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        socat TCP4-LISTEN:9222,fork TCP4:127.0.0.1:9223 &
+        exec /headless-shell/headless-shell --no-sandbox --disable-gpu \
+          --use-gl=angle --use-angle=swiftshader \
+          --remote-debugging-port=9223 --remote-allow-origins='*' \
+          --force-webrtc-ip-handling-policy=disable_non_proxied_udp \
+          --webrtc-ip-handling-policy=disable_non_proxied_udp
+    # Chrome mounts /dev/shm and Docker's 64 MB default makes tabs crash.
+    shm_size: 1gb
 
 volumes:
   postgres-data:

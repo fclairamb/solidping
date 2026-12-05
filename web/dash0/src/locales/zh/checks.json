@@ -262,6 +262,8 @@
     "reminderIntervalOff": "关闭",
     "reminderIntervalHelp": "故障仍未解决且无人确认时，按此间隔再次通过该监控项的通知渠道发送提醒。确认、暂停通知或解决故障会停止提醒。SMS 和 PagerDuty 通知渠道不会收到提醒。",
     "customPeriod": "{{period}}（自定义）",
+    "browserWarning": "浏览器检查需要无头 Chrome。请使用 -chrome 镜像或启动 compose 的 browser profile。",
+    "browserWarningLink": "如何启用浏览器检查",
     "reviewScheduling": "查看监控调度",
     "editCheckSubtitle": "更新监控项参数",
     "newCheckSubtitle": "创建新的监控项",

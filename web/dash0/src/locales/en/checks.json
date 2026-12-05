@@ -262,6 +262,8 @@
     "reminderIntervalOff": "Off",
     "reminderIntervalHelp": "While an incident stays open and nobody has acknowledged it, notify this check's channels again at this interval. Acknowledging, snoozing or resolving the incident stops the reminders. SMS and PagerDuty channels never get them.",
     "customPeriod": "{{period}} (custom)",
+    "browserWarning": "Browser checks need headless Chrome. Use the -chrome image or start the compose browser profile.",
+    "browserWarningLink": "How to enable browser checks",
     "reviewScheduling": "Review check scheduling",
     "editCheckSubtitle": "Update the monitoring check parameters",
     "newCheckSubtitle": "Create a new monitoring check",

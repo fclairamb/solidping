@@ -150,6 +150,18 @@ test.describe("Check page screenshots", () => {
       config: { url: "https://acme.com/capture" },
     });
 
+    // The listing is intercepted so the pending state does not depend on what
+    // is behind this server: with no Chrome the real run fails within seconds,
+    // and the listing's captureOutcome would end the wait before it is seen.
+    // The POST and its rate limit stay real.
+    await page.route(`**/api/v1/orgs/test/checks/${uid}/screenshots?*`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: [] }),
+      });
+    });
+
     try {
       await page.goto(`${DASH_BASE}/orgs/test/checks/${uid}`);
 
@@ -182,6 +194,7 @@ test.describe("Check page screenshots", () => {
       await page.getByTestId("check-screenshots-capture-now").click();
       await expect(page.locator("[data-sonner-toaster]")).toContainText(/Capture now is rate limited\. Try again in \d+ s\./);
     } finally {
+      await page.unroute(`**/api/v1/orgs/test/checks/${uid}/screenshots?*`);
       await deleteCheck(page, token, uid);
     }
   });

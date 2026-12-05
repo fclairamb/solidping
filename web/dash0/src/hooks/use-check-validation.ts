@@ -44,6 +44,10 @@ export const VALIDATION_CODES = {
    * eligible regions, or the org's checks-per-minute limit (spec 2026-09-25-06).
    * Advisory. */
   placementRegionCountReduced: "PLACEMENT_REGION_COUNT_REDUCED",
+  /** A browser check targets regions that advertise no headless Chrome (or the
+   * whole server has none). Advisory: the UI shows a translated text with a
+   * link to the docs instead of the API sentence alone. */
+  regionNoBrowser: "REGION_NO_BROWSER",
 } as const;
 
 interface ValidateResponse {

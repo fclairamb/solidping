@@ -233,36 +233,19 @@ volumes:
 
 ## Browser checks (headless Chrome) {#browser-checks-headless-chrome}
 
-The SolidPing image is distroless and ships no browser. To run
-[browser checks](/features/check-types#browser), add a headless Chrome service
-and point SolidPing at it over the Chrome DevTools Protocol:
+The SolidPing image is distroless and ships no browser. The production
+`docker-compose.yml` already carries a pinned headless Chrome `browser` service,
+and `SP_CHECKERS_BROWSER_CDP_URL: ws://browser:9222` is set on `solidping`. It is
+off by default (a compose profile); one flag turns it on:
 
-```yaml
-services:
-  browser:
-    image: chromedp/headless-shell:159.0.8154.34
-    restart: unless-stopped
-    command:
-      - --remote-debugging-address=0.0.0.0
-      - --remote-debugging-port=9222
-      # Required from Chrome 111 on for a non-browser websocket client.
-      - --remote-allow-origins=*
-      # Required: no WebRTC UDP around SolidPing's egress proxy. headless-shell reads the
-      # "force-" spelling, a desktop Chrome image the other one.
-      - --force-webrtc-ip-handling-policy=disable_non_proxied_udp
-      - --webrtc-ip-handling-policy=disable_non_proxied_udp
-      - --disable-gpu
-      - --no-sandbox
-    # Chrome mounts /dev/shm; Docker's 64 MB default makes tabs crash.
-    shm_size: 1gb
-
-  solidping:
-    image: ghcr.io/fclairamb/solidping:latest
-    environment:
-      SP_CHECKERS_BROWSER_CDP_URL: ws://browser:9222
-    depends_on:
-      - browser
+```bash
+docker compose --profile browser up -d
 ```
+
+Until then the dashboard warns that the server has no headless Chrome. SolidPing
+re-probes within a minute, so starting the profile later needs no restart. To
+run without a second container, use the
+[`-chrome` image](./docker.md#browser-checks) instead.
 
 Notes:
 
@@ -274,8 +257,7 @@ Notes:
   a separate `browser` service cannot reach SolidPing's egress proxy, so a page
   can still send requests to private addresses (their content never reaches the
   result). To block them at the connection, run the browser in SolidPing's
-  network namespace (`network_mode: "service:solidping"` on `browser`, and
-  `solidping` no longer `depends_on` it) and set
+  network namespace (`network_mode: "service:solidping"` on `browser`) and set
   `SP_CHECKERS_BROWSER_CDP_URL: ws://127.0.0.1:9222`.
 - **Behind an outbound HTTP proxy**, set `HTTP_PROXY` / `HTTPS_PROXY` (with
   credentials in the URL) and `NO_PROXY` on `solidping`, not on `browser`:

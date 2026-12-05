@@ -1184,6 +1184,11 @@ jobs:
           # 2026-11-24-01): the tcp form only offers the socket target once
           # one is set. Nothing listens there; the check is only saved.
           SP_CHECKERS_UNIX_SOCKET_PATHS: /tmp/solidping-e2e-sockets/
+          # The runner image ships Google Chrome, which the server would find on
+          # PATH. check-browser-no-chrome-warning.spec.ts needs a server with no
+          # Chrome, like a default Docker install: point at a binary that is not
+          # there (an explicit path is never second-guessed).
+          SP_CHECKERS_BROWSER_CHROME_PATH: /nonexistent/chrome
 
       # A second server on its own database, for the shard's second Playwright
       # worker (E2E_BASE_URLS below, web/dash0/e2e/base-url.ts). Each worker
@@ -1211,6 +1216,11 @@ jobs:
           SP_AUTH_AUTO_PERSONAL_ORG: "true"
           SP_PLUGINS_DIR: ${{ github.workspace }}/plugins
           SP_CHECKERS_UNIX_SOCKET_PATHS: /tmp/solidping-e2e-sockets/
+          # The runner image ships Google Chrome, which the server would find on
+          # PATH. check-browser-no-chrome-warning.spec.ts needs a server with no
+          # Chrome, like a default Docker install: point at a binary that is not
+          # there (an explicit path is never second-guessed).
+          SP_CHECKERS_BROWSER_CHROME_PATH: /nonexistent/chrome
 
       - name: Wait for servers
         run: |
