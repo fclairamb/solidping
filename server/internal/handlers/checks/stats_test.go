@@ -375,15 +375,17 @@ func TestGetCheckStatsUnknownOrg(t *testing.T) {
 // contract from the outside: within the TTL a second call must serve the
 // snapshot even though the underlying table has changed, and once the TTL has
 // elapsed the next call must recompute. The TTL is exercised through the
-// exported API with a real clock, using the shortest interval that is not
-// flaky; the zero-allocation internal variant lives in stats_internal_test.go.
+// exported API with a real clock. The TTL must outlast the seeding between the
+// first two calls: 150ms did not under the race detector (nightly of
+// 2026-12-03 and 2026-12-06). The zero-allocation internal variant lives in
+// stats_internal_test.go.
 func TestGetCheckStatsCacheServesStaleThenRefreshes(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 	ctx := t.Context()
 
 	svc, dbSvc, org := newStatsService(t, "stats-cache")
-	checks.SetCheckStatsTTLForTest(svc, 150*time.Millisecond)
+	checks.SetCheckStatsTTLForTest(svc, 2*time.Second)
 
 	seedStatsChecks(ctx, t, dbSvc, org.UID, []statsFixture{
 		{status: models.CheckStatusUp, enabled: true},
@@ -404,7 +406,7 @@ func TestGetCheckStatsCacheServesStaleThenRefreshes(t *testing.T) {
 	r.Equal(1, cached.Total, "within the TTL the cached snapshot must be served")
 	r.Equal(0, cached.Down)
 
-	time.Sleep(200 * time.Millisecond)
+	time.Sleep(2100 * time.Millisecond)
 
 	fresh, err := svc.GetCheckStats(ctx, org.Slug)
 	r.NoError(err)
