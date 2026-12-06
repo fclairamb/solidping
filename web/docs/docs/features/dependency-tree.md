@@ -5,73 +5,232 @@ title: Dependency tree
 
 # Dependency tree
 
-During an outage the checks list shows a wall of red, one row per check. The
-question an operator actually asks is different: **what is the shape of this
-system, and where did the cascade start?** The dependency tree answers that.
-It is a read-only, org-wide view of how checks depend on each other, with the
-current health drawn straight onto the graph — green nodes are up, red nodes
-are down, and the node that is the root of an open incident is ringed so you
-can find it without tracing edges by hand.
+The **Dependency tree** page (`/orgs/{org}/dependency-tree`, under
+**Monitoring** in the sidebar) draws the organization's checks and the
+dependency edges between them, with each check's current health on its node.
+It answers the question a wall of red cannot: *what is the shape of this
+system, and where did the failure start?*
 
-The underlying relationships are created on each check (see
-[Check Dependencies](./check-dependencies)); this page only reads and displays
-them, so nothing here can be edited.
+The page is read-only. It loads the graph from
+`GET /api/v1/orgs/{org}/dependencies` and never writes to it. Dependencies are
+created on the check itself — see
+[Check dependencies](./check-dependencies.md).
 
-## Reading the graph
+## This page vs. a check's Dependencies card
 
-Nodes are checks, laid out left to right: roots (checks with no parent) at the
-left, their dependents further right. A node's fill and glyph always say the
-same thing together, so colour is never the only signal:
+| | Dependencies card | Dependency tree |
+|---|---|---|
+| Where | one check's page | org-wide page |
+| Answers | what does *this* check depend on, and what depends on it? | what is the shape of the system, and which node is the root of the cascade? |
+| Health | none: rows list the edge and its kind | status fill, glyph and incident ring on every node |
+| Scope | one hop | every edge-linked check in the org, with depth collapse, focus and filters |
+| Editing | add and remove parents | none — links to the check's edit page |
 
-- **Green with a ✓** — up.
-- **Red with a `!`** — down.
-- **Amber with a `!`** — warning or degraded.
-- **Hollow grey with a `–`** — stale: the check stopped reporting (silence,
-  not failure).
-- **Dashed outline with `…`** — created or validating: new, not yet reporting.
-- **Hollow grey with `?`** — unknown status.
+Both surfaces read the same edges. What hard and soft dependencies mean, how
+cycles are prevented and how cascade rollup suppresses paging is documented
+once in [Check dependencies](./check-dependencies.md#hard-and-soft-dependencies);
+this page does not repeat it.
 
-Open incidents add a ring around the node:
+## Reading a node
 
-- **Thick solid red ring** — this check has an active incident of its own: it
-  is the root of the cascade.
-- **Thin dashed red ring** — down, but its incident is rolled up / paging is
-  suppressed under another node. If you see a cluster of dashed rings and one
-  solid ring, the solid one is where the incident started.
+Nodes are checks, laid out left to right: checks with no parent at the left,
+their dependents further right. Colour is never the only signal — every status
+also carries a glyph:
 
-Edges are drawn from parent to child. A **solid** edge is a **hard**
-dependency (the parent's failure suppresses paging on the child); a **dashed**
-edge is a **soft** dependency (informational, paging still fires).
+| Status | On the graph | Means |
+|---|---|---|
+| `up` | green fill, `✓` | the last result passed |
+| `down` | red fill, `!` | the check is failing |
+| `warning` | amber fill, `!` | the target is up but there is something to report; display-only and never notifies on its own |
+| `degraded` | amber fill, `!` | aggregated status: a rolled-up window contained warnings but no dominating failure |
+| `stale` | hollow, grey outline, `–` | no data: no result newer than the staleness threshold. Silence, not failure — see [No data](./incidents.md#no-data-stale-checks) |
+| `created` | hollow, dashed grey outline, `…` | created, never executed |
+| `validating` | hollow, dashed grey outline, `…` | a failure was seen, the confirmation period has not elapsed |
+| `unknown` | hollow, grey outline, `?` | no status in the payload |
 
-## Working with the graph
+Two more node decorations:
 
-- **Pan and zoom**: drag the canvas, scroll the mouse wheel, or use the
-  `+` / `−` / `Fit` buttons. `Fit` brings the whole graph back into view.
-- **Keyboard**: every node is focusable. Arrow keys move between nodes
-  (left/right across layers, up/down within a layer), `Enter` selects, `F`
-  focuses a node, `Esc` clears. The focus ring is always visible.
-- **Default depth**: the graph shows roots plus three levels of dependents;
-  deeper nodes collapse into a "+N hidden" marker. `Expand all` renders
-  everything (it asks for confirmation on large graphs).
-- **Focus a node**: focusing re-renders the graph to that node's closest
-  ancestors and descendants — useful in a large org when you only care about
-  one cascade. `Clear focus` restores the whole graph.
-- **Show disconnected checks**: off by default; on, checks that participate in
-  no dependency are included as edge-less nodes.
-- **Filters**: status, check type, check group, edge kind (hard/soft) and a
-  name/slug search. Filters are client-side and live in the URL, so a filtered
-  view can be shared as a link.
-- **Live updates**: the page refreshes the graph on live check status and
-  incident events — a node turns red without a reload.
+- A **disabled** check (`enabled: false`) is drawn at reduced opacity.
+- A node whose children are collapsed by the current depth shows `+N hidden`:
+  the number of its *direct* children that are not drawn.
+
+### The two incident rings
+
+An open incident is drawn as a ring around the node. The ring style is the
+distinction the whole page exists for — it tells you which red node started the
+cascade and which ones are only red because of it:
+
+| Ring | Drawn when | Means |
+|---|---|---|
+| Thick solid red | the check has an active incident of its own | this node is the **root** of the cascade; its incident is the one paging |
+| Thin dashed red | the check has an active incident that is rolled up under another node | this node is **down but paging is suppressed**: its incident exists and is attached to a parent's incident |
+
+So a cluster of dashed rings around one solid ring reads as "one outage, many
+symptoms", and the solid ring is where it started. A ring pulses while its
+check is `down`, unless the operating system asks for reduced motion.
+
+## Reading the edges
+
+| Edge | Appearance | Meaning |
+|---|---|---|
+| Hard | solid line | a failure of the parent causes the failure of the dependent child; the child's incident rolls up instead of paging |
+| Soft | dashed line | the checks are related, but neither causes the other; paging is unaffected |
+
+Every edge runs from the **parent on the left to the dependent child on the
+right**: read it as "the child depends on the parent". There is no arrowhead —
+the left-to-right layering carries the direction. Layout is deterministic:
+the same graph renders in the same order every time.
+
+Each node's second line shows its check type and check group UID
+(`http · <group uid>`), or its slug when it has no type.
+
+## The detail panel
+
+Click a node (or press `Enter` on it) to open a detail panel: a right-side
+sheet on desktop, a bottom sheet on phones. It is read-only — every action is a
+link or a view change:
+
+| In the panel | What it gives you |
+|---|---|
+| Check name | links to the check's page |
+| Status badge, check type badge | the same vocabulary as the checks list |
+| `Disabled` badge | only shown when the check is disabled |
+| Incident line | "Open incident — root of the cascade" or "Incident rolled up under another node", matching the ring |
+| Check type, Check group | the group is shown by UID and links to the group's edit page |
+| Last status change | relative time of the last status transition |
+| **Open check** | `/orgs/{org}/checks/{uid}` |
+| **Edit dependencies** | the check's edit page, with the Dependencies section expanded (`?section=dependencies`) |
+| **Open incidents** | the incidents list filtered to this check, including resolved ones |
+| **Focus on this node** / **Clear focus** | toggles focus mode for this node |
+| Close (`×`) or `Esc` | clears the selection |
+
+## Moving around a large graph
+
+| Control | Behaviour |
+|---|---|
+| Pan | drag the canvas background |
+| Zoom | mouse wheel or trackpad over the canvas, or the zoom-in / zoom-out buttons (20 %–400 %) |
+| **Fit** | resets zoom and pan so the whole graph is visible. A filter, focus or depth change that produces a different layout refits it |
+| Default depth | roots plus **3** levels of dependents; deeper children collapse into `+N hidden` |
+| **Expand all** | renders every node. When the filtered graph has more than **150** nodes it asks for confirmation; above **500** it is disabled and points you at the filters, search or focus instead |
+| **Collapse** | returns to the depth-limited view |
+| Focus mode | keeps the focused node's ancestors and descendants, **2 levels each way**, and removes unrelated nodes from the canvas; a "Focused on …" line names the pinned node |
+| **Show disconnected checks** | adds checks that participate in no dependency as edge-less nodes (off by default; a separate fetch with `?includeIsolated=true`) |
+| **Refresh** | refetches the graph immediately |
+
+Two empty states are distinct: an org with no dependencies at all offers a link
+to the checks list, and a filter combination that matches nothing offers
+**Clear filters**.
+
+If the stored data contains a dependency cycle (possible only if rows were
+written outside the API, which refuses cycles), the page ignores one edge to
+draw the graph and shows a warning banner asking you to report it.
+
+Live updates: the page subscribes to check and incident events, so a check that
+flips to `down` turns red, and incident rings appear and clear, without a
+reload.
+
+## Filters, and why the URL matters
+
+Filters run in the browser over the fetched payload:
+
+| Filter | Values |
+|---|---|
+| Status | multi-select over the eight statuses above |
+| Type | one check type (`http`, `tcp`, …) |
+| Group | one check group, by UID |
+| Edge kind | all edges, hard only, or soft only |
+| Search | case-insensitive substring of the check's name or slug |
+
+An edge is only drawn when both of its endpoints survive the node filters, so a
+status or search filter never leaves a line pointing at nothing.
+
+All filter, selection and focus state lives in the URL. A view you have narrowed
+down is therefore a link you can paste into an incident channel:
+
+```text
+/orgs/acme/dependency-tree?status=down,degraded&kind=hard&depth=2&q=api
+```
+
+| Search param | Meaning |
+|---|---|
+| `status` | comma-separated statuses, e.g. `down,degraded`; unknown values are dropped |
+| `type` | one check type |
+| `group` | one check group UID |
+| `kind` | `hard` or `soft`; omitted means all edges |
+| `q` | name/slug search text |
+| `depth` | collapsed depth, clamped to 1–10; default 3 |
+| `disconnected` | `1` includes edge-less checks |
+| `focus` | UID of the node in focus mode |
+| `sel` | UID of the node whose panel is open |
+
+Pan and zoom are deliberately *not* in the URL: they describe your viewport,
+not the content. `sel` and `focus` are, so a link can open the panel on the node
+you are discussing. A `?sel=` whose node the current filters hide still opens
+the panel; a `?focus=` whose node is filtered out is dropped, because a pin
+with no pinned node would be a lie.
 
 ## Mobile
 
-Below tablet width the SVG canvas is replaced by a grouped, indented list of
-the same nodes (status glyph, name, type, group), one row per check — at
-375×667 the list is the faster answer, and there is nothing to pinch or pan.
-The list doubles as the screen-reader fallback on desktop.
+Below the `md` breakpoint (768 px) the SVG canvas is hidden and the same data is
+rendered as a grouped, indented list:
 
-## Where to edit dependencies
+- one row per check, nested under its parent, siblings sorted by name;
+- a check with several parents appears under each of them — the topology is a
+  DAG, not a tree, so a repeated row is honest, not a bug;
+- a node whose parents were filtered out still gets a top-level row;
+- each row is a status glyph plus the name, and the check type appears as an
+  extra column from 640 px up; rows are at least 40 px tall;
+- tapping a row opens the detail panel as a bottom sheet.
 
-This page is read-only by design. To add or change a dependency, open the
-check and edit it there — see [Check Dependencies](./check-dependencies).
+There is no pinch or pan on phones: at 375×667 the list is the faster answer.
+
+## Keyboard and accessibility
+
+| Key | Action |
+|---|---|
+| `Tab` / `Shift+Tab` | move through the nodes in layout order; while the panel is open, focus stays inside it |
+| `←` / `→` | previous / next layer, keeping the vertical slot |
+| `↑` / `↓` | previous / next node within the same layer |
+| `Enter` or `Space` | open the panel for the focused node; press again to close it |
+| `F` | turn focus mode on or off for the focused node |
+| `Esc` | close the panel; on the canvas, also clear focus mode |
+
+The focus ring is always visible, and it is drawn separately from the status
+stroke so the two never hide each other. The layered list described under
+[Mobile](#mobile) is also the screen-reader fallback on desktop: it stays in the
+accessibility tree, visually hidden, and every row announces its status as text,
+so nothing on the page depends on colour.
+
+With `prefers-reduced-motion: reduce`, the pan/zoom transition and the pulse on
+down nodes are disabled. Pan, zoom and keyboard navigation still work.
+
+## Getting a check onto the graph
+
+Only checks that are wired to at least one dependency appear. A check with no
+parents and no children is not on the graph — that is by design, not a bug:
+
+1. Open the check and choose **Edit**.
+2. Expand **Dependencies** and add the parent checks.
+3. Come back here: the check and its edges are drawn.
+
+Turn on **Show disconnected checks** to include every check in the org,
+including those with no edges yet. That view is for finding checks you have not
+wired up, not for editing: editing stays on the check page.
+
+The full rules for adding dependencies — through the card, config-as-code or the
+API — are in
+[Check dependencies](./check-dependencies.md#depends-on-depended-on-by).
+
+## Not in this version
+
+- **No editing in the graph.** Dependencies are added and removed on the check's
+  edit page, not by dragging or clicking edges here.
+- **Checks only.** There are no business-service or check-group aggregate
+  nodes, no label-based sections, and no region grouping.
+- **No export or minimap.** No PNG/SVG/Graphviz export, no shareable image, no
+  minimap; use focus, filters and browser zoom instead.
+- **Not embedded in incidents.** It is an org-level page, not a tab on an
+  incident.
+- **No on-call attribution.** The panel does not say who is on call for a node;
+  it points at the check's incidents instead.
