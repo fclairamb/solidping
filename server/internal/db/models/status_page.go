@@ -835,9 +835,9 @@ type StatusPageResource struct {
 	// Selector makes the resource an AGGREGATE: one component rolled up from
 	// the checks it selects (by labels or by hand). nil for a check or a group
 	// resource. Its members live in status_page_resource_members.
-	Selector   *ResourceSelector `bun:"selector,type:jsonb"`
-	PublicName *string           `bun:"public_name"`
-	Explanation   *string `bun:"explanation"`
+	Selector    *ResourceSelector `bun:"selector,type:jsonb"`
+	PublicName  *string           `bun:"public_name"`
+	Explanation *string           `bun:"explanation"`
 	// AutoPublish overrides the page-level auto-publish setting for this one
 	// resource. nil (the default) means "inherit the page" — it is a
 	// three-state column on purpose, so a page can be flipped on or off

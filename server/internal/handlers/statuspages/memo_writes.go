@@ -241,6 +241,21 @@ func (s *Service) reorderStatusPageResourceRows(
 	return nil
 }
 
+// syncStatusPageResourceMembersRow adds and removes members of one aggregate
+// resource (spec 2026-12-06-02), then evicts the page: a membership change
+// moves the component's status and availability.
+func (s *Service) syncStatusPageResourceMembersRow(
+	ctx context.Context, path PageMemoWritePath, pageUID, resourceUID string, add, remove []string,
+) error {
+	if err := s.db.UpdateStatusPageResourceMembers(ctx, resourceUID, add, remove); err != nil {
+		return err
+	}
+
+	s.evictAfterWrite(path, pageUID)
+
+	return nil
+}
+
 // PageMemoWriteWrappers are the only functions in this package allowed to call a
 // status-page row write on s.db. The scan test reads this list, so adding a
 // wrapper means adding it here — and a write path that reaches past them fails
@@ -261,4 +276,5 @@ var PageMemoWriteWrappers = []string{
 	"writeStatusPageResourceRow",
 	"deleteStatusPageResourceRow",
 	"reorderStatusPageResourceRows",
+	"syncStatusPageResourceMembersRow",
 }

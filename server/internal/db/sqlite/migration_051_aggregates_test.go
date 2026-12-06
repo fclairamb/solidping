@@ -131,7 +131,7 @@ func assertResourceRows(ctx context.Context, t *testing.T, db *sql.DB) {
 
 	var (
 		checkUID, publicName, explanation, createdAt, updatedAt string
-		position, autoPublish, managed                         int
+		position, autoPublish, managed                          int
 	)
 
 	r.NoError(db.QueryRowContext(ctx, `select check_uid, public_name, explanation, position, created_at,

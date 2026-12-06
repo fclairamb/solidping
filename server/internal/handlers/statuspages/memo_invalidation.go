@@ -99,6 +99,10 @@ const (
 	// WritePathSelectorDropRowForCheck hands a check from a selector to a manual
 	// placement.
 	WritePathSelectorDropRowForCheck PageMemoWritePath = "statuspages.dropManagedRowForCheck"
+	// WritePathAggregateMembers syncs the members of an aggregate resource
+	// with its selector (spec 2026-12-06-02). Like the selector writes, it runs
+	// on the read path too and only evicts when a member was added or removed.
+	WritePathAggregateMembers PageMemoWritePath = "statuspages.reconcileAggregate"
 )
 
 // The brand-asset write paths, in package statuspageassets. A page's public
@@ -218,6 +222,7 @@ var PageMemoWritePaths = []pageMemoWritePathSite{
 	{WritePathSelectorReconcileSection, fileStatusPagesSel, "reconcileSection"},
 	{WritePathSelectorMaterialize, fileStatusPagesSel, "materialize"},
 	{WritePathSelectorDropRowForCheck, fileStatusPagesSel, "dropManagedRowForCheck"},
+	{WritePathAggregateMembers, fileStatusPagesSel, "reconcileAggregate"},
 
 	{WritePathAssetUpload, fileAssetsService, "Upload"},
 	{WritePathAssetClear, fileAssetsService, "Clear"},

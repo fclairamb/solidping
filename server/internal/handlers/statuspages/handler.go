@@ -1116,6 +1116,14 @@ func (h *Handler) handleResourceError(writer http.ResponseWriter, request *http.
 			writer, request, http.StatusNotFound, base.ErrorCodeCheckGroupNotFound, "Check group not found", err)
 	case errors.Is(err, ErrResourceTargetInvalid):
 		return h.writeResourceTargetError(writer)
+	case aggregateValidationError(err):
+		return h.WriteValidationError(writer, "Invalid aggregate selector", []base.ValidationErrorField{
+			{Name: fieldSelector, Message: err.Error()},
+		})
+	case errors.Is(err, ErrAggregatePublicNameRequired):
+		return h.WriteValidationError(writer, err.Error(), []base.ValidationErrorField{
+			{Name: "publicName", Message: "An aggregated component has no check or group name to fall back on"},
+		})
 	case errors.Is(err, ErrBulkResourcesInvalid), errors.Is(err, ErrBulkResourcesTooMany):
 		return h.WriteValidationError(writer, "Invalid checkUids", []base.ValidationErrorField{
 			{Name: "checkUids", Message: err.Error()},
@@ -1141,16 +1149,18 @@ func (h *Handler) writeSelectorError(writer http.ResponseWriter, err error) erro
 	})
 }
 
-// resourceTargetMsg names BOTH fields so the caller can see which pair is
-// mutually exclusive, whether it sent zero or two of them.
-const resourceTargetMsg = "Exactly one of checkUid or checkGroupUid must be set"
+// resourceTargetMsg names ALL THREE fields so the caller can see which ones are
+// mutually exclusive, whether it sent zero or several of them.
+const resourceTargetMsg = "Exactly one of checkUid, checkGroupUid or selector must be set"
 
-// writeResourceTargetError renders the checkUid-XOR-checkGroupUid violation as
-// a VALIDATION_ERROR naming both fields (spec 2026-08-01-03).
+// writeResourceTargetError renders the exactly-one-target violation as a
+// VALIDATION_ERROR naming every target field (specs 2026-08-01-03,
+// 2026-12-06-02).
 func (h *Handler) writeResourceTargetError(writer http.ResponseWriter) error {
 	return h.WriteValidationError(writer, resourceTargetMsg, []base.ValidationErrorField{
 		{Name: fieldCheckUID, Message: resourceTargetMsg},
 		{Name: fieldCheckGroupUID, Message: resourceTargetMsg},
+		{Name: fieldSelector, Message: resourceTargetMsg},
 	})
 }
 
