@@ -105,7 +105,17 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckPicker } from "@/components/shared/check-picker";
 import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
-import { CheckGroupPicker } from "@/components/shared/check-group-picker";
+import {
+  AggregateMembershipAlert,
+  AggregateTargetEditor,
+} from "@/components/shared/aggregate-target";
+import {
+  aggregateDraftComplete,
+  aggregateDraftFromResource,
+  aggregateRequest,
+  emptyAggregateDraft,
+  type AggregateDraft,
+} from "@/components/shared/aggregate-draft";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -521,17 +531,17 @@ function EditSectionDialog({
 }
 
 /**
- * A status page resource targets EITHER one check OR one check group; the two
- * are mutually exclusive end to end (API validation and a database XOR check
- * constraint). The dialog therefore picks a KIND first and only ever submits
- * the field for that kind.
+ * A status page resource targets ONE check, or an aggregated component: a
+ * check group, or checks picked by labels or by hand (issue #1273). The three
+ * targets are mutually exclusive end to end (API validation and a database
+ * check constraint). The dialog therefore picks a KIND first and only ever
+ * submits the fields for that kind.
  */
-type ResourceTargetKind = "check" | "group";
+type ResourceTargetKind = "check" | "aggregate";
 
 /**
- * Kind tabs + the matching single-select picker. Shared by the add and the
- * "change target" dialogs so both speak the same XOR the API enforces: a kind
- * is chosen first, and only that kind's field is ever submitted.
+ * Kind tabs + the matching picker. Shared by the add and the "change target"
+ * dialogs so both speak the same exactly-one rule the API enforces.
  */
 function ResourceTargetPicker({
   org,
@@ -540,6 +550,9 @@ function ResourceTargetPicker({
   selectedUid,
   selectedLabel,
   onSelect,
+  aggregate,
+  onAggregateChange,
+  missingCheckUids,
   excludeCheckUids,
   excludeGroupUids,
   multiCheckUids,
@@ -553,10 +566,13 @@ function ResourceTargetPicker({
   selectedUid?: string;
   selectedLabel?: string;
   onSelect: (uid: string | undefined, label?: string) => void;
+  aggregate: AggregateDraft;
+  onAggregateChange: (next: AggregateDraft) => void;
+  missingCheckUids?: string[];
   excludeCheckUids?: Set<string>;
   excludeGroupUids?: Set<string>;
   // When onMultiCheckChange is set, the check tab is a multi-select with an
-  // "Add all checks" shortcut; the group tab stays single-select.
+  // "Add all checks" shortcut (one component per check).
   multiCheckUids?: string[];
   onMultiCheckChange?: (uids: string[]) => void;
   onAddAllChecks?: () => void;
@@ -568,7 +584,7 @@ function ResourceTargetPicker({
     <Tabs
       value={kind}
       onValueChange={(next) =>
-        onKindChange(next === "group" ? "group" : "check")
+        onKindChange(next === "aggregate" ? "aggregate" : "check")
       }
       className="py-2"
     >
@@ -581,11 +597,11 @@ function ResourceTargetPicker({
           {t("statusPages:resources.kindCheck")}
         </TabsTrigger>
         <TabsTrigger
-          value="group"
+          value="aggregate"
           className="flex-1"
-          data-testid="resource-kind-group"
+          data-testid="resource-kind-aggregate"
         >
-          {t("statusPages:resources.kindGroup")}
+          {t("statusPages:resources.kindAggregate")}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="check" className="pt-4 space-y-2">
@@ -627,19 +643,14 @@ function ResourceTargetPicker({
           />
         )}
       </TabsContent>
-      <TabsContent value="group" className="pt-4 space-y-2">
-        <CheckGroupPicker
+      <TabsContent value="aggregate" className="pt-4 space-y-2">
+        <AggregateTargetEditor
           org={org}
-          value={kind === "group" ? selectedUid : undefined}
-          selectedLabel={kind === "group" ? selectedLabel : undefined}
-          excludeUids={excludeGroupUids}
-          placeholder={t("statusPages:resources.selectGroup")}
-          triggerTestId="resource-group-select"
-          onChange={(uid, g) => onSelect(uid, g ? g.name : undefined)}
+          value={aggregate}
+          onChange={onAggregateChange}
+          excludeGroupUids={excludeGroupUids}
+          missingCheckUids={missingCheckUids}
         />
-        <p className="text-xs text-muted-foreground">
-          {t("statusPages:resources.groupHelp")}
-        </p>
       </TabsContent>
     </Tabs>
   );
@@ -669,33 +680,40 @@ function EditResourceTargetDialog({
 }) {
   const { t } = useTranslation(["statusPages", "common"]);
   const [open, setOpen] = useState(false);
-  const initialKind: ResourceTargetKind = resource.checkGroupUid
-    ? "group"
-    : "check";
+  const initialKind: ResourceTargetKind = resource.checkUid
+    ? "check"
+    : "aggregate";
   const [kind, setKind] = useState<ResourceTargetKind>(initialKind);
   const [selectedUid, setSelectedUid] = useState<string | undefined>(
-    resource.checkGroupUid ?? resource.checkUid,
+    resource.checkUid,
   );
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>(
-    resource.check?.name,
+    resource.checkUid ? resource.check?.name : undefined,
+  );
+  const [aggregate, setAggregate] = useState<AggregateDraft>(() =>
+    aggregateDraftFromResource(resource),
   );
   const updateResource = useUpdateResource(org, statusPageUid, sectionUid);
 
   const reset = () => {
     setKind(initialKind);
-    setSelectedUid(resource.checkGroupUid ?? resource.checkUid);
-    setSelectedLabel(resource.check?.name);
+    setSelectedUid(resource.checkUid);
+    setSelectedLabel(resource.checkUid ? resource.check?.name : undefined);
+    setAggregate(aggregateDraftFromResource(resource));
   };
 
+  const complete =
+    kind === "check" ? !!selectedUid : aggregateDraftComplete(aggregate);
+
   const handleSubmit = async () => {
-    if (!selectedUid) return;
+    if (!complete) return;
     try {
       await updateResource.mutateAsync({
         resourceUid: resource.uid,
         request:
-          kind === "group"
-            ? { checkGroupUid: selectedUid }
-            : { checkUid: selectedUid },
+          kind === "check"
+            ? { checkUid: selectedUid }
+            : aggregateRequest(aggregate),
       });
       toast.success(t("statusPages:resources.targetUpdated"));
       setOpen(false);
@@ -744,17 +762,16 @@ function EditResourceTargetDialog({
         <ResourceTargetPicker
           org={org}
           kind={kind}
-          onKindChange={(next) => {
-            setKind(next);
-            setSelectedUid(undefined);
-            setSelectedLabel(undefined);
-          }}
+          onKindChange={setKind}
           selectedUid={selectedUid}
           selectedLabel={selectedLabel}
           onSelect={(uid, label) => {
             setSelectedUid(uid);
             setSelectedLabel(label);
           }}
+          aggregate={aggregate}
+          onAggregateChange={setAggregate}
+          missingCheckUids={resource.selectorMissingCheckUids}
           excludeCheckUids={excludeCheckUids}
           excludeGroupUids={excludeGroupUids}
         />
@@ -764,7 +781,7 @@ function EditResourceTargetDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!selectedUid || updateResource.isPending}
+            disabled={!complete || updateResource.isPending}
             data-testid="resource-edit-submit"
           >
             {t("statusPages:resources.save")}
@@ -795,8 +812,9 @@ function AddResourceDialog({
   const { t } = useTranslation(["statusPages", "common"]);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<ResourceTargetKind>("check");
-  const [selectedUid, setSelectedUid] = useState<string | undefined>();
-  const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
+  const [aggregate, setAggregate] = useState<AggregateDraft>(
+    emptyAggregateDraft,
+  );
   const [selectedCheckUids, setSelectedCheckUids] = useState<string[]>([]);
   const [wantAll, setWantAll] = useState(false);
   const createResource = useCreateResource(org, statusPageUid, sectionUid);
@@ -807,8 +825,7 @@ function AddResourceDialog({
 
   const reset = () => {
     setKind("check");
-    setSelectedUid(undefined);
-    setSelectedLabel(undefined);
+    setAggregate(emptyAggregateDraft());
     setSelectedCheckUids([]);
     setWantAll(false);
   };
@@ -826,19 +843,11 @@ function AddResourceDialog({
     setWantAll(false);
   }
 
-  // Switching kind clears the selection: a check uid is never a valid group uid.
-  const switchKind = (next: ResourceTargetKind) => {
-    setKind(next);
-    setSelectedUid(undefined);
-    setSelectedLabel(undefined);
-    setSelectedCheckUids([]);
-  };
-
   const handleSubmit = async () => {
     try {
-      if (kind === "group") {
-        if (!selectedUid) return;
-        await createResource.mutateAsync({ checkGroupUid: selectedUid });
+      if (kind === "aggregate") {
+        if (!aggregateDraftComplete(aggregate)) return;
+        await createResource.mutateAsync(aggregateRequest(aggregate));
         toast.success(t("statusPages:resources.added"));
       } else {
         if (selectedCheckUids.length === 0) return;
@@ -913,13 +922,10 @@ function AddResourceDialog({
         <ResourceTargetPicker
           org={org}
           kind={kind}
-          onKindChange={switchKind}
-          selectedUid={selectedUid}
-          selectedLabel={selectedLabel}
-          onSelect={(uid, label) => {
-            setSelectedUid(uid);
-            setSelectedLabel(label);
-          }}
+          onKindChange={setKind}
+          onSelect={() => undefined}
+          aggregate={aggregate}
+          onAggregateChange={setAggregate}
           excludeCheckUids={existingCheckUids}
           excludeGroupUids={existingGroupUids}
           multiCheckUids={selectedCheckUids}
@@ -937,7 +943,9 @@ function AddResourceDialog({
           <Button
             onClick={handleSubmit}
             disabled={
-              (kind === "group" ? !selectedUid : selectedCheckUids.length === 0) ||
+              (kind === "aggregate"
+                ? !aggregateDraftComplete(aggregate)
+                : selectedCheckUids.length === 0) ||
               createResource.isPending ||
               bulkCreate.isPending
             }
@@ -1098,7 +1106,27 @@ function ResourceRow({
         omits it — so the row labels the KIND instead. That is dashboard-only
         context; the public page never says a component is aggregated.
       */}
-      {resource.checkGroupUid ? (
+      {resource.selector ? (
+        <>
+          <Badge
+            variant="outline"
+            className="text-xs"
+            data-testid="resource-row-aggregate-badge"
+          >
+            {t("statusPages:resources.kindAggregate")}
+          </Badge>
+          <Badge
+            variant="secondary"
+            className="text-xs"
+            data-testid="resource-member-count"
+            data-member-count={resource.memberCount ?? 0}
+          >
+            {t("statusPages:resources.groupMemberCount", {
+              count: resource.memberCount ?? 0,
+            })}
+          </Badge>
+        </>
+      ) : resource.checkGroupUid ? (
         <Badge
           variant="outline"
           className="text-xs"
@@ -1194,6 +1222,11 @@ function ResourceRow({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {resource.selector && (
+        <div className="basis-full">
+          <AggregateMembershipAlert resource={resource} />
+        </div>
+      )}
     </div>
   );
 }
