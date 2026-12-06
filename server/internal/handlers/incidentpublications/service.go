@@ -1833,14 +1833,22 @@ func (s *Service) affectedResourceNames(
 	// that breadth is precisely what consolidating buys the reader, since the
 	// internal "N/M checks down" phrasing is deliberately never published.
 	groupUID := s.incidentGroupUID(ctx, incident)
-	if groupUID != nil {
-		for _, sibling := range s.groupSiblingIncidents(ctx, incident, *groupUID, false) {
-			if !siblingOverlapsPublication(sibling, pub) {
-				continue
-			}
 
-			checkUIDs = append(checkUIDs, sibling.CheckUID)
+	var siblings []*models.Incident
+	if groupUID != nil {
+		siblings = s.groupSiblingIncidents(ctx, incident, *groupUID, false)
+	}
+
+	// The same breadth for the aggregates of the entry's page (spec
+	// 2026-12-06-03): their names come from their public name.
+	siblings = appendNewIncidents(siblings, s.aggregateSiblingIncidents(ctx, incident, pub.StatusPageUID, false))
+
+	for _, sibling := range siblings {
+		if !siblingOverlapsPublication(sibling, pub) {
+			continue
 		}
+
+		checkUIDs = append(checkUIDs, sibling.CheckUID)
 	}
 
 	seen := make(map[string]struct{}, len(checkUIDs))
@@ -1882,9 +1890,19 @@ func siblingOverlapsPublication(sibling *models.Incident, pub *models.IncidentPu
 }
 
 // resourceNamesOnPage returns the public display names under which a check
-// appears on one page.
+// appears on one page, through its own component, its group's or an
+// aggregate's.
 func (s *Service) resourceNamesOnPage(
 	ctx context.Context, orgUID, pageUID, checkUID string, groupUID *string,
+) []string {
+	return s.namesOnPage(ctx, orgUID, pageUID, checkUID, groupUID, true)
+}
+
+// namesOnPage is resourceNamesOnPage, optionally leaving the aggregates out.
+// An aggregate without a public name is never named: falling through to the
+// check name would expose a member the component deliberately rolls up.
+func (s *Service) namesOnPage(
+	ctx context.Context, orgUID, pageUID, checkUID string, groupUID *string, withAggregates bool,
 ) []string {
 	targets, err := s.db.ListStatusPageTargetsForCheck(ctx, checkUID, groupUID)
 	if err != nil {
@@ -1894,13 +1912,17 @@ func (s *Service) resourceNamesOnPage(
 	var names []string
 
 	for _, target := range targets {
-		if target.PageUID != pageUID {
+		if target.PageUID != pageUID || (target.ViaAggregate && !withAggregates) {
 			continue
 		}
 
 		if target.ResourcePublicName != nil && *target.ResourcePublicName != "" {
 			names = append(names, *target.ResourcePublicName)
 
+			continue
+		}
+
+		if target.ViaAggregate {
 			continue
 		}
 
