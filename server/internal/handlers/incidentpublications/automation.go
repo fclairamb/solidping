@@ -80,7 +80,8 @@ func (s *Service) automaticImpacts(
 
 			switch {
 			case target.ViaAggregate:
-				levels[target.ResourceUID] = s.aggregateLevel(ctx, ref.OrganizationUID, target.ResourceUID, ref, refActive)
+				levels[target.ResourceUID] = s.aggregateLevel(
+					ctx, ref.OrganizationUID, target.ResourceUID, checkUID, ref, refActive)
 			case target.ViaGroup && groupUID != nil:
 				levels[target.ResourceUID] = s.groupLevel(ctx, ref.OrganizationUID, *groupUID, groupActive)
 			default:

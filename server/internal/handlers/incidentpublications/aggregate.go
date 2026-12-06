@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -160,24 +161,19 @@ func (s *Service) publishOlderAggregateSiblings(
 // aggregateLevel is the level of an aggregate component: the group
 // computation (rollupLevel) over the aggregate's member status counts and the
 // active incidents of its members only. ref joins the incidents when it is
-// active and a member; the other active incidents are read like a group's
-// siblings, so a group and an aggregate with the same members always get the
-// same level.
+// active and a member (viaCheckUID, the check the aggregate was found
+// through, is one by construction); the other active incidents are read like
+// a group's siblings, so a group and an aggregate with the same members always
+// get the same level.
 func (s *Service) aggregateLevel(
-	ctx context.Context, orgUID, resourceUID string, ref *models.Incident, refActive bool,
+	ctx context.Context, orgUID, resourceUID, viaCheckUID string, ref *models.Incident, refActive bool,
 ) models.ComponentImpact {
 	members := s.aggregateMemberCheckUIDs(ctx, []string{resourceUID})
 
 	var active []*models.Incident
 
-	if refActive {
-		for _, member := range members {
-			if member == ref.CheckUID {
-				active = append(active, ref)
-
-				break
-			}
-		}
+	if refActive && (ref.CheckUID == viaCheckUID || slices.Contains(members, ref.CheckUID)) {
+		active = append(active, ref)
 	}
 
 	active = append(active, s.siblingIncidentsAmong(ctx, ref, members, true)...)
