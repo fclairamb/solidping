@@ -1045,6 +1045,8 @@ function ResourceRow({
     <div
       ref={setNodeRef}
       style={dragStyle}
+      data-testid="resource-row"
+      data-resource-uid={resource.uid}
       className={cn(
         "flex flex-wrap items-center gap-x-3 gap-y-1 py-2 px-3 rounded-md hover:bg-muted/50",
         isDragging && "opacity-60 shadow-md bg-background relative z-10",
