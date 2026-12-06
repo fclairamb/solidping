@@ -15,6 +15,12 @@ type Settings struct {
 	// ChromePath is the local binary the exec fallback runs. Only consulted
 	// when CDPURL is empty; empty itself means "probe the usual names".
 	ChromePath string
+	// NoSandbox starts the exec fallback's Chrome with --no-sandbox. Off by
+	// default: Chrome's sandbox is the boundary between a renderer exploit
+	// served by a checked page and this process's user. Only an operator
+	// who cannot give Chrome its sandbox (a custom container without the
+	// -chrome image's wrapper) turns it on. Ignored on the remote CDP path.
+	NoSandbox bool
 }
 
 // Remote reports whether these settings select the remote CDP path.

@@ -521,6 +521,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	checkbrowser.Configure(checkbrowser.Settings{
 		CDPURL:     cfg.Checkers.Browser.CDPURL,
 		ChromePath: cfg.Checkers.Browser.ChromePath,
+		NoSandbox:  cfg.Checkers.Browser.NoSandbox,
 	})
 
 	// Same reasoning, same place: install the server-level check-type

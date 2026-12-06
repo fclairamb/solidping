@@ -2065,6 +2065,7 @@ Protocol:
 |---|---|---|
 | `checkers.browser.cdp_url` | `SP_CHECKERS_BROWSER_CDP_URL` | Websocket/HTTP address of the CDP endpoint, e.g. `ws://browser:9222` |
 | `checkers.browser.chrome_path` | `SP_CHECKERS_BROWSER_CHROME_PATH` | Local Chrome binary for the fallback below |
+| `checkers.browser.no_sandbox` | `SP_CHECKERS_BROWSER_NO_SANDBOX` | Start the local Chrome with `--no-sandbox` (default `false`). See the fallback below |
 
 Each execution opens a fresh **isolated (incognito) browser context and tab**,
 torn down afterwards, so consecutive checks never share cookies, storage or a
@@ -2101,6 +2102,13 @@ the usual binary names (`google-chrome`, `chromium`, `chromium-browser`, …).
 This is the zero-config path on a developer laptop and an opt-in for agents
 installed on a host that already has Chrome. SolidPing never downloads a
 browser.
+
+That Chrome keeps its **sandbox**: a browser check loads pages SolidPing does
+not control, and the sandbox is what stops a renderer exploit from running as
+the SolidPing (or agent) user. If Chrome cannot sandbox itself on the host, the
+check fails with an error naming the fixes: use the `-chrome` image or a
+separate CDP container, or, only if every check author and every checked site
+is trusted, set `SP_CHECKERS_BROWSER_NO_SANDBOX=true`.
 
 #### Concurrency
 

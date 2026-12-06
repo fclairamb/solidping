@@ -542,6 +542,10 @@ type CheckersConfig struct {
 	DockerSocketPaths []string `koanf:"docker_socket_paths"`
 }
 
+// EnvCheckersBrowserNoSandbox is the env override of checkers.browser.no_sandbox:
+// start the exec fallback's Chrome with --no-sandbox (default false).
+const EnvCheckersBrowserNoSandbox = "SP_CHECKERS_BROWSER_NO_SANDBOX"
+
 // EnvCheckersUnixSocketPaths is the comma-separated env override of
 // checkers.unix_socket_paths (spec 2026-11-24-01).
 const EnvCheckersUnixSocketPaths = "SP_CHECKERS_UNIX_SOCKET_PATHS"
@@ -653,6 +657,12 @@ type BrowserCheckerConfig struct {
 	// when CDPURL is empty. Empty means "probe the usual names", which is
 	// today's zero-config dev-laptop behavior. Nothing is ever downloaded.
 	ChromePath string `koanf:"chrome_path"`
+	// NoSandbox starts the exec fallback's Chrome with --no-sandbox. Default
+	// false: a browser check loads arbitrary pages and the sandbox is what
+	// keeps a renderer exploit away from this process's user, its database
+	// and its encryption key. The -chrome image does not need it (its
+	// wrapper owns the flag). Ignored when CDPURL is set.
+	NoSandbox bool `koanf:"no_sandbox"`
 }
 
 // SentryConfig contains Sentry error tracking configuration.
@@ -2970,6 +2980,10 @@ func applyCheckersEnv(cfg *CheckersConfig) {
 
 	if v := os.Getenv("SP_CHECKERS_BROWSER_CHROME_PATH"); v != "" {
 		cfg.Browser.ChromePath = v
+	}
+
+	if b, err := strconv.ParseBool(os.Getenv(EnvCheckersBrowserNoSandbox)); err == nil {
+		cfg.Browser.NoSandbox = b
 	}
 
 	if raw, present := os.LookupEnv(EnvCheckEnvAllowlist); present {
