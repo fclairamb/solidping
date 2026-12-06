@@ -166,7 +166,7 @@ const CONFIRM_ABOVE = 150;
 const REFUSE_ABOVE = 500;
 
 function DependencyTreePage() {
-  const { t } = useTranslation("dependency-tree");
+  const { t } = useTranslation("dependencyTree");
   const { org } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });

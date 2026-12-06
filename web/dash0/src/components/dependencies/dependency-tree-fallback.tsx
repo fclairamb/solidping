@@ -51,7 +51,7 @@ export function DependencyTreeFallback({
   hiddenByNode,
   onSelectNode,
 }: DependencyTreeFallbackProps) {
-  const { t } = useTranslation("dependency-tree");
+  const { t } = useTranslation("dependencyTree");
 
   // Rows in tree order: each root starts a group, then depth-first over its
   // children (sorted by name) so the indentation mirrors the graph's flow.

@@ -109,7 +109,7 @@ export function DependencyTreeCanvas({
   reducedMotion: reducedMotionProp,
   registerFit,
 }: DependencyTreeCanvasProps) {
-  const { t } = useTranslation("dependency-tree");
+  const { t } = useTranslation("dependencyTree");
   const svgRef = useRef<SVGSVGElement | null>(null);
   // Pan/zoom is view state, not URL state (spec §"Scale and interaction
   // model"): it describes the operator's eyes, not the page's content.
@@ -187,6 +187,11 @@ export function DependencyTreeCanvas({
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!e.isPrimary) return;
+    // Never start a pan drag from a node: setPointerCapture on the svg root
+    // retargets pointerup (and therefore click) away from the node, so a
+    // plain click would never reach the node's onClick. Nodes handle their
+    // own click/keyboard selection instead.
+    if ((e.target as Element).closest("[data-node-uid]")) return;
     dragRef.current = { pointerId: e.pointerId, lastClient: { x: e.clientX, y: e.clientY } };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -299,6 +304,8 @@ export function DependencyTreeCanvas({
             {layout.edges.map((edge) => (
               <path
                 key={edge.uid}
+                data-testid="dt-edge"
+                data-edge-uid={edge.uid}
                 d={edge.d}
                 fill="none"
                 strokeWidth={2}
@@ -321,7 +328,9 @@ export function DependencyTreeCanvas({
             return (
               <g
                 key={box.uid}
+                data-testid="dt-node"
                 data-node-uid={box.uid}
+                data-status={status}
                 tabIndex={0}
                 role="button"
                 aria-label={t("node.label", { name: node.name, status: t(`status.${status}`) })}

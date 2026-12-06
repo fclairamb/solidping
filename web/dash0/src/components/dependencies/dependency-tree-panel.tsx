@@ -52,7 +52,7 @@ export function DependencyTreePanel({
   onFocus,
   onClearFocus,
 }: DependencyTreePanelProps) {
-  const { t } = useTranslation("dependency-tree");
+  const { t } = useTranslation("dependencyTree");
 
   if (!node) return null;
 
