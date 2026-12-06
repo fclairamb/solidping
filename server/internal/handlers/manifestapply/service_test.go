@@ -872,3 +872,53 @@ func TestApplySectionCollapsedRoundTrip(t *testing.T) {
 		r.False(section.IsCollapsedByDefault(), section.Slug)
 	}
 }
+
+// TestApplyLeavesAggregateResourcesAlone covers spec 2026-12-06-02: an
+// aggregate component is not described by the manifest, so applying it (and
+// exporting the page) leaves the aggregate and its members untouched, as it
+// does group resources.
+func TestApplyLeavesAggregateResourcesAlone(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+	ctx := context.Background()
+
+	doc := manifest("agg")
+	doc.Checks = []checks.ExportCheck{check("web"), check("api")}
+	doc.StatusPages = []checks.ExportStatusPage{page("public",
+		checks.ExportStatusPageSection{Slug: "core", Name: "Core", Checks: []string{"web"}})}
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	pageRow, err := e.db.GetStatusPageBySlug(ctx, e.org.UID, "public")
+	r.NoError(err)
+
+	sections, err := e.db.ListStatusPageSections(ctx, pageRow.UID)
+	r.NoError(err)
+	r.Len(sections, 1)
+
+	api, err := e.db.GetCheckByUidOrSlug(ctx, e.org.UID, "api")
+	r.NoError(err)
+
+	name := "Core services"
+	aggregate := models.NewStatusPageAggregateResource(sections[0].UID,
+		&models.ResourceSelector{CheckUIDs: []string{api.UID}}, 9)
+	aggregate.PublicName = &name
+	r.NoError(e.db.CreateStatusPageResource(ctx, aggregate))
+	r.NoError(e.db.UpdateStatusPageResourceMembers(ctx, aggregate.UID, []string{api.UID}, nil))
+
+	e.mustApply(t, doc, checks.ApplyOptions{})
+
+	stored, err := e.db.GetStatusPageResource(ctx, sections[0].UID, aggregate.UID)
+	r.NoError(err)
+	r.True(stored.IsAggregate())
+	r.Equal(name, *stored.PublicName)
+
+	members, err := e.db.ListStatusPageResourceMembers(ctx, []string{aggregate.UID}, false)
+	r.NoError(err)
+	r.Equal([]string{api.UID}, members[aggregate.UID])
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.StatusPages, 1)
+	r.Equal([]string{"web"}, exported.StatusPages[0].Sections[0].Checks)
+}
