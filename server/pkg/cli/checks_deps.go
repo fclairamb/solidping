@@ -300,7 +300,11 @@ func checksDepsGraphAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 3)
 	}
 
-	resp, err := apiClient.GetOrgDependencyGraphWithResponse(ctx, cliCtx.GetOrg())
+	// The CLI keeps the historical default: the edge-only graph (no isolated
+	// checks), so `sp checks deps` output is unchanged.
+	includeIsolated := false
+	resp, err := apiClient.GetOrgDependencyGraphWithResponse(ctx, cliCtx.GetOrg(),
+		&client.GetOrgDependencyGraphParams{IncludeIsolated: &includeIsolated})
 	if err != nil {
 		return cliCtx.HandleError("Failed to get dependency graph", err)
 	}

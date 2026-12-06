@@ -72,6 +72,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"status_pages", runStatusPages},
 		{"check_connections", runCheckConnections},
 		{"incident_members", runIncidentMembers},
+		{"open_incident_flags", runOpenIncidentFlags},
 		{"events_and_labels", runEventsAndLabels},
 		{"bulk_results", runBulkResults},
 		{"label_counts_scoped_to_selection", runLabelCountsScopedToSelection},

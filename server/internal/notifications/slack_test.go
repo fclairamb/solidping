@@ -312,6 +312,12 @@ func (m *mockDBService) GetChecksByUIDs(_ context.Context, _ string, _ []string)
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListOpenIncidentFlagsByCheckUIDs(
+	_ context.Context, _ string, _ []string,
+) (map[string]db.IncidentFlag, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListChecks(
 	_ context.Context, _ string, _ *models.ListChecksFilter,
 ) ([]*models.Check, int64, error) {

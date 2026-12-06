@@ -1970,6 +1970,44 @@ func (s *Service) GetChecksByUIDs(
 	return checkMap, nil
 }
 
+// ListOpenIncidentFlagsByCheckUIDs returns the per-check open-incident
+// overlay (spec 2026-12-06-01) in one query: every active, non-deleted
+// incident on the given checks, with RolledUp = the incident is a rollup
+// child (caused_by_incident_uid set) or paging-suppressed. Aggregation
+// happens in Go rather than GROUP BY + boolean aggregates, so the exact same
+// statement is valid on both dialects.
+func (s *Service) ListOpenIncidentFlagsByCheckUIDs(
+	ctx context.Context, orgUID string, checkUIDs []string,
+) (map[string]db.IncidentFlag, error) {
+	checkUIDs = slices.DeleteFunc(slices.Clone(checkUIDs), func(uid string) bool { return uid == "" })
+	if len(checkUIDs) == 0 {
+		return make(map[string]db.IncidentFlag), nil
+	}
+
+	var incidents []*models.Incident
+	err := s.db.NewSelect().
+		Model(&incidents).
+		Column("check_uid", "caused_by_incident_uid", "paging_suppressed").
+		Where("organization_uid = ?", orgUID).
+		Where("check_uid IN (?)", bun.List(checkUIDs)).
+		Where("state = ?", models.IncidentStateActive).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list open incident flags: %w", err)
+	}
+
+	flags := make(map[string]db.IncidentFlag, len(checkUIDs))
+	for _, incident := range incidents {
+		flag := flags[incident.CheckUID]
+		flag.Open = true
+		flag.RolledUp = flag.RolledUp || incident.CausedByIncidentUID != nil || incident.PagingSuppressed
+		flags[incident.CheckUID] = flag
+	}
+
+	return flags, nil
+}
+
 func (s *Service) GetCheckByUidOrSlug(ctx context.Context, orgUID, identifier string) (*models.Check, error) {
 	check := new(models.Check)
 

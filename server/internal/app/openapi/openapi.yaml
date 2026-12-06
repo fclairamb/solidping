@@ -3414,6 +3414,13 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/OrgPath"
+        - name: includeIsolated
+          in: query
+          required: false
+          description: When true, checks with no dependency edges are included as edge-less nodes. Default false.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Dependency graph
@@ -14917,7 +14924,7 @@ components:
 
     DependencyGraphNode:
       type: object
-      required: [uid, slug, name]
+      required: [uid, slug, name, status, type, enabled, openIncident, incidentRolledUp]
       properties:
         uid:
           type: string
@@ -14926,6 +14933,30 @@ components:
           type: string
         name:
           type: string
+        status:
+          type: string
+          enum: [up, down, warning, degraded, stale, validating, created, unknown]
+          description: The check's current health status.
+        statusChangedAt:
+          type: string
+          format: date-time
+          description: When the check last changed status (unset when never reported).
+        type:
+          type: string
+          description: Check type (http, tcp, ...).
+        checkGroupUid:
+          type: string
+          format: uuid
+          description: The check's group, when it belongs to one.
+        enabled:
+          type: boolean
+          description: Always present, even when false.
+        openIncident:
+          type: boolean
+          description: An active (open, not deleted) incident exists for this check.
+        incidentRolledUp:
+          type: boolean
+          description: That incident is a rollup child or paging-suppressed (down, but paging under another node's root cause).
 
     DependencyGraphEdge:
       type: object

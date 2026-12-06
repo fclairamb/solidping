@@ -26,6 +26,18 @@ var ErrEnrollmentTokenInvalid = errors.New("enrollment token is invalid, expired
 // row the database returns first (spec 2026-11-14-01).
 var ErrDuplicateEmailToken = errors.New("email token matches more than one check")
 
+// IncidentFlag is the per-check open-incident overlay returned by
+// ListOpenIncidentFlagsByCheckUIDs. A check with no active incident has both
+// fields false.
+type IncidentFlag struct {
+	// Open is true when an active (state=active, not deleted) incident exists
+	// for the check.
+	Open bool
+	// RolledUp is true when that incident is a rollup child
+	// (caused_by_incident_uid set) or paging-suppressed.
+	RolledUp bool
+}
+
 // ErrCheckJobBusy is returned by RequestCheckRun when the job's lease state
 // kept changing under it and the request could be neither made due nor
 // parked. A caller should never see it in practice.
@@ -416,6 +428,13 @@ type Service interface {
 	// batched query (absent UIDs simply have no entry) — replaces one GetCheck
 	// call per row with a single IN(...) query for a whole response page.
 	GetChecksByUIDs(ctx context.Context, orgUID string, checkUIDs []string) (map[string]*models.Check, error)
+	// ListOpenIncidentFlagsByCheckUIDs returns, in one batched query, whether
+	// each check has an active (state=active, deleted_at IS NULL) incident and
+	// whether that incident is a rollup child / paging-suppressed. Absent UIDs
+	// simply have no entry (caller treats them as Open=false, RolledUp=false).
+	ListOpenIncidentFlagsByCheckUIDs(
+		ctx context.Context, orgUID string, checkUIDs []string,
+	) (map[string]IncidentFlag, error)
 	GetCheckByUidOrSlug(ctx context.Context, orgUID, identifier string) (*models.Check, error)
 	// GetCheckByEmailToken finds an email-type check by its config.token across all
 	// organizations. The token is server-minted (24 random bytes) and unique among

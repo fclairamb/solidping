@@ -1616,6 +1616,42 @@ func (e DependencyGraphEdgeKind) Valid() bool {
 	}
 }
 
+// Defines values for DependencyGraphNodeStatus.
+const (
+	DependencyGraphNodeStatusCreated    DependencyGraphNodeStatus = "created"
+	DependencyGraphNodeStatusDegraded   DependencyGraphNodeStatus = "degraded"
+	DependencyGraphNodeStatusDown       DependencyGraphNodeStatus = "down"
+	DependencyGraphNodeStatusStale      DependencyGraphNodeStatus = "stale"
+	DependencyGraphNodeStatusUnknown    DependencyGraphNodeStatus = "unknown"
+	DependencyGraphNodeStatusUp         DependencyGraphNodeStatus = "up"
+	DependencyGraphNodeStatusValidating DependencyGraphNodeStatus = "validating"
+	DependencyGraphNodeStatusWarning    DependencyGraphNodeStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the DependencyGraphNodeStatus enum.
+func (e DependencyGraphNodeStatus) Valid() bool {
+	switch e {
+	case DependencyGraphNodeStatusCreated:
+		return true
+	case DependencyGraphNodeStatusDegraded:
+		return true
+	case DependencyGraphNodeStatusDown:
+		return true
+	case DependencyGraphNodeStatusStale:
+		return true
+	case DependencyGraphNodeStatusUnknown:
+		return true
+	case DependencyGraphNodeStatusUp:
+		return true
+	case DependencyGraphNodeStatusValidating:
+		return true
+	case DependencyGraphNodeStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DependencyWarningCode.
 const (
 	DependencyWarningCodeCONFIRMATIONMARGINTOOSHORT DependencyWarningCode = "CONFIRMATION_MARGIN_TOO_SHORT"
@@ -3140,6 +3176,36 @@ func (e StatusPageEndpointSubscriberChannel) Valid() bool {
 	case StatusPageEndpointSubscriberChannelSlack:
 		return true
 	case StatusPageEndpointSubscriberChannelWebhook:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatusPageSectionStatus.
+const (
+	StatusPageSectionStatusDegraded    StatusPageSectionStatus = "degraded"
+	StatusPageSectionStatusDown        StatusPageSectionStatus = "down"
+	StatusPageSectionStatusMaintenance StatusPageSectionStatus = "maintenance"
+	StatusPageSectionStatusOperational StatusPageSectionStatus = "operational"
+	StatusPageSectionStatusPartial     StatusPageSectionStatus = "partial"
+	StatusPageSectionStatusUnknown     StatusPageSectionStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the StatusPageSectionStatus enum.
+func (e StatusPageSectionStatus) Valid() bool {
+	switch e {
+	case StatusPageSectionStatusDegraded:
+		return true
+	case StatusPageSectionStatusDown:
+		return true
+	case StatusPageSectionStatusMaintenance:
+		return true
+	case StatusPageSectionStatusOperational:
+		return true
+	case StatusPageSectionStatusPartial:
+		return true
+	case StatusPageSectionStatusUnknown:
 		return true
 	default:
 		return false
@@ -6486,6 +6552,9 @@ type CreateStatusPageSectionRequest struct {
 	// Selector Optional dynamic-membership rule. Omit it for a normal hand-curated section — a selector is never a default.
 	Selector *StatusPageSectionSelector `json:"selector,omitempty"`
 
+	// Settings Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+	Settings *StatusPageSectionSettingsInput `json:"settings,omitempty"`
+
 	// Slug URL-friendly identifier, unique within the status page. Omit it (or send "") to have one derived from `name`, disambiguated with a numeric suffix on collision. A slug you supply is never renamed: a collision returns VALIDATION_ERROR instead.
 	Slug *string `json:"slug,omitempty"`
 }
@@ -6582,10 +6651,33 @@ type DependencyGraphEdgeKind string
 
 // DependencyGraphNode defines model for DependencyGraphNode.
 type DependencyGraphNode struct {
-	Name string             `json:"name"`
-	Slug string             `json:"slug"`
+	// CheckGroupUid The check's group, when it belongs to one.
+	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+
+	// Enabled Always present, even when false.
+	Enabled bool `json:"enabled"`
+
+	// IncidentRolledUp That incident is a rollup child or paging-suppressed (down, but paging under another node's root cause).
+	IncidentRolledUp bool   `json:"incidentRolledUp"`
+	Name             string `json:"name"`
+
+	// OpenIncident An active (open, not deleted) incident exists for this check.
+	OpenIncident bool   `json:"openIncident"`
+	Slug         string `json:"slug"`
+
+	// Status The check's current health status.
+	Status DependencyGraphNodeStatus `json:"status"`
+
+	// StatusChangedAt When the check last changed status (unset when never reported).
+	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+
+	// Type Check type (http, tcp, ...).
+	Type string             `json:"type"`
 	Uid  openapi_types.UUID `json:"uid"`
 }
+
+// DependencyGraphNodeStatus The check's current health status.
+type DependencyGraphNodeStatus string
 
 // DependencyWarning One soft lint finding about a dependency edge.
 //
@@ -7900,6 +7992,9 @@ type MaintenanceWindowOccurrence struct {
 
 // MeResponse defines model for MeResponse.
 type MeResponse struct {
+	// CredentialsEncryptionDisabled True only for a super admin when no master key is configured: stored secrets are in plaintext until SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) is set. Absent otherwise.
+	CredentialsEncryptionDisabled *bool `json:"credentialsEncryptionDisabled,omitempty"`
+
 	// Impersonation Present only when the caller's token is a super-admin impersonation token (see POST /api/v1/system/users/{uid}/impersonate).
 	Impersonation *struct {
 		ExpiresAt         *time.Time          `json:"expiresAt,omitempty"`
@@ -9096,6 +9191,28 @@ type RequestPasswordResetRequest struct {
 	Email openapi_types.Email `json:"email"`
 }
 
+// ResetCheckHistoryResponse defines model for ResetCheckHistoryResponse.
+type ResetCheckHistoryResponse struct {
+	// Before The requested date (now when a future date was asked).
+	Before   time.Time          `json:"before"`
+	CheckUid openapi_types.UUID `json:"checkUid"`
+
+	// DeletedIncidents Resolved incidents deleted.
+	DeletedIncidents int `json:"deletedIncidents"`
+
+	// DeletedPublications Status page publications withdrawn with them.
+	DeletedPublications int `json:"deletedPublications"`
+
+	// DeletedResults Result rows deleted, raw and aggregated.
+	DeletedResults int64 `json:"deletedResults"`
+
+	// DryRun True when nothing was deleted.
+	DryRun bool `json:"dryRun"`
+
+	// EffectiveBefore The date the history is reset before: the end of the aggregated bucket `before` falls in, else `before`.
+	EffectiveBefore time.Time `json:"effectiveBefore"`
+}
+
 // ResetPasswordRequest defines model for ResetPasswordRequest.
 type ResetPasswordRequest struct {
 	Password string `json:"password"`
@@ -9670,10 +9787,22 @@ type StatusPageSection struct {
 	SelectorMatchTotal *int `json:"selectorMatchTotal,omitempty"`
 
 	// SelectorTruncated True when the match count exceeds the per-section cap (200) and the section is therefore showing a stable alphabetical prefix. Authenticated responses only.
-	SelectorTruncated *bool              `json:"selectorTruncated,omitempty"`
-	Slug              string             `json:"slug"`
-	Uid               openapi_types.UUID `json:"uid"`
+	SelectorTruncated *bool `json:"selectorTruncated,omitempty"`
+
+	// Settings Display settings of a section, on admin and public payloads.
+	Settings *StatusPageSectionSettings `json:"settings,omitempty"`
+	Slug     string                     `json:"slug"`
+
+	// Status The section's own live status, computed by the server from the same inputs as the page's `overallStatus`. An empty section is `operational`. Public view payloads only.
+	Status *StatusPageSectionStatus `json:"status,omitempty"`
+
+	// StatusCounts Tallies the page's resources per overallStatus category.
+	StatusCounts *StatusCounts      `json:"statusCounts,omitempty"`
+	Uid          openapi_types.UUID `json:"uid"`
 }
+
+// StatusPageSectionStatus The section's own live status, computed by the server from the same inputs as the page's `overallStatus`. An empty section is `operational`. Public view payloads only.
+type StatusPageSectionStatus string
 
 // StatusPageSectionListResponse defines model for StatusPageSectionListResponse.
 type StatusPageSectionListResponse struct {
@@ -9695,10 +9824,31 @@ type StatusPageSectionSelector struct {
 	Labels *map[string]string `json:"labels,omitempty"`
 }
 
+// StatusPageSectionSettings Display settings of a section, on admin and public payloads.
+type StatusPageSectionSettings struct {
+	// CollapsedByDefault The public page starts the section closed, unless the section is not fully operational (it then always opens). False when unset.
+	CollapsedByDefault bool `json:"collapsedByDefault"`
+
+	// Columns Number of columns the public page lays the section's rows out in. 1 when unset. Phones always show one column.
+	Columns int `json:"columns"`
+}
+
+// StatusPageSectionSettingsInput Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+type StatusPageSectionSettingsInput struct {
+	// CollapsedByDefault Start the section closed on the public page. Defaults to false.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
+
+	// Columns 1, 2 or 3. Any other value is a VALIDATION_ERROR.
+	Columns *int `json:"columns,omitempty"`
+}
+
 // StatusPageSettings Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR).
 type StatusPageSettings struct {
 	// Availability Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 	Availability *AvailabilitySettings `json:"availability,omitempty"`
+
+	// Subscriptions Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
+	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
 
 	// Theme Structured theme of a status page, rendered by status0 as CSS variables.
 	Theme *ThemeSettings `json:"theme,omitempty"`
@@ -9844,6 +9994,12 @@ type StatusUpdatePublic struct {
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
 	Translations *Translations      `json:"translations,omitempty"`
 	Uid          openapi_types.UUID `json:"uid"`
+}
+
+// SubscriptionsSettings Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
+type SubscriptionsSettings struct {
+	// Hidden Hide the widget on the public page. The subscribe endpoints and the feeds keep answering. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
 }
 
 // SupportMessage defines model for SupportMessage.
@@ -10456,7 +10612,10 @@ type UpdateStatusPageSectionRequest struct {
 
 	// Selector Three-state. Omit the key to leave the membership rule alone, send an object to replace it, or send `null` to clear it — which turns the section back into a hand-curated one and removes the resources the selector owned.
 	Selector *StatusPageSectionSelector `json:"selector"`
-	Slug     *string                    `json:"slug,omitempty"`
+
+	// Settings Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+	Settings *StatusPageSectionSettingsInput `json:"settings,omitempty"`
+	Slug     *string                         `json:"slug,omitempty"`
 }
 
 // UpdateStatusUpdateRequest defines model for UpdateStatusUpdateRequest.
@@ -10553,6 +10712,23 @@ type UpsertCheckRequestTracerouteOnFailure string
 
 // UpsertCheckRequestType Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
 type UpsertCheckRequestType string
+
+// UsageResponse defines model for UsageResponse.
+type UsageResponse struct {
+	// DisabledReason One of opt_out, run_mode, dev_build; empty when enabled.
+	DisabledReason string     `json:"disabledReason"`
+	Enabled        bool       `json:"enabled"`
+	Endpoint       string     `json:"endpoint"`
+	LastSentAt     *time.Time `json:"lastSentAt,omitempty"`
+
+	// LastStatus ok, or error: <HTTP status or network error class>.
+	LastStatus   string     `json:"lastStatus"`
+	NextPingAt   *time.Time `json:"nextPingAt,omitempty"`
+	OptOutEnvVar string     `json:"optOutEnvVar"`
+
+	// Payload The exact ping payload (schemaVersion, installUid, date, version, context, metrics).
+	Payload map[string]any `json:"payload"`
+}
 
 // UserPreferences What the user picked: the language and timezone of their emails, and dashboard settings that follow them across browsers. Present on /auth/me and every login response, `{}` when nothing is set (emails then use English and UTC, the dashboard its defaults).
 type UserPreferences struct {
@@ -11180,6 +11356,15 @@ type ListCheckEventsParams struct {
 // ListCheckEventsParamsOrder defines parameters for ListCheckEvents.
 type ListCheckEventsParamsOrder string
 
+// ResetCheckHistoryParams defines parameters for ResetCheckHistory.
+type ResetCheckHistoryParams struct {
+	// Before RFC 3339 date; the history before it is deleted.
+	Before time.Time `form:"before" json:"before"`
+
+	// DryRun `true` deletes nothing and returns the effective date and the counts a reset would have now (the dashboard shows them in its confirmation).
+	DryRun *bool `form:"dryRun,omitempty" json:"dryRun,omitempty"`
+}
+
 // ListCheckScreenshotsParams defines parameters for ListCheckScreenshots.
 type ListCheckScreenshotsParams struct {
 	// Limit How many captures to return (values above 20 are clamped).
@@ -11244,6 +11429,12 @@ type GetBadgeParamsFormat string
 type GetOrgResultParams struct {
 	// Region Narrows the previousUid/nextUid neighbor scope only (comma-separated for multiple); the requested row is still resolved by uid regardless of region. Omitted, neighbors are chronological across all regions.
 	Region *string `form:"region,omitempty" json:"region,omitempty"`
+}
+
+// GetOrgDependencyGraphParams defines parameters for GetOrgDependencyGraph.
+type GetOrgDependencyGraphParams struct {
+	// IncludeIsolated When true, checks with no dependency edges are included as edge-less nodes. Default false.
+	IncludeIsolated *bool `form:"includeIsolated,omitempty" json:"includeIsolated,omitempty"`
 }
 
 // DismissDiscoveredGroupParams defines parameters for DismissDiscoveredGroup.
@@ -13533,6 +13724,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/events (the `ListCheckEvents` operationId).
 	ListCheckEvents(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ListCheckEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ResetCheckHistory Reset the history of a check before a date
+	//
+	// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+	ResetCheckHistory(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RotateHeartbeatToken Rotate a heartbeat check's ping token
 	//
 	// Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -13737,7 +13935,7 @@ type ClientInterface interface {
 	// Returns every check (node) and every dependency edge in the organization.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-	GetOrgDependencyGraph(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DismissDiscoveredGroup Dismiss a whole group of discovered checks
 	//
@@ -15901,6 +16099,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/test-email (the `SendTestEmail` operationId).
 	SendTestEmail(ctx context.Context, body SendTestEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUsage Anonymous usage ping
+	//
+	// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+	GetUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAdminUsers Search and page the global user directory (super admin)
 	//
@@ -18305,6 +18510,23 @@ func (c *Client) ListCheckEvents(ctx context.Context, org OrgPath, checkUid Chec
 	return c.Client.Do(req)
 }
 
+// ResetCheckHistory Reset the history of a check before a date
+//
+// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+func (c *Client) ResetCheckHistory(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResetCheckHistoryRequest(c.Server, org, checkUid, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RotateHeartbeatToken Rotate a heartbeat check's ping token
 //
 // Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -18799,8 +19021,8 @@ func (c *Client) UpsertCheck(ctx context.Context, org OrgPath, slug string, body
 // Returns every check (node) and every dependency edge in the organization.
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetOrgDependencyGraphRequest(c.Server, org)
+func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgDependencyGraphRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -23794,6 +24016,23 @@ func (c *Client) SendTestEmail(ctx context.Context, body SendTestEmailJSONReques
 	return c.Client.Do(req)
 }
 
+// GetUsage Anonymous usage ping
+//
+// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+func (c *Client) GetUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUsageRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListAdminUsers Search and page the global user directory (super admin)
 //
 // One row per user account, with the organizations it belongs to
@@ -27871,6 +28110,82 @@ func NewListCheckEventsRequest(server string, org OrgPath, checkUid CheckUidPath
 	return req, nil
 }
 
+// NewResetCheckHistoryRequest constructs an http.Request for the ResetCheckHistory method
+func NewResetCheckHistoryRequest(server string, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/results"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "before", params.Before, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRotateHeartbeatTokenRequest constructs an http.Request for the RotateHeartbeatToken method
 func NewRotateHeartbeatTokenRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
 	var err error
@@ -29275,7 +29590,7 @@ func NewUpsertCheckRequestWithBody(server string, org OrgPath, slug string, cont
 }
 
 // NewGetOrgDependencyGraphRequest constructs an http.Request for the GetOrgDependencyGraph method
-func NewGetOrgDependencyGraphRequest(server string, org OrgPath) (*http.Request, error) {
+func NewGetOrgDependencyGraphRequest(server string, org OrgPath, params *GetOrgDependencyGraphParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -29298,6 +29613,33 @@ func NewGetOrgDependencyGraphRequest(server string, org OrgPath) (*http.Request,
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IncludeIsolated != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "includeIsolated", *params.IncludeIsolated, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -40441,6 +40783,33 @@ func NewSendTestEmailRequestWithBody(server string, contentType string, body io.
 	return req, nil
 }
 
+// NewGetUsageRequest constructs an http.Request for the GetUsage method
+func NewGetUsageRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/usage"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListAdminUsersRequest constructs an http.Request for the ListAdminUsers method
 func NewListAdminUsersRequest(server string, params *ListAdminUsersParams) (*http.Request, error) {
 	var err error
@@ -41919,6 +42288,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/events (the `ListCheckEvents` operationId).
 	ListCheckEventsWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ListCheckEventsParams, reqEditors ...RequestEditorFn) (*ListCheckEventsResult, error)
 
+	// ResetCheckHistoryWithResponse Reset the history of a check before a date
+	//
+	// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+	ResetCheckHistoryWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*ResetCheckHistoryResult, error)
+
 	// RotateHeartbeatTokenWithResponse Rotate a heartbeat check's ping token
 	//
 	// Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -42167,7 +42545,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-	GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error)
+	GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error)
 
 	// DismissDiscoveredGroupWithResponse Dismiss a whole group of discovered checks
 	//
@@ -44617,6 +44995,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/test-email (the `SendTestEmail` operationId).
 	SendTestEmailWithResponse(ctx context.Context, body SendTestEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*SendTestEmailResult, error)
+
+	// GetUsageWithResponse Anonymous usage ping
+	//
+	// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+	GetUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUsageResult, error)
 
 	// ListAdminUsersWithResponse Search and page the global user directory (super admin)
 	//
@@ -49398,6 +49785,75 @@ func (r ListCheckEventsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListCheckEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ResetCheckHistoryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ResetCheckHistoryResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON200() *ResetCheckHistoryResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ResetCheckHistoryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResetCheckHistoryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResetCheckHistoryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResetCheckHistoryResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -63440,6 +63896,61 @@ func (r SendTestEmailResult) ContentType() string {
 	return ""
 }
 
+type GetUsageResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UsageResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUsageResult) GetJSON200() *UsageResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetUsageResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetUsageResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUsageResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUsageResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUsageResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUsageResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListAdminUsersResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -65712,6 +66223,21 @@ func (c *ClientWithResponses) ListCheckEventsWithResponse(ctx context.Context, o
 	return ParseListCheckEventsResult(rsp)
 }
 
+// ResetCheckHistoryWithResponse Reset the history of a check before a date
+//
+// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+func (c *ClientWithResponses) ResetCheckHistoryWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*ResetCheckHistoryResult, error) {
+	rsp, err := c.ResetCheckHistory(ctx, org, checkUid, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResetCheckHistoryResult(rsp)
+}
+
 // RotateHeartbeatTokenWithResponse Rotate a heartbeat check's ping token
 //
 // Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -66134,8 +66660,8 @@ func (c *ClientWithResponses) UpsertCheckWithResponse(ctx context.Context, org O
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-func (c *ClientWithResponses) GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error) {
-	rsp, err := c.GetOrgDependencyGraph(ctx, org, reqEditors...)
+func (c *ClientWithResponses) GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error) {
+	rsp, err := c.GetOrgDependencyGraph(ctx, org, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -70283,6 +70809,21 @@ func (c *ClientWithResponses) SendTestEmailWithResponse(ctx context.Context, bod
 	return ParseSendTestEmailResult(rsp)
 }
 
+// GetUsageWithResponse Anonymous usage ping
+//
+// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+func (c *ClientWithResponses) GetUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUsageResult, error) {
+	rsp, err := c.GetUsage(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUsageResult(rsp)
+}
+
 // ListAdminUsersWithResponse Search and page the global user directory (super admin)
 //
 // One row per user account, with the organizations it belongs to
@@ -73822,6 +74363,60 @@ func ParseListCheckEventsResult(rsp *http.Response) (*ListCheckEventsResult, err
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseResetCheckHistoryResult parses an HTTP response from a ResetCheckHistoryWithResponse call
+func ParseResetCheckHistoryResult(rsp *http.Response) (*ResetCheckHistoryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResetCheckHistoryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ResetCheckHistoryResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
@@ -84336,6 +84931,46 @@ func ParseSendTestEmailResult(rsp *http.Response) (*SendTestEmailResult, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest TestEmailResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetUsageResult parses an HTTP response from a GetUsageWithResponse call
+func ParseGetUsageResult(rsp *http.Response) (*GetUsageResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUsageResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UsageResponse
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
