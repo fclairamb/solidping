@@ -87,7 +87,7 @@ services:
   # No published port: CDP is unauthenticated, keep it on the compose network.
   browser:
     # Keep in sync with Dockerfile.chrome (renovate bumps both).
-    image: chromedp/headless-shell:161.0.8198.0
+    image: chromedp/headless-shell:159.0.8154.59
     restart: unless-stopped
     profiles: ["browser"]
     # Replaces the image's run.sh, which word-splits its arguments. Chrome only

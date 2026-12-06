@@ -64,13 +64,19 @@
       "enabled": false
     },
     {
-      "description": "chromedp/headless-shell: always automerge, whatever the update type. Its version IS the Chrome version (151.0.7922.109 -> 152.x), so every ~4-week Chrome release reads to renovate as a major and is held by the no-major-automerge rule above, even though nothing breaking happened (PR #263). The pin now ships: Dockerfile.chrome builds the -chrome image from it, and docker-compose.yml and the install docs carry the same tag. CI's E2E job exercises it on every PR, and a merge to main republishes the latest release's -chrome tags (chrome-image.yml). Must stay AFTER the major rule: renovate applies packageRules in order and the last match wins. Only the numbered tag that the `stable` tag points to is offered (custom datasource `headless-shell-stable`): the numbered tags mix stable, beta and dev builds (157.0.8092.0 was a dev build), so the tag name alone cannot tell them apart.",
+      "description": "chromedp/headless-shell: always automerge, whatever the update type. Its version IS the Chrome version (151.0.7922.109 -> 152.x), so every ~4-week Chrome release reads to renovate as a major and is held by the no-major-automerge rule above, even though nothing breaking happened (PR #263). The pin now ships: Dockerfile.chrome builds the -chrome image from it, and docker-compose.yml and the install docs carry the same tag. Only the smoke test of chrome-image.yml runs this image (E2E uses Playwright's Chrome); it runs on every PR touching Dockerfile.chrome, and a merge to main republishes the latest release's -chrome tags. platformAutomerge is off so renovate merges only once EVERY check is green, that smoke test included: GitHub's native auto-merge waits for the required `CI` check alone, which let the broken 161.0.8198.0 through (#1260). Must stay AFTER the major rule: renovate applies packageRules in order and the last match wins. Only the numbered tag that the `stable` tag points to is offered (custom datasource `headless-shell-stable`): the numbered tags mix stable, beta and dev builds (157.0.8092.0 and 161.0.8198.0 were dev builds), so the tag name alone cannot tell them apart.",
       "matchDepNames": ["chromedp/headless-shell"],
       "addLabels": ["deps"],
       "automerge": true,
       "automergeType": "pr",
       "automergeStrategy": "squash",
-      "platformAutomerge": true
+      "platformAutomerge": false
+    },
+    {
+      "description": "chromedp/headless-shell: only the regex manager below (custom datasource, stable tag) may bump it. config:recommended also runs the built-in dockerfile and docker-compose managers on the same files, and they read the plain docker datasource, every tag, dev and beta included: that is how 160.0.8171.0, 160.0.8195.7 and the dev build 161.0.8198.0 (no libgbm.so.1, Chrome cannot start) got merged (#967, #1198, #1260).",
+      "matchDepNames": ["chromedp/headless-shell"],
+      "matchDatasources": ["docker"],
+      "enabled": false
     }
   ],
   "customDatasources": {
