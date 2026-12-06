@@ -28,7 +28,8 @@
     "kindHard": "Hard",
     "kindSoft": "Soft",
     "showDisconnected": "Show disconnected checks",
-    "clear": "Clear filters"
+    "clear": "Clear filters",
+    "activeCount": "{{count}} active"
   },
   "hiddenCount": "+{{count}} hidden",
   "status": {
@@ -68,5 +69,15 @@
     "typeColumn": "Type",
     "groupColumn": "Group",
     "canvasLabel": "Dependency graph. Use the arrow keys to move between nodes, Enter to open, F to focus, Escape to clear."
+  },
+  "panel": {
+    "disabled": "Disabled",
+    "checkType": "Check type",
+    "group": "Check group",
+    "lastStatusChange": "Last status change",
+    "openCheck": "Open check",
+    "editDependencies": "Edit dependencies",
+    "openIncidents": "Open incidents",
+    "focus": "Focus on this node"
   }
 }

@@ -9,8 +9,16 @@ import {
 import {
   DependencyTreeFallback,
 } from "@/components/dependencies/dependency-tree-fallback";
+import {
+  DependencyTreePanel,
+} from "@/components/dependencies/dependency-tree-panel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { FacetedFilter } from "@/components/shared/faceted-filter";
+import {
+  parseFacetedFilterParam,
+  serializeFacetedFilterParam,
+} from "@/lib/faceted-filter";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -26,6 +34,8 @@ import {
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDebounce } from "@/lib/use-debounce";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { PageHeader } from "@/components/shared/page-header";
@@ -179,6 +189,23 @@ function DependencyTreePage() {
   // a transient zoom-out gesture, and re-deriving it from the URL would
   // fight the depth param. Everything else lives in the URL.
   const [expandedAll, setExpandedAll] = useState(false);
+
+  // Free-text search mirrors `?q=` in the URL with the same debounced
+  // write-back pattern as checks.index.tsx: seed once from the URL via a
+  // lazy initializer, debounce locally, and only write the URL back when it
+  // is actually stale. No second debounce implementation.
+  const [qInput, setQInput] = useState(() => search.q ?? "");
+  const debouncedQ = useDebounce(qInput, 300);
+  useEffect(() => {
+    const next = debouncedQ || undefined;
+    if (next === search.q) return;
+    navigate({ to: ".", search: (prev) => ({ ...prev, q: next }), replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQ, search.q]);
+
+  // Spec §"Mobile": the panel is a bottom sheet on phones and a right sheet
+  // from md up. The canvas uses the same breakpoint for graph-vs-table.
+  const isDesktop = useMediaQuery("(min-width: 768px)");
   const fitRef = useRef<(() => void) | null>(null);
 
   const setParam = (patch: Partial<DependencyTreeSearch>) => {
@@ -187,6 +214,7 @@ function DependencyTreePage() {
 
   const clearFilters = () => {
     setExpandedAll(false);
+    setQInput("");
     navigate({
       to: ".",
       search: (prev) => ({
@@ -198,10 +226,12 @@ function DependencyTreePage() {
     });
   };
 
-  const statusFilter = useMemo(
-    () => new Set((search.status ?? "").split(",").filter(Boolean)),
+  const statusSelected = useMemo(
+    () =>
+      parseFacetedFilterParam(search.status, new Set(STATUSES as readonly string[])),
     [search.status],
   );
+  const statusFilter = useMemo(() => new Set(statusSelected), [statusSelected]);
 
   const qLower = (search.q ?? "").toLowerCase();
   const filtered = useMemo(() => {
@@ -287,11 +317,28 @@ function DependencyTreePage() {
     [graph],
   );
 
+  // Panel node: resolve from the full graph, not the visible set, so a
+  // deep-linked `?sel=` whose node the current filters hide still opens the
+  // panel instead of silently rendering nothing.
+  const selectedNode = useMemo(
+    () =>
+      search.sel && graph
+        ? graph.nodes.find((n) => n.uid === search.sel)
+        : undefined,
+    [graph, search.sel],
+  );
+
   const totalFiltered = filtered?.nodes.length ?? 0;
   const expandDisabled = totalFiltered > REFUSE_ABOVE;
   const needsExpandConfirm = totalFiltered > CONFIRM_ABOVE;
   const filtersActive =
     !!search.status || !!search.type || !!search.group || !!search.kind || !!search.q;
+  const activeFilterCount =
+    (search.status ? 1 : 0) +
+    (search.type ? 1 : 0) +
+    (search.group ? 1 : 0) +
+    (search.kind ? 1 : 0) +
+    (search.q ? 1 : 0);
 
   if (error) {
     return (
@@ -482,42 +529,28 @@ function DependencyTreePage() {
             </p>
           )}
 
-          {/* Simple working filter bar (final polish is a later step).
-              Status filters render as toggle chips because the param is
-              multi-valued; everything else is a single Select/input. */}
+          {/* Filter bar: all state stays in the URL. Status is multi-select
+              (FacetedFilter, same primitive as the checks list); type, group
+              and edge kind are single-value Select/SegmentedControl. */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex max-w-full flex-wrap items-center gap-1">
-              {(STATUSES as readonly string[]).map((s) => {
-                const active = statusFilter.has(s);
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={active}
-                    data-testid={`dependency-tree-status-${s}`}
-                    onClick={() => {
-                      const next = new Set(statusFilter);
-                      if (active) next.delete(s);
-                      else next.add(s);
-                      setParam({
-                        status: next.size > 0 ? [...next].join(",") : undefined,
-                      });
-                    }}
-                  >
-                    <Badge
-                      variant={active ? "default" : "outline"}
-                      className="min-h-[32px] cursor-pointer px-3"
-                    >
-                      {t(`status.${s}`)}
-                    </Badge>
-                  </button>
-                );
-              })}
-            </div>
+            <FacetedFilter
+              options={(STATUSES as readonly string[]).map((s) => ({
+                value: s,
+                label: t(`status.${s}`),
+              }))}
+              selected={statusSelected}
+              onChange={(next) =>
+                setParam({
+                  status: serializeFacetedFilterParam(next) || undefined,
+                })
+              }
+              title={t("filters.status")}
+              testId="dependency-tree-status-filter"
+            />
             <Input
               type="search"
-              value={search.q ?? ""}
-              onChange={(e) => setParam({ q: e.target.value || undefined })}
+              value={qInput}
+              onChange={(e) => setQInput(e.target.value)}
               placeholder={t("filters.searchPlaceholder")}
               aria-label={t("filters.search")}
               data-testid="dependency-tree-search"
@@ -574,15 +607,23 @@ function DependencyTreePage() {
               aria-label={t("filters.kind")}
             />
             {filtersActive && (
-              <Button
-              variant="ghost"
-              onClick={clearFilters}
-              className="text-muted-foreground"
-              data-testid="dependency-tree-clear-filters"
-            >
-                <X className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t("filters.clear")}</span>
-              </Button>
+              <>
+                <Badge
+                  variant="secondary"
+                  data-testid="dependency-tree-active-filter-count"
+                >
+                  {t("filters.activeCount", { count: activeFilterCount })}
+                </Badge>
+                <Button
+                  variant="ghost"
+                  onClick={clearFilters}
+                  className="text-muted-foreground"
+                  data-testid="dependency-tree-clear-filters"
+                >
+                  <X className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">{t("filters.clear")}</span>
+                </Button>
+              </>
             )}
           </div>
 
@@ -611,6 +652,22 @@ function DependencyTreePage() {
           />
         </>
       )}
+
+      {/* Detail panel (spec §"Detail panel"): opened by node click, Enter on
+          a focused node, or a row tap in the fallback table — all of which
+          set `sel`. Bottom sheet on phones, right sheet from md up. */}
+      <DependencyTreePanel
+        node={selectedNode}
+        org={org}
+        open={!!selectedNode}
+        side={isDesktop ? "right" : "bottom"}
+        focusActive={!!selectedNode && search.focus === selectedNode.uid}
+        onOpenChange={(next) => {
+          if (!next) setParam({ sel: undefined });
+        }}
+        onFocus={(uid) => setParam({ focus: uid })}
+        onClearFocus={() => setParam({ focus: undefined })}
+      />
     </div>
   );
 }

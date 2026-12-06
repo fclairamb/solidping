@@ -10,7 +10,16 @@ import { Chip } from "@/components/ui/chip";
 import { Kbd } from "@/components/ui/kbd";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { SecretEncryptionPanel } from "@/components/checks/secret-encryption";
+import {
+  DependencyTreeCanvas,
+} from "@/components/dependencies/dependency-tree-canvas";
+import {
+  DependencyTreePanel,
+} from "@/components/dependencies/dependency-tree-panel";
+import { layoutDependencyTree } from "@/lib/dependency-tree-layout";
+import type { GraphNode } from "@/api/hooks";
 import { PortInput, PortChips } from "@/components/checks/form/port-input";
+import { Crosshair } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { AIGenerationFailed } from "@/api/hooks";
 import { AIGenerationFailure, AIGenerationProgress } from "@/components/checks/ai-generation-progress";
@@ -354,6 +363,8 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "ai-generation-progress", label: "AI generation progress" },
   { id: "http-timing-card", label: "HTTP timing card" },
   { id: "secret-encryption", label: "Secret encryption" },
+  { id: "dependency-tree-canvas", label: "Dependency tree canvas" },
+  { id: "dependency-tree-panel", label: "Dependency tree detail panel" },
 ];
 
 function DesignReferencePage() {
@@ -425,6 +436,8 @@ function DesignReferencePage() {
       <AIGenerationProgressSection />
       <HttpTimingCardSection />
       <SecretEncryptionSection />
+      <DependencyTreeCanvasSection />
+      <DependencyTreePanelSection />
     </div>
   );
 }
@@ -7980,6 +7993,181 @@ function AIGenerationProgressSection() {
       </div>
       <CodeSnippet
         code={`import { AIGenerationFailure, AIGenerationProgress } from "@/components/checks/ai-generation-progress";\nimport { useAIGenerationProgress } from "@/components/checks/use-ai-generation-progress";\n\nconst progress = useAIGenerationProgress();\nprogress.start();\nawait generate.mutateAsync({ ...req, onProgress: progress.onProgress });\n\n<AIGenerationProgress state={progress.state} running={generate.isPending} />\n{failure && <AIGenerationFailure failure={failure} />}`}
+      />
+    </Section>
+  );
+}
+
+// --- Dependency tree --------------------------------------------------------
+//
+// Static sample graph for the catalogue: 5 nodes, one down node with a
+// root-cause ring, one rolled-up child, one soft edge. Layout runs through the
+// same pure module the page uses, so the sample is exactly what ships.
+
+const DESIGN_REFERENCE_TREE_NODES: GraphNode[] = [
+  {
+    uid: "chk-edge",
+    slug: "edge-gateway",
+    name: "edge gateway",
+    status: "up",
+    type: "http",
+    checkGroupUid: "platform",
+    enabled: true,
+  },
+  {
+    uid: "chk-api",
+    slug: "api-gateway",
+    name: "api gateway",
+    status: "down",
+    statusChangedAt: "2026-12-06T09:30:00Z",
+    type: "http",
+    checkGroupUid: "platform",
+    enabled: true,
+    // Root of an open cascade: solid red ring on the canvas, and the panel
+    // says so in words.
+    openIncident: true,
+    incidentRolledUp: false,
+  },
+  {
+    uid: "chk-db",
+    slug: "db-primary",
+    name: "db primary",
+    status: "up",
+    type: "tcp",
+    checkGroupUid: "platform",
+    enabled: true,
+    openIncident: true,
+    // Down itself, but paging rolls up under api gateway: thin dashed ring.
+    incidentRolledUp: true,
+  },
+  {
+    uid: "chk-web",
+    slug: "web-app",
+    name: "web app",
+    status: "up",
+    type: "browser",
+    checkGroupUid: "platform",
+    enabled: true,
+  },
+  {
+    uid: "chk-status",
+    slug: "public-status",
+    name: "public status page",
+    status: "up",
+    type: "http",
+    enabled: true,
+    openIncident: true,
+    incidentRolledUp: true,
+  },
+];
+
+const DESIGN_REFERENCE_TREE_EDGES = [
+  { uid: "e1", parentCheckUid: "chk-db", childCheckUid: "chk-api", kind: "hard" },
+  { uid: "e2", parentCheckUid: "chk-api", childCheckUid: "chk-web", kind: "hard" },
+  { uid: "e3", parentCheckUid: "chk-api", childCheckUid: "chk-edge", kind: "soft" },
+  { uid: "e4", parentCheckUid: "chk-api", childCheckUid: "chk-status", kind: "soft" },
+];
+
+function DependencyTreeCanvasSection() {
+  const layout = useMemo(
+    () =>
+      layoutDependencyTree(
+        DESIGN_REFERENCE_TREE_NODES,
+        DESIGN_REFERENCE_TREE_EDGES,
+      ),
+    [],
+  );
+  const importLine = `import { DependencyTreeCanvas } from "@/components/dependencies/dependency-tree-canvas";
+import { layoutDependencyTree } from "@/lib/dependency-tree-layout";
+
+// Presentational: the page owns URL state and data, the canvas draws it.
+// Health overlay (spec 2026-12-06-01): up = green, down/warning = amber/red +
+// "!" glyph, stale = hollow grey. openIncident && !incidentRolledUp draws the
+// solid root-cause ring; incidentRolledUp draws the thin dashed rollup ring.
+// Soft edges are dashed, hard edges solid. Pan by drag, zoom with the
+// buttons or wheel, arrow keys move focus, Enter selects.
+const layout = layoutDependencyTree(nodes, edges);
+<DependencyTreeCanvas
+  layout={layout}
+  nodesByUid={nodesByUid}
+  selectedUid={sel}
+  focusedUid={focus}
+  hiddenByNode={visible.hiddenByNode}
+  onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
+  onFocusNode={(uid) => setParam({ focus: uid ?? undefined })}
+/>`;
+  return (
+    <Section
+      id="dependency-tree-canvas"
+      title="Dependency tree canvas"
+      description="Org-wide dependency topology with a live health overlay (dependency tree page, spec 2026-12-06-01). Layered SVG laid out by the pure module in lib/dependency-tree-layout.ts — no graph library, deterministic, no overlap by construction. Colour is never the only signal: every status pairs with a glyph, and the two open-incident states differ by ring style (solid root cause vs dashed rollup). Sample below: api gateway is down and is the root of the cascade; public status page and db primary are its rolled-up children; edge gateway hangs off a soft edge. The node data is a fixture at the bottom of this file."
+    >
+      <ExampleRow
+        preview={
+          <div className="w-full">
+            <DependencyTreeCanvas
+              layout={layout}
+              nodesByUid={
+                new Map(DESIGN_REFERENCE_TREE_NODES.map((n) => [n.uid, n]))
+              }
+              hiddenByNode={new Map<string, number>()}
+              onSelectNode={() => undefined}
+              onFocusNode={() => undefined}
+            />
+          </div>
+        }
+        importLine={importLine}
+      />
+    </Section>
+  );
+}
+
+function DependencyTreePanelSection() {
+  const [open, setOpen] = useState(false);
+  const node = DESIGN_REFERENCE_TREE_NODES[1];
+  const importLine = `import { DependencyTreePanel } from "@/components/dependencies/dependency-tree-panel";
+
+// Read-only detail panel for the dependency tree page. side = "bottom" on
+// phones, "right" from md up (useMediaQuery). Closing clears the \`sel\` URL
+// param; "Focus on this node" sets \`focus\`. Every other action is a link:
+// the check page, the edit route's ?section=dependencies deep-link, and the
+// incidents list filtered to the check.
+<DependencyTreePanel
+  node={selectedNode}
+  org={org}
+  open={!!selectedNode}
+  side={isDesktop ? "right" : "bottom"}
+  focusActive={search.focus === selectedNode.uid}
+  onOpenChange={(next) => { if (!next) setParam({ sel: undefined }); }}
+  onFocus={(uid) => setParam({ focus: uid })}
+  onClearFocus={() => setParam({ focus: undefined })}
+/>`;
+  return (
+    <Section
+      id="dependency-tree-panel"
+      title="Dependency tree detail panel"
+      description="Read-only right-side Sheet behind a node click on the dependency tree page (spec 2026-12-06-01, Detail panel section). Name links to the check, StatusBadge + CheckTypeBadge carry health and identity, a Disabled badge appears only when the check is actually disabled, and last status change renders as a relative TimeAgo. The open-incident line distinguishes root cause from rolled-up paging — the whole point of the feature, said in words and not just ring styles. The button below opens it with the api gateway fixture (root cause of an open cascade)."
+    >
+      <ExampleRow
+        preview={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => setOpen(true)}>
+              <Crosshair className="mr-2 h-4 w-4" />
+              Open detail panel
+            </Button>
+          </div>
+        }
+        importLine={importLine}
+      />
+      <DependencyTreePanel
+        node={node}
+        org="demo"
+        open={open}
+        side="right"
+        focusActive={false}
+        onOpenChange={setOpen}
+        onFocus={() => undefined}
+        onClearFocus={() => undefined}
       />
     </Section>
   );

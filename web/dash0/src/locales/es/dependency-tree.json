@@ -28,7 +28,8 @@
     "kindHard": "Fuerte",
     "kindSoft": "Suave",
     "showDisconnected": "Mostrar verificaciones sin dependencias",
-    "clear": "Quitar filtros"
+    "clear": "Quitar filtros",
+    "activeCount": "{{count}} activos"
   },
   "hiddenCount": "+{{count}} ocultos",
   "status": {
@@ -68,5 +69,15 @@
     "typeColumn": "Tipo",
     "groupColumn": "Grupo",
     "canvasLabel": "Gráfico de dependencias. Use las flechas para moverse entre nodos, Entrada para abrir, F para enfocar, Esc para limpiar."
+  },
+  "panel": {
+    "disabled": "Desactivado",
+    "checkType": "Tipo de comprobación",
+    "group": "Grupo de comprobaciones",
+    "lastStatusChange": "Último cambio de estado",
+    "openCheck": "Abrir la comprobación",
+    "editDependencies": "Editar dependencias",
+    "openIncidents": "Abrir incidentes",
+    "focus": "Enfocar este nodo"
   }
 }

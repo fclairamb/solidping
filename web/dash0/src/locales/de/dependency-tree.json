@@ -28,7 +28,8 @@
     "kindHard": "Hart",
     "kindSoft": "Weich",
     "showDisconnected": "Checks ohne Abhängigkeit anzeigen",
-    "clear": "Filter zurücksetzen"
+    "clear": "Filter zurücksetzen",
+    "activeCount": "{{count}} aktiv"
   },
   "hiddenCount": "+{{count}} ausgeblendet",
   "status": {
@@ -68,5 +69,15 @@
     "typeColumn": "Typ",
     "groupColumn": "Gruppe",
     "canvasLabel": "Abhängigkeitsgraph. Pfeiltasten bewegen zwischen den Knoten, Enter öffnet, F fokussiert, Esc löscht."
+  },
+  "panel": {
+    "disabled": "Deaktiviert",
+    "checkType": "Check-Typ",
+    "group": "Check-Gruppe",
+    "lastStatusChange": "Letzte Statusänderung",
+    "openCheck": "Check öffnen",
+    "editDependencies": "Abhängigkeiten bearbeiten",
+    "openIncidents": "Vorfälle öffnen",
+    "focus": "Fokus auf diesen Knoten"
   }
 }

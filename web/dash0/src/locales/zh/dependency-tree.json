@@ -28,7 +28,8 @@
     "kindHard": "硬依赖",
     "kindSoft": "软依赖",
     "showDisconnected": "显示无依赖的监控项",
-    "clear": "清除筛选"
+    "clear": "清除筛选",
+    "activeCount": "{{count}} 项生效中"
   },
   "hiddenCount": "隐藏 {{count}} 个",
   "status": {
@@ -68,5 +69,15 @@
     "typeColumn": "类型",
     "groupColumn": "分组",
     "canvasLabel": "依赖关系图。使用方向键在节点间移动，回车打开，F 聚焦，Esc 清除。"
+  },
+  "panel": {
+    "disabled": "已停用",
+    "checkType": "检查类型",
+    "group": "检查分组",
+    "lastStatusChange": "上次状态变更",
+    "openCheck": "打开检查",
+    "editDependencies": "编辑依赖关系",
+    "openIncidents": "打开事件",
+    "focus": "聚焦此节点"
   }
 }

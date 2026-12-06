@@ -28,7 +28,8 @@
     "kindHard": "Forte",
     "kindSoft": "Souple",
     "showDisconnected": "Afficher les contrôles sans dépendance",
-    "clear": "Effacer les filtres"
+    "clear": "Effacer les filtres",
+    "activeCount": "{{count}} actifs"
   },
   "hiddenCount": "+{{count}} masqués",
   "status": {
@@ -68,5 +69,15 @@
     "typeColumn": "Type de check",
     "groupColumn": "Groupe",
     "canvasLabel": "Graphe de dépendances. Utilisez les flèches pour vous déplacer entre les nœuds, Entrée pour ouvrir, F pour cibler, Échap pour effacer."
+  },
+  "panel": {
+    "disabled": "Désactivé",
+    "checkType": "Type de contrôle",
+    "group": "Groupe de contrôles",
+    "lastStatusChange": "Dernier changement de statut",
+    "openCheck": "Ouvrir le contrôle",
+    "editDependencies": "Modifier les dépendances",
+    "openIncidents": "Ouvrir les incidents",
+    "focus": "Focaliser sur ce nœud"
   }
 }
