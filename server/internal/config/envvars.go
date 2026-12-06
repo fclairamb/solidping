@@ -210,6 +210,8 @@ func manualReaderServerEnvVars() []string {
 		// env loader cannot reach them (see BrowserCheckerConfig).
 		"SP_CHECKERS_BROWSER_CDP_URL",
 		"SP_CHECKERS_BROWSER_CHROME_PATH",
+		// checkers.browser.no_sandbox is snake_case too.
+		EnvCheckersBrowserNoSandbox,
 		// checkers.env_ref_allowlist is snake_case, and its env name does not
 		// even follow the checkers.* path (spec 2026-10-16-03).
 		EnvCheckEnvAllowlist,

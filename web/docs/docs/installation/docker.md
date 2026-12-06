@@ -209,6 +209,17 @@ Docker Compose, `docker compose --profile browser up -d` does the same with a
 separate Chrome container, see
 [Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
 
+:::warning Trust boundary
+The `-chrome` image runs Chrome **without its sandbox** (a default container
+gives it none), in the same container and as the same user as the server, so
+next to the database and the encryption key in `/data`. A Chrome renderer
+exploit served by a checked page would reach all of them. If check authors are
+not fully trusted (several organizations, untrusted members) or checks load
+third-party pages, run Chrome in a separate container instead: the Compose
+`browser` profile, or any headless-shell container reached through
+`SP_CHECKERS_BROWSER_CDP_URL`.
+:::
+
 ## Health Check
 
 The server exposes a health check endpoint:
