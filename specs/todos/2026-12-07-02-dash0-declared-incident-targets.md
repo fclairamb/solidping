@@ -39,7 +39,7 @@ Frontend and docs only. Read the design reference first
    pickers, calling `POST .../targets` and `DELETE .../targets/{targetUid}`. An incident
    without target shows "No check or group".
 3. **Attached incidents.** On the same page, list the automatic incidents caused by this
-   one (`GET /incidents?causedByUid=`, already supported by the list filter), with their
+   one (`GET /incidents?causedByIncidentUid=`, already supported by the list filter), with their
    check, state and start. Reuse the block the incident page shows for dependency rollup
    children if there is one.
 4. **Timeline.** Render `incident.targets_changed` ("Alice added API, removed Checkout").
