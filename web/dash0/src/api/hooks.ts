@@ -2146,6 +2146,17 @@ export interface GraphNode {
   uid: string;
   slug: string;
   name: string;
+  /** Health fields from the graph endpoint (spec
+   * specs/todos/2026-12-06-01-dependency-tree.md §"Additive JSON contract").
+   * Optional so an older server (or a cached payload) does not break the
+   * page — the canvas treats a missing status as "unknown". */
+  status?: string;
+  statusChangedAt?: string;
+  type?: string;
+  checkGroupUid?: string;
+  enabled?: boolean;
+  openIncident?: boolean;
+  incidentRolledUp?: boolean;
 }
 export interface GraphEdge {
   uid: string;
@@ -2234,12 +2245,22 @@ export function useDeleteCheckDependency(org: string, checkUid: string) {
   });
 }
 
-export function useDependencyGraph(org: string, opts?: { enabled?: boolean }) {
+export function useDependencyGraph(
+  org: string,
+  opts?: { enabled?: boolean; includeIsolated?: boolean },
+) {
   return useQuery({
-    queryKey: ["dependencyGraph", org],
+    // The includeIsolated variant is a different payload (edge-less checks
+    // unioned in), so it gets its own cache entry; the legacy key stays for
+    // the existing per-check call sites, which pass no options.
+    queryKey: opts?.includeIsolated
+      ? ["dependencyGraph", org, { includeIsolated: true }]
+      : ["dependencyGraph", org],
     queryFn: async () => {
       const r = await apiFetch<{ data: GraphResponse }>(
-        `/api/v1/orgs/${org}/dependencies`,
+        `/api/v1/orgs/${org}/dependencies${
+          opts?.includeIsolated ? "?includeIsolated=true" : ""
+        }`,
       );
       return r.data;
     },

@@ -337,7 +337,6 @@ export function layoutDependencyTree(
     });
     for (const n of initial) {
       layers[layerByUid.get(n.uid) ?? 0].push(n.uid);
-    if (process.env.DBG) console.error("DBG2 initial", initial.map((n) => n.uid), "comps", [...compIndex.entries()]);
     }
   }
 

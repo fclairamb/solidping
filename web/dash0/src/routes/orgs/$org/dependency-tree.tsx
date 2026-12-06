@@ -1,0 +1,616 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AlertTriangle, Network, RefreshCw, Search, X } from "lucide-react";
+import { useDependencyGraph } from "@/api/hooks";
+import {
+  DependencyTreeCanvas,
+} from "@/components/dependencies/dependency-tree-canvas";
+import {
+  DependencyTreeFallback,
+} from "@/components/dependencies/dependency-tree-fallback";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { QueryErrorView } from "@/components/shared/error-views";
+import { PageHeader } from "@/components/shared/page-header";
+import { useLiveSubscription } from "@/contexts/LiveEventsContext";
+import {
+  collapseToDepth,
+  layoutDependencyTree,
+} from "@/lib/dependency-tree-layout";
+
+// Dependency tree page (spec specs/todos/2026-12-06-01-dependency-tree.md,
+// steps 4-5). Read-only, org-wide, health-overlaid. Editing stays on the
+// per-check edit route; this page never mutates.
+
+// §"Additive JSON contract": the server's status vocabulary. Anything else in
+// the payload renders as "unknown" rather than crashing the mapping.
+const STATUSES = [
+  "up",
+  "down",
+  "warning",
+  "degraded",
+  "stale",
+  "validating",
+  "created",
+  "unknown",
+] as const;
+
+type EdgeKindFilter = "hard" | "soft" | "all";
+
+// Search params are URL state, not useState (same pattern as events.tsx):
+// bookmarkable, deep-linkable, survives a refresh. validateSearch normalizes
+// unknown values away instead of letting a hand-edited URL filter to nothing.
+interface DependencyTreeSearch {
+  sel?: string;
+  focus?: string;
+  depth?: number;
+  status?: string;
+  type?: string;
+  group?: string;
+  kind?: EdgeKindFilter;
+  q?: string;
+  disconnected?: "1";
+}
+
+const parseStatuses = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const kept = value
+    .split(",")
+    .filter((s) => (STATUSES as readonly string[]).includes(s));
+  return kept.length > 0 ? kept.join(",") : undefined;
+};
+
+const parseEdgeKind = (value: unknown): EdgeKindFilter | undefined =>
+  value === "hard" || value === "soft" || value === "all" ? value : undefined;
+
+const parseShortString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.length > 0 && value.length <= 200
+    ? value
+    : undefined;
+
+export const Route = createFileRoute("/orgs/$org/dependency-tree")({
+  component: DependencyTreePage,
+  validateSearch: (search: Record<string, unknown>): DependencyTreeSearch => {
+    const out: DependencyTreeSearch = {};
+    if (typeof search.sel === "string" && search.sel) out.sel = search.sel;
+    if (typeof search.focus === "string" && search.focus) out.focus = search.focus;
+    // Depth 1-10: 0 would show roots only without saying so, anything larger
+    // is indistinguishable from "all" on real graphs.
+    if (typeof search.depth === "number" && Number.isFinite(search.depth)) {
+      out.depth = Math.min(10, Math.max(1, Math.round(search.depth)));
+    }
+    const status = parseStatuses(search.status);
+    if (status) out.status = status;
+    const type = parseShortString(search.type);
+    if (type) out.type = type;
+    const group = parseShortString(search.group);
+    if (group) out.group = group;
+    const kind = parseEdgeKind(search.kind);
+    if (kind && kind !== "all") out.kind = kind;
+    const q = parseShortString(search.q);
+    if (q) out.q = q;
+    if (search.disconnected === "1") out.disconnected = "1";
+    return out;
+  },
+});
+
+// Focus mode (spec §"Scale and interaction model"): keep the focused node's
+// ancestors and descendants, up to `levels` each way.
+function focusNeighborhood(
+  edges: { parentCheckUid: string; childCheckUid: string }[],
+  focusUid: string,
+  levels: number,
+): Set<string> {
+  const out = new Set<string>([focusUid]);
+  const adjOut = new Map<string, string[]>();
+  const adjIn = new Map<string, string[]>();
+  const reach = (front: string[], adj: Map<string, string[]>) => {
+    for (let level = 0; level < levels; level++) {
+      const next: string[] = [];
+      for (const uid of front) {
+        for (const nb of adj.get(uid) ?? []) {
+          if (!out.has(nb)) {
+            out.add(nb);
+            next.push(nb);
+          }
+        }
+      }
+      front = next;
+    }
+  };
+  const pushEdge = (map: Map<string, string[]>, from: string, to: string) => {
+    const list = map.get(from);
+    if (list) {
+      if (!list.includes(to)) list.push(to);
+    } else {
+      map.set(from, [to]);
+    }
+  };
+  for (const e of edges) {
+    pushEdge(adjOut, e.parentCheckUid, e.childCheckUid);
+    pushEdge(adjIn, e.childCheckUid, e.parentCheckUid);
+  }
+  reach([focusUid], adjIn);
+  reach([focusUid], adjOut);
+  return out;
+}
+
+const CONFIRM_ABOVE = 150;
+const REFUSE_ABOVE = 500;
+
+function DependencyTreePage() {
+  const { t } = useTranslation("dependency-tree");
+  const { org } = Route.useParams();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const {
+    data: graph,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useDependencyGraph(org, { includeIsolated: search.disconnected === "1" });
+
+  // Live overlay (spec §"Live updates"): both entities invalidate the graph
+  // query key via DEFAULT_QUERY_ROOTS — checks for status flips, incidents
+  // for the open-incident rings.
+  useLiveSubscription({ entity: "checks" });
+  useLiveSubscription({ entity: "incidents" });
+
+  // "Expand all" is the one piece of view state that is NOT URL state: it is
+  // a transient zoom-out gesture, and re-deriving it from the URL would
+  // fight the depth param. Everything else lives in the URL.
+  const [expandedAll, setExpandedAll] = useState(false);
+  const fitRef = useRef<(() => void) | null>(null);
+
+  const setParam = (patch: Partial<DependencyTreeSearch>) => {
+    navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
+  };
+
+  const clearFilters = () => {
+    setExpandedAll(false);
+    navigate({
+      to: ".",
+      search: (prev) => ({
+        sel: prev.sel,
+        focus: prev.focus,
+        disconnected: prev.disconnected,
+      }),
+      replace: true,
+    });
+  };
+
+  const statusFilter = useMemo(
+    () => new Set((search.status ?? "").split(",").filter(Boolean)),
+    [search.status],
+  );
+
+  const qLower = (search.q ?? "").toLowerCase();
+  const filtered = useMemo(() => {
+    if (!graph) return graph;
+    const nodes = graph.nodes.filter((n) => {
+      if (statusFilter.size > 0 && !statusFilter.has(n.status ?? "unknown")) return false;
+      if (search.type && n.type !== search.type) return false;
+      if (search.group && n.checkGroupUid !== search.group) return false;
+      if (qLower && !`${n.name} ${n.slug}`.toLowerCase().includes(qLower)) return false;
+      return true;
+    });
+    const uids = new Set(nodes.map((n) => n.uid));
+    const edges = graph.edges.filter(
+      (e) =>
+        uids.has(e.parentCheckUid) &&
+        uids.has(e.childCheckUid) &&
+        (!search.kind || search.kind === "all" || e.kind === search.kind),
+    );
+    return { nodes, edges };
+  }, [graph, statusFilter, search.type, search.group, search.kind, qLower]);
+
+  // Focus participates in the visible set: a focused uid that filters removed
+  // is meaningless, so it clears rather than showing a graph without its pin.
+  const focusActive = !!search.focus && filtered?.nodes.some((n) => n.uid === search.focus);
+  useEffect(() => {
+    if (search.focus && !focusActive) setParam({ focus: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.focus, focusActive]);
+
+  const visible = useMemo(() => {
+    if (!filtered) return undefined;
+    if (focusActive && search.focus) {
+      const keep = focusNeighborhood(filtered.edges, search.focus, 2);
+      return {
+        nodes: filtered.nodes.filter((n) => keep.has(n.uid)),
+        edges: filtered.edges.filter(
+          (e) => keep.has(e.parentCheckUid) && keep.has(e.childCheckUid),
+        ),
+        hiddenByNode: new Map<string, number>(),
+      };
+    }
+    if (!expandedAll) return collapseToDepth(filtered.nodes, filtered.edges, search.depth ?? 3);
+    return { nodes: filtered.nodes, edges: filtered.edges, hiddenByNode: new Map<string, number>() };
+  }, [filtered, focusActive, search.focus, search.depth, expandedAll]);
+
+  const layout = useMemo(
+    () =>
+      visible
+        ? layoutDependencyTree(visible.nodes, visible.edges)
+        : {
+            cycleDetected: false,
+            nodes: [],
+            edges: [],
+            layers: [],
+            width: 0,
+            height: 0,
+            componentCount: 0,
+            bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+          },
+    [visible],
+  );
+
+  const nodesByUid = useMemo(
+    // collapseToDepth/layout hand back the same node references that went in,
+    // so building from the filtered graph nodes keyed by the visible set is
+    // exact — and keeps the prop's GraphNode type without a cast.
+    () => {
+      const vis = new Set(visible?.nodes.map((n) => n.uid) ?? []);
+      return new Map(
+        (filtered?.nodes ?? []).filter((n) => vis.has(n.uid)).map((n) => [n.uid, n]),
+      );
+    },
+    [visible, filtered],
+  );
+
+  const types = useMemo(
+    () => [...new Set(graph?.nodes.map((n) => n.type).filter(Boolean))].sort() as string[],
+    [graph],
+  );
+  const groups = useMemo(
+    () =>
+      [...new Set(graph?.nodes.map((n) => n.checkGroupUid).filter(Boolean))].sort() as string[],
+    [graph],
+  );
+
+  const totalFiltered = filtered?.nodes.length ?? 0;
+  const expandDisabled = totalFiltered > REFUSE_ABOVE;
+  const needsExpandConfirm = totalFiltered > CONFIRM_ABOVE;
+  const filtersActive =
+    !!search.status || !!search.type || !!search.group || !!search.kind || !!search.q;
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          icon={Network}
+          title={t("title")}
+          description={t("purpose")}
+          docsHref="/docs/features/dependency-tree"
+        />
+        <QueryErrorView error={error} org={org} onRetry={() => refetch()} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        icon={Network}
+        title={t("title")}
+        description={t("purpose")}
+        docsHref="/docs/features/dependency-tree"
+        className="flex-wrap"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {focusActive && (
+              <Button
+                variant="outline"
+                onClick={() => setParam({ focus: undefined })}
+                data-testid="dependency-tree-clear-focus"
+              >
+                <X className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">{t("actions.clearFocus")}</span>
+              </Button>
+            )}
+            {expandedAll ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setExpandedAll(false);
+                }}
+                data-testid="dependency-tree-collapse"
+              >
+                {t("actions.collapse")}
+              </Button>
+            ) : expandDisabled ? (
+              <Button
+                variant="outline"
+                disabled
+                title={t("actions.expandDisabledTitle")}
+                data-testid="dependency-tree-expand-all"
+              >
+                {t("actions.expandAll")}
+              </Button>
+            ) : needsExpandConfirm ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" data-testid="dependency-tree-expand-all">
+                    {t("actions.expandAll")}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-72 text-sm">
+                  <p className="font-medium">{t("actions.expandConfirmTitle", { count: totalFiltered })}</p>
+                  <p className="mt-1 text-muted-foreground">{t("actions.expandConfirmBody")}</p>
+                  <div className="mt-3 flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setExpandedAll(true);
+                      }}
+                      data-testid="dependency-tree-expand-confirm"
+                    >
+                      {t("actions.confirm")}
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setExpandedAll(true);
+                }}
+                data-testid="dependency-tree-expand-all"
+              >
+                {t("actions.expandAll")}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => fitRef.current?.()}
+              aria-label={t("actions.fit")}
+              data-testid="dependency-tree-fit"
+            >
+              <span className="hidden sm:inline">{t("actions.fit")}</span>
+            </Button>
+            <Button
+              variant={search.disconnected === "1" ? "secondary" : "outline"}
+              aria-pressed={search.disconnected === "1"}
+              onClick={() =>
+                setParam({ disconnected: search.disconnected === "1" ? undefined : "1" })
+              }
+              data-testid="dependency-tree-show-disconnected"
+            >
+              <span className="hidden sm:inline">{t("filters.showDisconnected")}</span>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => refetch()}
+              disabled={isRefetching}
+              aria-label={t("common:refresh")}
+              data-testid="dependency-tree-refresh"
+            >
+              <RefreshCw
+                className={cn(
+                  "h-4 w-4",
+                  isRefetching && "animate-spin",
+                )}
+              />
+            </Button>
+          </div>
+        }
+      />
+
+      {layout.cycleDetected && (
+        // §"Layout engine"/§6 of the acceptance criteria: a cycle seeded in
+        // the DB is a data problem, not user error — the layout dropped one
+        // edge and the page still renders.
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-status-warning/40 bg-status-warning/10 p-4 text-sm text-foreground"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-status-warning-foreground" />
+          <p>{t("cycle.banner")}</p>
+        </div>
+      )}
+
+      {isLoading || !graph || !visible ? (
+        <div className="space-y-3">
+          <Skeleton className="h-10 w-full max-w-xl" />
+          <Skeleton className="h-[420px] w-full rounded-xl" />
+        </div>
+      ) : graph.nodes.length === 0 ? (
+        // Empty state (a): no dependencies anywhere in the org. Positive and
+        // actionable — point at the checks list, where Edit → Dependencies
+        // builds the first edge.
+        <div className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <Network className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-medium text-foreground">{t("empty.noDependenciesTitle")}</p>
+          <p className="mx-auto max-w-md text-xs text-muted-foreground">
+            {t("empty.noDependenciesBody")}
+          </p>
+          <Button asChild data-testid="dependency-tree-empty-checks-link">
+            <Link
+              to="/orgs/$org/checks"
+              params={{ org }}
+              data-testid="dependency-tree-empty-checks-link"
+            >
+              {t("empty.noDependenciesAction")}
+            </Link>
+          </Button>
+        </div>
+      ) : visible.nodes.length === 0 ? (
+        // Empty state (b): filters match nothing.
+        <div className="space-y-3 rounded-xl border bg-card p-12 text-center shadow-card">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <Search className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-medium text-foreground">{t("empty.noMatchesTitle")}</p>
+          <p className="mx-auto max-w-sm text-xs text-muted-foreground">
+            {t("empty.noMatchesBody")}
+          </p>
+          {filtersActive && (
+            <Button variant="outline" onClick={clearFilters} data-testid="dependency-tree-empty-clear-filters">
+              {t("empty.noMatchesAction")}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {focusActive && search.focus && (
+            <p className="text-sm text-muted-foreground">
+              {t("focusedOn", {
+                name: nodesByUid.get(search.focus)?.name ?? search.focus,
+              })}
+            </p>
+          )}
+
+          {/* Simple working filter bar (final polish is a later step).
+              Status filters render as toggle chips because the param is
+              multi-valued; everything else is a single Select/input. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex max-w-full flex-wrap items-center gap-1">
+              {(STATUSES as readonly string[]).map((s) => {
+                const active = statusFilter.has(s);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`dependency-tree-status-${s}`}
+                    onClick={() => {
+                      const next = new Set(statusFilter);
+                      if (active) next.delete(s);
+                      else next.add(s);
+                      setParam({
+                        status: next.size > 0 ? [...next].join(",") : undefined,
+                      });
+                    }}
+                  >
+                    <Badge
+                      variant={active ? "default" : "outline"}
+                      className="min-h-[32px] cursor-pointer px-3"
+                    >
+                      {t(`status.${s}`)}
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+            <Input
+              type="search"
+              value={search.q ?? ""}
+              onChange={(e) => setParam({ q: e.target.value || undefined })}
+              placeholder={t("filters.searchPlaceholder")}
+              aria-label={t("filters.search")}
+              data-testid="dependency-tree-search"
+              className="w-full sm:max-w-xs"
+            />
+            <Select
+              value={search.type ?? "all"}
+              onValueChange={(v) => setParam({ type: v === "all" ? undefined : v })}
+            >
+              <SelectTrigger
+              className="w-full sm:w-[180px]"
+              aria-label={t("filters.type")}
+              data-testid="dependency-tree-type-filter"
+            >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("filters.allTypes")}</SelectItem>
+                {types.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={search.group ?? "all"}
+              onValueChange={(v) => setParam({ group: v === "all" ? undefined : v })}
+            >
+              <SelectTrigger
+              className="w-full sm:w-[200px]"
+              aria-label={t("filters.group")}
+              data-testid="dependency-tree-group-filter"
+            >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("filters.allGroups")}</SelectItem>
+                {groups.map((g) => (
+                  <SelectItem key={g} value={g}>
+                    {g}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <SegmentedControl<EdgeKindFilter>
+              value={search.kind ?? "all"}
+              onValueChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
+              options={[
+                { value: "all", label: t("filters.kindAll") },
+                { value: "hard", label: t("filters.kindHard") },
+                { value: "soft", label: t("filters.kindSoft") },
+              ]}
+              aria-label={t("filters.kind")}
+            />
+            {filtersActive && (
+              <Button
+              variant="ghost"
+              onClick={clearFilters}
+              className="text-muted-foreground"
+              data-testid="dependency-tree-clear-filters"
+            >
+                <X className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">{t("filters.clear")}</span>
+              </Button>
+            )}
+          </div>
+
+          {/* Mobile: the table replaces the SVG below `md` (spec §"Mobile" —
+              no pan/zoom on phones; 375×667 must not scroll horizontally). */}
+          <div className="hidden md:block">
+            <DependencyTreeCanvas
+              layout={layout}
+              nodesByUid={nodesByUid}
+              selectedUid={search.sel}
+              focusedUid={focusActive ? search.focus : undefined}
+              hiddenByNode={visible.hiddenByNode}
+              onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
+              onFocusNode={(uid) => setParam({ focus: uid ?? undefined })}
+              registerFit={(fit) => {
+                fitRef.current = fit;
+              }}
+            />
+          </div>
+          <DependencyTreeFallback
+            graph={graph}
+            visibleUids={new Set(visible.nodes.map((n) => n.uid))}
+            selectedUid={search.sel}
+            hiddenByNode={visible.hiddenByNode}
+            onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
+          />
+        </>
+      )}
+    </div>
+  );
+}

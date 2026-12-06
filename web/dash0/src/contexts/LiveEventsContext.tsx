@@ -147,6 +147,13 @@ const DEFAULT_QUERY_ROOTS: Record<LiveEntity, Partial<Record<string, QueryRoot[]
       infiniteOrgRoot("checks"),
       orgRoot("check-stats"),
       orgRoot("checkGroups"),
+      // The dependency tree page (spec 2026-12-06-01 §"Live updates"): a
+      // status transition or an incident state change must recolour the
+      // graph within seconds, so the org-wide graph query refetches on
+      // both kinds. Deliberately NOT under "results" — same volume guard
+      // as the checks list above: a per-run result hint must never trigger
+      // an org-wide payload refetch.
+      orgRoot("dependencyGraph"),
     ],
     // The checks-list roots are deliberately ABSENT here (spec
     // 2026-08-09-07). Check workers write results continuously, so a busy org
@@ -178,7 +185,10 @@ const DEFAULT_QUERY_ROOTS: Record<LiveEntity, Partial<Record<string, QueryRoot[]
     incidents: [checkDetailRoot("check")],
   },
   incidents: {
-    incidents: [orgRoot("incidents"), orgRoot("incident")],
+    // dependencyGraph rides along (spec 2026-12-06-01 §"Live updates"): the
+    // tree overlays open-incident rings, so a new/resolved incident must
+    // refresh it too — but never on "results" hints (volume guard above).
+    incidents: [orgRoot("incidents"), orgRoot("incident"), orgRoot("dependencyGraph")],
   },
   events: {
     events: [orgRoot("events")],

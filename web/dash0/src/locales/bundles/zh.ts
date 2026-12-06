@@ -4,6 +4,7 @@ import badges from "../zh/badges.json";
 import checks from "../zh/checks.json";
 import common from "../zh/common.json";
 import dashboard from "../zh/dashboard.json";
+import dependencyTree from "../zh/dependency-tree.json";
 import dependencies from "../zh/dependencies.json";
 import discovery from "../zh/discovery.json";
 import escalation from "../zh/escalation.json";
@@ -29,6 +30,7 @@ export default {
   checks,
   common,
   dashboard,
+  dependencyTree,
   dependencies,
   discovery,
   escalation,
