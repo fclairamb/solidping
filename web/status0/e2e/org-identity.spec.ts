@@ -89,6 +89,33 @@ test.describe("Org identity (mocked payload)", () => {
     await expect(page.getByTestId("status-page-org-name")).toHaveText("Acme");
   });
 
+  // Issue #1274: index.html ships two icons (SVG + 32px PNG). Only one was
+  // rewritten, so the browser kept showing the default one.
+  test("a custom favicon replaces every default icon link", async ({ page }) => {
+    await mock(page, { faviconUrl: "/pub/status-page-assets/page-favicon" });
+    await page.goto(PAGE_URL);
+
+    const icons = page.locator("head link[rel~='icon']");
+    await expect(icons).toHaveCount(1);
+    await expect(icons).toHaveAttribute(
+      "href",
+      "/pub/status-page-assets/page-favicon",
+    );
+    // A leftover type="image/svg+xml" would make the browser reject a PNG/ICO.
+    await expect(icons).not.toHaveAttribute("type", /.*/);
+  });
+
+  test("the default icons stay when the page has no favicon", async ({ page }) => {
+    await mock(page, {});
+    await page.goto(PAGE_URL);
+    // Wait for the page to render, so the favicon effect has had its chance.
+    await expect(page.locator("header .sp-logo")).toBeVisible();
+
+    const icons = page.locator("head link[rel~='icon']");
+    await expect(icons).toHaveCount(2);
+    await expect(icons.first()).toHaveAttribute("href", /favicon\.svg$/);
+  });
+
   test("falls back to the SolidPing mark when neither page nor org has a logo", async ({
     page,
   }) => {
