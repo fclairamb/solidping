@@ -99,8 +99,9 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_CHECKERS_DOCKER_SOCKET_PATHS": func(*config.Config) string {
 		return strings.Join(checkerdef.DefaultDockerSocketPaths(), ",")
 	},
-	"SP_ADMIN_EMAIL":            fixed(defaults.Email),
-	"SP_FILESTORAGE_LOCAL_ROOT": func(c *config.Config) string { return c.FileStorage.LocalRoot },
+	"SP_CHECKERS_BROWSER_NO_SANDBOX": fixed("false"),
+	"SP_ADMIN_EMAIL":                 fixed(defaults.Email),
+	"SP_FILESTORAGE_LOCAL_ROOT":      func(c *config.Config) string { return c.FileStorage.LocalRoot },
 	"SP_LOG_LEVEL": func(c *config.Config) string {
 		return strings.ToLower(c.LogLevel.String())
 	},
