@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/handlers/checks"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks/importers"
 )
 
@@ -15,7 +16,7 @@ import (
 // meaningful even for checkers whose own config struct has no Timeout field —
 // but a foreign value outside 1s–30s would fail the whole check on import, so
 // the converters clamp it and warn. Same story for the confirmation period,
-// which the service caps at one day.
+// which the service caps at 30 days.
 
 // TestKumaDefaultTimeoutIsClampedNotRejected guards the single most common real
 // import: Uptime Kuma ships a 48s default timeout on every HTTP monitor, which
@@ -28,7 +29,7 @@ func TestKumaDefaultTimeoutIsClampedNotRejected(t *testing.T) {
 	harness := newConvertHarness(t, "")
 	body := []byte(`{"version":"1.23.13","monitorList":[
 	  {"id":1,"name":"Kuma defaults","type":"http","url":"https://a.example.org","active":true,
-	   "interval":60,"timeout":48,"maxretries":3,"retryInterval":86400}
+	   "interval":60,"timeout":48,"maxretries":3,"retryInterval":1000000}
 	]}`)
 
 	result := decodeConvert(t, harness.post(t, "uptime-kuma", false, body))
@@ -39,7 +40,7 @@ func TestKumaDefaultTimeoutIsClampedNotRejected(t *testing.T) {
 
 	// …and both out-of-range values were reported, not silently mangled.
 	r.True(warningMentions(result.Warnings, "clamped to 30s"), "%+v", result.Warnings)
-	r.True(warningMentions(result.Warnings, "exceeds SolidPing's 24h maximum"), "%+v", result.Warnings)
+	r.True(warningMentions(result.Warnings, "exceeds SolidPing's 720h maximum"), "%+v", result.Warnings)
 
 	// The clamped timeout is really persisted on the check.
 	check, err := harness.dbSvc.GetCheckByUidOrSlug(t.Context(), harness.org.UID, "kuma-defaults")
@@ -59,12 +60,13 @@ func TestBetterStackLongGraceIsClampedNotRejected(t *testing.T) {
 	result := decodeConvert(t, harness.post(t, "betterstack", false, betterStackBody(t)))
 
 	r.Empty(result.Errors)
-	r.True(warningMentions(result.Warnings, "exceeds SolidPing's 24h maximum"), "%+v", result.Warnings)
+	r.True(warningMentions(result.Warnings, "exceeds SolidPing's 720h maximum"), "%+v", result.Warnings)
 
-	// 172800s (2 days) of grace became the 86400s cap.
+	// 3600000s (~41 days) of grace became the 2592000s (30 days) cap.
 	check, err := harness.dbSvc.GetCheckByUidOrSlug(t.Context(), harness.org.UID, "weekly-report")
 	r.NoError(err)
-	r.Equal(86400, check.ConfirmationPeriodSeconds)
+	r.Equal(checks.MaxIncidentPeriodSeconds, check.ConfirmationPeriodSeconds)
+	r.Equal(2592000, check.ConfirmationPeriodSeconds)
 }
 
 // TestGatusOverCapTimeoutIsClampedNotRejected covers the Gatus client.timeout

@@ -3076,6 +3076,32 @@ export function useResolveIncident(org: string) {
   );
 }
 
+export interface DeclareIncidentInput {
+  title: string;
+  severity?: "critical" | "major" | "minor";
+  description?: string;
+  /** Check UID or slug. Never sent together with checkGroup. */
+  check?: string;
+  /** Check group UID or slug. Never sent together with check. */
+  checkGroup?: string;
+}
+
+/** useDeclareIncident opens an incident by hand (POST /incidents). */
+export function useDeclareIncident(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DeclareIncidentInput) =>
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incidents", org] });
+    },
+  });
+}
+
 // useSavePostmortem replaces an incident's markdown post-mortem
 // (spec 2026-11-29-04).
 export function useSavePostmortem(org: string) {

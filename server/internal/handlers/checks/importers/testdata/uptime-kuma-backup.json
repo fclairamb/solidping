@@ -42,7 +42,7 @@
       "parent": 1,
       "interval": 120,
       "maxretries": 5,
-      "retryInterval": 86400,
+      "retryInterval": 1000000,
       "accepted_statuscodes": ["200-299", "418", "700-799"]
     },
     {

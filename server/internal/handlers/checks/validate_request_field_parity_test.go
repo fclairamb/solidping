@@ -254,8 +254,8 @@ func TestValidateCreateRequestFieldParity(t *testing.T) {
 			wantFieldName:          "confirmationPeriodSeconds",
 		},
 		{
-			name:                   "recoveryPeriodSeconds over the one-day cap is refused",
-			extra:                  map[string]any{"recoveryPeriodSeconds": 86401},
+			name:                   "recoveryPeriodSeconds over the 30-day cap is refused",
+			extra:                  map[string]any{"recoveryPeriodSeconds": 2592001},
 			wantCreateStatus:       http.StatusBadRequest,
 			wantCreateDetailPrefix: "recoveryPeriodSeconds",
 			wantFieldName:          "recoveryPeriodSeconds",

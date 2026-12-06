@@ -443,5 +443,27 @@
     "saveFailed": "No se pudo guardar el post-mortem",
     "drafted": "Post-mortem redactado desde la cronología",
     "draftFailed": "No se pudo redactar el post-mortem"
+  },
+  "declare": {
+    "button": "Declarar incidente",
+    "title": "Declarar un incidente a mano",
+    "description": "Abra usted mismo un incidente para un problema que los chequeos no ven.",
+    "fieldTitle": "Título",
+    "fieldSeverity": "Gravedad",
+    "severityCritical": "Crítica",
+    "severityMajor": "Mayor",
+    "severityMinor": "Menor",
+    "fieldDescription": "Descripción (opcional)",
+    "fieldTarget": "Objetivo",
+    "targetNone": "Sin objetivo",
+    "targetCheck": "Un chequeo",
+    "targetGroup": "Un grupo de chequeos",
+    "pickCheck": "Elegir un chequeo",
+    "pickGroup": "Elegir un grupo de chequeos",
+    "titleRequired": "El título es obligatorio.",
+    "titleTooLong": "El título no puede superar {{max}} caracteres.",
+    "descriptionTooLong": "La descripción no puede superar {{max}} caracteres.",
+    "success": "Incidente declarado.",
+    "failed": "No se pudo declarar el incidente."
   }
 }

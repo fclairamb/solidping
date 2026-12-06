@@ -443,5 +443,27 @@
     "saveFailed": "Impossible d'enregistrer le post-mortem",
     "drafted": "Post-mortem rédigé depuis la chronologie",
     "draftFailed": "Impossible de rédiger le post-mortem"
+  },
+  "declare": {
+    "button": "Déclarer un incident",
+    "title": "Déclarer un incident à la main",
+    "description": "Ouvrez vous-même un incident pour un problème que les contrôles ne voient pas.",
+    "fieldTitle": "Titre",
+    "fieldSeverity": "Gravité",
+    "severityCritical": "Critique",
+    "severityMajor": "Majeur",
+    "severityMinor": "Mineur",
+    "fieldDescription": "Description (facultative)",
+    "fieldTarget": "Cible",
+    "targetNone": "Aucune cible",
+    "targetCheck": "Un contrôle",
+    "targetGroup": "Un groupe de contrôles",
+    "pickCheck": "Choisir un contrôle",
+    "pickGroup": "Choisir un groupe de contrôles",
+    "titleRequired": "Le titre est obligatoire.",
+    "titleTooLong": "Le titre ne doit pas dépasser {{max}} caractères.",
+    "descriptionTooLong": "La description ne doit pas dépasser {{max}} caractères.",
+    "success": "Incident déclaré.",
+    "failed": "Impossible de déclarer l'incident."
   }
 }
