@@ -570,10 +570,10 @@ func allocator(
 	// array and appending to a full slice of it would write into it.
 	opts := append([]chromedp.ExecAllocatorOption{}, chromedp.DefaultExecAllocatorOptions[:]...)
 	opts = append(opts, chromedp.WSURLReadTimeout(chromeStartTimeout))
-	// A default container (the -chrome image) has no SYS_ADMIN for the
-	// sandbox and a 64 MB /dev/shm: without these Chrome fails to start or
-	// crashes tabs.
-	for name, value := range containerExecFlags() {
+	// The sandbox stays on unless the operator turned it off (see
+	// sandboxExecFlags). chromedp's defaults already carry
+	// disable-dev-shm-usage.
+	for name, value := range sandboxExecFlags(current) {
 		opts = append(opts, chromedp.Flag(name, value))
 	}
 	if current.ChromePath != "" {
@@ -597,13 +597,18 @@ func allocator(
 	return chromedp.NewExecAllocator(ctx, opts...)
 }
 
-// containerExecFlags are the flags a Chrome started by this process needs to
-// run in a default container (no extra capability, default shared memory).
-func containerExecFlags() map[string]any {
-	return map[string]any{
-		"no-sandbox":            true,
-		"disable-dev-shm-usage": true,
+// sandboxExecFlags is the sandbox half of an exec Chrome's command line:
+// nothing by default, --no-sandbox only when the operator set
+// SP_CHECKERS_BROWSER_NO_SANDBOX. A browser check loads arbitrary pages, so
+// dropping the sandbox on a host install or an agent machine would hand a
+// renderer exploit the process's user. The -chrome image needs no setting:
+// its /usr/local/bin/chrome wrapper passes --no-sandbox itself.
+func sandboxExecFlags(current Settings) map[string]any {
+	if !current.NoSandbox {
+		return nil
 	}
+
+	return map[string]any{"no-sandbox": true}
 }
 
 // envProxyExecFlags is the command-line flags of the environment's proxy for

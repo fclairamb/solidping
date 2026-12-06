@@ -63,6 +63,35 @@ func TestBrowserCheckerEnvNeedsManualReader(t *testing.T) {
 
 	r.Contains(set, "SP_CHECKERS_BROWSER_CDP_URL")
 	r.Contains(set, "SP_CHECKERS_BROWSER_CHROME_PATH")
+
+	_, reachable = envNameForKoanfPath("checkers.browser.no_sandbox")
+	r.False(reachable, "no_sandbox must be unreachable via koanf's env loader")
+	r.Contains(set, EnvCheckersBrowserNoSandbox)
+}
+
+// TestBrowserNoSandboxEnv: Chrome's sandbox stays on unless the operator sets
+// SP_CHECKERS_BROWSER_NO_SANDBOX to a true value; a value that is not a
+// boolean leaves the default.
+func TestBrowserNoSandboxEnv(t *testing.T) {
+	r := require.New(t)
+
+	t.Setenv(EnvCheckersBrowserNoSandbox, "")
+
+	cfg, err := Load()
+	r.NoError(err)
+	r.False(cfg.Checkers.Browser.NoSandbox, "the sandbox is on by default")
+
+	t.Setenv(EnvCheckersBrowserNoSandbox, "true")
+
+	cfg, err = Load()
+	r.NoError(err)
+	r.True(cfg.Checkers.Browser.NoSandbox)
+
+	t.Setenv(EnvCheckersBrowserNoSandbox, "maybe")
+
+	cfg, err = Load()
+	r.NoError(err)
+	r.False(cfg.Checkers.Browser.NoSandbox, "a non-boolean value keeps the sandbox on")
 }
 
 // TestLeaseMarginEnv: SP_CHECKERS_LEASE_MARGIN binds through koanf's env

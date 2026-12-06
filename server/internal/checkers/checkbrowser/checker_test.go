@@ -2,14 +2,20 @@ package checkbrowser
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/chromedp/chromedp"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -361,12 +367,120 @@ func TestTestRunsKeepBrowserSlotsForScheduledChecks(t *testing.T) {
 	r.Equal(MaxConcurrentBrowsers, browserSlots.InUse())
 }
 
-// TestContainerExecFlags pins the flags a default container needs, so a
-// refactor cannot silently drop them.
-func TestContainerExecFlags(t *testing.T) {
+// TestExecChromeKeepsItsSandboxByDefault: a Chrome this process starts keeps
+// its sandbox unless the operator turns it off. Before spec 2026-12-06-01
+// every exec Chrome got --no-sandbox, on host installs and agents too.
+func TestExecChromeKeepsItsSandboxByDefault(t *testing.T) {
 	t.Parallel()
 
-	flags := containerExecFlags()
-	require.Equal(t, true, flags["no-sandbox"])
-	require.Equal(t, true, flags["disable-dev-shm-usage"])
+	r := require.New(t)
+
+	r.NotContains(sandboxExecFlags(Settings{}), "no-sandbox")
+	r.NotContains(sandboxExecFlags(Settings{ChromePath: "/usr/bin/chromium"}), "no-sandbox")
+	r.Equal(map[string]any{"no-sandbox": true}, sandboxExecFlags(Settings{NoSandbox: true}),
+		"the operator's opt-in is the only way to drop the sandbox")
+}
+
+// TestExecAllocatorCommandLine runs the real exec allocator against a fake
+// Chrome that records its arguments, so the flag set under test is the one
+// chromedp actually passes, not a map built beside it.
+//
+//nolint:paralleltest // spawns processes; kept serial for clarity
+func TestExecAllocatorCommandLine(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake Chrome is a shell script")
+	}
+
+	for _, tc := range []struct {
+		name      string
+		settings  Settings
+		noSandbox bool
+	}{
+		{name: "default keeps the sandbox", settings: Settings{}, noSandbox: false},
+		{name: "operator opt-in drops it", settings: Settings{NoSandbox: true}, noSandbox: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := require.New(t)
+
+			argsFile := filepath.Join(t.TempDir(), "args")
+			fake := filepath.Join(t.TempDir(), "chrome")
+			script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsFile + "\nexit 1\n"
+			r.NoError(os.WriteFile(fake, []byte(script), 0o755))
+
+			current := tc.settings
+			current.ChromePath = fake
+
+			allocCtx, allocCancel := allocator(t.Context(), current, nil, nil, nil)
+			defer allocCancel()
+
+			browserCtx, browserCancel := chromedp.NewContext(allocCtx)
+			defer browserCancel()
+
+			r.Error(chromedp.Run(browserCtx), "the fake Chrome exits at once")
+
+			raw, err := os.ReadFile(argsFile)
+			r.NoError(err)
+
+			args := strings.Split(strings.TrimSpace(string(raw)), "\n")
+			r.Contains(args, "--disable-dev-shm-usage", "chromedp's defaults keep the shared-memory flag")
+
+			if tc.noSandbox {
+				r.Contains(args, "--no-sandbox")
+			} else {
+				r.NotContains(args, "--no-sandbox")
+			}
+		})
+	}
+}
+
+// Start failures as chromedp's exec allocator reports them.
+var (
+	errChromeNoSandbox = errors.New("chrome failed to start:\n" +
+		"[0101/000000.000:FATAL:zygote_host_impl_linux.cc(127)] No usable sandbox! Update your kernel")
+	errChromeOtherCrash = errors.New("chrome failed to start: some other crash")
+	errChromeMissing    = errors.New(`exec: "chrome": executable file not found in $PATH`)
+)
+
+// TestOpenFailureMessageNamesTheSandboxSetting: Chrome refusing to start for
+// want of a sandbox tells the operator how to fix it; any other start failure
+// keeps its message.
+func TestOpenFailureMessageNamesTheSandboxSetting(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	msg := openFailureMessage(Settings{}, errChromeNoSandbox)
+	r.Equal(noUsableSandboxMessage, msg)
+	r.Contains(msg, "SP_CHECKERS_BROWSER_NO_SANDBOX")
+	r.Contains(msg, "-chrome image")
+
+	r.Equal(errBrowserStart.Error()+": "+errChromeOtherCrash.Error(),
+		openFailureMessage(Settings{}, errChromeOtherCrash))
+
+	r.Equal(chromeMissingMessage, openFailureMessage(Settings{}, errChromeMissing))
+}
+
+// TestExecSandboxFailureReachesTheCheckResult: the whole path, from a Chrome
+// that dies with "No usable sandbox!" to the check's error output.
+//
+//nolint:paralleltest // mutates the process-wide settings
+func TestExecSandboxFailureReachesTheCheckResult(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake Chrome is a shell script")
+	}
+
+	r := require.New(t)
+
+	fake := filepath.Join(t.TempDir(), "chrome")
+	script := "#!/bin/sh\necho '[1:1:FATAL:zygote_host_impl_linux.cc] No usable sandbox!' >&2\nexit 1\n"
+	r.NoError(os.WriteFile(fake, []byte(script), 0o755))
+
+	withSettings(t, Settings{ChromePath: fake})
+
+	checker := &BrowserChecker{}
+	result, err := checker.Execute(t.Context(), browserSpec(5*time.Second))
+
+	r.NoError(err)
+	r.Equal(checkerdef.StatusError, result.Status)
+	r.Contains(result.Output["error"], "SP_CHECKERS_BROWSER_NO_SANDBOX")
 }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Smoke test of the -chrome image: starts it as its container user (65532) and
 # runs a REAL browser check through the API, so SolidPing's own Chrome launch
-# (with the container-safe flags) is exercised. A release whose binary lacks
-# those flags ("No usable sandbox") fails here, before anything is pushed.
+# through the image's /usr/local/bin/chrome wrapper (which owns the
+# container-safe flags) is exercised. An image whose wrapper lacks them
+# ("No usable sandbox") fails here, before anything is pushed.
 #
 #   scripts/chrome-image-smoke.sh <image> [host-port]
 #

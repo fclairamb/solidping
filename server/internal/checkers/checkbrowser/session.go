@@ -376,12 +376,15 @@ func cdpUnreachableMessage(cdpURL string, err error) string {
 func openFailureMessage(current Settings, err error) string {
 	errMsg := err.Error()
 
-	if current.Remote() {
+	switch {
+	case current.Remote():
 		if isCDPTransportError(errMsg) {
 			return "lost the remote Chrome (CDP) connection to " + current.CDPURL + ": " + errMsg +
 				" — check that the headless-shell sidecar is running and reachable"
 		}
-	} else if isChromeMissingError(errMsg) {
+	case isNoSandboxError(errMsg):
+		return noUsableSandboxMessage
+	case isChromeMissingError(errMsg):
 		return chromeMissingMessage
 	}
 
@@ -393,6 +396,20 @@ func openFailureMessage(current Settings, err error) string {
 const chromeMissingMessage = "Chrome/Chromium not found: install headless Chrome on this worker, " +
 	"set checkers.browser.chrome_path (SP_CHECKERS_BROWSER_CHROME_PATH), or point " +
 	"checkers.browser.cdp_url (SP_CHECKERS_BROWSER_CDP_URL) at a headless-shell container"
+
+// noUsableSandboxMessage is the exec path's "Chrome cannot sandbox itself
+// here", naming the ways out. A custom container that relied on the server
+// passing --no-sandbox by default gets this instead of a bare start failure.
+const noUsableSandboxMessage = "Chrome failed to start: no usable sandbox on this worker. " +
+	"Use the -chrome image (its wrapper runs Chrome without the sandbox), point " +
+	"checkers.browser.cdp_url (SP_CHECKERS_BROWSER_CDP_URL) at a separate headless-shell container, " +
+	"or, if every check author is trusted, set checkers.browser.no_sandbox (SP_CHECKERS_BROWSER_NO_SANDBOX=true)"
+
+// isNoSandboxError recognizes Chrome refusing to start because the host
+// gives it no sandbox ("No usable sandbox!").
+func isNoSandboxError(errMsg string) bool {
+	return strings.Contains(errMsg, "No usable sandbox")
+}
 
 // Infra reports whether err means the BROWSER is gone (the CDP socket closed,
 // the target crashed, the page was closed under us) as opposed to a
