@@ -265,7 +265,7 @@ export function DependencyTreeCanvas({
   const viewBox = `0 0 ${Math.max(layout.width, 1)} ${Math.max(layout.height, 1)}`;
 
   return (
-    <div className="relative h-[420px] min-w-0 overflow-hidden rounded-xl border bg-card md:h-[600px]">
+    <div className="relative h-[420px] min-w-0 overflow-hidden rounded-xl border bg-card md:h-[clamp(420px,calc(100dvh-380px),760px)]">
       <svg
         ref={svgRef}
         viewBox={viewBox}
@@ -345,6 +345,15 @@ export function DependencyTreeCanvas({
                   onSelectNode(selected ? null : box.uid);
                 }}
               >
+                {/* Visual hover tooltip with the full, untruncated name.
+                    The accessible name comes from aria-label above, so the
+                    <title> is not announced twice (spec §"Accessibility"). */}
+                <title>
+                  {t("node.label", {
+                    name: node.name || node.slug,
+                    status: t(`status.${status}`),
+                  })}
+                </title>
                 {node.openIncident && (
                   // §"Health semantics": solid thick ring = root of an open
                   // cascade; thin dashed = rolled up / paging-suppressed.
