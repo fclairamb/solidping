@@ -443,5 +443,27 @@
     "saveFailed": "Could not save the post-mortem",
     "drafted": "Post-mortem drafted from the timeline",
     "draftFailed": "Could not draft the post-mortem"
+  },
+  "declare": {
+    "button": "Declare incident",
+    "title": "Declare an incident by hand",
+    "description": "Open an incident yourself, for a problem the checks cannot see.",
+    "fieldTitle": "Title",
+    "fieldSeverity": "Severity",
+    "severityCritical": "Critical",
+    "severityMajor": "Major",
+    "severityMinor": "Minor",
+    "fieldDescription": "Description (optional)",
+    "fieldTarget": "Target",
+    "targetNone": "No target",
+    "targetCheck": "A check",
+    "targetGroup": "A check group",
+    "pickCheck": "Pick a check",
+    "pickGroup": "Pick a check group",
+    "titleRequired": "Title is required.",
+    "titleTooLong": "Title must be at most {{max}} characters.",
+    "descriptionTooLong": "Description must be at most {{max}} characters.",
+    "success": "Incident declared.",
+    "failed": "Could not declare the incident."
   }
 }

@@ -238,7 +238,7 @@ restarts either period.
 | Recovery Period | `recoveryPeriodSeconds` | `recoveryPeriod` | `120` (2 minutes) |
 | Regions that must fail | `failQuorum` | `failQuorum` | `default` |
 
-Both periods accept 0 to 86400 seconds (one day). The API takes seconds,
+Both periods accept 0 to 2592000 seconds (30 days). A long confirmation period (a week, a month) is the way to keep a noisy, low-stakes check from opening incidents: the clock resets on the first success, so a check that only fails now and then never opens one, while a check that keeps failing still does. The API takes seconds,
 config as code a duration such as `90s` or `2m`.
 
 **Escalation** is still a count. `incident.escalated` is sent once, when the
@@ -480,3 +480,9 @@ SolidPing tracks incident metrics:
 
 - **Incident Count** - Number of incidents over time
 - **Availability** - Share of results that were `up` or `warning`, over every region's results
+
+## Declaring an incident from the dashboard
+
+Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and an optional target: one check or one check group, never both.
+
+Once declared, you land on the incident page, where it shows "Declared by a person". Declaring a second incident on a check group that already has an open one is refused with a conflict error.

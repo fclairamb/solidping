@@ -238,15 +238,15 @@ func isUUID(s string) bool {
 }
 
 // errIncidentPeriodOutOfRange is returned when ConfirmationPeriodSeconds
-// or RecoveryPeriodSeconds is outside [0, 86400]. Cap is one day so
+// or RecoveryPeriodSeconds is outside [0, 2592000]. Cap is 30 days so
 // typos can't accidentally suspend alerting indefinitely.
-var errIncidentPeriodOutOfRange = errors.New("must be between 0 and 86400 seconds (one day)")
+var errIncidentPeriodOutOfRange = errors.New("must be between 0 and 2592000 seconds (30 days)")
 
 // MaxIncidentPeriodSeconds is the inclusive upper bound on
 // ConfirmationPeriodSeconds / RecoveryPeriodSeconds. Exported so callers
 // outside this package (the third-party importers) can clamp foreign values
 // into range instead of failing the whole check on import.
-const MaxIncidentPeriodSeconds = 86400
+const MaxIncidentPeriodSeconds = 30 * 86400
 
 // validateIncidentPeriod range-checks a confirmation/recovery period in
 // seconds. 0 is allowed and means "fire immediately on the first signal".

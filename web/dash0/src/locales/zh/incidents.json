@@ -443,5 +443,27 @@
     "saveFailed": "无法保存事后复盘",
     "drafted": "已根据时间线起草事后复盘",
     "draftFailed": "无法起草事后复盘"
+  },
+  "declare": {
+    "button": "声明事件",
+    "title": "手动声明事件",
+    "description": "为检查无法发现的问题自行创建一个事件。",
+    "fieldTitle": "标题",
+    "fieldSeverity": "严重程度",
+    "severityCritical": "严重",
+    "severityMajor": "重大",
+    "severityMinor": "轻微",
+    "fieldDescription": "描述（可选）",
+    "fieldTarget": "目标",
+    "targetNone": "无目标",
+    "targetCheck": "一项检查",
+    "targetGroup": "一个检查组",
+    "pickCheck": "选择检查",
+    "pickGroup": "选择检查组",
+    "titleRequired": "标题为必填项。",
+    "titleTooLong": "标题最多 {{max}} 个字符。",
+    "descriptionTooLong": "描述最多 {{max}} 个字符。",
+    "success": "事件已声明。",
+    "failed": "无法声明事件。"
   }
 }
