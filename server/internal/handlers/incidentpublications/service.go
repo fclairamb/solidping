@@ -1916,33 +1916,39 @@ func (s *Service) namesOnPage(
 			continue
 		}
 
-		if target.ResourcePublicName != nil && *target.ResourcePublicName != "" {
-			names = append(names, *target.ResourcePublicName)
-
-			continue
-		}
-
-		if target.ViaAggregate {
-			continue
-		}
-
-		if target.ViaGroup {
-			if groupUID != nil {
-				if group, gErr := s.db.GetCheckGroup(ctx, orgUID, *groupUID); gErr == nil && group != nil {
-					names = append(names, group.Name)
-				}
-			}
-
-			continue
-		}
-
-		if check, cErr := s.db.GetCheck(ctx, orgUID, checkUID); cErr == nil && check != nil &&
-			check.Name != nil && *check.Name != "" {
-			names = append(names, *check.Name)
+		if name := s.targetName(ctx, orgUID, target, checkUID, groupUID); name != "" {
+			names = append(names, name)
 		}
 	}
 
 	return names
+}
+
+// targetName is the public name of one target of the check: its public name,
+// else the group's or the check's name. An aggregate has no fallback ("").
+func (s *Service) targetName(
+	ctx context.Context, orgUID string, target *db.StatusPageTarget, checkUID string, groupUID *string,
+) string {
+	switch {
+	case target.ResourcePublicName != nil && *target.ResourcePublicName != "":
+		return *target.ResourcePublicName
+	case target.ViaAggregate:
+		return ""
+	case target.ViaGroup:
+		if groupUID != nil {
+			if group, gErr := s.db.GetCheckGroup(ctx, orgUID, *groupUID); gErr == nil && group != nil {
+				return group.Name
+			}
+		}
+
+		return ""
+	}
+
+	if check, cErr := s.db.GetCheck(ctx, orgUID, checkUID); cErr == nil && check != nil && check.Name != nil {
+		return *check.Name
+	}
+
+	return ""
 }
 
 // affectedName returns the single best public name for an incident on a page,

@@ -243,27 +243,8 @@ func (s *Service) AutoPublish(ctx context.Context, orgUID, incidentUID, statusPa
 		return fmt.Errorf("auto-publish: look up existing publication: %w", findErr)
 	}
 
-	// One group, one public entry per page (spec 2026-08-24-14). Members now
-	// each get their own incident — internally that is correct, publicly it
-	// would be six near-identical notices for one outage. The first member to
-	// publish owns the entry; this one appends an "also affecting X" note to it
-	// instead of minting a second.
-	if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
-		if s.consolidateIntoSibling(ctx, page, incident, s.groupSiblingIncidents(ctx, incident, *groupUID, true)) {
-			return nil
-		}
-	}
-
-	// The same rule for the aggregates of this page that contain the check
-	// (spec 2026-12-06-03), with their siblings taken on this page only. An
-	// older member whose own job has not fired yet publishes first, so the
-	// entry is owned by the oldest incident whichever job fires first.
-	if len(s.coveringAggregates(ctx, page.UID, incident.CheckUID)) > 0 {
-		s.publishOlderAggregateSiblings(ctx, orgUID, page, incident)
-
-		if s.consolidateIntoSibling(ctx, page, incident, s.aggregateSiblingIncidents(ctx, incident, page.UID, true)) {
-			return nil
-		}
+	if s.joinSiblingEntry(ctx, orgUID, page, incident) {
+		return nil
 	}
 
 	title := s.templatedTitle(ctx, orgUID, page, incident)
@@ -295,6 +276,37 @@ func (s *Service) AutoPublish(ctx context.Context, orgUID, incidentUID, statusPa
 	s.publishHint(ctx, orgUID)
 
 	return nil
+}
+
+// joinSiblingEntry folds the incident into the public entry of a sibling on
+// the page, and reports whether it did.
+//
+// One group, one public entry per page (spec 2026-08-24-14). Members each get
+// their own incident: internally that is correct, publicly it would be six
+// near-identical notices for one outage. The first member to publish owns the
+// entry; this one appends an "also affecting X" note to it instead of minting
+// a second.
+//
+// The same rule holds for the aggregates of this page that contain the check
+// (spec 2026-12-06-03), with their siblings taken on this page only. An older
+// member whose own job has not fired yet publishes first, so the entry is
+// owned by the oldest incident whichever job fires first.
+func (s *Service) joinSiblingEntry(
+	ctx context.Context, orgUID string, page *models.StatusPage, incident *models.Incident,
+) bool {
+	if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
+		if s.consolidateIntoSibling(ctx, page, incident, s.groupSiblingIncidents(ctx, incident, *groupUID, true)) {
+			return true
+		}
+	}
+
+	if len(s.coveringAggregates(ctx, page.UID, incident.CheckUID)) == 0 {
+		return false
+	}
+
+	s.publishOlderAggregateSiblings(ctx, orgUID, page, incident)
+
+	return s.consolidateIntoSibling(ctx, page, incident, s.aggregateSiblingIncidents(ctx, incident, page.UID, true))
 }
 
 // pageStillEligible re-runs the policy for one page at job fire time.

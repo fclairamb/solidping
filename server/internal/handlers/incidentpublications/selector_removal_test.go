@@ -180,8 +180,14 @@ func TestAffectedResources_AggregateRemovalMirrorsGroupRemoval(t *testing.T) {
 	)
 
 	aggregateBefore, aggregateAfter := affectedAfter(t,
-		func(_ context.Context, setup *pubSetup, _ *statuspages.Service) {
-			setup.resource = setup.addAggregate(name, setup.check)
+		func(ctx context.Context, setup *pubSetup, _ *statuspages.Service) {
+			resource := models.NewStatusPageAggregateResource(setup.section.UID,
+				&models.ResourceSelector{CheckUIDs: []string{setup.check.UID}}, 1)
+			resource.PublicName = &name
+			require.NoError(t, setup.dbSvc.CreateStatusPageResource(ctx, resource))
+			require.NoError(t, setup.dbSvc.UpdateStatusPageResourceMembers(
+				ctx, resource.UID, []string{setup.check.UID}, nil))
+			setup.resource = resource
 		},
 		removeResource,
 	)

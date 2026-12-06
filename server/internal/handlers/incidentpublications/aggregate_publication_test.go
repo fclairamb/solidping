@@ -87,7 +87,9 @@ func aggregateProbe(t *testing.T, ownNames ...string) (*pubSetup, *models.Status
 
 	probe := newPubSetup(t, setupOptions{autoPublish: true, delaySeconds: 0, noResource: true})
 
-	members := []*models.Check{probe.check}
+	members := make([]*models.Check, 0, 1+len(ownNames))
+	members = append(members, probe.check)
+
 	for idx, name := range ownNames {
 		members = append(members, probe.addMember("core-member-"+string(rune('a'+idx)), name))
 	}
@@ -645,4 +647,52 @@ func TestAggregateMembersFailingAtTheSameInstant(t *testing.T) {
 	openIncident(t, probe, members[1], "core-member-a is down")
 
 	require.Len(t, probe.publications(), 1)
+}
+
+// TestUnnamedComponentsFallBackToGroupAndCheckNames: a group or check
+// component without a public name is named after the group or the check, the
+// fallback an aggregate never gets.
+func TestUnnamedComponentsFallBackToGroupAndCheckNames(t *testing.T) {
+	t.Parallel()
+
+	t.Run("group", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		ctx := t.Context()
+
+		probe := newPubSetup(t, setupOptions{autoPublish: true, delaySeconds: 0, noResource: true})
+
+		group := models.NewCheckGroup(probe.org.UID, "Billing platform", "billing-platform")
+		r.NoError(probe.dbSvc.CreateCheckGroup(ctx, group))
+		r.NoError(probe.dbSvc.UpdateCheck(ctx, probe.check.UID, &models.CheckUpdate{CheckGroupUID: &group.UID}))
+		r.NoError(probe.dbSvc.CreateStatusPageResource(ctx,
+			models.NewStatusPageGroupResource(probe.section.UID, group.UID, 1)))
+
+		openIncident(t, probe, probe.check, "payments-api is down")
+
+		pubs := probe.publications()
+		r.Len(pubs, 1)
+		r.Contains(pubs[0].PublicTitle, "Billing platform")
+	})
+
+	t.Run("check", func(t *testing.T) {
+		t.Parallel()
+
+		r := require.New(t)
+		ctx := t.Context()
+
+		probe := newPubSetup(t, setupOptions{autoPublish: true, delaySeconds: 0, noResource: true})
+
+		name := "Checkout API"
+		r.NoError(probe.dbSvc.UpdateCheck(ctx, probe.check.UID, &models.CheckUpdate{Name: &name}))
+		r.NoError(probe.dbSvc.CreateStatusPageResource(ctx,
+			models.NewStatusPageResource(probe.section.UID, probe.check.UID, 1)))
+
+		openIncident(t, probe, probe.check, "payments-api is down")
+
+		pubs := probe.publications()
+		r.Len(pubs, 1)
+		r.Contains(pubs[0].PublicTitle, name)
+	})
 }

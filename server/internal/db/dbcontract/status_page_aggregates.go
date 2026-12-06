@@ -148,11 +148,16 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	must.NotContains(pageUIDs, page.UID)
 }
 
+// ownTarget labels a target that is the check's own resource.
+const ownTarget = "own"
+
 // runStatusPageAggregateTargets pins the aggregate arm of
 // ListStatusPageTargetsForCheck (spec 2026-12-06-03) on every dialect: a
 // member check is displayed by each aggregate that contains it, flagged
 // ViaAggregate and never ViaGroup, next to its own and its group's resources;
 // a non-member check is displayed by none.
+//
+//nolint:funlen // linear contract scenario
 func runStatusPageAggregateTargets(t *testing.T, fix *fixture) {
 	t.Helper()
 
@@ -209,7 +214,7 @@ func runStatusPageAggregateTargets(t *testing.T, fix *fixture) {
 			case target.ViaGroup:
 				out[target.ResourceUID] = "group"
 			default:
-				out[target.ResourceUID] = "check"
+				out[target.ResourceUID] = ownTarget
 			}
 		}
 
@@ -221,14 +226,14 @@ func runStatusPageAggregateTargets(t *testing.T, fix *fixture) {
 	must.NoError(err)
 	must.Equal(map[string]string{
 		aggA.UID: "aggregate:" + nameA, aggB.UID: "aggregate:" + nameB,
-		own.UID: "check", groupRes.UID: "group",
+		own.UID: ownTarget, groupRes.UID: "group",
 	}, kinds(targets))
 
 	// Without the group: the group resource drops out, the aggregates stay.
 	targets, err = svc.ListStatusPageTargetsForCheck(ctx, shared.UID, nil)
 	must.NoError(err)
 	must.Equal(map[string]string{
-		aggA.UID: "aggregate:" + nameA, aggB.UID: "aggregate:" + nameB, own.UID: "check",
+		aggA.UID: "aggregate:" + nameA, aggB.UID: "aggregate:" + nameB, own.UID: ownTarget,
 	}, kinds(targets))
 
 	targets, err = svc.ListStatusPageTargetsForCheck(ctx, only.UID, nil)

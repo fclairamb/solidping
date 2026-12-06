@@ -30,20 +30,7 @@ import (
 func (s *Service) automaticImpacts(
 	ctx context.Context, pub *models.IncidentPublication, ref *models.Incident, refActive bool,
 ) []models.ImpactChange {
-	groupUID := s.incidentGroupUID(ctx, ref)
-
-	var groupActive []*models.Incident
-	if refActive {
-		groupActive = append(groupActive, ref)
-	}
-
-	if groupUID != nil {
-		groupActive = append(groupActive, s.groupSiblingIncidents(ctx, ref, *groupUID, true)...)
-	}
-
-	// The aggregate siblings only widen the set of checks whose components are
-	// looked at; an aggregate's own level reads its members' incidents itself.
-	active := appendNewIncidents(groupActive, s.aggregateSiblingIncidents(ctx, ref, pub.StatusPageUID, true))
+	groupUID, groupActive, active := s.activeSiblingSets(ctx, pub, ref, refActive)
 
 	checkUIDs := make([]string, 0, 1+len(active))
 	checkUIDs = append(checkUIDs, ref.CheckUID)
@@ -98,6 +85,30 @@ func (s *Service) automaticImpacts(
 	}
 
 	return changes
+}
+
+// activeSiblingSets returns ref's group, the active incidents of that group
+// (ref included when refActive), and those plus the active aggregate siblings
+// on the publication's page. The aggregate siblings only widen the set of
+// checks whose components are looked at; an aggregate's own level reads its
+// members' incidents itself.
+func (s *Service) activeSiblingSets(
+	ctx context.Context, pub *models.IncidentPublication, ref *models.Incident, refActive bool,
+) (*string, []*models.Incident, []*models.Incident) {
+	groupUID := s.incidentGroupUID(ctx, ref)
+
+	var groupActive []*models.Incident
+	if refActive {
+		groupActive = append(groupActive, ref)
+	}
+
+	if groupUID != nil {
+		groupActive = append(groupActive, s.groupSiblingIncidents(ctx, ref, *groupUID, true)...)
+	}
+
+	active := appendNewIncidents(groupActive, s.aggregateSiblingIncidents(ctx, ref, pub.StatusPageUID, true))
+
+	return groupUID, groupActive, active
 }
 
 // appendNewIncidents appends the incidents of extra not already in base.
