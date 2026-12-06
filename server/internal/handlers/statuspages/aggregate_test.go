@@ -759,3 +759,65 @@ func TestDiffMembers(t *testing.T) {
 	require.Empty(t, add)
 	require.Empty(t, remove)
 }
+
+// TestAggregate_EmbedAndKioskPayloadsHideTheSelector pins the two remaining
+// public surfaces: the embed widget (the page view and summary, requested
+// with the narrowest and the widest include sets) and the kiosk wallboard
+// (the same reads, opened by a kiosk token). None may carry the selector or
+// any admin-only diagnostic of an aggregate.
+func TestAggregate_EmbedAndKioskPayloadsHideTheSelector(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, svc, org := setupStatusPagesTest(t)
+	page, section := seedPageWithSection(ctx, t, svc, org.Slug, "")
+
+	member := seedLabeledCheck(ctx, t, svc, org.UID, "Secret member name", map[string]string{"team": "payments"})
+	createAggregate(ctx, t, svc, org.Slug, page.UID, section.UID, "Payments",
+		map[string]any{"labels": map[string]string{"team": "payments"}})
+
+	token, err := svc.GenerateKioskToken(ctx, org.Slug, page.Slug)
+	r.NoError(err)
+
+	kiosk := kioskCtx(ctx, token.Token)
+
+	payloads := map[string]string{}
+
+	for name, opts := range map[string]ViewOptions{"all": AllViewOptions(), "none": {}} {
+		embed, viewErr := svc.ViewStatusPage(ctx, org.Slug, page.Slug, opts)
+		r.NoError(viewErr)
+
+		payloads["embed-"+name] = mustMarshalJSON(t, embed)
+
+		wall, viewErr := svc.ViewStatusPage(kiosk, org.Slug, page.Slug, opts)
+		r.NoError(viewErr)
+
+		payloads["kiosk-"+name] = mustMarshalJSON(t, wall)
+
+		wallDefault, viewErr := svc.ViewDefaultStatusPage(kiosk, org.Slug, opts)
+		r.NoError(viewErr)
+
+		payloads["kiosk-default-"+name] = mustMarshalJSON(t, wallDefault)
+	}
+
+	embedSummary, err := svc.ViewStatusPageSummary(ctx, org.Slug, page.Slug)
+	r.NoError(err)
+
+	payloads["embed-summary"] = mustMarshalJSON(t, embedSummary)
+
+	kioskSummary, err := svc.ViewStatusPageSummary(kiosk, org.Slug, page.Slug)
+	r.NoError(err)
+
+	payloads["kiosk-summary"] = mustMarshalJSON(t, kioskSummary)
+
+	for name, payload := range payloads {
+		for _, forbidden := range []string{
+			"selector", "memberCount", "selectorMatchTotal", "selectorTruncated",
+			"selectorMissingCheckUids", "checkUids", "payments", "Secret member name", member.UID,
+		} {
+			r.NotContains(payload, forbidden, name)
+		}
+	}
+
+	r.Contains(payloads["kiosk-all"], "Payments", "positive control: the aggregate is rendered")
+}
