@@ -69,6 +69,10 @@ type StatusPageTarget struct {
 	// than the check itself. A group resource renders as one public component,
 	// so its members are never named individually.
 	ViaGroup bool
+	// ViaAggregate reports whether the resource is an aggregate whose members
+	// contain the check (spec 2026-12-06-03). Like a group resource it renders
+	// as one public component; its public name is always set.
+	ViaAggregate bool
 }
 
 // PublicStatusUpdate holds a status update row for public status page display.
@@ -1426,8 +1430,8 @@ type Service interface {
 	// or a public status page would lose the incident it is narrating.
 	CountIncidentPublicationsForIncident(ctx context.Context, incidentUID string) (int, error)
 	// ListStatusPageTargetsForCheck returns every live status-page resource
-	// that displays the given check — directly, or through the check's group
-	// (status_page_resources reference checks AND check groups). It is the
+	// that displays the given check — directly, through the check's group, or
+	// through an aggregate whose members contain it. It is the
 	// reverse of the page→resource walk the public renderer does, and the
 	// entry point of the auto-publish policy.
 	ListStatusPageTargetsForCheck(

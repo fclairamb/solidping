@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -145,4 +146,97 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	pageUIDs, err = svc.ListSelectorSectionPageUIDs(ctx, fix.org.UID)
 	must.NoError(err)
 	must.NotContains(pageUIDs, page.UID)
+}
+
+// runStatusPageAggregateTargets pins the aggregate arm of
+// ListStatusPageTargetsForCheck (spec 2026-12-06-03) on every dialect: a
+// member check is displayed by each aggregate that contains it, flagged
+// ViaAggregate and never ViaGroup, next to its own and its group's resources;
+// a non-member check is displayed by none.
+func runStatusPageAggregateTargets(t *testing.T, fix *fixture) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+	svc := fix.svc
+
+	group := models.NewCheckGroup(fix.org.UID, "Targets group", "targets-group")
+	must.NoError(svc.CreateCheckGroup(ctx, group))
+
+	shared := models.NewCheck(fix.org.UID, "targets-shared", "http")
+	shared.CheckGroupUID = &group.UID
+	only := models.NewCheck(fix.org.UID, "targets-only-b", "http")
+	outsider := models.NewCheck(fix.org.UID, "targets-outsider", "http")
+
+	for _, check := range []*models.Check{shared, only, outsider} {
+		must.NoError(svc.CreateCheck(ctx, check))
+	}
+
+	page := models.NewStatusPage(fix.org.UID, "Targets", "targets")
+	must.NoError(svc.CreateStatusPage(ctx, page))
+
+	section := models.NewStatusPageSection(page.UID, "Core", "core", 0)
+	must.NoError(svc.CreateStatusPageSection(ctx, section))
+
+	nameA, nameB := "Aggregate A", "Aggregate B"
+	aggA := models.NewStatusPageAggregateResource(section.UID,
+		&models.ResourceSelector{CheckUIDs: []string{shared.UID}}, 1)
+	aggA.PublicName = &nameA
+	aggB := models.NewStatusPageAggregateResource(section.UID,
+		&models.ResourceSelector{CheckUIDs: []string{shared.UID, only.UID}}, 2)
+	aggB.PublicName = &nameB
+	own := models.NewStatusPageResource(section.UID, shared.UID, 3)
+	groupRes := models.NewStatusPageGroupResource(section.UID, group.UID, 4)
+
+	for _, resource := range []*models.StatusPageResource{aggA, aggB, own, groupRes} {
+		must.NoError(svc.CreateStatusPageResource(ctx, resource))
+	}
+
+	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggA.UID, []string{shared.UID}, nil))
+	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggB.UID, []string{shared.UID, only.UID}, nil))
+
+	kinds := func(targets []*db.StatusPageTarget) map[string]string {
+		out := map[string]string{}
+
+		for _, target := range targets {
+			must.Equal(page.UID, target.PageUID)
+			must.Equal(section.UID, target.SectionUID)
+			must.False(target.ViaGroup && target.ViaAggregate)
+
+			switch {
+			case target.ViaAggregate:
+				out[target.ResourceUID] = "aggregate:" + *target.ResourcePublicName
+			case target.ViaGroup:
+				out[target.ResourceUID] = "group"
+			default:
+				out[target.ResourceUID] = "check"
+			}
+		}
+
+		return out
+	}
+
+	// A check covered by two aggregates, its own resource and its group.
+	targets, err := svc.ListStatusPageTargetsForCheck(ctx, shared.UID, &group.UID)
+	must.NoError(err)
+	must.Equal(map[string]string{
+		aggA.UID: "aggregate:" + nameA, aggB.UID: "aggregate:" + nameB,
+		own.UID: "check", groupRes.UID: "group",
+	}, kinds(targets))
+
+	// Without the group: the group resource drops out, the aggregates stay.
+	targets, err = svc.ListStatusPageTargetsForCheck(ctx, shared.UID, nil)
+	must.NoError(err)
+	must.Equal(map[string]string{
+		aggA.UID: "aggregate:" + nameA, aggB.UID: "aggregate:" + nameB, own.UID: "check",
+	}, kinds(targets))
+
+	targets, err = svc.ListStatusPageTargetsForCheck(ctx, only.UID, nil)
+	must.NoError(err)
+	must.Equal(map[string]string{aggB.UID: "aggregate:" + nameB}, kinds(targets))
+
+	// A check that is in no aggregate is displayed by none.
+	targets, err = svc.ListStatusPageTargetsForCheck(ctx, outsider.UID, nil)
+	must.NoError(err)
+	must.Empty(targets)
 }
