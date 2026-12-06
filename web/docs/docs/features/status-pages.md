@@ -172,6 +172,14 @@ the dashboard lists it as deleted and drops it from the list when you next save.
 Above 200 matching checks, the first 200 by name are members and the dashboard
 says how many were left out.
 
+Incidents on the members are auto-published like a group's: one public entry
+per outage of the component on each page, named by its public name, joined by
+the other members that fail while it is open, and closed when the last of them
+recovers. A check in several aggregated components of one page (or shown on its
+own there too) still gets one entry on that page, with a level on each
+component. A check leaving the component while an entry is open does not touch
+the entry.
+
 In the dashboard, click **+** on a section, switch to the **Aggregated** tab and
 pick the source. The row then shows how many checks the component rolls up, and
 warns when the rule matches nothing.
@@ -672,9 +680,10 @@ update) posts a `resolved` update carrying them when levels were still open.
 
 **Automation.** An auto-published incident declares levels on the components
 covering the check: `major_outage` for a check that is down,
-`degraded_performance` for a degraded one, and for a group component
-`partial_outage` while some members are down, `major_outage` once all of them
-are. A member recovering lowers the group's level, a recovery closes it. The
+`degraded_performance` for a degraded one, and for a group or aggregated
+component `partial_outage` while some members are down, `major_outage` once all
+of them are. A member recovering lowers the component's level, a recovery
+closes it. The
 automation **never overrides a level a person set**: once you pick a level for
 a component, the automation leaves that component alone until the incident is
 resolved. Every caller counts as a person here: a level written through MCP,
