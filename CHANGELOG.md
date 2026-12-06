@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.65.0](https://github.com/fclairamb/solidping/compare/v0.64.0...v0.65.0) (2026-12-06)
+
+
+### Features
+
+* **docker:** browser checks out of the box with a -chrome image ([#1256](https://github.com/fclairamb/solidping/issues/1256)) ([a850370](https://github.com/fclairamb/solidping/commit/a850370000c3d362f303bf1fc2fe1b1082f635fb))
+* **incidents:** 30-day confirmation period cap and declare incident from the dashboard ([#1264](https://github.com/fclairamb/solidping/issues/1264)) ([36c4557](https://github.com/fclairamb/solidping/commit/36c455770b26bef4e1355d40b919fad478143d16))
+* **status-pages:** hide the subscription widget with settings.subscriptions.hidden ([#1258](https://github.com/fclairamb/solidping/issues/1258)) ([dabd6a1](https://github.com/fclairamb/solidping/commit/dabd6a11290de29aad565283006817453ec9d868))
+
+
+### Bug Fixes
+
+* **dash0:** status updates keep the time they were posted at ([#1253](https://github.com/fclairamb/solidping/issues/1253)) ([becf916](https://github.com/fclairamb/solidping/commit/becf916c1ab2e67664722a282e4f53a0f7a3d615))
+* **dashboard:** keep the glance row picker on one line on phones ([#1232](https://github.com/fclairamb/solidping/issues/1232)) ([6cf26b3](https://github.com/fclairamb/solidping/commit/6cf26b3e58dd146836d3d9598644351bcbfddf4a))
+* **deps:** update go dependencies (non-major) ([#1225](https://github.com/fclairamb/solidping/issues/1225)) ([c095d96](https://github.com/fclairamb/solidping/commit/c095d966437b6b042ac31c4cbb7f84d75917de35))
+* **deps:** update go dependencies (non-major) ([#1247](https://github.com/fclairamb/solidping/issues/1247)) ([13cde90](https://github.com/fclairamb/solidping/commit/13cde90415de8f4dfc751e689f2a7232b0f1e3fe))
+* **deps:** update go dependencies (non-major) ([#1266](https://github.com/fclairamb/solidping/issues/1266)) ([d586b98](https://github.com/fclairamb/solidping/commit/d586b983e7cbf1eccecd4b8e51bac17be1cc6636))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.12.2 ([#1227](https://github.com/fclairamb/solidping/issues/1227)) ([2cc8e29](https://github.com/fclairamb/solidping/commit/2cc8e293da895a8c5d2591bd25fefdd581ff8451))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.12.3 ([#1240](https://github.com/fclairamb/solidping/issues/1240)) ([a229b53](https://github.com/fclairamb/solidping/commit/a229b538d4a366c82fd1c982ef5555a6412a4486))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.13.0 ([#1246](https://github.com/fclairamb/solidping/issues/1246)) ([cf151b0](https://github.com/fclairamb/solidping/commit/cf151b0394cf4f7d1867194ae6a07de2fb2f65b8))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.14.0 ([#1249](https://github.com/fclairamb/solidping/issues/1249)) ([f366e0e](https://github.com/fclairamb/solidping/commit/f366e0ee2dee2b183a8e1df0ae950fed07175a55))
+* **deps:** update module golang.org/x/crypto to v0.60.0 ([#1254](https://github.com/fclairamb/solidping/issues/1254)) ([d4dd80f](https://github.com/fclairamb/solidping/commit/d4dd80f7d5c47822ad02325fa22afa463364e821))
+* **docker:** follow only the stable headless-shell tag, smoke-test it on PRs ([#1267](https://github.com/fclairamb/solidping/issues/1267)) ([abb9188](https://github.com/fclairamb/solidping/commit/abb9188421b64e95125b13d9a62afbd03424e021))
+* **docker:** start Chrome in the -chrome image with the container flags ([#1261](https://github.com/fclairamb/solidping/issues/1261)) ([41b151f](https://github.com/fclairamb/solidping/commit/41b151f50367a985f2ce82ca8fed4314fc89d65b))
+* **security:** encrypt stored secrets by default in the production compose ([#1259](https://github.com/fclairamb/solidping/issues/1259)) ([2421de6](https://github.com/fclairamb/solidping/commit/2421de61c401c71d4aed999c04fc81701480fd2d))
+* **security:** keep Chrome's sandbox on for browser checks outside the -chrome image ([#1269](https://github.com/fclairamb/solidping/issues/1269)) ([cf38ff2](https://github.com/fclairamb/solidping/commit/cf38ff2647fdcfa0658843378c0ad631d3c3c908))
+* **status:** centre the collapsed section header ([#1229](https://github.com/fclairamb/solidping/issues/1229)) ([9b3a998](https://github.com/fclairamb/solidping/commit/9b3a998b73f3e4a2b3292051a154c214deb8be3f))
+
 ## [0.64.0](https://github.com/fclairamb/solidping/compare/v0.63.0...v0.64.0) (2026-12-03)
 
 
