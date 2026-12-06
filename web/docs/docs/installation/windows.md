@@ -180,7 +180,7 @@ each time it starts, and if a check fails it writes the reason to the
 Application event log and does not start.
 
 Agent mode works as a service too: set `node.role: agent` in `config.yml`
-(the equivalent of `SP_NODE_ROLE=agent`; see the [Configuration Guide](/configuration)).
+(the equivalent of `SP_NODE_ROLE=agent`; see [Agent Nodes](/configuration#agent-nodes)).
 
 ### Coming from NSSM
 
