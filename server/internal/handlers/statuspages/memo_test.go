@@ -2,6 +2,7 @@ package statuspages
 
 import (
 	"context"
+	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -550,6 +551,28 @@ func TestPageMemo_WritePathsEvict(t *testing.T) {
 				// and clear the backstop mark so the next view reconciles.
 				_, err = svc.ViewStatusPage(ctx, org.Slug, page.Slug, AllViewOptions())
 				require.NoError(t, err)
+				svc.reconcileMarks.invalidate(page.UID)
+			},
+		},
+		{
+			path: WritePathAggregateMembers,
+			write: func(ctx context.Context, t *testing.T, svc *Service, org *models.Organization, page StatusPageResponse) {
+				t.Helper()
+
+				// An aggregate whose label rule matches nothing yet, then a
+				// check that starts matching: the backstop reconcile of the
+				// next view adds the member, and that write is what evicts.
+				section := firstSection(ctx, t, svc, page.UID)
+				name := "Core"
+				_, err := svc.CreateResource(ctx, org.Slug, page.UID, section.UID, CreateResourceRequest{
+					Selector: json.RawMessage(`{"labels":{"tier":"core"}}`), PublicName: &name,
+				})
+				require.NoError(t, err)
+
+				_, err = svc.ViewStatusPage(ctx, org.Slug, page.Slug, AllViewOptions())
+				require.NoError(t, err)
+
+				seedLabeledCheck(ctx, t, svc, org.UID, "Late", map[string]string{"tier": "core"})
 				svc.reconcileMarks.invalidate(page.UID)
 			},
 		},
