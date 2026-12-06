@@ -143,6 +143,11 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	}),
 	"SP_ENTITLEMENTS_TELEGRAM_RUNAWAY_PER_HOUR": fixed(strconv.Itoa(entitlements.DefaultTelegramRunawayPerHour)),
 	"SP_ENTITLEMENTS_WHATSAPP_RUNAWAY_PER_HOUR": fixed(strconv.Itoa(entitlements.DefaultWhatsAppRunawayPerHour)),
+
+	// Agent mode: the server URL is resolved at startup, the keys file is set in Defaults.
+	"SP_AGENT_SERVER_URL": fixed(config.DefaultAgentServerURL),
+	"SP_AGENT_KEYS_FILE":  func(c *config.Config) string { return c.Agent.KeysFile },
+
 	"SP_NODE_REGION":               func(c *config.Config) string { return c.Server.CheckWorker.Region },
 	"SP_SLACK_SOCKET_MODE_ENABLED": boolOf(func(c *config.Config) bool { return c.Slack.SocketModeEnabled }),
 	"SP_K8S_ALLOW_IN_CLUSTER":      boolOf(func(c *config.Config) bool { return c.Kubernetes.AllowInCluster }),

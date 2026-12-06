@@ -93,7 +93,7 @@ carries `Content-Encoding` passes through untouched.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_NODE_ROLE` | `all` | Node role: `all`, `api`, `jobs`, `checks` — or a comma-separated combination (`api,jobs`) |
+| `SP_NODE_ROLE` | `all` | Node role: `all`, `api`, `jobs`, `checks`, `agent` — or a comma-separated combination of `api`, `jobs` and `checks` (`api,jobs`) |
 | `SP_NODE_REGION` | - | Worker region (required when the role includes `checks`) |
 | `SP_NODE_NAME` | hostname | Worker identity (`workers.slug` and `workers.name`) — overrides the OS hostname |
 | `SP_REGIONS` | - | Region display definitions, as a JSON list of `{slug, emoji, name}` |
@@ -104,6 +104,7 @@ Use `SP_NODE_ROLE` to run SolidPing in a distributed configuration:
 - `api` - Only serve the API and dashboard
 - `jobs` - Only run background jobs (scheduling, cleanup)
 - `checks` - Only execute health checks (worker mode)
+- `agent` - Execute health checks with no database access, over an outbound connection to a SolidPing server (see [Agent Nodes](#agent-nodes))
 
 `api`, `jobs` and `checks` can also be **combined** in one value, as a
 comma-separated list:
@@ -180,6 +181,54 @@ SP_REGIONS='[{"slug": "default", "emoji": "🇪🇺", "name": "EU1 (default)"}, 
 
 When unset, the stored parameter (or the built-in `default` region) is
 used, so edits made through the API are preserved across restarts.
+
+### Agent Nodes
+
+`SP_NODE_ROLE=agent` runs the same binary as an agent. An agent executes checks
+like a `checks` node, but it has no database, no migrations and no HTTP server:
+it opens an outbound WebSocket to a SolidPing server, claims check jobs and
+sends the results back. Use it where a node cannot, or should not, reach the
+database: inside a private network (a [private location](/features/private-locations)),
+or in a remote region.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_NODE_ROLE` | `all` | Set to `agent`. Implied when `SP_AGENT_ENROLLMENT_TOKEN` or `SP_AGENT_KEYS` is set and no role is given |
+| `SP_AGENT_SERVER_URL` | `https://solidping.io` | Base URL of the SolidPing server the agent connects to. A cleartext `http://` URL is refused, except for `localhost`, unless `SP_AGENT_ALLOW_INSECURE_SERVER=true` |
+| `SP_AGENT_ENROLLMENT_TOKEN` | - | Single-use `spe_` token, minted on the location in the dashboard. Only needed on the first run |
+| `SP_AGENT_KEYS_FILE` | `/data/agent-keys.json` | Where the agent keeps the identity it generates at enrollment. Persist it (a volume), or the agent has to enroll again |
+| `SP_AGENT_KEYS` | - | The same identity as a base64 value, for deployments configured by environment only (wins over the file) |
+| `SP_AGENT_NAME` | hostname | Display name shown in the dashboard |
+
+```bash
+SP_NODE_ROLE=agent
+SP_AGENT_SERVER_URL=https://monitoring.example.com
+SP_AGENT_ENROLLMENT_TOKEN=spe_...
+```
+
+The same in `config.yml`:
+
+```yaml
+node:
+  role: agent
+agent:
+  server_url: https://monitoring.example.com
+  enrollment_token: spe_...
+```
+
+What differs from the other roles:
+
+- `agent` cannot be combined with another role.
+- The database settings (`SP_DB_*`) are not used.
+- `SP_NODE_REGION` is not used: the agent serves the location its enrollment
+  token was minted for.
+- `SP_NODE_NAME` still pins the worker identity, see above.
+- Checks may reach private addresses by default (`SP_EGRESS_ALLOW_PRIVATE`,
+  see [Egress policy](/configuration/egress-policy)).
+
+The full procedure (creating a location, enrolling, Docker and Kubernetes
+examples) and every `SP_AGENT_*` variable are in
+[Private locations & agents](/features/private-locations#environment-variables).
 
 ### Check Types
 

@@ -171,7 +171,7 @@ its parents again each time it starts; the reason of a failed check goes to
 `logs/launchd.log` in the data folder.
 
 Agent mode works as a service too: set `node.role: agent` in `config.yml`
-(the equivalent of `SP_NODE_ROLE=agent`; see the [Configuration Guide](/configuration)).
+(the equivalent of `SP_NODE_ROLE=agent`; see [Agent Nodes](/configuration#agent-nodes)).
 
 ### Coming from a hand-written plist
 
