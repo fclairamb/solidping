@@ -107,6 +107,7 @@ var s = "a".repeat(100).replace(/a/g, function () { return big; });`},
 //nolint:paralleltest // In process and sequential: the allocation bound reads this process's counters.
 func TestMemoryBudgetRefusesHeavyCopies(t *testing.T) {
 	inProcess(t)
+	skipUnderRace(t)
 
 	tests := []heavyCase{
 		{
@@ -476,6 +477,7 @@ func TestRopeDetection(t *testing.T) {
 // a loop of medium ones is refused once their sum passes it.
 func TestMemoryBudgetIsCumulative(t *testing.T) {
 	t.Parallel()
+	skipUnderRace(t)
 	r := require.New(t)
 
 	result := runScript(t, `
