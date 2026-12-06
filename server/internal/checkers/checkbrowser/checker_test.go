@@ -405,7 +405,7 @@ func TestExecAllocatorCommandLine(t *testing.T) {
 			argsFile := filepath.Join(t.TempDir(), "args")
 			fake := filepath.Join(t.TempDir(), "chrome")
 			script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsFile + "\nexit 1\n"
-			r.NoError(os.WriteFile(fake, []byte(script), 0o755)) //nolint:gosec // test binary must be executable
+			r.NoError(os.WriteFile(fake, []byte(script), 0o755))
 
 			current := tc.settings
 			current.ChromePath = fake
@@ -433,6 +433,14 @@ func TestExecAllocatorCommandLine(t *testing.T) {
 	}
 }
 
+// Start failures as chromedp's exec allocator reports them.
+var (
+	errChromeNoSandbox = errors.New("chrome failed to start:\n" +
+		"[0101/000000.000:FATAL:zygote_host_impl_linux.cc(127)] No usable sandbox! Update your kernel")
+	errChromeOtherCrash = errors.New("chrome failed to start: some other crash")
+	errChromeMissing    = errors.New(`exec: "chrome": executable file not found in $PATH`)
+)
+
 // TestOpenFailureMessageNamesTheSandboxSetting: Chrome refusing to start for
 // want of a sandbox tells the operator how to fix it; any other start failure
 // keeps its message.
@@ -441,18 +449,15 @@ func TestOpenFailureMessageNamesTheSandboxSetting(t *testing.T) {
 
 	r := require.New(t)
 
-	sandbox := errors.New("chrome failed to start:\n[0101/000000.000:FATAL:zygote_host_impl_linux.cc(127)] " +
-		"No usable sandbox! If you are running on Ubuntu 23.10+ ...")
-	msg := openFailureMessage(Settings{}, sandbox)
+	msg := openFailureMessage(Settings{}, errChromeNoSandbox)
 	r.Equal(noUsableSandboxMessage, msg)
 	r.Contains(msg, "SP_CHECKERS_BROWSER_NO_SANDBOX")
 	r.Contains(msg, "-chrome image")
 
-	other := errors.New("chrome failed to start: some other crash")
-	r.Equal(errBrowserStart.Error()+": "+other.Error(), openFailureMessage(Settings{}, other))
+	r.Equal(errBrowserStart.Error()+": "+errChromeOtherCrash.Error(),
+		openFailureMessage(Settings{}, errChromeOtherCrash))
 
-	r.Equal(chromeMissingMessage,
-		openFailureMessage(Settings{}, errors.New(`exec: "chrome": executable file not found in $PATH`)))
+	r.Equal(chromeMissingMessage, openFailureMessage(Settings{}, errChromeMissing))
 }
 
 // TestExecSandboxFailureReachesTheCheckResult: the whole path, from a Chrome
@@ -468,7 +473,7 @@ func TestExecSandboxFailureReachesTheCheckResult(t *testing.T) {
 
 	fake := filepath.Join(t.TempDir(), "chrome")
 	script := "#!/bin/sh\necho '[1:1:FATAL:zygote_host_impl_linux.cc] No usable sandbox!' >&2\nexit 1\n"
-	r.NoError(os.WriteFile(fake, []byte(script), 0o755)) //nolint:gosec // test binary must be executable
+	r.NoError(os.WriteFile(fake, []byte(script), 0o755))
 
 	withSettings(t, Settings{ChromePath: fake})
 

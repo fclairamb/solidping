@@ -376,14 +376,15 @@ func cdpUnreachableMessage(cdpURL string, err error) string {
 func openFailureMessage(current Settings, err error) string {
 	errMsg := err.Error()
 
-	if current.Remote() {
+	switch {
+	case current.Remote():
 		if isCDPTransportError(errMsg) {
 			return "lost the remote Chrome (CDP) connection to " + current.CDPURL + ": " + errMsg +
 				" — check that the headless-shell sidecar is running and reachable"
 		}
-	} else if isNoSandboxError(errMsg) {
+	case isNoSandboxError(errMsg):
 		return noUsableSandboxMessage
-	} else if isChromeMissingError(errMsg) {
+	case isChromeMissingError(errMsg):
 		return chromeMissingMessage
 	}
 
