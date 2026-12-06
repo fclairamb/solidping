@@ -633,29 +633,31 @@ export function StatusPageView({
 
   // Favicon: written from here rather than from index.html so it also applies
   // on a custom domain, where the served document is the same SPA shell for
-  // every page. The previous href is restored on unmount so navigating between
-  // two pages of the same org never leaves the wrong icon behind.
+  // every page.
+  //
+  // index.html declares several icons (an SVG and a 32px PNG, each with its own
+  // `type`/`sizes`). Rewriting the href of only one of them left the browser
+  // free to pick the other, still pointing at the SolidPing mark, and left a
+  // `type="image/svg+xml"` on what is usually a PNG or ICO (issue #1274). So
+  // every default icon is taken out of the document and replaced by a single
+  // untyped link; they are put back on unmount so navigating between two pages
+  // of the same org never leaves the wrong icon behind.
   useEffect(() => {
     if (!page.faviconUrl) return;
 
-    const link =
-      document.querySelector<HTMLLinkElement>("link[rel~='icon']") ??
-      (() => {
-        const created = document.createElement("link");
-        created.rel = "icon";
-        document.head.appendChild(created);
-        return created;
-      })();
+    const defaults = Array.from(
+      document.head.querySelectorAll<HTMLLinkElement>("link[rel~='icon']"),
+    );
+    for (const link of defaults) link.remove();
 
-    const previous = link.getAttribute("href");
-    link.setAttribute("href", page.faviconUrl);
+    const custom = document.createElement("link");
+    custom.rel = "icon";
+    custom.href = page.faviconUrl;
+    document.head.appendChild(custom);
 
     return () => {
-      if (previous === null) {
-        link.removeAttribute("href");
-      } else {
-        link.setAttribute("href", previous);
-      }
+      custom.remove();
+      for (const link of defaults) document.head.appendChild(link);
     };
   }, [page.faviconUrl]);
 
