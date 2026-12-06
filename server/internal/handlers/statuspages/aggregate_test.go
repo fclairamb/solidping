@@ -20,6 +20,22 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// resourceSelectorRaw marshals a resource selector into a request field.
+func resourceSelectorRaw(t *testing.T, selector any) *json.RawMessage {
+	t.Helper()
+
+	raw := selectorRaw(t, selector)
+
+	return &raw
+}
+
+// rawResourceSelector wraps a literal resource selector into a request field.
+func rawResourceSelector(literal string) *json.RawMessage {
+	raw := json.RawMessage(literal)
+
+	return &raw
+}
+
 // createAggregate adds an aggregate resource with the given selector to the
 // section, and returns the admin response.
 func createAggregate(
@@ -28,7 +44,7 @@ func createAggregate(
 	t.Helper()
 
 	resource, err := svc.CreateResource(ctx, orgSlug, pageUID, sectionUID, CreateResourceRequest{
-		Selector: selectorRaw(t, selector), PublicName: &name,
+		Selector: resourceSelectorRaw(t, selector), PublicName: &name,
 	})
 	require.NoError(t, err)
 
@@ -100,36 +116,40 @@ func TestCreateAggregate_Validation(t *testing.T) {
 		want error
 	}{
 		{"selector and check", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"tier":"core"}}`), CheckUID: check.UID, PublicName: &name,
+			Selector: rawResourceSelector(`{"labels":{"tier":"core"}}`), CheckUID: check.UID, PublicName: &name,
 		}, ErrResourceTargetInvalid},
 		{"selector and group", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"tier":"core"}}`), CheckGroupUID: "web", PublicName: &name,
+			Selector: rawResourceSelector(`{"labels":{"tier":"core"}}`), CheckGroupUID: "web", PublicName: &name,
 		}, ErrResourceTargetInvalid},
-		{"null selector alone", CreateResourceRequest{Selector: json.RawMessage(`null`)}, ErrResourceTargetInvalid},
+		{"null selector alone", CreateResourceRequest{Selector: rawResourceSelector(`null`)}, ErrResourceTargetInvalid},
 		{"no public name", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"tier":"core"}}`),
+			Selector: rawResourceSelector(`{"labels":{"tier":"core"}}`),
 		}, ErrAggregatePublicNameRequired},
 		{"blank public name", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"tier":"core"}}`), PublicName: &blank,
+			Selector: rawResourceSelector(`{"labels":{"tier":"core"}}`), PublicName: &blank,
 		}, ErrAggregatePublicNameRequired},
 		{"unknown key", CreateResourceRequest{
-			Selector: json.RawMessage(`{"lables":{"tier":"core"}}`), PublicName: &name,
+			Selector: rawResourceSelector(`{"lables":{"tier":"core"}}`), PublicName: &name,
 		}, ErrResourceSelectorInvalid},
 		{"not an object", CreateResourceRequest{
-			Selector: json.RawMessage(`"tier=core"`), PublicName: &name,
+			Selector: rawResourceSelector(`"tier=core"`), PublicName: &name,
 		}, ErrResourceSelectorInvalid},
-		{"empty", CreateResourceRequest{Selector: json.RawMessage(`{}`), PublicName: &name}, models.ErrResourceSelectorEmpty},
+		{
+			"empty",
+			CreateResourceRequest{Selector: rawResourceSelector(`{}`), PublicName: &name},
+			models.ErrResourceSelectorEmpty,
+		},
 		{"both shapes", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"tier":"core"},"checkUids":["api"]}`), PublicName: &name,
+			Selector: rawResourceSelector(`{"labels":{"tier":"core"},"checkUids":["api"]}`), PublicName: &name,
 		}, models.ErrResourceSelectorAmbiguous},
 		{"bad label key", CreateResourceRequest{
-			Selector: json.RawMessage(`{"labels":{"Bad Key":"core"}}`), PublicName: &name,
+			Selector: rawResourceSelector(`{"labels":{"Bad Key":"core"}}`), PublicName: &name,
 		}, models.ErrSelectorLabelKeyInvalid},
 		{"unknown check", CreateResourceRequest{
-			Selector: json.RawMessage(`{"checkUids":["nope"]}`), PublicName: &name,
+			Selector: rawResourceSelector(`{"checkUids":["nope"]}`), PublicName: &name,
 		}, ErrResourceSelectorCheckNotFound},
 		{"slug and uid of one check", CreateResourceRequest{
-			Selector: json.RawMessage(`{"checkUids":["api","` + check.UID + `"]}`), PublicName: &name,
+			Selector: rawResourceSelector(`{"checkUids":["api","` + check.UID + `"]}`), PublicName: &name,
 		}, models.ErrResourceSelectorDuplicateCheck},
 	}
 
@@ -642,10 +662,14 @@ func TestUpdateAggregate(t *testing.T) {
 	}
 
 	// Replace the rule: the members follow.
-	_, err := update(UpdateResourceRequest{Selector: selectorRaw(t, map[string]any{"checkUids": []string{"no-such-check"}})})
+	_, err := update(UpdateResourceRequest{
+		Selector: resourceSelectorRaw(t, map[string]any{"checkUids": []string{"no-such-check"}}),
+	})
 	r.ErrorIs(err, ErrResourceSelectorCheckNotFound)
 
-	updated, err := update(UpdateResourceRequest{Selector: selectorRaw(t, map[string]any{"checkUids": []string{web.UID}})})
+	updated, err := update(UpdateResourceRequest{
+		Selector: resourceSelectorRaw(t, map[string]any{"checkUids": []string{web.UID}}),
+	})
 	r.NoError(err)
 	r.Equal([]string{web.UID}, updated.Selector.CheckUIDs)
 	r.Equal(1, *updated.MemberCount)
@@ -653,7 +677,7 @@ func TestUpdateAggregate(t *testing.T) {
 
 	// More than one target in one request.
 	_, err = update(UpdateResourceRequest{
-		Selector: selectorRaw(t, map[string]any{"checkUids": []string{web.UID}}), CheckUID: &api.UID,
+		Selector: resourceSelectorRaw(t, map[string]any{"checkUids": []string{web.UID}}), CheckUID: &api.UID,
 	})
 	r.ErrorIs(err, ErrResourceTargetInvalid)
 
@@ -662,7 +686,7 @@ func TestUpdateAggregate(t *testing.T) {
 	_, err = update(UpdateResourceRequest{PublicName: &empty})
 	r.ErrorIs(err, ErrAggregatePublicNameRequired)
 
-	_, err = update(UpdateResourceRequest{Selector: json.RawMessage(`{"labels":{}}`)})
+	_, err = update(UpdateResourceRequest{Selector: rawResourceSelector(`{"labels":{}}`)})
 	r.ErrorIs(err, models.ErrSelectorLabelsEmpty)
 
 	// Switch to a check: the selector and the members go.
@@ -678,12 +702,14 @@ func TestUpdateAggregate(t *testing.T) {
 	_, err = update(UpdateResourceRequest{PublicName: &empty})
 	r.NoError(err)
 
-	_, err = update(UpdateResourceRequest{Selector: selectorRaw(t, map[string]any{"labels": map[string]string{"tier": "core"}})})
+	_, err = update(UpdateResourceRequest{
+		Selector: resourceSelectorRaw(t, map[string]any{"labels": map[string]string{"tier": "core"}}),
+	})
 	r.ErrorIs(err, ErrAggregatePublicNameRequired)
 
 	name := "Core again"
 	updated, err = update(UpdateResourceRequest{
-		Selector: selectorRaw(t, map[string]any{"labels": map[string]string{"tier": "core"}}), PublicName: &name,
+		Selector: resourceSelectorRaw(t, map[string]any{"labels": map[string]string{"tier": "core"}}), PublicName: &name,
 	})
 	r.NoError(err)
 	r.Nil(updated.CheckUID)
@@ -691,7 +717,7 @@ func TestUpdateAggregate(t *testing.T) {
 
 	// A cosmetic edit leaves the target alone.
 	explanation := "Our core services"
-	updated, err = update(UpdateResourceRequest{Explanation: &explanation, Selector: json.RawMessage(`null`)})
+	updated, err = update(UpdateResourceRequest{Explanation: &explanation, Selector: rawResourceSelector(`null`)})
 	r.NoError(err)
 	r.NotNil(updated.Selector)
 }

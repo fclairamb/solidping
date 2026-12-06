@@ -34,7 +34,10 @@ func TestResourceSelectorValidate(t *testing.T) {
 		{"empty", &ResourceSelector{}, ErrResourceSelectorEmpty},
 		{"empty check list", &ResourceSelector{CheckUIDs: []string{}}, ErrResourceSelectorEmpty},
 		{"empty labels", &ResourceSelector{Labels: map[string]string{}}, ErrSelectorLabelsEmpty},
-		{"both", &ResourceSelector{Labels: map[string]string{"a": "b"}, CheckUIDs: []string{"x"}}, ErrResourceSelectorAmbiguous},
+		{
+			"both", &ResourceSelector{Labels: map[string]string{"a": "b"}, CheckUIDs: []string{"x"}},
+			ErrResourceSelectorAmbiguous,
+		},
 		{"labels", &ResourceSelector{Labels: map[string]string{"tier": "core"}}, nil},
 		{"too many labels", &ResourceSelector{Labels: manyLabels}, ErrSelectorTooManyLabels},
 		{"bad key", &ResourceSelector{Labels: map[string]string{"Bad Key": "v"}}, ErrSelectorLabelKeyInvalid},

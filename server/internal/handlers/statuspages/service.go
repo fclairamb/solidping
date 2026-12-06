@@ -1304,9 +1304,10 @@ type CreateResourceRequest struct {
 	// Selector makes the resource an aggregate: {"labels":{...}} or
 	// {"checkUids":[...]} (UIDs or slugs). Decoded strictly. An aggregate
 	// needs a PublicName.
-	Selector    json.RawMessage `json:"selector,omitempty"`
-	PublicName  *string         `json:"publicName,omitempty"`
-	Explanation *string         `json:"explanation,omitempty"`
+	// A pointer keeps the request small; absent and null both decode to nil.
+	Selector    *json.RawMessage `json:"selector,omitempty"`
+	PublicName  *string          `json:"publicName,omitempty"`
+	Explanation *string          `json:"explanation,omitempty"`
 	// AutoPublish overrides the page's auto-publish setting for this resource.
 	// Omitted = inherit.
 	AutoPublish *bool `json:"autoPublish,omitempty"`
@@ -1322,9 +1323,10 @@ type UpdateResourceRequest struct {
 	CheckGroupUID *string `json:"checkGroupUid,omitempty"`
 	// Selector, when an object, makes the resource an aggregate or replaces
 	// its rule. Absent or null leaves the target alone.
-	Selector    json.RawMessage `json:"selector,omitempty"`
-	PublicName  *string         `json:"publicName,omitempty"`
-	Explanation *string         `json:"explanation,omitempty"`
+	// A pointer keeps the request small; absent and null both decode to nil.
+	Selector    *json.RawMessage `json:"selector,omitempty"`
+	PublicName  *string          `json:"publicName,omitempty"`
+	Explanation *string          `json:"explanation,omitempty"`
 	// AutoPublish sets or clears the per-resource override. AutoPublishSet is
 	// populated by the handler from the raw body so an omitted key ("leave
 	// alone") stays distinguishable from an explicit null ("reset to inherit").
@@ -2410,7 +2412,32 @@ func (s *Service) resolveResourceTarget(
 	return nil, &group.UID, nil
 }
 
-// CreateResource adds a check or a check group to a section.
+// resolveCreateTarget resolves the target of a create request: exactly one of
+// a check, a check group or a selector, which must exist in the organization.
+// An aggregate also needs a public name.
+func (s *Service) resolveCreateTarget(
+	ctx context.Context, orgUID string, req *CreateResourceRequest,
+) (resourceTarget, error) {
+	selector, err := parseResourceSelector(req.Selector)
+	if err != nil {
+		return resourceTarget{}, err
+	}
+
+	target, err := s.resolveTarget(ctx, orgUID, req.CheckUID, req.CheckGroupUID, selector)
+	if err != nil {
+		return resourceTarget{}, err
+	}
+
+	if target.selector != nil {
+		if errName := requireAggregatePublicName(req.PublicName); errName != nil {
+			return resourceTarget{}, errName
+		}
+	}
+
+	return target, nil
+}
+
+// CreateResource adds a check, a check group or an aggregate to a section.
 func (s *Service) CreateResource(
 	ctx context.Context, orgSlug, pageIdentifier, sectionIdentifier string, req CreateResourceRequest,
 ) (StatusPageResourceResponse, error) {
@@ -2429,21 +2456,9 @@ func (s *Service) CreateResource(
 		return StatusPageResourceResponse{}, err
 	}
 
-	selector, err := parseResourceSelector(req.Selector)
+	target, err := s.resolveCreateTarget(ctx, org.UID, &req)
 	if err != nil {
 		return StatusPageResourceResponse{}, err
-	}
-
-	// Verify the target exists in this org, and that exactly one kind was given.
-	target, err := s.resolveTarget(ctx, org.UID, req.CheckUID, req.CheckGroupUID, selector)
-	if err != nil {
-		return StatusPageResourceResponse{}, err
-	}
-
-	if target.selector != nil {
-		if errName := requireAggregatePublicName(req.PublicName); errName != nil {
-			return StatusPageResourceResponse{}, errName
-		}
 	}
 
 	position, err := s.resolveResourcePosition(ctx, section.UID, req.Position)

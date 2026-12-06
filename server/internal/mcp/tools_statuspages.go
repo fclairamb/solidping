@@ -964,18 +964,20 @@ func resourceSelectorProp() map[string]any {
 
 // resourceSelectorArg returns the selector argument as raw JSON, nil when
 // absent. Agents may send it as an object or as a JSON string.
-func resourceSelectorArg(args map[string]any) (json.RawMessage, error) {
+func resourceSelectorArg(args map[string]any) (*json.RawMessage, error) {
 	value, ok := args[propResourceSelector]
 	if !ok || value == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // absent means "no selector"
 	}
 
 	if text, isString := value.(string); isString {
 		if strings.TrimSpace(text) == "" {
-			return nil, nil
+			return nil, nil //nolint:nilnil // blank means "no selector"
 		}
 
-		return json.RawMessage(text), nil
+		raw := json.RawMessage(text)
+
+		return &raw, nil
 	}
 
 	raw, err := json.Marshal(value)
@@ -983,5 +985,7 @@ func resourceSelectorArg(args map[string]any) (json.RawMessage, error) {
 		return nil, fmt.Errorf("selector must be a JSON object: %w", err)
 	}
 
-	return raw, nil
+	selector := json.RawMessage(raw)
+
+	return &selector, nil
 }

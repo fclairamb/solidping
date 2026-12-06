@@ -58,6 +58,9 @@ const selectorBackstopInterval = statuspagecache.PageMaxAge
 // plus an explicit "and N more" rather than silently truncating or timing out.
 const maxManagedResourcesPerSection = 200
 
+// jsonNull is the literal of an explicit JSON null in a request body.
+const jsonNull = "null"
+
 // parseSelector strictly decodes a raw `selector` value from a request body.
 //
 // Strict on purpose: `{"lables": {...}}` decoded leniently is a selector that
@@ -65,7 +68,7 @@ const maxManagedResourcesPerSection = 200
 // feature exists to remove. A typo has to be a 400.
 func parseSelector(raw json.RawMessage) (*models.SectionSelector, error) {
 	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" || trimmed == "null" {
+	if trimmed == "" || trimmed == jsonNull {
 		return nil, nil //nolint:nilnil // an explicit null clears the selector; not an error
 	}
 

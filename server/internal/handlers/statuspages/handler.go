@@ -76,7 +76,7 @@ func parseSettingsField(body []byte) (*SettingsInput, bool, error) {
 		return nil, false, nil
 	}
 
-	if string(raw) == "null" {
+	if string(raw) == jsonNull {
 		return nil, true, nil
 	}
 

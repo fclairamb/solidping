@@ -40,9 +40,13 @@ var (
 
 // parseResourceSelector strictly decodes a raw resource `selector`. An absent
 // key or an explicit null yields nil (no aggregate requested).
-func parseResourceSelector(raw json.RawMessage) (*models.ResourceSelector, error) {
-	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" || trimmed == "null" {
+func parseResourceSelector(raw *json.RawMessage) (*models.ResourceSelector, error) {
+	if raw == nil {
+		return nil, nil //nolint:nilnil // absent means "no selector"
+	}
+
+	trimmed := strings.TrimSpace(string(*raw))
+	if trimmed == "" || trimmed == jsonNull {
 		return nil, nil //nolint:nilnil // absent and null both mean "no selector"
 	}
 

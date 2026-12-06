@@ -70,7 +70,8 @@ func TestMigration051AggregatesRebuildKeepsResourcesAndImpacts(t *testing.T) {
 	assertForeignKeysOn(ctx, t, db)
 
 	// Exactly one target: zero or two are refused, an aggregate alone is fine.
-	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, position) values ('none','sec-1',5)`)
+	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, position)
+		values ('none','sec-1',5)`)
 	r.Error(err)
 	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, check_uid, selector, position)
 		values ('two','sec-1','chk-1','{"checkUids":["chk-1"]}',5)`)
@@ -78,7 +79,8 @@ func TestMigration051AggregatesRebuildKeepsResourcesAndImpacts(t *testing.T) {
 	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, selector, position)
 		values ('agg','sec-1','{"checkUids":["chk-1"]}',5)`)
 	r.NoError(err)
-	_, err = db.ExecContext(ctx, `insert into status_page_resource_members (resource_uid, check_uid) values ('agg','chk-1')`)
+	_, err = db.ExecContext(ctx, `insert into status_page_resource_members (resource_uid, check_uid)
+		values ('agg','chk-1')`)
 	r.NoError(err)
 
 	execMigrationFile(ctx, t, db, "051_v0_66_0.down.sql")
@@ -94,8 +96,8 @@ func TestMigration051AggregatesRebuildKeepsResourcesAndImpacts(t *testing.T) {
 	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, selector, position)
 		values ('agg2','sec-1','{}',6)`)
 	r.Error(err)
-	_, err = db.ExecContext(ctx, `insert into status_page_resources (uid, section_uid, check_uid, check_group_uid, position)
-		values ('two2','sec-1','chk-1','cg-1',6)`)
+	_, err = db.ExecContext(ctx, `insert into status_page_resources
+		(uid, section_uid, check_uid, check_group_uid, position) values ('two2','sec-1','chk-1','cg-1',6)`)
 	r.Error(err)
 }
 

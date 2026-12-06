@@ -2,7 +2,6 @@ package statuspages
 
 import (
 	"context"
-	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -565,7 +564,7 @@ func TestPageMemo_WritePathsEvict(t *testing.T) {
 				section := firstSection(ctx, t, svc, page.UID)
 				name := "Core"
 				_, err := svc.CreateResource(ctx, org.Slug, page.UID, section.UID, CreateResourceRequest{
-					Selector: json.RawMessage(`{"labels":{"tier":"core"}}`), PublicName: &name,
+					Selector: rawResourceSelector(`{"labels":{"tier":"core"}}`), PublicName: &name,
 				})
 				require.NoError(t, err)
 

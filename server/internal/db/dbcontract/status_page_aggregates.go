@@ -22,14 +22,14 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	must := require.New(t)
 	svc := fix.svc
 
-	up := models.NewCheck(fix.org.UID, "agg-up", "http")
-	up.Status = models.CheckStatusUp
+	upCheck := models.NewCheck(fix.org.UID, "agg-up", "http")
+	upCheck.Status = models.CheckStatusUp
 	down := models.NewCheck(fix.org.UID, "agg-down", "http")
 	down.Status = models.CheckStatusDown
 	disabled := models.NewCheck(fix.org.UID, "agg-disabled", "http")
 	disabled.Enabled = false
 
-	for _, check := range []*models.Check{up, down, disabled} {
+	for _, check := range []*models.Check{upCheck, down, disabled} {
 		must.NoError(svc.CreateCheck(ctx, check))
 	}
 
@@ -49,7 +49,7 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 		&models.ResourceSelector{Labels: map[string]string{"tier": "core"}}, 1)
 	aggA.PublicName = &name
 	aggB := models.NewStatusPageAggregateResource(section.UID,
-		&models.ResourceSelector{CheckUIDs: []string{up.UID}}, 2)
+		&models.ResourceSelector{CheckUIDs: []string{upCheck.UID}}, 2)
 	aggB.PublicName = &name
 	must.NoError(svc.CreateStatusPageResource(ctx, aggA))
 	must.NoError(svc.CreateStatusPageResource(ctx, aggB))
@@ -63,8 +63,9 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	none := models.NewStatusPageAggregateResource(section.UID, nil, 3)
 	must.Error(svc.CreateStatusPageResource(ctx, none))
 
-	two := models.NewStatusPageAggregateResource(section.UID, &models.ResourceSelector{CheckUIDs: []string{up.UID}}, 4)
-	two.CheckUID = &up.UID
+	two := models.NewStatusPageAggregateResource(
+		section.UID, &models.ResourceSelector{CheckUIDs: []string{upCheck.UID}}, 4)
+	two.CheckUID = &upCheck.UID
 	must.Error(svc.CreateStatusPageResource(ctx, two))
 
 	pageUIDs, err = svc.ListSelectorSectionPageUIDs(ctx, fix.org.UID)
@@ -72,19 +73,19 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	must.Contains(pageUIDs, page.UID)
 
 	// Members: the same check feeds both aggregates.
-	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggA.UID, []string{up.UID, down.UID, disabled.UID}, nil))
-	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggB.UID, []string{up.UID}, nil))
+	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggA.UID, []string{upCheck.UID, down.UID, disabled.UID}, nil))
+	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggB.UID, []string{upCheck.UID}, nil))
 	// Adding an existing member is a no-op.
-	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggB.UID, []string{up.UID}, nil))
+	must.NoError(svc.UpdateStatusPageResourceMembers(ctx, aggB.UID, []string{upCheck.UID}, nil))
 
 	all, err := svc.ListStatusPageResourceMembers(ctx, []string{aggA.UID, aggB.UID}, false)
 	must.NoError(err)
-	must.ElementsMatch([]string{up.UID, down.UID, disabled.UID}, all[aggA.UID])
-	must.Equal([]string{up.UID}, all[aggB.UID])
+	must.ElementsMatch([]string{upCheck.UID, down.UID, disabled.UID}, all[aggA.UID])
+	must.Equal([]string{upCheck.UID}, all[aggB.UID])
 
 	enabled, err := svc.ListStatusPageResourceMembers(ctx, []string{aggA.UID}, true)
 	must.NoError(err)
-	must.ElementsMatch([]string{up.UID, down.UID}, enabled[aggA.UID])
+	must.ElementsMatch([]string{upCheck.UID, down.UID}, enabled[aggA.UID])
 
 	empty, err := svc.ListStatusPageResourceMembers(ctx, nil, true)
 	must.NoError(err)
@@ -110,11 +111,11 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 
 	all, err = svc.ListStatusPageResourceMembers(ctx, []string{aggA.UID}, false)
 	must.NoError(err)
-	must.Equal([]string{up.UID}, all[aggA.UID])
+	must.Equal([]string{upCheck.UID}, all[aggA.UID])
 
 	// Replacing the rule keeps the members; leaving the aggregate kind drops them.
 	must.NoError(svc.UpdateStatusPageResource(ctx, section.UID, aggA.UID, &models.StatusPageResourceUpdate{
-		SetTarget: true, Selector: &models.ResourceSelector{CheckUIDs: []string{up.UID}},
+		SetTarget: true, Selector: &models.ResourceSelector{CheckUIDs: []string{upCheck.UID}},
 	}))
 
 	all, err = svc.ListStatusPageResourceMembers(ctx, []string{aggA.UID}, false)
@@ -122,13 +123,13 @@ func runStatusPageAggregates(t *testing.T, fix *fixture) {
 	must.Len(all[aggA.UID], 1)
 
 	must.NoError(svc.UpdateStatusPageResource(ctx, section.UID, aggA.UID, &models.StatusPageResourceUpdate{
-		SetTarget: true, CheckUID: &up.UID,
+		SetTarget: true, CheckUID: &upCheck.UID,
 	}))
 
 	stored, err = svc.GetStatusPageResource(ctx, section.UID, aggA.UID)
 	must.NoError(err)
 	must.False(stored.IsAggregate())
-	must.Equal(up.UID, *stored.CheckUID)
+	must.Equal(upCheck.UID, *stored.CheckUID)
 
 	all, err = svc.ListStatusPageResourceMembers(ctx, []string{aggA.UID}, false)
 	must.NoError(err)
