@@ -570,9 +570,10 @@ test.describe("Check Groups", () => {
     const explicitSlug = `e2e-explicit-slug-${ts}`;
     await page.getByTestId("new-group-name-input").fill(groupName);
 
-    // The slug auto-fills from the name; overwrite it with our own value.
+    // The slug field stays empty (the server's suggestion is only a
+    // placeholder); typing in it sends our own value.
     const slugInput = page.getByTestId("new-group-slug-input");
-    await expect(slugInput).not.toHaveValue("");
+    await expect(slugInput).toHaveValue("");
     await slugInput.fill(explicitSlug);
 
     await page.getByTestId("new-group-submit").click();
@@ -593,6 +594,84 @@ test.describe("Check Groups", () => {
 
     // Clean up
     await deleteGroupViaApi(page, token, body.uid);
+  });
+
+  test("should preview the generated slug and suffix it when taken", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const ts = Date.now();
+    const groupName = `E2E Taken Slug ${ts}`;
+    const baseSlug = `e2e-taken-slug-${ts}`;
+
+    // Take the slug the name derives to.
+    const seedResp = await page.request.post(
+      `${API_BASE}/api/v1/orgs/test/check-groups`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { name: groupName },
+      }
+    );
+    expect(seedResp.status()).toBe(201);
+    const seed = await seedResp.json();
+    expect(seed.slug).toBe(baseSlug);
+
+    await navigateToChecks(page);
+    await page.getByTestId("new-group-button").click();
+    const dialog = page.getByRole("dialog", { name: "New Group" });
+    await expect(dialog).toBeVisible();
+
+    await page.getByTestId("new-group-name-input").fill(groupName);
+
+    // The dialog says up front which slug the group will get.
+    const help = page.getByTestId("new-group-slug-help");
+    await expect(help).toContainText(`${baseSlug}-2`, { timeout: 10000 });
+    await expect(page.getByTestId("new-group-slug-input")).toHaveValue("");
+
+    await page.getByTestId("new-group-submit").click();
+    await expect(dialog).not.toBeVisible({ timeout: 10000 });
+
+    const resp = await page.request.get(
+      `${API_BASE}/api/v1/orgs/test/check-groups/${baseSlug}-2`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    expect(resp.status()).toBe(200);
+    const created = await resp.json();
+
+    await deleteGroupViaApi(page, token, created.uid);
+    await deleteGroupViaApi(page, token, seed.uid);
+  });
+
+  test("should create a group whose name has no latin letters", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+
+    await navigateToChecks(page);
+    await page.getByTestId("new-group-button").click();
+    const dialog = page.getByRole("dialog", { name: "New Group" });
+    await expect(dialog).toBeVisible();
+
+    const groupName = `日本 ${Date.now()}`;
+    await page.getByTestId("new-group-name-input").fill(groupName);
+    await page.getByTestId("new-group-submit").click();
+
+    // This used to be a 500: the derived slug was shorter than 3 characters.
+    await expect(dialog).not.toBeVisible({ timeout: 10000 });
+    await expect(groupNameLocator(page, groupName)).toBeVisible({ timeout: 10000 });
+
+    const list = await page.request.get(
+      `${API_BASE}/api/v1/orgs/test/check-groups`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const created = (await list.json()).data.find(
+      (g: { name: string }) => g.name === groupName
+    );
+    expect(created.slug).toMatch(/^[a-z][a-z0-9-]{2,99}$/);
+
+    await deleteGroupViaApi(page, token, created.uid);
   });
 
   test("should edit a check group's slug and make it reachable by the new slug", async ({

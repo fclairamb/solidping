@@ -1363,6 +1363,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgCheckGroups := orgGroup("/orgs/:org/check-groups")
 	orgCheckGroups.GET("", checkGroupsHandler.ListCheckGroups)
 	orgCheckGroups.POST("", checkGroupsHandler.CreateCheckGroup)
+	orgCheckGroups.POST("/slug-suggestion", checkGroupsHandler.SuggestSlug)
 	orgCheckGroups.GET("/:uid", checkGroupsHandler.GetCheckGroup)
 	orgCheckGroups.PATCH("/:uid", checkGroupsHandler.UpdateCheckGroup)
 	orgCheckGroups.DELETE("/:uid", checkGroupsHandler.DeleteCheckGroup)

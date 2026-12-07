@@ -91,6 +91,8 @@
     "groupNamePlaceholder": "Enter group name",
     "groupSlug": "Slug (optional)",
     "groupSlugHelp": "Used to address this group in the API and scripts. Auto-generated from the name if left blank.",
+    "groupSlugWillBe": "This group will be created as {{slug}}.",
+    "groupSlugWillBeSuffixed": "{{base}} is already taken, so this group will be created as {{slug}}.",
     "groupSlugInvalid": "Slug must start with a lowercase letter, be 3-40 characters, and contain only lowercase letters, digits, or hyphens.",
     "groupSlugTaken": "A check group with this slug already exists in this organization.",
     "changeGroupTitle": "Change Group",

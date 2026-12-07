@@ -5,21 +5,18 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"regexp"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/slugs"
 )
 
-// slugRegex validates slug format: lowercase letter, then 2-99 lowercase letters/digits/hyphens.
-var slugRegex = regexp.MustCompile(`^[a-z][a-z0-9-]{2,99}$`)
-
-// slugInvalidCharsRegex matches characters that are not valid in a slug.
-var slugInvalidCharsRegex = regexp.MustCompile(`[^a-z0-9-]`)
+// slugFallback is the slug a group gets when its name has nothing usable
+// ("日本", "🚀"), and the suffix a too-short name gets ("DE" -> "de-group").
+const slugFallback = "group"
 
 var (
 	// ErrOrganizationNotFound is returned when an organization is not found.
@@ -41,34 +38,17 @@ func validateSlug(slug string) error {
 		return ErrInvalidSlugFormat
 	}
 
-	if !slugRegex.MatchString(slug) {
+	if !slugs.Entity().Valid(slug) {
 		return ErrInvalidSlugFormat
 	}
 
 	return nil
 }
 
-func sanitizeSlug(name string) string {
-	const maxSlugLen = 40
-
-	slug := strings.ToLower(name)
-	slug = slugInvalidCharsRegex.ReplaceAllString(slug, "-")
-
-	for strings.Contains(slug, "--") {
-		slug = strings.ReplaceAll(slug, "--", "-")
-	}
-
-	slug = strings.Trim(slug, "-")
-
-	if len(slug) == 0 || (slug[0] >= '0' && slug[0] <= '9') {
-		slug = "x" + slug
-	}
-
-	if len(slug) > maxSlugLen {
-		slug = strings.TrimRight(slug[:maxSlugLen], "-")
-	}
-
-	return slug
+// GenerateSlug derives the slug a group named name would get, before any
+// numeric suffix. It always satisfies the slug rule (internal/slugs).
+func GenerateSlug(name string) string {
+	return slugs.Entity().Generate(name, slugFallback)
 }
 
 // Service provides business logic for check group management.
@@ -164,8 +144,6 @@ func (s *Service) ListCheckGroups(ctx context.Context, orgSlug string) ([]CheckG
 }
 
 // CreateCheckGroup creates a new check group.
-//
-//nolint:cyclop // Complex due to slug generation and validation
 func (s *Service) CreateCheckGroup(
 	ctx context.Context, orgSlug string, req CreateCheckGroupRequest,
 ) (CheckGroupResponse, error) {
@@ -178,44 +156,9 @@ func (s *Service) CreateCheckGroup(
 		return CheckGroupResponse{}, ErrInvalidSlugFormat
 	}
 
-	// Handle slug
-	userProvidedSlug := req.Slug != ""
-	slug := req.Slug
-
-	if userProvidedSlug {
-		if errValidate := validateSlug(slug); errValidate != nil {
-			return CheckGroupResponse{}, errValidate
-		}
-	} else {
-		slug = sanitizeSlug(req.Name)
-	}
-
-	// Check for slug conflict
-	existing, errGet := s.db.GetCheckGroupBySlug(ctx, org.UID, slug)
-	if errGet != nil && !errors.Is(errGet, sql.ErrNoRows) {
-		return CheckGroupResponse{}, errGet
-	}
-
-	if existing != nil {
-		if userProvidedSlug {
-			return CheckGroupResponse{}, ErrSlugConflict
-		}
-		// Auto-generated: append number
-		baseSlug := slug
-		for i := 2; i <= 99; i++ {
-			candidate := baseSlug + "-" + strings.Repeat("", 0) + itoa(i)
-			existing, errGet = s.db.GetCheckGroupBySlug(ctx, org.UID, candidate)
-			if errGet != nil && !errors.Is(errGet, sql.ErrNoRows) {
-				return CheckGroupResponse{}, errGet
-			}
-			if existing == nil {
-				slug = candidate
-				break
-			}
-		}
-		if existing != nil {
-			return CheckGroupResponse{}, ErrSlugConflict
-		}
+	slug, err := s.resolveCreateSlug(ctx, org.UID, req.Slug, req.Name)
+	if err != nil {
+		return CheckGroupResponse{}, err
 	}
 
 	group := models.NewCheckGroup(org.UID, req.Name, slug)
@@ -391,11 +334,79 @@ func convertGroupToResponse(group *models.CheckGroup, statusCounts map[models.Ch
 	}
 }
 
-// itoa converts an int to string (simple helper to avoid importing strconv).
-func itoa(n int) string {
-	if n < 10 {
-		return string(rune('0' + n))
+// slugTaken reports whether a slug is used by a live group of the org.
+func (s *Service) slugTaken(orgUID string) slugs.Taken {
+	return func(ctx context.Context, slug string) (bool, error) {
+		existing, err := s.db.GetCheckGroupBySlug(ctx, orgUID, slug)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, err
+		}
+
+		return existing != nil, nil
+	}
+}
+
+// resolveCreateSlug settles the slug of a new group. A slug the caller typed
+// is validated and must be free (a clash is ErrSlugConflict, never a silent
+// rename); an absent one is generated from the name and suffixed when taken.
+func (s *Service) resolveCreateSlug(ctx context.Context, orgUID, requested, name string) (string, error) {
+	if requested == "" {
+		return s.resolveGeneratedSlug(ctx, orgUID, name)
 	}
 
-	return itoa(n/10) + string(rune('0'+n%10))
+	if err := validateSlug(requested); err != nil {
+		return "", err
+	}
+
+	used, err := s.slugTaken(orgUID)(ctx, requested)
+	if err != nil {
+		return "", err
+	}
+
+	if used {
+		return "", ErrSlugConflict
+	}
+
+	return requested, nil
+}
+
+// resolveGeneratedSlug derives a slug from name and walks -2, -3, ... until
+// one is free in the org.
+func (s *Service) resolveGeneratedSlug(ctx context.Context, orgUID, name string) (string, error) {
+	slug, err := slugs.Entity().Resolve(ctx, GenerateSlug(name), s.slugTaken(orgUID))
+	if errors.Is(err, slugs.ErrExhausted) {
+		return "", ErrSlugConflict
+	}
+
+	return slug, err
+}
+
+// SlugSuggestion is the slug a create with an empty slug would store right
+// now, so a client can show it before the user clicks Create.
+type SlugSuggestion struct {
+	// Slug is the slug the group would get.
+	Slug string `json:"slug"`
+	// Base is the slug derived from the name, before any numeric suffix.
+	Base string `json:"base"`
+	// Taken is true when Base is already used, so Slug carries a suffix.
+	Taken bool `json:"taken"`
+}
+
+// SuggestSlug answers which slug CreateCheckGroup would generate for name. It
+// is a preview: another create can take the slug before this one runs, and
+// the create then moves on to the next free suffix.
+func (s *Service) SuggestSlug(ctx context.Context, orgSlug, name string) (SlugSuggestion, error) {
+	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil {
+		return SlugSuggestion{}, ErrOrganizationNotFound
+	}
+
+	slug, err := s.resolveGeneratedSlug(ctx, org.UID, name)
+	if err != nil {
+		return SlugSuggestion{}, err
+	}
+
+	base := GenerateSlug(name)
+
+	return SlugSuggestion{Slug: slug, Base: base, Taken: slug != base}, nil
 }

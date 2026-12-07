@@ -143,7 +143,7 @@ import {
   parseFacetedFilterParam,
   serializeFacetedFilterParam,
 } from "@/lib/faceted-filter";
-import { slugify } from "@/lib/utils";
+import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
 import { useAuth } from "@/contexts/AuthContext";
 import { canDemoEditCheck } from "@/lib/demo";
 import { statusStyle } from "@/lib/status-style";
@@ -1250,8 +1250,6 @@ function ChecksIndexPage() {
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupSlug, setNewGroupSlug] = useState("");
-  const [newGroupSlugManuallyEdited, setNewGroupSlugManuallyEdited] =
-    useState(false);
   const [newGroupSlugError, setNewGroupSlugError] = useState<
     string | undefined
   >(undefined);
@@ -1616,6 +1614,11 @@ function ChecksIndexPage() {
 
   const deleteCheck = useDeleteCheck(org);
   const createGroup = useCreateCheckGroup(org);
+  const newGroupSlugPreview = useCheckGroupSlugPreview(
+    org,
+    newGroupName,
+    newGroupSlug,
+  );
   const importChecks = useImportChecks(org);
   const convertChecks = useConvertChecks(org);
 
@@ -1634,7 +1637,6 @@ function ChecksIndexPage() {
     setShowNewGroup(false);
     setNewGroupName("");
     setNewGroupSlug("");
-    setNewGroupSlugManuallyEdited(false);
     setNewGroupSlugError(undefined);
   };
 
@@ -2325,9 +2327,6 @@ function ChecksIndexPage() {
                 value={newGroupName}
                 onChange={(e) => {
                   setNewGroupName(e.target.value);
-                  if (!newGroupSlugManuallyEdited) {
-                    setNewGroupSlug(slugify(e.target.value));
-                  }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleCreateGroup();
@@ -2340,11 +2339,10 @@ function ChecksIndexPage() {
               <Label htmlFor="group-slug">{t("dialog.groupSlug")}</Label>
               <Input
                 id="group-slug"
-                placeholder="prod-eu-west"
+                placeholder={newGroupSlugPreview.placeholder}
                 value={newGroupSlug}
                 onChange={(e) => {
                   setNewGroupSlug(e.target.value);
-                  setNewGroupSlugManuallyEdited(true);
                   setNewGroupSlugError(undefined);
                 }}
                 onKeyDown={(e) => {
@@ -2362,8 +2360,11 @@ function ChecksIndexPage() {
                   {newGroupSlugError}
                 </p>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t("dialog.groupSlugHelp")}
+                <p
+                  className="text-xs text-muted-foreground"
+                  data-testid="new-group-slug-help"
+                >
+                  {newGroupSlugPreview.hint ?? t("dialog.groupSlugHelp")}
                 </p>
               )}
             </div>
