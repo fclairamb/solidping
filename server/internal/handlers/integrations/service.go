@@ -2156,7 +2156,14 @@ func (s *Service) TestIntegration(
 	// persistence callback so the change is written back to the channel row.
 	s.injectChannelUpdater(sender)
 
-	payload := buildTestPayload(conn, orgSlug)
+	// The org name is what a chat alert prints as "Organization"; without it the
+	// sender falls back to the slug, which reads like a database key.
+	orgName := ""
+	if org, orgErr := s.db.GetOrganizationBySlug(ctx, orgSlug); orgErr == nil && org != nil {
+		orgName = org.Name
+	}
+
+	payload := buildTestPayload(conn, orgSlug, orgName)
 	jctx := s.testJobContext(conn)
 
 	start := time.Now()
@@ -2403,7 +2410,7 @@ func (s *Service) testJobContext(conn *models.Integration) *jobdef.JobContext {
 // buildTestPayload returns a sample "incident created" payload describing a
 // fake check, used by TestIntegration. The check is named so recipients can
 // tell at a glance it's a manual test rather than a real outage.
-func buildTestPayload(conn *models.Integration, orgSlug string) *notifications.Payload {
+func buildTestPayload(conn *models.Integration, orgSlug, orgName string) *notifications.Payload {
 	now := time.Now()
 	checkName := "SolidPing test"
 	title := "Test notification from SolidPing"
@@ -2425,6 +2432,7 @@ func buildTestPayload(conn *models.Integration, orgSlug string) *notifications.P
 		},
 		Integration: conn,
 		OrgSlug:     orgSlug,
+		OrgName:     orgName,
 	}
 }
 

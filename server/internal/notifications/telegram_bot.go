@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -46,11 +47,68 @@ type telegramBotSettings struct {
 	Silent   bool   `json:"silent"`
 }
 
+// Field labels for the context lines this sender adds ahead of the
+// event-specific fields (organization, check group, check labels).
+const (
+	fieldLabelOrganization = "Organization"
+	fieldLabelGroup        = "Group"
+	fieldLabelLabels       = "Labels"
+)
+
 // telegramBotFormats — the only body formats the sender renders.
 const (
 	telegramBotFormatHTML  = "html"  // default: parse_mode=HTML, escaped interpolation
 	telegramBotFormatPlain = "plain" // no tags, no parse_mode on the wire
 )
+
+// contextFields renders what the Mattermost/Zulip field set leaves out: the
+// organization the check lives in, the group it belongs to, and the check's
+// labels. Empty values are omitted rather than rendered blank, so an ungrouped
+// or unlabelled check looks the same as it always did.
+func contextFields(payload *Payload) []mattermostField {
+	out := make([]mattermostField, 0, 3)
+
+	org := payload.OrgName
+	if org == "" {
+		org = payload.OrgSlug
+	}
+
+	if org != "" {
+		out = append(out, mattermostField{Title: fieldLabelOrganization, Value: org})
+	}
+
+	if payload.CheckGroupName != "" {
+		out = append(out, mattermostField{Title: fieldLabelGroup, Value: payload.CheckGroupName})
+	}
+
+	if labels := formatCheckLabels(payload.CheckLabels); labels != "" {
+		out = append(out, mattermostField{Title: fieldLabelLabels, Value: labels})
+	}
+
+	return out
+}
+
+// formatCheckLabels renders key/value labels as "k=v, k2=v2" in sorted key
+// order, so a retried delivery produces byte-identical text.
+func formatCheckLabels(labels map[string]string) string {
+	if len(labels) == 0 {
+		return ""
+	}
+
+	keys := make([]string, 0, len(labels))
+	for key := range labels {
+		keys = append(keys, key)
+	}
+
+	sort.Strings(keys)
+
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		parts = append(parts, key+"="+labels[key])
+	}
+
+	return strings.Join(parts, ", ")
+}
 
 // telegramEmojiPrefix translates the Slack-style shortcode the Mattermost
 // title helper prefixes (":red_circle: ") into the emoji Telegram renders.
@@ -157,11 +215,21 @@ func (s *TelegramBotSender) parseSettings(payload *Payload) (*telegramBotSetting
 // telegram.EscapeHTML — Telegram rejects the ENTIRE message when the entities
 // do not parse, so a check named "A & B" must not kill alerting. Plain mode
 // sends the same text without tags and without parse_mode.
+//
+// Deliberately no "view in SolidPing" link: the incident URL is built from the
+// instance's `SP_SERVER_BASE_URL`, which defaults to http://localhost:4000, so
+// the link is dead the moment an alert reaches a phone or any other device.
+// Operators who want a jump target put it where it always works instead (the
+// dashboard, or the incident history in the channel's own delivery log).
 func (s *TelegramBotSender) buildBody(payload *Payload, html bool) string {
 	checkName := getCheckName(payload.Check)
 	mm := &MattermostSender{}
 	_, title := mm.eventColorAndTitle(payload, checkName)
 	fields := mm.buildFields(payload, checkName)
+	// Chat alerts are read out of context far more than any other channel: say
+	// which organization and group the failure belongs to, and the check's
+	// labels, before the event-specific fields.
+	fields = append(contextFields(payload), fields...)
 
 	// The emoji shortcode and the field titles are SolidPing's; the rest of
 	// the title (check name) and the field values are user values, escaped
@@ -185,13 +253,5 @@ func (s *TelegramBotSender) buildBody(payload *Payload, html bool) string {
 		}
 	}
 
-	if url := incidentDashURL(payload.AppBaseURL, payload.OrgSlug, payload.Incident); url != "" {
-		if html {
-			fmt.Fprintf(&builder, "<a href=\"%s\">view in SolidPing</a>", telegram.EscapeHTML(url))
-		} else {
-			builder.WriteString(url)
-		}
-	}
-
-	return builder.String()
+	return strings.TrimRight(builder.String(), "\n")
 }

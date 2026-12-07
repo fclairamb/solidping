@@ -985,8 +985,20 @@ Add a Telegram (your own bot) connection in SolidPing with:
 | `bot_token` | yes | The @BotFather token (`123456789:AA…`). Treated as a secret — stored encrypted, never shown again after you save it. |
 | `chat_id` | yes | Destination chat: a negative numeric id for groups/supergroups (e.g. `-100200300`), a numeric id for private chats, or `@channelname` for a public channel the bot posts into. |
 | `thread_id` | no | Forum-topic id when the destination is a supergroup with topics enabled. `0` (the default) posts without a topic. |
-| `format` | no | `html` (default) or `plain`. HTML messages use bold titles and a dashboard link; plain messages are literal text. |
+| `format` | no | `html` (default) or `plain`. HTML messages use bold titles; plain messages are literal text. Alerts carry no dashboard link — the instance base URL is often a `localhost` address, which is dead on the phone that receives the alert. |
 | `silent` | no | `true` posts without a notification sound (`disable_notification`). |
+
+Each alert names the organization, the check group the failing check belongs to (when it is in one) and the check's labels, so a message read on a phone says where the problem sits without opening the dashboard:
+
+```text
+🔴 [DOWN] Ping solidping.io
+Organization: Acme Inc
+Group: Network
+Labels: env=prod, group=network
+Check: Ping solidping.io
+Type: icmp
+Cause: timeout
+```
 
 ### Getting a bot token and a chat id
 

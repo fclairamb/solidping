@@ -88,7 +88,12 @@ func telegramBotPayload(settings models.JSONMap) *Payload {
 		},
 		Check:      &models.Check{UID: "chk-1", Name: &name, Type: "http"},
 		OrgSlug:    "acme",
+		OrgName:    "Acme Inc",
 		AppBaseURL: "https://solidping.acme.com",
+		// Where the check sits: a chat alert spells these out.
+		CheckGroupName: "Network",
+		CheckGroupSlug: "network",
+		CheckLabels:    map[string]string{"group": "network", "env": "prod"},
 		Integration: &models.Integration{
 			UID: "chan-1", OrganizationUID: "org-1",
 			Type:     models.ConnectionTypeTelegramBot,
@@ -172,6 +177,11 @@ func TestTelegramBotSender_PayloadShape(t *testing.T) {
 	r.Equal("HTML", body["parse_mode"], "html is the default format")
 	r.NotContains(body, "disable_notification", "silent defaults to false")
 	r.NotContains(body, "message_thread_id", "thread_id 0/absent must be wire-omitted")
+	r.NotContains(body["text"], "view in SolidPing", "no dashboard link in the alert body")
+	r.NotContains(body["text"], "<a href", "no anchor in the alert body")
+	r.Contains(body["text"], "<b>Organization:</b> Acme Inc", "the org is named, not just its slug")
+	r.Contains(body["text"], "<b>Group:</b> Network", "the check group is named")
+	r.Contains(body["text"], "<b>Labels:</b> env=prod, group=network", "labels render sorted by key")
 }
 
 func TestTelegramBotSender_ThreadID(t *testing.T) {
@@ -223,7 +233,7 @@ func TestTelegramBotSender_PlainFormatOmitsParseMode(t *testing.T) {
 	r.NotContains(body, "parse_mode", "plain format must not ask Telegram to parse entities")
 	r.NotContains(body["text"], "<b>", "plain format must not carry HTML tags")
 	r.Contains(body["text"], "API health")
-	r.Contains(body["text"], "https://solidping.acme.com")
+	r.NotContains(body["text"], "://", "no dashboard link: the instance base URL is not reachable from a phone")
 }
 
 func TestTelegramBotSender_HTMLEscaping(t *testing.T) {
@@ -234,6 +244,10 @@ func TestTelegramBotSender_HTMLEscaping(t *testing.T) {
 	payload := telegramBotPayload(telegramBotSettingsMap())
 	name := "A & B <script>"
 	payload.Check.Name = &name
+	// Group names and label values are user input too: Telegram rejects the
+	// whole message when an entity fails to parse.
+	payload.CheckGroupName = "R&D <ops>"
+	payload.CheckLabels = map[string]string{"owner": "a&b"}
 
 	err := telegramBotSenderFor(addr).Send(t.Context(), &jobdef.JobContext{}, payload)
 	r.NoError(err)
@@ -241,6 +255,8 @@ func TestTelegramBotSender_HTMLEscaping(t *testing.T) {
 	text, ok := fake.lastBody(t)["text"].(string)
 	require.True(t, ok)
 	r.Contains(text, "A &amp; B &lt;script&gt;", "untrusted interpolation must be escaped in HTML mode")
+	r.Contains(text, "<b>Group:</b> R&amp;D &lt;ops&gt;", "the group name is escaped")
+	r.Contains(text, "<b>Labels:</b> owner=a&amp;b", "label values are escaped")
 }
 
 func TestTelegramBotSender_TypedErrors(t *testing.T) {

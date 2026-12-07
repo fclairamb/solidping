@@ -113,7 +113,17 @@ functional change).
 - `server/internal/notifications/telegram_bot.go`: sender with
   `telegramBotSettings` struct (snake_case json tags matching the future
   form fields, `//nolint:tagliatelle`); entry in `senderFactories`
-  (`notifications/registry.go:114`).
+  (`notifications/registry.go:114`). The body names the organization, the
+  check group and the check's labels before the event fields: a chat alert
+  is read on a phone, away from the dashboard's context.
+- `server/internal/notifications/sender.go` + `jobs/jobtypes/job_notification.go`:
+  `Payload` gains `CheckGroupName`/`CheckGroupSlug`/`CheckLabels`, filled by
+  `lookupCheckContext` on the same best-effort terms as the org identity (a
+  failed lookup is logged and simply leaves the line out). Additive for every
+  sender; only the Telegram one renders them today.
+- No dashboard link in the alert body: the incident URL is built from
+  `SP_SERVER_BASE_URL`, which defaults to `http://localhost:4000` and is
+  therefore dead on the device that receives the alert.
 - `server/internal/integrations/telegram/client.go`: `Message.PlainText`,
   `Message.DisableNotification`, wire payload.
 - `crypto/credentials/conn_secrets.go:27` `connectionSecretFields`:
@@ -183,6 +193,9 @@ functional change).
 - [ ] No URL egress check on this type; no migration; no OpenAPI change.
 - [ ] Docs: BYO section + table row in `notifications.md`, disambiguated
       both ways from `telegram.md`.
+- [ ] Alert body carries Organization, Group (when grouped) and Labels (when
+      labelled), all escaped in HTML mode, and no dashboard link
+      (test-asserted); a failed group/label lookup still delivers.
 - [ ] `go test ./...` green in `server/`.
 - [ ] dash0: `telegram-bot` creatable from the integrations form
       (type in `ALL_TYPES`, panel writing exactly bot_token, chat_id,

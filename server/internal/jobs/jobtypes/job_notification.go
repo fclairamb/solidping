@@ -246,6 +246,7 @@ func (r *NotificationJobRun) buildPayload(
 	connection *models.Integration, incident *models.Incident, check *models.Check,
 ) *notifications.Payload {
 	org := r.lookupOrgIdentity(ctx, jctx, log, connection.OrganizationUID)
+	checkCtx := r.lookupCheckContext(ctx, jctx, log, check)
 
 	return &notifications.Payload{
 		EventType:   r.config.EventType,
@@ -256,6 +257,10 @@ func (r *NotificationJobRun) buildPayload(
 		OrgName:     org.Name,
 		OrgLogoURL:  org.LogoURL,
 		AppBaseURL:  appBaseURL(jctx),
+		// Where the failing check sits, for the channels that spell it out.
+		CheckGroupName: checkCtx.GroupName,
+		CheckGroupSlug: checkCtx.GroupSlug,
+		CheckLabels:    checkCtx.Labels,
 		// Resolved at send time, not at incident-open: the on-call rotation may
 		// have handed over since. Returns nil for every uncertain case, so a
 		// mention is only ever added when we know exactly who to name.
@@ -390,6 +395,54 @@ type orgIdentity struct {
 	Slug    string
 	Name    string
 	LogoURL string
+}
+
+// checkDisplayContext is what one check-context lookup yields for a chat
+// alert: the group the check belongs to and the check's labels. The zero value
+// is the "nothing to show" case — an ungrouped, unlabelled check, or a failed
+// lookup — and every sender must treat each field as optional.
+type checkDisplayContext struct {
+	GroupName string
+	GroupSlug string
+	Labels    map[string]string
+}
+
+// lookupCheckContext resolves the group and labels of the failing check. Both
+// are best-effort: a notification is more useful without them than not at all,
+// so failures are logged and the corresponding field stays empty.
+func (r *NotificationJobRun) lookupCheckContext(
+	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger, check *models.Check,
+) checkDisplayContext {
+	if check == nil {
+		return checkDisplayContext{}
+	}
+
+	var out checkDisplayContext
+
+	if check.CheckGroupUID != nil && *check.CheckGroupUID != "" {
+		group, err := jctx.DBService.GetCheckGroup(ctx, check.OrganizationUID, *check.CheckGroupUID)
+		switch {
+		case err != nil || group == nil:
+			log.WarnContext(ctx, "Failed to load check group for the notification context",
+				"checkUid", check.UID, "checkGroupUid", *check.CheckGroupUID, "error", err)
+		default:
+			out.GroupName, out.GroupSlug = group.Name, group.Slug
+		}
+	}
+
+	labels, err := jctx.DBService.GetLabelsForCheck(ctx, check.UID)
+	switch {
+	case err != nil:
+		log.WarnContext(ctx, "Failed to load labels for the notification context",
+			"checkUid", check.UID, "error", err)
+	case len(labels) > 0:
+		out.Labels = make(map[string]string, len(labels))
+		for _, label := range labels {
+			out.Labels[label.Key] = label.Value
+		}
+	}
+
+	return out
 }
 
 // appBaseURL returns the application base URL from the job context's app

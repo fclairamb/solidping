@@ -35,6 +35,16 @@ type Payload struct {
 	// links (e.g. Slack hyperlinks to the check and incident pages). Populated
 	// by the notification job runner from jctx.AppConfig.Server.BaseURL.
 	AppBaseURL string
+	// CheckGroupName and CheckGroupSlug name the check group the failing check
+	// belongs to, so a chat alert can say where the failure sits. Both empty for
+	// an ungrouped check, and when the lookup fails (best effort): senders must
+	// treat them as optional.
+	CheckGroupName string
+	CheckGroupSlug string
+	// CheckLabels are the failing check's key/value labels, for chat alerts that
+	// show them. Nil when the check carries none. Render them in sorted key
+	// order so a retried delivery does not reorder the text.
+	CheckLabels map[string]string
 	// MessageID is set by a sender after delivery to surface a provider-side
 	// message identifier for the audit row (e.g. the Standard Webhooks
 	// `webhook-id`). Empty for senders that have no such concept.
