@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 )
 
 // StatusPagePeriod is the history window a status page renders. It mirrors the
@@ -547,11 +548,22 @@ func (sel *SectionSelector) Validate() error {
 		return ErrSelectorEmpty
 	}
 
-	if len(sel.Labels) > SectionSelectorMaxLabels {
+	return validateSelectorLabels(sel.Labels)
+}
+
+// validateSelectorLabels holds the label rules every selector shares: the
+// section selector and the aggregated resource selector call it, so the two
+// cannot drift. A nil or empty map is ErrSelectorLabelsEmpty.
+func validateSelectorLabels(labels map[string]string) error {
+	if len(labels) == 0 {
+		return ErrSelectorLabelsEmpty
+	}
+
+	if len(labels) > SectionSelectorMaxLabels {
 		return ErrSelectorTooManyLabels
 	}
 
-	for key, value := range sel.Labels {
+	for key, value := range labels {
 		if !LabelKeyPattern.MatchString(key) {
 			return fmt.Errorf("%w: %q", ErrSelectorLabelKeyInvalid, key)
 		}
@@ -562,6 +574,21 @@ func (sel *SectionSelector) Validate() error {
 	}
 
 	return nil
+}
+
+// labelsEqual compares two label maps as sets of key=value pairs.
+func labelsEqual(left, right map[string]string) bool {
+	if len(left) != len(right) {
+		return false
+	}
+
+	for key, value := range left {
+		if otherValue, ok := right[key]; !ok || otherValue != value {
+			return false
+		}
+	}
+
+	return true
 }
 
 // Filter renders the selector as a ListChecksFilter, so selector matching is
@@ -596,14 +623,124 @@ func (sel *SectionSelector) Equal(other *SectionSelector) bool {
 		return sel == nil && other == nil
 	}
 
-	if sel.All != other.All || sel.CheckGroupUID != other.CheckGroupUID || len(sel.Labels) != len(other.Labels) {
+	if sel.All != other.All || sel.CheckGroupUID != other.CheckGroupUID {
 		return false
 	}
 
+	return labelsEqual(sel.Labels, other.Labels)
+}
+
+// ResourceSelectorMaxChecks caps a hand-picked aggregate, and the number of
+// members a label aggregate keeps (the first ones in alphabetical order).
+const ResourceSelectorMaxChecks = 200
+
+// Aggregate resource selector validation errors, mapped to VALIDATION_ERROR.
+var (
+	// ErrResourceSelectorEmpty is returned when neither labels nor checkUids is set.
+	ErrResourceSelectorEmpty = errors.New("selector must set one of labels or checkUids")
+	// ErrResourceSelectorAmbiguous is returned when both are set.
+	ErrResourceSelectorAmbiguous = errors.New("selector must set exactly one of labels or checkUids")
+	// ErrResourceSelectorTooManyChecks is returned above ResourceSelectorMaxChecks.
+	ErrResourceSelectorTooManyChecks = errors.New("selector has too many checkUids")
+	// ErrResourceSelectorDuplicateCheck is returned when a check is listed twice.
+	ErrResourceSelectorDuplicateCheck = errors.New("selector lists the same check twice")
+)
+
+// ResourceSelector is the membership rule of an AGGREGATED status page
+// resource (issue #1273): one public component rolled up from several checks,
+// like a group component, but whose members are picked by labels or by hand.
+// A check can feed any number of aggregates while staying in one group.
+//
+// Exactly one shape is legal:
+//
+//	{"labels": {"tier": "core"}}  — every non-internal check carrying ALL these labels
+//	{"checkUids": ["...", "..."]} — the checks listed, picked by hand
+//
+// The selector is the source of truth; the members are materialized in
+// status_page_resource_members by the reconciler, and readers only ever read
+// that table.
+type ResourceSelector struct {
+	Labels    map[string]string `json:"labels,omitempty"`
+	CheckUIDs []string          `json:"checkUids,omitempty"`
+}
+
+// Validate reports whether the selector is a legal aggregate selector.
+func (sel *ResourceSelector) Validate() error {
+	if sel == nil {
+		return ErrResourceSelectorEmpty
+	}
+
+	hasLabels := sel.Labels != nil
+	hasChecks := len(sel.CheckUIDs) > 0
+
+	switch {
+	case hasLabels && hasChecks:
+		return ErrResourceSelectorAmbiguous
+	case hasLabels:
+		return validateSelectorLabels(sel.Labels)
+	case !hasChecks:
+		return ErrResourceSelectorEmpty
+	}
+
+	if len(sel.CheckUIDs) > ResourceSelectorMaxChecks {
+		return ErrResourceSelectorTooManyChecks
+	}
+
+	seen := make(map[string]struct{}, len(sel.CheckUIDs))
+
+	for _, uid := range sel.CheckUIDs {
+		if uid == "" {
+			return ErrResourceSelectorEmpty
+		}
+
+		if _, dup := seen[uid]; dup {
+			return fmt.Errorf("%w: %q", ErrResourceSelectorDuplicateCheck, uid)
+		}
+
+		seen[uid] = struct{}{}
+	}
+
+	return nil
+}
+
+// Filter renders a labels selector as a ListChecksFilter, the same shape
+// SectionSelector.Filter returns. Internal is left nil, so internal checks
+// never match a label rule. A checkUids selector has no filter (nil).
+func (sel *ResourceSelector) Filter() *ListChecksFilter {
+	if sel == nil || sel.Labels == nil {
+		return nil
+	}
+
+	filter := &ListChecksFilter{Labels: make(map[string]string, len(sel.Labels))}
 	for key, value := range sel.Labels {
-		if otherValue, ok := other.Labels[key]; !ok || otherValue != value {
+		filter.Labels[key] = value
+	}
+
+	return filter
+}
+
+// Equal reports whether two selectors describe the same membership rule. The
+// order of checkUids does not matter.
+func (sel *ResourceSelector) Equal(other *ResourceSelector) bool {
+	if sel == nil || other == nil {
+		return sel == nil && other == nil
+	}
+
+	if !labelsEqual(sel.Labels, other.Labels) || len(sel.CheckUIDs) != len(other.CheckUIDs) {
+		return false
+	}
+
+	listed := make(map[string]int, len(sel.CheckUIDs))
+	for _, uid := range sel.CheckUIDs {
+		listed[uid]++
+	}
+
+	for _, uid := range other.CheckUIDs {
+		if listed[uid] == 0 {
 			return false
 		}
+
+		listed[uid]--
 	}
 
 	return true
@@ -678,10 +815,10 @@ type StatusPageSectionUpdate struct {
 	Selector    *SectionSelector
 }
 
-// StatusPageResource represents a check OR a check group assigned to a status
-// page section (spec 2026-08-01-03). Exactly one of CheckUID / CheckGroupUID is
-// set — the database enforces it with an XOR check constraint, mirroring
-// MaintenanceWindowCheck.
+// StatusPageResource represents a check, a check group or an aggregate
+// assigned to a status page section (specs 2026-08-01-03, 2026-12-06-02).
+// Exactly one of CheckUID / CheckGroupUID / Selector is set — the database
+// enforces it with a check constraint.
 //
 // A group resource renders as ONE public component: rolled-up status, weighted
 // average availability across members, and maintenance from a group- or
@@ -695,8 +832,12 @@ type StatusPageResource struct {
 	// CheckGroupUID is the check group to display as one aggregated component.
 	// nil when the resource targets an individual check.
 	CheckGroupUID *string `bun:"check_group_uid"`
-	PublicName    *string `bun:"public_name"`
-	Explanation   *string `bun:"explanation"`
+	// Selector makes the resource an AGGREGATE: one component rolled up from
+	// the checks it selects (by labels or by hand). nil for a check or a group
+	// resource. Its members live in status_page_resource_members.
+	Selector    *ResourceSelector `bun:"selector,type:jsonb"`
+	PublicName  *string           `bun:"public_name"`
+	Explanation *string           `bun:"explanation"`
 	// AutoPublish overrides the page-level auto-publish setting for this one
 	// resource. nil (the default) means "inherit the page" — it is a
 	// three-state column on purpose, so a page can be flipped on or off
@@ -719,6 +860,11 @@ type StatusPageResource struct {
 // individual check.
 func (r *StatusPageResource) IsGroup() bool {
 	return r.CheckGroupUID != nil && *r.CheckGroupUID != ""
+}
+
+// IsAggregate reports whether the resource is an aggregate of selected checks.
+func (r *StatusPageResource) IsAggregate() bool {
+	return r.Selector != nil
 }
 
 // NewStatusPageResource creates a new check-targeting resource with generated UID.
@@ -762,6 +908,31 @@ func NewStatusPageGroupResource(sectionUID, checkGroupUID string, position int) 
 	}
 }
 
+// NewStatusPageAggregateResource creates a new aggregate resource with
+// generated UID. Its members are written by the reconciler.
+func NewStatusPageAggregateResource(sectionUID string, selector *ResourceSelector, position int) *StatusPageResource {
+	now := time.Now()
+
+	return &StatusPageResource{
+		UID:        uuid.New().String(),
+		SectionUID: sectionUID,
+		Selector:   selector,
+		Position:   position,
+		CreatedAt:  now,
+		UpdatedAt:  now,
+	}
+}
+
+// StatusPageResourceMember is one check of an aggregate resource, as last
+// materialized by the reconciler from the resource's selector.
+type StatusPageResourceMember struct {
+	bun.BaseModel `bun:"table:status_page_resource_members,alias:sprm"`
+
+	ResourceUID string    `bun:"resource_uid,pk"`
+	CheckUID    string    `bun:"check_uid,pk"`
+	CreatedAt   time.Time `bun:"created_at,notnull,default:current_timestamp"`
+}
+
 // StatusPageResourceUpdate represents fields that can be updated on a resource.
 type StatusPageResourceUpdate struct {
 	PublicName  *string
@@ -772,11 +943,14 @@ type StatusPageResourceUpdate struct {
 	// true, AutoPublish nil) as distinct from "leave alone".
 	SetAutoPublish bool
 	AutoPublish    *bool
-	// SetTarget switches the resource's target kind. When true, BOTH target
-	// columns are written: exactly one of CheckUID / CheckGroupUID must be
-	// non-nil and the other column is set to NULL, so the XOR constraint always
-	// holds. When false the target is left untouched.
+	// SetTarget switches the resource's target kind. When true, ALL THREE
+	// target columns are written: exactly one of CheckUID / CheckGroupUID /
+	// Selector must be non-nil and the others are set to NULL, so the
+	// constraint always holds. Leaving the aggregate kind (Selector nil) also
+	// deletes the member rows, in the same transaction. When false the target
+	// is left untouched.
 	SetTarget     bool
 	CheckUID      *string
 	CheckGroupUID *string
+	Selector      *ResourceSelector
 }

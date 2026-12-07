@@ -165,7 +165,7 @@
   "resources": {
     "add": "Ajouter un composant",
     "addToSection": "Ajouter un composant à la section",
-    "addDescription": "Ajoutez une vérification, ou un groupe entier affiché comme un seul composant agrégé.",
+    "addDescription": "Ajoutez une vérification seule, ou un composant agrégé construit à partir d'un groupe, de labels ou de vérifications choisies.",
     "selectCheck": "Sélectionner une vérification...",
     "added": "Vérification ajoutée à la section",
     "addFailed": "Échec de l'ajout de la vérification",
@@ -191,14 +191,29 @@
     "groupMemberCount_other": "{{count}} vérifications",
     "groupHelp": "Le groupe est publié comme un composant unique : un statut combiné et un historique de disponibilité combiné. Ses vérifications membres ne sont jamais listées publiquement.",
     "changeTarget": "Changer la cible du composant",
-    "changeTargetDescription": "Pointez ce composant vers une autre vérification, ou basculez-le vers un groupe.",
+    "changeTargetDescription": "Faites pointer ce composant vers une autre vérification, ou transformez-le en composant agrégé.",
     "targetUpdated": "Cible du composant mise à jour",
     "targetUpdateFailed": "Échec de la mise à jour de la cible du composant",
     "save": "Enregistrer",
     "dragHandle": "Glisser pour réorganiser",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "reorderFailed": "Échec de la réorganisation"
+    "reorderFailed": "Échec de la réorganisation",
+    "kindAggregate": "Agrégé",
+    "aggregate": {
+      "source": "Construire le composant à partir de",
+      "sourceGroup": "Groupe de vérifications",
+      "sourceLabels": "Labels",
+      "sourceChecks": "Vérifications",
+      "labelsHelp": "Toutes les vérifications portant tous ces labels, aujourd'hui ou plus tard, sont regroupées dans ce composant. Les vérifications internes ne sont jamais incluses.",
+      "checksHelp": "Ces vérifications sont regroupées dans un seul composant. Une vérification peut alimenter plusieurs composants et rester dans son groupe.",
+      "publicName": "Nom public",
+      "publicNameRequired": "Obligatoire : ce composant n'a pas de nom de vérification ou de groupe sur lequel se rabattre.",
+      "deletedCheck": "Vérification supprimée {{uid}}",
+      "deletedDropped": "Les vérifications supprimées sont retirées à l'enregistrement.",
+      "empty": "Aucune vérification ne correspond à cette règle : le composant n'affiche aucune donnée.",
+      "truncated": "Affichage des {{shown}} premières vérifications sur {{total}}."
+    }
   },
   "subscribers": {
     "title": "Abonnés",

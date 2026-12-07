@@ -146,3 +146,54 @@ func labelCheck(ctx context.Context, t *testing.T, setup *pubSetup, key, value s
 	require.NoError(t, err)
 	require.NoError(t, setup.dbSvc.SetCheckLabels(ctx, setup.check.UID, []string{label.UID}))
 }
+
+// TestAffectedResources_AggregateRemovalMirrorsGroupRemoval: removing an
+// aggregate resource leaves a past publication exactly as removing a group
+// resource does (spec 2026-12-06-03), measured the same way as above.
+func TestAffectedResources_AggregateRemovalMirrorsGroupRemoval(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	name := "Payments API"
+
+	removeResource := func(ctx context.Context, setup *pubSetup, _ *statuspages.Service) {
+		require.NoError(t, setup.dbSvc.DeleteStatusPageResource(ctx, setup.section.UID, setup.resource.UID))
+	}
+
+	groupBefore, groupAfter := affectedAfter(t,
+		func(ctx context.Context, setup *pubSetup, _ *statuspages.Service) {
+			group := models.NewCheckGroup(setup.org.UID, "Payments", "payments")
+			require.NoError(t, setup.dbSvc.CreateCheckGroup(ctx, group))
+			require.NoError(t, setup.dbSvc.UpdateCheck(ctx, setup.check.UID,
+				&models.CheckUpdate{CheckGroupUID: &group.UID}))
+
+			check, err := setup.dbSvc.GetCheck(ctx, setup.org.UID, setup.check.UID)
+			require.NoError(t, err)
+			setup.check = check
+
+			resource := models.NewStatusPageGroupResource(setup.section.UID, group.UID, 1)
+			resource.PublicName = &name
+			require.NoError(t, setup.dbSvc.CreateStatusPageResource(ctx, resource))
+			setup.resource = resource
+		},
+		removeResource,
+	)
+
+	aggregateBefore, aggregateAfter := affectedAfter(t,
+		func(ctx context.Context, setup *pubSetup, _ *statuspages.Service) {
+			resource := models.NewStatusPageAggregateResource(setup.section.UID,
+				&models.ResourceSelector{CheckUIDs: []string{setup.check.UID}}, 1)
+			resource.PublicName = &name
+			require.NoError(t, setup.dbSvc.CreateStatusPageResource(ctx, resource))
+			require.NoError(t, setup.dbSvc.UpdateStatusPageResourceMembers(
+				ctx, resource.UID, []string{setup.check.UID}, nil))
+			setup.resource = resource
+		},
+		removeResource,
+	)
+
+	r.Equal([]string{name}, groupBefore)
+	r.Equal([]string{name}, aggregateBefore, "an aggregate member's outage names the aggregate")
+	r.Equal(groupAfter, aggregateAfter,
+		"removing an aggregate must leave a past publication in exactly the state removing a group does")
+}

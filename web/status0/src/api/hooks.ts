@@ -131,9 +131,12 @@ export interface ComponentChange {
 
 export interface StatusPageResource {
   uid: string;
-  // Exactly one of checkUid / checkGroupUid is set. A group resource renders as
+  // At most one of checkUid / checkGroupUid is set. A group resource renders as
   // ONE component here — same shape as a check resource (name, status,
   // availability series, maintenance flag) — and never exposes its members.
+  // An AGGREGATE resource (checks picked by labels or by hand, issue #1273)
+  // carries NEITHER: it renders exactly like a group, under its public name,
+  // with no response time chart. Never key or link anything on these two.
   checkUid?: string;
   checkGroupUid?: string;
   publicName?: string;

@@ -1450,6 +1450,22 @@ func (m *mockDBService) DeleteStatusPageResource(_ context.Context, _, _ string)
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListStatusPageResourceMembers(
+	_ context.Context, _ []string, _ bool,
+) (map[string][]string, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetStatusPageResourceMemberStatusCounts(
+	_ context.Context, _ string, _ []string,
+) (map[string]map[models.CheckStatus]int, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateStatusPageResourceMembers(_ context.Context, _ string, _, _ []string) error {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListOrgParametersByKey(_ context.Context, _ string) ([]*models.Parameter, error) {
 	panic("not implemented")
 }

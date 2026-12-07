@@ -281,9 +281,10 @@ func manageStatusPageResourceDef() ToolDefinition {
 
 	return ToolDefinition{
 		Name: toolManageStatusPageResource,
-		Description: "Pin, edit or unpin a resource (a check or a check group) in a status page section. The " +
-			"page and section must exist. action=create pins exactly one of checkUid or checkGroupUid " +
-			"and returns the resource. Pinning the same target twice in a section is refused, and " +
+		Description: "Pin, edit or unpin a resource (a check, a check group or an aggregate of checks) in a " +
+			"status page section. The page and section must exist. action=create pins exactly one of checkUid, " +
+			"checkGroupUid or selector (an aggregate also needs publicName) and returns the resource. " +
+			"Pinning the same target twice in a section is refused, and " +
 			"without position the resource goes last. action=update edits one (resourceUid required; " +
 			"omitted fields are kept). action=delete unpins it, returning {deleted, identifier}; the " +
 			"check or group itself is untouched. Read a section's resources with get_status_page " +

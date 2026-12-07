@@ -15,6 +15,7 @@ Status pages provide a real-time view of your monitored services. Each organizat
 - Uptime percentage over a configurable history window
 - Per-check response-time history
 - Whole check groups published as a single aggregated component, hiding your internal probe topology
+- Aggregated components built from labels or from checks you pick, so one check can feed several public components
 - Recent incident history
 - Locale-aware date and time formatting
 
@@ -54,7 +55,7 @@ created, including scratch checks named after internal hostnames.
 A status page is organized into **sections** and **resources**:
 
 - **Sections** group related services (for example, "API", "Database", "Frontend"). Sections are ordered and can be reordered.
-- **Resources** are the components inside a section. A resource targets **either one check or one check group** — never both. Each resource can have a public display name and an explanation that override the internal name, so you control exactly what visitors see.
+- **Resources** are the components inside a section. A resource targets **one check, one check group, or an aggregate of checks** (see [Aggregated components](#aggregated-components)) — exactly one of them. Each resource can have a public display name and an explanation that override the internal name, so you control exactly what visitors see.
 
 ### Collapsible sections
 
@@ -140,6 +141,60 @@ From the CLI:
 ```bash
 sp status-pages resources create public core --check-group web-frontend
 ```
+
+## Aggregated components
+
+A group component ties the public page to how you organize checks: a check
+belongs to one group at most, so a shared dependency (a database, a core API)
+could only ever feed one public component. An **aggregated component** lifts
+that limit. It renders exactly like a group component — one name, one rolled-up
+status, one availability bar, no response-time chart, members never listed —
+but you choose its members on the status page itself, in one of three ways:
+
+| Source | Members |
+|---|---|
+| **Check group** | The group's checks (the group component above) |
+| **Labels** | Every check carrying **all** the given `key=value` labels, now and in the future. Internal checks never match. |
+| **Checks** | The checks you pick by hand (internal checks included). |
+
+A check can be a member of any number of aggregated components, on any number
+of pages, and can also be shown on its own on the same page — while it stays in
+its single group. The status, availability and maintenance rules are the group
+rules: all enabled members down reads down, some down reads degraded, disabled
+members are ignored, and a maintenance window on any member (or on a member's
+group) puts the component in maintenance. An aggregated component needs a
+**public name**: there is no group name to fall back on.
+
+Membership follows the labels on its own. Add the label to a check and it joins
+the component; remove it, or delete the check, and it leaves — with no action on
+the status page. A hand-picked check that is deleted leaves the component too;
+the dashboard lists it as deleted and drops it from the list when you next save.
+Above 200 matching checks, the first 200 by name are members and the dashboard
+says how many were left out.
+
+Incidents on the members are auto-published like a group's: one public entry
+per outage of the component on each page, named by its public name, joined by
+the other members that fail while it is open, and closed when the last of them
+recovers. A check in several aggregated components of one page (or shown on its
+own there too) still gets one entry on that page, with a level on each
+component. A check leaving the component while an entry is open does not touch
+the entry.
+
+In the dashboard, click **+** on a section, switch to the **Aggregated** tab and
+pick the source. The row then shows how many checks the component rolls up, and
+warns when the rule matches nothing.
+
+Via the API, `POST .../sections/{section}/resources` takes a `selector` instead
+of `checkUid` or `checkGroupUid`, with a `publicName`:
+
+```json
+{ "selector": { "labels": { "tier": "core" } }, "publicName": "Core API" }
+{ "selector": { "checkUids": ["api-health", "db-primary"] }, "publicName": "Checkout" }
+```
+
+`checkUids` accepts UIDs or slugs and stores UIDs. The selector and the member
+count are only on authenticated responses: the public page never shows the
+rule, the members or how many there are.
 
 ## Dynamic sections
 
@@ -625,9 +680,10 @@ update) posts a `resolved` update carrying them when levels were still open.
 
 **Automation.** An auto-published incident declares levels on the components
 covering the check: `major_outage` for a check that is down,
-`degraded_performance` for a degraded one, and for a group component
-`partial_outage` while some members are down, `major_outage` once all of them
-are. A member recovering lowers the group's level, a recovery closes it. The
+`degraded_performance` for a degraded one, and for a group or aggregated
+component `partial_outage` while some members are down, `major_outage` once all
+of them are. A member recovering lowers the component's level, a recovery
+closes it. The
 automation **never overrides a level a person set**: once you pick a level for
 a component, the automation leaves that component alone until the incident is
 resolved. Every caller counts as a person here: a level written through MCP,

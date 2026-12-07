@@ -202,7 +202,9 @@ func (s *Service) CountIncidentPublicationsForIncident(ctx context.Context, inci
 }
 
 // ListStatusPageTargetsForCheck returns every live status-page resource that
-// displays the check — directly, or through the check's group.
+// displays the check — directly, through the check's group, or through an
+// aggregate whose materialized members contain it (spec 2026-12-06-03). The
+// aggregate arm is one probe of status_page_resource_members_check_idx.
 //
 // Written as raw SQL rather than through the query builder: this is a
 // three-table join with no bun model behind it — the result set is a
@@ -221,6 +223,7 @@ func (s *Service) ListStatusPageTargetsForCheck(
 		AutoPublish *bool   `bun:"auto_publish"`
 		PublicName  *string `bun:"public_name"`
 		GroupUID    *string `bun:"check_group_uid"`
+		CheckUID    *string `bun:"check_uid"`
 	}
 
 	const baseQuery = `SELECT sec.status_page_uid AS page_uid,
@@ -228,7 +231,8 @@ func (s *Service) ListStatusPageTargetsForCheck(
 		        r.uid           AS resource_uid,
 		        r.auto_publish  AS auto_publish,
 		        r.public_name   AS public_name,
-		        r.check_group_uid AS check_group_uid
+		        r.check_group_uid AS check_group_uid,
+		        r.check_uid     AS check_uid
 		 FROM status_page_resources r
 		 JOIN status_page_sections sec ON sec.uid = r.section_uid
 		 JOIN status_pages p ON p.uid = sec.status_page_uid
@@ -236,16 +240,21 @@ func (s *Service) ListStatusPageTargetsForCheck(
 		   AND p.deleted_at IS NULL
 		   AND `
 
+	// An aggregate row carries neither check_uid nor check_group_uid (the
+	// exactly-one-target constraint), so it is told apart without reading the
+	// selector JSON.
+	const aggregateArm = " OR r.uid IN (SELECT m.resource_uid FROM status_page_resource_members m WHERE m.check_uid = ?)"
+
 	var rows []row
 
 	var err error
 
 	if checkGroupUID != nil && *checkGroupUID != "" {
 		err = s.db.NewRaw(
-			baseQuery+"(r.check_uid = ? OR r.check_group_uid = ?)", checkUID, *checkGroupUID,
+			baseQuery+"(r.check_uid = ? OR r.check_group_uid = ?"+aggregateArm+")", checkUID, *checkGroupUID, checkUID,
 		).Scan(ctx, &rows)
 	} else {
-		err = s.db.NewRaw(baseQuery+"r.check_uid = ?", checkUID).Scan(ctx, &rows)
+		err = s.db.NewRaw(baseQuery+"(r.check_uid = ?"+aggregateArm+")", checkUID, checkUID).Scan(ctx, &rows)
 	}
 
 	if err != nil {
@@ -262,6 +271,7 @@ func (s *Service) ListStatusPageTargetsForCheck(
 			ResourceAutoPublish: entry.AutoPublish,
 			ResourcePublicName:  entry.PublicName,
 			ViaGroup:            entry.GroupUID != nil && *entry.GroupUID != "",
+			ViaAggregate:        entry.GroupUID == nil && entry.CheckUID == nil,
 		})
 	}
 

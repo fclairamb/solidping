@@ -101,7 +101,8 @@ func (s *Service) loadMaintenance(
 }
 
 // affectedResourceNames maps each published window to the public names of the
-// page's resources it targets (directly or through a group).
+// page's resources it targets (directly, through a group, or through a member
+// of an aggregate).
 func (s *Service) affectedResourceNames(
 	ctx context.Context, sections []StatusPageSectionResponse, published map[string]*models.MaintenanceWindow,
 ) map[string][]string {
@@ -125,6 +126,8 @@ func (s *Service) affectedResourceNames(
 			)
 
 			switch {
+			case resource.aggregate:
+				windows, err = s.aggregateMaintenanceWindows(ctx, resource.aggregateMembers)
 			case resource.CheckGroupUID != nil:
 				windows, err = s.db.ListMaintenanceWindowsForCheckGroup(ctx, *resource.CheckGroupUID)
 			case resource.CheckUID != nil:
@@ -259,4 +262,32 @@ func containsString(list []string, v string) bool {
 	}
 
 	return false
+}
+
+// aggregateMaintenanceWindows returns the windows covering any member of an
+// aggregate (a window on the member itself or on its group), each once.
+func (s *Service) aggregateMaintenanceWindows(
+	ctx context.Context, memberUIDs []string,
+) ([]*models.MaintenanceWindow, error) {
+	seen := make(map[string]struct{})
+
+	var out []*models.MaintenanceWindow
+
+	for _, checkUID := range memberUIDs {
+		windows, err := s.db.ListMaintenanceWindowsForCheck(ctx, checkUID)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, window := range windows {
+			if _, dup := seen[window.UID]; dup {
+				continue
+			}
+
+			seen[window.UID] = struct{}{}
+			out = append(out, window)
+		}
+	}
+
+	return out, nil
 }
