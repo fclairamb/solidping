@@ -890,9 +890,11 @@ func validateMattermostSettings(settings models.JSONMap) error {
 // the token is verified for real on the first send.
 var telegramBotTokenRe = regexp.MustCompile(`^[0-9]+:[A-Za-z0-9_-]{30,}$`)
 
-// telegramBotChatIDRe matches a destination chat id: a negative numeric id
-// (group/supergroup), a bare numeric id, or "@name" for a public channel.
-var telegramBotChatIDRe = regexp.MustCompile(`^-?@?[A-Za-z0-9_]{1,64}$`)
+// telegramBotChatIDRe matches a destination chat id: a numeric id (negative
+// for a group or supergroup), or "@username" of a public channel or group
+// (Telegram usernames: 5-32 characters, letters, digits and underscores,
+// starting with a letter).
+var telegramBotChatIDRe = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$`)
 
 // validateTelegramBotSettings rejects a telegram-bot connection whose settings
 // would only surface as a delivery-time config error otherwise. bot_token is
@@ -943,7 +945,7 @@ func validateTelegramBotCoreSettings(settings models.JSONMap) error {
 }
 
 // validateTelegramBotOptionalSettings checks the optional knobs: thread_id,
-// format and silent. Same convention as validateMattermostSettings: only keys
+// format, silent and show_context. Same convention as validateMattermostSettings: only keys
 // that are present are validated — required keys are enforced by the sender at
 // send time so a partially-merged update cannot brick an existing connection.
 func validateTelegramBotOptionalSettings(settings models.JSONMap) error {
@@ -965,9 +967,11 @@ func validateTelegramBotOptionalSettings(settings models.JSONMap) error {
 		}
 	}
 
-	if raw, ok := settings["silent"]; ok {
-		if _, isBool := raw.(bool); !isBool {
-			return fmt.Errorf("%w: silent must be a boolean", ErrInvalidSettings)
+	for _, key := range []string{"silent", "show_context"} {
+		if raw, ok := settings[key]; ok {
+			if _, isBool := raw.(bool); !isBool {
+				return fmt.Errorf("%w: %s must be a boolean", ErrInvalidSettings, key)
+			}
 		}
 	}
 

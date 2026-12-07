@@ -67,6 +67,34 @@ func TestTelegramBotValidation(t *testing.T) {
 			},
 		},
 		{
+			name: "chat_id letters without @",
+			settings: map[string]any{
+				"bot_token": validToken,
+				"chat_id":   "abcdef",
+			},
+		},
+		{
+			name: "chat_id negative @name",
+			settings: map[string]any{
+				"bot_token": validToken,
+				"chat_id":   "-@acmeops",
+			},
+		},
+		{
+			name: "chat_id @name too short",
+			settings: map[string]any{
+				"bot_token": validToken,
+				"chat_id":   "@ab",
+			},
+		},
+		{
+			name: "chat_id @name starting with a digit",
+			settings: map[string]any{
+				"bot_token": validToken,
+				"chat_id":   "@1acmeops",
+			},
+		},
+		{
 			name: "non-string chat_id",
 			settings: map[string]any{
 				"bot_token": validToken,
@@ -113,6 +141,14 @@ func TestTelegramBotValidation(t *testing.T) {
 				"silent":    "yes",
 			},
 		},
+		{
+			name: "non-bool show_context",
+			settings: map[string]any{
+				"bot_token":    validToken,
+				"chat_id":      "-100200300",
+				"show_context": "no",
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -140,6 +176,19 @@ func TestTelegramBotValidation(t *testing.T) {
 	r.Equal("-100200300", created.Settings["chat_id"])
 	r.InDelta(5.0, created.Settings["thread_id"], 0)
 	r.Equal("html", created.Settings["format"])
+
+	// A public channel by @username, with the context lines turned off.
+	channel := telegramBotHappySettings()
+	channel["chat_id"] = "@acme_ops"
+	channel["show_context"] = false
+	created, err = svc.CreateIntegration(ctx, org.Slug, integrations.CreateIntegrationRequest{
+		Type:     "telegram-bot",
+		Name:     "Telegram channel",
+		Settings: channel,
+	})
+	r.NoError(err)
+	r.Equal("@acme_ops", created.Settings["chat_id"])
+	r.Equal(false, created.Settings["show_context"])
 }
 
 // TestTelegramBotBotTokenEncryptedAtRestAndMasked mirrors
