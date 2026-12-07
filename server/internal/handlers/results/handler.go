@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/archive"
 	"github.com/fclairamb/solidping/server/internal/checkfilter"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -122,7 +123,10 @@ func parseRFC3339(value string) (*time.Time, error) {
 }
 
 func (h *Handler) handleListError(writer http.ResponseWriter, request *http.Request, err error) error {
-	var tooMany *TooManyResultsError
+	var (
+		tooMany      *TooManyResultsError
+		tooManyFiles *archive.TooManyFilesError
+	)
 
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
@@ -137,6 +141,9 @@ func (h *Handler) handleListError(writer http.ResponseWriter, request *http.Requ
 	case errors.As(err, &tooMany):
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeTooManyResults, tooMany.Error(), err)
+	case errors.As(err, &tooManyFiles):
+		return h.WriteErrorErr(
+			writer, request, http.StatusBadRequest, base.ErrorCodeTooManyResults, tooManyFiles.Error(), err)
 	case errors.Is(err, regions.ErrForeignPrivateRegion):
 		// A legacy `@<org>/<slug>` region naming somebody else's org. Answering
 		// 400 rather than an empty series is deliberate: an unexplained empty

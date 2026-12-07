@@ -9,6 +9,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
 // TestAggregatePeriod_CompactsFinalMillisecondRow is the regression test for the
@@ -50,4 +51,20 @@ func TestAggregatePeriod_CompactsFinalMillisecondRow(t *testing.T) {
 	r.WithinDuration(oldBucket, hourRows[0].PeriodStart, time.Second, "the rollup must land in the HH:00 bucket")
 	r.NotNil(hourRows[0].TotalChecks)
 	r.Equal(1, *hourRows[0].TotalChecks)
+}
+
+// TestRawBoundaryMatchesRawCompactionEdge keeps uptimebar.RawCompactionEdge
+// equal to the raw boundary the aggregation compacts up to: the archived
+// results list reads the archive only below it (security scan 2026-12-07).
+func TestRawBoundaryMatchesRawCompactionEdge(t *testing.T) {
+	t.Parallel()
+
+	for _, hours := range []int{1, 24, 48} {
+		before := uptimebar.RawCompactionEdge(time.Now(), hours)
+		boundary, err := calculateAggregationBoundary(periodRaw, hours, 1, 1)
+		require.NoError(t, err)
+		after := uptimebar.RawCompactionEdge(time.Now(), hours)
+
+		require.Contains(t, []time.Time{before, after}, boundary, "retention %d h", hours)
+	}
 }

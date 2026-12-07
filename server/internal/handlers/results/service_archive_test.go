@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +19,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
+	"github.com/fclairamb/solidping/server/internal/systemconfig"
+	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
 // archiveEnv is a SQLite database with one org and one check, plus a local
@@ -27,6 +30,8 @@ type archiveEnv struct {
 	org     *models.Organization
 	check   *models.Check
 	storage filestorage.FileStorage
+	// rolled holds the hours given an archived hour rollup by rollUp.
+	rolled map[string]bool
 }
 
 func newArchiveEnv(t *testing.T) *archiveEnv {
@@ -40,8 +45,36 @@ func newArchiveEnv(t *testing.T) *archiveEnv {
 
 	return &archiveEnv{
 		db: dbSvc, org: org, check: newBareCheck(ctx, dbSvc, r, org.UID, "archive-read-check"),
-		storage: localfs.New(t.TempDir()),
+		storage: localfs.New(t.TempDir()), rolled: map[string]bool{},
 	}
+}
+
+// markRolled records that the hour has a rollup and tells whether it had one.
+func (e *archiveEnv) markRolled(orgUID, checkUID string, hour time.Time) bool {
+	key := orgUID + "/" + checkUID + "/" + hour.UTC().String()
+	had := e.rolled[key]
+	e.rolled[key] = true
+
+	return had
+}
+
+// rollUp adds the archived hour rollup the hour compaction writes with the
+// hour file of at, once per hour: it tells the list which hour files exist.
+func (e *archiveEnv) rollUp(t *testing.T, orgUID, checkUID string, at time.Time) {
+	t.Helper()
+
+	hour := at.UTC().Truncate(time.Hour)
+	if e.markRolled(orgUID, checkUID, hour) {
+		return
+	}
+
+	end := hour.Add(time.Hour - time.Millisecond)
+	total, archived := 1, true
+	require.NoError(t, e.db.CreateResult(t.Context(), &models.Result{
+		UID: uuid.Must(uuid.NewV7()).String(), OrganizationUID: orgUID, CheckUID: checkUID,
+		PeriodType: models.PeriodTypeHour, PeriodStart: hour, PeriodEnd: &end,
+		TotalChecks: &total, SuccessfulChecks: &total, Archived: &archived, CreatedAt: hour,
+	}))
 }
 
 func (e *archiveEnv) service(withArchive bool) *Service {
@@ -81,12 +114,15 @@ func (e *archiveEnv) archiveRaw(t *testing.T, orgUID, checkUID string, at time.T
 
 	require.NoError(t, archive.New(e.storage).Archive(
 		t.Context(), orgUID, checkUID, models.PeriodTypeHour, at.Truncate(time.Hour), []*models.Result{res}))
+	e.rollUp(t, orgUID, checkUID, at)
 
 	return res.UID
 }
 
 func (e *archiveEnv) addHourRollup(t *testing.T, at time.Time, total int) {
 	t.Helper()
+
+	e.markRolled(e.org.UID, e.check.UID, at)
 
 	end := at.Add(time.Hour - time.Millisecond)
 	status := int(models.ResultStatusUp)
@@ -365,6 +401,7 @@ func (e *archiveEnv) archiveRows(t *testing.T, at time.Time, rows ...archive.Row
 		archive.HourFileID(e.check.UID, at.Truncate(time.Hour)), bytes.NewReader(data),
 		filestorage.FileMetadata{Size: int64(len(data))})
 	require.NoError(t, err)
+	e.rollUp(t, e.org.UID, e.check.UID, at)
 }
 
 func (e *archiveEnv) row(uid string, at time.Time, region string) archive.Row {
@@ -401,6 +438,10 @@ func TestCountWindowResults_PagesThroughRollups(t *testing.T) {
 	}
 
 	first[0].TotalChecks = nil // a rollup without a counter adds nothing
+	notArchived := false
+	first[1].PeriodType = models.PeriodTypeHour                                  // archived unknown: hinted
+	first[2].PeriodType, first[2].Archived = models.PeriodTypeHour, &notArchived // archiving was off: no file
+	from := hoursAgo(3000)
 
 	five := 5
 	calls := 0
@@ -417,12 +458,17 @@ func TestCountWindowResults_PagesThroughRollups(t *testing.T) {
 
 		r.Equal(first[pageSize-1].UID, *f.CursorUID, "the second page starts after the last row of the first")
 
-		return &models.ListResultsResponse{Results: []*models.Result{{UID: uuid.NewString(), TotalChecks: &five}}}, nil
+		return &models.ListResultsResponse{Results: []*models.Result{
+			{UID: uuid.NewString(), PeriodStart: hoursAgo(2001), TotalChecks: &five},
+			// The rollup of the partial first hour: not counted, its hour file is read.
+			{UID: uuid.NewString(), PeriodType: models.PeriodTypeHour, PeriodStart: from.Add(-time.Minute), TotalChecks: &five},
+		}}, nil
 	}}, nil)
 
-	total, err := svc.countWindowResults(t.Context(), env.org.UID, env.check.UID, hoursAgo(48), hoursAgo(0))
+	rollups, err := svc.windowRollups(t.Context(), env.org.UID, env.check.UID, from, hoursAgo(0))
 	r.NoError(err)
-	r.Equal(pageSize-1+5, total)
+	r.Equal(pageSize-1+5, rollups.count)
+	r.Equal([]time.Time{first[1].PeriodStart, from.Add(-time.Minute)}, rollups.hours)
 	r.Equal(2, calls)
 }
 
@@ -436,7 +482,7 @@ func TestListResults_ArchiveDatabaseErrorsAreReturned(t *testing.T) {
 		failOn func(*models.ListResultsFilter) bool
 	}{
 		{"count", func(f *models.ListResultsFilter) bool { return f.SkipBlobs }},
-		{"merge", func(f *models.ListResultsFilter) bool { return !f.SkipBlobs && f.Limit == archive.MaxResults+1 }},
+		{"merge", func(f *models.ListResultsFilter) bool { return !f.SkipBlobs }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -496,9 +542,11 @@ func TestListResults_UndecodableArchivedRowIsAnError(t *testing.T) {
 	_, err := env.service(true).ListResults(t.Context(), env.org.Slug, opts)
 	r.ErrorContains(err, "metrics of")
 
-	// A single result lookup treats the same row as a miss and falls back.
-	_, err = env.service(true).GetResult(t.Context(), env.org.Slug, env.check.UID, bad.UID, nil)
-	r.ErrorIs(err, ErrResultNotFound)
+	// A single result lookup treats the same row as a miss and falls back to
+	// the hour rollup.
+	resp, err := env.service(true).GetResult(t.Context(), env.org.Slug, env.check.UID, bad.UID, nil)
+	r.NoError(err)
+	r.NotNil(resp.Fallback)
 }
 
 func TestGetResult_ArchiveStorageErrorFallsBack(t *testing.T) {
@@ -545,10 +593,10 @@ func TestListResults_ArchiveFiltersOrderAndCheckInfo(t *testing.T) {
 
 	// The region filter drops the rows without that region, then the ones of other regions.
 	filter := &models.ListResultsFilter{Regions: []string{"eu"}}
-	eu, none := "eu", ""
-	r.True(matchesFilter(&models.Result{Region: &eu}, filter))
-	r.False(matchesFilter(&models.Result{Region: &none}, filter))
-	r.False(matchesFilter(&models.Result{}, filter))
+	eu, other, none := env.row(lowUID, at, "eu"), env.row(lowUID, at, "us"), env.row(lowUID, at, "")
+	r.True(rowMatches(&eu, filter))
+	r.False(rowMatches(&other, filter))
+	r.False(rowMatches(&none, filter))
 }
 
 func TestGetResult_ArchiveNeighborsStayInRegionScope(t *testing.T) {
@@ -599,4 +647,177 @@ func TestListResults_RecentRawWindowIsNotServedFromArchive(t *testing.T) {
 	resp, err := env.service(true).ListResults(t.Context(), env.org.Slug, opts)
 	r.NoError(err)
 	r.NotEqual("archive", resp.Window.Source)
+}
+
+// countingStorage records the archive files read.
+type countingStorage struct {
+	filestorage.FileStorage
+
+	mutex sync.Mutex
+	reads []string
+}
+
+func (s *countingStorage) ReadFile(
+	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
+) (io.ReadCloser, *filestorage.FileMetadata, error) {
+	s.mutex.Lock()
+	s.reads = append(s.reads, fileID)
+	s.mutex.Unlock()
+
+	return s.FileStorage.ReadFile(ctx, orgUID, group, fileID)
+}
+
+// take returns the files read since the last call.
+func (s *countingStorage) take() []string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	reads := s.reads
+	s.reads = nil
+
+	return reads
+}
+
+func (e *archiveEnv) countingService() (*Service, *countingStorage) {
+	storage := &countingStorage{FileStorage: e.storage}
+	svc := NewService(e.db, nil)
+	svc.SetArchiveReader(archive.NewReader(storage))
+
+	return svc, storage
+}
+
+func TestListResults_ArchiveNotReadPastTheCompactionEdge(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	svc, storage := env.countingService()
+
+	old := env.archiveRaw(t, env.org.UID, env.check.UID, hoursAgo(24*5))
+
+	recentAt := hoursAgo(1)
+	status := int(models.ResultStatusUp)
+	recent := &models.Result{
+		UID: v7At(recentAt), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+		PeriodType: models.PeriodTypeRaw, PeriodStart: recentAt, Status: &status, CreatedAt: recentAt,
+	}
+	r.NoError(env.db.CreateResult(t.Context(), recent))
+
+	until := time.Now().UTC().Add(time.Minute)
+	resp, err := svc.ListResults(t.Context(), env.org.Slug, env.rawListOpts(hoursAgo(24*10), until, 10))
+	r.NoError(err)
+	r.Equal("archive", resp.Window.Source)
+	r.Len(resp.Data, 2)
+	r.Equal([]string{recent.UID, old}, []string{resp.Data[0].UID, resp.Data[1].UID})
+
+	edge := uptimebar.RawCompactionEdge(time.Now(), systemconfig.DefaultRetentionRawHours)
+	reads := storage.take()
+	r.NotEmpty(reads)
+
+	for hour := edge; hour.Before(until); hour = hour.Add(time.Hour) {
+		r.NotContains(reads, archive.HourFileID(env.check.UID, hour), "the database serves this hour")
+
+		if day := hour.Truncate(24 * time.Hour); !day.Before(edge) {
+			r.NotContains(reads, archive.DayFileID(env.check.UID, day), "the database serves this day")
+		}
+	}
+
+	r.Contains(reads, archive.HourFileID(env.check.UID, hoursAgo(24*5).Truncate(time.Hour)))
+	r.LessOrEqual(len(reads), 12, "11 day files and one hour file, not every hour of 10 days")
+
+	// A full page of database rows newer than the archive is served without it.
+	newer := hoursAgo(2)
+	r.NoError(env.db.CreateResult(t.Context(), &models.Result{
+		UID: v7At(newer), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+		PeriodType: models.PeriodTypeRaw, PeriodStart: newer, Status: &status, CreatedAt: newer,
+	}))
+
+	resp, err = svc.ListResults(t.Context(), env.org.Slug, env.rawListOpts(hoursAgo(24*10), until, 1))
+	r.NoError(err)
+	r.Equal([]string{recent.UID}, []string{resp.Data[0].UID})
+	r.NotEmpty(resp.Pagination.Cursor)
+	r.Empty(storage.take(), "no storage call")
+}
+
+func TestListResults_ArchivePagingReadsOnlyTheDaysOfThePage(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	svc, storage := env.countingService()
+	first := hoursAgo(24 * 20).Truncate(24 * time.Hour)
+
+	// Two results on each of six days, compacted into day files: no hour
+	// rollup and no hour file is left.
+	archiver := archive.New(env.storage)
+	status := int(models.ResultStatusDown)
+
+	var want []string
+
+	for d := range 6 {
+		day := first.AddDate(0, 0, d)
+
+		for _, h := range []int{12, 13} {
+			at := day.Add(time.Duration(h) * time.Hour)
+			res := &models.Result{
+				UID: v7At(at), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+				PeriodType: models.PeriodTypeRaw, PeriodStart: at, Status: &status, CreatedAt: at,
+			}
+			r.NoError(archiver.Archive(t.Context(), env.org.UID, env.check.UID, models.PeriodTypeHour, at,
+				[]*models.Result{res}))
+
+			want = append([]string{res.UID}, want...)
+		}
+
+		r.NoError(archiver.Archive(t.Context(), env.org.UID, env.check.UID,
+			models.PeriodTypeDay, day, []*models.Result{{UID: "hour-rollup"}}))
+	}
+
+	opts := env.rawListOpts(first, first.AddDate(0, 0, 6), 3)
+
+	var got []string
+
+	for page := 0; ; page++ {
+		r.Less(page, 5)
+
+		resp, err := svc.ListResults(t.Context(), env.org.Slug, opts)
+		r.NoError(err)
+
+		for _, row := range resp.Data {
+			got = append(got, row.UID)
+		}
+
+		r.LessOrEqual(len(storage.take()), 3, "page %d reads at most 3 day files (the window has 150 files)", page)
+
+		if resp.Pagination.Cursor == "" {
+			break
+		}
+
+		opts.Cursor = resp.Pagination.Cursor
+	}
+
+	r.Equal(want, got, "every result once, newest first")
+}
+
+func TestListResults_ArchiveFileCeilingCheckedBeforeStorage(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+	svc := NewService(env.db, nil)
+	svc.SetArchiveReader(archive.NewReader(failingStorage{FileStorage: env.storage, t: t}))
+
+	// 380 archived hour rollups in a 30-day window: 31 day files + 380 hour files.
+	start := hoursAgo(24 * 35).Truncate(time.Hour)
+	for i := range 380 {
+		env.addHourRollup(t, start.Add(time.Duration(i)*time.Hour), 1)
+	}
+
+	_, err := svc.ListResults(t.Context(), env.org.Slug,
+		env.rawListOpts(start.Add(time.Minute), start.Add(30*24*time.Hour), 10))
+
+	var tooMany *archive.TooManyFilesError
+
+	r.ErrorAs(err, &tooMany)
+	r.Equal(411, tooMany.Files)
 }

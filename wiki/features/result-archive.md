@@ -110,6 +110,23 @@ checked before any storage access and defined next to the reader
 - span over 31 days: `400 VALIDATION_ERROR`;
 - more than 10,000 results: `400 TOO_MANY_RESULTS`. The count is the sum of
   `total_checks` of the check's rollup rows in the window, one database query.
+- more than 400 files to read (`maxFilesPerRequest`, `archive/reader.go`):
+  `400 TOO_MANY_RESULTS`, before any storage call.
+
+Storage fan-out (security scan 2026-12-07, BH1). The same rollup query lists
+the archived hour rollups of the window (`archived` true or null): an hour file
+only exists between its hour compaction and its day compaction, and during that
+time the hour has such a rollup. The reader reads the day file of every day,
+and the hour files of those hours only, so a 31-day window of compacted days is
+31 reads, not 775. The archive is read below `uptimebar.RawCompactionEdge`
+(the newest instant the aggregation compacts raw up to, moved up to cover any
+listed archived hour), not below the raw read bound `RawTierStart`, which is
+`rawClampMargin` older: the rows between the two may be archive-only. The
+database serves `[RawTierStart, until)` with the cursor and `size+1` rows; a full
+database page whose rows are all newer than the archive part makes no storage call.
+`Reader.Newest` walks the archive backward from the cursor by 1, 2, 4 then 8
+days and stops once it holds more than a page, so paging re-reads a few days,
+not the whole window.
 
 The archive rows are merged by `uid` with the database raw rows of the window
 (it can straddle the retention edge), region and status filters apply in

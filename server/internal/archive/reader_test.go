@@ -82,11 +82,11 @@ func TestReaderRowsInsideOneDayFile(t *testing.T) {
 
 	reader := archive.NewReader(storage)
 
-	rows, err := reader.Rows(t.Context(), org.String(), readerCheck, day.Add(3*time.Hour), day.Add(4*time.Hour))
+	rows, err := reader.Rows(t.Context(), org.String(), readerCheck, day.Add(3*time.Hour), day.Add(4*time.Hour), nil)
 	r.NoError(err)
 	r.Equal([]string{a.UID, b.UID}, uids(rows), "the window is [from, to), sorted")
 
-	rows, err = reader.Rows(t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour))
+	rows, err = reader.Rows(t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour), nil)
 	r.NoError(err)
 	r.Equal([]string{a.UID, b.UID, c.UID}, uids(rows))
 	r.JSONEq(`{"error":"boom 03:01:00"}`, rows[0].Output.V)
@@ -112,7 +112,8 @@ func TestReaderRowsAcrossTwoDays(t *testing.T) {
 		[]*models.Result{{UID: "hour-rollup"}}))
 
 	rows, err := archive.NewReader(storage).Rows(
-		t.Context(), org.String(), readerCheck, day1.Add(23*time.Hour), day2.Add(time.Hour))
+		t.Context(), org.String(), readerCheck, day1.Add(23*time.Hour), day2.Add(time.Hour),
+		[]time.Time{day2, day2.Add(2 * time.Hour)})
 	r.NoError(err)
 	r.Equal([]string{late.UID, early.UID}, uids(rows))
 }
@@ -136,7 +137,7 @@ func TestReaderRowsMergesDayAndLateHourFile(t *testing.T) {
 	archiveHour(t, archiver, org, day.Add(time.Hour), second, lateRow)
 
 	rows, err := archive.NewReader(storage).Rows(
-		t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour))
+		t.Context(), org.String(), readerCheck, day, day.Add(24*time.Hour), []time.Time{day.Add(time.Hour)})
 	r.NoError(err)
 	r.Equal([]string{first.UID, second.UID, lateRow.UID}, uids(rows), "merged by uid, no duplicate")
 }
@@ -151,7 +152,8 @@ func TestReaderHoursOnly(t *testing.T) {
 	res := readerResult(t, readerCheck, hour.Add(time.Minute))
 	archiveHour(t, archive.New(storage), org, hour, res)
 
-	rows, err := archive.NewReader(storage).Rows(t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour))
+	rows, err := archive.NewReader(storage).Rows(
+		t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour), []time.Time{hour})
 	r.NoError(err)
 	r.Equal([]string{res.UID}, uids(rows))
 }
@@ -163,7 +165,7 @@ func TestReaderNoFileIsNoRows(t *testing.T) {
 	reader := archive.NewReader(localfs.New(t.TempDir()))
 	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 
-	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day.Add(48*time.Hour))
+	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day.Add(48*time.Hour), []time.Time{day})
 	r.NoError(err)
 	r.Empty(rows)
 
@@ -186,7 +188,8 @@ func TestReaderCorruptFileIsAnError(t *testing.T) {
 		filestorage.FileMetadata{Size: int64(len(junk))})
 	r.NoError(err)
 
-	_, err = archive.NewReader(storage).Rows(t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour))
+	_, err = archive.NewReader(storage).Rows(
+		t.Context(), org.String(), readerCheck, hour, hour.Add(time.Hour), []time.Time{hour})
 	r.Error(err)
 }
 
@@ -273,10 +276,10 @@ func TestReaderInvalidInputs(t *testing.T) {
 	reader := archive.NewReader(localfs.New(t.TempDir()))
 	day := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 
-	_, err := reader.Rows(t.Context(), "not-a-uuid", readerCheck, day, day.Add(time.Hour))
+	_, err := reader.Rows(t.Context(), "not-a-uuid", readerCheck, day, day.Add(time.Hour), nil)
 	r.ErrorContains(err, "organization uid")
 
-	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day)
+	rows, err := reader.Rows(t.Context(), uuid.NewString(), readerCheck, day, day, nil)
 	r.NoError(err)
 	r.Empty(rows, "an empty or inverted window has no rows")
 
