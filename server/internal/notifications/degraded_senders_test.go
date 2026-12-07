@@ -182,7 +182,7 @@ func TestDegradedTitleTags(t *testing.T) {
 			return title
 		},
 		"mattermost": func(p *Payload) string {
-			_, title := (&MattermostSender{}).eventColorAndTitle(p, degradedTestCheck)
+			_, title := eventColorAndTitle(p, degradedTestCheck)
 
 			return title
 		},
@@ -322,7 +322,7 @@ func TestDegradedIsNotUrgent(t *testing.T) {
 		{
 			name: "mattermost color",
 			render: func(p *Payload) string {
-				color, _ := (&MattermostSender{}).eventColorAndTitle(p, degradedTestCheck)
+				color, _ := eventColorAndTitle(p, degradedTestCheck)
 
 				return color
 			},

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/httpclientpool"
@@ -213,28 +212,22 @@ type mattermostMessage struct {
 }
 
 type mattermostAttachment struct {
-	Fallback string            `json:"fallback"`
-	Color    string            `json:"color"`
-	Title    string            `json:"title"`
-	Fields   []mattermostField `json:"fields"`
-	Footer   string            `json:"footer"`
-	Ts       int64             `json:"ts"`
-}
-
-type mattermostField struct {
-	Short bool   `json:"short"`
-	Title string `json:"title"`
-	Value string `json:"value"`
+	Fallback string      `json:"fallback"`
+	Color    string      `json:"color"`
+	Title    string      `json:"title"`
+	Fields   []chatField `json:"fields"`
+	Footer   string      `json:"footer"`
+	Ts       int64       `json:"ts"`
 }
 
 func (s *MattermostSender) buildMessage(settings *mattermostSettings, payload *Payload) *mattermostMessage {
 	checkName := getCheckName(payload.Check)
-	color, title := s.eventColorAndTitle(payload, checkName)
+	color, title := eventColorAndTitle(payload, checkName)
 	// The title and fields render as markdown, so their user values are
 	// escaped; the fallback is the plain-text notification preview and stays
 	// raw. The title keeps SolidPing's own emoji shortcodes and tags.
-	_, markdownTitle := s.eventColorAndTitle(payload, escapeMattermostMarkdown(checkName))
-	fields := escapeMattermostFields(s.buildFields(payload, checkName))
+	_, markdownTitle := eventColorAndTitle(payload, escapeMattermostMarkdown(checkName))
+	fields := escapeMattermostFields(chatFields(payload, checkName))
 	fallback := title + " -- " + getFailureReason(payload.Incident)
 
 	msg := &mattermostMessage{
@@ -263,148 +256,15 @@ func (s *MattermostSender) buildMessage(settings *mattermostSettings, payload *P
 	return msg
 }
 
-func (s *MattermostSender) eventColorAndTitle(payload *Payload, checkName string) (string, string) {
-	mark := degradedMark(payload.Incident)
-
-	switch payload.EventType {
-	case eventTypeIncidentCreated:
-		// Amber, not red: a degraded check is usually up right now.
-		if isDegradedIncident(payload.Incident) {
-			return mattermostColorOrange, ":warning: " + degradedTag + checkName
-		}
-
-		return mattermostColorRed, ":red_circle: " + downTag + checkName
-	case eventTypeIncidentResolved:
-		return mattermostColorGreen, ":white_check_mark: " + resolvedTag(payload.Incident) + checkName
-	case eventTypeIncidentEscalated:
-		return mattermostColorOrange, ":warning: [ESCALATED] " + mark + checkName
-	case eventTypeIncidentReopened:
-		return mattermostColorYellow, ":repeat: [REOPENED] " + mark + checkName
-	case eventTypeIncidentComment:
-		return mattermostColorBlue, ":speech_balloon: [COMMENT] " + checkName
-	case eventTypeIncidentAcknowledged:
-		return mattermostColorBlue, ":white_check_mark: [ACKNOWLEDGED] " + checkName
-	case eventTypeIncidentUnacknowledged:
-		return mattermostColorOrange, ":warning: [UNACKNOWLEDGED] " + checkName
-	case eventTypeIncidentReminder:
-		return mattermostColorOrange, ":alarm_clock: [STILL DOWN] " + checkName
-	default:
-		return mattermostColorOrange, "[UPDATE] " + checkName
-	}
-}
-
 // escapeMattermostFields returns a copy of fields whose values render
-// literally as Mattermost markdown. buildFields stays raw because the Zulip
+// literally as Mattermost markdown. chatFields stays raw because the Zulip
 // sender reuses it with its own markup.
-func escapeMattermostFields(fields []mattermostField) []mattermostField {
-	escaped := make([]mattermostField, len(fields))
+func escapeMattermostFields(fields []chatField) []chatField {
+	escaped := make([]chatField, len(fields))
 	for i := range fields {
 		escaped[i] = fields[i]
 		escaped[i].Value = escapeMattermostMarkdown(fields[i].Value)
 	}
 
 	return escaped
-}
-
-// buildFields is the event's fields plus the region line. The Zulip sender
-// reuses it, so it gets the line too.
-func (s *MattermostSender) buildFields(payload *Payload, checkName string) []mattermostField {
-	fields := s.buildEventFields(payload, checkName)
-
-	if title, text := RegionLabelFor(payload); text != "" {
-		fields = append(fields, mattermostField{Short: false, Title: title, Value: text})
-	}
-
-	return fields
-}
-
-func (s *MattermostSender) buildEventFields(payload *Payload, checkName string) []mattermostField {
-	if payload.EventType == eventTypeIncidentResolved {
-		return s.buildResolvedFields(payload, checkName)
-	}
-
-	if payload.EventType == eventTypeIncidentComment {
-		return []mattermostField{
-			{Short: true, Title: mmFieldCheck, Value: checkName},
-			{Short: true, Title: fieldLabelAuthor, Value: commentAuthor(payload.Comment)},
-			{Short: false, Title: fieldLabelComment, Value: commentText(payload.Comment)},
-		}
-	}
-
-	if payload.EventType == eventTypeIncidentAcknowledged ||
-		payload.EventType == eventTypeIncidentUnacknowledged {
-		label := fieldLabelAcknowledgedBy
-		if payload.EventType == eventTypeIncidentUnacknowledged {
-			label = fieldLabelUnacknowledgedBy
-		}
-
-		fields := []mattermostField{
-			{Short: true, Title: mmFieldCheck, Value: checkName},
-			{Short: true, Title: label, Value: ackActor(payload.Acknowledgment)},
-		}
-
-		if via := ackViaName(payload.Acknowledgment); via != "" {
-			fields = append(fields, mattermostField{Short: true, Title: fieldLabelVia, Value: via})
-		}
-
-		if payload.EventType == eventTypeIncidentUnacknowledged {
-			fields = append(fields, mattermostField{Short: false, Title: fieldLabelStatus, Value: unackCallToAction})
-		}
-
-		return fields
-	}
-
-	fields := []mattermostField{
-		{Short: true, Title: mmFieldCheck, Value: checkName},
-		{Short: true, Title: "Type", Value: payload.Check.Type},
-	}
-
-	if isDegradedIncident(payload.Incident) {
-		facts := degradedFacts(payload.Incident)
-		for i := range facts {
-			fields = append(fields, mattermostField{
-				Short: facts[i].Label != mmFieldCause, Title: facts[i].Label, Value: facts[i].Value,
-			})
-		}
-	} else {
-		fields = append(fields,
-			mattermostField{Short: false, Title: mmFieldCause, Value: getFailureReason(payload.Incident)},
-			mattermostField{Short: true, Title: mmFieldFailureCount, Value: strconv.Itoa(payload.Incident.FailureCount)},
-		)
-	}
-
-	if payload.EventType == eventTypeIncidentReminder {
-		fields = append(fields, mattermostField{Short: false, Title: fieldLabelStatus, Value: reminderSentence(payload)})
-	}
-
-	if payload.EventType == eventTypeIncidentReopened {
-		fields = append(fields, mattermostField{
-			Short: true,
-			Title: "Relapse",
-			Value: fmt.Sprintf("#%d", payload.Incident.RelapseCount),
-		})
-	}
-
-	return fields
-}
-
-func (s *MattermostSender) buildResolvedFields(payload *Payload, checkName string) []mattermostField {
-	fields := []mattermostField{
-		{Short: true, Title: mmFieldCheck, Value: checkName},
-	}
-
-	if lead := resolvedLeadSentence(payload.Incident); lead != "" {
-		fields = append(fields, mattermostField{Short: false, Title: "Reason", Value: lead})
-	}
-
-	if payload.Incident.ResolvedAt != nil {
-		duration := payload.Incident.ResolvedAt.Sub(payload.Incident.StartedAt)
-		fields = append(fields, mattermostField{
-			Short: true,
-			Title: mmFieldDuration,
-			Value: formatDuration(duration),
-		})
-	}
-
-	return fields
 }

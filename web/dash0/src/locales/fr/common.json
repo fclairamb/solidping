@@ -86,6 +86,7 @@
     "discord": "Discord",
     "webhook": "Webhook",
     "telegram": "Telegram",
+    "telegram-bot": "Telegram (bot)",
     "a2a": "Agent IA (A2A)"
   },
   "myNotifications": {

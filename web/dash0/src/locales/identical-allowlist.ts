@@ -127,6 +127,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:channels.discord": ["fr", "de", "es", "zh"], // "Discord"
   "common:channels.webhook": ["fr", "de", "es", "zh"], // "Webhook"
   "common:channels.telegram": ["fr", "de", "es", "zh"], // "Telegram"
+  "common:channels.telegram-bot": ["fr", "de", "es"], // "Telegram (bot)"
+  "integrations:form.telegramFormatHtml": ["fr", "de", "es", "zh"], // "HTML"
   "dashboard:welcome.quick.http": ["fr", "de", "es", "zh"], // "HTTP"
   "dashboard:welcome.quick.icmp": ["fr", "de", "es", "zh"], // "Ping"
   "dashboard:welcome.quick.ssl": ["fr", "de", "es", "zh"], // "SSL"

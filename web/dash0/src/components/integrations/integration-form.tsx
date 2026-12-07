@@ -637,6 +637,114 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
           </div>
         </div>
       );
+    case "telegram-bot":
+      return (
+        <div className="space-y-3">
+          <SecretPanel
+            id="ch-telegram-bot-token"
+            label={t("form.telegramBotToken", "Bot token")}
+            value={(settings.bot_token as string) || ""}
+            onChange={(v) => update("bot_token", v)}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "form.telegramBotTokenHint",
+              "Create a bot with @BotFather in Telegram (/newbot) and paste the token it prints.",
+            )}
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="ch-telegram-chat-id">
+              {t("form.telegramChatId", "Chat ID")}
+            </Label>
+            <Input
+              id="ch-telegram-chat-id"
+              data-testid="ch-telegram-chat-id"
+              value={(settings.chat_id as string) || ""}
+              onChange={(e) => update("chat_id", e.target.value)}
+              placeholder="123456789 / -1001234567890 / @channelname"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.telegramChatIdHint",
+                "Numeric id for a private chat, negative id for a group or supergroup, or @channelname for a public channel. Add the bot to the chat first.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-telegram-thread-id">
+              {t("form.telegramThreadId", "Topic / thread ID")}
+            </Label>
+            <Input
+              id="ch-telegram-thread-id"
+              data-testid="ch-telegram-thread-id"
+              type="number"
+              value={(settings.thread_id as number) || ""}
+              onChange={(e) => {
+                const raw = e.target.value;
+                update("thread_id", raw === "" ? undefined : Number.parseInt(raw, 10));
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.telegramThreadIdHint",
+                "Only for forum topics. Leave empty otherwise.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-telegram-format">
+              {t("form.telegramFormat", "Message format")}
+            </Label>
+            <Select
+              value={(settings.format as string) || "html"}
+              onValueChange={(v) => update("format", v)}
+            >
+              <SelectTrigger id="ch-telegram-format" data-testid="ch-telegram-format">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="html">{t("form.telegramFormatHtml", "HTML")}</SelectItem>
+                <SelectItem value="plain">{t("form.telegramFormatPlain", "Plain text")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between rounded border p-3">
+            <div>
+              <Label htmlFor="ch-telegram-silent" className="font-medium">
+                {t("form.telegramSilent", "Send silently")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t("form.telegramSilentHint", "No notification sound or ping on delivery.")}
+              </p>
+            </div>
+            <Switch
+              id="ch-telegram-silent"
+              checked={Boolean(settings.silent)}
+              onCheckedChange={(v) => update("silent", v)}
+              data-testid="ch-telegram-silent"
+            />
+          </div>
+          <div className="flex items-center justify-between rounded border p-3">
+            <div>
+              <Label htmlFor="ch-telegram-show-context" className="font-medium">
+                {t("form.telegramShowContext", "Show organization, group and labels")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "form.telegramShowContextHint",
+                  "Adds where the check sits to each alert.",
+                )}
+              </p>
+            </div>
+            <Switch
+              id="ch-telegram-show-context"
+              checked={settings.show_context !== false}
+              onCheckedChange={(v) => update("show_context", v)}
+              data-testid="ch-telegram-show-context"
+            />
+          </div>
+        </div>
+      );
     case "pushover":
       return (
         <div className="space-y-3">

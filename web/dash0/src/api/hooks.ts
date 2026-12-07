@@ -6538,6 +6538,7 @@ export type ConnectionType =
   | "mattermost"
   | "msteams"
   | "msteams-bot"
+  | "telegram-bot"
   | "ntfy"
   | "gotify"
   | "matrix"
@@ -6574,6 +6575,7 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   mattermost: NOTIFY,
   msteams: NOTIFY,
   "msteams-bot": NOTIFY,
+  "telegram-bot": NOTIFY,
   ntfy: NOTIFY,
   gotify: NOTIFY,
   matrix: NOTIFY,

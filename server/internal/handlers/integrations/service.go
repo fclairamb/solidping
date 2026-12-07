@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"math"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -610,6 +612,7 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeTwilio:       true,
 	models.ConnectionTypeSMSFactor:    true,
 	models.ConnectionTypeA2A:          true,
+	models.ConnectionTypeTelegramBot:  true,
 }
 
 // validateConnectionType checks the type is known and, for types with per-type
@@ -635,6 +638,10 @@ func validateConnectionType(connType models.ConnectionType, settings models.JSON
 
 	if connType == models.ConnectionTypeMattermost {
 		return validateMattermostSettings(settings)
+	}
+
+	if connType == models.ConnectionTypeTelegramBot {
+		return validateTelegramBotSettings(settings)
 	}
 
 	return nil
@@ -875,6 +882,100 @@ func validateMattermostSettings(settings models.JSONMap) error {
 		return fmt.Errorf("%w: message_format must be %q or %q",
 			ErrInvalidSettings, notifications.MattermostFormatAttachments, notifications.MattermostFormatBlocks)
 	}
+}
+
+// telegramBotTokenRe matches the @BotFather token shape (<bot-id>:<35ish
+// secret chars>). Deliberately permissive on length (≥30) rather than pinning
+// the exact current length: Telegram has padded the secret part before, and
+// the token is verified for real on the first send.
+var telegramBotTokenRe = regexp.MustCompile(`^[0-9]+:[A-Za-z0-9_-]{30,}$`)
+
+// telegramBotChatIDRe matches a destination chat id: a numeric id (negative
+// for a group or supergroup), or "@username" of a public channel or group
+// (Telegram usernames: 5-32 characters, letters, digits and underscores,
+// starting with a letter).
+var telegramBotChatIDRe = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$`)
+
+// validateTelegramBotSettings rejects a telegram-bot connection whose settings
+// would only surface as a delivery-time config error otherwise. bot_token is
+// the secret (connectionSecretFields encrypts it); chat_id/thread_id/format/
+// silent stay public. No create-time Bot API probe: getMe would validate the
+// token but not the chat id, and a sendMessage probe spams the destination
+// chat — bad credentials surface at send time through the client's typed
+// errors. No URL egress check either: the destination is fixed
+// api.telegram.org (or the instance proxy override), never user-supplied.
+func validateTelegramBotSettings(settings models.JSONMap) error {
+	if err := validateTelegramBotCoreSettings(settings); err != nil {
+		return err
+	}
+
+	if err := validateTelegramBotOptionalSettings(settings); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// validateTelegramBotCoreSettings checks bot_token and chat_id, the two
+// settings the sender cannot run without.
+func validateTelegramBotCoreSettings(settings models.JSONMap) error {
+	if raw, ok := settings["bot_token"]; ok {
+		token, isString := raw.(string)
+		if !isString {
+			return fmt.Errorf("%w: bot_token must be a string", ErrInvalidSettings)
+		}
+
+		if token != "" && !telegramBotTokenRe.MatchString(token) {
+			return fmt.Errorf("%w: bot_token must be a Telegram bot token (123456789:AA…)", ErrInvalidSettings)
+		}
+	}
+
+	if raw, ok := settings["chat_id"]; ok {
+		chatID, isString := raw.(string)
+		if !isString {
+			return fmt.Errorf("%w: chat_id must be a string", ErrInvalidSettings)
+		}
+
+		if chatID != "" && !telegramBotChatIDRe.MatchString(chatID) {
+			return fmt.Errorf("%w: chat_id must be a numeric chat id, a negative group id, or @channelname", ErrInvalidSettings)
+		}
+	}
+
+	return nil
+}
+
+// validateTelegramBotOptionalSettings checks the optional knobs: thread_id,
+// format, silent and show_context. Same convention as validateMattermostSettings: only keys
+// that are present are validated — required keys are enforced by the sender at
+// send time so a partially-merged update cannot brick an existing connection.
+func validateTelegramBotOptionalSettings(settings models.JSONMap) error {
+	if raw, ok := settings["thread_id"]; ok {
+		threadID, ok := raw.(float64)
+		if !ok {
+			return fmt.Errorf("%w: thread_id must be a number", ErrInvalidSettings)
+		}
+
+		if threadID < 0 || threadID != math.Trunc(threadID) {
+			return fmt.Errorf("%w: thread_id must be a non-negative integer", ErrInvalidSettings)
+		}
+	}
+
+	if raw, ok := settings["format"]; ok {
+		format, isString := raw.(string)
+		if !isString || (format != "html" && format != "plain" && format != "") {
+			return fmt.Errorf("%w: format must be %q or %q", ErrInvalidSettings, "html", "plain")
+		}
+	}
+
+	for _, key := range []string{"silent", "show_context"} {
+		if raw, ok := settings[key]; ok {
+			if _, isBool := raw.(bool); !isBool {
+				return fmt.Errorf("%w: %s must be a boolean", ErrInvalidSettings, key)
+			}
+		}
+	}
+
+	return nil
 }
 
 // validateFreeboxSettings enforces the Freebox baseUrl contract (spec
@@ -2059,7 +2160,14 @@ func (s *Service) TestIntegration(
 	// persistence callback so the change is written back to the channel row.
 	s.injectChannelUpdater(sender)
 
-	payload := buildTestPayload(conn, orgSlug)
+	// The org name is what a chat alert prints as "Organization"; without it the
+	// sender falls back to the slug, which reads like a database key.
+	orgName := ""
+	if org, orgErr := s.db.GetOrganizationBySlug(ctx, orgSlug); orgErr == nil && org != nil {
+		orgName = org.Name
+	}
+
+	payload := buildTestPayload(conn, orgSlug, orgName)
 	jctx := s.testJobContext(conn)
 
 	start := time.Now()
@@ -2306,7 +2414,7 @@ func (s *Service) testJobContext(conn *models.Integration) *jobdef.JobContext {
 // buildTestPayload returns a sample "incident created" payload describing a
 // fake check, used by TestIntegration. The check is named so recipients can
 // tell at a glance it's a manual test rather than a real outage.
-func buildTestPayload(conn *models.Integration, orgSlug string) *notifications.Payload {
+func buildTestPayload(conn *models.Integration, orgSlug, orgName string) *notifications.Payload {
 	now := time.Now()
 	checkName := "SolidPing test"
 	title := "Test notification from SolidPing"
@@ -2328,6 +2436,7 @@ func buildTestPayload(conn *models.Integration, orgSlug string) *notifications.P
 		},
 		Integration: conn,
 		OrgSlug:     orgSlug,
+		OrgName:     orgName,
 	}
 }
 
