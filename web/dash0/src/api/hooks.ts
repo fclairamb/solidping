@@ -2081,6 +2081,33 @@ export function useCreateCheckGroup(org: string) {
   });
 }
 
+/** The slug a group created with this name and no slug would get right now. */
+export interface CheckGroupSlugSuggestion {
+  slug: string;
+  /** The slug derived from the name, before any numeric suffix. */
+  base: string;
+  /** True when `base` is already used, so `slug` carries a -2, -3, ... suffix. */
+  taken: boolean;
+}
+
+/**
+ * Previews the slug the server will generate for a new group, so the New Group
+ * dialogs can show it (with its suffix when taken) before the user clicks
+ * Create. Lives under the ["checkGroups", org] key, so creating a group
+ * refreshes it.
+ */
+export function useCheckGroupSlugSuggestion(org: string, name: string) {
+  return useQuery({
+    queryKey: ["checkGroups", org, "slugSuggestion", name],
+    queryFn: () =>
+      apiFetch<CheckGroupSlugSuggestion>(
+        `/api/v1/orgs/${org}/check-groups/slug-suggestion`,
+        { method: "POST", body: JSON.stringify({ name }) },
+      ),
+    enabled: !!org && name.trim() !== "",
+  });
+}
+
 export function useUpdateCheckGroup(org: string, uid: string) {
   const queryClient = useQueryClient();
 

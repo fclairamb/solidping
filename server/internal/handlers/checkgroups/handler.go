@@ -40,6 +40,12 @@ func (h *Handler) ListCheckGroups(writer http.ResponseWriter, req *http.Request)
 	})
 }
 
+// msgInvalidJSON is the field message of a body that does not decode.
+const msgInvalidJSON = "Invalid JSON format"
+
+// fieldBody names the request body in a validation error.
+const fieldBody = "body"
+
 // CreateCheckGroup handles creating a new check group.
 func (h *Handler) CreateCheckGroup(writer http.ResponseWriter, req *http.Request) error {
 	orgSlug := httpx.Param(req, "org")
@@ -47,7 +53,7 @@ func (h *Handler) CreateCheckGroup(writer http.ResponseWriter, req *http.Request
 	var createReq CreateCheckGroupRequest
 	if err := json.NewDecoder(req.Body).Decode(&createReq); err != nil {
 		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
-			{Name: "body", Message: "Invalid JSON format"},
+			{Name: fieldBody, Message: msgInvalidJSON},
 		})
 	}
 
@@ -63,6 +69,34 @@ func (h *Handler) CreateCheckGroup(writer http.ResponseWriter, req *http.Request
 	}
 
 	return h.WriteJSON(writer, http.StatusCreated, group)
+}
+
+// SuggestSlugRequest is the body of POST .../check-groups/slug-suggestion.
+type SuggestSlugRequest struct {
+	Name string `json:"name"`
+}
+
+// SuggestSlug answers the slug a group created with this name and no slug
+// would get right now, including the -2, -3, ... suffix when the derived slug
+// is taken. The dashboard shows it before the user clicks Create. It is a
+// POST so that it never shadows GET .../check-groups/:uid for a group whose
+// slug happens to be "slug-suggestion".
+func (h *Handler) SuggestSlug(writer http.ResponseWriter, req *http.Request) error {
+	orgSlug := httpx.Param(req, "org")
+
+	var suggestReq SuggestSlugRequest
+	if err := json.NewDecoder(req.Body).Decode(&suggestReq); err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	suggestion, err := h.svc.SuggestSlug(req.Context(), orgSlug, suggestReq.Name)
+	if err != nil {
+		return h.handleCreateError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, suggestion)
 }
 
 // GetCheckGroup handles retrieving a single check group by UID or slug.
@@ -86,7 +120,7 @@ func (h *Handler) UpdateCheckGroup(writer http.ResponseWriter, req *http.Request
 	var updateReq UpdateCheckGroupRequest
 	if err := json.NewDecoder(req.Body).Decode(&updateReq); err != nil {
 		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
-			{Name: "body", Message: "Invalid JSON format"},
+			{Name: fieldBody, Message: msgInvalidJSON},
 		})
 	}
 
@@ -147,7 +181,7 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{
 				Name: "slug",
-				Message: "Slug must start with a lowercase letter, be 3-40 characters, " +
+				Message: "Slug must start with a lowercase letter, be 3-100 characters, " +
 					"and contain only lowercase letters, digits, or hyphens. UUIDs are not allowed.",
 			},
 		})
@@ -172,7 +206,7 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{
 				Name: "slug",
-				Message: "Slug must start with a lowercase letter, be 3-40 characters, " +
+				Message: "Slug must start with a lowercase letter, be 3-100 characters, " +
 					"and contain only lowercase letters, digits, or hyphens. UUIDs are not allowed.",
 			},
 		})

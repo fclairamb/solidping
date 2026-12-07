@@ -832,6 +832,16 @@ List check groups. Auth: required
 ### POST /api/v1/orgs/:org/check-groups
 Create a check group. Auth: required
 
+Without `slug`, the slug is derived from the name and always valid (3-100
+characters; a too-short name gets `-group`, a name with nothing usable gets
+`group`), with `-2`, `-3`, ... when taken. A `slug` sent and taken is a 400,
+never renamed.
+
+### POST /api/v1/orgs/:org/check-groups/slug-suggestion
+Preview the slug a create with this name and no slug would store now. Auth: required
+
+Body `{"name": "Core Services"}`, answer `{"slug": "core-services-2", "base": "core-services", "taken": true}`.
+
 ### GET /api/v1/orgs/:org/check-groups/:uid
 Get a check group. Auth: required
 

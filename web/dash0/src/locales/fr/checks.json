@@ -91,6 +91,8 @@
     "groupNamePlaceholder": "Saisir le nom du groupe",
     "groupSlug": "Slug (optionnel)",
     "groupSlugHelp": "Utilisé pour identifier ce groupe dans l'API et les scripts. Généré automatiquement à partir du nom si laissé vide.",
+    "groupSlugWillBe": "Ce groupe sera créé avec l'identifiant {{slug}}.",
+    "groupSlugWillBeSuffixed": "{{base}} est déjà utilisé : ce groupe sera créé avec l'identifiant {{slug}}.",
     "groupSlugInvalid": "Le slug doit commencer par une lettre minuscule, comporter 3 à 40 caractères et ne contenir que des lettres minuscules, des chiffres ou des tirets.",
     "groupSlugTaken": "Un groupe de contrôles avec ce slug existe déjà dans cette organisation.",
     "changeGroupTitle": "Changer de groupe",
