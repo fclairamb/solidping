@@ -1181,6 +1181,8 @@
     "httpVersion3Tunneled": "HTTP/3 ist bei einem getunnelten Check nicht verfügbar: Tunnel übertragen nur TCP.",
     "captureFailingResponse": "Fehlerhafte Antwort erfassen",
     "captureFailingResponseHelp": "Wenn dieser Check fehlschlägt, wird die empfangene Antwort (Statuszeile, Header mit geschwärzten sensiblen Werten und bis zu 16 KB des Bodys) am geöffneten Vorfall gespeichert. Antwortkörper können personenbezogene Daten enthalten — die Erfassung ist nur für Ihr Team sichtbar und erscheint nie auf einer Statusseite.",
+    "reuseConnections": "Verbindung zwischen Prüfungen wiederverwenden",
+    "reuseConnectionsHelp": "Hält die Verbindung zwischen den Prüfungen offen, sodass die Antwortzeit die Anfrage selbst misst statt jedes Mal einer neuen DNS-Auflösung, Verbindung und TLS-Aushandlung. Der Host wird trotzdem bei jeder Prüfung aufgelöst, und die Verbindung wird mindestens alle 10 Minuten oder nach einer fehlgeschlagenen Prüfung ersetzt. Erfordert ein Intervall von höchstens 90 Sekunden.",
     "requestBody": "Anfrage-Body",
     "requestBodyDescription": "Wird unverändert gesendet. Setzen Sie einen passenden Content-Type-Header (z. B. application/json).",
     "requestHeaders": "Anfrage-Header",
@@ -1775,6 +1777,7 @@
     "viewLabel": "Diagrammansicht",
     "noData": "Keine Zeitdaten in diesem Zeitraum.",
     "coverage": "Zeitdaten für {{count}} von {{total}} Zeiträumen",
+    "reusedConnection": "Wiederverwendete Verbindung: Diese Prüfung hat keine Verbindung geöffnet und keine TLS-Aushandlung durchgeführt.",
     "phase": {
       "redirect": "Weiterleitungen",
       "dns": "DNS-Auflösung",

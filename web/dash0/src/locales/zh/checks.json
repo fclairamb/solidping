@@ -1181,6 +1181,8 @@
     "httpVersion3Tunneled": "隧道监控项不支持 HTTP/3：隧道只承载 TCP。",
     "captureFailingResponse": "捕获失败的响应",
     "captureFailingResponseHelp": "当这个监控项失败时，它收到的响应（状态行、敏感值已脱敏的响应头，以及最多 16 KB 的响应体）会保存在它开启的故障上。响应体可能包含个人数据，捕获内容仅你的团队可见，绝不会出现在状态页上。",
+    "reuseConnections": "在探测之间复用连接",
+    "reuseConnectionsHelp": "在两次探测之间保持连接打开，这样响应时间衡量的是请求本身，而不是每次都重新进行 DNS 解析、建立连接和 TLS 握手。每次探测仍会解析主机名，并且连接至少每 10 分钟或在一次失败的探测后被替换。要求检查周期不超过 90 秒。",
     "requestBody": "请求体",
     "requestBodyDescription": "按原样发送。设置匹配的 Content-Type 请求头（例如 application/json）。",
     "requestHeaders": "请求头",
@@ -1775,6 +1777,7 @@
     "viewLabel": "图表视图",
     "noData": "此时间段没有耗时数据。",
     "coverage": "{{total}} 个时间段中有 {{count}} 个包含耗时数据",
+    "reusedConnection": "复用的连接：本次探测没有建立新连接，也没有进行 TLS 握手。",
     "phase": {
       "redirect": "重定向",
       "dns": "DNS 解析",

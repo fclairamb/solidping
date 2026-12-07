@@ -87,6 +87,10 @@ export interface HttpState {
   // material. Only `true` is ever written to config, mirroring the server's
   // omit-at-default GetConfig.
   captureFailureResponse: boolean;
+  // Keep the connection open between probes (issue 1291). Only written when
+  // on, and only for GET/HEAD without a Unix socket: the server refuses it
+  // otherwise.
+  reuseConnections: boolean;
   // Unix socket the request is sent through ("" = none). The url keeps its
   // role: path and query are the request, host the Host header.
   unixSocket: string;
@@ -246,6 +250,7 @@ export function httpFromConfig(config: CheckConfig): HttpState {
     expectedFinalUrl,
     httpVersion: seedHttpVersion(config.httpVersion),
     captureFailureResponse,
+    reuseConnections: config.reuseConnections === true,
     unixSocket: getConfigField(config, "unix_socket"),
     jsonPathAssertions: seedJsonPathAssertions(config),
     bodyAssertions: seedBodyAssertions(config),
@@ -259,6 +264,14 @@ export function httpFromConfig(config: CheckConfig): HttpState {
     authDirty: !!username || !!password,
     headersDirty: secretHeaders.length > 0,
   };
+}
+
+/** reuseConnections is only available for GET and HEAD, without a socket. */
+export function canReuseConnections(state: HttpState): boolean {
+  return (
+    (state.method === "GET" || state.method === "HEAD") &&
+    state.unixSocket.trim() === ""
+  );
 }
 
 export function httpToConfig(state: HttpState): {
@@ -317,6 +330,9 @@ export function httpToConfig(state: HttpState): {
   if (state.httpVersion !== "1.1") cfg.httpVersion = state.httpVersion;
   // Written only when opted in, under the canonical snake_case key.
   if (state.captureFailureResponse) cfg.capture_failure_response = true;
+  if (state.reuseConnections && canReuseConnections(state)) {
+    cfg.reuseConnections = true;
+  }
   if (state.unixSocket.trim() !== "") cfg.unix_socket = state.unixSocket.trim();
   // Not a secret field (see HttpState.jsonPathAssertions), so — like
   // expectedStatusCodes above — omitting the key is itself what clears a
@@ -837,6 +853,29 @@ export function HttpOptionsBody({
           {t("http.captureFailingResponseHelp")}
         </p>
       )}
+      {canReuseConnections(state) && (
+        <>
+          <div className="flex items-center gap-2">
+            <Switch
+              id="http-reuse-connections"
+              checked={state.reuseConnections}
+              onCheckedChange={(reuseConnections) =>
+                onChange({ ...state, reuseConnections })
+              }
+              data-testid="check-reuse-connections-switch"
+            />
+            <Label htmlFor="http-reuse-connections">
+              {t("http.reuseConnections")}
+            </Label>
+          </div>
+          <p
+            className="text-xs text-muted-foreground"
+            data-testid="check-reuse-connections-help"
+          >
+            {t("http.reuseConnectionsHelp")}
+          </p>
+        </>
+      )}
       {!METHODS_WITHOUT_BODY.includes(state.method) && (
         <div className="space-y-2 border-t pt-3">
           <div>
@@ -990,6 +1029,7 @@ export const httpModule: CheckTypeModule<HttpState> = {
     "httpVersion",
     "capture_failure_response",
     "captureFailureResponse",
+    "reuseConnections",
     "unix_socket",
     "jsonPathAssertions",
     "json_path_assertions",

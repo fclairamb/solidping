@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/urlparse"
@@ -182,6 +183,14 @@ type HTTPConfig struct {
 	// A plain bool, not a pointer: unlike VerifySsl/FollowRedirects there is
 	// no legacy "unset behaves like true" to preserve — off is off.
 	CaptureFailureResponse bool `json:"capture_failure_response,omitempty"` //nolint:tagliatelle // API uses snake_case
+
+	// ReuseConnections keeps the probe's connection open between executions
+	// (issue 1291), so the response time measures the warm request instead of
+	// a DNS + TCP + TLS setup on every probe. Default false: a fresh
+	// connection per probe, with the full timing breakdown. Only for GET and
+	// HEAD, not with unix_socket or an SSH tunnel, and only with a period of at
+	// most MaxReuseConnectionsPeriod (see ValidateSpec and MaxPeriodHint).
+	ReuseConnections bool `json:"reuseConnections,omitempty"`
 
 	// Compiled regex patterns (not serialized, populated during validation)
 	BodyPatternRegex       *regexp.Regexp            `json:"-"`
@@ -531,6 +540,15 @@ func (c *HTTPConfig) FromMap(configMap map[string]any) error {
 		c.CaptureFailureResponse = b
 	}
 
+	if v, ok := configMap[ReuseConnectionsConfigKey]; ok && v != nil {
+		b, isBool := v.(bool)
+		if !isBool {
+			return checkerdef.NewConfigError(ReuseConnectionsConfigKey, "must be a boolean")
+		}
+
+		c.ReuseConnections = b
+	}
+
 	return nil
 }
 
@@ -722,9 +740,37 @@ func (c *HTTPConfig) addToggleConfig(cfg map[string]any) {
 		cfg["capture_failure_response"] = true
 	}
 
+	if c.ReuseConnections {
+		cfg[ReuseConnectionsConfigKey] = true
+	}
+
 	if v := c.RequiredHTTPVersion(); v != checkerdef.HTTPVersion11 {
 		cfg[checkerdef.HTTPVersionConfigKey] = string(v)
 	}
+}
+
+// ReuseConnectionsConfigKey is the config key of ReuseConnections.
+const ReuseConnectionsConfigKey = "reuseConnections"
+
+// MaxReuseConnectionsPeriod is the longest period a check reusing its
+// connection may run at. An idle connection is closed after 90 seconds on our
+// side (and often sooner by the target), so a longer period would never find
+// one to reuse.
+const MaxReuseConnectionsPeriod = 90 * time.Second
+
+// MaxPeriodHint caps the period of a check that reuses its connection.
+// Implements checkerdef.MaxPeriodHint.
+func (c *HTTPConfig) MaxPeriodHint() time.Duration {
+	if c.ReuseConnections {
+		return MaxReuseConnectionsPeriod
+	}
+
+	return 0
+}
+
+// MaxPeriodHintReason explains the cap MaxPeriodHint returned.
+func (c *HTTPConfig) MaxPeriodHintReason() string {
+	return "an idle connection is closed after 90s, so reuseConnections would have nothing to reuse"
 }
 
 // RequiredHTTPVersion is the HTTP version the probe must speak. An unset or

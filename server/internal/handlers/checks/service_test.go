@@ -335,3 +335,28 @@ func TestSecretPlaceholderShapeFor(t *testing.T) {
 	r.Equal(placeholderSecretValue, secretPlaceholderShapeFor("not-a-real-check-type", "secretHeaders"),
 		"an unknown check type falls back to the string placeholder rather than erroring")
 }
+
+// TestValidatePeriodReuseConnectionsCeiling: an HTTP check reusing its
+// connection is capped at 90s (issue 1291), on a period write and on a
+// config-only write that turns the option on.
+func TestValidatePeriodReuseConnectionsCeiling(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	reuse := parsedConfigForType("http", map[string]any{"url": "https://acme.com", "reuseConnections": true})
+	plain := parsedConfigForType("http", map[string]any{"url": "https://acme.com"})
+	r.NotNil(reuse)
+
+	r.NoError(validatePeriodForType("http", 90*time.Second, false, reuse))
+	r.NoError(validatePeriodForType("http", 5*time.Minute, false, plain))
+
+	err := validatePeriodForType("http", 2*time.Minute, false, reuse)
+	r.Error(err)
+	r.Equal("period for http checks must be at most 90s: an idle connection is closed after 90s, "+
+		"so reuseConnections would have nothing to reuse", err.Error())
+	r.True(isCheckFieldValidationError(err))
+
+	r.NoError(validateConfigDerivedFloor("http", time.Minute, reuse))
+	r.Error(validateConfigDerivedFloor("http", 5*time.Minute, reuse))
+	r.NoError(validateConfigDerivedFloor("http", 5*time.Minute, plain))
+}

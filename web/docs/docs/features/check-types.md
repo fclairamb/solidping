@@ -37,6 +37,7 @@ https://api.example.com/health
 | Expected Status | Status code to expect. Any 2xx when unset (`2XX`) | `200`, `2XX` (wildcard) |
 | HTTP version | Protocol the target must answer over (`httpVersion`): `1.1` (default), `2` or `3`. See **Protocol** below | `2` |
 | Expected final URL | URL the redirect chain must end on (`expectedFinalUrl`). See **Redirects** below | `https://www.acme.com/` |
+| Reuse connections | Keep the connection open between probes (`reuseConnections`). See **Connection reuse** below | `true` |
 | Headers | Custom request headers | `Authorization: Bearer token` |
 | Body | Request body, sent with any method | `{"key": "value"}` |
 | Response assertions | Assert on the response body — see [Response assertions](#response-assertions) below | `bodyAssertions`, `json_path_assertions`, `body_expect` |
@@ -60,6 +61,33 @@ probe opens a fresh one instead of waiting on a stalled connection until the
 operating system gives up on it (up to ~15 minutes). Every probe opens a fresh
 connection and closes it afterwards, so each result includes DNS, connect and
 TLS time whatever the check period (see [Timing breakdown](#http-timing)).
+
+**Connection reuse:** with `reuseConnections: true`, a check keeps its
+connection open between probes, like a browser or `curl` with several URLs. Its
+response time then measures the request itself (mostly time to first byte), not
+a DNS lookup, a TCP connect and a TLS handshake on every probe, which can triple
+it on a distant target. Keep it off when the setup time is what you want to
+watch.
+
+- Every probe still resolves the host. When the lookup fails, or the open
+  connection's address is no longer in the answer, the connection is dropped
+  and the probe opens a fresh one, so a broken DNS record or a failover shows
+  on the next probe.
+- A connection is replaced at least every 10 minutes, so the TLS handshake and
+  the certificate are still checked regularly, and after any probe that is not
+  up (error, timeout, failed assertion).
+- Each check has its own connection, never shared with another check.
+- It works over HTTP/1.1, HTTP/2 (with health pings) and HTTP/3. Redirect hops
+  still open and close their own connection.
+- Only `GET` and `HEAD` can reuse a connection: when a server closes an idle
+  connection, a `GET` is retried on a new one, a `POST` would fail. It is
+  refused with `unix_socket` and an SSH tunnel, and the check period must be
+  90 seconds or less: an idle connection is closed after 90 seconds, so a
+  longer period would have nothing to reuse.
+- Each worker keeps its own connection, so a check running from several
+  workers in turn reuses less.
+- The first probe after a restart, a config change or a dropped connection
+  opens a connection as usual.
 
 **Redirects:** redirects are followed by default (`followRedirects`, up to 10 hops). Set it to `false` to assert on the first response instead. `redirectHostPolicy: same-host` fails the check when a hop leaves the previous hop's host. Every followed hop is listed in the `redirect_chain` output. `secretHeaders` are only sent to the URL's own host: a hop to another host drops them, and their names (never values) appear in `redirect_dropped_secret_headers`. A plain `headers` entry holding a `${param:…}` or `${env:…}` reference (`X-Api-Key: ${param:api-key}`) is treated the same way: on a hop to another origin, a header whose value contains the resolved value is dropped and listed there too. A hop to another origin (another host or port, or an https → http downgrade) never carries `Referer`, which would repeat the previous URL and its query string. A 307 or 308 that would resend the request `body` is followed only within the origin: to another origin the check stops at the redirect response and reports `redirect_body_withheld: true`.
 
@@ -278,6 +306,7 @@ result metrics. A phase that did not happen writes no key (never `0`).
 | `ttfb_time_ms` | Request written to first response byte, the server's time as seen by the client | No response byte arrived (timeout) |
 | `download_time_ms` | End of headers to end of the body read | The probe does not read the body (no body assertion, no failure capture) |
 | `redirect_time_ms` | Probe start to the start of the final hop | No redirect was followed |
+| `connection_reused` | `1` when the probe rode a connection an earlier probe opened (so no `connect_time_ms` or `tls_time_ms`), `0` when it opened one | The check does not set `reuseConnections` |
 
 - After a redirect, DNS, connect, TLS, TTFB and download describe the **final
   hop**. `redirect_time_ms` covers the earlier hops. The result duration stays
@@ -286,7 +315,11 @@ result metrics. A phase that did not happen writes no key (never `0`).
   `download_time_ms` sits outside it.
 - Because each probe opens a fresh connection, a check running more often than
   every 90 seconds now includes connect and TLS time in its response time. This
-  costs one handshake per probe on the target.
+  costs one handshake per probe on the target. `reuseConnections` (see
+  **Connection reuse** above) changes that: a probe on a reused connection
+  has no connect or TLS phase, and its DNS phase is the lookup it runs to
+  check the connection's address. The chart then shows those phases only for
+  the probes that opened a connection.
 - `httpVersion: "3"` reports only the phases the QUIC transport traces, so
   some keys may be missing.
 - Health checks do not record these metrics.

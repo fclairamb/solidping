@@ -2,6 +2,7 @@ package config
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -647,4 +648,71 @@ func TestFromMap_HTTPUnixURL(t *testing.T) {
 	require.Equal(t, "/run/app/app.sock", cfg.GetConfig()["unix_socket"])
 
 	require.Error(t, (&HTTPConfig{}).FromMap(map[string]any{"url": "https+unix:///run/app/app.sock:/health"}))
+}
+
+func TestReuseConnectionsRoundTrip(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	cfg := &HTTPConfig{}
+	r.NoError(cfg.FromMap(map[string]any{"url": "https://acme.com", "reuseConnections": true}))
+	r.True(cfg.ReuseConnections)
+	r.Equal(true, cfg.GetConfig()["reuseConnections"])
+	r.Equal(MaxReuseConnectionsPeriod, cfg.MaxPeriodHint())
+
+	off := &HTTPConfig{}
+	r.NoError(off.FromMap(map[string]any{"url": "https://acme.com"}))
+	r.NotContains(off.GetConfig(), "reuseConnections", "off is never written back")
+	r.Zero(off.MaxPeriodHint())
+
+	r.Error((&HTTPConfig{}).FromMap(map[string]any{"url": "https://acme.com", "reuseConnections": "yes"}))
+}
+
+func TestValidateReuseConnections(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		config  map[string]any
+		period  time.Duration
+		wantErr string
+	}{
+		{name: "GET", config: map[string]any{}},
+		{name: "HEAD", config: map[string]any{"method": "HEAD"}},
+		{name: "60s period", config: map[string]any{}, period: time.Minute},
+		{name: "POST", config: map[string]any{"method": "POST"}, wantErr: "GET and HEAD"},
+		{name: "period above 90s", config: map[string]any{}, period: 2 * time.Minute, wantErr: "at most 90s"},
+		{
+			name:    "unix socket",
+			config:  map[string]any{"url": "http://localhost/health", "unix_socket": "/run/app.sock"},
+			wantErr: "unix_socket",
+		},
+		{
+			name:    "ssh tunnel",
+			config:  map[string]any{checkerdef.TunnelCheckUIDConfigKey: "0190a8c3-0000-7000-8000-000000000001"},
+			wantErr: "SSH tunnel",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			config := map[string]any{"url": "https://acme.com/health", "reuseConnections": true}
+			for k, v := range tt.config {
+				config[k] = v
+			}
+
+			err := ValidateSpec(&checkerdef.CheckSpec{Config: config, Period: tt.period})
+			if tt.wantErr == "" {
+				r.NoError(err)
+
+				return
+			}
+
+			r.Error(err)
+			r.Contains(err.Error(), tt.wantErr)
+		})
+	}
 }

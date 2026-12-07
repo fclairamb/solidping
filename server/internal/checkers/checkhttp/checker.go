@@ -110,6 +110,12 @@ type responseInfo struct {
 	// status code is judged. A caller that judges the body itself acts on the
 	// body only when this is true; otherwise the http result stands as is.
 	verdictReached bool
+
+	// timer is the probe's phase timer, so a reusing probe can record the
+	// lookup it runs itself; keepAlive is set when the probe ran on its
+	// check's pooled transport (issue 1291).
+	timer     *phaseTimer
+	keepAlive *keepAliveProbe
 }
 
 // Response is what ExecuteCapturingBody learned about the HTTP response.
@@ -217,8 +223,16 @@ func (c *HTTPChecker) execute(
 
 	timer := newPhaseTimer(time.Now())
 	ctx = httptrace.WithClientTrace(ctx, timer.clientTrace())
+	info.timer = timer
 
 	result, err := c.executeRequest(ctx, config, info)
+
+	// A pooled transport is thrown away after a probe that did not end
+	// cleanly, and told where its connection went otherwise.
+	if info.keepAlive != nil {
+		info.keepAlive.finish(result)
+	}
+
 	if err != nil || result == nil {
 		return result, err
 	}
@@ -362,7 +376,8 @@ func (c *HTTPChecker) executeRequest(
 	}
 
 	// A fresh connection per probe, so every result has a full DNS/connect/TLS
-	// breakdown whatever the check period (spec 2026-10-12-08).
+	// breakdown whatever the check period (spec 2026-10-12-08). A check with
+	// reuseConnections lifts it below, once its pooled transport is known.
 	req.Close = true
 
 	// Add basic auth if configured (before headers, so explicit Authorization
@@ -516,6 +531,22 @@ func (c *HTTPChecker) executeRequest(
 		transport, releaseTransport = socketTransport, socketTransport.CloseIdleConnections
 	}
 
+	// reuseConnections (issue 1291): the probe runs on its check's own pooled
+	// transport and keeps its connection, after re-resolving the target. A
+	// test-injected transport and a socket keep the fresh connection.
+	if c.probeTransport == nil {
+		if keepAlive := startKeepAlive(ctx, cfg, method, skipTLSVerify, httpVersion); keepAlive != nil {
+			keepAlive.revalidate(ctx, req, info.timer, skipTLSVerify, httpVersion)
+
+			releaseTransport()
+
+			transport, releaseTransport = keepAlive.pool.Transport, func() {}
+			req = req.WithContext(httptrace.WithClientTrace(ctx, keepAlive.clientTrace()))
+			req.Close = false
+			info.keepAlive = keepAlive
+		}
+	}
+
 	defer releaseTransport()
 
 	client.Transport = transport
@@ -590,6 +621,12 @@ func (c *HTTPChecker) executeRequest(
 	}
 
 	defer func() {
+		// A reusing probe reads the rest of the body first, or net/http
+		// closes the connection instead of pooling it.
+		if info.keepAlive != nil {
+			drain(resp.Body)
+		}
+
 		_ = resp.Body.Close()
 	}()
 

@@ -93,4 +93,17 @@ describe("HttpTimingCard", () => {
       }),
     ).toEqual([{ id: "ttfb", key: "ttfb_time_ms", ms: 2 }]);
   });
+
+  it("says when the probe reused its connection", () => {
+    renderCard("en", { dns_time_ms: 1, ttfb_time_ms: 40, connection_reused: 1 });
+    expect(screen.getByTestId("http-timing-reused-connection").textContent).toContain(
+      "Reused connection",
+    );
+    expect(screen.queryByTestId("http-timing-phase-connect")).toBeNull();
+  });
+
+  it("says nothing about reuse on a fresh connection", () => {
+    renderCard("en", { connect_time_ms: 8, ttfb_time_ms: 40, connection_reused: 0 });
+    expect(screen.queryByTestId("http-timing-reused-connection")).toBeNull();
+  });
 });

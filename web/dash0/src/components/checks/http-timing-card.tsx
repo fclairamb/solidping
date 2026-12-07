@@ -16,7 +16,8 @@ function formatPhaseMs(ms: number): string {
 /**
  * The "Timing" card of an HTTP result: one horizontal bar per phase that ran,
  * in order (redirect, dns, connect, tls, ttfb, download). Phases the probe did
- * not run are not drawn. Renders nothing when no phase is present.
+ * not run are not drawn. Renders nothing when no phase is present. A probe
+ * that reused its connection says so under the bars.
  */
 export function HttpTimingCard({ metrics, bare = false }: HttpTimingCardProps) {
   const { t } = useTranslation("checks");
@@ -24,6 +25,9 @@ export function HttpTimingCard({ metrics, bare = false }: HttpTimingCardProps) {
   if (phases.length === 0) return null;
 
   const max = Math.max(...phases.map((p) => p.ms), Number.EPSILON);
+  // Written by checks with reuseConnections (issue 1291): 1 when the probe
+  // rode a connection an earlier probe opened.
+  const reused = metrics?.connection_reused === 1;
 
   const rows = (
     <div className="space-y-2 text-sm">
@@ -45,6 +49,14 @@ export function HttpTimingCard({ metrics, bare = false }: HttpTimingCardProps) {
           <code className="font-mono">{formatPhaseMs(phase.ms)}</code>
         </div>
       ))}
+      {reused && (
+        <p
+          className="text-xs text-muted-foreground"
+          data-testid="http-timing-reused-connection"
+        >
+          {t("timing.reusedConnection")}
+        </p>
+      )}
     </div>
   );
 
