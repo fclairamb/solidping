@@ -19,7 +19,13 @@ import { test, expect, API_BASE, type Page } from "./fixtures";
 // server/internal/handlers/checkdependencies/service_graph_test.go; this spec
 // asserts the root-cause ring only.
 
-const MARKER = `DT${Date.now()}`;
+// Every test gets its own marker and seeds check names containing it. The
+// marker doubles as the `?q=` search filter on the dependency-tree page: the
+// graph then renders ONLY that test's checks, so node/edge count assertions
+// are exact no matter what other specs (which share org `test`) seeded before.
+// The marker must be a substring of every check name the test creates.
+const uniqueMarker = (tag: string) =>
+  `dt${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)} ${tag}`;
 const DOWN_URL = "http://127.0.0.1:9/";
 // The side-car itself answers 200 here, so a check with this URL goes `up`.
 const UP_URL = `${API_BASE}/api/mgmt/version`;
@@ -55,13 +61,15 @@ async function createCheck(
 }
 
 // `child` depends on `parent`: when the parent fails, the child rolls up.
+// Returns the dependency uid — the canvas renders each edge path with
+// `data-edge-uid`, so tests can assert the exact path for a seeded edge.
 async function addDependency(
   page: Page,
   token: string,
   childUid: string,
   parentUid: string,
   kind: "hard" | "soft" = "hard",
-): Promise<void> {
+): Promise<string> {
   const resp = await page.request.post(
     `${API_BASE}/api/v1/orgs/test/checks/${childUid}/dependencies`,
     {
@@ -70,6 +78,7 @@ async function addDependency(
     },
   );
   expect(resp.status()).toBe(201);
+  return (await resp.json() as { uid: string }).uid;
 }
 
 async function deleteChecks(page: Page, token: string, uids: string[]) {
@@ -124,11 +133,33 @@ async function waitForNodeStatus(
 const nodeLocator = (uid: string) =>
   `[data-testid="dt-node"][data-node-uid="${uid}"]`;
 
-async function openDependencyTree(page: Page) {
-  await page.goto("orgs/test/dependency-tree");
+// `q` scopes the graph to one test's checks via the page's own free-text
+// filter (name/slug substring match, mirrored from `?q=` in the URL).
+async function openDependencyTree(page: Page, q?: string) {
+  await page.goto(
+    "orgs/test/dependency-tree" + (q ? `?q=${encodeURIComponent(q)}` : ""),
+  );
   await expect(
     page.getByRole("heading", { name: "Dependency tree" }),
   ).toBeVisible();
+  if (q) {
+    // The filter input mirrors the URL param; wait until it actually shows
+    // the marker so count assertions start from the filtered state.
+    const filterInput = page.getByRole("searchbox", { name: "Search" });
+    await expect(filterInput).toHaveValue(q, { timeout: 10000 });
+  }
+}
+
+// Asserts every seeded edge renders its own path in the canvas.
+async function expectSeededEdges(page: Page, depUids: string[]) {
+  await expect(page.getByTestId("dt-edge")).toHaveCount(depUids.length, {
+    timeout: 15000,
+  });
+  for (const uid of depUids) {
+    await expect(
+      page.locator(`[data-testid="dt-edge"][data-edge-uid="${uid}"]`),
+    ).toBeAttached();
+  }
 }
 
 test.describe("Dependency tree", () => {
@@ -168,6 +199,7 @@ test.describe("Dependency tree", () => {
   }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("chain");
 
     // Chain A→B→C and diamond D→E, D→F, E→G, F→G. (Names stay under the
     // canvas's 24-char label budget so the full text renders.)
@@ -179,21 +211,24 @@ test.describe("Dependency tree", () => {
     const f = await createCheck(page, token, `${MARKER} dia F`, UP_URL);
     const g = await createCheck(page, token, `${MARKER} dia G`, UP_URL);
     try {
-      await addDependency(page, token, b, a);
-      await addDependency(page, token, c, b);
-      await addDependency(page, token, e, d);
-      await addDependency(page, token, f, d);
-      await addDependency(page, token, g, e);
-      await addDependency(page, token, g, f);
+      const deps = [
+        await addDependency(page, token, b, a),
+        await addDependency(page, token, c, b),
+        await addDependency(page, token, e, d),
+        await addDependency(page, token, f, d),
+        await addDependency(page, token, g, e),
+        await addDependency(page, token, g, f),
+      ];
 
-      await openDependencyTree(page);
+      // Filter to this test's checks so no other spec's seeded graph leaks
+      // into the counts (org `test` is shared across dependency specs).
+      await openDependencyTree(page, MARKER);
 
       // 7 nodes, 6 edges, all labels visible (the AC-1 shape ×2).
       await expect(page.getByTestId("dt-node")).toHaveCount(7, {
         timeout: 15000,
       });
-      await expect(page.getByTestId("dt-edge")).toHaveCount(6);
-      await expect(page.getByTestId("dt-node")).toHaveCount(7);
+      await expectSeededEdges(page, deps);
       const seeded: [string, string][] = [
         [a, `${MARKER} chain A`],
         [b, `${MARKER} chain B`],
@@ -218,6 +253,7 @@ test.describe("Dependency tree", () => {
   }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("live");
 
     const parent = await createCheck(page, token, `${MARKER} live parent`, UP_URL);
     const child = await createCheck(page, token, `${MARKER} live child`, UP_URL);
@@ -228,7 +264,7 @@ test.describe("Dependency tree", () => {
       await waitForNodeStatus(page, token, parent, "up");
       await waitForNodeStatus(page, token, child, "up");
 
-      await openDependencyTree(page);
+      await openDependencyTree(page, MARKER);
       const parentNode = page.locator(nodeLocator(parent));
       const childNode = page.locator(nodeLocator(child));
       await expect(parentNode).toHaveAttribute("data-status", "up");
@@ -270,6 +306,7 @@ test.describe("Dependency tree", () => {
   }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("ring");
 
     const parent = await createCheck(page, token, `${MARKER} ring parent`, UP_URL);
     const check = await createCheck(page, token, `${MARKER} incident`, UP_URL);
@@ -284,7 +321,7 @@ test.describe("Dependency tree", () => {
       });
       expect(resp.ok()).toBeTruthy();
 
-      await openDependencyTree(page);
+      await openDependencyTree(page, MARKER);
       const node = page.locator(nodeLocator(check));
       await expect(node).toBeVisible({ timeout: 15000 });
       // The ring is the only stroke-status-error rect inside the node group;
@@ -302,12 +339,13 @@ test.describe("Dependency tree", () => {
   }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("panel");
 
     const parent = await createCheck(page, token, `${MARKER} panel parent`, UP_URL);
     const child = await createCheck(page, token, `${MARKER} panel child`, UP_URL);
     try {
       await addDependency(page, token, child, parent);
-      await openDependencyTree(page);
+      await openDependencyTree(page, MARKER);
 
       await page.locator(nodeLocator(child)).click();
       const panel = page.getByTestId("dependency-tree-panel");
@@ -345,6 +383,7 @@ test.describe("Dependency tree", () => {
   }) => {
     const page = authenticatedPage;
     const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("deep");
 
     // Five-node chain: default depth 3 keeps root + 3 levels, hiding the tail.
     const uids: string[] = [];
@@ -352,14 +391,18 @@ test.describe("Dependency tree", () => {
       uids.push(await createCheck(page, token, `${MARKER} deep ${suffix}`, UP_URL));
     }
     try {
+      const deps: string[] = [];
       for (let i = 1; i < uids.length; i++) {
-        await addDependency(page, token, uids[i], uids[i - 1]);
+        deps.push(await addDependency(page, token, uids[i], uids[i - 1]));
       }
 
-      await openDependencyTree(page);
+      // Filter to this chain: the depth/expand counts below are exact only
+      // because no other spec's edges participate in the collapsed subgraph.
+      await openDependencyTree(page, MARKER);
       await expect(page.getByTestId("dt-node")).toHaveCount(4, {
         timeout: 15000,
       });
+      await expect(page.getByTestId("dt-edge")).toHaveCount(3);
       // The deepest kept node (D) carries the hidden-count affordance for E.
       await expect(page.locator(nodeLocator(uids[3]))).toContainText(
         /\+1 hidden/,
@@ -367,7 +410,7 @@ test.describe("Dependency tree", () => {
 
       await page.getByTestId("dependency-tree-expand-all").click();
       await expect(page.getByTestId("dt-node")).toHaveCount(5);
-      await expect(page.getByTestId("dt-node")).toHaveCount(5);
+      await expectSeededEdges(page, deps);
       await expect(page.locator(nodeLocator(uids[4]))).toContainText(
         new RegExp(`${MARKER} deep E`),
       );
@@ -386,6 +429,7 @@ test.describe("Dependency tree", () => {
       const page = authenticatedPage;
       await page.setViewportSize({ width: 375, height: 667 });
       const token = await getAuthToken(page);
+      const MARKER = uniqueMarker("mobile");
 
       const parent = await createCheck(
         page,
@@ -401,7 +445,7 @@ test.describe("Dependency tree", () => {
       );
       try {
         await addDependency(page, token, child, parent);
-        await openDependencyTree(page);
+        await openDependencyTree(page, MARKER);
 
         // No horizontal scroll (AC 4 at 375×667).
         const scroll = await page.evaluate(() => ({
@@ -420,6 +464,10 @@ test.describe("Dependency tree", () => {
         await expect(table).toBeVisible();
         await expect(table).toContainText(`${MARKER} mobile parent`);
         await expect(table).toContainText(`${MARKER} mobile child`);
+        // The marker filter scopes the list to this test's two checks.
+        await expect(
+          table.getByTestId(new RegExp("^dependency-tree-row-")),
+        ).toHaveCount(2);
 
         // Tapping a row opens the (bottom sheet) detail panel.
         await page
