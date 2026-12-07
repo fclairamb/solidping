@@ -184,7 +184,10 @@ func TestReuseConnectionsRedialsWhenTheAddressMoved(t *testing.T) {
 	pool.SetRemoteIP("192.0.2.1")
 
 	moved := runHTTP(ctx, t, cfg)
-	r.Equal(checkerdef.StatusUp, moved.Status)
+	// "localhost" may resolve to ::1 first while the server listens on
+	// 127.0.0.1 only: the fresh dial then gets through on its fallback family,
+	// which reports a warning rather than up.
+	r.Contains([]checkerdef.Status{checkerdef.StatusUp, checkerdef.StatusWarning}, moved.Status)
 	r.InDelta(0.0, metricFloat(t, moved, metricConnectionReused), 0)
 	r.Contains(moved.Metrics, metricConnectTime)
 	r.Equal(int32(2), conns.Load())
