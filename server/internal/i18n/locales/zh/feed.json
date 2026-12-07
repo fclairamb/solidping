@@ -24,7 +24,7 @@
     "incident.monitoring_interrupted": "监控中断",
     "incident.monitoring_resumed": "监控恢复",
     "incident.components_changed": "故障组件变更",
-    "incident.targets_changed": "故障目标已更改",
+    "incident.targets_changed": "故障目标变更",
     "incident.comment": "评论",
     "incident.postmortem_updated": "事后复盘已更新",
     "status_update.created": "状态更新发布",
