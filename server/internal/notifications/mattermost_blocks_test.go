@@ -274,9 +274,9 @@ func mattermostTitleBlockText(t *testing.T, post *MattermostBlocksPost) string {
 	return post.Props.Blocks[0].Content[0].Text
 }
 
-// mattermostFieldText finds the text block of one field ("**Cause**\n…"),
+// chatFieldText finds the text block of one field ("**Cause**\n…"),
 // whether it stands alone or sits in a column.
-func mattermostFieldText(blocks []MattermostBlock, title string) string {
+func chatFieldText(blocks []MattermostBlock, title string) string {
 	prefix := "**" + title + "**\n"
 
 	for i := range blocks {
@@ -285,13 +285,13 @@ func mattermostFieldText(blocks []MattermostBlock, title string) string {
 		}
 
 		for _, nested := range [][]MattermostBlock{blocks[i].Content, blocks[i].Items} {
-			if text := mattermostFieldText(nested, title); text != "" {
+			if text := chatFieldText(nested, title); text != "" {
 				return text
 			}
 		}
 
 		for j := range blocks[i].Columns {
-			if text := mattermostFieldText(blocks[i].Columns[j].Items, title); text != "" {
+			if text := chatFieldText(blocks[i].Columns[j].Items, title); text != "" {
 				return text
 			}
 		}
@@ -345,7 +345,7 @@ func TestMattermostFailureReasonFromTLSIsEscaped(t *testing.T) {
 	r := require.New(t)
 
 	post := BuildMattermostBlocksPost(payload, mattermostBlocksOptions())
-	r.Equal("**"+mmFieldCause+"**\n"+want, mattermostFieldText(post.Props.Blocks, mmFieldCause))
+	r.Equal("**"+mmFieldCause+"**\n"+want, chatFieldText(post.Props.Blocks, mmFieldCause))
 
 	msg := (&MattermostSender{}).buildMessage(&mattermostSettings{Username: productName}, payload)
 	r.Len(msg.Attachments, 1)
@@ -364,7 +364,7 @@ func TestMattermostFailureReasonFromTLSIsEscaped(t *testing.T) {
 		t.Parallel()
 
 		plain := regionsTestPayload(eventTypeIncidentCreated, false)
-		got := mattermostFieldText(BuildMattermostBlocksPost(plain, mattermostBlocksOptions()).Props.Blocks, mmFieldCause)
+		got := chatFieldText(BuildMattermostBlocksPost(plain, mattermostBlocksOptions()).Props.Blocks, mmFieldCause)
 		require.Equal(t, "**"+mmFieldCause+"**\nconnection refused", got)
 	})
 }

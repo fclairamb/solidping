@@ -65,8 +65,8 @@ const (
 // organization the check lives in, the group it belongs to, and the check's
 // labels. Empty values are omitted rather than rendered blank, so an ungrouped
 // or unlabelled check looks the same as it always did.
-func contextFields(payload *Payload) []mattermostField {
-	out := make([]mattermostField, 0, 3)
+func contextFields(payload *Payload) []chatField {
+	out := make([]chatField, 0, 3)
 
 	org := payload.OrgName
 	if org == "" {
@@ -74,15 +74,15 @@ func contextFields(payload *Payload) []mattermostField {
 	}
 
 	if org != "" {
-		out = append(out, mattermostField{Title: fieldLabelOrganization, Value: org})
+		out = append(out, chatField{Title: fieldLabelOrganization, Value: org})
 	}
 
 	if payload.CheckGroupName != "" {
-		out = append(out, mattermostField{Title: fieldLabelGroup, Value: payload.CheckGroupName})
+		out = append(out, chatField{Title: fieldLabelGroup, Value: payload.CheckGroupName})
 	}
 
 	if labels := formatCheckLabels(payload.CheckLabels); labels != "" {
-		out = append(out, mattermostField{Title: fieldLabelLabels, Value: labels})
+		out = append(out, chatField{Title: fieldLabelLabels, Value: labels})
 	}
 
 	return out
@@ -223,9 +223,8 @@ func (s *TelegramBotSender) parseSettings(payload *Payload) (*telegramBotSetting
 // dashboard, or the incident history in the channel's own delivery log).
 func (s *TelegramBotSender) buildBody(payload *Payload, html bool) string {
 	checkName := getCheckName(payload.Check)
-	mm := &MattermostSender{}
-	_, title := mm.eventColorAndTitle(payload, checkName)
-	fields := mm.buildFields(payload, checkName)
+	_, title := eventColorAndTitle(payload, checkName)
+	fields := chatFields(payload, checkName)
 	// Chat alerts are read out of context far more than any other channel: say
 	// which organization and group the failure belongs to, and the check's
 	// labels, before the event-specific fields.
