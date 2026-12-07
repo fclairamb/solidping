@@ -11,7 +11,6 @@ import (
 	"math"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -29,6 +28,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/slugs"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
@@ -38,9 +38,6 @@ import (
 // slugRegex validates slug format: lowercase letter, then 2-99 lowercase letters/digits/hyphens.
 var slugRegex = regexp.MustCompile(`^[a-z][a-z0-9-]{2,99}$`)
 
-// slugInvalidCharsRegex matches every character a slug may not contain.
-var slugInvalidCharsRegex = regexp.MustCompile(`[^a-z0-9-]`)
-
 const (
 	// minSlugLen and maxSlugLen mirror slugRegex, which is itself kept in step
 	// with the `status_pages_slug_check` / `status_page_sections_slug_check`
@@ -48,11 +45,8 @@ const (
 	minSlugLen = 3
 	maxSlugLen = 100
 
-	// maxSlugSuffix bounds the -2, -3, ... disambiguation walk for generated
-	// slugs. Past this we would rather surface a conflict than keep probing.
-	maxSlugSuffix = 99
-
-	// Fallbacks for names that normalize away entirely ("###", "…", "ok").
+	// Fallbacks for names that normalize away entirely ("###", "…"), and the
+	// suffix a too-short name gets ("ok" -> "ok-section").
 	// Both satisfy slugRegex by construction, which is what makes
 	// generateSlug total.
 	slugFallbackPage    = "status-page"
@@ -68,73 +62,31 @@ const (
 
 // generateSlug derives a slug from a display name. It is TOTAL: every input,
 // including "" and strings made purely of punctuation, yields a string that
-// satisfies slugRegex — see TestGenerateSlugAlwaysValid.
-//
-// That totality is the point. Both create paths used to pass an absent slug
-// straight through to the insert, where the CHECK constraint rejected it and
-// the driver error surfaced as a 500 with a raw SQLSTATE in the body.
+// satisfies slugRegex — see TestGenerateSlugAlwaysValid. The rules are shared
+// with every other resource (internal/slugs).
 func generateSlug(name, fallback string) string {
-	slug := strings.ToLower(name)
-	slug = slugInvalidCharsRegex.ReplaceAllString(slug, "-")
-
-	for strings.Contains(slug, "--") {
-		slug = strings.ReplaceAll(slug, "--", "-")
-	}
-
-	slug = strings.Trim(slug, "-")
-
-	// A slug has to START with a letter. Trimming the leading digits reads
-	// better than prefixing a filler character would ("2024 Recap" becomes
-	// "recap", not "x2024-recap").
-	slug = strings.TrimLeft(slug, "0123456789-")
-
-	if len(slug) > maxSlugLen {
-		slug = strings.TrimRight(slug[:maxSlugLen], "-")
-	}
-
-	if len(slug) < minSlugLen {
-		return fallback
-	}
-
-	return slug
+	return slugs.Entity().Generate(name, fallback)
 }
 
 // suffixSlug appends "-<n>", shortening the base first so the result still
-// fits maxSlugLen. The base stays >= minSlugLen because the longest suffix
-// this is called with is 3 characters against a 100-character budget.
+// fits maxSlugLen.
 func suffixSlug(base string, n int) string {
-	suffix := "-" + strconv.Itoa(n)
-
-	if len(base)+len(suffix) > maxSlugLen {
-		base = strings.TrimRight(base[:maxSlugLen-len(suffix)], "-")
-	}
-
-	return base + suffix
+	return slugs.Entity().Suffix(base, n)
 }
 
 // slugTaken reports whether a candidate slug is already used within a scope.
-type slugTaken func(ctx context.Context, slug string) (bool, error)
+type slugTaken = slugs.Taken
 
 // resolveGeneratedSlug walks base, base-2, base-3, ... until one is free.
 // Only ever used for slugs WE generated: a slug the caller supplied must
 // collide loudly (ErrSlugConflict) rather than be silently renamed.
 func resolveGeneratedSlug(ctx context.Context, base string, taken slugTaken) (string, error) {
-	slug := base
-
-	for i := 2; i <= maxSlugSuffix+1; i++ {
-		used, err := taken(ctx, slug)
-		if err != nil {
-			return "", err
-		}
-
-		if !used {
-			return slug, nil
-		}
-
-		slug = suffixSlug(base, i)
+	slug, err := slugs.Entity().Resolve(ctx, base, taken)
+	if errors.Is(err, slugs.ErrExhausted) {
+		return "", ErrSlugConflict
 	}
 
-	return "", ErrSlugConflict
+	return slug, err
 }
 
 // resolveCreateSlug settles the slug for a newly created page or section.

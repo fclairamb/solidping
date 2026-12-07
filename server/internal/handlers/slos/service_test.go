@@ -17,7 +17,9 @@ func TestSlugify(t *testing.T) {
 		{in: "  Edge   /  CDN  ", want: "edge-cdn"},
 		{in: "99.9% monthly", want: "99-9-monthly"},
 		{in: "acme", want: "acme"},
-		{in: "---", want: ""},
+		{in: "---", want: "slo"},
+		{in: "A", want: "a-slo"},
+		{in: "Été", want: "ete"},
 	}
 
 	for _, tt := range tests {
@@ -68,11 +70,13 @@ func TestNormalizeCreateRequest(t *testing.T) {
 			wantErr: ErrInvalidSlug,
 		},
 		{
-			// A name with nothing slug-able in it cannot silently produce an
-			// empty slug — that would collide with every other such name.
-			name:    "unslugifiable name is rejected",
-			req:     CreateRequest{Name: "***"},
-			wantErr: ErrInvalidSlug,
+			// A name with nothing slug-able in it gets the fallback slug;
+			// CreateSLO then suffixes it when another SLO already has it.
+			name:         "unslugifiable name falls back",
+			req:          CreateRequest{Name: "***"},
+			wantSlug:     "slo",
+			wantTarget:   defaultTargetPct,
+			wantTimezone: "UTC",
 		},
 		{
 			name:    "zero target is rejected",

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { slugify } from "@/lib/utils";
+import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
 
 // Same rule the checks list dialog enforces before it posts, so an obviously
 // bad slug is caught here rather than coming back as a 400.
@@ -50,14 +50,13 @@ export function NewCheckGroupDialog({
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
-  const [slugEdited, setSlugEdited] = useState(false);
   const [slugError, setSlugError] = useState<string | undefined>();
+  const slugPreview = useCheckGroupSlugPreview(org, name, slug);
 
   const close = () => {
     onOpenChange(false);
     setName("");
     setSlug("");
-    setSlugEdited(false);
     setSlugError(undefined);
   };
 
@@ -119,7 +118,6 @@ export function NewCheckGroupDialog({
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                if (!slugEdited) setSlug(slugify(e.target.value));
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void submit();
@@ -132,11 +130,10 @@ export function NewCheckGroupDialog({
             <Label htmlFor="inline-group-slug">{t("dialog.groupSlug")}</Label>
             <Input
               id="inline-group-slug"
-              placeholder="prod-eu-west"
+              placeholder={slugPreview.placeholder}
               value={slug}
               onChange={(e) => {
                 setSlug(e.target.value);
-                setSlugEdited(true);
                 setSlugError(undefined);
               }}
               onKeyDown={(e) => {
@@ -151,7 +148,9 @@ export function NewCheckGroupDialog({
                 {slugError}
               </p>
             ) : (
-              <p className="text-xs text-muted-foreground">{t("dialog.groupSlugHelp")}</p>
+              <p className="text-xs text-muted-foreground" data-testid="inline-new-group-slug-help">
+                {slugPreview.hint ?? t("dialog.groupSlugHelp")}
+              </p>
             )}
           </div>
         </div>
