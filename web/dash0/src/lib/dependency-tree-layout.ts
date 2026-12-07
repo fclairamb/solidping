@@ -69,6 +69,14 @@ interface ResolvedOptions {
   padding: number;
   barycenterPasses: number;
   componentGap: number;
+  /**
+   * Vertical room a dummy vertex takes in its layer, in px. Dummies only need
+   * a free band for a horizontal run, so they cost a fraction of a node row:
+   * with the node pitch a long edge inflated the column by 88px per hop, which
+   * pushed real nodes down and doubled the canvas height (visible on a graph
+   * with two multi-layer edges).
+   */
+  dummyGap: number;
 }
 
 const DEFAULTS: ResolvedOptions = {
@@ -79,6 +87,7 @@ const DEFAULTS: ResolvedOptions = {
   padding: 24,
   barycenterPasses: 4,
   componentGap: 64,
+  dummyGap: 24,
 };
 
 // Roots = nodes with no incoming parent edge. Orphan edges (endpoint missing
@@ -324,10 +333,45 @@ export function layoutDependencyTree(
     componentCount = components.length;
   }
 
+  // 2b. Dummy vertices (Sugiyama step the original layout skipped). An edge
+  // spanning more than one layer gets one 0×0 dummy occupant per intermediate
+  // layer, so long edges participate in crossing minimisation and can be
+  // routed around node boxes instead of straight through them (the defect
+  // this fixes: db→web was drawn through api's box). Dummy uids embed the
+  // edge uid and layer so they are deterministic and can never collide with
+  // a real node uid.
+  const DUMMY_PREFIX = "\u0000d:";
+  const isDummy = (uid: string): boolean => uid.startsWith(DUMMY_PREFIX);
+  const dummyUid = (edgeUid: string, layer: number): string =>
+    `${DUMMY_PREFIX}${edgeUid}#${layer}`;
+  // Inverse of dummyUid: the layer is everything after the final '#'.
+  const layerOfDummy = (uid: string): number =>
+    Number(uid.slice(uid.lastIndexOf("#") + 1));
+  // Intermediate occupants per long edge, ordered parent.layer+1 …
+  // child.layer-1. Only surviving (acyclic, non-orphan) edges get dummies.
+  const dummyUidsByEdge = new Map<string, string[]>();
+  for (const e of keptEdges) {
+    const pl = layerByUid.get(e.parentCheckUid) ?? 0;
+    const cl = layerByUid.get(e.childCheckUid) ?? 0;
+    if (cl - pl <= 1) continue;
+    const chain: string[] = [];
+    for (let l = pl + 1; l < cl; l++) {
+      const du = dummyUid(e.uid, l);
+      chain.push(du);
+      // A dummy belongs to its edge's component so block packing keeps the
+      // whole chain inside one consecutive block.
+      compIndex.set(du, compIndex.get(e.parentCheckUid) ?? 0);
+    }
+    dummyUidsByEdge.set(e.uid, chain);
+  }
+
   // 3. Within-layer ordering (spec step 3). Initial order by name then uid,
   // grouped by component so a component's nodes stay a consecutive block.
+  // `fullLayers` holds the expanded graph (real nodes + dummies); the
+  // exported `layers` is filtered back to real uids because the canvas uses
+  // it for keyboard/tab order and must never see a dummy.
   const maxLayer = Math.max(...Array.from(layerByUid.values(), (v) => v));
-  const layers: string[][] = Array.from({ length: maxLayer + 1 }, () => []);
+  const fullLayers: string[][] = Array.from({ length: maxLayer + 1 }, () => []);
   {
     const initial = [...nodes].sort((a, b) => {
       const ca = compIndex.get(a.uid) ?? 0;
@@ -336,20 +380,43 @@ export function layoutDependencyTree(
       return byNameThenUid(a, b);
     });
     for (const n of initial) {
-      layers[layerByUid.get(n.uid) ?? 0].push(n.uid);
+      fullLayers[layerByUid.get(n.uid) ?? 0].push(n.uid);
+    }
+    // Dummies start after the real nodes of their layer, sorted by uid so the
+    // starting order does not depend on edge input order; the barycenter
+    // sweeps below take it from there.
+    const dummiesByLayer = new Map<number, string[]>();
+    for (const [ , chain] of dummyUidsByEdge) {
+      for (const du of chain) {
+        const l = layerOfDummy(du);
+        const list = dummiesByLayer.get(l);
+        if (list) list.push(du);
+        else dummiesByLayer.set(l, [du]);
+      }
+    }
+    for (const [l, list] of dummiesByLayer) {
+      fullLayers[l].push(...list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     }
   }
-
-  const positionOf = new Map<string, number>();
-  for (let li = 0; li < layers.length; li++) {
-    layers[li].forEach((uid, i) => positionOf.set(uid, i));
+  const positionOf = new Map<string, number>();  for (let li = 0; li < fullLayers.length; li++) {
+    fullLayers[li].forEach((uid, i) => positionOf.set(uid, i));
   }
 
+  // Adjacency over the expanded graph: a dummy's neighbours are the previous
+  // and next occupants of its own edge's chain, so a long edge pulls on the
+  // ordering one hop at a time exactly like an adjacent edge would.
   const parentsOf = new Map<string, string[]>();
   const childrenOf = new Map<string, string[]>();
   for (const e of keptEdges) {
-    pushDistinct(parentsOf, e.childCheckUid, e.parentCheckUid);
-    pushDistinct(childrenOf, e.parentCheckUid, e.childCheckUid);
+    const path = [
+      e.parentCheckUid,
+      ...(dummyUidsByEdge.get(e.uid) ?? []),
+      e.childCheckUid,
+    ];
+    for (let i = 0; i + 1 < path.length; i++) {
+      pushDistinct(parentsOf, path[i + 1], path[i]);
+      pushDistinct(childrenOf, path[i], path[i + 1]);
+    }
   }
 
   // Barycenter sweeps: alternate top-down (order by mean parent position) and
@@ -359,13 +426,13 @@ export function layoutDependencyTree(
   // sort term so blocks never interleave (spec step 4).
   for (let pass = 0; pass < o.barycenterPasses; pass++) {
     const topDown = pass % 2 === 0;
-    for (let step = 0; step < layers.length; step++) {
-      const li = topDown ? step : layers.length - 1 - step;
+    for (let step = 0; step < fullLayers.length; step++) {
+      const li = topDown ? step : fullLayers.length - 1 - step;
       if (li === 0 && topDown) continue;
       const neighbourPos = topDown ? parentsOf : childrenOf;
       const adjacent = topDown ? li - 1 : li + 1;
-      if (adjacent < 0 || adjacent >= layers.length) continue;
-      layers[li] = layers[li]
+      if (adjacent < 0 || adjacent >= fullLayers.length) continue;
+      fullLayers[li] = fullLayers[li]
         .map((uid, i) => ({ uid, i }))
         .sort((a, b) => {
           const ca = compIndex.get(a.uid) ?? 0;
@@ -378,8 +445,8 @@ export function layoutDependencyTree(
         })
         .map((entry) => entry.uid);
     }
-    for (let li = 0; li < layers.length; li++) {
-      layers[li].forEach((uid, i) => positionOf.set(uid, i));
+    for (let li = 0; li < fullLayers.length; li++) {
+      fullLayers[li].forEach((uid, i) => positionOf.set(uid, i));
     }
   }
 
@@ -389,51 +456,81 @@ export function layoutDependencyTree(
   // layer, an edge can never visually suggest it crosses between components.
   const boxes = new Map<string, LayoutBox>();
   let maxBottom = 0;
-  for (let li = 0; li < layers.length; li++) {
+  const colX = (li: number): number =>
+    o.padding + li * (o.nodeWidth + o.layerGap);
+  for (let li = 0; li < fullLayers.length; li++) {
     let extra = 0;
     let prevComp: number | undefined;
-    layers[li].forEach((uid, i) => {
+    // Cursor instead of `index * pitch`: a dummy takes `dummyGap`, a node
+    // takes `nodeHeight + nodeGap`, so a slot's meaning stays "this much
+    // vertical room" and the layer stays compact.
+    let cursor = o.padding;
+    fullLayers[li].forEach((uid) => {
       const comp = compIndex.get(uid) ?? 0;
       if (prevComp !== undefined && comp !== prevComp) extra += o.componentGap;
       prevComp = comp;
-      const y = o.padding + i * (o.nodeHeight + o.nodeGap) + extra;
-      const bottom = y + o.nodeHeight;
+      const dummy = isDummy(uid);
+      const y = cursor + extra;
+      // A dummy is a 0-height point placed at the centre of its band, so a
+      // horizontal run there is clear of the neighbouring node rows.
+      const centre = dummy ? y + o.dummyGap / 2 : y + o.nodeHeight / 2;
+      const bottom = dummy ? y + o.dummyGap : y + o.nodeHeight;
       if (bottom > maxBottom) maxBottom = bottom;
-      boxes.set(uid, {
+      boxes.set(
         uid,
-        x: o.padding + li * (o.nodeWidth + o.layerGap),
-        y,
-        width: o.nodeWidth,
-        height: o.nodeHeight,
-        layer: li,
-      });
+        dummy
+          ? { uid, x: colX(li), y: centre, width: 0, height: 0, layer: li }
+          : { uid, x: colX(li), y, width: o.nodeWidth, height: o.nodeHeight, layer: li },
+      );
+      cursor += dummy ? o.dummyGap : o.nodeHeight + o.nodeGap;
     });
   }
 
-  // 5. Edges: orthogonal parent-right → child-left polyline. Same-layer edges
-  // cannot occur in a longest-path DAG layering (layer(child) ≥
-  // layer(parent)+1), so any that slipped through are skipped rather than
-  // routed through node boxes. Kind is passed through untouched — colour and
-  // dash styling belong to the canvas, not to geometry.
+  // 5. Edges: orthogonal staircase parent-right → child-left. Every vertical
+  // move happens at the centre of the gap between two layer columns, so a
+  // riser can never cross a node box; horizontal runs happen at the target
+  // occupant's y, which for a dummy is the empty band of its slot. The
+  // single-hop shape (M x1 y1 H midX V y2 H x2 with midX at the gap centre)
+  // is byte-identical to the pre-dummy router, so adjacent-layer edges and
+  // the canvas are unaffected. Same-layer edges cannot occur in a
+  // longest-path DAG layering (layer(child) ≥ layer(parent)+1), so any that
+  // slipped through are skipped. Kind is passed through untouched — colour
+  // and dash styling belong to the canvas, not to geometry.
   const edgePaths: LayoutEdgePath[] = [];
   for (const e of keptEdges) {
     const p = boxes.get(e.parentCheckUid);
     const c = boxes.get(e.childCheckUid);
     if (!p || !c || p.layer === c.layer) continue;
-    const x1 = p.x + p.width;
+    const chain = dummyUidsByEdge.get(e.uid) ?? [];
     const y1 = p.y + p.height / 2;
-    const x2 = c.x;
-    const y2 = c.y + c.height / 2;
-    const midX = (x1 + x2) / 2;
+    const parts: string[] = [`M ${p.x + p.width} ${y1}`];
+    let y = y1;
+    let prevLayer = p.layer;
+    for (let i = 0; i <= chain.length; i++) {
+      const last = i === chain.length;
+      const t = (last ? c : boxes.get(chain[i])) as LayoutBox;
+      parts.push(`H ${colX(prevLayer) + o.nodeWidth + o.layerGap / 2}`);
+      const ty = t.y + t.height / 2;
+      if (ty !== y) parts.push(`V ${ty}`);
+      y = ty;
+      // The H into a dummy's own x is omitted: the dummy x and the next
+      // gap centre are collinear at the dummy's y, so merging them keeps
+      // the path identical geometrically with one fewer command.
+      if (last) parts.push(`H ${t.x}`);
+      prevLayer = t.layer;
+    }
     edgePaths.push({
       uid: e.uid,
       parentCheckUid: e.parentCheckUid,
       childCheckUid: e.childCheckUid,
       kind: e.kind,
-      d: `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`,
+      d: parts.join(" "),
     });
   }
 
+  // Real-uid projection of the final (post-sweep) ordering — the canvas uses
+  // this for keyboard/tab order and must never see a dummy.
+  const layers = fullLayers.map((layer) => layer.filter((uid) => !isDummy(uid)));
   const orderedNodes: LayoutBox[] = [];
   for (const layer of layers) {
     for (const uid of layer) {
@@ -462,6 +559,8 @@ export function layoutDependencyTree(
       minX: o.padding,
       minY: o.padding,
       maxX: o.padding + maxLayer * (o.nodeWidth + o.layerGap) + o.nodeWidth,
+      // maxBottom includes dummy centres (0-extent points), so the bounds
+      // always cover every occupant, dummy or not.
       maxY: maxBottom,
     },
   };

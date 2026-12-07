@@ -290,6 +290,188 @@ describe("layoutDependencyTree — barycenter ordering", () => {
   });
 });
 
+describe("layoutDependencyTree — multi-layer edge routing (dummy vertices)", () => {
+  // Parse an orthogonal `d` (only M/H/V commands are emitted) into segments.
+  function parseSegments(d: string): Array<{ x1: number; y1: number; x2: number; y2: number }> {
+    const tokens = [...d.matchAll(/([MHV])\s+(-?[\d.]+)/g)];
+    let x = 0;
+    let y = 0;
+    const segments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    for (const [, cmd, arg] of tokens) {
+      const v = Number(arg);
+      const nx = cmd === "V" ? x : v;
+      const ny = cmd === "V" ? v : y;
+      segments.push({ x1: x, y1: y, x2: nx, y2: ny });
+      x = nx;
+      y = ny;
+    }
+    return segments;
+  }
+
+  // Does an axis-aligned segment touch the (2px-shrunk) rectangle? Shrinking
+  // keeps an edge's own start/end — which lie exactly on its endpoint boxes'
+  // borders — from counting as a self-intersection.
+  function segmentHitsRect(
+    s: { x1: number; y1: number; x2: number; y2: number },
+    r: { x: number; y: number; width: number; height: number },
+    shrink = 2,
+  ): boolean {
+    const rx0 = r.x + shrink;
+    const ry0 = r.y + shrink;
+    const rx1 = r.x + r.width - shrink;
+    const ry1 = r.y + r.height - shrink;
+    const loX = Math.min(s.x1, s.x2);
+    const hiX = Math.max(s.x1, s.x2);
+    const loY = Math.min(s.y1, s.y2);
+    const hiY = Math.max(s.y1, s.y2);
+    if (s.y1 === s.y2) {
+      return s.y1 >= ry0 && s.y1 <= ry1 && loX <= rx1 && hiX >= rx0;
+    }
+    if (s.x1 === s.x2) {
+      return s.x1 >= rx0 && s.x1 <= rx1 && loY <= ry1 && hiY >= ry0;
+    }
+    return false; // the router only emits axis-aligned segments
+  }
+
+  // The regression sweep, in the owner's terms: "no edge path intersects a
+  // node box". Every segment of every edge is checked against every node box
+  // except the edge's own endpoints.
+  function edgeNodeIntersections(
+    result: ReturnType<typeof layoutDependencyTree>,
+  ): string[] {
+    const boxes = boxByUid(result);
+    const hits: string[] = [];
+    for (const e of result.edges) {
+      for (const seg of parseSegments(e.d)) {
+        for (const box of boxes.values()) {
+          if (box.uid === e.parentCheckUid || box.uid === e.childCheckUid) continue;
+          if (segmentHitsRect(seg, box)) {
+            hits.push(`${e.uid} -> ${box.uid}`);
+          }
+        }
+      }
+    }
+    return hits;
+  }
+
+  it(
+    "routes every edge of the service graph around node boxes " +
+      "(positive control for the pre-fix defect)",
+    () => {
+      // This is the graph that failed before the dummy-vertex fix: db→web
+      // spans layers 0→2 and its midX landed inside layer 1's column, drawing
+      // the path through api's box — the sweep reported 3 intersections
+      // (one per segment). A future refactor that quietly reintroduces
+      // straight-through routing will fail this exact assertion again.
+      const nodes = [node("db"), node("cache"), node("queue"), node("api"), node("web"), node("workers"), node("report")];
+      const edges = [
+        edge("db", "api"),
+        edge("cache", "api", "soft"),
+        edge("api", "web"),
+        edge("queue", "workers"),
+        edge("db", "queue"),
+        edge("db", "web", "soft"),
+        edge("db", "report"),
+        edge("cache", "report", "soft"),
+      ];
+      const result = layoutDependencyTree(nodes, edges);
+      expect(edgeNodeIntersections(result)).toEqual([]);
+      // Edge bookkeeping is unchanged: one path per seeded edge.
+      expect(result.edges).toHaveLength(8);
+      const byUid = new Map(result.edges.map((e) => [e.uid, e]));
+      for (const e of edges) expect(byUid.get(e.uid)?.d).toBeTruthy();
+    },
+  );
+
+  it("sweep helper really can fail — a hand-built path through a box is detected", () => {
+    // Guards against a vacuous sweep: if the router ever regresses to the
+    // pre-fix straight-through shape, the helper must report >0.
+    const box = { uid: "u-api", x: 24 + 180 + 220, y: 24, width: 180, height: 56 };
+    const fake: Parameters<typeof edgeNodeIntersections>[0] = {
+      edges: [
+        {
+          uid: "e-db>web",
+          parentCheckUid: "u-db",
+          childCheckUid: "u-web",
+          kind: "soft",
+          // Pre-fix shape: midX inside layer 1's column, horizontal at the
+          // parent's centre y and a vertical riser straight through api.
+          d: `M 204 52 H ${box.x + 90} V 300 H 604`,
+        },
+      ],
+      nodes: [box as LayoutBox],
+    } as unknown as ReturnType<typeof layoutDependencyTree>;
+    expect(edgeNodeIntersections(fake)).toEqual(["e-db>web -> u-api"]);
+  });
+
+  it("keeps chains with 2- and 3-layer spans clear of every node box", () => {
+    const nodes = [node("A"), node("B"), node("C"), node("D"), node("E")];
+    const edges = [edge("A", "C"), edge("C", "E"), edge("A", "E")];
+    const result = layoutDependencyTree(nodes, edges);
+    expect(edgeNodeIntersections(result)).toEqual([]);
+    // A→E spans 2 layers (E sits at layer 2 via C): one dummy in layer 1,
+    // so the path has one H per gap crossing plus the final H into the
+    // child = 3 horizontal runs.
+    const long = result.edges.find((e) => e.uid === "e-A>E");
+    expect(long?.d.split("H").length).toBe(1 + 2 + 1);
+  });
+
+  it("keeps a diamond with a long edge clear of every node box", () => {
+    const nodes = [node("A"), node("B"), node("C"), node("D")];
+    const edges = [edge("A", "B"), edge("A", "C"), edge("B", "D"), edge("C", "D"), edge("A", "D")];
+    const result = layoutDependencyTree(nodes, edges);
+    expect(edgeNodeIntersections(result)).toEqual([]);
+  });
+
+  it("keeps the 200-node generated graph with 2-layer shortcuts clear", () => {
+    const nodes: LayoutInputNode[] = [];
+    const edges: LayoutInputEdge[] = [];
+    for (let l = 0; l < 10; l++) {
+      for (let i = 0; i < 20; i++) {
+        nodes.push(node(`L${l}N${String(i).padStart(2, "0")}`));
+      }
+    }
+    for (let l = 0; l < 9; l++) {
+      for (let i = 0; i < 20; i++) {
+        edges.push(edge(`L${l}N${String(i).padStart(2, "0")}`, `L${l + 1}N${String((i + l) % 20).padStart(2, "0")}`));
+        if (i % 5 === 0 && l < 8) {
+          edges.push(edge(`L${l}N${String(i).padStart(2, "0")}`, `L${l + 2}N${String((i * 3 + l) % 20).padStart(2, "0")}`));
+        }
+      }
+    }
+    const result = layoutDependencyTree(nodes, edges);
+    expect(result.nodes).toHaveLength(200);
+    expect(boxesAreDisjoint(result.nodes)).toBe(true);
+    expect(edgeNodeIntersections(result)).toEqual([]);
+  });
+
+  it("never leaks dummy ids into layers and keeps every real node exactly once", () => {
+    const nodes = [node("A"), node("B"), node("C"), node("D")];
+    const edges = [edge("A", "D"), edge("A", "B"), edge("B", "D")];
+    const result = layoutDependencyTree(nodes, edges);
+    const flat = result.layers.flat();
+    expect(new Set(flat).size).toBe(flat.length);
+    expect(flat.sort()).toEqual(nodes.map((n) => n.uid).sort());
+    for (const layer of result.layers) {
+      for (const uid of layer) expect(uid.startsWith("\u0000")).toBe(false);
+    }
+    expect(result.edges).toHaveLength(3);
+    // Dummy points stay inside the reported bounds.
+    const maxNodeBottom = Math.max(...result.nodes.map((b) => b.y + b.height));
+    expect(result.bounds.maxY).toBeGreaterThanOrEqual(maxNodeBottom);
+  });
+
+  it("is deterministic under shuffled input when dummies are present", () => {
+    const nodes = [node("A"), node("B"), node("C"), node("D"), node("E")];
+    const edges = [edge("A", "E"), edge("A", "C"), edge("C", "E"), edge("B", "E")];
+    const a = layoutDependencyTree(nodes, edges);
+    const b = layoutDependencyTree([...nodes].reverse(), [...edges].reverse());
+    expect(boxByUid(a)).toEqual(boxByUid(b));
+    expect(a.edges.map((e) => [e.uid, e.d])).toEqual(b.edges.map((e) => [e.uid, e.d]));
+    expect(a.layers).toEqual(b.layers);
+  });
+});
+
 describe("rootsOf", () => {
   it("returns one root per component in a disconnected graph", () => {
     const nodes = [node("A"), node("B"), node("X"), node("Y"), node("Z")];
@@ -336,5 +518,44 @@ describe("collapseToDepth", () => {
     expect(result.nodes).toHaveLength(5);
     expect(result.edges).toHaveLength(4);
     expect(result.hiddenByNode.size).toBe(0);
+  });
+});
+
+describe("layoutDependencyTree — dummy vertices stay cheap", () => {
+  // A dummy only needs a band for a horizontal run. When it took a full node
+  // row (88px) a long edge doubled the canvas height and pushed real nodes
+  // down — measured on a 7-node demo graph with two multi-layer edges.
+  it("a multi-layer edge grows a layer by a band, not by a whole node row", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const adjacent = layoutDependencyTree(nodes, [
+      edge("a", "b"),
+      edge("b", "c"),
+    ]);
+    // Same nodes, plus a long edge that needs one dummy in layer 1.
+    const long = layoutDependencyTree(nodes, [
+      edge("a", "b"),
+      edge("b", "c"),
+      edge("a", "c"),
+    ]);
+
+    expect(long.height).toBeGreaterThan(adjacent.height); // the dummy exists
+    // One dummy row, not one node row: the pre-fix pitch was nodeHeight+nodeGap.
+    expect(long.height - adjacent.height).toBeLessThan(56 + 32);
+  });
+
+  it("keeps real nodes in the same order when a long edge joins the graph", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const before = layoutDependencyTree(nodes, [edge("a", "b"), edge("b", "c")]);
+    const after = layoutDependencyTree(nodes, [
+      edge("a", "b"),
+      edge("b", "c"),
+      edge("a", "c"),
+    ]);
+
+    // Layer membership must not change; only y positions may shift slightly.
+    expect(after.layers).toEqual(before.layers);
+    for (const layer of after.layers) {
+      expect(layer.every((uid) => !uid.startsWith("\u0000"))).toBe(true);
+    }
   });
 });
