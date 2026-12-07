@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Network, RefreshCw, Search, X } from "lucide-react";
+import { AlertTriangle, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
-import { useDependencyGraph } from "@/api/hooks";
+import { useCheckGroups, useDependencyGraph } from "@/api/hooks";
 import {
   DependencyTreeCanvas,
 } from "@/components/dependencies/dependency-tree-canvas";
@@ -45,7 +45,7 @@ import {
   collapseToDepth,
 } from "@/lib/dependency-tree-layout";
 
-// Dependency tree page (spec specs/todos/2026-12-06-01-dependency-tree.md,
+// Dependency tree page (spec specs/done/2026/12/2026-12-06-01-dependency-tree.md,
 // steps 4-5). Read-only, org-wide, health-overlaid. Editing stays on the
 // per-check edit route; this page never mutates.
 
@@ -257,9 +257,11 @@ function DependencyTreePage() {
   // is meaningless, so it clears rather than showing a graph without its pin.
   const focusActive = !!search.focus && filtered?.nodes.some((n) => n.uid === search.focus);
   useEffect(() => {
-    if (search.focus && !focusActive) setParam({ focus: undefined });
+    // Only judge the focus against a loaded graph: while the query is in
+    // flight (first load, or a new query key) the node set is unknown.
+    if (filtered && search.focus && !focusActive) setParam({ focus: undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.focus, focusActive]);
+  }, [filtered, search.focus, focusActive]);
 
   const visible = useMemo(() => {
     if (!filtered) return undefined;
@@ -302,10 +304,18 @@ function DependencyTreePage() {
     () => [...new Set(graph?.nodes.map((n) => n.type).filter(Boolean))].sort() as string[],
     [graph],
   );
+  // The graph carries group uids only; names come from the groups list.
+  const { data: checkGroups } = useCheckGroups(org);
+  const groupNames = useMemo(
+    () => new Map((checkGroups ?? []).map((g) => [g.uid, g.name] as const)),
+    [checkGroups],
+  );
   const groups = useMemo(
     () =>
-      [...new Set(graph?.nodes.map((n) => n.checkGroupUid).filter(Boolean))].sort() as string[],
-    [graph],
+      (
+        [...new Set(graph?.nodes.map((n) => n.checkGroupUid).filter(Boolean))] as string[]
+      ).sort((a, b) => (groupNames.get(a) ?? a).localeCompare(groupNames.get(b) ?? b)),
+    [graph, groupNames],
   );
 
   // Panel node: resolve from the full graph, not the visible set, so a
@@ -418,13 +428,16 @@ function DependencyTreePage() {
                 {t("actions.expandAll")}
               </Button>
             )}
+            {/* The canvas only exists from md up, so Fit would do nothing below. */}
             <Button
               variant="outline"
+              className="hidden md:inline-flex"
               onClick={() => fitRef.current?.()}
               aria-label={t("actions.fit")}
               data-testid="dependency-tree-fit"
             >
-              <span className="hidden sm:inline">{t("actions.fit")}</span>
+              <Maximize2 className="h-4 w-4 lg:mr-2" />
+              <span className="hidden lg:inline">{t("actions.fit")}</span>
             </Button>
             <Button
               variant={search.disconnected === "1" ? "secondary" : "outline"}
@@ -432,8 +445,10 @@ function DependencyTreePage() {
               onClick={() =>
                 setParam({ disconnected: search.disconnected === "1" ? undefined : "1" })
               }
+              aria-label={t("filters.showDisconnected")}
               data-testid="dependency-tree-show-disconnected"
             >
+              <Unlink className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">{t("filters.showDisconnected")}</span>
             </Button>
             <Button
@@ -582,7 +597,7 @@ function DependencyTreePage() {
                 <SelectItem value="all">{t("filters.allGroups")}</SelectItem>
                 {groups.map((g) => (
                   <SelectItem key={g} value={g}>
-                    {g}
+                    {groupNames.get(g) ?? g}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -630,6 +645,7 @@ function DependencyTreePage() {
               hiddenByNode={visible.hiddenByNode}
               onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
               onFocusNode={(uid) => setParam({ focus: uid ?? undefined })}
+              groupNames={groupNames}
               registerFit={(fit) => {
                 fitRef.current = fit;
               }}
@@ -646,6 +662,7 @@ function DependencyTreePage() {
             selectedUid={search.sel}
             hiddenByNode={visible.hiddenByNode}
             onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
+            groupNames={groupNames}
           />
         </>
       )}
@@ -656,6 +673,7 @@ function DependencyTreePage() {
       <DependencyTreePanel
         node={selectedNode}
         org={org}
+        groupNames={groupNames}
         open={!!selectedNode}
         side={isDesktop ? "right" : "bottom"}
         focusActive={!!selectedNode && search.focus === selectedNode.uid}

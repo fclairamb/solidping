@@ -1,7 +1,7 @@
 import { test, expect, API_BASE, type Page } from "./fixtures";
 
 // E2E coverage for the dependency tree page (spec
-// specs/todos/2026-12-06-01-dependency-tree.md, step 9 / AC 1, 2, 4 and the
+// specs/done/2026/12/2026-12-06-01-dependency-tree.md, step 9 / AC 1, 2, 4 and the
 // panel/depth/mobile interactions).
 //
 // Everything is seeded through the API (same recipe as check-bulk-delete

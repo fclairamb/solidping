@@ -1997,17 +1997,24 @@ func (s *Service) ListOpenIncidentFlagsByCheckUIDs(
 		return make(map[string]db.IncidentFlag), nil
 	}
 
+	// Batched like GetChecksByUIDs: with includeIsolated the list is every
+	// check of the org, which must not become one huge IN (...) statement.
 	var incidents []*models.Incident
-	err := s.db.NewSelect().
-		Model(&incidents).
-		Column("check_uid", "caused_by_incident_uid", "paging_suppressed").
-		Where("organization_uid = ?", orgUID).
-		Where("check_uid IN (?)", bun.List(checkUIDs)).
-		Where("state = ?", models.IncidentStateActive).
-		Where("deleted_at IS NULL").
-		Scan(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to list open incident flags: %w", err)
+	for batch := range slices.Chunk(checkUIDs, checksByUIDsChunkSize) {
+		var chunk []*models.Incident
+		err := s.db.NewSelect().
+			Model(&chunk).
+			Column("check_uid", "caused_by_incident_uid", "paging_suppressed").
+			Where("organization_uid = ?", orgUID).
+			Where("check_uid IN (?)", bun.List(batch)).
+			Where("state = ?", models.IncidentStateActive).
+			Where("deleted_at IS NULL").
+			Scan(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to list open incident flags: %w", err)
+		}
+
+		incidents = append(incidents, chunk...)
 	}
 
 	flags := make(map[string]db.IncidentFlag, len(checkUIDs))

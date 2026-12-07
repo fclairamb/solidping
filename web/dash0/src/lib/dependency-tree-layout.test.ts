@@ -269,6 +269,19 @@ describe("layoutDependencyTree — degenerate input and bad data", () => {
     // One back-edge was dropped, so two edges survive and the layout is a DAG.
     expect(layout.edges).toHaveLength(2);
   });
+
+  it("only drops cycle edges, never a dependency downstream of the cycle", async () => {
+    // b→c is not on the cycle but has the lowest uid, and c waits on the
+    // cycle in Kahn's pass: it must survive.
+    const downstream = { ...edge("b", "c"), uid: "a-first" };
+    const layout = await layoutDependencyTree(
+      [node("a"), node("b"), node("c")],
+      [edge("a", "b"), edge("b", "a"), downstream],
+    );
+    expect(layout.cycleDetected).toBe(true);
+    expect(layout.edges.map((e) => e.uid)).toContain("a-first");
+    expect(layout.edges).toHaveLength(2);
+  });
 });
 
 describe("rootsOf", () => {

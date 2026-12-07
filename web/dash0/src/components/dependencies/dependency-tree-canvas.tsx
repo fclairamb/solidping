@@ -8,7 +8,7 @@ import type { LayoutResult } from "@/lib/dependency-tree-layout";
 import { cn } from "@/lib/utils";
 
 // Presentational SVG canvas for the dependency tree (spec
-// specs/todos/2026-12-06-01-dependency-tree.md §"GraphCanvas", §"Health
+// specs/done/2026/12/2026-12-06-01-dependency-tree.md §"GraphCanvas", §"Health
 // semantics", §"Accessibility"). It fetches nothing: data and callbacks come
 // in as props, so the page owns filters/focus/selection state.
 
@@ -26,6 +26,8 @@ type DependencyTreeCanvasProps = {
   /** Lets the page's "Fit" header action reset the view (zoom = identity;
    * the viewBox already fits layout.width/height). */
   registerFit?: (fit: () => void) => void;
+  /** Check group uid → display name, for the node subtitle. */
+  groupNames?: ReadonlyMap<string, string>;
 };
 
 // §"Health semantics": colour is never the only signal — every status pairs a
@@ -88,14 +90,25 @@ const STATUS_STYLE: Record<
   },
 };
 
+const IDENTITY_VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 4;
 const ZOOM_STEP = 1.2;
 // Node boxes come from the layout at 180×56; text must fit inside that.
 const NAME_MAX_CHARS = 24;
+// The subtitle is drawn at 11px, so a few more characters fit.
+const SUBTITLE_MAX_CHARS = 28;
 
 function truncate(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+// "type · group name". The group uid is never shown: until the group names
+// resolve (or for a group the user cannot read) the subtitle is the type only.
+function nodeSubtitle(node: GraphNode, groupNames?: ReadonlyMap<string, string>): string {
+  if (!node.type) return truncate(node.slug, SUBTITLE_MAX_CHARS);
+  const group = node.checkGroupUid ? groupNames?.get(node.checkGroupUid) : undefined;
+  return truncate(group ? `${node.type} · ${group}` : node.type, SUBTITLE_MAX_CHARS);
 }
 
 export function DependencyTreeCanvas({
@@ -108,20 +121,22 @@ export function DependencyTreeCanvas({
   onFocusNode,
   reducedMotion: reducedMotionProp,
   registerFit,
+  groupNames,
 }: DependencyTreeCanvasProps) {
   const { t } = useTranslation("dependencyTree");
   const svgRef = useRef<SVGSVGElement | null>(null);
   // Pan/zoom is view state, not URL state (spec §"Scale and interaction
   // model"): it describes the operator's eyes, not the page's content.
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // One state for both: a zoom step must move zoom and pan together, and a
+  // setter called inside another setter's updater runs twice under StrictMode.
+  const [view, setView] = useState(IDENTITY_VIEW);
+  const { zoom, pan } = view;
   const dragRef = useRef<{ pointerId: number; lastClient: { x: number; y: number } } | null>(null);
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const reducedMotion = reducedMotionProp || prefersReducedMotion;
 
   const fit = useCallback(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setView(IDENTITY_VIEW);
   }, []);
 
   useEffect(() => {
@@ -136,8 +151,7 @@ export function DependencyTreeCanvas({
   const [fittedKey, setFittedKey] = useState(layoutKey);
   if (fittedKey !== layoutKey) {
     setFittedKey(layoutKey);
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setView(IDENTITY_VIEW);
   }
 
   // clientPoint → root SVG user-space coordinates via getScreenCTM: exact
@@ -157,15 +171,17 @@ export function DependencyTreeCanvas({
 
   const zoomAt = useCallback(
     (factor: number, svgPoint: { x: number; y: number }) => {
-      setZoom((k) => {
+      setView(({ zoom: k, pan: cur }) => {
         const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k * factor));
         // Keep svgPoint fixed on screen: solve pan for
         // pan + k*p === pan' + k'*p.
-        setPan((cur) => ({
-          x: svgPoint.x - ((svgPoint.x - cur.x) * next) / k,
-          y: svgPoint.y - ((svgPoint.y - cur.y) * next) / k,
-        }));
-        return next;
+        return {
+          zoom: next,
+          pan: {
+            x: svgPoint.x - ((svgPoint.x - cur.x) * next) / k,
+            y: svgPoint.y - ((svgPoint.y - cur.y) * next) / k,
+          },
+        };
       });
     },
     [],
@@ -203,7 +219,7 @@ export function DependencyTreeCanvas({
     // in user units regardless of viewBox letterboxing or zoom.
     const a = clientToSvg(drag.lastClient.x, drag.lastClient.y);
     const b = clientToSvg(e.clientX, e.clientY);
-    setPan((cur) => ({ x: cur.x + (b.x - a.x), y: cur.y + (b.y - a.y) }));
+    setView((v) => ({ ...v, pan: { x: v.pan.x + (b.x - a.x), y: v.pan.y + (b.y - a.y) } }));
     drag.lastClient = { x: e.clientX, y: e.clientY };
   };
 
@@ -431,7 +447,7 @@ export function DependencyTreeCanvas({
                   fontSize={11}
                   className="fill-muted-foreground"
                 >
-                  {node.type ? `${node.type}${node.checkGroupUid ? ` · ${node.checkGroupUid}` : ""}` : node.slug}
+                  {nodeSubtitle(node, groupNames)}
                 </text>
                 {hidden > 0 && (
                   <text

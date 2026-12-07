@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { rootsOf } from "@/lib/dependency-tree-layout";
 
 // Grouped, indented tree table for the dependency tree page (spec
-// specs/todos/2026-12-06-01-dependency-tree.md §"Accessibility" and §"Mobile"):
+// specs/done/2026/12/2026-12-06-01-dependency-tree.md §"Accessibility" and §"Mobile"):
 // roots → descendants, one row per visible node. Doubles as the screen-reader
 // fallback (sr-only above `md`) and the mobile view (the SVG canvas is hidden
 // below `md`), so it is a first-class surface, not dead code. Tap/click a row
@@ -18,6 +18,8 @@ type DependencyTreeFallbackProps = {
   selectedUid?: string;
   hiddenByNode: Map<string, number>;
   onSelectNode: (uid: string | null) => void;
+  /** Check group uid → display name. */
+  groupNames?: ReadonlyMap<string, string>;
 };
 
 // Same glyph contract as the SVG canvas (§"Health semantics") — text, not
@@ -50,6 +52,7 @@ export function DependencyTreeFallback({
   selectedUid,
   hiddenByNode,
   onSelectNode,
+  groupNames,
 }: DependencyTreeFallbackProps) {
   const { t } = useTranslation("dependencyTree");
 
@@ -179,7 +182,9 @@ export function DependencyTreeFallback({
                   {node.type}
                 </td>
                 <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">
-                  {node.checkGroupUid}
+                  {node.checkGroupUid
+                    ? (groupNames?.get(node.checkGroupUid) ?? node.checkGroupUid)
+                    : null}
                 </td>
               </tr>
             );

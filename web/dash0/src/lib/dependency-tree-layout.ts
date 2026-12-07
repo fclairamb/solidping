@@ -305,12 +305,38 @@ function breakCycles(edges: LayoutInputEdge[]): {
     if (visited === indegree.size) return { kept, cycleDetected };
 
     cycleDetected = true;
-    // Deterministic victim: the lowest edge uid among edges whose child is
-    // still waiting. Removing one per pass guarantees termination.
-    const stuck = [...indegree.entries()].filter(([, n]) => n > 0).map(([uid]) => uid);
+    // Deterministic victim: the lowest edge uid among edges that lie on a
+    // cycle. "Still waiting" is not enough: nodes downstream of a cycle wait
+    // too, and dropping their edge would erase a real dependency. An edge
+    // p→c is on a cycle iff c reaches p; only stuck nodes can be on one.
+    // Removing one cycle edge per pass guarantees termination.
+    const stuck = new Set([...indegree.entries()].filter(([, n]) => n > 0).map(([uid]) => uid));
+    const stuckChildren = new Map<string, string[]>();
+    for (const e of kept) {
+      if (!stuck.has(e.parentCheckUid) || !stuck.has(e.childCheckUid)) continue;
+      const list = stuckChildren.get(e.parentCheckUid) ?? [];
+      list.push(e.childCheckUid);
+      stuckChildren.set(e.parentCheckUid, list);
+    }
+    const reaches = (from: string, to: string): boolean => {
+      const seen = new Set<string>([from]);
+      const stack = [from];
+      while (stack.length > 0) {
+        const uid = stack.pop() as string;
+        if (uid === to) return true;
+        for (const child of stuckChildren.get(uid) ?? []) {
+          if (!seen.has(child)) {
+            seen.add(child);
+            stack.push(child);
+          }
+        }
+      }
+      return false;
+    };
     const victim = [...kept]
-      .filter((e) => stuck.includes(e.childCheckUid))
-      .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0))[0];
+      .filter((e) => stuck.has(e.parentCheckUid) && stuck.has(e.childCheckUid))
+      .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0))
+      .find((e) => reaches(e.childCheckUid, e.parentCheckUid));
     if (!victim) return { kept, cycleDetected };
     kept.splice(kept.indexOf(victim), 1);
   }

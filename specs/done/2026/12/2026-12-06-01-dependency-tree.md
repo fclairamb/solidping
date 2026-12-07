@@ -369,7 +369,7 @@ defects it could not be talked out of, both visible to the owner on a 7-node gra
 2. **Wrong direction.** PagerDuty (the reference) flows top→bottom; left→right made wide check
    cards read as horizontal bands rather than tiers.
 
-Now: **ELK** (`elkjs`, `elk.algorithm: layered`, `elk.direction: DOWN`, `elk.edgeRouting: SPLINES`,
+Now: **ELK** (`elkjs`, `elk.algorithm: layered`, `elk.direction: DOWN`, `elk.edgeRouting: ORTHOGONAL`,
 `NODES_AND_EDGES` model order), imported dynamically so it is a route-level chunk
 (`elk.bundled` ≈ 453 KB gzip) and never downloaded by the dashboard or the checks list. The page
 and canvas contract (`LayoutResult`) is unchanged; the module is now a ~250-line adapter, and

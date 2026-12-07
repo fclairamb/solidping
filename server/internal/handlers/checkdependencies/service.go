@@ -633,7 +633,9 @@ func (s *Service) Graph(ctx context.Context, orgSlug string, includeIsolated boo
 	if includeIsolated {
 		// The org's full check list, at the DB level — never the HTTP list's
 		// 100-row clamp. Nodes union in with zero edges; already-linked checks
-		// keep their rows.
+		// keep their rows. Internal checks stay out of the isolated union, as
+		// in every check list (the filter's default); one that has an edge is
+		// still a node, because the edge needs both of its ends.
 		allChecks, _, listErr := s.db.ListChecks(ctx, orgUID, &models.ListChecksFilter{})
 		if listErr != nil {
 			return GraphResponse{}, fmt.Errorf("list checks: %w", listErr)

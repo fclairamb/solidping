@@ -17,7 +17,7 @@ import {
 import { TimeAgo } from "@/components/ui/time-ago";
 
 // Detail panel for the dependency tree page (spec
-// specs/todos/2026-12-06-01-dependency-tree.md §"Detail panel"). Read-only:
+// specs/done/2026/12/2026-12-06-01-dependency-tree.md §"Detail panel"). Read-only:
 // every action is a link or a URL-state callback; nothing here mutates data.
 // Editing dependencies stays on the check edit route.
 //
@@ -30,6 +30,8 @@ export interface DependencyTreePanelProps {
    * The sheet only renders when this is set. */
   node: GraphNode | undefined;
   org: string;
+  /** Check group uid → display name; the uid is shown until it resolves. */
+  groupNames?: ReadonlyMap<string, string>;
   open: boolean;
   /** Bottom on phones (spec §"Mobile"), right from md up. */
   side: "right" | "bottom";
@@ -45,6 +47,7 @@ export interface DependencyTreePanelProps {
 export function DependencyTreePanel({
   node,
   org,
+  groupNames,
   open,
   side,
   focusActive,
@@ -121,7 +124,7 @@ export function DependencyTreePanel({
                   className="hover:underline"
                   data-testid="dependency-tree-panel-group-link"
                 >
-                  {node.checkGroupUid}
+                  {groupNames?.get(node.checkGroupUid) ?? node.checkGroupUid}
                 </Link>
               ) : (
                 <span className="text-muted-foreground">—</span>
@@ -185,7 +188,9 @@ export function DependencyTreePanel({
             <Link
               to="/orgs/$org/incidents"
               params={{ org }}
-              search={{ checkUid: node.uid, state: "all", showSuppressed: undefined }}
+              // Suppressed incidents included: a paging-suppressed incident is what
+              // draws the dashed ring, so hiding them could show an empty list.
+              search={{ checkUid: node.uid, state: "all", showSuppressed: true }}
               data-testid="dependency-tree-panel-open-incidents-link"
             >
               <Siren className="mr-2 h-4 w-4" />

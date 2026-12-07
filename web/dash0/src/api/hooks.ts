@@ -2149,7 +2149,7 @@ export interface GraphNode {
   slug: string;
   name: string;
   /** Health fields from the graph endpoint (spec
-   * specs/todos/2026-12-06-01-dependency-tree.md §"Additive JSON contract").
+   * specs/done/2026/12/2026-12-06-01-dependency-tree.md §"Additive JSON contract").
    * Optional so an older server (or a cached payload) does not break the
    * page — the canvas treats a missing status as "unknown". */
   status?: string;
