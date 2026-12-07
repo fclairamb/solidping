@@ -1,7 +1,9 @@
 package incidents_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +13,8 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/incidents"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 )
 
 // Declared incidents covering several checks and check groups (spec
@@ -228,11 +232,18 @@ func TestCoverage_AttachesAlreadyOpenIncidents(t *testing.T) {
 	r := require.New(t)
 	s := newRollupSetup(t)
 
+	s.defaultPagingPolicy(t)
+
 	api := s.check(t, "api")
+	other := s.check(t, "other")
 	s.fail(t, api)
+	s.fail(t, other)
 
 	open := s.activeIncident(t, api)
 	r.False(open.PagingSuppressed)
+
+	// Its step was queued when it opened, before the declaration.
+	pending := s.escalationJob(t, open.UID)
 
 	declared := s.declare(t, []string{"api"}, nil)
 
@@ -241,6 +252,71 @@ func TestCoverage_AttachesAlreadyOpenIncidents(t *testing.T) {
 	r.Equal(declared.UID, *attached.CausedByIncidentUID)
 	r.Len(s.rolledUpEvents(t, open), 1)
 	r.False(s.reload(t, declared).PagingSuppressed, "the declared incident itself is never attached")
+
+	// The pending step fires and sends nothing.
+	before := pendingNotificationJobs(t, s.dbSvc, s.org.UID)
+	s.runJob(t, pending)
+	r.Equal(before, pendingNotificationJobs(t, s.dbSvc, s.org.UID), "the attached incident pages nobody")
+	r.Empty(s.events(t, open.UID, models.EventTypeIncidentEscalated))
+
+	// Positive control: the uncovered incident's step escalates.
+	s.runJob(t, s.escalationJob(t, s.activeIncident(t, other).UID))
+	r.Len(s.events(t, s.activeIncident(t, other).UID, models.EventTypeIncidentEscalated), 1)
+}
+
+// defaultPagingPolicy makes a one-step all-admins policy the org default, so
+// every incident queues an escalation_step job when it opens.
+func (s *rollupSetup) defaultPagingPolicy(t *testing.T) {
+	t.Helper()
+
+	ctx := t.Context()
+	r := require.New(t)
+
+	policy := models.NewEscalationPolicy(s.org.UID, "paging")
+	r.NoError(s.dbSvc.CreateEscalationPolicy(ctx, policy))
+
+	step := models.NewEscalationPolicyStep(policy.UID, 0, 0)
+	r.NoError(s.dbSvc.ReplaceEscalationPolicySteps(ctx, policy.UID,
+		[]*models.EscalationPolicyStep{step},
+		map[int][]*models.EscalationPolicyTarget{0: {{
+			UID: uuid.New().String(), StepUID: step.UID, TargetType: models.EscalationTargetAllAdmins,
+		}}},
+	))
+	r.NoError(s.dbSvc.UpdateOrganization(ctx, s.org.UID, models.OrganizationUpdate{
+		DefaultEscalationPolicyUID: &policy.UID,
+	}))
+}
+
+// escalationJob is the escalation_step job queued for an incident.
+func (s *rollupSetup) escalationJob(t *testing.T, incidentUID string) *models.Job {
+	t.Helper()
+
+	jobs, err := s.dbSvc.ListJobs(t.Context(), &s.org.UID, 100)
+	require.NoError(t, err)
+
+	for _, job := range jobs {
+		if job.Type == string(jobdef.JobTypeEscalationStep) && job.Config["incidentUid"] == incidentUID {
+			return job
+		}
+	}
+
+	require.FailNow(t, "no escalation step queued", incidentUID)
+
+	return nil
+}
+
+// runJob runs an escalation_step job the way the worker does.
+func (s *rollupSetup) runJob(t *testing.T, job *models.Job) {
+	t.Helper()
+
+	raw, err := json.Marshal(job.Config)
+	require.NoError(t, err)
+
+	runner, err := (&jobtypes.EscalationStepJobDefinition{}).CreateJobRun(raw)
+	require.NoError(t, err)
+	require.NoError(t, runner.Run(t.Context(), &jobdef.JobContext{
+		DB: s.dbSvc.DB(), DBService: s.dbSvc, Logger: slog.Default(),
+	}))
 }
 
 // TestCoverage_RollupParentWins: an incident that rolled up under a hard
