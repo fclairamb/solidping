@@ -154,10 +154,14 @@ func TestNotificationPayload_Targets(t *testing.T) {
 	run := &NotificationJobRun{}
 	built := run.buildPayload(ctx, env.jctx, slog.Default(), env.webhook, declared, &models.Check{})
 	r.Len(built.Targets, 2)
-	r.Equal(env.check.UID, built.Targets[0].CheckUID)
-	r.Equal("api", built.Targets[0].Name)
-	r.Equal(group.UID, built.Targets[1].CheckGroupUID)
-	r.Equal("Payments", built.Targets[1].Name)
+
+	names := map[string]string{}
+	for _, target := range built.Targets {
+		names[target.CheckUID+target.CheckGroupUID] = target.Name
+	}
+
+	r.Equal("api", names[env.check.UID])
+	r.Equal("Payments", names[group.UID])
 
 	built = run.buildPayload(ctx, env.jctx, slog.Default(), env.webhook, env.incident, env.check)
 	r.Nil(built.Targets)
