@@ -70,6 +70,8 @@ func Run(t *testing.T, svc db.Service) {
 		{"member_role_source", runMemberRoleSource},
 		{"entitlements", runEntitlements},
 		{"status_pages", runStatusPages},
+		{"status_page_aggregates", runStatusPageAggregates},
+		{"status_page_aggregate_targets", runStatusPageAggregateTargets},
 		{"check_connections", runCheckConnections},
 		{"incident_members", runIncidentMembers},
 		{"incident_targets", runIncidentTargets},

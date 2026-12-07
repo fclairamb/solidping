@@ -1,57 +1,38 @@
 -- v0.66.0 — postgres migration.
 --
---   SECTION: incident-targets   incident_targets, the checks and check groups a declared incident covers (spec 2026-12-07-01, issue #1272)
+--   SECTION: status-page-aggregates   status_page_resources.selector (a third target kind), status_page_resource_members (spec 2026-12-06-02, issue #1273)
 
 -- ==========================================================================
--- SECTION: incident-targets (spec 2026-12-07-01, issue #1272)
+-- SECTION: status-page-aggregates (spec 2026-12-06-02, issue #1273)
 -- ==========================================================================
--- One row per check or check group a declared incident covers. A group row
--- covers the group's checks live. Rows are inserted and deleted, never
--- updated. Additive only and re-runnable.
-create table if not exists incident_targets (
-  uid              uuid primary key default gen_random_uuid(),
-  organization_uid uuid not null references organizations(uid) on delete cascade,
-  incident_uid     uuid not null references incidents(uid) on delete cascade,
-  check_uid        uuid references checks(uid) on delete cascade,
-  check_group_uid  uuid references check_groups(uid) on delete cascade,
-  created_at       timestamptz not null default now(),
-  created_by_uid   uuid references users(uid) on delete set null,
-  constraint incident_targets_one_target
-    check ((check_uid is null) <> (check_group_uid is null))
+-- A resource can now be an AGGREGATE: one public component rolled up from the
+-- checks its selector picks (by labels or by hand), next to a check and a
+-- check group. Exactly one of the three targets is set. The members are
+-- materialized by the reconciler into status_page_resource_members; readers
+-- never evaluate a selector.
+--
+-- Rolling-deploy compatible: the previous release only writes rows with a
+-- check or a group, which satisfy the new constraint, and reads an aggregate
+-- row as a row with neither target (it skips it).
+alter table status_page_resources add column if not exists selector jsonb;
+alter table status_page_resources drop constraint if exists status_page_resources_target_check;
+alter table status_page_resources add constraint status_page_resources_target_check
+  check (num_nonnulls(check_uid, check_group_uid, selector) = 1);
+
+comment on table status_page_resources is
+  'Checks, check groups or aggregates displayed within a status page section. Exactly one of check_uid, check_group_uid or selector is set.';
+comment on column status_page_resources.selector is
+  'Membership rule of an aggregate component: {"labels":{k:v,...}} (every non-internal check carrying all of them) or {"checkUids":[...]} (picked by hand). NULL when the resource targets a check or a group.';
+
+create table if not exists status_page_resource_members (
+  resource_uid uuid not null references status_page_resources(uid) on delete cascade,
+  check_uid    uuid not null references checks(uid) on delete cascade,
+  created_at   timestamptz not null default current_timestamp,
+  primary key (resource_uid, check_uid)
 );
-comment on table incident_targets is 'Checks and check groups a declared incident covers (issue #1272). Exactly one of check_uid / check_group_uid is set.';
-comment on column incident_targets.organization_uid is 'Owning organization.';
-comment on column incident_targets.incident_uid is 'Declared incident that covers the target.';
-comment on column incident_targets.check_uid is 'Check covered. NULL when the row targets a group.';
-comment on column incident_targets.check_group_uid is 'Check group covered (all its checks, resolved live). NULL when the row targets one check.';
-comment on column incident_targets.created_by_uid is 'User who added the target; NULL for a caller without a user.';
-create unique index if not exists uq_incident_targets_check
-  on incident_targets (incident_uid, check_uid) where check_uid is not null;
-create unique index if not exists uq_incident_targets_group
-  on incident_targets (incident_uid, check_group_uid) where check_group_uid is not null;
-create index if not exists incident_targets_check_idx
-  on incident_targets (check_uid) where check_uid is not null;
-create index if not exists incident_targets_group_idx
-  on incident_targets (check_group_uid) where check_group_uid is not null;
+create index if not exists status_page_resource_members_check_idx on status_page_resource_members (check_uid);
 
--- Backfill: the single check and the single group every existing declared
--- incident named move to target rows. Re-runnable (where not exists).
-insert into incident_targets (organization_uid, incident_uid, check_uid, created_at)
-select i.organization_uid, i.uid, i.check_uid, i.created_at
-from incidents i
-where i.source = 'declared'
-  and i.check_uid is not null
-  and exists (select 1 from checks c where c.uid = i.check_uid)
-  and not exists (
-    select 1 from incident_targets t where t.incident_uid = i.uid and t.check_uid = i.check_uid
-  );
-
-insert into incident_targets (organization_uid, incident_uid, check_group_uid, created_at)
-select i.organization_uid, i.uid, i.check_group_uid, i.created_at
-from incidents i
-where i.source = 'declared'
-  and i.check_group_uid is not null
-  and exists (select 1 from check_groups g where g.uid = i.check_group_uid)
-  and not exists (
-    select 1 from incident_targets t where t.incident_uid = i.uid and t.check_group_uid = i.check_group_uid
-  );
+comment on table status_page_resource_members is
+  'Checks of an aggregate status page resource, materialized from its selector by the reconciler. The only membership the read path uses.';
+comment on column status_page_resource_members.resource_uid is 'Aggregate resource (status_page_resources.selector is set).';
+comment on column status_page_resource_members.check_uid is 'Member check.';

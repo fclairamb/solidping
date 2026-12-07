@@ -165,7 +165,7 @@
   "resources": {
     "add": "Komponente hinzufügen",
     "addToSection": "Komponente zum Bereich hinzufügen",
-    "addDescription": "Fügen Sie einen einzelnen Check hinzu oder eine ganze Check-Gruppe, die als eine zusammengefasste Komponente angezeigt wird.",
+    "addDescription": "Fügen Sie einen einzelnen Check hinzu oder eine zusammengefasste Komponente aus einer Gruppe, aus Labels oder aus ausgewählten Checks.",
     "selectCheck": "Check auswählen...",
     "added": "Check zum Bereich hinzugefügt",
     "addFailed": "Hinzufügen des Checks fehlgeschlagen",
@@ -191,14 +191,29 @@
     "groupMemberCount_other": "{{count}} Checks",
     "groupHelp": "Die Gruppe wird als eine einzige Komponente veröffentlicht: ein gemeinsamer Status und ein gemeinsamer Verfügbarkeitsverlauf. Ihre Mitgliedsprüfungen werden öffentlich nie aufgelistet.",
     "changeTarget": "Komponentenziel ändern",
-    "changeTargetDescription": "Richten Sie diese Komponente auf einen anderen Check aus oder wechseln Sie zu einer Check-Gruppe.",
+    "changeTargetDescription": "Lassen Sie diese Komponente auf einen anderen Check zeigen oder machen Sie daraus eine zusammengefasste Komponente.",
     "targetUpdated": "Komponentenziel aktualisiert",
     "targetUpdateFailed": "Aktualisierung des Komponentenziels fehlgeschlagen",
     "save": "Speichern",
     "dragHandle": "Ziehen zum Neuanordnen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
-    "reorderFailed": "Neuanordnen fehlgeschlagen"
+    "reorderFailed": "Neuanordnen fehlgeschlagen",
+    "kindAggregate": "Zusammengefasst",
+    "aggregate": {
+      "source": "Komponente aufbauen aus",
+      "sourceGroup": "Check-Gruppe",
+      "sourceLabels": "Labels",
+      "sourceChecks": "Checks",
+      "labelsHelp": "Jeder Check mit all diesen Labels, jetzt oder später, fließt in diese eine Komponente ein. Interne Checks werden nie erfasst.",
+      "checksHelp": "Diese Checks werden zu einer Komponente zusammengefasst. Ein Check kann mehrere Komponenten speisen und in seiner Gruppe bleiben.",
+      "publicName": "Öffentlicher Name",
+      "publicNameRequired": "Erforderlich: Diese Komponente hat keinen Check- oder Gruppennamen als Ersatz.",
+      "deletedCheck": "Gelöschter Check {{uid}}",
+      "deletedDropped": "Gelöschte Checks werden beim Speichern entfernt.",
+      "empty": "Kein Check entspricht dieser Regel: Die Komponente zeigt keine Daten.",
+      "truncated": "Die ersten {{shown}} von {{total}} passenden Checks werden angezeigt."
+    }
   },
   "subscribers": {
     "title": "Abonnenten",

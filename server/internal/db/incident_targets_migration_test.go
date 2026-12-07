@@ -82,7 +82,7 @@ func testIncidentTargetsBackfill(t *testing.T, svc db.Service, bunDB *bun.DB, mi
 	auto := models.NewIncident(org.UID, check.UID, time.Now(), "automatic")
 	r.NoError(svc.CreateIncident(ctx, auto))
 
-	up, err := os.ReadFile(filepath.Join(migrationsDir, "051_v0_66_0.tx.up.sql"))
+	up, err := os.ReadFile(filepath.Join(migrationsDir, "052_v0_66_0.tx.up.sql"))
 	r.NoError(err)
 
 	for range 2 {

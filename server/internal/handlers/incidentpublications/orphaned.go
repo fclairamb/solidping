@@ -53,6 +53,9 @@ func (s *Service) CloseOrphanedPublications(ctx context.Context) (int, error) {
 			activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
 		}
 
+		activeSiblings = appendNewIncidents(activeSiblings,
+			s.aggregateSiblingIncidents(ctx, incident, pub.StatusPageUID, true))
+
 		if s.publicationCoversActiveSibling(ctx, incident, pub, activeSiblings) {
 			continue
 		}

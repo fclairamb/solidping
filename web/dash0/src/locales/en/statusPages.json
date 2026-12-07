@@ -165,7 +165,7 @@
   "resources": {
     "add": "Add Component",
     "addToSection": "Add Component to Section",
-    "addDescription": "Add a single check, or a whole check group shown as one aggregated component.",
+    "addDescription": "Add a single check, or one aggregated component built from a check group, from labels or from checks you pick.",
     "selectCheck": "Select a check...",
     "added": "Check added to section",
     "addFailed": "Failed to add check",
@@ -191,14 +191,29 @@
     "groupMemberCount_other": "{{count}} checks",
     "groupHelp": "The group is published as one component: a combined status and a combined uptime history. Its member checks are never listed publicly.",
     "changeTarget": "Change component target",
-    "changeTargetDescription": "Point this component at a different check, or switch it to a check group.",
+    "changeTargetDescription": "Point this component at a different check, or turn it into an aggregated component.",
     "targetUpdated": "Component target updated",
     "targetUpdateFailed": "Failed to update the component target",
     "save": "Save",
     "dragHandle": "Drag to reorder",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "reorderFailed": "Failed to reorder"
+    "reorderFailed": "Failed to reorder",
+    "kindAggregate": "Aggregated",
+    "aggregate": {
+      "source": "Build the component from",
+      "sourceGroup": "Check group",
+      "sourceLabels": "Labels",
+      "sourceChecks": "Checks",
+      "labelsHelp": "Every check carrying all these labels, now or later, is rolled up into this one component. Internal checks never match.",
+      "checksHelp": "These checks are rolled up into one component. A check can feed several components and stay in its own group.",
+      "publicName": "Public name",
+      "publicNameRequired": "Required: this component has no check or group name to fall back on.",
+      "deletedCheck": "Deleted check {{uid}}",
+      "deletedDropped": "Deleted checks are dropped when you save.",
+      "empty": "No check matches this rule: the component shows no data.",
+      "truncated": "Showing the first {{shown}} of {{total}} matching checks."
+    }
   },
   "subscribers": {
     "title": "Subscribers",

@@ -89,8 +89,8 @@ One commit per numbered step, each with its tests.
 ### 1. Table `incident_targets`
 
 Append a `SECTION: incident-targets` to the current unreleased migration of both engines.
-`050_v0_64_0` shipped in v0.65.0 and is frozen: if no `051` exists yet, create
-`051_v0_66_0.tx.up.sql` and its down (`wiki/conventions/migrations.md`).
+`050_v0_64_0` shipped in v0.65.0 and is frozen. `051_v0_66_0` (status page aggregates) reached main first, so this lives in
+`052_v0_66_0.tx.up.sql` and its down (`wiki/conventions/migrations.md`).
 
 ```sql
 -- One row per check or check group a declared incident covers. A group row

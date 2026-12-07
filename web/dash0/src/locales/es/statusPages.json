@@ -165,7 +165,7 @@
   "resources": {
     "add": "Añadir componente",
     "addToSection": "Añadir componente a la sección",
-    "addDescription": "Añada una sola comprobación, o un grupo completo mostrado como un único componente agregado.",
+    "addDescription": "Añada una comprobación sola, o un componente agregado construido a partir de un grupo, de etiquetas o de comprobaciones elegidas.",
     "selectCheck": "Seleccionar una comprobación...",
     "added": "Comprobación añadida a la sección",
     "addFailed": "Error al añadir la comprobación",
@@ -191,14 +191,29 @@
     "groupMemberCount_other": "{{count}} comprobaciones",
     "groupHelp": "El grupo se publica como un único componente: un estado combinado y un historial de disponibilidad combinado. Sus comprobaciones miembro nunca se listan públicamente.",
     "changeTarget": "Cambiar el destino del componente",
-    "changeTargetDescription": "Apunte este componente a otra comprobación, o cámbielo a un grupo de comprobaciones.",
+    "changeTargetDescription": "Apunte este componente a otra comprobación, o conviértalo en un componente agregado.",
     "targetUpdated": "Destino del componente actualizado",
     "targetUpdateFailed": "Error al actualizar el destino del componente",
     "save": "Guardar",
     "dragHandle": "Arrastrar para reordenar",
     "moveUp": "Subir",
     "moveDown": "Bajar",
-    "reorderFailed": "No se pudo reordenar"
+    "reorderFailed": "No se pudo reordenar",
+    "kindAggregate": "Agregado",
+    "aggregate": {
+      "source": "Construir el componente a partir de",
+      "sourceGroup": "Grupo de comprobaciones",
+      "sourceLabels": "Etiquetas",
+      "sourceChecks": "Comprobaciones",
+      "labelsHelp": "Toda comprobación que lleve todas estas etiquetas, ahora o más adelante, se agrupa en este componente. Las comprobaciones internas nunca se incluyen.",
+      "checksHelp": "Estas comprobaciones se agrupan en un solo componente. Una comprobación puede alimentar varios componentes y seguir en su grupo.",
+      "publicName": "Nombre público",
+      "publicNameRequired": "Obligatorio: este componente no tiene un nombre de comprobación o de grupo al que recurrir.",
+      "deletedCheck": "Comprobación eliminada {{uid}}",
+      "deletedDropped": "Las comprobaciones eliminadas se quitan al guardar.",
+      "empty": "Ninguna comprobación cumple esta regla: el componente no muestra datos.",
+      "truncated": "Se muestran las primeras {{shown}} de {{total}} comprobaciones."
+    }
   },
   "subscribers": {
     "title": "Suscriptores",

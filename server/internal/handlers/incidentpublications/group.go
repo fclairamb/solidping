@@ -99,6 +99,17 @@ func (s *Service) groupSiblingIncidents(
 	ctx context.Context, incident *models.Incident, groupUID string, activeOnly bool,
 ) []*models.Incident {
 	memberUIDs := s.groupMemberCheckUIDs(ctx, incident.OrganizationUID, groupUID)
+
+	return s.siblingIncidentsAmong(ctx, incident, memberUIDs, activeOnly)
+}
+
+// siblingIncidentsAmong returns the check-kind incidents of the given member
+// checks other than incident itself, oldest first with a UID tie-break,
+// optionally restricted to the active ones. It is the shared half of the group
+// and the aggregate sibling sets: only the member list differs.
+func (s *Service) siblingIncidentsAmong(
+	ctx context.Context, incident *models.Incident, memberUIDs []string, activeOnly bool,
+) []*models.Incident {
 	if len(memberUIDs) == 0 {
 		return nil
 	}
@@ -115,8 +126,8 @@ func (s *Service) groupSiblingIncidents(
 
 	incidents, _, err := s.db.ListIncidents(ctx, filter)
 	if err != nil {
-		s.logger.WarnContext(ctx, "group consolidation: failed to list sibling incidents",
-			"checkGroupUid", groupUID, "error", err)
+		s.logger.WarnContext(ctx, "consolidation: failed to list sibling incidents",
+			"incidentUid", incident.UID, "error", err)
 
 		return nil
 	}
@@ -131,13 +142,7 @@ func (s *Service) groupSiblingIncidents(
 		out = append(out, sibling)
 	}
 
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].StartedAt.Equal(out[j].StartedAt) {
-			return out[i].UID < out[j].UID
-		}
-
-		return out[i].StartedAt.Before(out[j].StartedAt)
-	})
+	sort.SliceStable(out, func(i, j int) bool { return olderIncident(out[i], out[j]) })
 
 	return out
 }
@@ -195,9 +200,10 @@ func (s *Service) publicationCoversActiveSibling(
 	return false
 }
 
-// consolidateIntoSibling is the AutoPublish branch that keeps one group to one
-// public entry per page. If an active auto-created publication already exists
-// on this page for a sibling incident of the same group, the new member does
+// consolidateIntoSibling is the AutoPublish branch that keeps one group (or one
+// aggregate, spec 2026-12-06-03) to one public entry per page. If an active
+// auto-created publication already exists on this page for one of the given
+// active sibling incidents, oldest first, the new member does
 // not mint a second one — it appends the rate-limited "also affecting X" note
 // to the existing entry and reports true.
 //
@@ -205,9 +211,9 @@ func (s *Service) publicationCoversActiveSibling(
 // their own narrative owns it, and a machine appending to it would be exactly
 // the editorial override auto_resolve's human_touched_at rule exists to avoid.
 func (s *Service) consolidateIntoSibling(
-	ctx context.Context, page *models.StatusPage, incident *models.Incident, groupUID string,
+	ctx context.Context, page *models.StatusPage, incident *models.Incident, siblings []*models.Incident,
 ) bool {
-	for _, sibling := range s.groupSiblingIncidents(ctx, incident, groupUID, true) {
+	for _, sibling := range siblings {
 		pub, err := s.db.FindIncidentPublication(ctx, sibling.UID, page.UID)
 		if err != nil {
 			if !errors.Is(err, sql.ErrNoRows) {
@@ -222,9 +228,9 @@ func (s *Service) consolidateIntoSibling(
 			continue
 		}
 
-		s.logger.DebugContext(ctx, "group consolidation: reusing sibling publication",
+		s.logger.DebugContext(ctx, "consolidation: reusing sibling publication",
 			"incidentUid", incident.UID, "siblingIncidentUid", sibling.UID,
-			"publicationUid", pub.UID, "checkGroupUid", groupUID)
+			"publicationUid", pub.UID)
 
 		s.noteAlsoAffecting(ctx, page, pub, incident)
 
@@ -308,7 +314,9 @@ func (s *Service) noteAlsoAffecting(
 	// already about, which tells the reader nothing and reads as a stutter. A
 	// group resource renders as ONE component and never lists its members, so
 	// a member that is only visible through it has nothing new to say.
-	names := s.resourceNamesOnPage(ctx, orgUID, page.UID, checkUID, nil)
+	// Aggregates are left out for the same reason (spec 2026-12-06-03): an
+	// aggregate renders as one component and never lists its members.
+	names := s.namesOnPage(ctx, orgUID, page.UID, checkUID, nil, false)
 	if len(names) == 0 || s.recentlyNotedMember(ctx, pub) {
 		if transitions := s.applyImpactsNow(ctx, pub, write); len(transitions) > 0 {
 			s.emitWithChanges(ctx, orgUID, models.EventTypeStatusPageIncidentUpdated, pub, "",

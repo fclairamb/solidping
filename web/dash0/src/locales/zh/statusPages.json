@@ -165,7 +165,7 @@
   "resources": {
     "add": "添加组件",
     "addToSection": "将组件添加到分区",
-    "addDescription": "添加单个监控项，或将整个监控分组作为一个聚合组件显示。",
+    "addDescription": "添加单个监控项，或由监控分组、标签或所选监控项构成的聚合组件。",
     "selectCheck": "选择监控项…",
     "added": "监控项已添加到分区",
     "addFailed": "添加监控项失败",
@@ -191,14 +191,29 @@
     "groupMemberCount_other": "{{count}} 个监控项",
     "groupHelp": "该分组会作为单个组件发布：合并的状态和合并的可用率历史。其成员监控项不会公开列出。",
     "changeTarget": "更改组件目标",
-    "changeTargetDescription": "将此组件指向其他监控项，或切换为监控分组。",
+    "changeTargetDescription": "将此组件指向其他监控项，或将其改为聚合组件。",
     "targetUpdated": "组件目标已更新",
     "targetUpdateFailed": "更新组件目标失败",
     "save": "保存",
     "dragHandle": "拖动以重新排序",
     "moveUp": "上移",
     "moveDown": "下移",
-    "reorderFailed": "重新排序失败"
+    "reorderFailed": "重新排序失败",
+    "kindAggregate": "聚合",
+    "aggregate": {
+      "source": "组件来源",
+      "sourceGroup": "监控分组",
+      "sourceLabels": "标签",
+      "sourceChecks": "监控项",
+      "labelsHelp": "带有所有这些标签的监控项（现在或以后）都会汇总到此组件中。内部监控项永远不会被包含。",
+      "checksHelp": "这些监控项汇总为一个组件。一个监控项可以属于多个组件，同时保留在自己的分组中。",
+      "publicName": "公开名称",
+      "publicNameRequired": "必填：此组件没有可用的监控项或分组名称。",
+      "deletedCheck": "已删除的监控项 {{uid}}",
+      "deletedDropped": "保存时将移除已删除的监控项。",
+      "empty": "没有监控项符合此规则：组件不显示数据。",
+      "truncated": "显示 {{total}} 个匹配监控项中的前 {{shown}} 个。"
+    }
   },
   "subscribers": {
     "title": "订阅者",

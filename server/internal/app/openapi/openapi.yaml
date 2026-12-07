@@ -18099,12 +18099,14 @@ components:
     StatusPageResource:
       type: object
       description: >-
-        A component displayed on a status page section. It targets either a
-        single check (checkUid) or a whole check group (checkGroupUid) — exactly
-        one is set. A group resource renders as ONE aggregated component: rolled
-        up status, weighted-average availability across its members, and
-        maintenance from a group- or member-targeted window. Its members are
-        never listed publicly.
+        A component displayed on a status page section. It targets a single
+        check (checkUid), a whole check group (checkGroupUid), or an aggregate
+        of checks picked by labels or by hand (selector) — exactly one is set
+        on the authenticated payload. A group or an aggregate renders as ONE
+        component: rolled up status, weighted-average availability across its
+        members, and maintenance from a window on the group or on any member.
+        Its members are never listed publicly. On the public payload an
+        aggregate carries none of checkUid, checkGroupUid or selector.
       required: [uid, position]
       properties:
         uid:
@@ -18118,8 +18120,36 @@ components:
           type: string
           format: uuid
           description: Set when the resource targets a check group.
+        selector:
+          $ref: "#/components/schemas/ResourceSelector"
+        memberCount:
+          type: integer
+          description: >-
+            Aggregate only, AUTHENTICATED responses only: how many checks the
+            aggregate currently rolls up.
+        selectorMatchTotal:
+          type: integer
+          description: >-
+            Aggregate only, AUTHENTICATED responses only: how many checks match
+            the selector before the 200-member cap.
+        selectorTruncated:
+          type: boolean
+          description: >-
+            Aggregate only, AUTHENTICATED responses only: true when more than
+            200 checks match, and only the first 200 by name are members.
+        selectorMissingCheckUids:
+          type: array
+          items:
+            type: string
+          description: >-
+            Aggregate only, AUTHENTICATED responses only: hand-picked checks
+            that no longer exist (deleted). They stay in the stored list and
+            are not members.
         publicName:
           type: string
+          description: >-
+            Display name. Required for an aggregate, which has no check or
+            group name to fall back on.
         explanation:
           type: string
         autoPublish:
@@ -18157,6 +18187,31 @@ components:
           type: string
           format: date-time
 
+    ResourceSelector:
+      type: object
+      description: >-
+        Membership rule of an aggregate status page component (issue #1273).
+        Exactly one of `labels` (every non-internal check carrying ALL these
+        exact key=value labels) or `checkUids` (checks picked by hand, UIDs or
+        slugs on input, stored as UIDs). Membership is materialized by the
+        server when checks or the page change, never computed while
+        rendering. Above 200 matches, the first 200 by name are members. A
+        check can feed any number of aggregates while staying in one group.
+        Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only.
+      properties:
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+          maxProperties: 10
+          example: {tier: core}
+        checkUids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+
     StatusPageResourceListResponse:
       type: object
       properties:
@@ -18190,21 +18245,24 @@ components:
     CreateStatusPageResourceRequest:
       type: object
       description: >-
-        Exactly one of checkUid or checkGroupUid must be set; zero or both is a
-        VALIDATION_ERROR naming both fields.
+        Exactly one of checkUid, checkGroupUid or selector must be set; zero or
+        several is a VALIDATION_ERROR naming all three fields.
       properties:
         checkUid:
           type: string
           description: >-
             Check UID or slug to attach as a resource. Mutually exclusive with
-            checkGroupUid.
+            checkGroupUid and selector.
         checkGroupUid:
           type: string
           description: >-
             Check group UID or slug to attach as one aggregated resource.
-            Mutually exclusive with checkUid.
+            Mutually exclusive with checkUid and selector.
+        selector:
+          $ref: "#/components/schemas/ResourceSelector"
         publicName:
           type: string
+          description: Display name. Required with a selector.
         explanation:
           type: string
         autoPublish:
@@ -18221,9 +18279,11 @@ components:
     UpdateStatusPageResourceRequest:
       type: object
       description: >-
-        Supplying checkUid or checkGroupUid switches the resource's target kind;
-        supplying both is a VALIDATION_ERROR naming both fields, and supplying
-        neither leaves the target untouched.
+        Supplying checkUid, checkGroupUid or selector switches the resource's
+        target kind (a selector on an aggregate replaces its rule); supplying
+        more than one is a VALIDATION_ERROR naming all three fields, and
+        supplying none leaves the target untouched. Leaving the aggregate kind
+        drops its selector and members.
       properties:
         checkUid:
           type: string
@@ -18231,8 +18291,13 @@ components:
         checkGroupUid:
           type: string
           description: Switch the resource to target this check group (UID or slug).
+        selector:
+          $ref: "#/components/schemas/ResourceSelector"
         publicName:
           type: string
+          description: >-
+            Display name. An aggregate cannot clear it, and switching to an
+            aggregate needs one.
         explanation:
           type: string
         autoPublish:

@@ -243,15 +243,8 @@ func (s *Service) AutoPublish(ctx context.Context, orgUID, incidentUID, statusPa
 		return fmt.Errorf("auto-publish: look up existing publication: %w", findErr)
 	}
 
-	// One group, one public entry per page (spec 2026-08-24-14). Members now
-	// each get their own incident — internally that is correct, publicly it
-	// would be six near-identical notices for one outage. The first member to
-	// publish owns the entry; this one appends an "also affecting X" note to it
-	// instead of minting a second.
-	if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
-		if s.consolidateIntoSibling(ctx, page, incident, *groupUID) {
-			return nil
-		}
+	if s.joinSiblingEntry(ctx, orgUID, page, incident) {
+		return nil
 	}
 
 	title := s.templatedTitle(ctx, orgUID, page, incident)
@@ -283,6 +276,37 @@ func (s *Service) AutoPublish(ctx context.Context, orgUID, incidentUID, statusPa
 	s.publishHint(ctx, orgUID)
 
 	return nil
+}
+
+// joinSiblingEntry folds the incident into the public entry of a sibling on
+// the page, and reports whether it did.
+//
+// One group, one public entry per page (spec 2026-08-24-14). Members each get
+// their own incident: internally that is correct, publicly it would be six
+// near-identical notices for one outage. The first member to publish owns the
+// entry; this one appends an "also affecting X" note to it instead of minting
+// a second.
+//
+// The same rule holds for the aggregates of this page that contain the check
+// (spec 2026-12-06-03), with their siblings taken on this page only. An older
+// member whose own job has not fired yet publishes first, so the entry is
+// owned by the oldest incident whichever job fires first.
+func (s *Service) joinSiblingEntry(
+	ctx context.Context, orgUID string, page *models.StatusPage, incident *models.Incident,
+) bool {
+	if groupUID := s.incidentGroupUID(ctx, incident); groupUID != nil {
+		if s.consolidateIntoSibling(ctx, page, incident, s.groupSiblingIncidents(ctx, incident, *groupUID, true)) {
+			return true
+		}
+	}
+
+	if len(s.coveringAggregates(ctx, page.UID, incident.CheckUID)) == 0 {
+		return false
+	}
+
+	s.publishOlderAggregateSiblings(ctx, orgUID, page, incident)
+
+	return s.consolidateIntoSibling(ctx, page, incident, s.aggregateSiblingIncidents(ctx, incident, page.UID, true))
 }
 
 // pageStillEligible re-runs the policy for one page at job fire time.
@@ -371,7 +395,8 @@ func (s *Service) OnIncidentCheckDeleted(ctx context.Context, incident *models.I
 }
 
 // closablePublications lists the open publications a resolving incident may
-// close: its own, plus the group entries hanging off a sibling's incident,
+// close: its own, plus the group and aggregate entries hanging off a
+// sibling's incident,
 // minus any consolidated entry that still covers a member that is down, which
 // is returned apart (covered) so its impact levels can still follow the
 // recovery.
@@ -392,31 +417,61 @@ func (s *Service) closablePublications(
 		return nil, nil
 	}
 
+	candidates := make([]siblingScopedPublication, 0, len(pubs))
+	for _, pub := range pubs {
+		candidates = append(candidates, siblingScopedPublication{pub: pub, group: true, aggregate: true})
+	}
+
 	// The entry may hang off a SIBLING's incident: consolidation gave ownership
 	// to whichever member published first, and that one may well have recovered
 	// before this one. Without this the last member to recover would find no
 	// publication of its own and the public entry would never close.
-	var activeSiblings []*models.Incident
+	var groupActive []*models.Incident
 
 	if groupUID != nil {
-		pubs = append(pubs, s.groupSiblingPublications(ctx, incident, *groupUID)...)
-		activeSiblings = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
+		for _, pub := range s.groupSiblingPublications(ctx, incident, *groupUID) {
+			candidates = append(candidates, siblingScopedPublication{pub: pub, group: true})
+		}
+
+		groupActive = s.groupSiblingIncidents(ctx, incident, *groupUID, true)
 	}
 
-	closable := make([]*models.IncidentPublication, 0, len(pubs))
+	// Aggregate siblings are per page (spec 2026-12-06-03): on each page where
+	// an aggregate contains the check, the entries hanging off its other
+	// members, and the members still down there.
+	aggregateActive := map[string][]*models.Incident{}
+
+	for pageUID := range s.aggregatesByPage(ctx, incident.CheckUID) {
+		for _, pub := range s.aggregateSiblingPublications(ctx, incident, pageUID) {
+			candidates = append(candidates, siblingScopedPublication{pub: pub, aggregate: true})
+		}
+
+		aggregateActive[pageUID] = s.aggregateSiblingIncidents(ctx, incident, pageUID, true)
+	}
+
+	closable := make([]*models.IncidentPublication, 0, len(candidates))
 
 	var covered []*models.IncidentPublication
 
-	for _, pub := range pubs {
-		if pub.IncidentUID == nil || pub.IsResolved() {
-			continue
-		}
+	for _, candidate := range mergeSiblingScopes(candidates) {
+		pub := candidate.pub
 
 		// A consolidated public entry closes when the LAST member it covers
 		// recovers. Closing it on the first recovery would announce "resolved"
-		// while five sibling checks are still down (spec 2026-08-24-14).
-		if s.publicationCoversActiveSibling(ctx, incident, pub, activeSiblings) {
-			s.logger.DebugContext(ctx, "auto-resolve: a covered group member is still down, publication stays open",
+		// while five sibling checks are still down (spec 2026-08-24-14). An
+		// entry reached through a group waits for the group's members, one
+		// reached through an aggregate for that page's aggregate members.
+		var active []*models.Incident
+		if candidate.group {
+			active = groupActive
+		}
+
+		if candidate.aggregate {
+			active = appendNewIncidents(active, aggregateActive[pub.StatusPageUID])
+		}
+
+		if s.publicationCoversActiveSibling(ctx, incident, pub, active) {
+			s.logger.DebugContext(ctx, "auto-resolve: a covered member is still down, publication stays open",
 				"incidentUid", incident.UID, "publicationUid", pub.UID)
 
 			covered = append(covered, pub)
@@ -428,6 +483,42 @@ func (s *Service) closablePublications(
 	}
 
 	return closable, covered
+}
+
+// siblingScopedPublication is an open publication a resolving incident may
+// close, with the sibling sets that may hold it open: its own entries answer
+// to both, an entry reached through a group sibling to the group, one reached
+// through an aggregate sibling to the aggregates of its page.
+type siblingScopedPublication struct {
+	pub       *models.IncidentPublication
+	group     bool
+	aggregate bool
+}
+
+// mergeSiblingScopes drops the resolved and free-form candidates and merges
+// the scopes of an entry reached more than once (through its own incident, the
+// group and an aggregate), keeping the first-seen order.
+func mergeSiblingScopes(candidates []siblingScopedPublication) []siblingScopedPublication {
+	index := make(map[string]int, len(candidates))
+	out := make([]siblingScopedPublication, 0, len(candidates))
+
+	for _, candidate := range candidates {
+		if candidate.pub == nil || candidate.pub.IncidentUID == nil || candidate.pub.IsResolved() {
+			continue
+		}
+
+		if at, dup := index[candidate.pub.UID]; dup {
+			out[at].group = out[at].group || candidate.group
+			out[at].aggregate = out[at].aggregate || candidate.aggregate
+
+			continue
+		}
+
+		index[candidate.pub.UID] = len(out)
+		out = append(out, candidate)
+	}
+
+	return out
 }
 
 // resolveRemoved resolves a publication whose check was deleted, whatever the

@@ -721,7 +721,7 @@
   },
   "src/routes/orgs/$org/status-pages.$statusPageUid.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 33
+      "count": 32
     }
   },
   "src/routes/orgs/$org/status-pages.index.tsx": {

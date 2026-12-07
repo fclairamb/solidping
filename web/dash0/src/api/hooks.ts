@@ -3936,16 +3936,36 @@ export interface StatusPageSection {
   createdAt?: string;
 }
 
+/**
+ * Membership rule of an aggregate component (issue #1273): exactly one of
+ * `labels` (every non-internal check carrying all of them) or `checkUids`
+ * (picked by hand). Authenticated payloads only.
+ */
+export interface ResourceSelector {
+  labels?: Record<string, string>;
+  checkUids?: string[];
+}
+
 export interface StatusPageResource {
   uid: string;
   /**
-   * Exactly one of checkUid / checkGroupUid is set. A group resource renders as
-   * ONE public component (rolled-up status, weighted-average availability across
-   * its members, maintenance from a group- or member-targeted window) and never
-   * exposes its members publicly.
+   * Exactly one of checkUid / checkGroupUid / selector is set. A group or an
+   * aggregate resource renders as ONE public component (rolled-up status,
+   * weighted-average availability across its members, maintenance from a
+   * window on the group or a member) and never exposes its members publicly.
    */
   checkUid?: string;
   checkGroupUid?: string;
+  /** Set on an aggregate resource. Authenticated only. */
+  selector?: ResourceSelector;
+  /** Checks an aggregate currently rolls up. Authenticated only. */
+  memberCount?: number;
+  /** Checks matching the selector before the 200 cap. Authenticated only. */
+  selectorMatchTotal?: number;
+  /** More than 200 checks match; the first 200 by name are members. */
+  selectorTruncated?: boolean;
+  /** Hand-picked checks that were deleted (kept in the list, not members). */
+  selectorMissingCheckUids?: string[];
   publicName?: string;
   explanation?: string;
   /**
@@ -4063,24 +4083,27 @@ export interface UpdateSectionRequest {
 }
 
 /**
- * Exactly one of checkUid / checkGroupUid must be set; zero or both is a
- * VALIDATION_ERROR naming both fields.
+ * Exactly one of checkUid / checkGroupUid / selector must be set; zero or
+ * several is a VALIDATION_ERROR. An aggregate (selector) needs a publicName.
  */
 export interface CreateResourceRequest {
   checkUid?: string;
   checkGroupUid?: string;
+  selector?: ResourceSelector;
   publicName?: string;
   explanation?: string;
   position?: number;
 }
 
 /**
- * Supplying checkUid or checkGroupUid switches the resource's target kind;
- * supplying both is a validation error, supplying neither leaves it untouched.
+ * Supplying checkUid, checkGroupUid or selector switches the resource's target
+ * kind (or replaces an aggregate's rule); supplying several is a validation
+ * error, supplying none leaves it untouched.
  */
 export interface UpdateResourceRequest {
   checkUid?: string;
   checkGroupUid?: string;
+  selector?: ResourceSelector;
   publicName?: string;
   explanation?: string;
   position?: number;
