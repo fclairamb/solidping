@@ -392,3 +392,7 @@ boot re-fetches it with `getMe`.
 - **No `/mute` or `/snooze`, and no acknowledging by replying in a thread.**
   Acknowledge with the inline button or `/ack #42`.
 - Status-page subscribers cannot subscribe over Telegram.
+
+Looking for an org-level channel into a group or channel with your own bot? See
+[Telegram (your own bot)](./notifications.md#telegram-your-own-bot) — this page covers the
+instance-level direct-channel bot only.

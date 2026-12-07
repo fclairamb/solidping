@@ -47,6 +47,10 @@ var connectionSecretFields = map[models.ConnectionType][]string{
 	// the dashboard can render them on the edit form (same reasoning as the
 	// webhook/Discord/GoogleChat/Mattermost/MSTeams URLs above).
 	models.ConnectionTypeZulip: {"api_key"},
+	// Telegram-bot: the org's own @BotFather token. chat_id, thread_id, format
+	// and silent stay public so the dashboard can render them on the edit form
+	// (same reasoning as the webhook URLs above).
+	models.ConnectionTypeTelegramBot: {"bot_token"},
 	// PagerDuty: the Events API v2 integration (routing) key. There is no
 	// OAuth, REST API v2 or schedule import — see server/AGENTS.md.
 	models.ConnectionTypePagerduty: {"routing_key"},

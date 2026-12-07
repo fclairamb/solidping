@@ -132,5 +132,6 @@ func senderFactories() map[models.ConnectionType]func() Sender {
 		models.ConnectionTypeTwilio:       func() Sender { return &TwilioSender{} },
 		models.ConnectionTypeSMSFactor:    func() Sender { return &SMSFactorSender{} },
 		models.ConnectionTypeA2A:          func() Sender { return &A2ASender{} },
+		models.ConnectionTypeTelegramBot:  func() Sender { return &TelegramBotSender{} },
 	}
 }

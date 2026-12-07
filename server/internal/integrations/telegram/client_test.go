@@ -21,10 +21,11 @@ const testBotToken = "123456789:AAtest-token"
 // saw. Every test gets its own server — nothing here touches a package-level
 // global, so the tests are safe under t.Parallel.
 type fakeBotAPI struct {
-	server *httptest.Server
-	path   string
-	ctype  string
-	body   map[string]any
+	server  *httptest.Server
+	path    string
+	ctype   string
+	rawBody []byte
+	body    map[string]any
 }
 
 func newFakeBotAPI(t *testing.T, status int, response string) *fakeBotAPI {
@@ -35,6 +36,7 @@ func newFakeBotAPI(t *testing.T, status int, response string) *fakeBotAPI {
 		body, _ := io.ReadAll(r.Body)
 		fake.path = r.URL.Path
 		fake.ctype = r.Header.Get("Content-Type")
+		fake.rawBody = body
 		_ = json.Unmarshal(body, &fake.body)
 
 		w.Header().Set("Content-Type", "application/json")
@@ -481,4 +483,68 @@ func TestSetMyCommands(t *testing.T) {
 	r.True(ok)
 	r.Equal("status", first["command"])
 	r.NotEmpty(first["description"])
+}
+
+// TestSendMessage_LegacyPayloadByteIdentical is the backward-compatibility
+// guard for the PlainText/DisableNotification additions: a legacy Message
+// value (everything zero except ChatID/HTML) must marshal to the EXACT wire
+// payload the client produced before the fields existed — field order
+// included, since field order in Go structs is declaration order and the JSON
+// is deterministic. If this ever changes, every existing instance-bot caller
+// changed too, and that must be a conscious decision.
+func TestSendMessage_LegacyPayloadByteIdentical(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	fake := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":{"message_id":1}}`)
+	client := newTestClient(t, fake)
+
+	_, err := client.SendMessage(context.Background(), &telegram.Message{
+		ChatID: "987654",
+		HTML:   "down",
+	})
+	r.NoError(err)
+
+	const preChangePayload = "{\"chat_id\":\"987654\",\"text\":\"down\",\"parse_mode\":\"HTML\"," +
+		"\"link_preview_options\":{\"is_disabled\":true}}"
+
+	//nolint:testifylint // byte-identity (field order) is the point; JSONEq would not catch a reorder.
+	r.Equal(preChangePayload, string(fake.rawBody))
+}
+
+func TestSendMessage_PlainTextOmitsParseMode(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	fake := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":{"message_id":2}}`)
+	client := newTestClient(t, fake)
+
+	_, err := client.SendMessage(context.Background(), &telegram.Message{
+		ChatID:    "987654",
+		HTML:      "down (plain)",
+		PlainText: true,
+	})
+	r.NoError(err)
+
+	r.NotContains(fake.body, "parse_mode", "PlainText must drop parse_mode so Telegram renders the text literally")
+	r.Equal("987654", fake.body["chat_id"])
+}
+
+func TestSendMessage_DisableNotification(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	fake := newFakeBotAPI(t, http.StatusOK, `{"ok":true,"result":{"message_id":3}}`)
+	client := newTestClient(t, fake)
+
+	_, err := client.SendMessage(context.Background(), &telegram.Message{
+		ChatID:              "987654",
+		HTML:                "<b>down</b>",
+		DisableNotification: true,
+	})
+	r.NoError(err)
+	r.Equal(true, fake.body["disable_notification"])
 }
