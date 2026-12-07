@@ -1950,6 +1950,38 @@ func (m *mockDBService) AttachIncidentToRollupParent(
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateIncidentWithTargets(
+	_ context.Context, _ *models.Incident, _ []*models.IncidentTarget,
+) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListIncidentTargets(_ context.Context, _ string) ([]*models.IncidentTarget, error) {
+	return nil, nil
+}
+
+func (m *mockDBService) ListIncidentTargetsByIncidentUIDs(
+	_ context.Context, _ []string,
+) (map[string][]*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) AddIncidentTargets(
+	_ context.Context, _ string, _ []*models.IncidentTarget,
+) ([]*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RemoveIncidentTarget(_ context.Context, _, _ string) (*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) FindCoveringDeclaredIncident(
+	_ context.Context, _, _, _ string,
+) (*models.Incident, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) GetOrgEntitlements(_ context.Context, _ string) (*models.OrgEntitlements, error) {
 	return nil, nil //nolint:nilnil // mock
 }

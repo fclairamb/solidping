@@ -2013,6 +2013,9 @@ func (s *Service) queueLifecycleNotifications(
 		// 2026-10-03-05) is a timeline update on an incident that already
 		// paged: recorded, never paged again.
 		models.EventTypeIncidentComponentsChanged,
+		// A declared incident's targets changing (spec 2026-12-07-01) is a
+		// timeline fact about what it covers: recorded, never paged.
+		models.EventTypeIncidentTargetsChanged,
 		// Ack and unack DO notify — they simply do not travel through here,
 		// exactly like incident.comment. Their transitions call
 		// queueAckNotifications / queueUnackNotifications directly, because the

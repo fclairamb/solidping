@@ -1619,6 +1619,36 @@ type Service interface {
 		ctx context.Context, childIncidentUID, parentIncidentUID string,
 	) (bool, error)
 
+	// Declared incident targets (spec 2026-12-07-01, issue #1272): the checks
+	// and check groups a declared incident covers.
+	//
+	// CreateIncidentWithTargets inserts a declared incident and its target
+	// rows in one transaction.
+	CreateIncidentWithTargets(
+		ctx context.Context, incident *models.Incident, targets []*models.IncidentTarget,
+	) error
+	// ListIncidentTargets returns an incident's targets, oldest first.
+	ListIncidentTargets(ctx context.Context, incidentUID string) ([]*models.IncidentTarget, error)
+	// ListIncidentTargetsByIncidentUIDs batches ListIncidentTargets for a page.
+	ListIncidentTargetsByIncidentUIDs(
+		ctx context.Context, incidentUIDs []string,
+	) (map[string][]*models.IncidentTarget, error)
+	// AddIncidentTargets inserts the targets not there yet and returns those
+	// it inserted; an existing one is a no-op. The incident's legacy
+	// check_uid follows (the check when it is the only target, else NULL).
+	AddIncidentTargets(
+		ctx context.Context, incidentUID string, targets []*models.IncidentTarget,
+	) ([]*models.IncidentTarget, error)
+	// RemoveIncidentTarget deletes one target and returns it; sql.ErrNoRows
+	// when the incident has no such target.
+	RemoveIncidentTarget(ctx context.Context, incidentUID, targetUID string) (*models.IncidentTarget, error)
+	// FindCoveringDeclaredIncident returns the oldest active declared
+	// incident with a target on the check or on its group (checkGroupUID may
+	// be empty); sql.ErrNoRows when none.
+	FindCoveringDeclaredIncident(
+		ctx context.Context, orgUID, checkUID, checkGroupUID string,
+	) (*models.Incident, error)
+
 	// Org entitlement operations
 	GetOrgEntitlements(ctx context.Context, orgUID string) (*models.OrgEntitlements, error)
 	UpsertOrgEntitlements(

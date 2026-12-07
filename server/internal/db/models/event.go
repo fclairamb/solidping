@@ -96,6 +96,11 @@ const (
 	// 2026-10-03-05). The payload carries `added`, `removed` and `failed`. It
 	// never pages.
 	EventTypeIncidentComponentsChanged EventType = "incident.components_changed"
+	// EventTypeIncidentTargetsChanged records, on a declared incident's
+	// timeline, that checks or check groups were added to or removed from what
+	// it covers (spec 2026-12-07-01). The payload carries `added` and
+	// `removed`. It never pages.
+	EventTypeIncidentTargetsChanged EventType = "incident.targets_changed"
 	// EventTypeIncidentAcknowledged indicates an incident was acknowledged.
 	EventTypeIncidentAcknowledged EventType = "incident.acknowledged"
 	// EventTypeIncidentUnacknowledged indicates an acknowledgment was cleared.
