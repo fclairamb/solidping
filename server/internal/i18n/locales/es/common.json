@@ -63,6 +63,7 @@
   "labels": {
     "check": "Comprobación",
     "target": "Destino",
+    "affects": "Afecta a",
     "checkURL": "URL de la comprobación",
     "since": "Desde",
     "incident": "Incidente",

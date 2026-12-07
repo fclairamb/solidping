@@ -4477,7 +4477,9 @@ paths:
           description: >-
             Filter by check UID or slug (comma-separated for multiple). At most
             100 entries, empty and repeated ones included; more is a 400
-            VALIDATION_ERROR. Repeated identifiers are looked up once.
+            VALIDATION_ERROR. Repeated identifiers are looked up once. Also
+            returns the declared incidents covering one of those checks,
+            directly or through its check group.
           schema:
             type: string
         - name: state
@@ -4548,12 +4550,19 @@ paths:
       summary: Declare an incident
       description: >-
         Opens an incident that no check failure produced ("payments are slow,
-        customers complain"), with `source: declared`. It may name a check or
-        a check group, or nothing. The check pipeline never matches, bumps or
-        auto-resolves a declared incident: only a human resolves it. It emits
-        `incident.created` with the caller as actor and runs the normal
-        notification and escalation fan-out (the check's channels, or the
-        org's default channels when it names no check).
+        customers complain"), with `source: declared`. It may cover any number
+        of checks and check groups (at most 50 in total), or none. The check
+        pipeline never matches, bumps or auto-resolves a declared incident:
+        only a human resolves it. While it is open, the checks it covers
+        (directly, or as members of a covered group, resolved live) still open
+        their own incidents, attached to it (`causedByIncidentUid`) and
+        suppressed (`pagingSuppressed`): they do not page. Their incidents
+        already open are attached too. When it resolves, an attached check that
+        recovered is detached silently and one still failing pages. It emits
+        `incident.created` with the caller as actor (payload `targets`) and
+        notifies the union of the covered checks' channels, or the org's
+        default channels when there are none. Escalation follows the one
+        target's policy, or the org default with several targets.
       operationId: declareIncident
       security:
         - bearerAuth: []
@@ -4578,12 +4587,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "409":
-          description: The named check group already has an open incident.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
 
   /api/v1/orgs/{org}/incidents/insights:
     get:
@@ -4933,6 +4936,82 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/incidents/{uid}/targets:
+    post:
+      tags: [Incidents]
+      summary: Add targets to a declared incident
+      description: >-
+        Adds checks and check groups (UIDs or slugs) to an open declared
+        incident. A target already there is a no-op. Records one
+        `incident.targets_changed` event (payload `added`, `removed`) when
+        something was added, and attaches the open incidents of the newly
+        covered checks. At most 50 targets in total.
+      operationId: addIncidentTargets
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/IncidentUidPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentTargetsRequest"
+      responses:
+        "200":
+          description: The incident with its targets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid}:
+    delete:
+      tags: [Incidents]
+      summary: Remove a target from a declared incident
+      description: >-
+        Removes one check or check group from an open declared incident and
+        records one `incident.targets_changed` event. The attached incidents of
+        the checks it no longer covers are re-evaluated: a recovered one is
+        detached silently, a failing one pages.
+      operationId: removeIncidentTarget
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/IncidentUidPath"
+        - name: targetUid
+          in: path
+          required: true
+          description: The target's `uid`, from the incident's `targets`.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The incident with its remaining targets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/v1/orgs/{org}/incidents/{uid}/postmortem:
     put:
@@ -15535,6 +15614,13 @@ components:
             status page or a subscriber payload.
           items:
             $ref: "#/components/schemas/IncidentAttachment"
+        targets:
+          type: array
+          description: >-
+            The checks and check groups a declared incident covers. Present on
+            every declared incident, absent on the others.
+          items:
+            $ref: "#/components/schemas/IncidentTarget"
 
     IncidentActor:
       type: object
@@ -15853,10 +15939,61 @@ components:
           maxLength: 3000
         check:
           type: string
-          description: Optional check UID or slug the incident is about.
+          description: Optional check UID or slug the incident is about. Merged into `checks`.
         checkGroup:
           type: string
-          description: Optional check group UID or slug.
+          description: Optional check group UID or slug. Merged into `checkGroups`.
+        checks:
+          type: array
+          description: Check UIDs or slugs the incident covers. Duplicates are dropped.
+          items:
+            type: string
+        checkGroups:
+          type: array
+          description: >-
+            Check group UIDs or slugs the incident covers: every check in the
+            group, including checks added to it later.
+          items:
+            type: string
+
+    IncidentTargetsRequest:
+      type: object
+      properties:
+        checks:
+          type: array
+          description: Check UIDs or slugs to add.
+          items:
+            type: string
+        checkGroups:
+          type: array
+          description: Check group UIDs or slugs to add.
+          items:
+            type: string
+
+    IncidentTarget:
+      type: object
+      description: >-
+        One check or check group a declared incident covers. Exactly one of
+        `checkUid` / `checkGroupUid` is set.
+      required: [uid]
+      properties:
+        uid:
+          type: string
+          format: uuid
+        checkUid:
+          type: string
+          format: uuid
+        checkSlug:
+          type: string
+        checkName:
+          type: string
+        checkGroupUid:
+          type: string
+          format: uuid
+        checkGroupSlug:
+          type: string
+        checkGroupName:
+          type: string
 
     IncidentPostmortemRequest:
       type: object

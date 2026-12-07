@@ -270,6 +270,8 @@ func (r *NotificationJobRun) buildPayload(
 		// Which regions saw the failure, labeled at send time (spec
 		// 2026-10-12-15). Nil when none is known.
 		Regions: resolveRegionInfo(ctx, jctx, log, incident),
+		// What a declared incident covers (spec 2026-12-07-01). Nil otherwise.
+		Targets: resolveIncidentTargets(ctx, jctx, log, incident),
 		// Stable across retries of this delivery (spec 2026-10-18-02).
 		EventKey: rootJobUID(ctx, jctx),
 		// What earlier attempts of this delivery already served.
@@ -506,4 +508,19 @@ func (r *NotificationJobRun) webhookChannelUpdater(
 
 		return jctx.DBService.UpdateChannel(ctx, channel.UID, update)
 	}
+}
+
+// resolveIncidentTargets names a declared incident's targets for the body.
+// Best-effort: a lookup failure sends the notification without them.
+func resolveIncidentTargets(
+	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger, incident *models.Incident,
+) []notifications.IncidentTarget {
+	targets, err := LoadIncidentTargets(ctx, jctx.DBService, incident)
+	if err != nil {
+		log.WarnContext(ctx, "Failed to load incident targets", "error", err)
+
+		return nil
+	}
+
+	return targets
 }

@@ -454,16 +454,28 @@
     "severityMajor": "Schwerwiegend",
     "severityMinor": "Gering",
     "fieldDescription": "Beschreibung (optional)",
-    "fieldTarget": "Ziel",
+    "fieldTarget": "Ziele (optional)",
     "targetNone": "Kein Ziel",
-    "targetCheck": "Eine Prüfung",
-    "targetGroup": "Eine Prüfungsgruppe",
-    "pickCheck": "Prüfung auswählen",
-    "pickGroup": "Prüfungsgruppe auswählen",
     "titleRequired": "Der Titel ist erforderlich.",
     "titleTooLong": "Der Titel darf höchstens {{max}} Zeichen lang sein.",
     "descriptionTooLong": "Die Beschreibung darf höchstens {{max}} Zeichen lang sein.",
     "success": "Vorfall gemeldet.",
-    "failed": "Der Vorfall konnte nicht gemeldet werden."
+    "failed": "Der Vorfall konnte nicht gemeldet werden.",
+    "tooManyTargets": "Ein Vorfall kann höchstens {{max}} Prüfungen und Prüfungsgruppen abdecken."
+  },
+  "targets": {
+    "checksLabel": "Prüfungen",
+    "groupsLabel": "Prüfungsgruppen",
+    "addCheck": "Prüfung hinzufügen",
+    "addGroup": "Prüfungsgruppe hinzufügen",
+    "covers": "Betrifft",
+    "none": "Keine Prüfung oder Gruppe",
+    "group": "Gruppe",
+    "remove": "Entfernen",
+    "failed": "Die Ziele konnten nicht geändert werden.",
+    "someone": "Jemand",
+    "addedPart": "hat {{names}} hinzugefügt",
+    "removedPart": "hat {{names}} entfernt",
+    "changedBy": "{{actor}} {{changes}}"
   }
 }

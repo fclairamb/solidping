@@ -247,6 +247,34 @@ resolves and later reopens from scratch, `reopenIncident` re-runs
 first), so a reopen is always a fresh rollup decision, never inherited
 from the detached state.
 
+## Declared incidents: a second source of rollup
+
+A declared incident that covers checks (spec 2026-12-07-01) is a rollup
+parent with a person as the root cause. Its targets live in
+`incident_targets` (a check, or a check group resolved live). On incident
+open and reopen, `applyCoverage` (`incidents/coverage.go`) runs right after
+`applyRollup`: when the incident is a check incident and no hard parent was
+found, `FindCoveringDeclaredIncident` returns the oldest active declared
+incident covering the check or its group, and the incident opens with
+`causedByIncidentUid` on it and `pagingSuppressed = true`.
+
+The forward mirror is `attachCoveredIncidents`, run at declare time and
+when targets are added: it attaches the covered checks' open incidents
+through the same guarded `AttachIncidentToRollupParent`, so only the call
+that flips the row emits `incident.rolled_up`. It runs after the target rows
+commit, so a result processed during the add either sees the row on open or
+is seen by the attach.
+
+Resolving the declared incident (a manual resolve) calls
+`reEvaluateRollupChildren`, so the children follow the rules above.
+Removing a target re-evaluates only the children whose check is no longer
+covered.
+
+**Precedence: dependency rollup wins.** A child already attached to a hard
+parent (suppressed) is never re-attached: the open path only looks for
+coverage when `applyRollup` found nothing, and the forward attach is guarded
+on `paging_suppressed = false`.
+
 ## What happens on reopen
 
 The service also re-evaluates rollup on `reopenIncident`

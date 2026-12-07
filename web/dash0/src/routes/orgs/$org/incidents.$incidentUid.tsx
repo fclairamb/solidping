@@ -58,6 +58,8 @@ import {
 } from "@/components/dashboard/event-display";
 import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import { SnoozeDialog } from "@/components/incidents/snooze-dialog";
+import { IncidentCovers } from "@/components/incidents/incident-covers";
+import { useAuth } from "@/contexts/AuthContext";
 import { IncidentPublicationsPanel } from "@/components/incidents/incident-publications-panel";
 import { IncidentTracerouteCard } from "@/components/incidents/traceroute-card";
 import { ScreenshotImageLink } from "@/components/shared/screenshot-image";
@@ -201,6 +203,31 @@ function ackAttribution(
   return t("timeline.acknowledgedByVia", {
     name: actor.name,
     channel: t(`timeline.ackChannels.${known}`),
+  });
+}
+
+function targetNames(list: unknown): string {
+  if (!Array.isArray(list)) return "";
+  return list
+    .map((x) => (x as { name?: string })?.name ?? "")
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** "Alice added API, removed Checkout" for an incident.targets_changed event. */
+function describeTargetsChange(
+  event: Event,
+  t: TranslateFn,
+): string {
+  const added = targetNames(event.payload?.added);
+  const removed = targetNames(event.payload?.removed);
+  const parts = [
+    added ? t("targets.addedPart", { names: added }) : "",
+    removed ? t("targets.removedPart", { names: removed }) : "",
+  ].filter(Boolean);
+  return t("targets.changedBy", {
+    actor: getEventActorLabel(event) || t("targets.someone"),
+    changes: parts.join(", "),
   });
 }
 
@@ -786,6 +813,9 @@ function IncidentDetailPage() {
   // manual refresh. Falls back to plain polling when live updates are off.
   useLiveSubscription({ entity: "events" });
 
+  const { user } = useAuth();
+  const canWrite = !user?.roles.includes("viewer");
+
   const acknowledgeIncident = useAcknowledgeIncident(org);
   const unacknowledgeIncident = useUnacknowledgeIncident(org);
   const snoozeIncident = useSnoozeIncident(org);
@@ -1141,7 +1171,10 @@ function IncidentDetailPage() {
                 </div>
               </div>
             )}
-            {incident.checkUid && (
+            {incident.source === "declared" && (
+              <IncidentCovers org={org} incident={incident} canWrite={canWrite} />
+            )}
+            {incident.source !== "declared" && incident.checkUid && (
               <div>
                 <div className="text-sm font-medium text-muted-foreground">
                   {t("detail.checkLabel")}
@@ -1370,6 +1403,14 @@ function IncidentDetailPage() {
                             eventType={event.eventType}
                             t={tEvents}
                           />
+                          {event.eventType === "incident.targets_changed" && (
+                            <div
+                              className="mt-1 text-xs text-muted-foreground"
+                              data-testid="incident-targets-changed"
+                            >
+                              {describeTargetsChange(event, t)}
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell
                           className="text-sm"
@@ -1870,6 +1911,12 @@ function BlastRadiusCard({
                 {t("detail.state")}
               </TableHead>
               <TableHead
+                className="hidden whitespace-nowrap sm:table-cell"
+                data-testid="blast-radius-header-started"
+              >
+                {t("detail.startedAt")}
+              </TableHead>
+              <TableHead
                 className="whitespace-nowrap"
                 data-testid="blast-radius-header-paging"
               >
@@ -1929,6 +1976,13 @@ function BlastRadiusCard({
                     >
                       {child.state === "active" ? t("active") : t("resolved")}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="hidden whitespace-nowrap text-sm sm:table-cell">
+                    {child.startedAt ? (
+                      <TimeAgo date={child.startedAt} variant="inline" />
+                    ) : (
+                      "-"
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {child.pagingSuppressed && (
