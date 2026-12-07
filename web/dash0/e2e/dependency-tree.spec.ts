@@ -24,8 +24,19 @@ import { test, expect, API_BASE, type Page } from "./fixtures";
 // graph then renders ONLY that test's checks, so node/edge count assertions
 // are exact no matter what other specs (which share org `test`) seeded before.
 // The marker must be a substring of every check name the test creates.
+// Every check this spec creates is named with this prefix, and afterEach
+// deletes anything still carrying it. Two reasons: a test that fails midway
+// through seeding used to leave its checks behind, and those orphans then ate
+// the org's MaxChecks quota so every later run failed with 402
+// QUOTA_EXCEEDED — a self-inflicted flake. The sweep also heals a dirty
+// database left by an interrupted earlier run.
+//
+// Side-car note: run it with SP_DEPLOYMENT_MODE=self-hosted. The default
+// (SaaS) plan caps MaxChecks, and a spec that seeds ~20 checks across tests
+// will hit that cap on a reused database.
+const MARKER_PREFIX = "dt-e2e-";
 const uniqueMarker = (tag: string) =>
-  `dt${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)} ${tag}`;
+  `${MARKER_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)} ${tag}`;
 const DOWN_URL = "http://127.0.0.1:9/";
 // The side-car itself answers 200 here, so a check with this URL goes `up`.
 const UP_URL = `${API_BASE}/api/mgmt/version`;
@@ -87,6 +98,23 @@ async function deleteChecks(page: Page, token: string, uids: string[]) {
     headers: { Authorization: `Bearer ${token}` },
     data: { checkUids: uids },
   });
+}
+
+// sweepStrayChecks deletes every check still carrying this spec's marker
+// prefix. Idempotent and silent on failure: cleanup must never turn a green
+// test red.
+async function sweepStrayChecks(page: Page) {
+  const token = await getAuthToken(page);
+  const resp = await page.request.get(
+    `${API_BASE}/api/v1/orgs/test/checks?limit=100`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!resp.ok()) return;
+  const body = (await resp.json()) as { data?: { uid: string; name?: string }[] };
+  const strays = (body.data ?? [])
+    .filter((c) => (c.name ?? "").startsWith(MARKER_PREFIX))
+    .map((c) => c.uid);
+  await deleteChecks(page, token, strays);
 }
 
 interface GraphNodeLike {
@@ -163,6 +191,11 @@ async function expectSeededEdges(page: Page, depUids: string[]) {
 }
 
 test.describe("Dependency tree", () => {
+  // Runs even when a test throws while seeding, which is exactly when residue
+  // is left behind (see MARKER_PREFIX).
+  test.afterEach(async ({ authenticatedPage }) => {
+    await sweepStrayChecks(authenticatedPage);
+  });
   test("is reachable from the sidebar and the command menu", async ({
     authenticatedPage,
   }) => {
