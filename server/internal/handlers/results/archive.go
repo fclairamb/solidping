@@ -99,11 +99,12 @@ func (s *Service) listFromArchive(
 	}
 
 	// The archive is read below the compaction edge only: the database serves
-	// what is newer. An hour archived past the edge (the raw retention was
-	// raised since it was compacted) moves the edge up to cover it.
+	// what is newer. A period archived past the edge (the raw retention was
+	// raised since it was compacted: an hour, or a day or month whose hour
+	// rollups are gone) moves the edge up to cover it.
 	archiveUntil := edge
-	if len(rollups.hours) > 0 && rollups.hours[0].Add(time.Hour).After(archiveUntil) {
-		archiveUntil = rollups.hours[0].Add(time.Hour)
+	if rollups.archivedUntil.After(archiveUntil) {
+		archiveUntil = rollups.archivedUntil
 	}
 
 	page, err := s.windowPage(ctx, orgUID, opts.Size, filter, bound, from, until,
@@ -127,6 +128,23 @@ type rollupSummary struct {
 	// hours are the starts of the archived hour rollups overlapping the
 	// window, newest first: the only hours whose hour file can exist.
 	hours []time.Time
+	// archivedUntil is the end of the newest rollup of any type (hour, day,
+	// month) whose period can have been archived (archived true or unknown).
+	archivedUntil time.Time
+}
+
+// rollupEnd returns the end of the period of a rollup row.
+func rollupEnd(row *models.Result) time.Time {
+	start := row.PeriodStart.UTC()
+
+	switch row.PeriodType {
+	case models.PeriodTypeDay:
+		return start.AddDate(0, 0, 1)
+	case models.PeriodTypeMonth:
+		return start.AddDate(0, 1, 0)
+	default:
+		return start.Add(time.Hour)
+	}
 }
 
 // windowRollups reads the rollup rows of the check over [from, until): one
@@ -165,9 +183,17 @@ func (s *Service) windowRollups(
 				summary.count += *row.TotalChecks
 			}
 
-			// false: archiving was off when the hour was compacted, no file.
-			if row.PeriodType == models.PeriodTypeHour && (row.Archived == nil || *row.Archived) {
+			// false: archiving was off when the period was compacted, no file.
+			if row.Archived != nil && !*row.Archived {
+				continue
+			}
+
+			if row.PeriodType == models.PeriodTypeHour {
 				summary.hours = append(summary.hours, row.PeriodStart.UTC())
+			}
+
+			if end := rollupEnd(row); end.After(summary.archivedUntil) {
+				summary.archivedUntil = end
 			}
 		}
 

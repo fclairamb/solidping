@@ -821,3 +821,62 @@ func TestListResults_ArchiveFileCeilingCheckedBeforeStorage(t *testing.T) {
 	r.ErrorAs(err, &tooMany)
 	r.Equal(411, tooMany.Files)
 }
+
+func TestListResults_DayArchivedPastTheEdgeIsListed(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newArchiveEnv(t)
+
+	// The raw retention was raised above the hour retention: a day newer than
+	// the compaction edge only has its day file and its day rollup, no hour
+	// rollup and no raw row in the database.
+	at := hoursAgo(2)
+	day := at.Truncate(24 * time.Hour)
+	edge := uptimebar.RawCompactionEdge(time.Now(), systemconfig.DefaultRetentionRawHours)
+	r.True(at.After(edge))
+
+	status := int(models.ResultStatusDown)
+	res := &models.Result{
+		UID: v7At(at), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+		PeriodType: models.PeriodTypeRaw, PeriodStart: at, Status: &status, CreatedAt: at,
+	}
+	archiver := archive.New(env.storage)
+	r.NoError(archiver.Archive(t.Context(), env.org.UID, env.check.UID,
+		models.PeriodTypeHour, at.Truncate(time.Hour), []*models.Result{res}))
+	r.NoError(archiver.Archive(t.Context(), env.org.UID, env.check.UID,
+		models.PeriodTypeDay, day, []*models.Result{{UID: "hour-rollup"}}))
+
+	end := day.Add(24*time.Hour - time.Millisecond)
+	total, archived := 1, true
+	r.NoError(env.db.CreateResult(t.Context(), &models.Result{
+		UID: uuid.Must(uuid.NewV7()).String(), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+		PeriodType: models.PeriodTypeDay, PeriodStart: day, PeriodEnd: &end,
+		TotalChecks: &total, SuccessfulChecks: &total, Archived: &archived, CreatedAt: day,
+	}))
+
+	// A month rollup that was not archived does not move the edge.
+	month := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
+	notArchived := false
+	r.NoError(env.db.CreateResult(t.Context(), &models.Result{
+		UID: uuid.Must(uuid.NewV7()).String(), OrganizationUID: env.org.UID, CheckUID: env.check.UID,
+		PeriodType: models.PeriodTypeMonth, PeriodStart: month, Archived: &notArchived, CreatedAt: month,
+	}))
+
+	resp, err := env.service(true).ListResults(t.Context(), env.org.Slug,
+		env.rawListOpts(hoursAgo(24*10), time.Now().UTC().Add(time.Minute), 10))
+	r.NoError(err)
+	r.Equal("archive", resp.Window.Source)
+	r.Len(resp.Data, 1)
+	r.Equal(res.UID, resp.Data[0].UID)
+}
+
+func TestRollupEnd(t *testing.T) {
+	t.Parallel()
+
+	start := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	r := require.New(t)
+	r.Equal(start.Add(time.Hour), rollupEnd(&models.Result{PeriodType: models.PeriodTypeHour, PeriodStart: start}))
+	r.Equal(start.AddDate(0, 0, 1), rollupEnd(&models.Result{PeriodType: models.PeriodTypeDay, PeriodStart: start}))
+	r.Equal(start.AddDate(0, 1, 0), rollupEnd(&models.Result{PeriodType: models.PeriodTypeMonth, PeriodStart: start}))
+}

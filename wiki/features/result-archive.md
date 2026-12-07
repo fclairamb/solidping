@@ -119,8 +119,10 @@ only exists between its hour compaction and its day compaction, and during that
 time the hour has such a rollup. The reader reads the day file of every day,
 and the hour files of those hours only, so a 31-day window of compacted days is
 31 reads, not 775. The archive is read below `uptimebar.RawCompactionEdge`
-(the newest instant the aggregation compacts raw up to, moved up to cover any
-listed archived hour), not below the raw read bound `RawTierStart`, which is
+(the newest instant the aggregation compacts raw up to, moved up to the end of
+the newest hour, day or month rollup whose `archived` is true or null: after
+the raw retention is raised above the hour retention, a day past the edge can
+exist only as a day file and a day rollup), not below the raw read bound `RawTierStart`, which is
 `rawClampMargin` older: the rows between the two may be archive-only. The
 database serves `[RawTierStart, until)` with the cursor and `size+1` rows; a full
 database page whose rows are all newer than the archive part makes no storage call.
