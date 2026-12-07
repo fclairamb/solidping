@@ -1,0 +1,83 @@
+{
+  "title": "Abhängigkeitsbaum",
+  "purpose": "Wie Checks voneinander abhängen — sehen Sie, was läuft und wo eine Störung begonnen hat.",
+  "actions": {
+    "fit": "Einpassen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "clearFocus": "Fokus aufheben",
+    "expandAll": "Alle aufklappen",
+    "collapse": "Einklappen",
+    "expandConfirmTitle": "{{count}} Knoten darstellen?",
+    "expandConfirmBody": "Große Graphen werden langsam. Filter oder der Fokus auf einen Knoten reduzieren die Darstellung schneller.",
+    "confirm": "Trotzdem aufklappen",
+    "cancel": "Abbrechen",
+    "expandDisabledTitle": "Zu viele Knoten für die Darstellung — nutzen Sie Filter, Suche oder Fokus."
+  },
+  "filters": {
+    "search": "Suche",
+    "searchPlaceholder": "Nach Name oder Slug suchen…",
+    "status": "Statuswert",
+    "allStatuses": "Alle Statuswerte",
+    "type": "Typ",
+    "allTypes": "Alle Typen",
+    "group": "Gruppe",
+    "allGroups": "Alle Gruppen",
+    "kind": "Art der Abhängigkeit",
+    "kindAll": "Alle Abhängigkeiten",
+    "kindHard": "Hart",
+    "kindSoft": "Weich",
+    "showDisconnected": "Checks ohne Abhängigkeit anzeigen",
+    "clear": "Filter zurücksetzen",
+    "activeCount": "{{count}} aktiv"
+  },
+  "hiddenCount": "+{{count}} ausgeblendet",
+  "status": {
+    "up": "Aktiv",
+    "down": "Ausgefallen",
+    "warning": "Warnung",
+    "degraded": "Beeinträchtigt",
+    "stale": "Keine Daten",
+    "validating": "Wird geprüft",
+    "created": "Angelegt",
+    "unknown": "Unbekannt"
+  },
+  "incident": {
+    "rootCause": "Offener Vorfall — Ursprung der Kaskade",
+    "rolledUp": "Vorfall einem anderen Knoten zugeordnet"
+  },
+  "empty": {
+    "noDependenciesTitle": "Noch keine Abhängigkeiten",
+    "noDependenciesBody": "Eine Abhängigkeit verbindet zwei Checks: Fällt der Eltern-Check aus, wird das Paging des Kind-Checks ihm zugeordnet, statt separat auszulösen. Öffnen Sie einen Check, wählen Sie Bearbeiten und fügen Sie unter Abhängigkeiten Eltern hinzu, um Ihren Graphen aufzubauen.",
+    "noDependenciesAction": "Zur Check-Liste",
+    "noMatchesTitle": "Nichts passt zu diesen Filtern",
+    "noMatchesBody": "Weiten Sie die Filter für Status, Typ oder Suche.",
+    "noMatchesAction": "Filter zurücksetzen"
+  },
+  "cycle": {
+    "banner": "In den Daten wurde ein Abhängigkeitszyklus gefunden, daher wurde eine Abhängigkeit beim Zeichnen ignoriert. Abhängigkeiten werden normalerweise auf Zyklen geprüft — bitte melden Sie das."
+  },
+  "focusedOn": "Fokus auf {{name}} — die nächsten Abhängigkeiten werden angezeigt.",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "Gruppe: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Abhängigkeitsbaum als Liste",
+    "statusColumn": "Zustand",
+    "nameColumn": "Check-Name",
+    "typeColumn": "Typ",
+    "groupColumn": "Gruppe",
+    "canvasLabel": "Abhängigkeitsgraph. Pfeiltasten bewegen zwischen den Knoten, Enter öffnet, F fokussiert, Esc löscht."
+  },
+  "panel": {
+    "disabled": "Deaktiviert",
+    "checkType": "Check-Typ",
+    "group": "Check-Gruppe",
+    "lastStatusChange": "Letzte Statusänderung",
+    "openCheck": "Check öffnen",
+    "editDependencies": "Abhängigkeiten bearbeiten",
+    "openIncidents": "Vorfälle öffnen",
+    "focus": "Fokus auf diesen Knoten"
+  }
+}

@@ -25,6 +25,12 @@ Use **Edit** on the card to add or remove parents. Dependencies cannot form a
 cycle: a check can never end up depending on itself, directly or through
 other checks.
 
+The same edges are drawn org-wide, with each check's current status and the
+incident rings that mark the root of a cascade, on the
+[Dependency tree](./dependency-tree.md) page. Use the card to answer "what is
+this check connected to?"; use the graph to see the shape of the system and
+where a failure started.
+
 ## Hard and soft dependencies
 
 Each dependency has a kind:

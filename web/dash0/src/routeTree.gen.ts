@@ -45,6 +45,7 @@ import { Route as OrgsOrgEventsRouteImport } from './routes/orgs/$org/events'
 import { Route as OrgsOrgEscalationPoliciesRouteImport } from './routes/orgs/$org/escalation-policies'
 import { Route as OrgsOrgDiscoveryRouteImport } from './routes/orgs/$org/discovery'
 import { Route as OrgsOrgDesignReferenceRouteImport } from './routes/orgs/$org/design-reference'
+import { Route as OrgsOrgDependencyTreeRouteImport } from './routes/orgs/$org/dependency-tree'
 import { Route as OrgsOrgChecksRouteImport } from './routes/orgs/$org/checks'
 import { Route as OrgsOrgBadgesRouteImport } from './routes/orgs/$org/badges'
 import { Route as OrgsOrgAccountRouteImport } from './routes/orgs/$org/account'
@@ -352,6 +353,11 @@ const OrgsOrgDiscoveryRoute = OrgsOrgDiscoveryRouteImport.update({
 const OrgsOrgDesignReferenceRoute = OrgsOrgDesignReferenceRouteImport.update({
   id: '/design-reference',
   path: '/design-reference',
+  getParentRoute: () => OrgsOrgRoute,
+} as any)
+const OrgsOrgDependencyTreeRoute = OrgsOrgDependencyTreeRouteImport.update({
+  id: '/dependency-tree',
+  path: '/dependency-tree',
   getParentRoute: () => OrgsOrgRoute,
 } as any)
 const OrgsOrgChecksRoute = OrgsOrgChecksRouteImport.update({
@@ -1065,6 +1071,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/account': typeof OrgsOrgAccountRouteWithChildren
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
   '/orgs/$org/checks': typeof OrgsOrgChecksRouteWithChildren
+  '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
   '/orgs/$org/design-reference': typeof OrgsOrgDesignReferenceRoute
   '/orgs/$org/discovery': typeof OrgsOrgDiscoveryRouteWithChildren
   '/orgs/$org/escalation-policies': typeof OrgsOrgEscalationPoliciesRouteWithChildren
@@ -1225,6 +1232,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportIndexRoute
   '/auth/slack/complete': typeof AuthSlackCompleteRoute
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
+  '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
   '/orgs/$org/design-reference': typeof OrgsOrgDesignReferenceRoute
   '/orgs/$org/events': typeof OrgsOrgEventsRoute
   '/orgs/$org/login': typeof OrgsOrgLoginRoute
@@ -1365,6 +1373,7 @@ export interface FileRoutesById {
   '/orgs/$org/account': typeof OrgsOrgAccountRouteWithChildren
   '/orgs/$org/badges': typeof OrgsOrgBadgesRoute
   '/orgs/$org/checks': typeof OrgsOrgChecksRouteWithChildren
+  '/orgs/$org/dependency-tree': typeof OrgsOrgDependencyTreeRoute
   '/orgs/$org/design-reference': typeof OrgsOrgDesignReferenceRoute
   '/orgs/$org/discovery': typeof OrgsOrgDiscoveryRouteWithChildren
   '/orgs/$org/escalation-policies': typeof OrgsOrgEscalationPoliciesRouteWithChildren
@@ -1530,6 +1539,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/account'
     | '/orgs/$org/badges'
     | '/orgs/$org/checks'
+    | '/orgs/$org/dependency-tree'
     | '/orgs/$org/design-reference'
     | '/orgs/$org/discovery'
     | '/orgs/$org/escalation-policies'
@@ -1690,6 +1700,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/auth/slack/complete'
     | '/orgs/$org/badges'
+    | '/orgs/$org/dependency-tree'
     | '/orgs/$org/design-reference'
     | '/orgs/$org/events'
     | '/orgs/$org/login'
@@ -1829,6 +1840,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/account'
     | '/orgs/$org/badges'
     | '/orgs/$org/checks'
+    | '/orgs/$org/dependency-tree'
     | '/orgs/$org/design-reference'
     | '/orgs/$org/discovery'
     | '/orgs/$org/escalation-policies'
@@ -2244,6 +2256,13 @@ declare module '@tanstack/react-router' {
       path: '/design-reference'
       fullPath: '/orgs/$org/design-reference'
       preLoaderRoute: typeof OrgsOrgDesignReferenceRouteImport
+      parentRoute: typeof OrgsOrgRoute
+    }
+    '/orgs/$org/dependency-tree': {
+      id: '/orgs/$org/dependency-tree'
+      path: '/dependency-tree'
+      fullPath: '/orgs/$org/dependency-tree'
+      preLoaderRoute: typeof OrgsOrgDependencyTreeRouteImport
       parentRoute: typeof OrgsOrgRoute
     }
     '/orgs/$org/checks': {
@@ -3693,6 +3712,7 @@ interface OrgsOrgRouteChildren {
   OrgsOrgAccountRoute: typeof OrgsOrgAccountRouteWithChildren
   OrgsOrgBadgesRoute: typeof OrgsOrgBadgesRoute
   OrgsOrgChecksRoute: typeof OrgsOrgChecksRouteWithChildren
+  OrgsOrgDependencyTreeRoute: typeof OrgsOrgDependencyTreeRoute
   OrgsOrgDesignReferenceRoute: typeof OrgsOrgDesignReferenceRoute
   OrgsOrgDiscoveryRoute: typeof OrgsOrgDiscoveryRouteWithChildren
   OrgsOrgEscalationPoliciesRoute: typeof OrgsOrgEscalationPoliciesRouteWithChildren
@@ -3723,6 +3743,7 @@ const OrgsOrgRouteChildren: OrgsOrgRouteChildren = {
   OrgsOrgAccountRoute: OrgsOrgAccountRouteWithChildren,
   OrgsOrgBadgesRoute: OrgsOrgBadgesRoute,
   OrgsOrgChecksRoute: OrgsOrgChecksRouteWithChildren,
+  OrgsOrgDependencyTreeRoute: OrgsOrgDependencyTreeRoute,
   OrgsOrgDesignReferenceRoute: OrgsOrgDesignReferenceRoute,
   OrgsOrgDiscoveryRoute: OrgsOrgDiscoveryRouteWithChildren,
   OrgsOrgEscalationPoliciesRoute: OrgsOrgEscalationPoliciesRouteWithChildren,

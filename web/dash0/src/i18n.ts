@@ -9,6 +9,7 @@ import en_checks from "./locales/en/checks.json";
 import en_common from "./locales/en/common.json";
 import en_dashboard from "./locales/en/dashboard.json";
 import en_dependencies from "./locales/en/dependencies.json";
+import en_dependencyTree from "./locales/en/dependency-tree.json";
 import en_discovery from "./locales/en/discovery.json";
 import en_escalation from "./locales/en/escalation.json";
 import en_events from "./locales/en/events.json";
@@ -73,6 +74,7 @@ const enResources = {
   common: en_common,
   dashboard: en_dashboard,
   dependencies: en_dependencies,
+  dependencyTree: en_dependencyTree,
   discovery: en_discovery,
   escalation: en_escalation,
   events: en_events,

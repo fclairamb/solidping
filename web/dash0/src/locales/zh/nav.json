@@ -1,9 +1,9 @@
 {
   "dashboard": "仪表盘",
   "checks": "监控",
+  "dependencyTree": "依赖树",
   "scheduling": "调度",
   "incidents": "故障",
-  "dependencies": "依赖项",
   "onCall": "值班",
   "escalationPolicies": "告警升级策略",
   "events": "事件",
