@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
 const providerAnthropic = "anthropic"
@@ -27,7 +27,12 @@ type Anthropic struct {
 // NewAnthropic builds the driver. An empty baseURL uses Anthropic's.
 func NewAnthropic(baseURL, apiKey, model string, httpClient *http.Client) *Anthropic {
 	opts := []option.RequestOption{
-		option.WithAPIKey(apiKey),
+		// SDK v2 sends option.WithAPIKey as "Authorization: Bearer". The
+		// Claude API takes either header, but an Anthropic-compatible gateway
+		// behind SP_AI_BASE_URL may only read X-Api-Key, as every v1 release
+		// sent it. Keep the key there, and only there.
+		option.WithHeader("X-Api-Key", apiKey),
+		option.WithHeaderDel("Authorization"),
 		option.WithHTTPClient(httpClient),
 		// The agent loop owns retries (a failed call fails the attempt).
 		option.WithMaxRetries(0),
