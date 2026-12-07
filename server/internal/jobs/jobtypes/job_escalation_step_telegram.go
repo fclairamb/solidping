@@ -167,7 +167,7 @@ func telegramAlertParams(
 		Targets: notifications.TargetsText(&notifications.Payload{
 			Targets: resolveIncidentTargets(ctx, jctx, log, incident),
 		}),
-		OrgSlug: orgSlug,
+		OrgSlug:     orgSlug,
 		IncidentURL: telegram.IncidentURL(appBaseURL(jctx), orgSlug, incident.UID),
 	}
 }
