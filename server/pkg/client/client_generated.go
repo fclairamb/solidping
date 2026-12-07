@@ -1616,6 +1616,42 @@ func (e DependencyGraphEdgeKind) Valid() bool {
 	}
 }
 
+// Defines values for DependencyGraphNodeStatus.
+const (
+	DependencyGraphNodeStatusCreated    DependencyGraphNodeStatus = "created"
+	DependencyGraphNodeStatusDegraded   DependencyGraphNodeStatus = "degraded"
+	DependencyGraphNodeStatusDown       DependencyGraphNodeStatus = "down"
+	DependencyGraphNodeStatusStale      DependencyGraphNodeStatus = "stale"
+	DependencyGraphNodeStatusUnknown    DependencyGraphNodeStatus = "unknown"
+	DependencyGraphNodeStatusUp         DependencyGraphNodeStatus = "up"
+	DependencyGraphNodeStatusValidating DependencyGraphNodeStatus = "validating"
+	DependencyGraphNodeStatusWarning    DependencyGraphNodeStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the DependencyGraphNodeStatus enum.
+func (e DependencyGraphNodeStatus) Valid() bool {
+	switch e {
+	case DependencyGraphNodeStatusCreated:
+		return true
+	case DependencyGraphNodeStatusDegraded:
+		return true
+	case DependencyGraphNodeStatusDown:
+		return true
+	case DependencyGraphNodeStatusStale:
+		return true
+	case DependencyGraphNodeStatusUnknown:
+		return true
+	case DependencyGraphNodeStatusUp:
+		return true
+	case DependencyGraphNodeStatusValidating:
+		return true
+	case DependencyGraphNodeStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DependencyWarningCode.
 const (
 	DependencyWarningCodeCONFIRMATIONMARGINTOOSHORT DependencyWarningCode = "CONFIRMATION_MARGIN_TOO_SHORT"
@@ -6621,10 +6657,33 @@ type DependencyGraphEdgeKind string
 
 // DependencyGraphNode defines model for DependencyGraphNode.
 type DependencyGraphNode struct {
-	Name string             `json:"name"`
-	Slug string             `json:"slug"`
+	// CheckGroupUid The check's group, when it belongs to one.
+	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+
+	// Enabled Always present, even when false.
+	Enabled bool `json:"enabled"`
+
+	// IncidentRolledUp That incident is a rollup child or paging-suppressed (down, but paging under another node's root cause).
+	IncidentRolledUp bool   `json:"incidentRolledUp"`
+	Name             string `json:"name"`
+
+	// OpenIncident An active (open, not deleted) incident exists for this check.
+	OpenIncident bool   `json:"openIncident"`
+	Slug         string `json:"slug"`
+
+	// Status The check's current health status.
+	Status DependencyGraphNodeStatus `json:"status"`
+
+	// StatusChangedAt When the check last changed status (unset when never reported).
+	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+
+	// Type Check type (http, tcp, ...).
+	Type string             `json:"type"`
 	Uid  openapi_types.UUID `json:"uid"`
 }
+
+// DependencyGraphNodeStatus The check's current health status.
+type DependencyGraphNodeStatus string
 
 // DependencyWarning One soft lint finding about a dependency edge.
 //
@@ -11401,6 +11460,12 @@ type GetOrgResultParams struct {
 	Region *string `form:"region,omitempty" json:"region,omitempty"`
 }
 
+// GetOrgDependencyGraphParams defines parameters for GetOrgDependencyGraph.
+type GetOrgDependencyGraphParams struct {
+	// IncludeIsolated When true, checks with no dependency edges are included as edge-less nodes. Default false.
+	IncludeIsolated *bool `form:"includeIsolated,omitempty" json:"includeIsolated,omitempty"`
+}
+
 // DismissDiscoveredGroupParams defines parameters for DismissDiscoveredGroup.
 type DismissDiscoveredGroupParams struct {
 	// Group The group (groupKey) to dismiss
@@ -13902,7 +13967,7 @@ type ClientInterface interface {
 	// Returns every check (node) and every dependency edge in the organization.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-	GetOrgDependencyGraph(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DismissDiscoveredGroup Dismiss a whole group of discovered checks
 	//
@@ -19013,8 +19078,8 @@ func (c *Client) UpsertCheck(ctx context.Context, org OrgPath, slug string, body
 // Returns every check (node) and every dependency edge in the organization.
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetOrgDependencyGraphRequest(c.Server, org)
+func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgDependencyGraphRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29637,7 +29702,7 @@ func NewUpsertCheckRequestWithBody(server string, org OrgPath, slug string, cont
 }
 
 // NewGetOrgDependencyGraphRequest constructs an http.Request for the GetOrgDependencyGraph method
-func NewGetOrgDependencyGraphRequest(server string, org OrgPath) (*http.Request, error) {
+func NewGetOrgDependencyGraphRequest(server string, org OrgPath, params *GetOrgDependencyGraphParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -29660,6 +29725,33 @@ func NewGetOrgDependencyGraphRequest(server string, org OrgPath) (*http.Request,
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IncludeIsolated != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "includeIsolated", *params.IncludeIsolated, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -42667,7 +42759,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-	GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error)
+	GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error)
 
 	// DismissDiscoveredGroupWithResponse Dismiss a whole group of discovered checks
 	//
@@ -66940,8 +67032,8 @@ func (c *ClientWithResponses) UpsertCheckWithResponse(ctx context.Context, org O
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
-func (c *ClientWithResponses) GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error) {
-	rsp, err := c.GetOrgDependencyGraph(ctx, org, reqEditors...)
+func (c *ClientWithResponses) GetOrgDependencyGraphWithResponse(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*GetOrgDependencyGraphResult, error) {
+	rsp, err := c.GetOrgDependencyGraph(ctx, org, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

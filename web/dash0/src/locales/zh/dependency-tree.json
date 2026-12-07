@@ -1,0 +1,83 @@
+{
+  "title": "依赖树",
+  "purpose": "查看监控项之间的依赖关系——了解哪些正常、故障从哪里开始。",
+  "actions": {
+    "fit": "适应窗口",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "clearFocus": "清除焦点",
+    "expandAll": "全部展开",
+    "collapse": "收起",
+    "expandConfirmTitle": "渲染 {{count}} 个节点？",
+    "expandConfirmBody": "大图会比较慢。使用筛选或聚焦某个节点能更快地缩小显示范围。",
+    "confirm": "仍然展开",
+    "cancel": "取消",
+    "expandDisabledTitle": "节点太多，无法渲染——请使用筛选、搜索或聚焦。"
+  },
+  "filters": {
+    "search": "搜索",
+    "searchPlaceholder": "按名称或 slug 搜索…",
+    "status": "状态",
+    "allStatuses": "全部状态",
+    "type": "类型",
+    "allTypes": "全部类型",
+    "group": "分组",
+    "allGroups": "全部分组",
+    "kind": "依赖类型",
+    "kindAll": "全部依赖",
+    "kindHard": "硬依赖",
+    "kindSoft": "软依赖",
+    "showDisconnected": "显示无依赖的监控项",
+    "clear": "清除筛选",
+    "activeCount": "{{count}} 项生效中"
+  },
+  "hiddenCount": "隐藏 {{count}} 个",
+  "status": {
+    "up": "正常",
+    "down": "故障",
+    "warning": "警告",
+    "degraded": "降级",
+    "stale": "无数据",
+    "validating": "验证中",
+    "created": "已创建",
+    "unknown": "未知"
+  },
+  "incident": {
+    "rootCause": "有进行中的事件——级联的起点",
+    "rolledUp": "事件已归并到其他节点"
+  },
+  "empty": {
+    "noDependenciesTitle": "还没有依赖关系",
+    "noDependenciesBody": "依赖关系把一个监控项连接到另一个：父项故障时，子项的告警会归并到它名下，而不是单独触发。打开一个监控项，选择编辑，然后在依赖项中添加父项，即可构建依赖图。",
+    "noDependenciesAction": "打开监控项列表",
+    "noMatchesTitle": "没有符合这些筛选条件的结果",
+    "noMatchesBody": "请尝试放宽状态、类型或搜索筛选。",
+    "noMatchesAction": "清除筛选"
+  },
+  "cycle": {
+    "banner": "数据中发现了一个依赖循环，绘制时忽略了一条依赖。系统通常会检查以防止循环——请报告此问题。"
+  },
+  "focusedOn": "已聚焦 {{name}}——正在显示其直接的依赖关系。",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "分组：{{group}}"
+  },
+  "a11y": {
+    "tableLabel": "依赖树（列表形式）",
+    "statusColumn": "状态",
+    "nameColumn": "名称",
+    "typeColumn": "类型",
+    "groupColumn": "分组",
+    "canvasLabel": "依赖关系图。使用方向键在节点间移动，回车打开，F 聚焦，Esc 清除。"
+  },
+  "panel": {
+    "disabled": "已停用",
+    "checkType": "检查类型",
+    "group": "检查分组",
+    "lastStatusChange": "上次状态变更",
+    "openCheck": "打开检查",
+    "editDependencies": "编辑依赖关系",
+    "openIncidents": "打开事件",
+    "focus": "聚焦此节点"
+  }
+}

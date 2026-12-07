@@ -128,6 +128,22 @@ type GraphNode struct {
 	UID  string `json:"uid"`
 	Slug string `json:"slug"`
 	Name string `json:"name"`
+
+	// Health overlay (spec 2026-12-06-01, additive JSON only).
+	Status          string     `json:"status"`
+	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+	Type            string     `json:"type"`
+	CheckGroupUID   *string    `json:"checkGroupUid,omitempty"`
+	// Enabled is NOT omitempty: an explicitly disabled check must serialize
+	// `"enabled": false`, not drop the field.
+	Enabled bool `json:"enabled"`
+	// OpenIncident is true when an active (open, not deleted) incident exists
+	// for this check. Not omitempty, for the same reason as Enabled.
+	OpenIncident bool `json:"openIncident"`
+	// IncidentRolledUp is true when that incident is a rollup child
+	// (caused_by_incident_uid set) or paging-suppressed — down, but paging
+	// under another node's root cause.
+	IncidentRolledUp bool `json:"incidentRolledUp"`
 }
 
 // GraphEdge is one item in the org-graph response's edges list.
@@ -573,8 +589,10 @@ func (s *Service) Delete(ctx context.Context, orgSlug, depUID string) error {
 	return s.db.DeleteCheckDependency(ctx, dep.UID)
 }
 
-// Graph returns the full org dependency graph (read-only).
-func (s *Service) Graph(ctx context.Context, orgSlug string) (GraphResponse, error) {
+// Graph returns the full org dependency graph (read-only). includeIsolated
+// unions the org's edge-less checks into the node set; the default (false)
+// keeps the historical semantics of nodes = checks appearing in ≥1 edge.
+func (s *Service) Graph(ctx context.Context, orgSlug string, includeIsolated bool) (GraphResponse, error) {
 	orgUID, err := s.resolveOrg(ctx, orgSlug)
 	if err != nil {
 		return GraphResponse{}, err
@@ -604,16 +622,65 @@ func (s *Service) Graph(ctx context.Context, orgSlug string) (GraphResponse, err
 		uids = append(uids, uid)
 	}
 
-	checkMap, err := s.loadCheckRefs(ctx, orgUID, uids)
+	// Batched load, not loadChecks: Graph is the one path where the UID count
+	// scales with the whole org's check count, and loadChecks issues one
+	// GetCheck round trip per UID (the N+1 this endpoint carried).
+	checkMap, err := s.db.GetChecksByUIDs(ctx, orgUID, uids)
 	if err != nil {
-		return GraphResponse{}, err
+		return GraphResponse{}, fmt.Errorf("batch load checks: %w", err)
+	}
+
+	if includeIsolated {
+		// The org's full check list, at the DB level — never the HTTP list's
+		// 100-row clamp. Nodes union in with zero edges; already-linked checks
+		// keep their rows. Internal checks stay out of the isolated union, as
+		// in every check list (the filter's default); one that has an edge is
+		// still a node, because the edge needs both of its ends.
+		allChecks, _, listErr := s.db.ListChecks(ctx, orgUID, &models.ListChecksFilter{})
+		if listErr != nil {
+			return GraphResponse{}, fmt.Errorf("list checks: %w", listErr)
+		}
+
+		for _, check := range allChecks {
+			if _, ok := checkMap[check.UID]; !ok {
+				checkMap[check.UID] = check
+			}
+		}
+	}
+
+	nodeUIDs := make([]string, 0, len(checkMap))
+	for uid := range checkMap {
+		nodeUIDs = append(nodeUIDs, uid)
+	}
+
+	// One batched query for every node's open-incident flags.
+	incidentFlags, err := s.db.ListOpenIncidentFlagsByCheckUIDs(ctx, orgUID, nodeUIDs)
+	if err != nil {
+		return GraphResponse{}, fmt.Errorf("list open incident flags: %w", err)
 	}
 
 	nodes := make([]GraphNode, 0, len(checkMap))
-	for uid := range checkMap {
-		ref := checkMap[uid]
-		nodes = append(nodes, GraphNode(ref))
+	for uid, check := range checkMap {
+		nodes = append(nodes, graphNodeFromCheck(check, incidentFlags[uid]))
 	}
 
 	return GraphResponse{Nodes: nodes, Edges: edges}, nil
+}
+
+// graphNodeFromCheck projects a full check row onto the graph response node,
+// carrying the health overlay (status / type / group / enabled) and the
+// batched open-incident flags.
+func graphNodeFromCheck(check *models.Check, flag db.IncidentFlag) GraphNode {
+	return GraphNode{
+		UID:              check.UID,
+		Slug:             derefString(check.Slug),
+		Name:             derefString(check.Name),
+		Status:           check.Status.String(),
+		StatusChangedAt:  check.StatusChangedAt,
+		Type:             check.Type,
+		CheckGroupUID:    check.CheckGroupUID,
+		Enabled:          check.Enabled,
+		OpenIncident:     flag.Open,
+		IncidentRolledUp: flag.RolledUp,
+	}
 }

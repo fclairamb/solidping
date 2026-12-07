@@ -1,9 +1,9 @@
 {
   "dashboard": "Dashboard",
   "checks": "Checks",
+  "dependencyTree": "Abhängigkeitsbaum",
   "scheduling": "Planung",
   "incidents": "Vorfälle",
-  "dependencies": "Abhängigkeiten",
   "onCall": "Bereitschaft",
   "escalationPolicies": "Eskalationsrichtlinien",
   "events": "Ereignisse",

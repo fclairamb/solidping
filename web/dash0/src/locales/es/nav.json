@@ -1,9 +1,9 @@
 {
   "dashboard": "Panel",
   "checks": "Comprobaciones",
+  "dependencyTree": "Árbol de dependencias",
   "scheduling": "Programación",
   "incidents": "Incidentes",
-  "dependencies": "Dependencias",
   "onCall": "Guardia",
   "escalationPolicies": "Políticas de escalada",
   "events": "Eventos",

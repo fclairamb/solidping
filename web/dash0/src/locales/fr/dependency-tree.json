@@ -1,0 +1,83 @@
+{
+  "title": "Arbre de dépendances",
+  "purpose": "Comment les contrôles dépendent les uns des autres — voyez ce qui est en marche et où une panne a commencé.",
+  "actions": {
+    "fit": "Ajuster",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "clearFocus": "Effacer le focus",
+    "expandAll": "Tout déplier",
+    "collapse": "Replier",
+    "expandConfirmTitle": "Afficher {{count}} nœuds ?",
+    "expandConfirmBody": "Les grands graphes ralentissent. Les filtres, ou le focus sur un nœud, sont plus efficaces pour réduire l'affichage.",
+    "confirm": "Déplier quand même",
+    "cancel": "Annuler",
+    "expandDisabledTitle": "Trop de nœuds à afficher — utilisez les filtres, la recherche ou le focus."
+  },
+  "filters": {
+    "search": "Recherche",
+    "searchPlaceholder": "Rechercher par nom ou slug…",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "type": "Type de check",
+    "allTypes": "Tous les types",
+    "group": "Groupe",
+    "allGroups": "Tous les groupes",
+    "kind": "Type de dépendance",
+    "kindAll": "Toutes les dépendances",
+    "kindHard": "Forte",
+    "kindSoft": "Souple",
+    "showDisconnected": "Afficher les contrôles sans dépendance",
+    "clear": "Effacer les filtres",
+    "activeCount": "{{count}} actifs"
+  },
+  "hiddenCount": "+{{count}} masqués",
+  "status": {
+    "up": "En marche",
+    "down": "Hors service",
+    "warning": "Avertissement",
+    "degraded": "Dégradé",
+    "stale": "Sans données",
+    "validating": "Validation en cours",
+    "created": "Créé",
+    "unknown": "Inconnu"
+  },
+  "incident": {
+    "rootCause": "Incident en cours — origine de la cascade",
+    "rolledUp": "Incident rattaché à un autre nœud"
+  },
+  "empty": {
+    "noDependenciesTitle": "Aucune dépendance pour l'instant",
+    "noDependenciesBody": "Une dépendance relie un contrôle à un autre : quand le parent tombe, la notification de l'enfant se rattache à lui au lieu de partir séparément. Ouvrez un contrôle, choisissez Modifier, puis ajoutez des parents dans Dépendances pour construire votre graphe.",
+    "noDependenciesAction": "Ouvrir la liste des contrôles",
+    "noMatchesTitle": "Rien ne correspond à ces filtres",
+    "noMatchesBody": "Essayez d'élargir les filtres de statut, de type ou de recherche.",
+    "noMatchesAction": "Effacer les filtres"
+  },
+  "cycle": {
+    "banner": "Un cycle de dépendances a été trouvé dans les données : une dépendance a été ignorée pour dessiner le graphe. Les dépendances sont normalement vérifiées pour empêcher les cycles — merci de le signaler."
+  },
+  "focusedOn": "Focus sur {{name}} — ses dépendances directes sont affichées.",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "Groupe : {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Arbre de dépendances sous forme de liste",
+    "statusColumn": "Statut",
+    "nameColumn": "Nom",
+    "typeColumn": "Type de check",
+    "groupColumn": "Groupe",
+    "canvasLabel": "Graphe de dépendances. Utilisez les flèches pour vous déplacer entre les nœuds, Entrée pour ouvrir, F pour cibler, Échap pour effacer."
+  },
+  "panel": {
+    "disabled": "Désactivé",
+    "checkType": "Type de contrôle",
+    "group": "Groupe de contrôles",
+    "lastStatusChange": "Dernier changement de statut",
+    "openCheck": "Ouvrir le contrôle",
+    "editDependencies": "Modifier les dépendances",
+    "openIncidents": "Ouvrir les incidents",
+    "focus": "Focaliser sur ce nœud"
+  }
+}

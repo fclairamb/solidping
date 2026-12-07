@@ -1,9 +1,9 @@
 {
   "dashboard": "Tableau de bord",
   "checks": "Contrôles",
+  "dependencyTree": "Arbre de dépendances",
   "scheduling": "Planification",
   "incidents": "Incidents",
-  "dependencies": "Dépendances",
   "onCall": "Astreintes",
   "escalationPolicies": "Politiques d'escalade",
   "events": "Événements",
