@@ -983,10 +983,11 @@ Add a Telegram (your own bot) connection in SolidPing with:
 | Setting | Required | Description |
 |---------|----------|-------------|
 | `bot_token` | yes | The @BotFather token (`123456789:AA…`). Treated as a secret — stored encrypted, never shown again after you save it. |
-| `chat_id` | yes | Destination chat: a negative numeric id for groups/supergroups (e.g. `-100200300`), a numeric id for private chats, or `@channelname` for a public channel the bot posts into. |
+| `chat_id` | yes | Destination chat: a negative numeric id for groups/supergroups (e.g. `-100200300`), a numeric id for private chats, or `@channelname` (5 to 32 letters, digits or underscores, starting with a letter) for a public channel the bot posts into. |
 | `thread_id` | no | Forum-topic id when the destination is a supergroup with topics enabled. `0` (the default) posts without a topic. |
-| `format` | no | `html` (default) or `plain`. HTML messages use bold titles; plain messages are literal text. Alerts carry no dashboard link — the instance base URL is often a `localhost` address, which is dead on the phone that receives the alert. |
+| `format` | no | `html` (default) or `plain`. HTML messages use bold titles; plain messages are literal text. |
 | `silent` | no | `true` posts without a notification sound (`disable_notification`). |
+| `show_context` | no | `false` drops the Organization, Group and Labels lines. On by default. |
 
 Each alert names the organization, the check group the failing check belongs to (when it is in one) and the check's labels, so a message read on a phone says where the problem sits without opening the dashboard:
 
@@ -998,7 +999,13 @@ Labels: env=prod, group=network
 Check: Ping solidping.io
 Type: icmp
 Cause: timeout
+View in SolidPing
 ```
+
+The last line links to the incident in the dashboard. It is only added when the server's
+base URL (`SP_SERVER_BASE_URL`) can open from another device: with the default
+`http://localhost:4000`, or any loopback address, the alert carries no link rather than a
+dead one.
 
 ### Getting a bot token and a chat id
 
@@ -1013,8 +1020,12 @@ Cause: timeout
 
 ### Behaviour and limits
 
-- **One-way.** Alerts are standalone messages (with an optional forum topic); unlike the
-  instance-level bot there are no Acknowledge buttons or in-chat commands.
+- **One thread per incident.** The first alert of an incident is a standalone message;
+  the later ones (escalation, acknowledgment, reminder, resolution) reply to it, so a busy
+  group keeps each incident together. If that first message was deleted, the next alert is
+  posted standalone and becomes the new anchor. Replies stop after 7 days.
+- **One-way.** Unlike the instance-level bot there are no Acknowledge buttons or in-chat
+  commands.
 - **No verify-on-save.** The token and chat id are checked for shape at save time, but not
   probed against the Bot API (a probe would either miss the chat id or spam the chat).
   Wrong credentials surface on the notification's audit trail at send time.

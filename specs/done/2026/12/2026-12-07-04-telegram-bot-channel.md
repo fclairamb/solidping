@@ -39,10 +39,11 @@ its doc-comment type-list update).
 | Key | Type | Where | Required | Default | Rules |
 |-----|------|-------|----------|---------|-------|
 | `bot_token` | string | `settings_sensitive` | yes | — | `^[0-9]+:[A-Za-z0-9_-]{30,}$` |
-| `chat_id` | string | `settings` | yes | — | `^-?@?[A-Za-z0-9_]{1,64}$` (negative numeric id for groups/supergroups, `@name` for public channels) |
+| `chat_id` | string | `settings` | yes | — | `^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$` (numeric id, negative for groups/supergroups, or `@username` for public channels) |
 | `thread_id` | int | `settings` | no | 0 | ≥ 0; 0 = no thread (wire-omitted) |
 | `format` | string | `settings` | no | `"html"` | enum `html` \| `plain` |
 | `silent` | bool | `settings` | no | false | maps to Bot API `disable_notification` |
+| `show_context` | bool | `settings` | no | true | `false` drops the Organization / Group / Labels lines and skips their lookup |
 
 `bot_token` is encrypted at rest via `connectionSecretFields` and masked in
 GET responses (`handlers/integrations/service.go:322` loops the registry);
@@ -78,11 +79,14 @@ message on one bad entity, so a check named `A & B <script>` must not kill
 alerting. Plain mode sends the same body without tags and without
 `parse_mode`.
 
-Threading: stateless. Every incident event is a standalone message (no
-`ReplyToMessageID`, no stored threading state) — Telegram groups don't
-thread reliably across messages; the optional `thread_id` is the topic
-pin. Priorities/emojis follow the Mattermost/Zulip conventions
-(`notifications/mattermost.go` message helpers).
+Threading: the first alert of an incident is standalone and its message id
+is stored (state entry `incidents/<incident>/telegram-bot/<channel>/thread`,
+7-day TTL, same window as the instance bot); later events of the incident
+reply to it. A resolution never becomes the anchor. A deleted anchor
+(`ErrReplyTargetMissing`) is dropped and the alert is re-sent standalone.
+The optional `thread_id` is the forum-topic pin, independent of this.
+Titles and fields come from the shared chat helpers
+(`notifications/chat_fields.go`), also used by Mattermost and Zulip.
 
 Rate limiting: none new. `ErrRateLimited` + `RetryAfter`
 (client.go:129) is honored by the retry chain
@@ -121,9 +125,14 @@ functional change).
   `lookupCheckContext` on the same best-effort terms as the org identity (a
   failed lookup is logged and simply leaves the line out). Additive for every
   sender; only the Telegram one renders them today.
-- No dashboard link in the alert body: the incident URL is built from
-  `SP_SERVER_BASE_URL`, which defaults to `http://localhost:4000` and is
-  therefore dead on the device that receives the alert.
+- A "View in SolidPing" link to the incident (or the check) ends the body,
+  but only when `SP_SERVER_BASE_URL` can open from another device: empty,
+  `localhost`, `*.localhost`, loopback and unspecified addresses get no link,
+  so the default `http://localhost:4000` never sends a dead one.
+- The group/labels lookup runs only for senders implementing
+  `notifications.CheckContextSender` and asking for it on that connection
+  (telegram-bot with `show_context` not false): every other channel pays
+  no extra query.
 - `server/internal/integrations/telegram/client.go`: `Message.PlainText`,
   `Message.DisableNotification`, wire payload.
 - `crypto/credentials/conn_secrets.go:27` `connectionSecretFields`:
@@ -194,12 +203,12 @@ functional change).
 - [ ] Docs: BYO section + table row in `notifications.md`, disambiguated
       both ways from `telegram.md`.
 - [ ] Alert body carries Organization, Group (when grouped) and Labels (when
-      labelled), all escaped in HTML mode, and no dashboard link
-      (test-asserted); a failed group/label lookup still delivers.
+      labelled), all escaped in HTML mode, and a dashboard link only for a
+      public base URL (test-asserted); a failed group/label lookup still delivers.
 - [ ] `go test ./...` green in `server/`.
 - [ ] dash0: `telegram-bot` creatable from the integrations form
       (type in `ALL_TYPES`, panel writing exactly bot_token, chat_id,
-      thread_id, format, silent; icon and channel label resolve).
+      thread_id, format, silent, show_context; icon and channel label resolve).
 
 ## Out of scope
 
@@ -210,3 +219,11 @@ functional change).
   suffice).
 - Any change to the instance-level direct-channel `telegram` path beyond
   the shared client's backward-compatible fields.
+
+## Follow-up (review of PR 1290)
+
+Implemented on top of the original PR: dashboard link when the base URL is
+public, one Telegram reply thread per incident, the shared chat title/field
+helpers moved out of the Mattermost sender, the group/labels lookup made
+optional (sender opt-in plus the `show_context` setting), and a stricter
+`chat_id` rule.
