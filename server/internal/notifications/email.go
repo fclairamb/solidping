@@ -801,6 +801,19 @@ func IncidentEmailViewModel(
 // Instants and lengths stay time.Time / time.Duration: the templates format
 // them with date / duration, in the reader's language and timezone. Phrases
 // built in Go take loc.
+// applyLinesViewModel adds the region line and the targets of a declared
+// incident (spec 2026-12-07-01) to an incident email's view model.
+func applyLinesViewModel(viewModel map[string]any, loc i18n.Locale, payload *Payload) {
+	if title, text := regionLabelForIn(loc, payload); text != "" {
+		viewModel["RegionTitle"] = title
+		viewModel["RegionText"] = text
+	}
+
+	if text := TargetsText(payload); text != "" {
+		viewModel["TargetsText"] = text
+	}
+}
+
 func buildIncidentViewModel(
 	loc i18n.Locale, checkName string, payload *Payload, ackURL, unsubURL string, now time.Time,
 ) map[string]any {
@@ -852,10 +865,7 @@ func buildIncidentViewModel(
 		applyDegradedViewModel(viewModel, loc, payload, info)
 	}
 
-	if title, text := regionLabelForIn(loc, payload); text != "" {
-		viewModel["RegionTitle"] = title
-		viewModel["RegionText"] = text
-	}
+	applyLinesViewModel(viewModel, loc, payload)
 
 	if payload.Comment != nil {
 		viewModel["CommentText"] = commentText(payload.Comment)

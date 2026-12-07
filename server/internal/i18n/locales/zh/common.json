@@ -63,6 +63,7 @@
   "labels": {
     "check": "监控项",
     "target": "目标",
+    "affects": "影响范围",
     "checkURL": "监控项 URL",
     "since": "开始时间",
     "incident": "故障",

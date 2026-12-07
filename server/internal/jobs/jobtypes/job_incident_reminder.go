@@ -122,7 +122,7 @@ func (r *IncidentReminderJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 		return nil
 	}
 
-	sent := r.fanOut(ctx, jctx, log, incident, check)
+	sent := r.fanOut(ctx, jctx, log, incident)
 	log.InfoContext(ctx, "Incident reminder sent", "notificationJobs", sent)
 
 	return r.schedule(ctx, jctx, incident, r.config.Seq+1, now.Add(interval))
@@ -149,13 +149,15 @@ func (r *IncidentReminderJobRun) paused(
 }
 
 // fanOut queues one `incident.reminder` notification per enabled channel of
-// the check that accepts reminders. Escalation-policy targets are not
+// the incident (IncidentChannels) that accepts reminders. Escalation-policy targets are not
 // reminded: policies have their own repeat settings.
 func (r *IncidentReminderJobRun) fanOut(
 	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
-	incident *models.Incident, check *models.Check,
+	incident *models.Incident,
 ) int {
-	connections, err := jctx.DBService.ListChannelsForCheck(ctx, check.UID)
+	// A declared incident reaches its covered checks' channels (spec
+	// 2026-12-07-01, Decision 5); a check incident its check's.
+	connections, err := IncidentChannels(ctx, jctx.DBService, incident)
 	if err != nil {
 		log.WarnContext(ctx, "Reminder: failed to list channels", "error", err)
 

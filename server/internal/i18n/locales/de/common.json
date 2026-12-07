@@ -63,6 +63,7 @@
   "labels": {
     "check": "Check",
     "target": "Ziel",
+    "affects": "Betrifft",
     "checkURL": "URL des Checks",
     "since": "Seit",
     "incident": "Vorfall",
