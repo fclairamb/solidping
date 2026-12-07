@@ -130,6 +130,68 @@ test.describe("Declare an incident from the dashboard", () => {
     await expect(page.getByTestId("incident-target-add")).toHaveCount(0);
   });
 
+  test("the declared incident's page lists the covered checks' automatic incidents", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const slug = `attached-${uniqueStamp()}`.toLowerCase();
+    const name = `Attached check ${slug}`;
+    const checkResp = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
+      headers,
+      data: { name, slug, type: "http", config: { url: "https://example.com" }, period: "00:05:00" },
+    });
+    expect(checkResp.status()).toBe(201);
+    const checkUid = ((await checkResp.json()) as { uid: string }).uid;
+    const declared = await page.request.post(`${API_BASE}/api/v1/orgs/test/incidents`, {
+      headers,
+      data: { title: `E2E attached ${slug}`, checks: [slug] },
+    });
+    expect(declared.status()).toBe(201);
+    const declaredUid = ((await declared.json()) as { uid: string }).uid;
+
+    // A failing check cannot be produced deterministically in the side-car:
+    // the automatic incident the server attaches to the declared one is
+    // mocked on the list call only; everything else hits the real API.
+    const autoUid = "bbbbbbbb-0000-4000-8000-0000000000aa";
+    await page.route("**/api/v1/orgs/*/incidents?*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("causedByIncidentUid") !== declaredUid) return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [
+            {
+              uid: autoUid,
+              number: 4242,
+              checkUid,
+              checkName: name,
+              checkSlug: slug,
+              state: "active",
+              startedAt: new Date().toISOString(),
+              failureCount: 3,
+              relapseCount: 0,
+              pagingSuppressed: true,
+            },
+          ],
+          pagination: { total: 1, size: 1 },
+        }),
+      });
+    });
+
+    await page.goto(`orgs/test/incidents/${declaredUid}`);
+    const card = page.getByTestId("blast-radius-card");
+    await expect(card).toBeVisible();
+    const rows = page.getByTestId("blast-radius-row");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first().getByTestId("blast-radius-check-link")).toHaveText(name);
+    await expect(rows.first()).toContainText("Active");
+    await expect(page.getByTestId("blast-radius-header-started")).toBeVisible();
+    await expect(rows.first().locator("td").nth(2)).not.toHaveText("-");
+  });
+
   test("a viewer does not see the declare button", async ({ page }) => {
     const stamp = uniqueStamp();
     const password = "Strong-Pass-123!";
