@@ -60,6 +60,16 @@ const (
 	// the same "one thread per incident" outcome Slack works hard to emulate
 	// with reverse threads.
 	ConnectionTypeZulip ConnectionType = "zulip"
+	// ConnectionTypeTelegramBot is the org-level Telegram channel: the org
+	// pastes its own @BotFather token and a destination chat id (group,
+	// supergroup, channel or private chat) and the server posts incident
+	// messages via the shared Bot API client. Deliberately distinct from the
+	// instance-level "telegram" severity token, which pages individual users
+	// through the one deployment-wide bot: the literal "telegram" is a fan-out
+	// severity token, and a connection type reusing it would fire every
+	// member's direct chat on top of the org channel — the same
+	// slack/slack-webhook split as ConnectionTypeSlackWebhook.
+	ConnectionTypeTelegramBot ConnectionType = "telegram-bot"
 	// ConnectionTypeA2A hands incidents to an AI agent over the Agent2Agent
 	// protocol: SolidPing is the A2A client and sends one message per incident
 	// event to the agent described by an Agent Card. Named "a2a" in code and
@@ -77,7 +87,7 @@ func AllConnectionTypes() []ConnectionType {
 		ConnectionTypePagerduty, ConnectionTypePushover, ConnectionTypeFreebox, ConnectionTypeWebPush,
 		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
 		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,
-		ConnectionTypeA2A,
+		ConnectionTypeA2A, ConnectionTypeTelegramBot,
 	}
 }
 
@@ -124,6 +134,12 @@ func CapabilitiesFor(t ConnectionType) Capabilities {
 	case ConnectionTypeA2A:
 		// Listed explicitly (the default would give the same answer) so the
 		// capability of the AI-agent channel is a visible decision.
+		return Capabilities{CanNotify: true, CanSource: false}
+	case ConnectionTypeTelegramBot:
+		// Listed explicitly (the default would give the same answer) so the
+		// capability of the org-level Telegram channel is a visible decision,
+		// and so it is unambiguous that this is NOT the instance-level direct
+		// channel (which is a severity token, not a connection type).
 		return Capabilities{CanNotify: true, CanSource: false}
 	default: // all current notification sinks
 		return Capabilities{CanNotify: true}

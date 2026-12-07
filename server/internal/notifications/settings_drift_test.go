@@ -40,6 +40,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeGoogleChat:   jsonTagNames(googleChatSettings{}),
 		models.ConnectionTypeSlackWebhook: jsonTagNames(slackWebhookSettings{}),
 		models.ConnectionTypeZulip:        jsonTagNames(zulipSettings{}),
+		models.ConnectionTypeTelegramBot:  jsonTagNames(telegramBotSettings{}),
 		models.ConnectionTypePagerduty:    jsonTagNames(pagerdutySettings{}),
 		models.ConnectionTypeA2A:          jsonTagNames(a2aSettings{}),
 		models.ConnectionTypeMSTeams:      jsonTagNames(models.MSTeamsSettings{}),
@@ -57,6 +58,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 //nolint:gochecknoglobals // constant lookup table
 var formTypesWithoutSenderCheck = map[models.ConnectionType]string{
 	models.ConnectionTypeKubernetes: "data source, read by integrationk8s, not a notification sender",
+	// telegram-bot has no dash0 form this round (API/Terraform only) — specs/todos/2026-12-07-01-telegram-bot-channel.md
 }
 
 // mustCover are the types whose panels write their settings through
