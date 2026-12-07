@@ -28,6 +28,7 @@ import {
   Building2,
   CircleUser,
   Target,
+  Network,
   Wrench,
 } from "lucide-react";
 import { useChecks, useStatusPages, useEscalationPolicies, useSlos } from "@/api/hooks";
@@ -67,6 +68,7 @@ const pages: PageEntry[] = [
   { titleKey: "statusUpdates", path: "/orgs/$org/status-updates", icon: MessageSquare, group: "pages" },
   { titleKey: "maintenanceWindows", path: "/orgs/$org/maintenance-windows", icon: Wrench, group: "pages" },
   { titleKey: "slos", path: "/orgs/$org/slos", icon: Target, group: "pages" },
+  { titleKey: "dependencyTree", path: "/orgs/$org/dependency-tree", icon: Network, group: "pages" },
   { titleKey: "myAlerts", path: "/orgs/$org/me/notifications", icon: BellRing, group: "pages" },
   {
     titleKey: "account",

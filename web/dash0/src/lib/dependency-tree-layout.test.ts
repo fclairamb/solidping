@@ -1,0 +1,319 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  collapseToDepth,
+  layoutDependencyTree,
+  rootsOf,
+  sampleEdgePath,
+  type LayoutBox,
+  type LayoutInputEdge,
+  type LayoutInputNode,
+  type LayoutResult,
+} from "@/lib/dependency-tree-layout";
+
+// The geometry comes from ELK (layered, DOWN, splines), so these tests assert
+// the properties an operator can see, not the internals of a layout heuristic:
+// cards never overlap, an edge never runs across a card, dependencies always
+// point downward, and the same graph always produces the same picture. The
+// previous hand-rolled module failed the second one (a multi-layer edge was
+// drawn straight through an intermediate card) and produced long shared rails
+// that read as crossings — see spec 2026-12-06-01.
+
+function node(name: string): LayoutInputNode {
+  return { uid: `u-${name}`, name };
+}
+
+function edge(parent: string, child: string, kind = "hard"): LayoutInputEdge {
+  return {
+    uid: `e-${parent}>${child}`,
+    parentCheckUid: `u-${parent}`,
+    childCheckUid: `u-${child}`,
+    kind,
+  };
+}
+
+function boxByUid(layout: LayoutResult): Map<string, LayoutBox> {
+  return new Map(layout.nodes.map((b) => [b.uid, b]));
+}
+
+/** Rectangles overlap if they share more than a border pixel. */
+function overlaps(a: LayoutBox, b: LayoutBox): boolean {
+  return (
+    a.x < b.x + b.width - 1 &&
+    a.x + a.width - 1 > b.x &&
+    a.y < b.y + b.height - 1 &&
+    a.y + a.height - 1 > b.y
+  );
+}
+
+/**
+ * Counts how many sampled points of every edge path fall inside a card that is
+ * not one of that edge's own endpoints — i.e. "a line runs across a service
+ * box", the visible defect this routing exists to prevent.
+ */
+function edgeNodeIntersections(
+  layout: LayoutResult,
+  edges: LayoutInputEdge[],
+): string[] {
+  const ownEnds = new Map(edges.map((e) => [e.uid, [e.parentCheckUid, e.childCheckUid]]));
+  const hits: string[] = [];
+  for (const path of layout.edges) {
+    const own = ownEnds.get(path.uid) ?? [];
+    for (const point of sampleEdgePath(path.d, 3)) {
+      for (const box of layout.nodes) {
+        if (own.includes(box.uid)) continue;
+        const inside =
+          point.x > box.x + 2 &&
+          point.x < box.x + box.width - 2 &&
+          point.y > box.y + 2 &&
+          point.y < box.y + box.height - 2;
+        if (inside) {
+          hits.push(`${path.uid} → ${box.uid}`);
+          break;
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+describe("layoutDependencyTree — topology", () => {
+  it("places dependents below the checks they depend on (top→bottom)", async () => {
+    const nodes = [node("db"), node("api"), node("web")];
+    const layout = await layoutDependencyTree(nodes, [edge("db", "api"), edge("api", "web")]);
+    const boxes = boxByUid(layout);
+
+    // The whole point of the direction change: a dependency points downward.
+    expect(boxes.get("u-db")!.layer).toBeLessThan(boxes.get("u-api")!.layer);
+    expect(boxes.get("u-api")!.layer).toBeLessThan(boxes.get("u-web")!.layer);
+    expect(boxes.get("u-db")!.y).toBeLessThan(boxes.get("u-web")!.y);
+    expect(layout.layers).toHaveLength(3);
+  });
+
+  it("renders a chain and a diamond with the right ranks", async () => {
+    const nodes = [node("a"), node("b"), node("c"), node("d")];
+    const layout = await layoutDependencyTree(nodes, [
+      edge("a", "b"),
+      edge("a", "c"),
+      edge("b", "d"),
+      edge("c", "d"),
+    ]);
+    const boxes = boxByUid(layout);
+
+    expect(layout.nodes).toHaveLength(4);
+    expect(layout.edges).toHaveLength(4);
+    expect(boxes.get("u-b")!.layer).toBe(boxes.get("u-c")!.layer);
+    expect(boxes.get("u-d")!.layer).toBeGreaterThan(boxes.get("u-b")!.layer);
+    expect(layout.componentCount).toBe(1);
+  });
+
+  it("keeps disconnected components on the canvas and counts them", async () => {
+    const nodes = [node("a"), node("b"), node("c"), node("d")];
+    const layout = await layoutDependencyTree(nodes, [edge("a", "b"), edge("c", "d")]);
+    expect(layout.nodes).toHaveLength(4);
+    expect(layout.componentCount).toBe(2);
+  });
+});
+
+describe("layoutDependencyTree — lines do not hug the cards", () => {
+  // Owner feedback: a route that turns almost flush with the card it just left
+  // reads as a border, not as a separate line. ELK's default (10px) does that.
+  it("turns at least 24px below the card it left, and above the card it enters", async () => {
+    const nodes = [node("db"), node("api"), node("web"), node("jobs")];
+    const edges = [edge("db", "api"), edge("api", "web"), edge("api", "jobs")];
+    const layout = await layoutDependencyTree(nodes, edges);
+    const boxes = boxByUid(layout);
+
+    for (const path of layout.edges) {
+      const parent = boxes.get(path.parentCheckUid)!;
+      const child = boxes.get(path.childCheckUid)!;
+      const samples = sampleEdgePath(path.d, 1);
+      // First sample that is already below the parent card and moving sideways.
+      for (let i = 1; i < samples.length; i++) {
+        const previous = samples[i - 1];
+        const current = samples[i];
+        const horizontal = Math.abs(current.y - previous.y) < 0.01;
+        if (!horizontal || current.y <= parent.y + parent.height) continue;
+        expect(current.y - (parent.y + parent.height)).toBeGreaterThanOrEqual(24);
+        // …and it must not hug the card it is heading into either.
+        expect(child.y - current.y).toBeGreaterThanOrEqual(24);
+        break;
+      }
+    }
+  });
+});
+
+describe("layoutDependencyTree — no card is ever drawn over", () => {
+  it("routes every edge clear of the cards it passes (multi-rank edges included)", async () => {
+    const nodes = [
+      node("db"),
+      node("cache"),
+      node("queue"),
+      node("api"),
+      node("web"),
+      node("workers"),
+      node("report"),
+    ];
+    const edges = [
+      edge("db", "api"),
+      edge("cache", "api", "soft"),
+      edge("api", "web"),
+      edge("queue", "workers"),
+      edge("db", "queue"),
+      // Three edges that skip a rank: the exact shape that used to be drawn
+      // straight through the intermediate card.
+      edge("db", "web", "soft"),
+      edge("db", "report"),
+      edge("cache", "report", "soft"),
+    ];
+    const layout = await layoutDependencyTree(nodes, edges);
+
+    expect(edgeNodeIntersections(layout, edges)).toEqual([]);
+  });
+
+  it("keeps 200 nodes overlap-free and clear of edges", async () => {
+    // 10 ranks × 20 nodes, plus every fifth node connected one and two ranks up.
+    const nodes: LayoutInputNode[] = [];
+    const edges: LayoutInputEdge[] = [];
+    for (let rank = 0; rank < 10; rank++) {
+      for (let i = 0; i < 20; i++) nodes.push(node(`r${rank}n${i}`));
+    }
+    for (let rank = 1; rank < 10; rank++) {
+      for (let i = 0; i < 20; i++) {
+        edges.push(edge(`r${rank - 1}n${i}`, `r${rank}n${i}`));
+        if (i % 5 === 0 && rank >= 2) {
+          edges.push(edge(`r${rank - 2}n${(i + 1) % 20}`, `r${rank}n${i}`, "soft"));
+        }
+      }
+    }
+    const layout = await layoutDependencyTree(nodes, edges);
+
+    expect(layout.nodes).toHaveLength(200);
+    for (let i = 0; i < layout.nodes.length; i++) {
+      for (let j = i + 1; j < layout.nodes.length; j++) {
+        expect(overlaps(layout.nodes[i], layout.nodes[j]), `overlap ${i}/${j}`).toBe(false);
+      }
+    }
+    expect(edgeNodeIntersections(layout, edges)).toEqual([]);
+  });
+});
+
+describe("layoutDependencyTree — determinism", () => {
+  it("produces the same picture when the input arrays are shuffled", async () => {
+    const nodes = [node("db"), node("cache"), node("api"), node("web"), node("jobs")];
+    const edges = [
+      edge("db", "api"),
+      edge("cache", "api", "soft"),
+      edge("api", "web"),
+      edge("api", "jobs"),
+    ];
+    const first = await layoutDependencyTree(nodes, edges);
+    const shuffledNodes = [nodes[3], nodes[0], nodes[4], nodes[2], nodes[1]];
+    const shuffledEdges = [edges[2], edges[0], edges[3], edges[1]];
+    const second = await layoutDependencyTree(shuffledNodes, shuffledEdges);
+
+    const a = boxByUid(first);
+    const b = boxByUid(second);
+    for (const uid of a.keys()) {
+      expect(b.get(uid)?.x).toBeCloseTo(a.get(uid)!.x, 3);
+      expect(b.get(uid)?.y).toBeCloseTo(a.get(uid)!.y, 3);
+      expect(b.get(uid)?.layer).toBe(a.get(uid)!.layer);
+    }
+    expect(second.edges.map((e) => e.uid).sort()).toEqual(first.edges.map((e) => e.uid).sort());
+  });
+});
+
+describe("layoutDependencyTree — degenerate input and bad data", () => {
+  it("handles an empty graph", async () => {
+    const layout = await layoutDependencyTree([], []);
+    expect(layout.nodes).toEqual([]);
+    expect(layout.width).toBe(0);
+    expect(layout.height).toBe(0);
+    expect(layout.cycleDetected).toBe(false);
+  });
+
+  it("handles a single node and a graph with no edges", async () => {
+    const one = await layoutDependencyTree([node("solo")], []);
+    expect(one.nodes).toHaveLength(1);
+    expect(one.edges).toEqual([]);
+    expect(one.layers).toEqual([["u-solo"]]);
+
+    const three = await layoutDependencyTree([node("a"), node("b"), node("c")], []);
+    expect(three.nodes).toHaveLength(3);
+    expect(three.componentCount).toBe(3);
+    // ELK stacks disconnected components vertically rather than pretending
+    // they share a rank, so the layer count is not 1 here.
+    expect(three.layers.flat().sort()).toEqual(["u-a", "u-b", "u-c"]);
+  });
+
+  it("ignores edges whose endpoints are missing instead of throwing", async () => {
+    const layout = await layoutDependencyTree(
+      [node("a"), node("b")],
+      [edge("a", "b"), edge("a", "ghost"), edge("ghost", "b")],
+    );
+    expect(layout.edges).toHaveLength(1);
+    expect(layout.edges[0].uid).toBe("e-a>b");
+  });
+
+  it("terminates on a cycle and reports it", async () => {
+    // A cycle cannot be written through the API (the server rejects it); this
+    // is the safety net for data that predates that guard.
+    const nodes = [node("a"), node("b"), node("c")];
+    const layout = await layoutDependencyTree(nodes, [
+      edge("a", "b"),
+      edge("b", "c"),
+      edge("c", "a"),
+    ]);
+    expect(layout.cycleDetected).toBe(true);
+    expect(layout.nodes).toHaveLength(3);
+    // One back-edge was dropped, so two edges survive and the layout is a DAG.
+    expect(layout.edges).toHaveLength(2);
+  });
+
+  it("only drops cycle edges, never a dependency downstream of the cycle", async () => {
+    // b→c is not on the cycle but has the lowest uid, and c waits on the
+    // cycle in Kahn's pass: it must survive.
+    const downstream = { ...edge("b", "c"), uid: "a-first" };
+    const layout = await layoutDependencyTree(
+      [node("a"), node("b"), node("c")],
+      [edge("a", "b"), edge("b", "a"), downstream],
+    );
+    expect(layout.cycleDetected).toBe(true);
+    expect(layout.edges.map((e) => e.uid)).toContain("a-first");
+    expect(layout.edges).toHaveLength(2);
+  });
+});
+
+describe("rootsOf", () => {
+  it("returns one root per component and none for a node with a parent", async () => {
+    const nodes = [node("a"), node("b"), node("c"), node("d")];
+    const edges = [edge("a", "b"), edge("c", "d")];
+    expect(rootsOf(nodes, edges).sort()).toEqual(["u-a", "u-c"]);
+  });
+});
+
+describe("collapseToDepth", () => {
+  const nodes = ["a", "b", "c", "d", "e"].map(node);
+  const edges = [edge("a", "b"), edge("b", "c"), edge("c", "d"), edge("d", "e")];
+
+  it("keeps only the roots at depth 0 and reports the hidden children", () => {
+    const result = collapseToDepth(nodes, edges, 0);
+    expect(result.nodes.map((n) => n.uid)).toEqual(["u-a"]);
+    expect(result.hiddenByNode.get("u-a")).toBe(1);
+    expect(result.edges).toHaveLength(0);
+  });
+
+  it("keeps everything inside the depth and nothing beyond it", () => {
+    const result = collapseToDepth(nodes, edges, 2);
+    expect(result.nodes.map((n) => n.uid).sort()).toEqual(["u-a", "u-b", "u-c"]);
+    // c's only child (d) is hidden, so the affordance is on c.
+    expect(result.hiddenByNode.get("u-c")).toBe(1);
+    expect(result.hiddenByNode.has("u-a")).toBe(false);
+  });
+
+  it("returns the whole graph for a depth beyond the chain", () => {
+    const result = collapseToDepth(nodes, edges, 10);
+    expect(result.nodes).toHaveLength(5);
+    expect(result.hiddenByNode.size).toBe(0);
+  });
+});

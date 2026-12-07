@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -96,7 +97,14 @@ func (h *Handler) Delete(writer http.ResponseWriter, req *http.Request) error {
 func (h *Handler) Graph(writer http.ResponseWriter, req *http.Request) error {
 	orgSlug := httpx.Param(req, "org")
 
-	graph, err := h.svc.Graph(req.Context(), orgSlug)
+	// includeIsolated=false by default; invalid values tolerate as false
+	// ("1"/"true" opt into the org's edge-less checks).
+	includeIsolated := false
+	if raw := req.URL.Query().Get("includeIsolated"); raw != "" {
+		includeIsolated, _ = strconv.ParseBool(raw)
+	}
+
+	graph, err := h.svc.Graph(req.Context(), orgSlug, includeIsolated)
 	if err != nil {
 		return h.handleError(writer, req, err)
 	}
