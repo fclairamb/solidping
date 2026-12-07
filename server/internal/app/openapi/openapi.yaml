@@ -13455,7 +13455,13 @@ components:
             FAILING execution keeps what the probe received: status line,
             redacted response headers and a 16 KiB-capped body, stored on the
             incident it opens as `details.failureResponse`. Opt-in because a
-            response body can contain PII; never exposed on a status page).
+            response body can contain PII; never exposed on a status page) and
+            `reuseConnections` (boolean, default false — when true the probe
+            keeps its connection open between executions instead of opening
+            a fresh one, after re-resolving the host; the connection is
+            replaced at least every 10 minutes and after any failed probe.
+            Only for GET and HEAD, not with `unix_socket` or an SSH tunnel,
+            and only with a period of at most 90s).
             See wiki/conventions/checker-config.md for the full per-type field
             reference.
         targetHost:
@@ -13847,7 +13853,10 @@ components:
             dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms,
             download_time_ms (only when the body was read) and
             redirect_time_ms (only after a redirect). Phases describe the
-            final hop of a redirect chain.
+            final hop of a redirect chain. Checks with `reuseConnections`
+            also record connection_reused (1 when the probe rode a connection
+            an earlier probe opened, so connect_time_ms and tls_time_ms are
+            absent, 0 otherwise).
 
     LastResultListItem:
       type: object
@@ -14099,9 +14108,9 @@ components:
           description: >-
             Check-specific configuration (e.g., url, port, timeout). HTTP
             checks additionally accept `verifySsl` and `followRedirects`
-            (both booleans, default true), `httpVersion` ("1.1", "2" or "3")
-            and `capture_failure_response` (boolean, default false) — see the
-            Check schema above for details.
+            (both booleans, default true), `httpVersion` ("1.1", "2" or "3"),
+            `capture_failure_response` and `reuseConnections` (booleans,
+            default false) — see the Check schema above for details.
         enabled:
           type: boolean
           default: true
@@ -14493,8 +14502,9 @@ components:
           description: >-
             Check-specific configuration. HTTP checks additionally accept
             `verifySsl` and `followRedirects` (both booleans, default true),
-            `httpVersion` ("1.1", "2" or "3") and `capture_failure_response`
-            (boolean, default false) — see the Check schema above for details.
+            `httpVersion` ("1.1", "2" or "3"), `capture_failure_response` and
+            `reuseConnections` (booleans, default false) — see the Check
+            schema above for details.
         enabled:
           type: boolean
           default: true
@@ -15393,7 +15403,10 @@ components:
             dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms,
             download_time_ms (only when the body was read) and
             redirect_time_ms (only after a redirect). Phases describe the
-            final hop of a redirect chain.
+            final hop of a redirect chain. Checks with `reuseConnections`
+            also record connection_reused (1 when the probe rode a connection
+            an earlier probe opened, so connect_time_ms and tls_time_ms are
+            absent, 0 otherwise).
         output:
           type: object
           description: >

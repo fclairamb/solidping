@@ -45,6 +45,20 @@ type phaseTimer struct {
 	tlsDone   time.Time
 	wrote     time.Time
 	firstByte time.Time
+
+	// preDNSStart/preDNSDone: the lookup a reusing probe runs itself before
+	// riding a pooled connection (keepalive.go). Reported as the DNS phase
+	// when the transport did not resolve on its own.
+	preDNSStart time.Time
+	preDNSDone  time.Time
+}
+
+// preResolved records the lookup a reusing probe ran before its request.
+func (p *phaseTimer) preResolved(start, done time.Time) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.preDNSStart, p.preDNSDone = start, done
 }
 
 func newPhaseTimer(start time.Time) *phaseTimer {
@@ -141,6 +155,8 @@ func (p *phaseTimer) metrics(download time.Duration, downloaded bool) map[string
 		}
 
 		out[metricDNSTime] = durationMs(end.Sub(p.dnsStart))
+	} else if !p.preDNSStart.IsZero() && p.hops <= 1 {
+		out[metricDNSTime] = durationMs(p.preDNSDone.Sub(p.preDNSStart))
 	}
 
 	if !p.connStart.IsZero() && !p.connDone.IsZero() {

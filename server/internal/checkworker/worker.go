@@ -1621,6 +1621,10 @@ func (r *CheckWorker) executeJob(
 	// origin withholds the headers carrying one (spec 2026-11-15-01).
 	execCtx = checkerdef.WithResolvedReferenceValues(execCtx, checkJob.ResolvedRefValues)
 
+	// The check's identity, for checkers that keep state per check across
+	// executions (the HTTP keep-alive pool, issue 1291).
+	execCtx = checkerdef.WithCheckUID(execCtx, checkJob.CheckUID)
+
 	execStart := time.Now()
 	result, err := r.runCheckerGuarded(execCtx, logger, checker, checkConfig, checkJob, hardBudget, startTime)
 	prommetrics.RecordCheckStage("execute", time.Since(execStart).Seconds())

@@ -154,6 +154,10 @@ func ValidateSpec(spec *checkerdef.CheckSpec) error {
 		return err
 	}
 
+	if err := validateReuseConnections(cfg, spec); err != nil {
+		return err
+	}
+
 	// Validate SecretHeaders names
 	for k := range cfg.SecretHeaders {
 		if k == "" {
@@ -242,6 +246,39 @@ func validateUnixSocket(cfg *HTTPConfig, raw map[string]any) error {
 	if _, tunneled := checkerdef.TunnelCheckUIDFrom(raw); tunneled {
 		return checkerdef.NewConfigError(checkerdef.TunnelCheckUIDConfigKey,
 			checkerdef.ErrLocalSocketTunneled.Error())
+	}
+
+	return nil
+}
+
+// validateReuseConnections rejects reuseConnections where a kept connection
+// would be wrong or useless (issue 1291):
+//   - a method other than GET or HEAD: when the target closes an idle
+//     connection, net/http silently retries an idempotent request on a new
+//     one, but not a POST, which would report a false down;
+//   - unix_socket and an SSH tunnel: the socket check and the tunnel are set
+//     up per execution, so there is no connection to keep;
+//   - a period above MaxReuseConnectionsPeriod, when the spec carries one
+//     (the checks service enforces it through MaxPeriodHint otherwise).
+func validateReuseConnections(cfg *HTTPConfig, spec *checkerdef.CheckSpec) error {
+	if !cfg.ReuseConnections {
+		return nil
+	}
+
+	if method := strings.ToUpper(cfg.Method); method != "" && method != http.MethodGet && method != http.MethodHead {
+		return checkerdef.NewConfigError(ReuseConnectionsConfigKey, "only available with the GET and HEAD methods")
+	}
+
+	if cfg.UnixSocket != "" {
+		return checkerdef.NewConfigError(ReuseConnectionsConfigKey, "cannot be combined with unix_socket")
+	}
+
+	if _, tunneled := checkerdef.TunnelCheckUIDFrom(spec.Config); tunneled {
+		return checkerdef.NewConfigError(ReuseConnectionsConfigKey, "cannot be combined with an SSH tunnel")
+	}
+
+	if spec.Period > MaxReuseConnectionsPeriod {
+		return checkerdef.NewConfigError(ReuseConnectionsConfigKey, "needs a period of at most 90s")
 	}
 
 	return nil

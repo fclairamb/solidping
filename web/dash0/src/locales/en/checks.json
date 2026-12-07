@@ -1181,6 +1181,8 @@
     "httpVersion3Tunneled": "HTTP/3 is not available on a tunneled check: tunnels only carry TCP.",
     "captureFailingResponse": "Capture the failing response",
     "captureFailingResponseHelp": "When this check fails, the response it received (status line, headers with sensitive values redacted, and up to 16 KB of the body) is kept on the incident it opens. Response bodies can contain personal data — the capture is visible to your team only and never appears on a status page.",
+    "reuseConnections": "Reuse the connection between probes",
+    "reuseConnectionsHelp": "Keeps the connection open between probes, so the response time measures the request itself instead of a new DNS lookup, connection and TLS handshake each time. The host is still resolved on every probe, and the connection is replaced at least every 10 minutes or after a failed probe. Needs a period of 90 seconds or less.",
     "requestBody": "Request body",
     "requestBodyDescription": "Sent as-is. Set a Content-Type header to match (e.g. application/json).",
     "requestHeaders": "Request headers",
@@ -1775,6 +1777,7 @@
     "viewLabel": "Chart view",
     "noData": "No timing data in this period.",
     "coverage": "Timing data for {{count}} of {{total}} periods",
+    "reusedConnection": "Reused connection: this probe opened no connection and ran no TLS handshake.",
     "phase": {
       "redirect": "Redirects",
       "dns": "DNS lookup",

@@ -130,6 +130,9 @@
     },
     "capture_failure_response": {
       "type": "boolean"
+    },
+    "reuseConnections": {
+      "type": "boolean"
     }
   },
   "type": "object",

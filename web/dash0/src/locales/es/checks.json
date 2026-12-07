@@ -1181,6 +1181,8 @@
     "httpVersion3Tunneled": "HTTP/3 no está disponible en una comprobación con túnel: los túneles solo transportan TCP.",
     "captureFailingResponse": "Capturar la respuesta fallida",
     "captureFailingResponseHelp": "Cuando esta comprobación falla, la respuesta recibida (línea de estado, cabeceras con valores sensibles ocultos y hasta 16 KB del cuerpo) se guarda en el incidente que abre. Los cuerpos de respuesta pueden contener datos personales — la captura solo es visible para tu equipo y nunca aparece en una página de estado.",
+    "reuseConnections": "Reutilizar la conexión entre sondeos",
+    "reuseConnectionsHelp": "Mantiene la conexión abierta entre sondeos, de modo que el tiempo de respuesta mide la petición en sí en lugar de una nueva resolución DNS, conexión y negociación TLS cada vez. El host se sigue resolviendo en cada sondeo, y la conexión se sustituye al menos cada 10 minutos o tras un sondeo fallido. Requiere un periodo de 90 segundos o menos.",
     "requestBody": "Cuerpo de la solicitud",
     "requestBodyDescription": "Se envía tal cual. Añade una cabecera Content-Type acorde (p. ej. application/json).",
     "requestHeaders": "Cabeceras de la solicitud",
@@ -1775,6 +1777,7 @@
     "viewLabel": "Vista del gráfico",
     "noData": "Sin datos de tiempos en este período.",
     "coverage": "Datos de tiempos de {{count}} de {{total}} períodos",
+    "reusedConnection": "Conexión reutilizada: este sondeo no abrió ninguna conexión ni hizo negociación TLS.",
     "phase": {
       "redirect": "Redirecciones",
       "dns": "Resolución DNS",

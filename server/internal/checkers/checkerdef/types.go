@@ -33,6 +33,21 @@ type MinPeriodHint interface {
 	MinPeriodHint() time.Duration
 }
 
+// MaxPeriodHint is the optional interface a Config implements when its
+// CONTENT caps the check's period below the type's own maximum: today, an HTTP
+// check that reuses its connection (an idle connection does not outlive 90
+// seconds, so a longer period has nothing to reuse). Returning 0 means "no
+// opinion". Consulted at validation time, like MinPeriodHint.
+type MaxPeriodHint interface {
+	MaxPeriodHint() time.Duration
+}
+
+// MaxPeriodHintReason is the optional companion of MaxPeriodHint: the
+// sentence appended to the refusal so it says what the user can do.
+type MaxPeriodHintReason interface {
+	MaxPeriodHintReason() string
+}
+
 // UnitsPerRunHint is the optional interface a Config implements when one run
 // of the check costs more than one execution against the org's
 // checks-per-minute budget (spec 2026-10-03-03): a website crawl fetching up

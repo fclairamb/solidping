@@ -32,6 +32,7 @@ function baseState(overrides: Partial<HttpState> = {}): HttpState {
     expectedFinalUrl: "",
     httpVersion: "1.1",
     captureFailureResponse: false,
+    reuseConnections: false,
     unixSocket: "",
     authDirty: false,
     headersDirty: false,
@@ -306,6 +307,38 @@ describe("httpModule — captureFailureResponse round-trip", () => {
       baseState({ captureFailureResponse: true }),
     );
     expect(httpModule.fromConfig(config).captureFailureResponse).toBe(true);
+  });
+});
+
+describe("httpModule — reuseConnections", () => {
+  it("is off and absent by default", () => {
+    expect(httpModule.fromConfig({ url: "https://acme.com" }).reuseConnections).toBe(false);
+    expect(httpModule.toConfig(baseState()).config).not.toHaveProperty("reuseConnections");
+  });
+
+  it("shows in the Advanced summary when on", () => {
+    expect(httpOptionsSummary(baseState({ reuseConnections: true })).text).toContain("connection reused");
+    expect(httpOptionsSummary(baseState({ reuseConnections: true, method: "POST" })).text).not.toContain("connection reused");
+  });
+
+  it("round-trips when on", () => {
+    const { config } = httpModule.toConfig(baseState({ reuseConnections: true }));
+    expect(config.reuseConnections).toBe(true);
+    expect(httpModule.fromConfig(config).reuseConnections).toBe(true);
+  });
+
+  it("is dropped for a method other than GET or HEAD, and with a socket", () => {
+    expect(
+      httpModule.toConfig(baseState({ reuseConnections: true, method: "POST" })).config,
+    ).not.toHaveProperty("reuseConnections");
+    expect(
+      httpModule.toConfig(baseState({ reuseConnections: true, method: "HEAD" })).config.reuseConnections,
+    ).toBe(true);
+    expect(
+      httpModule.toConfig(
+        baseState({ reuseConnections: true, url: "http://localhost/", unixSocket: "/run/app.sock" }),
+      ).config,
+    ).not.toHaveProperty("reuseConnections");
   });
 });
 

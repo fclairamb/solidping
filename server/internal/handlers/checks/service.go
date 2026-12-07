@@ -374,7 +374,8 @@ func validateConfigOnlyPatchFloor(check *models.Check, reqPeriod *string) error 
 }
 
 // validateConfigDerivedFloor holds an unchanged period to the floor a NEW
-// config raises (see configPeriodHint), and to nothing else.
+// config raises (see configPeriodHint) and to the ceiling it sets (see
+// configMaxPeriodHint), and to nothing else.
 func validateConfigDerivedFloor(checkType string, period time.Duration, config checkerdef.Config) error {
 	if period == 0 || checkerdef.CheckType(checkType) == checkerdef.CheckTypeSleep {
 		return nil
@@ -384,7 +385,32 @@ func validateConfigDerivedFloor(checkType string, period time.Duration, config c
 		return &periodBoundError{CheckType: checkType, Bound: hint, Reason: reason}
 	}
 
+	if ceiling, reason := configMaxPeriodHint(config); ceiling > 0 && period > ceiling {
+		return &periodBoundError{CheckType: checkType, Bound: ceiling, TooLong: true, Reason: reason}
+	}
+
 	return nil
+}
+
+// configMaxPeriodHint is the config-derived ceiling and the sentence
+// explaining it (an HTTP check reusing its connection, issue 1291).
+func configMaxPeriodHint(config checkerdef.Config) (time.Duration, string) {
+	hinter, ok := config.(checkerdef.MaxPeriodHint)
+	if !ok || config == nil {
+		return 0, ""
+	}
+
+	ceiling := hinter.MaxPeriodHint()
+	if ceiling == 0 {
+		return 0, ""
+	}
+
+	reason := ""
+	if reasoner, hasReason := config.(checkerdef.MaxPeriodHintReason); hasReason {
+		reason = reasoner.MaxPeriodHintReason()
+	}
+
+	return ceiling, reason
 }
 
 // configPeriodHint is the config-derived floor and the sentence explaining it:
@@ -485,8 +511,15 @@ func validatePeriodBounds(
 		return &periodBoundError{CheckType: checkType, Bound: minPeriod, Reason: reason}
 	}
 
+	// min(type ceiling, config-derived ceiling).
+	var maxReason string
+
+	if ceiling, ceilingReason := configMaxPeriodHint(config); ceiling > 0 && (maxPeriod == 0 || ceiling < maxPeriod) {
+		maxPeriod, maxReason = ceiling, ceilingReason
+	}
+
 	if maxPeriod > 0 && period > maxPeriod {
-		return &periodBoundError{CheckType: checkType, Bound: maxPeriod, TooLong: true}
+		return &periodBoundError{CheckType: checkType, Bound: maxPeriod, TooLong: true, Reason: maxReason}
 	}
 
 	return nil
