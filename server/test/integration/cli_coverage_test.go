@@ -255,7 +255,9 @@ func TestCLICoverage_OrgDependencyGraph(t *testing.T) {
 	})
 	r.NoError(err)
 
-	resp, err := apiClient.GetOrgDependencyGraphWithResponse(ctx, TestOrgSlug)
+	includeIsolated := false
+	resp, err := apiClient.GetOrgDependencyGraphWithResponse(ctx, TestOrgSlug,
+		&client.GetOrgDependencyGraphParams{IncludeIsolated: &includeIsolated})
 	r.NoError(err)
 	r.Equal(200, resp.StatusCode())
 	r.NotNil(resp.JSON200)

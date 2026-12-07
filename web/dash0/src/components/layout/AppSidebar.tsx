@@ -19,6 +19,7 @@ import {
   Target,
   MessageSquare,
   Workflow,
+  Network,
   Wrench,
 } from "lucide-react";
 import {
@@ -64,6 +65,7 @@ interface NavItem {
   path:
     | "/orgs/$org"
     | "/orgs/$org/checks"
+    | "/orgs/$org/dependency-tree"
     | "/orgs/$org/incidents"
     | "/orgs/$org/events"
     | "/orgs/$org/slos"
@@ -97,6 +99,7 @@ const navGroups: NavGroup[] = [
       { titleKey: "incidents", path: "/orgs/$org/incidents", icon: AlertTriangle },
       { titleKey: "events", path: "/orgs/$org/events", icon: Calendar },
       { titleKey: "slos", path: "/orgs/$org/slos", icon: Target },
+      { titleKey: "dependencyTree", path: "/orgs/$org/dependency-tree", icon: Network },
     ],
   },
   {

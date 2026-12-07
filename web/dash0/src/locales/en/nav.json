@@ -1,9 +1,9 @@
 {
   "dashboard": "Dashboard",
   "checks": "Checks",
+  "dependencyTree": "Dependency tree",
   "scheduling": "Scheduling",
   "incidents": "Incidents",
-  "dependencies": "Dependencies",
   "onCall": "On-call",
   "escalationPolicies": "Escalation policies",
   "events": "Events",

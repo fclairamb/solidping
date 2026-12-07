@@ -1,0 +1,83 @@
+{
+  "title": "Árbol de dependencias",
+  "purpose": "Cómo se dependen las verificaciones entre sí — vea qué está funcionando y dónde empezó un fallo.",
+  "actions": {
+    "fit": "Ajustar",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "clearFocus": "Quitar el foco",
+    "expandAll": "Expandir todo",
+    "collapse": "Contraer",
+    "expandConfirmTitle": "¿Mostrar {{count}} nodos?",
+    "expandConfirmBody": "Los gráficos grandes se vuelven lentos. Los filtros, o enfocar un nodo, reducen la vista más rápido.",
+    "confirm": "Expandir igualmente",
+    "cancel": "Cancelar",
+    "expandDisabledTitle": "Demasiados nodos para mostrar — use los filtros, la búsqueda o el foco."
+  },
+  "filters": {
+    "search": "Búsqueda",
+    "searchPlaceholder": "Buscar por nombre o slug…",
+    "status": "Estado",
+    "allStatuses": "Todos los estados",
+    "type": "Tipo",
+    "allTypes": "Todos los tipos",
+    "group": "Grupo",
+    "allGroups": "Todos los grupos",
+    "kind": "Tipo de dependencia",
+    "kindAll": "Todas las dependencias",
+    "kindHard": "Fuerte",
+    "kindSoft": "Suave",
+    "showDisconnected": "Mostrar verificaciones sin dependencias",
+    "clear": "Quitar filtros",
+    "activeCount": "{{count}} activos"
+  },
+  "hiddenCount": "+{{count}} ocultos",
+  "status": {
+    "up": "Funcionando",
+    "down": "Caído",
+    "warning": "Advertencia",
+    "degraded": "Degradado",
+    "stale": "Sin datos",
+    "validating": "Validando",
+    "created": "Creado",
+    "unknown": "Desconocido"
+  },
+  "incident": {
+    "rootCause": "Incidente abierto — origen de la cascada",
+    "rolledUp": "Incidente agrupado bajo otro nodo"
+  },
+  "empty": {
+    "noDependenciesTitle": "Aún no hay dependencias",
+    "noDependenciesBody": "Una dependencia enlaza una verificación con otra: cuando el padre falla, el aviso del hijo se agrupa bajo él en lugar de dispararse por separado. Abra una verificación, elija Editar y añada padres en Dependencias para construir su gráfico.",
+    "noDependenciesAction": "Abrir la lista de verificaciones",
+    "noMatchesTitle": "Nada coincide con estos filtros",
+    "noMatchesBody": "Pruebe a ampliar los filtros de estado, tipo o búsqueda.",
+    "noMatchesAction": "Quitar filtros"
+  },
+  "cycle": {
+    "banner": "Se encontró un ciclo de dependencias en los datos, así que una dependencia se ignoró al dibujar el gráfico. Las dependencias se comprueban normalmente para evitar ciclos — por favor, repórtelo."
+  },
+  "focusedOn": "Foco en {{name}} — se muestran sus dependencias más cercanas.",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "Grupo: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Árbol de dependencias como lista",
+    "statusColumn": "Estado",
+    "nameColumn": "Nombre",
+    "typeColumn": "Tipo",
+    "groupColumn": "Grupo",
+    "canvasLabel": "Gráfico de dependencias. Use las flechas para moverse entre nodos, Entrada para abrir, F para enfocar, Esc para limpiar."
+  },
+  "panel": {
+    "disabled": "Desactivado",
+    "checkType": "Tipo de comprobación",
+    "group": "Grupo de comprobaciones",
+    "lastStatusChange": "Último cambio de estado",
+    "openCheck": "Abrir la comprobación",
+    "editDependencies": "Editar dependencias",
+    "openIncidents": "Abrir incidentes",
+    "focus": "Enfocar este nodo"
+  }
+}

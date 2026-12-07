@@ -1,0 +1,83 @@
+{
+  "title": "Dependency tree",
+  "purpose": "How checks depend on each other — see what is up and where a failure started.",
+  "actions": {
+    "fit": "Fit",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "clearFocus": "Clear focus",
+    "expandAll": "Expand all",
+    "collapse": "Collapse",
+    "expandConfirmTitle": "Render {{count}} nodes?",
+    "expandConfirmBody": "Large graphs get slow. Filters, or focusing a node, are faster ways to cut this down.",
+    "confirm": "Expand anyway",
+    "cancel": "Cancel",
+    "expandDisabledTitle": "Too many nodes to render — use the filters, search or focus instead."
+  },
+  "filters": {
+    "search": "Search",
+    "searchPlaceholder": "Search by name or slug…",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "type": "Type",
+    "allTypes": "All types",
+    "group": "Group",
+    "allGroups": "All groups",
+    "kind": "Edge kind",
+    "kindAll": "All edges",
+    "kindHard": "Hard",
+    "kindSoft": "Soft",
+    "showDisconnected": "Show disconnected checks",
+    "clear": "Clear filters",
+    "activeCount": "{{count}} active"
+  },
+  "hiddenCount": "+{{count}} hidden",
+  "status": {
+    "up": "Up",
+    "down": "Down",
+    "warning": "Warning",
+    "degraded": "Degraded",
+    "stale": "Stale",
+    "validating": "Validating",
+    "created": "Created",
+    "unknown": "Unknown"
+  },
+  "incident": {
+    "rootCause": "Open incident — root of the cascade",
+    "rolledUp": "Incident rolled up under another node"
+  },
+  "empty": {
+    "noDependenciesTitle": "No dependencies yet",
+    "noDependenciesBody": "A dependency links one check to another: when the parent fails, the child's paging rolls up under it instead of firing separately. Open a check, choose Edit, and add parents under Dependencies to build your graph.",
+    "noDependenciesAction": "Open the checks list",
+    "noMatchesTitle": "Nothing matches these filters",
+    "noMatchesBody": "Try widening the status, type or search filters.",
+    "noMatchesAction": "Clear filters"
+  },
+  "cycle": {
+    "banner": "A dependency cycle was found in the data, so one edge was ignored to draw the graph. Dependencies are normally checked to prevent cycles — please report this."
+  },
+  "focusedOn": "Focused on {{name}} — showing its closest dependencies.",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "Group: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Dependency tree as a list",
+    "statusColumn": "Status",
+    "nameColumn": "Name",
+    "typeColumn": "Type",
+    "groupColumn": "Group",
+    "canvasLabel": "Dependency graph. Use the arrow keys to move between nodes, Enter to open, F to focus, Escape to clear."
+  },
+  "panel": {
+    "disabled": "Disabled",
+    "checkType": "Check type",
+    "group": "Check group",
+    "lastStatusChange": "Last status change",
+    "openCheck": "Open check",
+    "editDependencies": "Edit dependencies",
+    "openIncidents": "Open incidents",
+    "focus": "Focus on this node"
+  }
+}
