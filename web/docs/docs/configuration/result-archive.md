@@ -70,6 +70,10 @@ Two limits keep a request small, both checked before any file is read:
   (`400 TOO_MANY_RESULTS`). The dashboard then says "N results in this range.
   Zoom in to under 10,000 to see them one by one."
 
+A request reads only the archive files that the rollups of the window say
+exist: one file per compacted day, plus one per hour not compacted into its
+day yet. A month of compacted days is about 31 reads.
+
 Periods compacted while the archive was off, or whose files were deleted from
 the storage, have no detail: the dashboard says "No detail archived for this
 period." and a result page falls back to the summary, as before. Rollup rows

@@ -86,21 +86,19 @@ func (s *Service) listFromArchive(
 
 	checkUID := filter.CheckUIDs[0]
 
-	count, err := s.countWindowResults(ctx, orgUID, checkUID, from, until)
+	rollups, err := s.windowRollups(ctx, orgUID, checkUID, from, until)
 	if err != nil {
 		return nil, true, err
 	}
 
-	if count > archive.MaxResults {
-		return nil, true, &TooManyResultsError{Count: count, Limit: archive.MaxResults}
+	if rollups.count > archive.MaxResults {
+		return nil, true, &TooManyResultsError{Count: rollups.count, Limit: archive.MaxResults}
 	}
 
-	merged, err := s.mergedWindowRows(ctx, orgUID, filter, bound, from, until)
+	merged, err := s.mergedWindowRows(ctx, orgUID, opts.Size, filter, bound, from, until, rollups.files)
 	if err != nil {
 		return nil, true, err
 	}
-
-	merged = applyCursor(merged, filter)
 
 	hasMore := len(merged) > opts.Size
 	if hasMore {
@@ -110,14 +108,28 @@ func (s *Service) listFromArchive(
 	return s.archiveListResponse(ctx, orgUID, opts, filter, merged, hasMore), true, nil
 }
 
-// countWindowResults sums total_checks over the rollup rows of the check that
-// start in [from, until): one database query, no storage call.
-func (s *Service) countWindowResults(
+// windowSummary is what the rollup rows of a window tell the archive read.
+type windowSummary struct {
+	// count sums total_checks over the rollups that start in [from, until).
+	count int
+	// files are the archive files the rollups declare (archived true, or
+	// unknown for rows that predate the column): the hour file of an hour
+	// rollup, the day file of a day rollup, the day files of a month rollup.
+	files archive.Files
+}
+
+// windowRollups reads the rollup rows of the check over the window: one
+// database query (paged), no storage call. It starts at the first day of the
+// month of from, so the day and month rollups covering the start of the window
+// are seen; only the rollups that start at or after from are counted.
+func (s *Service) windowRollups(
 	ctx context.Context, orgUID, checkUID string, from, until time.Time,
-) (int, error) {
+) (*windowSummary, error) {
 	const pageSize = 2000
 
-	total := 0
+	summary := &windowSummary{}
+	utcFrom := from.UTC()
+	monthStart := time.Date(utcFrom.Year(), utcFrom.Month(), 1, 0, 0, 0, 0, time.UTC)
 
 	var cursorTime *time.Time
 
@@ -128,7 +140,7 @@ func (s *Service) countWindowResults(
 			OrganizationUID:  orgUID,
 			CheckUIDs:        []string{checkUID},
 			PeriodTypes:      []string{models.PeriodTypeHour, models.PeriodTypeDay, models.PeriodTypeMonth},
-			PeriodStartAfter: &from,
+			PeriodStartAfter: &monthStart,
 			PeriodEndBefore:  &until,
 			CursorTimestamp:  cursorTime,
 			CursorUID:        cursorUID,
@@ -136,17 +148,19 @@ func (s *Service) countWindowResults(
 			SkipBlobs:        true,
 		})
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		for _, row := range resp.Results {
-			if row.TotalChecks != nil {
-				total += *row.TotalChecks
+			if row.TotalChecks != nil && !row.PeriodStart.Before(from) {
+				summary.count += *row.TotalChecks
 			}
+
+			summary.declare(row, from, until)
 		}
 
 		if len(resp.Results) < pageSize {
-			return total, nil
+			return summary, nil
 		}
 
 		last := resp.Results[len(resp.Results)-1]
@@ -154,16 +168,47 @@ func (s *Service) countWindowResults(
 	}
 }
 
-// mergedWindowRows returns the archive rows of [from, until) merged by uid with
-// the database raw rows of the same window (it can straddle the retention
-// edge, and a late row can sit in both), filtered by region and status, newest
-// first.
+// declare adds the archive files a rollup row declares, when its period
+// overlaps [from, until). archived false means the period was compacted with
+// archiving off: there is no file.
+func (w *windowSummary) declare(row *models.Result, from, until time.Time) {
+	if row.Archived != nil && !*row.Archived {
+		return
+	}
+
+	start := row.PeriodStart.UTC()
+
+	switch row.PeriodType {
+	case models.PeriodTypeHour:
+		if start.Add(time.Hour).After(from) {
+			w.files.Hours = append(w.files.Hours, start)
+		}
+	case models.PeriodTypeDay:
+		if start.AddDate(0, 0, 1).After(from) {
+			w.files.Days = append(w.files.Days, start)
+		}
+	case models.PeriodTypeMonth:
+		for day := start; day.Before(start.AddDate(0, 1, 0)) && day.Before(until); day = day.AddDate(0, 0, 1) {
+			if day.AddDate(0, 0, 1).After(from) {
+				w.files.Days = append(w.files.Days, day)
+			}
+		}
+	}
+}
+
+// mergedWindowRows returns the first size+1 rows after the cursor, newest
+// first: the archive rows of [from, until) merged by uid with the database raw
+// rows of the same window (it can straddle the retention edge, and a late row
+// can sit in both), filtered by region and status. The archive reads only the
+// files the rollups declare; the database reads only size+1 rows after the
+// cursor.
 func (s *Service) mergedWindowRows(
-	ctx context.Context, orgUID string, filter *models.ListResultsFilter, bound, from, until time.Time,
+	ctx context.Context, orgUID string, size int, filter *models.ListResultsFilter,
+	bound, from, until time.Time, files archive.Files,
 ) ([]*models.Result, error) {
 	checkUID := filter.CheckUIDs[0]
 
-	rows, err := s.archive.Rows(ctx, orgUID, checkUID, from, until)
+	rows, err := s.archive.Rows(ctx, orgUID, checkUID, from, until, files)
 	if err != nil {
 		return nil, fmt.Errorf("read archive: %w", err)
 	}
@@ -176,17 +221,16 @@ func (s *Service) mergedWindowRows(
 			return nil, convErr
 		}
 
-		if matchesFilter(res, filter) {
+		if matchesFilter(res, filter) && afterCursor(res, filter) {
 			byUID[res.UID] = res
 		}
 	}
 
 	if until.After(bound) {
 		dbFilter := *filter
-		dbFilter.CursorTimestamp, dbFilter.CursorUID = nil, nil
 		dbFilter.PeriodStartAfter = &bound
 		dbFilter.PeriodEndBefore = &until
-		dbFilter.Limit = archive.MaxResults + 1
+		dbFilter.Limit = size + 1
 
 		dbRows, dbErr := s.db.ListResults(sloghook.WithCallsite(ctx, "results.archive_merge"), &dbFilter)
 		if dbErr != nil {
@@ -211,6 +255,10 @@ func (s *Service) mergedWindowRows(
 		return strings.Compare(b.UID, a.UID)
 	})
 
+	if len(merged) > size+1 {
+		merged = merged[:size+1]
+	}
+
 	return merged, nil
 }
 
@@ -227,23 +275,16 @@ func matchesFilter(res *models.Result, filter *models.ListResultsFilter) bool {
 	return true
 }
 
-// applyCursor keeps the rows strictly after the cursor of the list order
-// (period_start DESC, uid DESC). The rows are already newest first.
-func applyCursor(rows []*models.Result, filter *models.ListResultsFilter) []*models.Result {
+// afterCursor tells whether a row comes strictly after the cursor of the list
+// order (period_start DESC, uid DESC).
+func afterCursor(res *models.Result, filter *models.ListResultsFilter) bool {
 	if filter.CursorTimestamp == nil || filter.CursorUID == nil {
-		return rows
+		return true
 	}
 
-	kept := rows[:0]
+	c := res.PeriodStart.Compare(*filter.CursorTimestamp)
 
-	for _, row := range rows {
-		c := row.PeriodStart.Compare(*filter.CursorTimestamp)
-		if c < 0 || (c == 0 && row.UID < *filter.CursorUID) {
-			kept = append(kept, row)
-		}
-	}
-
-	return kept
+	return c < 0 || (c == 0 && res.UID < *filter.CursorUID)
 }
 
 // archiveListResponse builds the response of a list served from the archive.
