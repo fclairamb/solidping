@@ -182,6 +182,15 @@ func TestAnthropicTextReply(t *testing.T) {
 	r.Equal("end_turn", resp.StopReason)
 	r.Equal(ai.Usage{InputTokens: 15, OutputTokens: 2}, resp.Usage)
 	r.Equal(testKey, fake.lastHdr.Get("X-Api-Key"))
+	// The key travels once: SDK v2 would put it in Authorization by default.
+	r.Empty(fake.lastHdr.Get("Authorization"))
+
+	// SDK v2 speaks API version 2026-10-21, which rejects the sampling
+	// parameters (temperature, top_p, top_k) with a 400: never send them.
+	r.Equal("2026-10-21", fake.lastHdr.Get("Anthropic-Version"))
+	r.NotContains(fake.lastReq, "temperature")
+	r.NotContains(fake.lastReq, "top_p")
+	r.NotContains(fake.lastReq, "top_k")
 
 	// The system prompt carries a cache breakpoint.
 	system, _ := fake.lastReq["system"].([]any)
