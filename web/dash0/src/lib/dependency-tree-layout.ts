@@ -5,7 +5,10 @@ import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
 // should not hand-roll: rank assignment, crossing minimisation and edge
 // routing with node avoidance are a solved problem, and a bespoke
 // 500-line approximation kept producing lines through cards and long shared
-// rails (see spec 2026-12-06-01, "Layout engine"). What stays ours is
+// rails (see spec 2026-12-06-01, "Layout engine"). Edges are drawn as
+// right-angle polylines along ELK's orthogonal route — measured on both the
+// demo and an 11-node fixture, that route has the same crossing/clearance
+// numbers as splines, so the choice is purely visual. What stays ours is
 // everything ELK has no opinion about: which node is what, status colours,
 // the two incident rings, keyboard order, and the layout *contract* the page
 // and canvas consume.
@@ -70,6 +73,14 @@ export interface LayoutOptions {
   nodeGap?: number;
   /** Distance between edge routes, and between an edge and a card it passes. */
   edgeGap?: number;
+  /**
+   * Vertical room between a card's border and an edge's horizontal run in the
+   * band below it. ELK's default is 10px, which puts a turn almost flush with
+   * the card and reads as a border rather than as a separate line. 44px leaves
+   * ~34px of *visible* clearance once the open-incident ring (7px + 3px stroke)
+   * is drawn around the card.
+   */
+  edgeTurnGap?: number;
   padding?: number;
 }
 
@@ -79,6 +90,7 @@ export const DEFAULT_LAYOUT_OPTIONS: Required<LayoutOptions> = {
   rankGap: 80,
   nodeGap: 45,
   edgeGap: 16,
+  edgeTurnGap: 44,
   padding: 24,
 };
 
@@ -136,20 +148,24 @@ export async function layoutDependencyTree(
   const elk = new Elk();
 
   // Transitive closure is off: our edges are plain arrows, and the layered
-  // algorithm only needs the direct relations. `edgeRouting: SPLINES` is the
-  // reason this change exists — it routes around cards and produces one
-  // distinguishable curve per dependency instead of shared orthogonal lanes.
+  // algorithm only needs the direct relations. ORTHOGONAL is the reason this
+  // change exists: ELK gives every edge its own lane inside the gaps, so a
+  // bundle no longer collapses onto one shared riser, and it keeps the route
+  // clear of the cards. Straight segments, no curve smoothing.
   const graph: ElkNode = {
     id: "root",
     layoutOptions: {
       "elk.algorithm": "layered",
       "elk.direction": "DOWN",
-      "elk.edgeRouting": "SPLINES",
+      "elk.edgeRouting": "ORTHOGONAL",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
       "elk.spacing.nodeNode": String(o.nodeGap),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(o.rankGap),
       "elk.spacing.edgeNode": String(o.edgeGap),
+      // Where a route turns after leaving a card. ELK's 10px default hugs the
+      // card; 32px makes the horizontal run read as its own line.
+      "elk.layered.spacing.edgeNodeBetweenLayers": String(o.edgeTurnGap),
       "elk.spacing.edgeEdge": String(Math.round(o.edgeGap * 0.75)),
       "elk.padding": `[top=${o.padding},left=${o.padding},bottom=${o.padding},right=${o.padding}]`,
     },
@@ -228,7 +244,7 @@ export async function layoutDependencyTree(
       parentCheckUid: e.parentCheckUid,
       childCheckUid: e.childCheckUid,
       kind: e.kind,
-      d: splinePath(points),
+      d: polylinePath(points),
     };
   });
 
@@ -321,25 +337,28 @@ function countComponents(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): nu
 }
 
 /**
- * splinePath renders ELK's polyline as a Catmull-Rom spline expressed as cubic
- * Béziers. The curve stays inside the corridor the polyline defines (it cannot
- * wander into a card ELK routed around), and it reads as one continuous
- * connector instead of a series of hard joints.
+ * polylinePath renders ELK's orthogonal route as straight segments: one `H` or
+ * `V` per hop keeps the output readable in devtools and lets the intersection
+ * tests parse it directly. ELK already guarantees the route clears the cards
+ * and gives each edge its own lane, so no smoothing is needed (or wanted).
  */
-function splinePath(points: Array<{ x: number; y: number }>): string {
+function polylinePath(points: Array<{ x: number; y: number }>): string {
   if (points.length < 2) return "";
   const round = (n: number): number => Math.round(n * 10) / 10;
   let d = `M ${round(points[0].x)} ${round(points[0].y)}`;
-  for (let i = 0; i + 1 < points.length; i++) {
-    const p0 = points[i - 1] ?? points[i];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2] ?? points[i + 1];
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${round(c1x)} ${round(c1y)}, ${round(c2x)} ${round(c2y)}, ${round(p2.x)} ${round(p2.y)}`;
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1];
+    const current = points[i];
+    if (Math.abs(current.y - previous.y) < 0.5) {
+      d += ` H ${round(current.x)}`;
+    } else if (Math.abs(current.x - previous.x) < 0.5) {
+      d += ` V ${round(current.y)}`;
+    } else {
+      // ELK's orthogonal router should never hand us a diagonal; draw it as a
+      // two-step anyway so a diagonal can never silently become a straight
+      // line across a card.
+      d += ` H ${round(current.x)} V ${round(current.y)}`;
+    }
   }
   return d;
 }
@@ -350,27 +369,48 @@ function splinePath(points: Array<{ x: number; y: number }>): string {
  * path that is actually drawn rather than on the data it came from.
  */
 export function sampleEdgePath(d: string, step = 4): Array<{ x: number; y: number }> {
-  const numbers = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  if (numbers.length < 2) return [];
+  const commands = d.match(/[MHVLC][^MHVLC]*/g) ?? [];
   const out: Array<{ x: number; y: number }> = [];
-  let x = numbers[0];
-  let y = numbers[1];
-  out.push({ x, y });
-  // Every segment is "C c1x c1y c2x c2y x y" after the initial M.
-  for (let i = 2; i + 5 < numbers.length; i += 6) {
-    const [c1x, c1y, c2x, c2y, ex, ey] = numbers.slice(i, i + 6);
-    const steps = Math.max(2, Math.ceil(Math.hypot(ex - x, ey - y) / step));
+  let x = 0;
+  let y = 0;
+  const push = (nx: number, ny: number): void => {
+    const steps = Math.max(1, Math.ceil(Math.hypot(nx - x, ny - y) / step));
     for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      const mt = 1 - t;
-      const px =
-        mt * mt * mt * x + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * ex;
-      const py =
-        mt * mt * mt * y + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * ey;
-      out.push({ x: px, y: py });
+      out.push({ x: x + ((nx - x) * s) / steps, y: y + ((ny - y) * s) / steps });
     }
-    x = ex;
-    y = ey;
+    x = nx;
+    y = ny;
+  };
+  for (const command of commands) {
+    const numbers = (command.slice(1).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const kind = command[0];
+    if (kind === "M") {
+      x = numbers[0] ?? 0;
+      y = numbers[1] ?? 0;
+      out.push({ x, y });
+    } else if (kind === "L") {
+      push(numbers[0] ?? x, numbers[1] ?? y);
+    } else if (kind === "H") {
+      push(numbers[0] ?? x, y);
+    } else if (kind === "V") {
+      push(x, numbers[0] ?? y);
+    } else if (kind === "C" && numbers.length >= 6) {
+      // Legacy/defensive: sample the cubic.
+      const [c1x, c1y, c2x, c2y, ex, ey] = numbers;
+      const startX = x;
+      const startY = y;
+      const steps = Math.max(2, Math.ceil(Math.hypot(ex - x, ey - y) / step));
+      for (let s = 1; s <= steps; s++) {
+        const t = s / steps;
+        const mt = 1 - t;
+        out.push({
+          x: mt * mt * mt * startX + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * ex,
+          y: mt * mt * mt * startY + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * ey,
+        });
+      }
+      x = ex;
+      y = ey;
+    }
   }
   return out;
 }

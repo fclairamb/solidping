@@ -78,10 +78,11 @@ check is `down`, unless the operating system asks for reduced motion.
 
 Every edge runs from the **parent above to the dependent child below**: read it
 as "the child depends on the parent". There is no arrowhead — the top-to-bottom
-layering carries the direction. Edges are drawn as curves routed around the
-cards, so a line never runs across a check box (the layout engine is ELK's
-layered algorithm, loaded only by this page). Layout is deterministic: the same
-graph renders in the same order every time.
+layering carries the direction. Edges are drawn as right-angle lines that route around
+the cards, so a line never runs across a check box and bundled dependencies
+don't collapse onto one shared line (the layout engine is ELK's layered
+algorithm, loaded only by this page). Layout is deterministic: the same graph
+renders in the same order every time.
 
 Each node's second line shows its check type and check group UID
 (`http · <group uid>`), or its slug when it has no type.

@@ -115,6 +115,34 @@ describe("layoutDependencyTree — topology", () => {
   });
 });
 
+describe("layoutDependencyTree — lines do not hug the cards", () => {
+  // Owner feedback: a route that turns almost flush with the card it just left
+  // reads as a border, not as a separate line. ELK's default (10px) does that.
+  it("turns at least 24px below the card it left, and above the card it enters", async () => {
+    const nodes = [node("db"), node("api"), node("web"), node("jobs")];
+    const edges = [edge("db", "api"), edge("api", "web"), edge("api", "jobs")];
+    const layout = await layoutDependencyTree(nodes, edges);
+    const boxes = boxByUid(layout);
+
+    for (const path of layout.edges) {
+      const parent = boxes.get(path.parentCheckUid)!;
+      const child = boxes.get(path.childCheckUid)!;
+      const samples = sampleEdgePath(path.d, 1);
+      // First sample that is already below the parent card and moving sideways.
+      for (let i = 1; i < samples.length; i++) {
+        const previous = samples[i - 1];
+        const current = samples[i];
+        const horizontal = Math.abs(current.y - previous.y) < 0.01;
+        if (!horizontal || current.y <= parent.y + parent.height) continue;
+        expect(current.y - (parent.y + parent.height)).toBeGreaterThanOrEqual(24);
+        // …and it must not hug the card it is heading into either.
+        expect(child.y - current.y).toBeGreaterThanOrEqual(24);
+        break;
+      }
+    }
+  });
+});
+
 describe("layoutDependencyTree — no card is ever drawn over", () => {
   it("routes every edge clear of the cards it passes (multi-rank edges included)", async () => {
     const nodes = [

@@ -8098,7 +8098,7 @@ const { layout } = useDependencyTreeLayout(nodes, edges);
     <Section
       id="dependency-tree-canvas"
       title="Dependency tree canvas"
-      description="Org-wide dependency topology with a live health overlay (dependency tree page, spec 2026-12-06-01). Top-to-bottom layered SVG laid out by ELK (the layered algorithm Mermaid bundles) through lib/dependency-tree-layout.ts: curves are routed around the cards, ranks are minimized for crossings, and the result is deterministic. Colour is never the only signal: every status pairs with a glyph, and the two open-incident states differ by ring style (solid root cause vs dashed rollup). Sample below: api gateway is down and is the root of the cascade; public status page and db primary are its rolled-up children; edge gateway hangs off a soft edge. The node data is a fixture at the bottom of this file."
+      description="Org-wide dependency topology with a live health overlay (dependency tree page, spec 2026-12-06-01). Top-to-bottom layered SVG laid out by ELK (the layered algorithm Mermaid bundles) through lib/dependency-tree-layout.ts: right-angle routes stay clear of the cards, ranks are ordered to minimise crossings, and the result is deterministic. Colour is never the only signal: every status pairs with a glyph, and the two open-incident states differ by ring style (solid root cause vs dashed rollup). Sample below: api gateway is down and is the root of the cascade; public status page and db primary are its rolled-up children; edge gateway hangs off a soft edge. The node data is a fixture at the bottom of this file."
     >
       <ExampleRow
         preview={
