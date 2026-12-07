@@ -126,7 +126,13 @@ func Check(ctx context.Context, url string, timeout time.Duration) error {
 		return fmt.Errorf("build healthcheck request: %w", err)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	// The probe gets its own transport, without keep-alive: it is a single
+	// request, so pooling buys nothing, and sharing http.DefaultTransport let
+	// anything calling its CloseIdleConnections (an httptest.Server closing in
+	// a parallel test, for one) break a probe in flight.
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("healthcheck request failed: %w", err)
 	}
