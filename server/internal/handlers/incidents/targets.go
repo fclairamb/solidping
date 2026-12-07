@@ -336,7 +336,7 @@ func (s *Service) recordTargetsChanged(
 ) {
 	payload := models.JSONMap{payloadKeyAdded: added, payloadKeyRemoved: removed}
 	if actorUID != "" {
-		payload[payloadKeyActorUID] = actorUID
+		payload[payloadKeyActorUIDCamel] = actorUID
 	}
 
 	err := s.emitEvent(ctx, incident.OrganizationUID, models.EventTypeIncidentTargetsChanged, incident, payload)

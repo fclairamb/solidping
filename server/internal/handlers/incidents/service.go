@@ -109,6 +109,11 @@ const payloadKeyVia = "via"
 // default system actor. Used by the manual resolve / ack / snooze paths.
 const payloadKeyActorUID = "actor_uid"
 
+// payloadKeyActorUIDCamel is the camelCase actor key of the events whose
+// payload is camelCase throughout (incident.targets_changed, spec
+// 2026-12-07-01). emitEvent reads either key.
+const payloadKeyActorUIDCamel = "actorUid"
+
 // viaWeb identifies an action taken from the dashboard.
 const viaWeb = "web"
 
@@ -1912,7 +1917,7 @@ const (
 )
 
 // emitEvent creates an event for the incident lifecycle. When the payload
-// carries a non-empty `actor_uid` string, the recorded event is attributed
+// carries a non-empty `actor_uid` (or `actorUid`) string, the recorded event is attributed
 // to that user instead of the default system actor — used by the manual
 // resolve / ack / snooze paths so the audit trail keeps the operator UID.
 func (s *Service) emitEvent(
@@ -1921,9 +1926,13 @@ func (s *Service) emitEvent(
 	actorType := models.ActorTypeSystem
 	var actorUID *string
 	if payload != nil {
-		if uid, ok := payload[payloadKeyActorUID].(string); ok && uid != "" {
-			actorType = models.ActorTypeUser
-			actorUID = &uid
+		for _, key := range []string{payloadKeyActorUID, payloadKeyActorUIDCamel} {
+			if uid, ok := payload[key].(string); ok && uid != "" {
+				actorType = models.ActorTypeUser
+				actorUID = &uid
+
+				break
+			}
 		}
 	}
 

@@ -391,6 +391,34 @@ func TestIncidentTargets_AddAndRemove(t *testing.T) {
 	r.NoError(err)
 	r.Len(resp.Targets, 2)
 	r.Len(s.events(t, declared.UID, models.EventTypeIncidentTargetsChanged), 2)
+
+	// The camelCase payload names its actor as actorUid (spec 2026-12-07-01).
+	actor := models.NewUser("actor@acme.com")
+	r.NoError(s.dbSvc.CreateUser(ctx, actor))
+
+	resp, err = s.svc.AddIncidentTargets(ctx, s.org.Slug, &incidents.ChangeTargetsRequest{
+		IncidentUID: declared.UID, Checks: []string{"web"}, ActorUID: actor.UID,
+	})
+	r.NoError(err)
+
+	attributed := s.events(t, declared.UID, models.EventTypeIncidentTargetsChanged)
+	r.Len(attributed, 3)
+
+	var withActor *models.Event
+
+	for _, event := range attributed {
+		if event.ActorUID != nil {
+			withActor = event
+		}
+	}
+
+	r.NotNil(withActor)
+	r.Equal(actor.UID, *withActor.ActorUID)
+	r.Equal(actor.UID, withActor.Payload["actorUid"])
+	r.NotContains(withActor.Payload, "actor_uid")
+
+	resp, err = s.svc.RemoveIncidentTarget(ctx, s.org.Slug, declared.UID, targetUIDOf(resp, web.UID), "")
+	r.NoError(err)
 	r.False(s.reload(t, webInc).PagingSuppressed, "no longer covered and still down: it pages")
 
 	_, err = s.svc.RemoveIncidentTarget(ctx, s.org.Slug, declared.UID, uuid.New().String(), "")
@@ -464,4 +492,15 @@ func TestIncidentTargets_AddRace(t *testing.T) {
 			r.Equal(declared.UID, *inc.CausedByIncidentUID)
 		})
 	}
+}
+
+// targetUIDOf is the UID of the response's target row for one check.
+func targetUIDOf(resp *incidents.IncidentResponse, checkUID string) string {
+	for _, target := range resp.Targets {
+		if target.CheckUID != nil && *target.CheckUID == checkUID {
+			return target.UID
+		}
+	}
+
+	return ""
 }
