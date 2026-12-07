@@ -123,15 +123,20 @@ functional change).
 - `handlers/integrations/service.go:591` `validConnectionTypes` +
   `validateConnectionType` branch calling new `validateTelegramBotSettings`
   (chat_id regex, token shape, thread_id ≥ 0, format enum, silent bool).
-- `notifications/settings_drift_test.go:42` `senderSettingKeys()` +
-  `formTypesWithoutSenderCheck` entry: "no dash0 form this round
-  (API/Terraform only), see this spec".
+- `notifications/settings_drift_test.go:42` `senderSettingKeys()` with
+  `jsonTagNames(telegramBotSettings{})`; `models.ConnectionTypeTelegramBot`
+  added to `mustCover` once the form exists (no
+  `formTypesWithoutSenderCheck` entry).
 - Docs: Telegram BYO-bot section + table row in
   `web/docs/docs/configuration/notifications.md`; disambiguation
   cross-links both ways with
   `web/docs/docs/configuration/telegram.md` (instance bot).
-- No dash0, no severity-token, no OpenAPI, no migration, no Terraform
-  functional change.
+- dash0: `"telegram-bot"` in `ConnectionType` + `CAPABILITIES` +
+  `ALL_TYPES`, icon in `integration-icon.tsx`, per-type panel in
+  `integration-form.tsx` (bot_token, chat_id, thread_id, format, silent),
+  channel label + form keys in all locale bundles.
+- No severity-token, no OpenAPI, no migration, no Terraform functional
+  change.
 
 ### Test plan
 
@@ -173,16 +178,18 @@ functional change).
 - [ ] Create/update validation rejects malformed `chat_id`, `bot_token`,
       negative `thread_id`, bad `format`/`silent` (test-asserted).
 - [ ] `bot_token` encrypted at rest and masked in GET responses
-      (test-asserted); drift test green with the
-      `formTypesWithoutSenderCheck` exemption.
+      (test-asserted); drift test green with the telegram-bot panel in
+      `mustCover`.
 - [ ] No URL egress check on this type; no migration; no OpenAPI change.
 - [ ] Docs: BYO section + table row in `notifications.md`, disambiguated
       both ways from `telegram.md`.
-- [ ] `go test ./...` green in `server/`; no dash0 changes.
+- [ ] `go test ./...` green in `server/`.
+- [ ] dash0: `telegram-bot` creatable from the integrations form
+      (type in `ALL_TYPES`, panel writing exactly bot_token, chat_id,
+      thread_id, format, silent; icon and channel label resolve).
 
 ## Out of scope
 
-- dash0 form, icons, locales (API/Terraform-only creation this round).
 - Two-way interactions (ack buttons, callback plumbing) — instance-bot path
   territory.
 - `MarkdownV2` parse mode (HTML + plain cover the ask).
