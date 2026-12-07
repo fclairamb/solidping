@@ -51,3 +51,24 @@ Impact:
 
 - Whether `bound` from `archiveWindow` is the exact first instant the database still holds raw rows, so that cutting the archive read at `bound` loses no row of the boundary hour (`uptimebar.RawTierStart`, `archive.go:58`).
 - Whether any other reader of `Reader.Rows` relies on it reading the full window.
+
+## Outcome
+
+Reduced after review (2026-12-07) to the smallest change that removes the
+fan-out, to keep the list behaviour unchanged:
+
+- The rollup query the window already runs for the 10,000-result count also
+  declares the files that exist (`archive.Files`): hour files from hour
+  rollups, day files from day and month rollups, when `archived` is true or
+  null. `Reader.Rows` reads only those. This covers Proposal 2 for days and
+  hours alike and makes Proposal 1 moot: the part of the window the database
+  serves has no rollup yet, so no file of it is read.
+- Proposal 3 (day walk or cache) was dropped: with only existing files read,
+  a page costs at most one read per compacted day and per uncompacted hour of
+  the window, bounded by the 31-day window and the 10,000-result count. The
+  database part now reads `size+1` rows after the cursor instead of 10,001.
+- Proposal 4 (a file ceiling) was dropped: the 31-day window already bounds a
+  request to 32 day files and 745 hour files, and a lower ceiling would refuse
+  valid windows on deployments with a long hour retention.
+- One behaviour change: an archive file with no rollup row covering it (written
+  by hand, or whose rollups were deleted) is no longer listed.

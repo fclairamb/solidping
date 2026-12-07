@@ -110,25 +110,20 @@ checked before any storage access and defined next to the reader
 - span over 31 days: `400 VALIDATION_ERROR`;
 - more than 10,000 results: `400 TOO_MANY_RESULTS`. The count is the sum of
   `total_checks` of the check's rollup rows in the window, one database query.
-- more than 400 files to read (`maxFilesPerRequest`, `archive/reader.go`):
-  `400 TOO_MANY_RESULTS`, before any storage call.
 
-Storage fan-out (security scan 2026-12-07, BH1). The same rollup query lists
-the archived hour rollups of the window (`archived` true or null): an hour file
-only exists between its hour compaction and its day compaction, and during that
-time the hour has such a rollup. The reader reads the day file of every day,
-and the hour files of those hours only, so a 31-day window of compacted days is
-31 reads, not 775. The archive is read below `uptimebar.RawCompactionEdge`
-(the newest instant the aggregation compacts raw up to, moved up to the end of
-the newest hour, day or month rollup whose `archived` is true or null: after
-the raw retention is raised above the hour retention, a day past the edge can
-exist only as a day file and a day rollup), not below the raw read bound `RawTierStart`, which is
-`rawClampMargin` older: the rows between the two may be archive-only. The
-database serves `[RawTierStart, until)` with the cursor and `size+1` rows; a full
-database page whose rows are all newer than the archive part makes no storage call.
-`Reader.Newest` walks the archive backward from the cursor by 1, 2, 4 then 8
-days and stops once it holds more than a page, so paging re-reads a few days,
-not the whole window.
+Storage fan-out (security scan 2026-12-07, BH1, spec 2026-12-07-03). The same
+rollup query, started at the first day of the month of `from` so the day and
+month rollups covering the window start are seen, declares which files exist
+(`archive.Files`): the hour file of each hour rollup, the day file of each day
+rollup, the day files of each month rollup, when `archived` is true or null
+(null: compacted before the column existed). `archived` false means no file.
+Only those files are read, so a 31-day window of compacted days is about 31
+reads, not 775 (one day file and 24 hour files per day, almost all misses). A
+period with no rollup row at all is not read: a file written by hand, or one
+whose rollups were deleted, is not listed. Month rollups are never deleted, so
+regular data always stays declared. The database part reads `size+1` rows
+after the cursor. Each page re-reads the declared files of the window: bounded
+by the 31-day and 10,000-result limits, and cheap now that misses are gone.
 
 The archive rows are merged by `uid` with the database raw rows of the window
 (it can straddle the retention edge), region and status filters apply in

@@ -467,19 +467,6 @@ func RawTierStart(windowStart, now time.Time, retentionRawHours int) time.Time {
 	return rawTierStart(windowStart, now, retentionRawHours)
 }
 
-// RawCompactionEdge is the newest instant the aggregation job can have
-// compacted raw rows up to at now: it compacts the raw rows that start before
-// the start of the current hour minus RetentionRaw-1 hours
-// (jobs/jobtypes/job_aggregation.go calculateAggregationBoundary, kept equal by
-// a test there). Every raw row that starts at or after it is still in the
-// database, whatever the aggregation lag. It is newer than RawTierStart, which
-// reaches RetentionRaw+rawClampMargin back to absorb that lag: rows between the
-// two may already be archived and gone from the database.
-func RawCompactionEdge(now time.Time, retentionRawHours int) time.Time {
-	return now.UTC().Truncate(time.Hour).
-		Add(-time.Duration(effectiveRetentionRawHours(retentionRawHours)-1) * time.Hour)
-}
-
 // rawTierStart clamps the raw-tier query's lower bound to
 // max(windowStart, now-(RetentionRaw+rawClampMargin)).
 //

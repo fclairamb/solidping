@@ -895,15 +895,3 @@ func TestStatsForBucket_CarriesEveryCounter(t *testing.T) {
 	_, _, ok = orphanCount.DurationRange()
 	r.False(ok)
 }
-
-func TestRawCompactionEdge(t *testing.T) {
-	t.Parallel()
-
-	now := time.Date(2026, 12, 7, 12, 30, 0, 0, time.UTC)
-
-	require.Equal(t, time.Date(2026, 12, 6, 13, 0, 0, 0, time.UTC), RawCompactionEdge(now, 24))
-	require.Equal(t, time.Date(2026, 12, 6, 13, 0, 0, 0, time.UTC), RawCompactionEdge(now, 0), "unset is 24 h")
-	require.Equal(t, time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC), RawCompactionEdge(now, 1))
-	require.True(t, RawCompactionEdge(now, 24).After(RawTierStart(now.Add(-48*time.Hour), now, 24)),
-		"the edge is newer than the raw read bound")
-}

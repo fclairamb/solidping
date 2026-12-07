@@ -69,14 +69,10 @@ Two limits keep a request small, both checked before any file is read:
 - a window holding more than **10,000 results** is refused
   (`400 TOO_MANY_RESULTS`). The dashboard then says "N results in this range.
   Zoom in to under 10,000 to see them one by one."
-- a window that would read more than **400 archive files** is refused
-  (`400 TOO_MANY_RESULTS`). A compacted day is one file, so this only happens
-  when many hours of the window are not compacted into their day yet (a long
-  hour retention): narrow the window.
 
-Each page reads only the days it needs, walking back from the newest, and
-only the files that can hold rows: the day file of each day, and the hour
-files of the hours not compacted into their day yet.
+A request reads only the archive files that the rollups of the window say
+exist: one file per compacted day, plus one per hour not compacted into its
+day yet. A month of compacted days is about 31 reads.
 
 Periods compacted while the archive was off, or whose files were deleted from
 the storage, have no detail: the dashboard says "No detail archived for this
