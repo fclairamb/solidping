@@ -39,7 +39,17 @@ That signal decides what gets built and what gets kept.
     "users": 3, "orgs": 1, "statusPages": 2,
     "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
     "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 },
-    "archiveEnabled": false
+    "archiveEnabled": false,
+    "usersByLanguage": { "en": 2, "unset": 1 },
+    "activeUsers7d": 2, "activeUsers30d": 3,
+    "identitiesByProvider": { "password": 2, "google": 1 },
+    "workers": { "total": 1, "active24h": 1, "regions": 1 },
+    "agents": { "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1 },
+    "checksEnabled": 13, "checksByPeriod": { "le1m": 10, "le5m": 4 },
+    "multiRegionChecks": 2, "checkRunsPerDay": 21600,
+    "incidents7d": 4, "notificationsSent7dByType": { "slack": 6, "email": 3 },
+    "features": { "checkGroups": 2, "labels": 5, "apiTokens": 1, "...": 0 },
+    "overdueJobs": 0, "processUptimeSeconds": 86400
   }
 }
 ```
@@ -60,7 +70,24 @@ That signal decides what gets built and what gets kept.
   integrations exist (deleted ones are not counted), and how many checks and
   integrations of each built-in type. A type that is not built in (a plugin can
   name its own) is summed under `other`. `archiveEnabled` tells whether the
-  result archive is on.
+  result archive is on. The rest are counts too:
+  - Users by the language they picked (`unset` when they never picked one),
+    users active in the last 7 and 30 days, and how they sign in: `password`
+    for a local password, then linked identities by provider type (`google`,
+    `oidc`, `ldap`...).
+  - Workers: how many, how many were seen in the last 24 hours and how many
+    distinct regions they cover. Region names are not sent.
+  - Agents by kind (`org`, `system`) and status (`active`, `revoked`), and how
+    many were seen in the last 24 hours.
+  - Enabled checks, checks by period (up to 30 seconds, 1 minute, 5 minutes,
+    longer), checks running from more than one region, and the expected number
+    of check runs per day.
+  - Incidents started in the last 7 days, and notifications sent in the last 7
+    days by channel type.
+  - How many check groups, labels, maintenance windows, escalation policies,
+    on-call schedules, SLOs, check dependencies, status page subscribers,
+    verified custom domains and personal access tokens exist.
+  - Pending jobs more than 5 minutes late, and the server's uptime in seconds.
 
 ## What is never sent
 

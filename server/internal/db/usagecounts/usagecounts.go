@@ -17,9 +17,18 @@ type typeRow struct {
 	Count int    `bun:"n"`
 }
 
+// overdueJobDelay is how late a pending job must be to count as overdue.
+const overdueJobDelay = 5 * time.Minute
+
 // Query counts the live rows. Soft-deleted rows are excluded everywhere.
 func Query(ctx context.Context, db *bun.DB) (*models.UsageCounts, error) {
+	return QueryAt(ctx, db, time.Now())
+}
+
+// QueryAt is Query with the windows (7 days, 30 days, 24 hours) ending at now.
+func QueryAt(ctx context.Context, db *bun.DB, now time.Time) (*models.UsageCounts, error) {
 	counts := &models.UsageCounts{}
+	now = now.UTC()
 
 	for _, item := range []*struct {
 		model any
@@ -63,6 +72,23 @@ func Query(ctx context.Context, db *bun.DB) (*models.UsageCounts, error) {
 	if len(oldest) == 1 {
 		created := oldest[0].CreatedAt
 		counts.OldestOrgCreatedAt = &created
+	}
+
+	for _, step := range []struct {
+		name string
+		fn   func(context.Context, *bun.DB, time.Time, *models.UsageCounts) error
+	}{
+		{"users", queryUsers},
+		{"workers", queryWorkers},
+		{"agents", queryAgents},
+		{"check activity", queryCheckActivity},
+		{"incidents", queryIncidents},
+		{"features", queryFeatures},
+		{"overdue jobs", queryOverdueJobs},
+	} {
+		if err = step.fn(ctx, db, now, counts); err != nil {
+			return nil, fmt.Errorf("count %s: %w", step.name, err)
+		}
 	}
 
 	return counts, nil

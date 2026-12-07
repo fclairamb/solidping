@@ -16,6 +16,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/meminfo"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/runtimeenv"
@@ -61,6 +62,42 @@ type Metrics struct {
 	Integrations       int            `json:"integrations"`
 	IntegrationsByType map[string]int `json:"integrationsByType"`
 	ArchiveEnabled     bool           `json:"archiveEnabled"`
+
+	UsersByLanguage      map[string]int `json:"usersByLanguage"`
+	ActiveUsers7d        int            `json:"activeUsers7d"`
+	ActiveUsers30d       int            `json:"activeUsers30d"`
+	IdentitiesByProvider map[string]int `json:"identitiesByProvider"`
+
+	Workers Workers `json:"workers"`
+	Agents  Agents  `json:"agents"`
+
+	ChecksEnabled     int            `json:"checksEnabled"`
+	ChecksByPeriod    map[string]int `json:"checksByPeriod"`
+	MultiRegionChecks int            `json:"multiRegionChecks"`
+	CheckRunsPerDay   int            `json:"checkRunsPerDay"`
+
+	Incidents7d               int            `json:"incidents7d"`
+	NotificationsSent7dByType map[string]int `json:"notificationsSent7dByType"`
+
+	Features map[string]int `json:"features"`
+
+	OverdueJobs          int   `json:"overdueJobs"`
+	ProcessUptimeSeconds int64 `json:"processUptimeSeconds"`
+}
+
+// Workers counts the check workers. Region names are never sent, only how
+// many distinct ones exist.
+type Workers struct {
+	Total     int `json:"total"`
+	Active24h int `json:"active24h"`
+	Regions   int `json:"regions"`
+}
+
+// Agents counts the enrolled agents by built-in kind and status.
+type Agents struct {
+	ByKind   map[string]int `json:"byKind"`
+	ByStatus map[string]int `json:"byStatus"`
+	Seen24h  int            `json:"seen24h"`
 }
 
 // Host holds host facts; one that cannot be read is omitted.
@@ -73,6 +110,12 @@ type Host struct {
 	MemoryTotalBytes uint64 `json:"memoryTotalBytes,omitempty"`
 	MemoryUsedBytes  uint64 `json:"memoryUsedBytes,omitempty"`
 }
+
+// unsetType is the language key of a user who never picked one.
+const unsetType = "unset"
+
+// passwordProvider is the identity key of a local password.
+const passwordProvider = "password"
 
 // Deps are what Build reads. Now and HostFn default to the real thing.
 type Deps struct {
@@ -116,16 +159,7 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 			Runtime:        string(runtimeenv.Detect()),
 			Host:           hostFn(ctx),
 		},
-		Metrics: Metrics{
-			Users:              counts.Users,
-			Orgs:               counts.Orgs,
-			StatusPages:        counts.StatusPages,
-			Checks:             counts.Checks,
-			ChecksByType:       bucketTypes(counts.ChecksByType, builtinCheckTypes()),
-			Integrations:       counts.Integrations,
-			IntegrationsByType: bucketTypes(counts.IntegrationsByType, builtinIntegrationTypes()),
-			ArchiveEnabled:     deps.Config.Archive.Enabled,
-		},
+		Metrics: buildMetrics(counts, deps.Config, info.UptimeSeconds),
 	}
 
 	if identity != nil {
@@ -139,6 +173,50 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 	}
 
 	return report, nil
+}
+
+// buildMetrics turns the raw census into the reported metrics: every type key
+// that is not built in is summed under "other".
+func buildMetrics(counts *models.UsageCounts, cfg *config.Config, uptimeSeconds int64) Metrics {
+	return Metrics{
+		Users:              counts.Users,
+		Orgs:               counts.Orgs,
+		StatusPages:        counts.StatusPages,
+		Checks:             counts.Checks,
+		ChecksByType:       bucketTypes(counts.ChecksByType, builtinCheckTypes()),
+		Integrations:       counts.Integrations,
+		IntegrationsByType: bucketTypes(counts.IntegrationsByType, builtinIntegrationTypes()),
+		ArchiveEnabled:     cfg.Archive.Enabled,
+
+		UsersByLanguage:      usersByLanguage(counts.UsersByLocale),
+		ActiveUsers7d:        counts.ActiveUsers7d,
+		ActiveUsers30d:       counts.ActiveUsers30d,
+		IdentitiesByProvider: identitiesByProvider(counts),
+
+		Workers: Workers{
+			Total:     counts.Workers,
+			Active24h: counts.WorkersActive24h,
+			Regions:   counts.WorkerRegions,
+		},
+		Agents: Agents{
+			ByKind:   bucketTypes(counts.AgentsByKind, []string{models.AgentKindOrg, models.AgentKindSystem}),
+			ByStatus: bucketTypes(counts.AgentsByStatus, []string{models.AgentStatusActive, models.AgentStatusRevoked}),
+			Seen24h:  counts.AgentsSeen24h,
+		},
+
+		ChecksEnabled:     counts.ChecksEnabled,
+		ChecksByPeriod:    nonNil(counts.ChecksByPeriod),
+		MultiRegionChecks: counts.MultiRegionChecks,
+		CheckRunsPerDay:   counts.CheckRunsPerDay,
+
+		Incidents7d:               counts.Incidents7d,
+		NotificationsSent7dByType: bucketTypes(counts.NotificationsSent7dByType, builtinIntegrationTypes()),
+
+		Features: nonNil(counts.Features),
+
+		OverdueJobs:          counts.OverdueJobs,
+		ProcessUptimeSeconds: uptimeSeconds,
+	}
 }
 
 func dbType(configured string) string {
@@ -188,6 +266,53 @@ func bucketTypes(byType map[string]int, builtin []string) map[string]int {
 	}
 
 	return out
+}
+
+// usersByLanguage keeps the supported languages, names a user who never picked
+// one "unset" and sums anything else under "other".
+func usersByLanguage(byLocale map[string]int) map[string]int {
+	out := make(map[string]int, len(byLocale))
+
+	for locale, n := range byLocale {
+		switch {
+		case locale == "":
+			out[unsetType] += n
+		case slices.Contains(i18n.Supported(), locale):
+			out[locale] += n
+		default:
+			out[otherType] += n
+		}
+	}
+
+	return out
+}
+
+// identitiesByProvider counts the ways users sign in: local passwords and
+// external identities by built-in provider type.
+func identitiesByProvider(counts *models.UsageCounts) map[string]int {
+	out := bucketTypes(counts.IdentitiesByProvider, builtinProviderTypes())
+	if counts.UsersWithPassword > 0 {
+		out[passwordProvider] = counts.UsersWithPassword
+	}
+
+	return out
+}
+
+func builtinProviderTypes() []string {
+	return []string{
+		string(models.ProviderTypeGoogle), string(models.ProviderTypeGitHub), string(models.ProviderTypeGitLab),
+		string(models.ProviderTypeMicrosoft), string(models.ProviderTypeTwitter), string(models.ProviderTypeSlack),
+		string(models.ProviderTypeDiscord), string(models.ProviderTypeSAML), string(models.ProviderTypeOIDC),
+		string(models.ProviderTypeLDAP),
+	}
+}
+
+func nonNil(m map[string]int) map[string]int {
+	if m == nil {
+		return map[string]int{}
+	}
+
+	return m
 }
 
 // CollectHost reads the host facts of the real machine.

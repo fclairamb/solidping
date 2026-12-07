@@ -94,7 +94,11 @@
       "additionalProperties": false,
       "required": [
         "users", "orgs", "statusPages", "checks", "checksByType",
-        "integrations", "integrationsByType", "archiveEnabled"
+        "integrations", "integrationsByType", "archiveEnabled",
+        "usersByLanguage", "activeUsers7d", "activeUsers30d", "identitiesByProvider",
+        "workers", "agents", "checksEnabled", "checksByPeriod", "multiRegionChecks",
+        "checkRunsPerDay", "incidents7d", "notificationsSent7dByType", "features",
+        "overdueJobs", "processUptimeSeconds"
       ],
       "properties": {
         "users": { "$ref": "#/$defs/count" },
@@ -107,7 +111,79 @@
         "archiveEnabled": {
           "description": "Whether the result archive is on.",
           "type": "boolean"
-        }
+        },
+        "usersByLanguage": {
+          "description": "Live users by the language they picked: a supported language, \"unset\" when they never picked one, \"other\" otherwise.",
+          "type": "object",
+          "propertyNames": { "enum": ["en", "fr", "de", "es", "zh", "unset", "other"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "activeUsers7d": { "description": "Live users active in the last 7 days.", "$ref": "#/$defs/count" },
+        "activeUsers30d": { "description": "Live users active in the last 30 days.", "$ref": "#/$defs/count" },
+        "identitiesByProvider": { "description": "How users sign in: \"password\" counts users with a local password, the other keys count linked external identities by built-in provider type.", "$ref": "#/$defs/countByType" },
+        "workers": {
+          "description": "Check workers. Region names are never sent, only how many distinct ones exist.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "active24h", "regions"],
+          "properties": {
+            "total": { "$ref": "#/$defs/count" },
+            "active24h": { "description": "Seen in the last 24 hours.", "$ref": "#/$defs/count" },
+            "regions": { "description": "Distinct regions.", "$ref": "#/$defs/count" }
+          }
+        },
+        "agents": {
+          "description": "Enrolled agents.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["byKind", "byStatus", "seen24h"],
+          "properties": {
+            "byKind": {
+              "description": "By kind.",
+              "type": "object",
+              "propertyNames": { "enum": ["org", "system", "other"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            },
+            "byStatus": {
+              "description": "By status.",
+              "type": "object",
+              "propertyNames": { "enum": ["active", "revoked", "other"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            },
+            "seen24h": { "description": "Seen in the last 24 hours.", "$ref": "#/$defs/count" }
+          }
+        },
+        "checksEnabled": { "description": "Live checks that are enabled.", "$ref": "#/$defs/count" },
+        "checksByPeriod": {
+          "description": "Live checks by period: up to 30 seconds, up to 1 minute, up to 5 minutes, longer.",
+          "type": "object",
+          "propertyNames": { "enum": ["le30s", "le1m", "le5m", "gt5m"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "multiRegionChecks": { "description": "Live checks that run from more than one region.", "$ref": "#/$defs/count" },
+        "checkRunsPerDay": { "description": "Expected check executions per day: each enabled check, once per period, in each of its regions.", "$ref": "#/$defs/count" },
+        "incidents7d": { "description": "Incidents started in the last 7 days.", "$ref": "#/$defs/count" },
+        "notificationsSent7dByType": { "description": "Notifications sent in the last 7 days, by channel type.", "$ref": "#/$defs/countByType" },
+        "features": {
+          "description": "How many of each optional object exist.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["checkGroups", "labels", "maintenanceWindows", "escalationPolicies", "onCallSchedules", "slos", "checkDependencies", "statusPageSubscribers", "customDomains", "apiTokens"],
+          "properties": {
+            "checkGroups": { "$ref": "#/$defs/count" },
+            "labels": { "$ref": "#/$defs/count" },
+            "maintenanceWindows": { "$ref": "#/$defs/count" },
+            "escalationPolicies": { "$ref": "#/$defs/count" },
+            "onCallSchedules": { "$ref": "#/$defs/count" },
+            "slos": { "$ref": "#/$defs/count" },
+            "checkDependencies": { "$ref": "#/$defs/count" },
+            "statusPageSubscribers": { "$ref": "#/$defs/count" },
+            "customDomains": { "description": "Status pages on a verified custom domain.", "$ref": "#/$defs/count" },
+            "apiTokens": { "description": "Personal access tokens.", "$ref": "#/$defs/count" }
+          }
+        },
+        "overdueJobs": { "description": "Pending jobs scheduled more than 5 minutes ago.", "$ref": "#/$defs/count" },
+        "processUptimeSeconds": { "description": "Seconds since the server process started.", "type": "integer", "minimum": 0 }
       }
     }
   },
