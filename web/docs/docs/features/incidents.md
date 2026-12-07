@@ -483,9 +483,15 @@ SolidPing tracks incident metrics:
 
 ## Declaring an incident from the dashboard
 
-Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and the checks and check groups it affects.
+Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and two optional multi-selects, **Checks** and **Check groups**, for what it affects. Pick as many as needed, 50 at most in total; a picked target is shown as a chip you can remove before declaring.
 
 Once declared, you land on the incident page, where it shows "Declared by a person".
+
+### Changing what an incident covers
+
+The incident page of a declared incident has a **Covers** block listing its checks and check groups, each a link to its page ("No check or group" when it has none). While the incident is open, and unless you are a viewer, each target has a remove button and the same two pickers let you add more; each change shows on the incident's event log ("Alice added API, removed Checkout"). Once the incident is resolved, the list is read-only.
+
+The automatic incidents of the covered checks that are attached to the declared incident are listed on the same page, with their check, state and start. A covered check's own page lists the declared incidents covering it, marked "Declared by a person", and the incidents list shows the first target of a declared incident followed by "+N" when it covers several.
 
 ### Several checks and groups in one incident {#declared-targets}
 

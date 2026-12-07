@@ -605,7 +605,25 @@ function IncidentsIndexPage() {
                               incident.checkName ||
                               incident.checkSlug}
                           </Link>
-                          {incident.checkUid ? (
+                          {incident.source === "declared" &&
+                          (incident.targets?.length ?? 0) > 1 ? (
+                            <div
+                              className="mt-0.5 hidden sm:block text-xs text-muted-foreground"
+                              data-testid="incident-targets-summary"
+                            >
+                              {incident.targets![0].checkName ||
+                                incident.targets![0].checkGroupName ||
+                                incident.targets![0].checkSlug ||
+                                incident.targets![0].checkGroupSlug}
+                              <Badge
+                                variant="outline"
+                                className="ml-1 text-xs font-normal"
+                                data-testid="incident-targets-more"
+                              >
+                                +{incident.targets!.length - 1}
+                              </Badge>
+                            </div>
+                          ) : incident.checkUid ? (
                             <Link
                               to="/orgs/$org/checks/$checkUid"
                               params={{ org, checkUid: incident.checkUid }}

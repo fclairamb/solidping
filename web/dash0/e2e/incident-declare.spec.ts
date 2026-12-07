@@ -1,4 +1,11 @@
-import { test, expect, API_BASE, uniqueStamp, getAuthToken } from "./fixtures";
+import { test, expect, API_BASE, uniqueStamp, getAuthToken, type Page } from "./fixtures";
+
+// Picks a check in one of the declare / add pickers by searching its slug.
+async function pickCheck(page: Page, triggerTestId: string, slug: string) {
+  await page.getByTestId(triggerTestId).click();
+  await page.getByTestId("check-picker-search").fill(slug);
+  await page.getByTestId(`check-picker-option-${slug}`).click();
+}
 
 // Declaring an incident from the incidents page (spec 2026-12-05-04).
 test.describe("Declare an incident from the dashboard", () => {
@@ -41,13 +48,86 @@ test.describe("Declare an incident from the dashboard", () => {
     await page.goto("orgs/test/incidents/new");
     const title2 = `E2E on check ${uniqueStamp()}`;
     await page.getByTestId("declare-incident-title").fill(title2);
-    await page.getByTestId("declare-incident-target").click();
-    await page.getByRole("option").nth(1).click();
-    await page.getByTestId("declare-incident-check").click();
-    await page.getByTestId(`check-picker-option-${slug}`).click();
+    await pickCheck(page, "declare-incident-check", slug);
+    await expect(page.getByTestId("declare-incident-target-chip")).toHaveCount(1);
     await page.getByTestId("declare-incident-submit").click();
     await expect(page).toHaveURL(/\/incidents\/(?!new)[0-9a-f-]{36}/);
-    await expect(page.getByTestId("incident-check-link")).toContainText(`Declare check ${slug}`);
+    await expect(page.getByTestId("incident-target-link")).toContainText(`Declare check ${slug}`);
+  });
+
+  test("several targets: declare, change, resolve, and the check page", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const stamp = uniqueStamp().toLowerCase();
+    const mk = async (suffix: string) => {
+      const slug = `multi-${suffix}-${stamp}`;
+      const r = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
+        headers,
+        data: { name: `Multi ${suffix} ${stamp}`, slug, type: "http", config: { url: "https://example.com" }, period: "00:05:00" },
+      });
+      expect(r.status()).toBe(201);
+      return { slug, name: `Multi ${suffix} ${stamp}` };
+    };
+    const a = await mk("a");
+    const b = await mk("b");
+    const c = await mk("c");
+    const groupName = `Multi group ${stamp}`;
+    const groupSlug = `multi-group-${stamp}`;
+    const g = await page.request.post(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+      headers,
+      data: { name: groupName, slug: groupSlug },
+    });
+    expect(g.ok()).toBeTruthy();
+
+    await page.goto("orgs/test/incidents/new");
+    await page.getByTestId("declare-incident-title").fill(`E2E multi ${stamp}`);
+    await pickCheck(page, "declare-incident-check", a.slug);
+    await pickCheck(page, "declare-incident-check", b.slug);
+    await page.getByTestId("declare-incident-group").click();
+    await page.getByTestId(`check-group-picker-option-${groupSlug}`).click();
+    await expect(page.getByTestId("declare-incident-target-chip")).toHaveCount(3);
+    await page.getByTestId("declare-incident-submit").click();
+    await expect(page).toHaveURL(/\/incidents\/(?!new)[0-9a-f-]{36}/);
+
+    const targets = page.getByTestId("incident-target");
+    await expect(targets).toHaveCount(3);
+    await expect(page.getByTestId("incident-covers")).toContainText(a.name);
+    await expect(page.getByTestId("incident-covers")).toContainText(groupName);
+    // Open incident: the controls are there.
+    await expect(page.getByTestId("incident-target-remove")).toHaveCount(3);
+    await expect(page.getByTestId("incident-target-add")).toBeVisible();
+
+    // Remove one, add another.
+    await targets.and(page.locator(`[data-target-slug="${a.slug}"]`)).getByTestId("incident-target-remove").click();
+    await expect(targets).toHaveCount(2);
+    await expect(page.getByTestId("incident-covers")).not.toContainText(a.name);
+    await pickCheck(page, "incident-target-add-check", c.slug);
+    await expect(targets).toHaveCount(3);
+    await expect(page.getByTestId("incident-covers")).toContainText(c.name);
+    await expect(page.getByTestId("incident-targets-changed").first()).toContainText(/added|removed/);
+    await expect(page.getByTestId("incident-targets-changed")).toHaveCount(2);
+
+    // The list shows the first target and "+N".
+    const incidentUrl = page.url();
+    await page.goto("orgs/test/incidents");
+    await expect(page.getByTestId("incident-targets-more").first()).toContainText("+2");
+
+    // A covered check's page lists the declared incident.
+    await page.goto("orgs/test/checks/" + b.slug);
+    await expect(page.getByTestId("incident-declared-badge").first()).toBeVisible();
+
+    // Resolved: read-only.
+    await page.goto(incidentUrl);
+    const uid = incidentUrl.split("/").pop()!;
+    const resolve = await page.request.post(`${API_BASE}/api/v1/orgs/test/incidents/${uid}/resolve`, { headers });
+    expect(resolve.ok()).toBeTruthy();
+    await page.reload();
+    await expect(page.getByTestId("incident-target")).toHaveCount(3);
+    await expect(page.getByTestId("incident-target-remove")).toHaveCount(0);
+    await expect(page.getByTestId("incident-target-add")).toHaveCount(0);
   });
 
   test("a viewer does not see the declare button", async ({ page }) => {
@@ -96,5 +176,24 @@ test.describe("Declare an incident from the dashboard", () => {
     await page.goto(`orgs/${orgSlug}/incidents`);
     await expect(page.getByTestId("incidents-insights-button")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("incidents-declare-button")).toHaveCount(0);
+
+    // A viewer sees the targets of an open declared incident, and no control.
+    const ownerHeaders = { Authorization: `Bearer ${ownerToken}`, "Content-Type": "application/json" };
+    const checkResp = await page.request.post(`${API_BASE}/api/v1/orgs/${orgSlug}/checks`, {
+      headers: ownerHeaders,
+      data: { name: "Viewer covered", slug: "viewer-covered", type: "http", config: { url: "https://example.com" }, period: "00:05:00" },
+    });
+    expect(checkResp.status()).toBe(201);
+    const declared = await page.request.post(`${API_BASE}/api/v1/orgs/${orgSlug}/incidents`, {
+      headers: ownerHeaders,
+      data: { title: "Viewer incident", checks: ["viewer-covered"] },
+    });
+    expect(declared.status()).toBe(201);
+    const incidentUid = ((await declared.json()) as { uid: string }).uid;
+    await page.goto(`orgs/${orgSlug}/incidents/${incidentUid}`);
+    await expect(page.getByTestId("incident-target")).toHaveCount(1);
+    await expect(page.getByTestId("incident-covers")).toContainText("Viewer covered");
+    await expect(page.getByTestId("incident-target-remove")).toHaveCount(0);
+    await expect(page.getByTestId("incident-target-add")).toHaveCount(0);
   });
 });

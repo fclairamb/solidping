@@ -454,16 +454,28 @@
     "severityMajor": "重大",
     "severityMinor": "轻微",
     "fieldDescription": "描述（可选）",
-    "fieldTarget": "目标",
+    "fieldTarget": "目标（可选）",
     "targetNone": "无目标",
-    "targetCheck": "一项检查",
-    "targetGroup": "一个检查组",
-    "pickCheck": "选择检查",
-    "pickGroup": "选择检查组",
     "titleRequired": "标题为必填项。",
     "titleTooLong": "标题最多 {{max}} 个字符。",
     "descriptionTooLong": "描述最多 {{max}} 个字符。",
     "success": "事件已声明。",
-    "failed": "无法声明事件。"
+    "failed": "无法声明事件。",
+    "tooManyTargets": "一个事件最多覆盖 {{max}} 个检查和检查组。"
+  },
+  "targets": {
+    "checksLabel": "检查",
+    "groupsLabel": "检查组",
+    "addCheck": "添加检查",
+    "addGroup": "添加检查组",
+    "covers": "覆盖范围",
+    "none": "无检查或检查组",
+    "group": "组",
+    "remove": "移除",
+    "failed": "无法更改目标。",
+    "someone": "某人",
+    "addedPart": "添加了 {{names}}",
+    "removedPart": "移除了 {{names}}",
+    "changedBy": "{{actor}} {{changes}}"
   }
 }
