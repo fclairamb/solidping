@@ -547,7 +547,7 @@ func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
 
 	// The next attempt starts from it.
 	built := (&NotificationJobRun{config: next}).buildPayload(
-		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{})
+		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{}, false)
 	r.Equal([]string{"alice@acme.example"}, built.DeliveredRecipients)
 	r.Equal([]string{"alice@acme.example"}, built.AbandonedRecipients)
 	r.Equal("recipients: alice@acme.example", built.PriorTranscript)
@@ -578,4 +578,50 @@ func TestQueueNotificationWithAudit_RecordsChannelType(t *testing.T) {
 	r.True(queueNotificationWithAudit(t.Context(), env.jctx, env.jctx.Logger, env.incident, missing, nil,
 		models.IncidentNotificationSourceCheckConnection, nil, nil))
 	r.Empty(missing.ChannelType)
+}
+
+// The alert body names the organization, the check group and the check's
+// labels (chat alerts are read far from the dashboard), so the job runner has
+// to resolve them — best effort, on the same terms as the org identity.
+func TestLookupCheckContext(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+	run := &NotificationJobRun{}
+
+	// An ungrouped, unlabelled check yields nothing to render.
+	r.Equal(checkDisplayContext{},
+		run.lookupCheckContext(t.Context(), env.jctx, env.jctx.Logger, env.check))
+
+	group := models.NewCheckGroup(env.org.UID, "Network", "network")
+	r.NoError(env.db.CreateCheckGroup(t.Context(), group))
+	// The lookup reads the UID off the check it is handed, so mirror the write
+	// on the fixture's struct as well as in the row.
+	env.check.CheckGroupUID = &group.UID
+
+	envLabel, err := env.db.GetOrCreateLabel(t.Context(), env.org.UID, "env", "prod")
+	r.NoError(err)
+	groupLabel, err := env.db.GetOrCreateLabel(t.Context(), env.org.UID, "group", "network")
+	r.NoError(err)
+	r.NoError(env.db.SetCheckLabels(t.Context(), env.check.UID, []string{envLabel.UID, groupLabel.UID}))
+
+	got := run.lookupCheckContext(t.Context(), env.jctx, env.jctx.Logger, env.check)
+	r.Equal("Network", got.GroupName)
+	r.Equal("network", got.GroupSlug)
+	r.Equal(map[string]string{"env": "prod", "group": "network"}, got.Labels)
+
+	// A missing check is not an error, it is simply "no context".
+	r.Equal(checkDisplayContext{},
+		run.lookupCheckContext(t.Context(), env.jctx, env.jctx.Logger, nil))
+
+	// buildPayload pays for the lookup only when the sender asks for it.
+	conn := &models.Integration{OrganizationUID: env.org.UID}
+	skipped := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, false)
+	r.Empty(skipped.CheckGroupName)
+	r.Nil(skipped.CheckLabels)
+
+	resolved := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, true)
+	r.Equal("Network", resolved.CheckGroupName)
+	r.Equal(map[string]string{"env": "prod", "group": "network"}, resolved.CheckLabels)
 }

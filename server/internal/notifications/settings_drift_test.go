@@ -40,6 +40,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeGoogleChat:   jsonTagNames(googleChatSettings{}),
 		models.ConnectionTypeSlackWebhook: jsonTagNames(slackWebhookSettings{}),
 		models.ConnectionTypeZulip:        jsonTagNames(zulipSettings{}),
+		models.ConnectionTypeTelegramBot:  jsonTagNames(telegramBotSettings{}),
 		models.ConnectionTypePagerduty:    jsonTagNames(pagerdutySettings{}),
 		models.ConnectionTypeA2A:          jsonTagNames(a2aSettings{}),
 		models.ConnectionTypeMSTeams:      jsonTagNames(models.MSTeamsSettings{}),
@@ -69,7 +70,8 @@ var mustCover = []models.ConnectionType{
 	models.ConnectionTypeSlackWebhook, models.ConnectionTypeMSTeams, models.ConnectionTypeEmail,
 	models.ConnectionTypeNtfy, models.ConnectionTypeGotify, models.ConnectionTypeMatrix,
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
-	models.ConnectionTypeTwilio, models.ConnectionTypeKubernetes, models.ConnectionTypeA2A,
+	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
+	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A,
 }
 
 func jsonTagNames(v any) []string {

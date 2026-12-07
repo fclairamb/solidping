@@ -213,16 +213,12 @@ func composeZulipTopic(checkName, suffix string) string {
 	return string(nameRunes) + suffix
 }
 
-// buildContent renders the Zulip Markdown message body, reusing the
-// Mattermost sender's event title/field helpers (eventColorAndTitle,
-// buildFields) rather than formatting from scratch — Mattermost's
-// attachment-style "colored card" has no Zulip equivalent, but the title and
-// field content are channel-agnostic.
+// buildContent renders the Zulip Markdown message body from the shared chat
+// title/field helpers (eventColorAndTitle, chatFields in chat_fields.go).
 func (s *ZulipSender) buildContent(payload *Payload) string {
 	checkName := getCheckName(payload.Check)
-	mm := &MattermostSender{}
-	_, title := mm.eventColorAndTitle(payload, checkName)
-	fields := mm.buildFields(payload, checkName)
+	_, title := eventColorAndTitle(payload, checkName)
+	fields := chatFields(payload, checkName)
 
 	var builder strings.Builder
 

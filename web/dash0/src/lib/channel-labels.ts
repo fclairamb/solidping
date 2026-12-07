@@ -26,6 +26,7 @@ const TRANSLATED_CHANNELS = new Set([
   "email",
   "msteams",
   "msteams-bot",
+  "telegram-bot",
   "googlechat",
   "mattermost",
   "ntfy",

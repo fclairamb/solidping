@@ -32,6 +32,7 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [SMS Factor](#sms-factor) | Available | SMS Factor API token (SMS only) |
 | [WhatsApp](./whatsapp.md) | Available | [Meta WhatsApp Business Cloud API](./whatsapp.md) (instance-level) |
 | [Telegram](./telegram.md) | Available | [Telegram Bot API](./telegram.md) (instance-level bot, free per message) |
+| [Telegram (your own bot)](#telegram-your-own-bot) | Available | Your own @BotFather bot token + chat id (per organization) |
 
 ## Email (SMTP)
 
@@ -966,6 +967,70 @@ unrelated messages.
 When a check name is long enough that the full string would exceed 60 characters, the
 check name is shortened, never the `(#42)` reference — that reference is the only part of
 the topic that tells two incidents on the same check apart, so it always survives intact.
+
+## Telegram (your own bot)
+
+The [instance-level Telegram channel](./telegram.md) pages individual users through one
+bot the operator hosts. If you would rather own the bot — paste a token, pick a group or
+channel, get alerts — add a **Telegram (your own bot)** connection instead. It creates a
+per-organization bot channel: each org brings its own @BotFather token and posts into any
+chat the bot can message (group, supergroup, channel, or a private chat).
+
+### Configuration
+
+Add a Telegram (your own bot) connection in SolidPing with:
+
+| Setting | Required | Description |
+|---------|----------|-------------|
+| `bot_token` | yes | The @BotFather token (`123456789:AA…`). Treated as a secret — stored encrypted, never shown again after you save it. |
+| `chat_id` | yes | Destination chat: a negative numeric id for groups/supergroups (e.g. `-100200300`), a numeric id for private chats, or `@channelname` (5 to 32 letters, digits or underscores, starting with a letter) for a public channel the bot posts into. |
+| `thread_id` | no | Forum-topic id when the destination is a supergroup with topics enabled. `0` (the default) posts without a topic. |
+| `format` | no | `html` (default) or `plain`. HTML messages use bold titles; plain messages are literal text. |
+| `silent` | no | `true` posts without a notification sound (`disable_notification`). |
+| `show_context` | no | `false` drops the Organization, Group and Labels lines. On by default. |
+
+Each alert names the organization, the check group the failing check belongs to (when it is in one) and the check's labels, so a message read on a phone says where the problem sits without opening the dashboard:
+
+```text
+🔴 [DOWN] Ping solidping.io
+Organization: Acme Inc
+Group: Network
+Labels: env=prod, group=network
+Check: Ping solidping.io
+Type: icmp
+Cause: timeout
+View in SolidPing
+```
+
+The last line links to the incident in the dashboard. It is only added when the server's
+base URL (`SP_SERVER_BASE_URL`) can open from another device: with the default
+`http://localhost:4000`, or any loopback address, the alert carries no link rather than a
+dead one.
+
+### Getting a bot token and a chat id
+
+1. Message [@BotFather](https://t.me/BotFather) in Telegram and run `/newbot`. It gives you
+   a token like `123456789:AA...`. That is `bot_token`.
+2. Add the bot to the destination group or channel and make it a member (for channels,
+   an admin with post rights).
+3. Find the chat id: the easiest way is to post one message in the group, then open
+   `https://api.telegram.org/bot<your-token>/getUpdates` in a browser and read the
+   `chat.id` from the response — for groups it is negative, for channels prefixed with
+   `-100`. That value is `chat_id`. Public channels can simply use `@channelname`.
+
+### Behaviour and limits
+
+- **One thread per incident.** The first alert of an incident is a standalone message;
+  the later ones (escalation, acknowledgment, reminder, resolution) reply to it, so a busy
+  group keeps each incident together. If that first message was deleted, the next alert is
+  posted standalone and becomes the new anchor. Replies stop after 7 days.
+- **One-way.** Unlike the instance-level bot there are no Acknowledge buttons or in-chat
+  commands.
+- **No verify-on-save.** The token and chat id are checked for shape at save time, but not
+  probed against the Bot API (a probe would either miss the chat id or spam the chat).
+  Wrong credentials surface on the notification's audit trail at send time.
+- Unlike the [instance-level Telegram bot](./telegram.md) — one shared bot whose users
+  connect their own chats — this channel is a per-org destination. The two can coexist.
 
 ## PagerDuty
 

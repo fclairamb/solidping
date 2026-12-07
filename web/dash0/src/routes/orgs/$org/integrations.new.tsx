@@ -54,6 +54,7 @@ const ALL_TYPES: ConnectionType[] = [
   "mattermost",
   "msteams",
   "msteams-bot",
+  "telegram-bot",
   "ntfy",
   "gotify",
   "matrix",

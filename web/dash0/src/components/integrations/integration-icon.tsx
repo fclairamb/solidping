@@ -37,6 +37,7 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   mattermost: Hash,
   msteams: Users,
   "msteams-bot": Bot,
+  "telegram-bot": Send,
   ntfy: Bell,
   gotify: Bell,
   matrix: MessageSquareText,

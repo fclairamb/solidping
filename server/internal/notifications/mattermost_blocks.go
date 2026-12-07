@@ -140,9 +140,9 @@ func BuildMattermostBlocksPost(
 	payload *Payload, opts *MattermostBlocksRenderOptions,
 ) *MattermostBlocksPost {
 	checkName := getCheckName(payload.Check)
-	color, title := (&MattermostSender{}).eventColorAndTitle(payload, checkName)
+	color, title := eventColorAndTitle(payload, checkName)
 	linkedTitle := mattermostTitleWithCheckLink(payload, title, checkName)
-	fields := (&MattermostSender{}).buildFields(payload, checkName)
+	fields := chatFields(payload, checkName)
 
 	blocks, actions := buildMattermostBlocks(payload, linkedTitle, fields, color, opts)
 
@@ -196,12 +196,12 @@ func mattermostLink(url, text string) string {
 // blocks; consecutive short fields become a column_set so Check/Type/Failures
 // stay on one line.
 func buildMattermostBlocks(
-	payload *Payload, title string, fields []mattermostField, color string, opts *MattermostBlocksRenderOptions,
+	payload *Payload, title string, fields []chatField, color string, opts *MattermostBlocksRenderOptions,
 ) ([]MattermostBlock, map[string]MattermostAction) {
 	content := make([]MattermostBlock, 0, len(fields)+4)
 	content = append(content, MattermostBlock{Type: mattermostBlockTypeText, Text: title})
 
-	if fieldBlocks := mattermostFieldBlocks(fields); len(fieldBlocks) > 0 {
+	if fieldBlocks := chatFieldBlocks(fields); len(fieldBlocks) > 0 {
 		content = append(content, MattermostBlock{Type: mattermostBlockTypeDivider})
 		content = append(content, fieldBlocks...)
 	}
@@ -221,12 +221,12 @@ func buildMattermostBlocks(
 	}}, actions
 }
 
-// mattermostFieldBlocks renders the existing event fields without changing
+// chatFieldBlocks renders the existing event fields without changing
 // their order. Grouping is per run of short fields, so a long Cause between
 // two metric pairs still reads in the same order as the attachments format.
-func mattermostFieldBlocks(fields []mattermostField) []MattermostBlock {
+func chatFieldBlocks(fields []chatField) []MattermostBlock {
 	blocks := make([]MattermostBlock, 0, len(fields))
-	short := make([]mattermostField, 0, 3)
+	short := make([]chatField, 0, 3)
 
 	flush := func() {
 		if len(short) == 0 {

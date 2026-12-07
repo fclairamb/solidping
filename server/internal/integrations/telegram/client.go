@@ -249,6 +249,13 @@ type Message struct {
 	MessageThreadID int64
 	// ReplyMarkup attaches an inline keyboard. Nil sends no buttons.
 	ReplyMarkup *InlineKeyboard
+	// PlainText omits parse_mode from the wire payload, so Telegram renders
+	// the body literally. Zero value (false) keeps parse_mode=HTML — every
+	// existing caller is unchanged by construction.
+	PlainText bool
+	// DisableNotification posts the message without a sound (Bot API
+	// disable_notification). Zero value omits the field, as before.
+	DisableNotification bool
 }
 
 // sendMessagePayload is the wire shape of sendMessage.
@@ -257,7 +264,7 @@ type sendMessagePayload struct {
 	ChatID string `json:"chat_id"`
 	Text   string `json:"text"`
 	//nolint:tagliatelle // Telegram's Bot API wire format uses snake_case.
-	ParseMode string `json:"parse_mode"`
+	ParseMode string `json:"parse_mode,omitempty"`
 	//nolint:tagliatelle // Telegram's Bot API wire format uses snake_case.
 	LinkPreviewOptions linkPreviewOptions `json:"link_preview_options"`
 	//nolint:tagliatelle // Telegram's Bot API wire format uses snake_case.
@@ -266,6 +273,8 @@ type sendMessagePayload struct {
 	MessageThreadID int64 `json:"message_thread_id,omitempty"`
 	//nolint:tagliatelle // Telegram's Bot API wire format uses snake_case.
 	ReplyMarkup *InlineKeyboard `json:"reply_markup,omitempty"`
+	//nolint:tagliatelle // Telegram's Bot API wire format uses snake_case.
+	DisableNotification bool `json:"disable_notification,omitempty"`
 }
 
 type linkPreviewOptions struct {
@@ -294,14 +303,23 @@ func (c *Client) SendMessage(ctx context.Context, msg *Message) (int64, error) {
 		return 0, ErrEmptyMessage
 	}
 
+	// ParseMode stays a fixed "HTML" for the zero-value Message: omitting it
+	// would change the wire payload of every existing caller. Only the explicit
+	// PlainText switch drops it (see Message.PlainText).
+	parseMode := "HTML"
+	if msg.PlainText {
+		parseMode = ""
+	}
+
 	payload := sendMessagePayload{
-		ChatID:             chatID,
-		Text:               msg.HTML,
-		ParseMode:          "HTML",
-		LinkPreviewOptions: linkPreviewOptions{IsDisabled: true},
-		ReplyToMessageID:   msg.ReplyToMessageID,
-		MessageThreadID:    msg.MessageThreadID,
-		ReplyMarkup:        msg.ReplyMarkup,
+		ChatID:              chatID,
+		Text:                msg.HTML,
+		ParseMode:           parseMode,
+		LinkPreviewOptions:  linkPreviewOptions{IsDisabled: true},
+		ReplyToMessageID:    msg.ReplyToMessageID,
+		MessageThreadID:     msg.MessageThreadID,
+		ReplyMarkup:         msg.ReplyMarkup,
+		DisableNotification: msg.DisableNotification,
 	}
 
 	raw, err := c.call(ctx, "sendMessage", payload)
