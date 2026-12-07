@@ -1,4 +1,4 @@
-import { test, expect, API_BASE, type Page } from "./fixtures";
+import { test, expect, API_BASE, uniqueStamp, type Page } from "./fixtures";
 
 // E2E coverage for the dependency tree page (spec
 // specs/done/2026/12/2026-12-06-01-dependency-tree.md, step 9 / AC 1, 2, 4 and the
@@ -36,7 +36,7 @@ import { test, expect, API_BASE, type Page } from "./fixtures";
 // will hit that cap on a reused database.
 const MARKER_PREFIX = "dt-e2e-";
 const uniqueMarker = (tag: string) =>
-  `${MARKER_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)} ${tag}`;
+  `${MARKER_PREFIX}${uniqueStamp()} ${tag}`;
 const DOWN_URL = "http://127.0.0.1:9/";
 // The side-car itself answers 200 here, so a check with this URL goes `up`.
 const UP_URL = `${API_BASE}/api/mgmt/version`;
