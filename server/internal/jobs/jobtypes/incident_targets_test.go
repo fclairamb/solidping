@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/integrations/telegram"
 )
 
 // declaredOn creates a declared incident and its target rows (spec 2026-12-07-01).
@@ -165,4 +166,35 @@ func TestNotificationPayload_Targets(t *testing.T) {
 
 	built = run.buildPayload(ctx, env.jctx, slog.Default(), env.webhook, env.incident, env.check)
 	r.Nil(built.Targets)
+}
+
+// TestTelegramAlertParams_Targets: a Telegram page for a declared incident
+// names its targets like the Slack and email bodies; any other incident
+// carries no targets line.
+func TestTelegramAlertParams_Targets(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	env := newNotificationEnv(t)
+	orgUID := env.org.UID
+
+	group := models.NewCheckGroup(orgUID, "Payments", "payments")
+	r.NoError(env.db.CreateCheckGroup(ctx, group))
+
+	declared := declaredOn(t, env.reminderEnv, func(uid string) []*models.IncidentTarget {
+		return []*models.IncidentTarget{
+			models.NewIncidentCheckTarget(orgUID, uid, env.check.UID, nil),
+			models.NewIncidentGroupTarget(orgUID, uid, group.UID, nil),
+		}
+	})
+
+	params := telegramAlertParams(ctx, env.jctx, slog.Default(), declared)
+	r.Contains(params.Targets, "api")
+	r.Contains(params.Targets, "Payments (group)")
+	r.Contains(telegram.BuildAlertHTML(params), "<b>Affects:</b> ")
+
+	plain := telegramAlertParams(ctx, env.jctx, slog.Default(), env.incident)
+	r.Empty(plain.Targets)
+	r.NotContains(telegram.BuildAlertHTML(plain), "Affects")
 }

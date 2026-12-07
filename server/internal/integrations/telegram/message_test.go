@@ -180,6 +180,10 @@ func TestBuildAlertHTML_StatesAndOptionalFields(t *testing.T) {
 	r.Contains(down, "🔴 Incident — api")
 	r.NotContains(down, "<b>Detail:</b>")
 	r.NotContains(down, "<b>Org:</b>")
+	r.NotContains(down, "<b>Affects:</b>")
+
+	declared := telegram.BuildAlertHTML(&telegram.AlertParams{CheckName: "outage", Targets: "api & co, Payments (group)"})
+	r.Contains(declared, "<b>Affects:</b> api &amp; co, Payments (group)")
 	r.NotContains(down, "<a href")
 
 	escalated := telegram.BuildAlertHTML(&telegram.AlertParams{State: telegram.StateEscalated, CheckName: "api"})
