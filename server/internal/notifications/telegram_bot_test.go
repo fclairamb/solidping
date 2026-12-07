@@ -177,8 +177,9 @@ func TestTelegramBotSender_PayloadShape(t *testing.T) {
 	r.Equal("HTML", body["parse_mode"], "html is the default format")
 	r.NotContains(body, "disable_notification", "silent defaults to false")
 	r.NotContains(body, "message_thread_id", "thread_id 0/absent must be wire-omitted")
-	r.NotContains(body["text"], "view in SolidPing", "no dashboard link in the alert body")
-	r.NotContains(body["text"], "<a href", "no anchor in the alert body")
+	r.Contains(body["text"],
+		`<a href="https://solidping.acme.com/d/orgs/acme/incidents/018e4a2b-incident">View in SolidPing</a>`,
+		"a public base URL gets a link to the incident")
 	r.Contains(body["text"], "<b>Organization:</b> Acme Inc", "the org is named, not just its slug")
 	r.Contains(body["text"], "<b>Group:</b> Network", "the check group is named")
 	r.Contains(body["text"], "<b>Labels:</b> env=prod, group=network", "labels render sorted by key")
@@ -233,7 +234,7 @@ func TestTelegramBotSender_PlainFormatOmitsParseMode(t *testing.T) {
 	r.NotContains(body, "parse_mode", "plain format must not ask Telegram to parse entities")
 	r.NotContains(body["text"], "<b>", "plain format must not carry HTML tags")
 	r.Contains(body["text"], "API health")
-	r.NotContains(body["text"], "://", "no dashboard link: the instance base URL is not reachable from a phone")
+	r.Contains(body["text"], "View in SolidPing: https://solidping.acme.com/d/orgs/acme/incidents/018e4a2b-incident")
 }
 
 func TestTelegramBotSender_HTMLEscaping(t *testing.T) {
@@ -336,4 +337,184 @@ func TestTelegramBotSender_ConfigErrorsBeforeAnyRequest(t *testing.T) {
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	r.Empty(fake.paths, "config errors must be rejected before any request is made")
+}
+
+// The link is only added when it can open from another device: the default
+// SP_SERVER_BASE_URL (http://localhost:4000) would send a dead link to a phone.
+func TestTelegramBotSender_DashboardLinkNeedsPublicBaseURL(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		baseURL string
+		want    string
+	}{
+		{"https://solidping.acme.com/", "https://solidping.acme.com"},
+		{"http://10.0.0.5:4000", "http://10.0.0.5:4000"},
+		{"", ""},
+		{"http://localhost:4000", ""},
+		{"http://LOCALHOST", ""},
+		{"http://app.localhost:4000", ""},
+		{"http://127.0.0.1:4000", ""},
+		{"http://[::1]:4000", ""},
+		{"http://0.0.0.0:4000", ""},
+		{"not a url", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.baseURL, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tt.want, publicDashboardBaseURL(tt.baseURL))
+		})
+	}
+
+	payload := telegramBotPayload(telegramBotSettingsMap())
+	payload.AppBaseURL = "http://localhost:4000"
+	require.NotContains(t, (&TelegramBotSender{}).buildBody(payload, true, true), "View in SolidPing")
+
+	// No incident (a check-level event): the link goes to the check.
+	payload.AppBaseURL = "https://solidping.acme.com"
+	payload.Incident = nil
+	require.Equal(t, "https://solidping.acme.com/d/orgs/acme/checks/chk-1", telegramBotLinkURL(payload))
+}
+
+// show_context=false drops the Organization / Group / Labels lines, and tells
+// the job not to resolve them at all.
+func TestTelegramBotSender_ShowContextOptional(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	sender := &TelegramBotSender{}
+	settings := telegramBotSettingsMap()
+	payload := telegramBotPayload(settings)
+
+	r.True(sender.WantsCheckContext(payload.Integration), "on by default, existing channels included")
+	r.Contains(sender.buildBody(payload, true, true), "<b>Group:</b> Network")
+
+	settings["show_context"] = false
+	r.False(sender.WantsCheckContext(payload.Integration))
+
+	fake, addr := newTelegramBotFake(t, http.StatusOK, `{"ok":true,"result":{"message_id":7}}`)
+	r.NoError(telegramBotSenderFor(addr).Send(t.Context(), &jobdef.JobContext{}, payload))
+
+	text, ok := fake.lastBody(t)["text"].(string)
+	r.True(ok)
+	r.NotContains(text, "Organization")
+	r.NotContains(text, "Group")
+	r.NotContains(text, "Labels")
+	r.Contains(text, "<b>Check:</b> API health")
+
+	// Other senders never ask, so they never pay for the lookup.
+	r.False(WantsCheckContext(&SlackSender{}, payload.Integration))
+	r.True(WantsCheckContext(&TelegramBotSender{}, telegramBotPayload(telegramBotSettingsMap()).Integration))
+}
+
+// telegramBotSequence answers each request with the next canned response
+// (the last one repeats) and records every body.
+func telegramBotSequence(t *testing.T, responses ...string) (*[]map[string]any, string) {
+	t.Helper()
+
+	var (
+		mu     sync.Mutex
+		bodies []map[string]any
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+
+		mu.Lock()
+		idx := min(len(bodies), len(responses)-1)
+		bodies = append(bodies, body)
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "application/json")
+		if strings.Contains(responses[idx], `"ok":false`) {
+			w.WriteHeader(http.StatusBadRequest)
+		}
+
+		_, _ = w.Write([]byte(responses[idx]))
+	}))
+	t.Cleanup(srv.Close)
+
+	return &bodies, srv.URL
+}
+
+// The first alert of an incident becomes the anchor; the later ones (here the
+// resolution) reply to it, and a resolution never becomes an anchor itself.
+func TestTelegramBotSender_ThreadsLaterAlertsUnderTheFirst(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	stored := map[string]*models.JSONMap{}
+	db := &mockDBService{
+		getStateEntryFunc: func(_ context.Context, _ *string, key string) (*models.StateEntry, error) {
+			if v, ok := stored[key]; ok {
+				return &models.StateEntry{Key: key, Value: v}, nil
+			}
+
+			return nil, nil //nolint:nilnil // no entry is not an error
+		},
+		setStateEntryFunc: func(_ context.Context, _ *string, key string, value *models.JSONMap, _ *time.Duration) error {
+			// Simulate the JSON round trip of the real store.
+			raw, err := json.Marshal(value)
+			if err != nil {
+				return err
+			}
+
+			var decoded models.JSONMap
+			if err := json.Unmarshal(raw, &decoded); err != nil {
+				return err
+			}
+
+			stored[key] = &decoded
+
+			return nil
+		},
+	}
+	jctx := &jobdef.JobContext{DBService: db}
+
+	bodies, addr := telegramBotSequence(t, `{"ok":true,"result":{"message_id":41}}`)
+	sender := telegramBotSenderFor(addr)
+
+	created := telegramBotPayload(telegramBotSettingsMap())
+	r.NoError(sender.Send(t.Context(), jctx, created))
+	r.NotContains((*bodies)[0], "reply_to_message_id", "the first alert is standalone")
+	r.Len(db.setStateCalls, 1)
+	r.Equal("incidents/018e4a2b-incident/telegram-bot/chan-1/thread", db.setStateCalls[0].key)
+
+	resolved := telegramBotPayload(telegramBotSettingsMap())
+	resolved.EventType = eventTypeIncidentResolved
+	r.NoError(sender.Send(t.Context(), jctx, resolved))
+	r.InDelta(41.0, (*bodies)[1]["reply_to_message_id"], 0, "the resolution replies to the first alert")
+	r.Len(db.setStateCalls, 1, "a reply never moves the anchor")
+}
+
+// A deleted first message must not block the alert: drop the anchor and post
+// standalone.
+func TestTelegramBotSender_StaleAnchorFallsBackToStandalone(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	db := &mockDBService{
+		getStateEntryFunc: func(_ context.Context, _ *string, key string) (*models.StateEntry, error) {
+			return &models.StateEntry{Key: key, Value: &models.JSONMap{"messageId": float64(9)}}, nil
+		},
+	}
+	jctx := &jobdef.JobContext{DBService: db}
+
+	bodies, addr := telegramBotSequence(t,
+		`{"ok":false,"error_code":400,"description":"Bad Request: message to be replied not found"}`,
+		`{"ok":true,"result":{"message_id":50}}`,
+	)
+
+	payload := telegramBotPayload(telegramBotSettingsMap())
+	payload.EventType = eventTypeIncidentEscalated
+	r.NoError(telegramBotSenderFor(addr).Send(t.Context(), jctx, payload))
+
+	r.Len(*bodies, 2)
+	r.InDelta(9.0, (*bodies)[0]["reply_to_message_id"], 0)
+	r.NotContains((*bodies)[1], "reply_to_message_id", "the retry is standalone")
+	r.Len(db.setStateCalls, 1, "the standalone message becomes the new anchor")
 }

@@ -3,11 +3,17 @@ package notifications
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
+	"net"
+	"net/url"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/integrations/telegram"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 )
@@ -45,7 +51,26 @@ type telegramBotSettings struct {
 	ThreadID int    `json:"thread_id"`
 	Format   string `json:"format"`
 	Silent   bool   `json:"silent"`
+	// ShowContext adds the Organization / Group / Labels lines. Nil (an
+	// existing channel, or a form that never sent it) means on.
+	ShowContext *bool `json:"show_context"`
 }
+
+// showContext reports whether the alert carries the organization, group and
+// labels lines. On unless the channel explicitly turned it off.
+func (s *telegramBotSettings) showContext() bool {
+	return s.ShowContext == nil || *s.ShowContext
+}
+
+// telegramBotThreadTTL bounds how long later alerts of one incident reply to
+// its first message: the instance-level Telegram path uses the same window.
+const telegramBotThreadTTL = 7 * 24 * time.Hour
+
+// telegramBotThreadMessageIDField is the state-entry field holding the anchor.
+const telegramBotThreadMessageIDField = "messageId"
+
+// telegramBotLinkText is the label of the dashboard link at the end of an alert.
+const telegramBotLinkText = "View in SolidPing"
 
 // Field labels for the context lines this sender adds ahead of the
 // event-specific fields (organization, check group, check labels).
@@ -110,7 +135,7 @@ func formatCheckLabels(labels map[string]string) string {
 	return strings.Join(parts, ", ")
 }
 
-// telegramEmojiPrefix translates the Slack-style shortcode the Mattermost
+// telegramEmojiPrefix translates the Slack-style shortcode the shared chat
 // title helper prefixes (":red_circle: ") into the emoji Telegram renders.
 // Telegram shows the shortcode literally — there is no emoji substitution — so
 // an unknown shortcode is dropped rather than leaked into the alert. Returns
@@ -154,21 +179,185 @@ func (s *TelegramBotSender) Send(ctx context.Context, jctx *jobdef.JobContext, p
 		return fmt.Errorf("building telegram client: %w", err)
 	}
 
-	body := s.buildBody(payload, settings.Format != telegramBotFormatPlain)
+	body := s.buildBody(payload, settings.Format != telegramBotFormatPlain, settings.showContext())
+
+	anchorKey := telegramBotThreadKey(payload)
+	replyTo := telegramBotThreadAnchor(ctx, jctx, payload, anchorKey)
 
 	msg := &telegram.Message{
 		ChatID:              settings.ChatID,
 		HTML:                body,
 		MessageThreadID:     int64(settings.ThreadID), // 0 = no forum topic; the client omits it.
+		ReplyToMessageID:    replyTo,                  // 0 = first alert of the incident in this chat.
 		DisableNotification: settings.Silent,
 		PlainText:           settings.Format == telegramBotFormatPlain,
 	}
 
-	if _, err := client.SendMessage(ctx, msg); err != nil {
+	messageID, err := client.SendMessage(ctx, msg)
+	if err != nil && replyTo != 0 && errors.Is(err, telegram.ErrReplyTargetMissing) {
+		// The first message was deleted from the chat: drop the stale anchor
+		// and post standalone, so a deleted message never blocks an alert.
+		telegramBotClearThreadAnchor(ctx, jctx, payload, anchorKey)
+
+		msg.ReplyToMessageID = 0
+		messageID, err = client.SendMessage(ctx, msg)
+		replyTo = 0
+	}
+
+	if err != nil {
 		return fmt.Errorf("sending telegram message: %w", err)
 	}
 
+	if replyTo == 0 && payload.EventType != eventTypeIncidentResolved {
+		telegramBotRecordThreadAnchor(ctx, jctx, payload, anchorKey, messageID)
+	}
+
 	return nil
+}
+
+// WantsCheckContext implements CheckContextSender: the group and labels are
+// resolved only for channels that print them.
+func (s *TelegramBotSender) WantsCheckContext(conn *models.Integration) bool {
+	if conn == nil {
+		return false
+	}
+
+	settings, err := s.parseSettings(&Payload{Integration: conn})
+	if err != nil {
+		// The send fails on the same settings anyway; the lookup is wasted.
+		return false
+	}
+
+	return settings.showContext()
+}
+
+// telegramBotThreadKey is the state key holding the id of an incident's first
+// message through one connection, or "" when the delivery cannot be threaded
+// (no incident, or a connection without a UID). Keyed per connection, not per
+// chat: two channels posting to the same chat each keep their own thread.
+func telegramBotThreadKey(payload *Payload) string {
+	if payload.Incident == nil || payload.Incident.UID == "" ||
+		payload.Integration == nil || payload.Integration.UID == "" {
+		return ""
+	}
+
+	return "incidents/" + payload.Incident.UID + "/telegram-bot/" + payload.Integration.UID + "/thread"
+}
+
+// telegramBotThreadAnchor returns the message to reply to, or 0. Threading is
+// cosmetic: a failed lookup only means the alert is posted standalone.
+func telegramBotThreadAnchor(ctx context.Context, jctx *jobdef.JobContext, payload *Payload, key string) int64 {
+	if key == "" || jctx == nil || jctx.DBService == nil {
+		return 0
+	}
+
+	entry, err := jctx.DBService.GetStateEntry(ctx, &payload.Incident.OrganizationUID, key)
+	if err != nil {
+		telegramBotLogger(jctx).InfoContext(ctx, "could not read telegram-bot thread anchor; sending standalone",
+			"incidentUid", payload.Incident.UID, "error", err)
+
+		return 0
+	}
+
+	if entry == nil || entry.Value == nil {
+		return 0
+	}
+
+	// JSONMap round-trips numbers as float64.
+	switch id := (*entry.Value)[telegramBotThreadMessageIDField].(type) {
+	case float64:
+		return int64(id)
+	case int64:
+		return id
+	case int:
+		return int64(id)
+	default:
+		return 0
+	}
+}
+
+// telegramBotRecordThreadAnchor stores the first message of an incident so
+// the later alerts (escalation, acknowledgment, resolution...) reply to it.
+// Only called when the message was not itself a reply, so the anchor stays
+// the first message instead of walking forward one reply at a time. A
+// resolution never becomes an anchor: the incident is over.
+func telegramBotRecordThreadAnchor(
+	ctx context.Context, jctx *jobdef.JobContext, payload *Payload, key string, messageID int64,
+) {
+	if key == "" || messageID == 0 || jctx == nil || jctx.DBService == nil {
+		return
+	}
+
+	ttl := telegramBotThreadTTL
+	value := &models.JSONMap{telegramBotThreadMessageIDField: messageID}
+
+	if err := jctx.DBService.SetStateEntry(ctx, &payload.Incident.OrganizationUID, key, value, &ttl); err != nil {
+		telegramBotLogger(jctx).InfoContext(ctx, "could not store telegram-bot thread anchor",
+			"incidentUid", payload.Incident.UID, "error", err)
+	}
+}
+
+// telegramBotClearThreadAnchor drops an anchor Telegram no longer accepts.
+func telegramBotClearThreadAnchor(ctx context.Context, jctx *jobdef.JobContext, payload *Payload, key string) {
+	if key == "" || jctx == nil || jctx.DBService == nil {
+		return
+	}
+
+	if _, err := jctx.DBService.DeleteStateEntry(ctx, &payload.Incident.OrganizationUID, key); err != nil {
+		telegramBotLogger(jctx).InfoContext(ctx, "could not clear stale telegram-bot thread anchor",
+			"incidentUid", payload.Incident.UID, "error", err)
+	}
+}
+
+func telegramBotLogger(jctx *jobdef.JobContext) *slog.Logger {
+	if jctx != nil && jctx.Logger != nil {
+		return jctx.Logger
+	}
+
+	return slog.Default()
+}
+
+// publicDashboardBaseURL returns baseURL when a link built from it can open
+// from another device, or "" when it is empty or points at the server host
+// itself (localhost, a loopback or unspecified address): SP_SERVER_BASE_URL
+// defaults to http://localhost:4000, and that link is dead on a phone.
+func publicDashboardBaseURL(baseURL string) string {
+	baseURL = strings.TrimRight(baseURL, "/")
+	if baseURL == "" {
+		return ""
+	}
+
+	parsed, err := url.Parse(baseURL)
+	if err != nil || parsed.Hostname() == "" {
+		return ""
+	}
+
+	host := strings.ToLower(parsed.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return ""
+	}
+
+	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsUnspecified()) {
+		return ""
+	}
+
+	return baseURL
+}
+
+// telegramBotLinkURL is the dashboard page an alert links to: the incident
+// when there is one, else the check. "" when the base URL is not reachable
+// from another device (publicDashboardBaseURL).
+func telegramBotLinkURL(payload *Payload) string {
+	baseURL := publicDashboardBaseURL(payload.AppBaseURL)
+	if baseURL == "" {
+		return ""
+	}
+
+	if link := incidentDashURL(baseURL, payload.OrgSlug, payload.Incident); link != "" {
+		return link
+	}
+
+	return checkDashURL(baseURL, payload.OrgSlug, payload.Check)
 }
 
 // client builds the Bot API client. The base URL is the instance's Telegram
@@ -210,25 +399,26 @@ func (s *TelegramBotSender) parseSettings(payload *Payload) (*telegramBotSetting
 	return &settings, nil
 }
 
-// buildBody renders the message body. HTML mode wraps the Mattermost/Zulip
+// buildBody renders the message body. HTML mode wraps the shared chat
 // title/field helpers and escapes EVERY interpolated value with
 // telegram.EscapeHTML — Telegram rejects the ENTIRE message when the entities
 // do not parse, so a check named "A & B" must not kill alerting. Plain mode
 // sends the same text without tags and without parse_mode.
 //
-// Deliberately no "view in SolidPing" link: the incident URL is built from the
-// instance's `SP_SERVER_BASE_URL`, which defaults to http://localhost:4000, so
-// the link is dead the moment an alert reaches a phone or any other device.
-// Operators who want a jump target put it where it always works instead (the
-// dashboard, or the incident history in the channel's own delivery log).
-func (s *TelegramBotSender) buildBody(payload *Payload, html bool) string {
+// The body ends with a "View in SolidPing" link to the incident (or the check)
+// when the instance's base URL can open from another device: the default
+// SP_SERVER_BASE_URL (http://localhost:4000) gets no link rather than a dead one.
+// showContext adds the organization, group and labels lines.
+func (s *TelegramBotSender) buildBody(payload *Payload, html, showContext bool) string {
 	checkName := getCheckName(payload.Check)
 	_, title := eventColorAndTitle(payload, checkName)
 	fields := chatFields(payload, checkName)
 	// Chat alerts are read out of context far more than any other channel: say
 	// which organization and group the failure belongs to, and the check's
 	// labels, before the event-specific fields.
-	fields = append(contextFields(payload), fields...)
+	if showContext {
+		fields = append(contextFields(payload), fields...)
+	}
 
 	// The emoji shortcode and the field titles are SolidPing's; the rest of
 	// the title (check name) and the field values are user values, escaped
@@ -249,6 +439,15 @@ func (s *TelegramBotSender) buildBody(payload *Payload, html bool) string {
 		fmt.Fprintf(&builder, "%s%s\n", prefix, rest)
 		for i := range fields {
 			fmt.Fprintf(&builder, "%s: %s\n", fields[i].Title, fields[i].Value)
+		}
+	}
+
+	if link := telegramBotLinkURL(payload); link != "" {
+		if html {
+			fmt.Fprintf(&builder, "<a href=\"%s\">%s</a>\n",
+				strings.ReplaceAll(telegram.EscapeHTML(link), `"`, "&quot;"), telegramBotLinkText)
+		} else {
+			fmt.Fprintf(&builder, "%s: %s\n", telegramBotLinkText, link)
 		}
 	}
 

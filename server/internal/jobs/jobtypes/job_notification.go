@@ -193,7 +193,8 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 	}
 
 	// 5. Build notification payload
-	payload := r.buildPayload(ctx, jctx, log, connection, incident, check)
+	payload := r.buildPayload(ctx, jctx, log, connection, incident, check,
+		notifications.WantsCheckContext(sender, connection))
 
 	// 6. Send notification
 	log.InfoContext(ctx, "Sending notification",
@@ -244,9 +245,16 @@ func loadNotificationCheck(
 func (r *NotificationJobRun) buildPayload(
 	ctx context.Context, jctx *jobdef.JobContext, log *slog.Logger,
 	connection *models.Integration, incident *models.Incident, check *models.Check,
+	withCheckContext bool,
 ) *notifications.Payload {
 	org := r.lookupOrgIdentity(ctx, jctx, log, connection.OrganizationUID)
-	checkCtx := r.lookupCheckContext(ctx, jctx, log, check)
+
+	// Group and labels cost two queries; only the senders that render them
+	// for this connection ask for them (notifications.CheckContextSender).
+	var checkCtx checkDisplayContext
+	if withCheckContext {
+		checkCtx = r.lookupCheckContext(ctx, jctx, log, check)
+	}
 
 	return &notifications.Payload{
 		EventType:   r.config.EventType,

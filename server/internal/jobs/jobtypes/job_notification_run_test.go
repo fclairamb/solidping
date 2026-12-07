@@ -547,7 +547,7 @@ func TestNotificationJob_RetryCarriesDeliveredRecipients(t *testing.T) {
 
 	// The next attempt starts from it.
 	built := (&NotificationJobRun{config: next}).buildPayload(
-		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{})
+		t.Context(), env.jctx, slog.Default(), &models.Integration{}, &models.Incident{}, &models.Check{}, false)
 	r.Equal([]string{"alice@acme.example"}, built.DeliveredRecipients)
 	r.Equal([]string{"alice@acme.example"}, built.AbandonedRecipients)
 	r.Equal("recipients: alice@acme.example", built.PriorTranscript)
@@ -614,4 +614,14 @@ func TestLookupCheckContext(t *testing.T) {
 	// A missing check is not an error, it is simply "no context".
 	r.Equal(checkDisplayContext{},
 		run.lookupCheckContext(t.Context(), env.jctx, env.jctx.Logger, nil))
+
+	// buildPayload pays for the lookup only when the sender asks for it.
+	conn := &models.Integration{OrganizationUID: env.org.UID}
+	skipped := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, false)
+	r.Empty(skipped.CheckGroupName)
+	r.Nil(skipped.CheckLabels)
+
+	resolved := run.buildPayload(t.Context(), env.jctx, env.jctx.Logger, conn, &models.Incident{}, env.check, true)
+	r.Equal("Network", resolved.CheckGroupName)
+	r.Equal(map[string]string{"env": "prod", "group": "network"}, resolved.CheckLabels)
 }
