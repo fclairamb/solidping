@@ -26,6 +26,25 @@
     "checksByType": { "http": 10, "tcp": 4 },
     "integrations": 3,
     "integrationsByType": { "slack": 1, "email": 2 },
-    "archiveEnabled": false
+    "archiveEnabled": false,
+    "usersByLanguage": { "en": 2, "unset": 1 },
+    "activeUsers7d": 2,
+    "activeUsers30d": 3,
+    "identitiesByProvider": { "password": 2, "google": 1 },
+    "workers": { "total": 1, "active24h": 1, "regions": 1 },
+    "agents": { "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1 },
+    "checksEnabled": 13,
+    "checksByPeriod": { "le1m": 10, "le5m": 4 },
+    "multiRegionChecks": 2,
+    "checkRunsPerDay": 21600,
+    "incidents7d": 4,
+    "notificationsSent7dByType": { "slack": 6, "email": 3 },
+    "features": {
+      "checkGroups": 2, "labels": 5, "maintenanceWindows": 0, "escalationPolicies": 0,
+      "onCallSchedules": 0, "slos": 0, "checkDependencies": 0, "statusPageSubscribers": 0,
+      "customDomains": 0, "apiTokens": 1
+    },
+    "overdueJobs": 0,
+    "processUptimeSeconds": 86400
   }
 }
