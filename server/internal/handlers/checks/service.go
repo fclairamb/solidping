@@ -41,6 +41,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/regions"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/secretref"
+	"github.com/fclairamb/solidping/server/internal/slugs"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
@@ -160,9 +161,6 @@ const configFieldName = "config"
 // slugRegex validates slug format: lowercase letter, then 2-99 lowercase letters/digits/hyphens.
 // Total length: 3-100 characters.
 var slugRegex = regexp.MustCompile(`^[a-z][a-z0-9-]{2,99}$`)
-
-// slugInvalidCharsRegex matches characters that are not valid in a slug.
-var slugInvalidCharsRegex = regexp.MustCompile(`[^a-z0-9-]`)
 
 var (
 	// ErrOrganizationNotFound is returned when an organization is not found.
@@ -538,27 +536,28 @@ func validateSlug(slug string) error {
 }
 
 // sanitizeSlug cleans a slug by removing invalid characters, ensuring it starts with a letter,
-// and truncating to the max slug length (50 chars). This is used for auto-generated slugs.
+// is at least 3 characters long, and truncating to the max slug length (50 chars). This is used
+// for auto-generated slugs. Check slugs derive from the target, so a leading digit (an IP
+// address) gets an "x" prefix rather than being dropped.
 func sanitizeSlug(slug string) string {
-	const maxSlugLen = 50
+	const (
+		maxSlugLen = 50
+		minSlugLen = 3
+		fallback   = "check"
+	)
 
-	// Convert to lowercase
-	slug = strings.ToLower(slug)
+	slug = slugs.Normalize(slug)
 
-	// Replace invalid characters with hyphens
-	slug = slugInvalidCharsRegex.ReplaceAllString(slug, "-")
-
-	// Remove consecutive hyphens
-	for strings.Contains(slug, "--") {
-		slug = strings.ReplaceAll(slug, "--", "-")
+	if slug == "" {
+		return fallback
 	}
 
-	// Trim leading/trailing hyphens
-	slug = strings.Trim(slug, "-")
-
-	// Ensure slug starts with a letter (prepend 'x' if it starts with a digit or is empty)
-	if len(slug) == 0 || (slug[0] >= '0' && slug[0] <= '9') {
+	if slug[0] >= '0' && slug[0] <= '9' {
 		slug = "x" + slug
+	}
+
+	if len(slug) < minSlugLen {
+		slug += "-" + fallback
 	}
 
 	// Truncate to max length and trim any trailing hyphen from truncation
@@ -5190,7 +5189,11 @@ func (s *Service) resolveImportGroup(
 
 	group, ok := groupByName[key]
 	if !ok {
-		groupSlug := sanitizeSlug(key)
+		groupSlug, slugErr := s.resolveImportGroupSlug(ctx, org.UID, exportedCheck.Group, groupByName)
+		if slugErr != nil {
+			return nil, slugErr
+		}
+
 		group = models.NewCheckGroup(org.UID, exportedCheck.Group, groupSlug)
 
 		if !dryRun {
@@ -5207,6 +5210,42 @@ func (s *Service) resolveImportGroup(
 	// the planner never dereferences the group — what matters is that the
 	// planned request has the same SHAPE the real one will.
 	return &group.UID, nil
+}
+
+// importGroupSlugFallback is the slug an imported group gets when its name has
+// nothing usable, and the suffix a too-short name gets ("DE" -> "de-group"),
+// the same as a group created from the dashboard.
+const importGroupSlugFallback = "group"
+
+// resolveImportGroupSlug derives the slug of a group the import auto-creates.
+// It follows the dashboard's rules (internal/slugs): always a valid slug, and
+// a -2, -3, ... suffix when the derived one is used by a group of the org or
+// by a group this same import already planned (two names such as "EU West"
+// and "eu-west" derive the same slug but are different groups).
+func (s *Service) resolveImportGroupSlug(
+	ctx context.Context, orgUID, name string, planned map[string]*models.CheckGroup,
+) (string, error) {
+	taken := func(ctx context.Context, slug string) (bool, error) {
+		for _, group := range planned {
+			if group.Slug == slug {
+				return true, nil
+			}
+		}
+
+		existing, err := s.db.GetCheckGroupBySlug(ctx, orgUID, slug)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, err
+		}
+
+		return existing != nil, nil
+	}
+
+	slug, err := slugs.Entity().Resolve(ctx, slugs.Entity().Generate(name, importGroupSlugFallback), taken)
+	if errors.Is(err, slugs.ErrExhausted) {
+		return "", ErrSlugConflict
+	}
+
+	return slug, err
 }
 
 // buildImportUpsertRequest turns one document entry into the upsert request

@@ -91,6 +91,8 @@
     "groupNamePlaceholder": "输入分组名称",
     "groupSlug": "Slug（可选）",
     "groupSlugHelp": "用于在 API 和脚本中引用此分组。留空时将根据名称自动生成。",
+    "groupSlugWillBe": "此分组将以 {{slug}} 创建。",
+    "groupSlugWillBeSuffixed": "{{base}} 已被使用，因此此分组将以 {{slug}} 创建。",
     "groupSlugInvalid": "Slug 必须以小写字母开头，长度为 3-40 个字符，且只能包含小写字母、数字或连字符。",
     "groupSlugTaken": "此组织中已存在使用该 Slug 的监控分组。",
     "changeGroupTitle": "更改分组",

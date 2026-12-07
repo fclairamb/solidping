@@ -8991,6 +8991,39 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/check-groups/slug-suggestion:
+    post:
+      tags: [Check Groups]
+      summary: Preview the slug a new check group would get
+      description: |
+        Answers the slug a check group created with this name and no slug would get
+        right now, including the numeric suffix when the derived slug is taken. A
+        preview only: another create can take that slug first.
+      operationId: suggestCheckGroupSlug
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckGroupSlugSuggestionRequest"
+      responses:
+        "200":
+          description: The suggested slug
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckGroupSlugSuggestion"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/check-groups/{uid}:
     get:
       tags: [Check Groups]
@@ -20201,6 +20234,10 @@ components:
           type: string
         slug:
           type: string
+          description: |
+            3-100 characters: a lowercase letter, then lowercase letters, digits or
+            hyphens. Leave it out to have it derived from the name (with a -2, -3, ...
+            suffix when taken); a slug you send that is taken is a 400, never renamed.
         description:
           type: string
         sortOrder:
@@ -20209,6 +20246,27 @@ components:
           type: string
           format: uuid
           description: Group-level escalation policy member checks inherit.
+
+    CheckGroupSlugSuggestionRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    CheckGroupSlugSuggestion:
+      type: object
+      required: [slug, base, taken]
+      properties:
+        slug:
+          type: string
+          description: The slug a create with this name and no slug would store now.
+        base:
+          type: string
+          description: The slug derived from the name, before any numeric suffix.
+        taken:
+          type: boolean
+          description: True when base is already used, so slug carries a suffix.
 
     UpdateCheckGroupRequest:
       type: object

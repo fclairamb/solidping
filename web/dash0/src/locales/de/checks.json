@@ -91,6 +91,8 @@
     "groupNamePlaceholder": "Gruppennamen eingeben",
     "groupSlug": "Slug (optional)",
     "groupSlugHelp": "Wird verwendet, um diese Gruppe in der API und in Skripten anzusprechen. Wird automatisch aus dem Namen generiert, wenn leer gelassen.",
+    "groupSlugWillBe": "Diese Gruppe wird als {{slug}} angelegt.",
+    "groupSlugWillBeSuffixed": "{{base}} ist bereits vergeben, daher wird diese Gruppe als {{slug}} angelegt.",
     "groupSlugInvalid": "Der Slug muss mit einem Kleinbuchstaben beginnen, 3-40 Zeichen lang sein und darf nur Kleinbuchstaben, Ziffern oder Bindestriche enthalten.",
     "groupSlugTaken": "Eine Check-Gruppe mit diesem Slug existiert bereits in dieser Organisation.",
     "changeGroupTitle": "Gruppe ändern",

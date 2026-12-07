@@ -81,7 +81,7 @@ func TestGenerateSlugReadableForms(t *testing.T) {
 		{name: "keeps interior digits", in: "Region eu 2", want: "region-eu-2"},
 		{name: "lowercases", in: "API Gateway", want: "api-gateway"},
 		{name: "unusable name falls back", in: "###", want: slugFallbackSection},
-		{name: "too-short name falls back", in: "ok", want: slugFallbackSection},
+		{name: "too-short name keeps its letters", in: "ok", want: "ok-" + slugFallbackSection},
 	}
 
 	for _, tt := range tests {

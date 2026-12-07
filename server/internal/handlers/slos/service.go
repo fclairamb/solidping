@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"math"
 	"regexp"
-	"strings"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -18,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/availability"
 	"github.com/fclairamb/solidping/server/internal/slo"
+	"github.com/fclairamb/solidping/server/internal/slugs"
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
@@ -215,7 +215,14 @@ func (s *Service) CreateSLO(ctx context.Context, orgSlug string, req *CreateRequ
 		return Response{}, scopeErr
 	}
 
-	if takenErr := s.assertSlugFree(ctx, org.UID, slug); takenErr != nil {
+	if req.Slug == "" {
+		// A slug we derived carries no intent: walk -2, -3, ... instead of
+		// refusing a second SLO with the same name.
+		slug, err = s.resolveGeneratedSlug(ctx, org.UID, slug)
+		if err != nil {
+			return Response{}, err
+		}
+	} else if takenErr := s.assertSlugFree(ctx, org.UID, slug); takenErr != nil {
 		return Response{}, takenErr
 	}
 
@@ -356,6 +363,24 @@ func normalizeCreateRequest(req *CreateRequest) (string, float64, string, error)
 	}
 
 	return slug, target, timezone, nil
+}
+
+// resolveGeneratedSlug returns base, or base-2, base-3, ... when another live
+// objective of the org already owns it.
+func (s *Service) resolveGeneratedSlug(ctx context.Context, orgUID, base string) (string, error) {
+	slug, err := sloSlugRule().Resolve(ctx, base, func(ctx context.Context, candidate string) (bool, error) {
+		freeErr := s.assertSlugFree(ctx, orgUID, candidate)
+		if errors.Is(freeErr, ErrSlugTaken) {
+			return true, nil
+		}
+
+		return false, freeErr
+	})
+	if errors.Is(err, slugs.ErrExhausted) {
+		return "", ErrSlugTaken
+	}
+
+	return slug, err
 }
 
 // assertSlugFree rejects a slug another live objective in the org already owns.
@@ -583,31 +608,19 @@ func (s *Service) EvaluateWindows(
 	return out, nil
 }
 
-// Slugify derives a URL-safe slug from a display name.
+// sloSlugRule mirrors slugPattern: 2-64 characters, a digit may come first.
+func sloSlugRule() slugs.Rule {
+	return slugs.Rule{Min: 2, Max: 64, DigitFirst: true}
+}
+
+// sloSlugFallback is the slug an SLO gets when its name has nothing usable,
+// and the suffix a too-short name gets ("A" -> "a-slo").
+const sloSlugFallback = "slo"
+
+// Slugify derives a URL-safe slug from a display name. It always satisfies
+// slugPattern (internal/slugs).
 func Slugify(name string) string {
-	var builder strings.Builder
-
-	prevHyphen := false
-
-	for _, r := range strings.ToLower(name) {
-		switch {
-		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
-			builder.WriteRune(r)
-
-			prevHyphen = false
-		case !prevHyphen && builder.Len() > 0:
-			builder.WriteRune('-')
-
-			prevHyphen = true
-		}
-	}
-
-	out := strings.Trim(builder.String(), "-")
-	if len(out) > 64 {
-		out = strings.Trim(out[:64], "-")
-	}
-
-	return out
+	return sloSlugRule().Generate(name, sloSlugFallback)
 }
 
 // scope is one SLO's resolved evaluation scope.

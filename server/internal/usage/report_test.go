@@ -106,6 +106,12 @@ func TestBuildCountsAndSoftDeletes(t *testing.T) {
 	require.Equal(t, usage.SchemaVersion, report.SchemaVersion)
 	require.Empty(t, report.InstallUID, "no identity yet: Build never creates one")
 
+	require.Equal(t, map[string]int{"unset": 1}, report.Metrics.UsersByLanguage)
+	require.Equal(t, 4, report.Metrics.ChecksEnabled)
+	require.Equal(t, map[string]int{"le1m": 4}, report.Metrics.ChecksByPeriod)
+	require.Equal(t, 4*1440, report.Metrics.CheckRunsPerDay)
+	require.Len(t, report.Metrics.Features, 10)
+
 	body := mustJSON(t, report)
 	require.NotContains(t, body, "plugin-mine")
 	require.NotContains(t, body, marker)
@@ -251,4 +257,35 @@ func TestReportJSONRootKeysWithIdentity(t *testing.T) {
 	}
 
 	require.ElementsMatch(t, []string{"schemaVersion", "installUid", "date", "version", "context", "metrics"}, keys)
+}
+
+//nolint:paralleltest // sets the process-wide version
+func TestBuildBucketsLanguagesAndProviders(t *testing.T) {
+	setVersion(t, "1.2.3")
+
+	ctx := t.Context()
+	svc := newDB(t)
+
+	for i, locale := range []string{"fr", "de", "tlh-" + marker, ""} {
+		user := models.NewUser("u" + strconv.Itoa(i) + "@acme.com")
+		require.NoError(t, svc.CreateUser(ctx, user))
+
+		if locale != "" {
+			require.NoError(t, svc.UpdateUser(ctx, user.UID,
+				&models.UserUpdate{Preferences: &models.UserPreferences{Locale: locale}}))
+		}
+
+		if i == 0 {
+			hash := "x"
+			require.NoError(t, svc.UpdateUser(ctx, user.UID, &models.UserUpdate{PasswordHash: &hash}))
+			require.NoError(t, svc.CreateUserProvider(ctx,
+				models.NewUserProvider(user.UID, models.ProviderTypeGitHub, "gh-1")))
+		}
+	}
+
+	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
+
+	require.Equal(t, map[string]int{"fr": 1, "de": 1, "other": 1, "unset": 1}, report.Metrics.UsersByLanguage)
+	require.Equal(t, map[string]int{"password": 1, "github": 1}, report.Metrics.IdentitiesByProvider)
+	require.NotContains(t, mustJSON(t, report), marker)
 }
