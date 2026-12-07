@@ -3146,6 +3146,36 @@ func (e StatusPageEndpointSubscriberChannel) Valid() bool {
 	}
 }
 
+// Defines values for StatusPageSectionStatus.
+const (
+	StatusPageSectionStatusDegraded    StatusPageSectionStatus = "degraded"
+	StatusPageSectionStatusDown        StatusPageSectionStatus = "down"
+	StatusPageSectionStatusMaintenance StatusPageSectionStatus = "maintenance"
+	StatusPageSectionStatusOperational StatusPageSectionStatus = "operational"
+	StatusPageSectionStatusPartial     StatusPageSectionStatus = "partial"
+	StatusPageSectionStatusUnknown     StatusPageSectionStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the StatusPageSectionStatus enum.
+func (e StatusPageSectionStatus) Valid() bool {
+	switch e {
+	case StatusPageSectionStatusDegraded:
+		return true
+	case StatusPageSectionStatusDown:
+		return true
+	case StatusPageSectionStatusMaintenance:
+		return true
+	case StatusPageSectionStatusOperational:
+		return true
+	case StatusPageSectionStatusPartial:
+		return true
+	case StatusPageSectionStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusPageSubscribeRequestChannel.
 const (
 	StatusPageSubscribeRequestChannelEmail StatusPageSubscribeRequestChannel = "email"
@@ -6486,6 +6516,9 @@ type CreateStatusPageSectionRequest struct {
 	// Selector Optional dynamic-membership rule. Omit it for a normal hand-curated section — a selector is never a default.
 	Selector *StatusPageSectionSelector `json:"selector,omitempty"`
 
+	// Settings Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+	Settings *StatusPageSectionSettingsInput `json:"settings,omitempty"`
+
 	// Slug URL-friendly identifier, unique within the status page. Omit it (or send "") to have one derived from `name`, disambiguated with a numeric suffix on collision. A slug you supply is never renamed: a collision returns VALIDATION_ERROR instead.
 	Slug *string `json:"slug,omitempty"`
 }
@@ -6538,11 +6571,17 @@ type CursorPagination struct {
 
 // DeclareIncidentRequest defines model for DeclareIncidentRequest.
 type DeclareIncidentRequest struct {
-	// Check Optional check UID or slug the incident is about.
+	// Check Optional check UID or slug the incident is about. Merged into `checks`.
 	Check *string `json:"check,omitempty"`
 
-	// CheckGroup Optional check group UID or slug.
-	CheckGroup  *string                         `json:"checkGroup,omitempty"`
+	// CheckGroup Optional check group UID or slug. Merged into `checkGroups`.
+	CheckGroup *string `json:"checkGroup,omitempty"`
+
+	// CheckGroups Check group UIDs or slugs the incident covers: every check in the group, including checks added to it later.
+	CheckGroups *[]string `json:"checkGroups,omitempty"`
+
+	// Checks Check UIDs or slugs the incident covers. Duplicates are dropped.
+	Checks      *[]string                       `json:"checks,omitempty"`
 	Description *string                         `json:"description,omitempty"`
 	Severity    *DeclareIncidentRequestSeverity `json:"severity,omitempty"`
 	Title       string                          `json:"title"`
@@ -7442,7 +7481,10 @@ type IncidentDetail struct {
 	Source    *IncidentDetailSource `json:"source,omitempty"`
 	StartedAt *time.Time            `json:"startedAt,omitempty"`
 	State     *IncidentDetailState  `json:"state,omitempty"`
-	Title     *string               `json:"title,omitempty"`
+
+	// Targets The checks and check groups a declared incident covers. Present on every declared incident, absent on the others.
+	Targets *[]IncidentTarget `json:"targets,omitempty"`
+	Title   *string           `json:"title,omitempty"`
 
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText      `json:"titleI18n,omitempty"`
@@ -7543,6 +7585,26 @@ type IncidentSnoozeRequest struct {
 	Duration *string    `json:"duration,omitempty"`
 	Reason   *string    `json:"reason,omitempty"`
 	Until    *time.Time `json:"until,omitempty"`
+}
+
+// IncidentTarget One check or check group a declared incident covers. Exactly one of `checkUid` / `checkGroupUid` is set.
+type IncidentTarget struct {
+	CheckGroupName *string             `json:"checkGroupName,omitempty"`
+	CheckGroupSlug *string             `json:"checkGroupSlug,omitempty"`
+	CheckGroupUid  *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+	CheckName      *string             `json:"checkName,omitempty"`
+	CheckSlug      *string             `json:"checkSlug,omitempty"`
+	CheckUid       *openapi_types.UUID `json:"checkUid,omitempty"`
+	Uid            openapi_types.UUID  `json:"uid"`
+}
+
+// IncidentTargetsRequest defines model for IncidentTargetsRequest.
+type IncidentTargetsRequest struct {
+	// CheckGroups Check group UIDs or slugs to add.
+	CheckGroups *[]string `json:"checkGroups,omitempty"`
+
+	// Checks Check UIDs or slugs to add.
+	Checks *[]string `json:"checks,omitempty"`
 }
 
 // IntegrationIdentity defines model for IntegrationIdentity.
@@ -7900,6 +7962,9 @@ type MaintenanceWindowOccurrence struct {
 
 // MeResponse defines model for MeResponse.
 type MeResponse struct {
+	// CredentialsEncryptionDisabled True only for a super admin when no master key is configured: stored secrets are in plaintext until SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_MASTER_KEY_FILE) is set. Absent otherwise.
+	CredentialsEncryptionDisabled *bool `json:"credentialsEncryptionDisabled,omitempty"`
+
 	// Impersonation Present only when the caller's token is a super-admin impersonation token (see POST /api/v1/system/users/{uid}/impersonate).
 	Impersonation *struct {
 		ExpiresAt         *time.Time          `json:"expiresAt,omitempty"`
@@ -9096,6 +9161,28 @@ type RequestPasswordResetRequest struct {
 	Email openapi_types.Email `json:"email"`
 }
 
+// ResetCheckHistoryResponse defines model for ResetCheckHistoryResponse.
+type ResetCheckHistoryResponse struct {
+	// Before The requested date (now when a future date was asked).
+	Before   time.Time          `json:"before"`
+	CheckUid openapi_types.UUID `json:"checkUid"`
+
+	// DeletedIncidents Resolved incidents deleted.
+	DeletedIncidents int `json:"deletedIncidents"`
+
+	// DeletedPublications Status page publications withdrawn with them.
+	DeletedPublications int `json:"deletedPublications"`
+
+	// DeletedResults Result rows deleted, raw and aggregated.
+	DeletedResults int64 `json:"deletedResults"`
+
+	// DryRun True when nothing was deleted.
+	DryRun bool `json:"dryRun"`
+
+	// EffectiveBefore The date the history is reset before: the end of the aggregated bucket `before` falls in, else `before`.
+	EffectiveBefore time.Time `json:"effectiveBefore"`
+}
+
 // ResetPasswordRequest defines model for ResetPasswordRequest.
 type ResetPasswordRequest struct {
 	Password string `json:"password"`
@@ -9670,10 +9757,22 @@ type StatusPageSection struct {
 	SelectorMatchTotal *int `json:"selectorMatchTotal,omitempty"`
 
 	// SelectorTruncated True when the match count exceeds the per-section cap (200) and the section is therefore showing a stable alphabetical prefix. Authenticated responses only.
-	SelectorTruncated *bool              `json:"selectorTruncated,omitempty"`
-	Slug              string             `json:"slug"`
-	Uid               openapi_types.UUID `json:"uid"`
+	SelectorTruncated *bool `json:"selectorTruncated,omitempty"`
+
+	// Settings Display settings of a section, on admin and public payloads.
+	Settings *StatusPageSectionSettings `json:"settings,omitempty"`
+	Slug     string                     `json:"slug"`
+
+	// Status The section's own live status, computed by the server from the same inputs as the page's `overallStatus`. An empty section is `operational`. Public view payloads only.
+	Status *StatusPageSectionStatus `json:"status,omitempty"`
+
+	// StatusCounts Tallies the page's resources per overallStatus category.
+	StatusCounts *StatusCounts      `json:"statusCounts,omitempty"`
+	Uid          openapi_types.UUID `json:"uid"`
 }
+
+// StatusPageSectionStatus The section's own live status, computed by the server from the same inputs as the page's `overallStatus`. An empty section is `operational`. Public view payloads only.
+type StatusPageSectionStatus string
 
 // StatusPageSectionListResponse defines model for StatusPageSectionListResponse.
 type StatusPageSectionListResponse struct {
@@ -9695,10 +9794,31 @@ type StatusPageSectionSelector struct {
 	Labels *map[string]string `json:"labels,omitempty"`
 }
 
+// StatusPageSectionSettings Display settings of a section, on admin and public payloads.
+type StatusPageSectionSettings struct {
+	// CollapsedByDefault The public page starts the section closed, unless the section is not fully operational (it then always opens). False when unset.
+	CollapsedByDefault bool `json:"collapsedByDefault"`
+
+	// Columns Number of columns the public page lays the section's rows out in. 1 when unset. Phones always show one column.
+	Columns int `json:"columns"`
+}
+
+// StatusPageSectionSettingsInput Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+type StatusPageSectionSettingsInput struct {
+	// CollapsedByDefault Start the section closed on the public page. Defaults to false.
+	CollapsedByDefault *bool `json:"collapsedByDefault,omitempty"`
+
+	// Columns 1, 2 or 3. Any other value is a VALIDATION_ERROR.
+	Columns *int `json:"columns,omitempty"`
+}
+
 // StatusPageSettings Per-page display customization. Typed rather than a free-form map; unknown keys are rejected on write (VALIDATION_ERROR).
 type StatusPageSettings struct {
 	// Availability Customizes the green/amber/red availability thresholds rendered on a status page's bars. Omitted fields fall back to the platform defaults (thresholdUp 99.9, thresholdDegraded 99.0).
 	Availability *AvailabilitySettings `json:"availability,omitempty"`
+
+	// Subscriptions Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
+	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
 
 	// Theme Structured theme of a status page, rendered by status0 as CSS variables.
 	Theme *ThemeSettings `json:"theme,omitempty"`
@@ -9844,6 +9964,12 @@ type StatusUpdatePublic struct {
 	// Example: {"fr":{"body":"Nous enquêtons.","title":"Panne des paiements"}}
 	Translations *Translations      `json:"translations,omitempty"`
 	Uid          openapi_types.UUID `json:"uid"`
+}
+
+// SubscriptionsSettings Visitor subscription widget of a status page (email double opt-in and RSS/Atom link). Replaced as a whole on update; null resets it.
+type SubscriptionsSettings struct {
+	// Hidden Hide the widget on the public page. The subscribe endpoints and the feeds keep answering. Default false.
+	Hidden *bool `json:"hidden,omitempty"`
 }
 
 // SupportMessage defines model for SupportMessage.
@@ -10456,7 +10582,10 @@ type UpdateStatusPageSectionRequest struct {
 
 	// Selector Three-state. Omit the key to leave the membership rule alone, send an object to replace it, or send `null` to clear it — which turns the section back into a hand-curated one and removes the resources the selector owned.
 	Selector *StatusPageSectionSelector `json:"selector"`
-	Slug     *string                    `json:"slug,omitempty"`
+
+	// Settings Display settings of a section. Omit the object, or a key in it, to leave it unchanged (on create: the default).
+	Settings *StatusPageSectionSettingsInput `json:"settings,omitempty"`
+	Slug     *string                         `json:"slug,omitempty"`
 }
 
 // UpdateStatusUpdateRequest defines model for UpdateStatusUpdateRequest.
@@ -10553,6 +10682,23 @@ type UpsertCheckRequestTracerouteOnFailure string
 
 // UpsertCheckRequestType Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
 type UpsertCheckRequestType string
+
+// UsageResponse defines model for UsageResponse.
+type UsageResponse struct {
+	// DisabledReason One of opt_out, run_mode, dev_build; empty when enabled.
+	DisabledReason string     `json:"disabledReason"`
+	Enabled        bool       `json:"enabled"`
+	Endpoint       string     `json:"endpoint"`
+	LastSentAt     *time.Time `json:"lastSentAt,omitempty"`
+
+	// LastStatus ok, or error: <HTTP status or network error class>.
+	LastStatus   string     `json:"lastStatus"`
+	NextPingAt   *time.Time `json:"nextPingAt,omitempty"`
+	OptOutEnvVar string     `json:"optOutEnvVar"`
+
+	// Payload The exact ping payload (schemaVersion, installUid, date, version, context, metrics).
+	Payload map[string]any `json:"payload"`
+}
 
 // UserPreferences What the user picked: the language and timezone of their emails, and dashboard settings that follow them across browsers. Present on /auth/me and every login response, `{}` when nothing is set (emails then use English and UTC, the dashboard its defaults).
 type UserPreferences struct {
@@ -11180,6 +11326,15 @@ type ListCheckEventsParams struct {
 // ListCheckEventsParamsOrder defines parameters for ListCheckEvents.
 type ListCheckEventsParamsOrder string
 
+// ResetCheckHistoryParams defines parameters for ResetCheckHistory.
+type ResetCheckHistoryParams struct {
+	// Before RFC 3339 date; the history before it is deleted.
+	Before time.Time `form:"before" json:"before"`
+
+	// DryRun `true` deletes nothing and returns the effective date and the counts a reset would have now (the dashboard shows them in its confirmation).
+	DryRun *bool `form:"dryRun,omitempty" json:"dryRun,omitempty"`
+}
+
 // ListCheckScreenshotsParams defines parameters for ListCheckScreenshots.
 type ListCheckScreenshotsParams struct {
 	// Limit How many captures to return (values above 20 are clamped).
@@ -11347,7 +11502,7 @@ type ListFilesParams struct {
 
 // ListIncidentsParams defines parameters for ListIncidents.
 type ListIncidentsParams struct {
-	// CheckUid Filter by check UID or slug (comma-separated for multiple). At most 100 entries, empty and repeated ones included; more is a 400 VALIDATION_ERROR. Repeated identifiers are looked up once.
+	// CheckUid Filter by check UID or slug (comma-separated for multiple). At most 100 entries, empty and repeated ones included; more is a 400 VALIDATION_ERROR. Repeated identifiers are looked up once. Also returns the declared incidents covering one of those checks, directly or through its check group.
 	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 
 	// State Filter by state (comma-separated, e.g., "active,resolved")
@@ -11996,6 +12151,9 @@ type ResolveIncidentJSONRequestBody = IncidentAckRequest
 
 // SnoozeIncidentJSONRequestBody defines body for SnoozeIncident for application/json ContentType.
 type SnoozeIncidentJSONRequestBody = IncidentSnoozeRequest
+
+// AddIncidentTargetsJSONRequestBody defines body for AddIncidentTargets for application/json ContentType.
+type AddIncidentTargetsJSONRequestBody = IncidentTargetsRequest
 
 // ResolveA2AAgentCardJSONRequestBody defines body for ResolveA2AAgentCard for application/json ContentType.
 type ResolveA2AAgentCardJSONRequestBody ResolveA2AAgentCardJSONBody
@@ -13533,6 +13691,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/events (the `ListCheckEvents` operationId).
 	ListCheckEvents(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ListCheckEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ResetCheckHistory Reset the history of a check before a date
+	//
+	// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+	ResetCheckHistory(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RotateHeartbeatToken Rotate a heartbeat check's ping token
 	//
 	// Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -14053,7 +14218,7 @@ type ClientInterface interface {
 
 	// DeclareIncidentWithBody Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14062,7 +14227,7 @@ type ClientInterface interface {
 
 	// DeclareIncident Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -14208,6 +14373,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 	SnoozeIncident(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddIncidentTargetsWithBody Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddIncidentTargets Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargets(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveIncidentTarget Remove a target from a declared incident
+	//
+	// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+	RemoveIncidentTarget(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UnacknowledgeIncident Remove acknowledgement from an incident
 	//
@@ -15901,6 +16091,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/test-email (the `SendTestEmail` operationId).
 	SendTestEmail(ctx context.Context, body SendTestEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUsage Anonymous usage ping
+	//
+	// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+	GetUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAdminUsers Search and page the global user directory (super admin)
 	//
@@ -18305,6 +18502,23 @@ func (c *Client) ListCheckEvents(ctx context.Context, org OrgPath, checkUid Chec
 	return c.Client.Do(req)
 }
 
+// ResetCheckHistory Reset the history of a check before a date
+//
+// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+func (c *Client) ResetCheckHistory(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResetCheckHistoryRequest(c.Server, org, checkUid, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RotateHeartbeatToken Rotate a heartbeat check's ping token
 //
 // Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -19505,7 +19719,7 @@ func (c *Client) ListIncidents(ctx context.Context, org OrgPath, params *ListInc
 
 // DeclareIncidentWithBody Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes any type of body and a specified content type.
 //
@@ -19524,7 +19738,7 @@ func (c *Client) DeclareIncidentWithBody(ctx context.Context, org OrgPath, conte
 
 // DeclareIncident Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -19871,6 +20085,61 @@ func (c *Client) SnoozeIncidentWithBody(ctx context.Context, org OrgPath, uid In
 // Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 func (c *Client) SnoozeIncident(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSnoozeIncidentRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddIncidentTargetsWithBody Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *Client) AddIncidentTargetsWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddIncidentTargetsRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddIncidentTargets Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *Client) AddIncidentTargets(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddIncidentTargetsRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveIncidentTarget Remove a target from a declared incident
+//
+// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+func (c *Client) RemoveIncidentTarget(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveIncidentTargetRequest(c.Server, org, uid, targetUid)
 	if err != nil {
 		return nil, err
 	}
@@ -23784,6 +24053,23 @@ func (c *Client) SendTestEmailWithBody(ctx context.Context, contentType string, 
 // Corresponds with POST /api/v1/system/test-email (the `SendTestEmail` operationId).
 func (c *Client) SendTestEmail(ctx context.Context, body SendTestEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSendTestEmailRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetUsage Anonymous usage ping
+//
+// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+func (c *Client) GetUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUsageRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -27871,6 +28157,82 @@ func NewListCheckEventsRequest(server string, org OrgPath, checkUid CheckUidPath
 	return req, nil
 }
 
+// NewResetCheckHistoryRequest constructs an http.Request for the ResetCheckHistory method
+func NewResetCheckHistoryRequest(server string, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "checkUid", checkUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/checks/" + pathParam1 + "/results"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "before", params.Before, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRotateHeartbeatTokenRequest constructs an http.Request for the RotateHeartbeatToken method
 func NewRotateHeartbeatTokenRequest(server string, org OrgPath, checkUid CheckUidPath) (*http.Request, error) {
 	var err error
@@ -31916,6 +32278,108 @@ func NewSnoozeIncidentRequestWithBody(server string, org OrgPath, uid IncidentUi
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAddIncidentTargetsRequest calls the generic AddIncidentTargets builder with application/json body
+func NewAddIncidentTargetsRequest(server string, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddIncidentTargetsRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewAddIncidentTargetsRequestWithBody constructs an http.Request for the AddIncidentTargets method, with any body, and a specified content type
+func NewAddIncidentTargetsRequestWithBody(server string, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/targets"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRemoveIncidentTargetRequest constructs an http.Request for the RemoveIncidentTarget method
+func NewRemoveIncidentTargetRequest(server string, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "targetUid", targetUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/targets/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -40441,6 +40905,33 @@ func NewSendTestEmailRequestWithBody(server string, contentType string, body io.
 	return req, nil
 }
 
+// NewGetUsageRequest constructs an http.Request for the GetUsage method
+func NewGetUsageRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/usage"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListAdminUsersRequest constructs an http.Request for the ListAdminUsers method
 func NewListAdminUsersRequest(server string, params *ListAdminUsersParams) (*http.Request, error) {
 	var err error
@@ -41919,6 +42410,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/checks/{checkUid}/events (the `ListCheckEvents` operationId).
 	ListCheckEventsWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ListCheckEventsParams, reqEditors ...RequestEditorFn) (*ListCheckEventsResult, error)
 
+	// ResetCheckHistoryWithResponse Reset the history of a check before a date
+	//
+	// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+	ResetCheckHistoryWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*ResetCheckHistoryResult, error)
+
 	// RotateHeartbeatTokenWithResponse Rotate a heartbeat check's ping token
 	//
 	// Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -42531,7 +43031,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeclareIncidentWithBodyWithResponse Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -42540,7 +43040,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeclareIncidentWithResponse Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -42702,6 +43202,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 	SnoozeIncidentWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*SnoozeIncidentResult, error)
+
+	// AddIncidentTargetsWithBodyWithResponse Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error)
+
+	// AddIncidentTargetsWithResponse Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error)
+
+	// RemoveIncidentTargetWithResponse Remove a target from a declared incident
+	//
+	// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+	RemoveIncidentTargetWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveIncidentTargetResult, error)
 
 	// UnacknowledgeIncidentWithResponse Remove acknowledgement from an incident
 	//
@@ -44617,6 +45144,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/system/test-email (the `SendTestEmail` operationId).
 	SendTestEmailWithResponse(ctx context.Context, body SendTestEmailJSONRequestBody, reqEditors ...RequestEditorFn) (*SendTestEmailResult, error)
+
+	// GetUsageWithResponse Anonymous usage ping
+	//
+	// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+	GetUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUsageResult, error)
 
 	// ListAdminUsersWithResponse Search and page the global user directory (super admin)
 	//
@@ -49404,6 +49940,75 @@ func (r ListCheckEventsResult) ContentType() string {
 	return ""
 }
 
+type ResetCheckHistoryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ResetCheckHistoryResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON200() *ResetCheckHistoryResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ResetCheckHistoryResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ResetCheckHistoryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ResetCheckHistoryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResetCheckHistoryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResetCheckHistoryResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RotateHeartbeatTokenResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -52783,8 +53388,6 @@ type DeclareIncidentResult struct {
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
@@ -52805,11 +53408,6 @@ func (r DeclareIncidentResult) GetJSON401() *Unauthorized {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeclareIncidentResult) GetJSON404() *NotFound {
 	return r.JSON404
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r DeclareIncidentResult) GetJSON409() *Error {
-	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -53702,6 +54300,144 @@ func (r SnoozeIncidentResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SnoozeIncidentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddIncidentTargetsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r AddIncidentTargetsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddIncidentTargetsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddIncidentTargetsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddIncidentTargetsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveIncidentTargetResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveIncidentTargetResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveIncidentTargetResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveIncidentTargetResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveIncidentTargetResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -63440,6 +64176,61 @@ func (r SendTestEmailResult) ContentType() string {
 	return ""
 }
 
+type GetUsageResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UsageResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUsageResult) GetJSON200() *UsageResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetUsageResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetUsageResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUsageResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUsageResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUsageResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUsageResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListAdminUsersResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -65712,6 +66503,21 @@ func (c *ClientWithResponses) ListCheckEventsWithResponse(ctx context.Context, o
 	return ParseListCheckEventsResult(rsp)
 }
 
+// ResetCheckHistoryWithResponse Reset the history of a check before a date
+//
+// Deletes the history of the check before `before`: its results, raw and aggregated, the archive files of the deleted hours and days (when the result archive is on), and its incidents resolved before the date with their status page publications. An incident still open, or resolved after the date, stays. The current status of the check is not touched. Results are rolled up into hourly, daily and monthly buckets, and a bucket cannot be split: when `before` falls inside one, the whole bucket is deleted and `effectiveBefore` is its end. A date in the future means now: a full wipe is the call with the date set to now. SLOs, badges and status pages read the same results, so they follow; public pages catch up when their HTTP cache expires. A `check.history_reset` event records the user and the dates in the audit log. Org admins only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/checks/{checkUid}/results (the `ResetCheckHistory` operationId).
+func (c *ClientWithResponses) ResetCheckHistoryWithResponse(ctx context.Context, org OrgPath, checkUid CheckUidPath, params *ResetCheckHistoryParams, reqEditors ...RequestEditorFn) (*ResetCheckHistoryResult, error) {
+	rsp, err := c.ResetCheckHistory(ctx, org, checkUid, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResetCheckHistoryResult(rsp)
+}
+
 // RotateHeartbeatTokenWithResponse Rotate a heartbeat check's ping token
 //
 // Mints a fresh ping token for a heartbeat check (heartbeat checks only) and persists it, invalidating every previously issued ping URL immediately — unlike webhook signing-secret rotation, there is no grace period, since heartbeat pings are frequent and the operator is expected to update the sender right away. Returns 400 for non-heartbeat checks.
@@ -66732,7 +67538,7 @@ func (c *ClientWithResponses) ListIncidentsWithResponse(ctx context.Context, org
 
 // DeclareIncidentWithBodyWithResponse Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -66747,7 +67553,7 @@ func (c *ClientWithResponses) DeclareIncidentWithBodyWithResponse(ctx context.Co
 
 // DeclareIncidentWithResponse Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -67034,6 +67840,51 @@ func (c *ClientWithResponses) SnoozeIncidentWithResponse(ctx context.Context, or
 		return nil, err
 	}
 	return ParseSnoozeIncidentResult(rsp)
+}
+
+// AddIncidentTargetsWithBodyWithResponse Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *ClientWithResponses) AddIncidentTargetsWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error) {
+	rsp, err := c.AddIncidentTargetsWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddIncidentTargetsResult(rsp)
+}
+
+// AddIncidentTargetsWithResponse Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *ClientWithResponses) AddIncidentTargetsWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error) {
+	rsp, err := c.AddIncidentTargets(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddIncidentTargetsResult(rsp)
+}
+
+// RemoveIncidentTargetWithResponse Remove a target from a declared incident
+//
+// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+func (c *ClientWithResponses) RemoveIncidentTargetWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveIncidentTargetResult, error) {
+	rsp, err := c.RemoveIncidentTarget(ctx, org, uid, targetUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveIncidentTargetResult(rsp)
 }
 
 // UnacknowledgeIncidentWithResponse Remove acknowledgement from an incident
@@ -70281,6 +71132,21 @@ func (c *ClientWithResponses) SendTestEmailWithResponse(ctx context.Context, bod
 		return nil, err
 	}
 	return ParseSendTestEmailResult(rsp)
+}
+
+// GetUsageWithResponse Anonymous usage ping
+//
+// Returns whether the daily anonymous usage ping is on, where it goes, when the next one is due, the outcome of the last one, and the exact payload it sends (also when the ping is off, so an operator sees what they refuse). Never creates the install identity. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/usage (the `GetUsage` operationId).
+func (c *ClientWithResponses) GetUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUsageResult, error) {
+	rsp, err := c.GetUsage(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUsageResult(rsp)
 }
 
 // ListAdminUsersWithResponse Search and page the global user directory (super admin)
@@ -73828,6 +74694,60 @@ func ParseListCheckEventsResult(rsp *http.Response) (*ListCheckEventsResult, err
 	return response, nil
 }
 
+// ParseResetCheckHistoryResult parses an HTTP response from a ResetCheckHistoryWithResponse call
+func ParseResetCheckHistoryResult(rsp *http.Response) (*ResetCheckHistoryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResetCheckHistoryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ResetCheckHistoryResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseRotateHeartbeatTokenResult parses an HTTP response from a RotateHeartbeatTokenWithResponse call
 func ParseRotateHeartbeatTokenResult(rsp *http.Response) (*RotateHeartbeatTokenResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -76409,13 +77329,6 @@ func ParseDeclareIncidentResult(rsp *http.Response) (*DeclareIncidentResult, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
 	}
 
 	return response, nil
@@ -77044,6 +77957,114 @@ func ParseSnoozeIncidentResult(rsp *http.Response) (*SnoozeIncidentResult, error
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddIncidentTargetsResult parses an HTTP response from a AddIncidentTargetsWithResponse call
+func ParseAddIncidentTargetsResult(rsp *http.Response) (*AddIncidentTargetsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddIncidentTargetsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveIncidentTargetResult parses an HTTP response from a RemoveIncidentTargetWithResponse call
+func ParseRemoveIncidentTargetResult(rsp *http.Response) (*RemoveIncidentTargetResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveIncidentTargetResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
@@ -84336,6 +85357,46 @@ func ParseSendTestEmailResult(rsp *http.Response) (*SendTestEmailResult, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest TestEmailResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetUsageResult parses an HTTP response from a GetUsageWithResponse call
+func ParseGetUsageResult(rsp *http.Response) (*GetUsageResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUsageResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UsageResponse
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
