@@ -1539,8 +1539,10 @@ func (s *Service) createIncident(
 	// incident carries the level it actually opened at (spec 2026-08-24-05).
 	incident.FlapLevel = check.FlapCount
 
-	// Roll up under a hard parent if one is open within the correlation window.
+	// Roll up under a hard parent if one is open within the correlation window,
+	// else under a declared incident covering the check (spec 2026-12-07-01).
 	s.applyRollup(ctx, check, incident)
+	s.applyCoverage(ctx, check, incident)
 
 	created, err := s.db.CreateIncidentOnLiveCheck(ctx, incident)
 	if err != nil {
@@ -1821,6 +1823,7 @@ func (s *Service) reopenIncident(
 	tmp.PagingSuppressed = false
 	tmp.CausedByIncidentUID = nil
 	s.applyRollup(ctx, check, &tmp)
+	s.applyCoverage(ctx, check, &tmp)
 
 	suppressed := tmp.PagingSuppressed
 	update.PagingSuppressed = &suppressed
@@ -2117,10 +2120,10 @@ func (s *Service) queueLifecycleNotifications(
 }
 
 // routeLifecycleNotifications queues the channel fan-out of a lifecycle event:
-// the check's channels, or the org's default channels for a declared incident
-// without a check (spec 2026-11-29-04). It reports false when there is nowhere
-// to route it (a check event without check_uid), which also skips the
-// follow-ups.
+// the check's channels, or for a declared incident the union of its covered
+// checks' channels, else the org's default channels (spec 2026-12-07-01,
+// Decision 5). It reports false when there is nowhere to route it (a check
+// event without check_uid), which also skips the follow-ups.
 func (s *Service) routeLifecycleNotifications(
 	ctx context.Context, orgUID string, eventType models.EventType,
 	incident *models.Incident, payload models.JSONMap,
@@ -2128,7 +2131,7 @@ func (s *Service) routeLifecycleNotifications(
 	checkUID, _ := payload["check_uid"].(string)
 
 	switch {
-	case incident.IsDeclared() && checkUID == "":
+	case incident.IsDeclared():
 		s.queueDeclaredNotifications(ctx, orgUID, incident, eventType)
 	case checkUID == "":
 		slog.WarnContext(ctx, "Missing check_uid in event payload", "eventType", eventType)
@@ -2471,11 +2474,15 @@ type IncidentResponse struct {
 	Title          *string    `json:"title,omitempty"`
 	// TitleI18n is the recipe of a generated title, for rendering it in the
 	// reader's language. Absent on titles a person wrote.
-	TitleI18n           *models.LocalizedText    `json:"titleI18n,omitempty"`
-	Description         *string                  `json:"description,omitempty"`
-	Check               *CheckResponse           `json:"check,omitempty"`
-	CheckGroupUID       *string                  `json:"checkGroupUid,omitempty"`
-	CheckGroupSlug      *string                  `json:"checkGroupSlug,omitempty"`
+	TitleI18n      *models.LocalizedText `json:"titleI18n,omitempty"`
+	Description    *string               `json:"description,omitempty"`
+	Check          *CheckResponse        `json:"check,omitempty"`
+	CheckGroupUID  *string               `json:"checkGroupUid,omitempty"`
+	CheckGroupSlug *string               `json:"checkGroupSlug,omitempty"`
+	// Targets are the checks and check groups a declared incident covers
+	// (spec 2026-12-07-01). Present on every declared incident, absent on
+	// the others.
+	Targets             []IncidentTargetResponse `json:"targets,omitempty"`
 	Members             []IncidentMemberResponse `json:"members,omitempty"`
 	CausedByIncidentUID *string                  `json:"causedByIncidentUid,omitempty"`
 	PagingSuppressed    bool                     `json:"pagingSuppressed,omitempty"`
@@ -2878,6 +2885,9 @@ func (s *Service) ListIncidents(
 	}
 
 	filter := buildListIncidentsFilter(org.UID, opts)
+	// A check's page also lists the declared incidents covering it, directly
+	// or through its group (spec 2026-12-07-01).
+	filter.IncludeCoveringDeclared = len(filter.CheckUIDs) > 0
 
 	s.applyListCursor(filter, opts)
 
@@ -2927,6 +2937,13 @@ func (s *Service) ListIncidents(
 
 		response.Data = append(response.Data, incResponse)
 	}
+
+	responses := make([]*IncidentResponse, len(response.Data))
+	for i := range response.Data {
+		responses[i] = &response.Data[i]
+	}
+
+	s.applyTargets(ctx, org.UID, incidents, responses)
 
 	response.Pagination.Cursor = nextListCursor(incidents, hasMore, opts)
 
@@ -3007,6 +3024,8 @@ func (s *Service) GetIncident(
 	}
 
 	response.AcknowledgedByActor = s.resolveAckActor(ctx, org.UID, incident)
+
+	s.applyTargets(ctx, org.UID, []*models.Incident{incident}, []*IncidentResponse{&response})
 
 	s.loadIncidentAttachments(ctx, org.UID, incident, &response)
 
@@ -3855,11 +3874,11 @@ func (s *Service) queueCommentNotifications(
 func (s *Service) commentFanoutConnections(
 	ctx context.Context, incident *models.Incident,
 ) []*models.Integration {
-	if incident.IsDeclared() && incident.CheckUID == "" {
+	if incident.IsDeclared() {
 		return s.declaredChannels(ctx, incident)
 	}
 
-	if incident.CheckGroupUID == nil || incident.IsDeclared() {
+	if incident.CheckGroupUID == nil {
 		conns, err := s.db.ListChannelsForCheck(ctx, incident.CheckUID)
 		if err != nil {
 			slog.WarnContext(ctx, "Failed to load connections for comment fan-out",
@@ -4345,6 +4364,16 @@ func (s *Service) resolveIncidentByOrgUID(
 	if err := s.emitEvent(ctx, orgUID, models.EventTypeIncidentResolved, incident, payload); err != nil {
 		slog.WarnContext(ctx, "Failed to emit resolve event",
 			"incident_uid", incident.UID, "error", err)
+	}
+
+	// The automatic incidents a declared incident covered are re-evaluated
+	// like rollup children (spec 2026-12-07-01, Decision 3): a recovered check
+	// detaches silently, a check still failing pages now.
+	if incident.IsDeclared() {
+		if err := s.reEvaluateRollupChildren(ctx, incident); err != nil {
+			slog.WarnContext(ctx, "Failed to re-evaluate the children of a declared incident",
+				"incident_uid", incident.UID, "error", err)
+		}
 	}
 
 	return incident, nil

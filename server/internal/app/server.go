@@ -1659,6 +1659,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgIncidents.POST("/:uid/unsnooze", incidentsHandler.UnsnoozeIncident)
 	orgIncidents.POST("/:uid/resolve", incidentsHandler.ResolveIncident)
 	orgIncidents.POST("/:uid/comments", incidentsHandler.AddComment)
+	orgIncidents.POST("/:uid/targets", incidentsHandler.AddIncidentTargets)
+	orgIncidents.DELETE("/:uid/targets/:targetUid", incidentsHandler.RemoveIncidentTarget)
 	orgIncidents.PUT("/:uid/postmortem", incidentsHandler.UpdatePostmortem)
 	orgIncidents.POST("/:uid/postmortem/draft", incidentsHandler.DraftPostmortem)
 
