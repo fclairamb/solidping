@@ -1911,7 +1911,7 @@ function BlastRadiusCard({
                 {t("detail.state")}
               </TableHead>
               <TableHead
-                className="whitespace-nowrap"
+                className="hidden whitespace-nowrap sm:table-cell"
                 data-testid="blast-radius-header-started"
               >
                 {t("detail.startedAt")}
@@ -1977,7 +1977,7 @@ function BlastRadiusCard({
                       {child.state === "active" ? t("active") : t("resolved")}
                     </Badge>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">
+                  <TableCell className="hidden whitespace-nowrap text-sm sm:table-cell">
                     {child.startedAt ? (
                       <TimeAgo date={child.startedAt} variant="inline" />
                     ) : (
