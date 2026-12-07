@@ -154,6 +154,10 @@ func TestGetUsage(t *testing.T) {
 	want, err := usage.Build(ctx, usage.Deps{DB: setup.dbSvc, Config: setup.cfg})
 	require.NoError(t, err)
 	require.Equal(t, identity.InstallUID, resp.Payload.InstallUID)
+	// The uptime is read from the clock at each build: the second build can
+	// land one second later. Bound it, then compare the rest exactly.
+	require.InDelta(t, want.Metrics.ProcessUptimeSeconds, resp.Payload.Metrics.ProcessUptimeSeconds, 1)
+	want.Metrics.ProcessUptimeSeconds = resp.Payload.Metrics.ProcessUptimeSeconds
 	require.Equal(t, want.Metrics, resp.Payload.Metrics)
 	want.Context.Host, resp.Payload.Context.Host = usage.Host{}, usage.Host{} // host facts vary between builds
 	require.Equal(t, want.Version, resp.Payload.Version)
