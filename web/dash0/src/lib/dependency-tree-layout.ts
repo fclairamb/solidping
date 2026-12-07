@@ -1,11 +1,19 @@
-// Pure layered (Sugiyama-style) layout for the dependency tree page.
-// Spec: specs/todos/2026-12-06-01-dependency-tree.md §"Layout engine" and
-// §"Scale and interaction model".
+import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
+
+// The dependency tree's geometry comes from ELK (Eclipse Layout Kernel, the
+// layered algorithm Mermaid bundles as its default engine). It is the part we
+// should not hand-roll: rank assignment, crossing minimisation and edge
+// routing with node avoidance are a solved problem, and a bespoke
+// 500-line approximation kept producing lines through cards and long shared
+// rails (see spec 2026-12-06-01, "Layout engine"). What stays ours is
+// everything ELK has no opinion about: which node is what, status colours,
+// the two incident rings, keyboard order, and the layout *contract* the page
+// and canvas consume.
 //
-// Why hand-rolled: the topology is a guaranteed DAG (assertNoCycle on every
-// edge create) and the CSP forbids eval/new Function, so a graph library
-// would be unaudited browser-run layout code. A layered layout is small,
-// deterministic and pure — no React, no DOM, no randomness, no clock.
+// ELK runs asynchronously, so this module exports an async function and the
+// page awaits it through useDependencyTreeLayout. `elk.bundled.js` is imported
+// dynamically so Vite emits it as a separate chunk: the dashboard, login and
+// checks list never download it.
 
 export interface LayoutInputNode {
   uid: string;
@@ -26,6 +34,7 @@ export interface LayoutBox {
   y: number;
   width: number;
   height: number;
+  /** Rank index, 0 = topmost. Used for keyboard navigation and the fallback table. */
   layer: number;
 }
 
@@ -34,15 +43,16 @@ export interface LayoutEdgePath {
   parentCheckUid: string;
   childCheckUid: string;
   kind: string;
+  /** SVG path: a cubic spline through ELK's route. */
   d: string;
 }
 
 export interface LayoutResult {
+  /** True when the input contained a cycle; one back-edge was dropped to lay it out. */
   cycleDetected: boolean;
-  /** Deterministic: same input always yields the same output. */
   nodes: LayoutBox[];
   edges: LayoutEdgePath[];
-  /** Ordered uids per layer — the canvas uses this for keyboard/tab order. */
+  /** Node uids per rank, ordered left→right. Dependencies point downward, so this is top→bottom. */
   layers: string[][];
   width: number;
   height: number;
@@ -51,156 +61,67 @@ export interface LayoutResult {
 }
 
 export interface LayoutOptions {
-  layerGap?: number;
-  nodeGap?: number;
+  /** Card size. Wide cards read a check name without truncation. */
   nodeWidth?: number;
   nodeHeight?: number;
+  /** Vertical distance between one rank's cards and the next rank's. */
+  rankGap?: number;
+  /** Horizontal distance between cards in the same rank. */
+  nodeGap?: number;
+  /** Distance between edge routes, and between an edge and a card it passes. */
+  edgeGap?: number;
   padding?: number;
-  barycenterPasses?: number;
-  /** Extra vertical separation between consecutive components in a layer column. */
-  componentGap?: number;
 }
 
-interface ResolvedOptions {
-  layerGap: number;
-  nodeGap: number;
-  nodeWidth: number;
-  nodeHeight: number;
-  padding: number;
-  barycenterPasses: number;
-  componentGap: number;
-  /**
-   * Vertical room a dummy vertex takes in its layer, in px. Dummies only need
-   * a free band for a horizontal run, so they cost a fraction of a node row:
-   * with the node pitch a long edge inflated the column by 88px per hop, which
-   * pushed real nodes down and doubled the canvas height (visible on a graph
-   * with two multi-layer edges).
-   */
-  dummyGap: number;
-}
-
-const DEFAULTS: ResolvedOptions = {
-  layerGap: 220,
-  nodeGap: 32,
+export const DEFAULT_LAYOUT_OPTIONS: Required<LayoutOptions> = {
   nodeWidth: 180,
   nodeHeight: 56,
+  rankGap: 80,
+  nodeGap: 45,
+  edgeGap: 16,
   padding: 24,
-  barycenterPasses: 4,
-  componentGap: 64,
-  dummyGap: 24,
 };
 
-// Roots = nodes with no incoming parent edge. Orphan edges (endpoint missing
-// from `nodes`) are ignored — the API can hand us a stale edge after a check
-// was deleted, and layout must never crash on it.
-export function rootsOf(
-  nodes: LayoutInputNode[],
-  edges: LayoutInputEdge[],
-): string[] {
-  const uids = new Set(nodes.map((n) => n.uid));
-  const hasParent = new Set<string>();
-  for (const e of edges) {
-    if (!uids.has(e.parentCheckUid) || !uids.has(e.childCheckUid)) continue;
-    hasParent.add(e.childCheckUid);
+type ElkConstructor = new () => {
+  layout: (graph: ElkNode) => Promise<ElkNode>;
+};
+
+// One import per session, shared by every call. Keeping the promise (not the
+// module) means two pages rendering at once share a single fetch.
+let elkPromise: Promise<ElkConstructor> | null = null;
+
+function loadElk(): Promise<ElkConstructor> {
+  if (!elkPromise) {
+    elkPromise = import("elkjs/lib/elk.bundled.js").then(
+      (mod) => (mod.default ?? mod) as unknown as ElkConstructor,
+    );
   }
-  return nodes.filter((n) => !hasParent.has(n.uid)).map((n) => n.uid);
+  return elkPromise;
 }
 
-function byNameThenUid(a: LayoutInputNode, b: LayoutInputNode): number {
-  if (a.name !== b.name) return a.name < b.name ? -1 : 1;
-  if (a.uid !== b.uid) return a.uid < b.uid ? -1 : 1;
-  return 0;
-}
+/** Ranks come from ELK's y coordinates: every node in a rank shares its y. */
+const RANK_TOLERANCE = 2;
 
-/**
- * Restrict the graph to nodes within `depth` levels of the roots (level 0 =
- * roots), plus the edges between kept nodes. `hiddenByNode` maps a kept node
- * uid to how many of its *direct* children were dropped (only entries with a
- * positive count are included) so the UI can render "+N hidden".
- */
-export function collapseToDepth(
+export async function layoutDependencyTree(
   nodes: LayoutInputNode[],
   edges: LayoutInputEdge[],
-  depth: number,
-): {
-  nodes: LayoutInputNode[];
-  edges: LayoutInputEdge[];
-  hiddenByNode: Map<string, number>;
-} {
+  opts: LayoutOptions = {},
+): Promise<LayoutResult> {
+  const o = { ...DEFAULT_LAYOUT_OPTIONS, ...opts };
   const nodeByUid = new Map(nodes.map((n) => [n.uid, n]));
-  // Orphan edges are dropped up front: an endpoint that is not a real node
-  // can neither be kept nor hidden.
-  const internal = edges.filter(
+
+  // Drop edges whose endpoints are not both present (a dependency row can
+  // outlive a deleted check) and break cycles deterministically before ELK
+  // sees the graph: ELK would break them itself, but silently and in its own
+  // order, and the UI needs to know a cycle exists to warn about it.
+  const present = edges.filter(
     (e) => nodeByUid.has(e.parentCheckUid) && nodeByUid.has(e.childCheckUid),
   );
+  const { kept, cycleDetected } = breakCycles(present);
 
-  const childrenOf = new Map<string, string[]>();
-  const roots = rootsOf(nodes, internal);
-  const kept = new Set<string>(roots);
-  let frontier = roots;
-  for (let level = 0; level < depth; level++) {
-    const next: string[] = [];
-    for (const uid of frontier) {
-      for (const child of childrenFor(childrenOf, internal, uid)) {
-        if (!kept.has(child)) {
-          kept.add(child);
-          next.push(child);
-        }
-      }
-    }
-    frontier = next;
-  }
-
-  const hiddenByNode = new Map<string, number>();
-  const keptNodes: LayoutInputNode[] = [];
-  for (const n of nodes) {
-    if (!kept.has(n.uid)) continue;
-    keptNodes.push(n);
-    let hidden = 0;
-    for (const child of childrenFor(childrenOf, internal, n.uid)) {
-      if (!kept.has(child)) hidden++;
-    }
-    if (hidden > 0) hiddenByNode.set(n.uid, hidden);
-  }
-  return {
-    nodes: keptNodes,
-    edges: internal.filter(
-      (e) => kept.has(e.parentCheckUid) && kept.has(e.childCheckUid),
-    ),
-    hiddenByNode,
-  };
-}
-
-// childrenFor collects (and memoises) the distinct children of `uid` among
-// internal edges. Deduplication matters because duplicate parent→child rows
-// would otherwise double-count hidden children and skew barycenters.
-function childrenFor(
-  memo: Map<string, string[]>,
-  edges: LayoutInputEdge[],
-  uid: string,
-): string[] {
-  const cached = memo.get(uid);
-  if (cached) return cached;
-  const seen = new Set<string>();
-  const children: string[] = [];
-  for (const e of edges) {
-    if (e.parentCheckUid !== uid || seen.has(e.childCheckUid)) continue;
-    seen.add(e.childCheckUid);
-    children.push(e.childCheckUid);
-  }
-  memo.set(uid, children);
-  return children;
-}
-
-export function layoutDependencyTree(
-  nodes: LayoutInputNode[],
-  edges: LayoutInputEdge[],
-  opts?: LayoutOptions,
-): LayoutResult {
-  const o: ResolvedOptions = { ...DEFAULTS, ...opts };
   if (nodes.length === 0) {
     return {
-      cycleDetected: false,
+      cycleDetected,
       nodes: [],
       edges: [],
       layers: [],
@@ -211,386 +132,322 @@ export function layoutDependencyTree(
     };
   }
 
-  const nodeByUid = new Map(nodes.map((n) => [n.uid, n]));
-  // Orphan edges never enter the layout — see rootsOf for the rationale.
-  let keptEdges = edges.filter(
-    (e) => nodeByUid.has(e.parentCheckUid) && nodeByUid.has(e.childCheckUid),
+  const Elk = await loadElk();
+  const elk = new Elk();
+
+  // Transitive closure is off: our edges are plain arrows, and the layered
+  // algorithm only needs the direct relations. `edgeRouting: SPLINES` is the
+  // reason this change exists — it routes around cards and produces one
+  // distinguishable curve per dependency instead of shared orthogonal lanes.
+  const graph: ElkNode = {
+    id: "root",
+    layoutOptions: {
+      "elk.algorithm": "layered",
+      "elk.direction": "DOWN",
+      "elk.edgeRouting": "SPLINES",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+      "elk.spacing.nodeNode": String(o.nodeGap),
+      "elk.layered.spacing.nodeNodeBetweenLayers": String(o.rankGap),
+      "elk.spacing.edgeNode": String(o.edgeGap),
+      "elk.spacing.edgeEdge": String(Math.round(o.edgeGap * 0.75)),
+      "elk.padding": `[top=${o.padding},left=${o.padding},bottom=${o.padding},right=${o.padding}]`,
+    },
+    children: nodes.map((n) => ({
+      id: n.uid,
+      width: o.nodeWidth,
+      height: o.nodeHeight,
+    })),
+    edges: kept.map((e) => ({
+      id: e.uid,
+      sources: [e.parentCheckUid],
+      targets: [e.childCheckUid],
+    })),
+  };
+
+  const laidOut = await elk.layout(graph);
+  const childById = new Map((laidOut.children ?? []).map((c) => [c.id, c]));
+
+  const boxes: LayoutBox[] = nodes.map((n) => {
+    const child = childById.get(n.uid);
+    return {
+      uid: n.uid,
+      x: child?.x ?? o.padding,
+      y: child?.y ?? o.padding,
+      width: child?.width ?? o.nodeWidth,
+      height: child?.height ?? o.nodeHeight,
+      layer: 0,
+    };
+  });
+
+  // A rank is a group of boxes sharing a y, which is how ELK's DOWN direction
+  // lays them out. Grouping by value (not by trusting an index) keeps this
+  // correct when ELK skips a rank for a sparse level.
+  const rankYs: number[] = [];
+  for (const box of [...boxes].sort((a, b) => a.y - b.y)) {
+    const last = rankYs[rankYs.length - 1];
+    if (last === undefined || Math.abs(box.y - last) > RANK_TOLERANCE) {
+      rankYs.push(box.y);
+    }
+  }
+  const rankOf = (y: number): number => {
+    let best = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    rankYs.forEach((rankY, index) => {
+      const distance = Math.abs(rankY - y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = index;
+      }
+    });
+    return best;
+  };
+  for (const box of boxes) box.layer = rankOf(box.y);
+
+  const layers: string[][] = rankYs.map(() => []);
+  const boxByUid = new Map(boxes.map((box) => [box.uid, box]));
+  for (const box of boxes) layers[box.layer].push(box.uid);
+  for (const layer of layers) {
+    // Within a rank, tab order follows the visual left→right order.
+    layer.sort((a, b) => (boxByUid.get(a)?.x ?? 0) - (boxByUid.get(b)?.x ?? 0));
+  }
+
+  const elkEdgeById = new Map(
+    (laidOut.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]),
   );
-
-  // 1. Cycle safety net (spec step 1). Kahn's algorithm; if nodes survive,
-  // the input contains a cycle (a row predating assertNoCycle, or hand-written
-  // SQL). Drop the lexicographically lowest edge uid among edges whose both
-  // endpoints are still cyclic, and re-run. Each iteration removes exactly one
-  // edge, so the loop always terminates; in a real DAG it never runs.
-  let cycleDetected = false;
-  for (;;) {
-    const indegree = new Map<string, number>();
-    for (const uid of nodeByUid.keys()) indegree.set(uid, 0);
-    for (const e of keptEdges) {
-      indegree.set(e.childCheckUid, (indegree.get(e.childCheckUid) ?? 0) + 1);
+  const edgePaths: LayoutEdgePath[] = kept.map((e) => {
+    const elkEdge = elkEdgeById.get(e.uid);
+    const points: Array<{ x: number; y: number }> = [];
+    for (const section of elkEdge?.sections ?? []) {
+      points.push(section.startPoint);
+      for (const bend of section.bendPoints ?? []) points.push(bend);
+      points.push(section.endPoint);
     }
-    const queue: string[] = [];
-    for (const [uid, deg] of indegree) {
-      if (deg === 0) queue.push(uid);
-    }
-    let processed = 0;
-    for (let head = 0; head < queue.length; head++) {
-      processed++;
-      for (const e of keptEdges) {
-        if (e.parentCheckUid !== queue[head]) continue;
-        const next = (indegree.get(e.childCheckUid) ?? 0) - 1;
-        indegree.set(e.childCheckUid, next);
-        if (next === 0) queue.push(e.childCheckUid);
-      }
-    }
-    if (processed === nodeByUid.size) break;
-    cycleDetected = true;
-    const cyclic = new Set<string>();
-    for (const [uid, deg] of indegree) {
-      if (deg > 0) cyclic.add(uid);
-    }
-    let victim: LayoutInputEdge | undefined;
-    for (const e of keptEdges) {
-      if (!cyclic.has(e.parentCheckUid) || !cyclic.has(e.childCheckUid)) continue;
-      if (!victim || e.uid < victim.uid) victim = e;
-    }
-    // `victim` always exists when processed < nodeCount: a cyclic remainder
-    // must contain at least one edge between cyclic nodes.
-    if (!victim) break;
-    keptEdges = keptEdges.filter((e) => e !== victim);
-  }
-
-  // 2. Layering: longest path from roots, in one topological pass (spec
-  // step 2). Every disconnected component's root lands at layer 0.
-  const layerByUid = new Map<string, number>();
-  const topoOrder: string[] = [];
-  {
-    const indegree = new Map<string, number>();
-    for (const uid of nodeByUid.keys()) indegree.set(uid, 0);
-    for (const e of keptEdges) {
-      indegree.set(e.childCheckUid, (indegree.get(e.childCheckUid) ?? 0) + 1);
-    }
-    const queue: string[] = [];
-    for (const [uid, deg] of indegree) {
-      if (deg === 0) queue.push(uid);
-      layerByUid.set(uid, 0);
-    }
-    for (let head = 0; head < queue.length; head++) {
-      const cur = queue[head];
-      topoOrder.push(cur);
-      for (const e of keptEdges) {
-        if (e.parentCheckUid !== cur) continue;
-        const candidate = (layerByUid.get(cur) ?? 0) + 1;
-        if (candidate > (layerByUid.get(e.childCheckUid) ?? 0)) {
-          layerByUid.set(e.childCheckUid, candidate);
-        }
-        const next = (indegree.get(e.childCheckUid) ?? 0) - 1;
-        indegree.set(e.childCheckUid, next);
-        if (next === 0) queue.push(e.childCheckUid);
-      }
-    }
-  }
-
-  // Connected components over the undirected edge set, used for block packing
-  // (spec step 4). Component identity must not depend on input order, so each
-  // component is keyed by the lexicographically smallest member uid and
-  // components are indexed by that key.
-  const compIndex = new Map<string, number>();
-  let componentCount: number;
-  {
-    const visited = new Set<string>();
-    const components: string[][] = [];
-    for (const uid of nodeByUid.keys()) {
-      if (visited.has(uid)) continue;
-      const members: string[] = [];
-      const stack = [uid];
-      visited.add(uid);
-      while (stack.length) {
-        const cur = stack.pop() ?? "";
-        members.push(cur);
-        for (const e of keptEdges) {
-          const next =
-            e.parentCheckUid === cur
-              ? e.childCheckUid
-              : e.childCheckUid === cur
-                ? e.parentCheckUid
-                : undefined;
-          if (next === undefined || visited.has(next)) continue;
-          visited.add(next);
-          stack.push(next);
-        }
-      }
-      components.push(members);
-    }
-    components.sort((a, b) => {
-      const ka = a.reduce((m, u) => (u < m ? u : m), a[0] ?? "");
-      const kb = b.reduce((m, u) => (u < m ? u : m), b[0] ?? "");
-      return ka < kb ? -1 : ka > kb ? 1 : 0;
-    });
-    components.forEach((members, i) => {
-      for (const uid of members) compIndex.set(uid, i);
-    });
-    componentCount = components.length;
-  }
-
-  // 2b. Dummy vertices (Sugiyama step the original layout skipped). An edge
-  // spanning more than one layer gets one 0×0 dummy occupant per intermediate
-  // layer, so long edges participate in crossing minimisation and can be
-  // routed around node boxes instead of straight through them (the defect
-  // this fixes: db→web was drawn through api's box). Dummy uids embed the
-  // edge uid and layer so they are deterministic and can never collide with
-  // a real node uid.
-  const DUMMY_PREFIX = "\u0000d:";
-  const isDummy = (uid: string): boolean => uid.startsWith(DUMMY_PREFIX);
-  const dummyUid = (edgeUid: string, layer: number): string =>
-    `${DUMMY_PREFIX}${edgeUid}#${layer}`;
-  // Inverse of dummyUid: the layer is everything after the final '#'.
-  const layerOfDummy = (uid: string): number =>
-    Number(uid.slice(uid.lastIndexOf("#") + 1));
-  // Intermediate occupants per long edge, ordered parent.layer+1 …
-  // child.layer-1. Only surviving (acyclic, non-orphan) edges get dummies.
-  const dummyUidsByEdge = new Map<string, string[]>();
-  for (const e of keptEdges) {
-    const pl = layerByUid.get(e.parentCheckUid) ?? 0;
-    const cl = layerByUid.get(e.childCheckUid) ?? 0;
-    if (cl - pl <= 1) continue;
-    const chain: string[] = [];
-    for (let l = pl + 1; l < cl; l++) {
-      const du = dummyUid(e.uid, l);
-      chain.push(du);
-      // A dummy belongs to its edge's component so block packing keeps the
-      // whole chain inside one consecutive block.
-      compIndex.set(du, compIndex.get(e.parentCheckUid) ?? 0);
-    }
-    dummyUidsByEdge.set(e.uid, chain);
-  }
-
-  // 3. Within-layer ordering (spec step 3). Initial order by name then uid,
-  // grouped by component so a component's nodes stay a consecutive block.
-  // `fullLayers` holds the expanded graph (real nodes + dummies); the
-  // exported `layers` is filtered back to real uids because the canvas uses
-  // it for keyboard/tab order and must never see a dummy.
-  const maxLayer = Math.max(...Array.from(layerByUid.values(), (v) => v));
-  const fullLayers: string[][] = Array.from({ length: maxLayer + 1 }, () => []);
-  {
-    const initial = [...nodes].sort((a, b) => {
-      const ca = compIndex.get(a.uid) ?? 0;
-      const cb = compIndex.get(b.uid) ?? 0;
-      if (ca !== cb) return ca - cb;
-      return byNameThenUid(a, b);
-    });
-    for (const n of initial) {
-      fullLayers[layerByUid.get(n.uid) ?? 0].push(n.uid);
-    }
-    // Dummies start after the real nodes of their layer, sorted by uid so the
-    // starting order does not depend on edge input order; the barycenter
-    // sweeps below take it from there.
-    const dummiesByLayer = new Map<number, string[]>();
-    for (const [ , chain] of dummyUidsByEdge) {
-      for (const du of chain) {
-        const l = layerOfDummy(du);
-        const list = dummiesByLayer.get(l);
-        if (list) list.push(du);
-        else dummiesByLayer.set(l, [du]);
-      }
-    }
-    for (const [l, list] of dummiesByLayer) {
-      fullLayers[l].push(...list.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
-    }
-  }
-  const positionOf = new Map<string, number>();  for (let li = 0; li < fullLayers.length; li++) {
-    fullLayers[li].forEach((uid, i) => positionOf.set(uid, i));
-  }
-
-  // Adjacency over the expanded graph: a dummy's neighbours are the previous
-  // and next occupants of its own edge's chain, so a long edge pulls on the
-  // ordering one hop at a time exactly like an adjacent edge would.
-  const parentsOf = new Map<string, string[]>();
-  const childrenOf = new Map<string, string[]>();
-  for (const e of keptEdges) {
-    const path = [
-      e.parentCheckUid,
-      ...(dummyUidsByEdge.get(e.uid) ?? []),
-      e.childCheckUid,
-    ];
-    for (let i = 0; i + 1 < path.length; i++) {
-      pushDistinct(parentsOf, path[i + 1], path[i]);
-      pushDistinct(childrenOf, path[i], path[i + 1]);
-    }
-  }
-
-  // Barycenter sweeps: alternate top-down (order by mean parent position) and
-  // bottom-up (mean child position). Nodes with no neighbours on the relevant
-  // side keep their current slot — sorting them by their existing index keeps
-  // the sort stable and deterministic. The component key stays the primary
-  // sort term so blocks never interleave (spec step 4).
-  for (let pass = 0; pass < o.barycenterPasses; pass++) {
-    const topDown = pass % 2 === 0;
-    for (let step = 0; step < fullLayers.length; step++) {
-      const li = topDown ? step : fullLayers.length - 1 - step;
-      if (li === 0 && topDown) continue;
-      const neighbourPos = topDown ? parentsOf : childrenOf;
-      const adjacent = topDown ? li - 1 : li + 1;
-      if (adjacent < 0 || adjacent >= fullLayers.length) continue;
-      fullLayers[li] = fullLayers[li]
-        .map((uid, i) => ({ uid, i }))
-        .sort((a, b) => {
-          const ca = compIndex.get(a.uid) ?? 0;
-          const cb = compIndex.get(b.uid) ?? 0;
-          if (ca !== cb) return ca - cb;
-          return (
-            barycenter(a.uid, neighbourPos, positionOf, a.i) -
-            barycenter(b.uid, neighbourPos, positionOf, b.i)
-          );
-        })
-        .map((entry) => entry.uid);
-    }
-    for (let li = 0; li < fullLayers.length; li++) {
-      fullLayers[li].forEach((uid, i) => positionOf.set(uid, i));
-    }
-  }
-
-  // 4. Geometry. x comes from the layer column; y comes from the slot within
-  // the layer, plus an accumulated componentGap whenever the scan crosses
-  // into the next component's block. Because blocks are consecutive per
-  // layer, an edge can never visually suggest it crosses between components.
-  const boxes = new Map<string, LayoutBox>();
-  let maxBottom = 0;
-  const colX = (li: number): number =>
-    o.padding + li * (o.nodeWidth + o.layerGap);
-  for (let li = 0; li < fullLayers.length; li++) {
-    let extra = 0;
-    let prevComp: number | undefined;
-    // Cursor instead of `index * pitch`: a dummy takes `dummyGap`, a node
-    // takes `nodeHeight + nodeGap`, so a slot's meaning stays "this much
-    // vertical room" and the layer stays compact.
-    let cursor = o.padding;
-    fullLayers[li].forEach((uid) => {
-      const comp = compIndex.get(uid) ?? 0;
-      if (prevComp !== undefined && comp !== prevComp) extra += o.componentGap;
-      prevComp = comp;
-      const dummy = isDummy(uid);
-      const y = cursor + extra;
-      // A dummy is a 0-height point placed at the centre of its band, so a
-      // horizontal run there is clear of the neighbouring node rows.
-      const centre = dummy ? y + o.dummyGap / 2 : y + o.nodeHeight / 2;
-      const bottom = dummy ? y + o.dummyGap : y + o.nodeHeight;
-      if (bottom > maxBottom) maxBottom = bottom;
-      boxes.set(
-        uid,
-        dummy
-          ? { uid, x: colX(li), y: centre, width: 0, height: 0, layer: li }
-          : { uid, x: colX(li), y, width: o.nodeWidth, height: o.nodeHeight, layer: li },
-      );
-      cursor += dummy ? o.dummyGap : o.nodeHeight + o.nodeGap;
-    });
-  }
-
-  // 5. Edges: orthogonal staircase parent-right → child-left. Every vertical
-  // move happens at the centre of the gap between two layer columns, so a
-  // riser can never cross a node box; horizontal runs happen at the target
-  // occupant's y, which for a dummy is the empty band of its slot. The
-  // single-hop shape (M x1 y1 H midX V y2 H x2 with midX at the gap centre)
-  // is byte-identical to the pre-dummy router, so adjacent-layer edges and
-  // the canvas are unaffected. Same-layer edges cannot occur in a
-  // longest-path DAG layering (layer(child) ≥ layer(parent)+1), so any that
-  // slipped through are skipped. Kind is passed through untouched — colour
-  // and dash styling belong to the canvas, not to geometry.
-  const edgePaths: LayoutEdgePath[] = [];
-  for (const e of keptEdges) {
-    const p = boxes.get(e.parentCheckUid);
-    const c = boxes.get(e.childCheckUid);
-    if (!p || !c || p.layer === c.layer) continue;
-    const chain = dummyUidsByEdge.get(e.uid) ?? [];
-    const y1 = p.y + p.height / 2;
-    const parts: string[] = [`M ${p.x + p.width} ${y1}`];
-    let y = y1;
-    let prevLayer = p.layer;
-    for (let i = 0; i <= chain.length; i++) {
-      const last = i === chain.length;
-      const t = (last ? c : boxes.get(chain[i])) as LayoutBox;
-      parts.push(`H ${colX(prevLayer) + o.nodeWidth + o.layerGap / 2}`);
-      const ty = t.y + t.height / 2;
-      if (ty !== y) parts.push(`V ${ty}`);
-      y = ty;
-      // The H into a dummy's own x is omitted: the dummy x and the next
-      // gap centre are collinear at the dummy's y, so merging them keeps
-      // the path identical geometrically with one fewer command.
-      if (last) parts.push(`H ${t.x}`);
-      prevLayer = t.layer;
-    }
-    edgePaths.push({
+    return {
       uid: e.uid,
       parentCheckUid: e.parentCheckUid,
       childCheckUid: e.childCheckUid,
       kind: e.kind,
-      d: parts.join(" "),
-    });
-  }
+      d: splinePath(points),
+    };
+  });
 
-  // Real-uid projection of the final (post-sweep) ordering — the canvas uses
-  // this for keyboard/tab order and must never see a dummy.
-  const layers = fullLayers.map((layer) => layer.filter((uid) => !isDummy(uid)));
-  const orderedNodes: LayoutBox[] = [];
-  for (const layer of layers) {
-    for (const uid of layer) {
-      const box = boxes.get(uid);
-      if (box) orderedNodes.push(box);
-    }
-  }
+  const width = laidOut.width ?? o.padding * 2;
+  const height = laidOut.height ?? o.padding * 2;
 
-  // Edge output is sorted by uid so the whole result is byte-for-byte
-  // deterministic regardless of input edge order.
-  edgePaths.sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
-
-  // 6. Degenerate cases fall out of the general code: no edges → every node
-  // at layer 0 stacked vertically; a single node → one box at padding.
-  const width = o.padding + maxLayer * (o.nodeWidth + o.layerGap) + o.nodeWidth + o.padding;
-  const height = maxBottom + o.padding;
   return {
     cycleDetected,
-    nodes: orderedNodes,
+    nodes: boxes,
     edges: edgePaths,
     layers,
     width,
     height,
-    componentCount,
+    componentCount: countComponents(nodes, kept),
     bounds: {
-      minX: o.padding,
-      minY: o.padding,
-      maxX: o.padding + maxLayer * (o.nodeWidth + o.layerGap) + o.nodeWidth,
-      // maxBottom includes dummy centres (0-extent points), so the bounds
-      // always cover every occupant, dummy or not.
-      maxY: maxBottom,
+      minX: 0,
+      minY: 0,
+      maxX: width,
+      maxY: height,
     },
   };
 }
 
-function pushDistinct(
-  map: Map<string, string[]>,
-  key: string,
-  value: string,
-): void {
-  const list = map.get(key);
-  if (!list) {
-    map.set(key, [value]);
-    return;
+/**
+ * breakCycles runs Kahn's algorithm and drops one deterministic back-edge per
+ * iteration until the graph is acyclic. The server prevents cycles on write
+ * (checkdependencies.Service.assertNoCycle), so this only ever fires on data
+ * that predates that guard or was edited directly in the database — but it
+ * must fire, because the layout has to terminate.
+ */
+function breakCycles(edges: LayoutInputEdge[]): {
+  kept: LayoutInputEdge[];
+  cycleDetected: boolean;
+} {
+  const kept = [...edges];
+  let cycleDetected = false;
+  for (;;) {
+    const indegree = new Map<string, number>();
+    const childrenOf = new Map<string, string[]>();
+    for (const e of kept) {
+      indegree.set(e.childCheckUid, (indegree.get(e.childCheckUid) ?? 0) + 1);
+      if (!indegree.has(e.parentCheckUid)) indegree.set(e.parentCheckUid, 0);
+      const list = childrenOf.get(e.parentCheckUid) ?? [];
+      list.push(e.childCheckUid);
+      childrenOf.set(e.parentCheckUid, list);
+    }
+    const queue = [...indegree.entries()].filter(([, n]) => n === 0).map(([uid]) => uid);
+    let visited = 0;
+    while (queue.length > 0) {
+      const uid = queue.pop() as string;
+      visited++;
+      for (const child of childrenOf.get(uid) ?? []) {
+        const next = (indegree.get(child) ?? 0) - 1;
+        indegree.set(child, next);
+        if (next === 0) queue.push(child);
+      }
+    }
+    if (visited === indegree.size) return { kept, cycleDetected };
+
+    cycleDetected = true;
+    // Deterministic victim: the lowest edge uid among edges whose child is
+    // still waiting. Removing one per pass guarantees termination.
+    const stuck = [...indegree.entries()].filter(([, n]) => n > 0).map(([uid]) => uid);
+    const victim = [...kept]
+      .filter((e) => stuck.includes(e.childCheckUid))
+      .sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0))[0];
+    if (!victim) return { kept, cycleDetected };
+    kept.splice(kept.indexOf(victim), 1);
   }
-  if (!list.includes(value)) list.push(value);
 }
 
-// barycenter returns the mean position of a node's neighbours on one side;
-// a node with no neighbours keeps its current slot index so the stable sort
-// leaves it where it was.
-function barycenter(
-  uid: string,
-  neighbours: Map<string, string[]>,
-  positionOf: Map<string, number>,
-  fallback: number,
-): number {
-  const list = neighbours.get(uid) ?? [];
-  if (list.length === 0) return fallback;
-  let sum = 0;
-  for (const n of list) sum += positionOf.get(n) ?? 0;
-  return sum / list.length;
+function countComponents(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): number {
+  const parent = new Map<string, string>();
+  const find = (uid: string): string => {
+    let root = uid;
+    while (parent.get(root) !== undefined && parent.get(root) !== root) {
+      root = parent.get(root) as string;
+    }
+    return root;
+  };
+  for (const n of nodes) parent.set(n.uid, n.uid);
+  for (const e of edges) {
+    const a = find(e.parentCheckUid);
+    const b = find(e.childCheckUid);
+    if (a !== b) parent.set(a, b);
+  }
+  const roots = new Set<string>();
+  for (const n of nodes) roots.add(find(n.uid));
+  return roots.size;
 }
+
+/**
+ * splinePath renders ELK's polyline as a Catmull-Rom spline expressed as cubic
+ * Béziers. The curve stays inside the corridor the polyline defines (it cannot
+ * wander into a card ELK routed around), and it reads as one continuous
+ * connector instead of a series of hard joints.
+ */
+function splinePath(points: Array<{ x: number; y: number }>): string {
+  if (points.length < 2) return "";
+  const round = (n: number): number => Math.round(n * 10) / 10;
+  let d = `M ${round(points[0].x)} ${round(points[0].y)}`;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const p0 = points[i - 1] ?? points[i];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[i + 2] ?? points[i + 1];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${round(c1x)} ${round(c1y)}, ${round(c2x)} ${round(c2y)}, ${round(p2.x)} ${round(p2.y)}`;
+  }
+  return d;
+}
+
+/**
+ * sampleEdgePath turns one of the emitted `d` strings back into points, so
+ * tests can assert geometric properties (an edge must not cross a card) on the
+ * path that is actually drawn rather than on the data it came from.
+ */
+export function sampleEdgePath(d: string, step = 4): Array<{ x: number; y: number }> {
+  const numbers = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  if (numbers.length < 2) return [];
+  const out: Array<{ x: number; y: number }> = [];
+  let x = numbers[0];
+  let y = numbers[1];
+  out.push({ x, y });
+  // Every segment is "C c1x c1y c2x c2y x y" after the initial M.
+  for (let i = 2; i + 5 < numbers.length; i += 6) {
+    const [c1x, c1y, c2x, c2y, ex, ey] = numbers.slice(i, i + 6);
+    const steps = Math.max(2, Math.ceil(Math.hypot(ex - x, ey - y) / step));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const mt = 1 - t;
+      const px =
+        mt * mt * mt * x + 3 * mt * mt * t * c1x + 3 * mt * t * t * c2x + t * t * t * ex;
+      const py =
+        mt * mt * mt * y + 3 * mt * mt * t * c1y + 3 * mt * t * t * c2y + t * t * t * ey;
+      out.push({ x: px, y: py });
+    }
+    x = ex;
+    y = ey;
+  }
+  return out;
+}
+
+/** Roots = nodes with no parent, i.e. nothing they depend on. */
+export function rootsOf(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): string[] {
+  const children = new Set(edges.map((e) => e.childCheckUid));
+  return nodes.filter((n) => !children.has(n.uid)).map((n) => n.uid);
+}
+
+/**
+ * collapseToDepth keeps the nodes within `depth` levels of a root and reports,
+ * per kept node, how many of its direct children were dropped — the "+N hidden"
+ * affordance. Breadth-first from the roots, so the count is exact even when a
+ * node is reachable by several paths.
+ */
+export function collapseToDepth(
+  nodes: LayoutInputNode[],
+  edges: LayoutInputEdge[],
+  depth: number,
+): {
+  nodes: LayoutInputNode[];
+  edges: LayoutInputEdge[];
+  hiddenByNode: Map<string, number>;
+} {
+  const childrenOf = new Map<string, string[]>();
+  for (const e of edges) {
+    const list = childrenOf.get(e.parentCheckUid) ?? [];
+    list.push(e.childCheckUid);
+    childrenOf.set(e.parentCheckUid, list);
+  }
+
+  const level = new Map<string, number>();
+  const queue = rootsOf(nodes, edges).map((uid) => ({ uid, level: 0 }));
+  for (const start of queue) level.set(start.uid, 0);
+  // Levels are computed for the WHOLE reachable graph, then filtered by depth.
+  // Stopping the walk at `depth` would leave deeper nodes "unlevelled" and the
+  // orphan guard below would keep them, so collapsing would hide nothing.
+  while (queue.length > 0) {
+    const { uid, level: current } = queue.shift() as { uid: string; level: number };
+    for (const child of childrenOf.get(uid) ?? []) {
+      if (!level.has(child)) {
+        level.set(child, current + 1);
+        queue.push({ uid: child, level: current + 1 });
+      }
+    }
+  }
+
+  const kept = new Set([...level.entries()].filter(([, l]) => l <= depth).map(([uid]) => uid));
+  // Nodes unreachable from any root (a cycle broken elsewhere) are kept, so
+  // collapsing never hides a check entirely.
+  for (const n of nodes) if (!level.has(n.uid)) kept.add(n.uid);
+
+  const hiddenByNode = new Map<string, number>();
+  for (const uid of kept) {
+    const dropped = (childrenOf.get(uid) ?? []).filter((c) => !kept.has(c)).length;
+    if (dropped > 0) hiddenByNode.set(uid, dropped);
+  }
+
+  return {
+    nodes: nodes.filter((n) => kept.has(n.uid)),
+    edges: edges.filter((e) => kept.has(e.parentCheckUid) && kept.has(e.childCheckUid)),
+    hiddenByNode,
+  };
+}
+
+/** Exported for tests: the card size the caller asked for, resolved. */
+export function resolvedOptions(opts: LayoutOptions = {}): Required<LayoutOptions> {
+  return { ...DEFAULT_LAYOUT_OPTIONS, ...opts };
+}
+
+/** Kept for callers that only need the uid→box lookup. */
+export function boxesByUid(layout: LayoutResult): Map<string, LayoutBox> {
+  return new Map(layout.nodes.map((b) => [b.uid, b]));
+}
+
+// Re-exported so a caller can name the type of a node list without importing
+// the input/output pair separately.
+export type LayoutNodeList = LayoutInputNode[];
+export type LayoutEdgeList = LayoutInputEdge[];

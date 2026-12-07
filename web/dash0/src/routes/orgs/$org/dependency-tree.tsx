@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Network, RefreshCw, Search, X } from "lucide-react";
+import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
 import { useDependencyGraph } from "@/api/hooks";
 import {
   DependencyTreeCanvas,
@@ -42,7 +43,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import {
   collapseToDepth,
-  layoutDependencyTree,
 } from "@/lib/dependency-tree-layout";
 
 // Dependency tree page (spec specs/todos/2026-12-06-01-dependency-tree.md,
@@ -277,21 +277,12 @@ function DependencyTreePage() {
     return { nodes: filtered.nodes, edges: filtered.edges, hiddenByNode: new Map<string, number>() };
   }, [filtered, focusActive, search.focus, search.depth, expandedAll]);
 
-  const layout = useMemo(
-    () =>
-      visible
-        ? layoutDependencyTree(visible.nodes, visible.edges)
-        : {
-            cycleDetected: false,
-            nodes: [],
-            edges: [],
-            layers: [],
-            width: 0,
-            height: 0,
-            componentCount: 0,
-            bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
-          },
-    [visible],
+  // ELK lays the graph out asynchronously (spec §"Layout engine"), so the
+  // canvas renders the last finished layout while a new one is computed. The
+  // empty input is a real case — a filtered-away view — and must not wait.
+  const { layout, pending: layoutPending } = useDependencyTreeLayout(
+    visible?.nodes ?? [],
+    visible?.edges ?? [],
   );
 
   const nodesByUid = useMemo(
@@ -455,7 +446,7 @@ function DependencyTreePage() {
               <RefreshCw
                 className={cn(
                   "h-4 w-4",
-                  isRefetching && "animate-spin",
+                  (isRefetching || layoutPending) && "animate-spin",
                 )}
               />
             </Button>
@@ -463,7 +454,7 @@ function DependencyTreePage() {
         }
       />
 
-      {layout.cycleDetected && (
+      {layout?.cycleDetected && (
         // §"Layout engine"/§6 of the acceptance criteria: a cycle seeded in
         // the DB is a data problem, not user error — the layout dropped one
         // edge and the page still renders.
@@ -630,6 +621,7 @@ function DependencyTreePage() {
           {/* Mobile: the table replaces the SVG below `md` (spec §"Mobile" —
               no pan/zoom on phones; 375×667 must not scroll horizontally). */}
           <div className="hidden md:block">
+            {layout ? (
             <DependencyTreeCanvas
               layout={layout}
               nodesByUid={nodesByUid}
@@ -642,6 +634,11 @@ function DependencyTreePage() {
                 fitRef.current = fit;
               }}
             />
+            ) : (
+              // ELK's first pass is a lazy chunk + a synchronous layout call:
+              // keep the same box so the page does not jump when it lands.
+              <Skeleton className="h-[420px] w-full rounded-xl md:h-[clamp(420px,calc(100dvh-380px),760px)]" />
+            )}
           </div>
           <DependencyTreeFallback
             graph={graph}

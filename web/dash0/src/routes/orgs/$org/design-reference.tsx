@@ -16,7 +16,7 @@ import {
 import {
   DependencyTreePanel,
 } from "@/components/dependencies/dependency-tree-panel";
-import { layoutDependencyTree } from "@/lib/dependency-tree-layout";
+import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
 import type { GraphNode } from "@/api/hooks";
 import { PortInput, PortChips } from "@/components/checks/form/port-input";
 import { Crosshair } from "lucide-react";
@@ -8069,24 +8069,22 @@ const DESIGN_REFERENCE_TREE_EDGES = [
 ];
 
 function DependencyTreeCanvasSection() {
-  const layout = useMemo(
-    () =>
-      layoutDependencyTree(
-        DESIGN_REFERENCE_TREE_NODES,
-        DESIGN_REFERENCE_TREE_EDGES,
-      ),
-    [],
+  // ELK-backed, therefore async — the same hook the page uses.
+  const { layout } = useDependencyTreeLayout(
+    DESIGN_REFERENCE_TREE_NODES,
+    DESIGN_REFERENCE_TREE_EDGES,
   );
   const importLine = `import { DependencyTreeCanvas } from "@/components/dependencies/dependency-tree-canvas";
-import { layoutDependencyTree } from "@/lib/dependency-tree-layout";
+import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
 
 // Presentational: the page owns URL state and data, the canvas draws it.
 // Health overlay (spec 2026-12-06-01): up = green, down/warning = amber/red +
 // "!" glyph, stale = hollow grey. openIncident && !incidentRolledUp draws the
 // solid root-cause ring; incidentRolledUp draws the thin dashed rollup ring.
 // Soft edges are dashed, hard edges solid. Pan by drag, zoom with the
-// buttons or wheel, arrow keys move focus, Enter selects.
-const layout = layoutDependencyTree(nodes, edges);
+// buttons or wheel, Up/Down move across ranks, Left/Right within one, Enter
+// selects. Routing is ELK's layered algorithm (spec 2026-12-06-01).
+const { layout } = useDependencyTreeLayout(nodes, edges);
 <DependencyTreeCanvas
   layout={layout}
   nodesByUid={nodesByUid}
@@ -8100,20 +8098,24 @@ const layout = layoutDependencyTree(nodes, edges);
     <Section
       id="dependency-tree-canvas"
       title="Dependency tree canvas"
-      description="Org-wide dependency topology with a live health overlay (dependency tree page, spec 2026-12-06-01). Layered SVG laid out by the pure module in lib/dependency-tree-layout.ts — no graph library, deterministic, no overlap by construction. Colour is never the only signal: every status pairs with a glyph, and the two open-incident states differ by ring style (solid root cause vs dashed rollup). Sample below: api gateway is down and is the root of the cascade; public status page and db primary are its rolled-up children; edge gateway hangs off a soft edge. The node data is a fixture at the bottom of this file."
+      description="Org-wide dependency topology with a live health overlay (dependency tree page, spec 2026-12-06-01). Top-to-bottom layered SVG laid out by ELK (the layered algorithm Mermaid bundles) through lib/dependency-tree-layout.ts: curves are routed around the cards, ranks are minimized for crossings, and the result is deterministic. Colour is never the only signal: every status pairs with a glyph, and the two open-incident states differ by ring style (solid root cause vs dashed rollup). Sample below: api gateway is down and is the root of the cascade; public status page and db primary are its rolled-up children; edge gateway hangs off a soft edge. The node data is a fixture at the bottom of this file."
     >
       <ExampleRow
         preview={
           <div className="w-full">
-            <DependencyTreeCanvas
-              layout={layout}
-              nodesByUid={
-                new Map(DESIGN_REFERENCE_TREE_NODES.map((n) => [n.uid, n]))
-              }
-              hiddenByNode={new Map<string, number>()}
-              onSelectNode={() => undefined}
-              onFocusNode={() => undefined}
-            />
+            {layout ? (
+              <DependencyTreeCanvas
+                layout={layout}
+                nodesByUid={
+                  new Map(DESIGN_REFERENCE_TREE_NODES.map((n) => [n.uid, n]))
+                }
+                hiddenByNode={new Map<string, number>()}
+                onSelectNode={() => undefined}
+                onFocusNode={() => undefined}
+              />
+            ) : (
+              <Skeleton className="h-[420px] w-full rounded-xl" />
+            )}
           </div>
         }
         importLine={importLine}

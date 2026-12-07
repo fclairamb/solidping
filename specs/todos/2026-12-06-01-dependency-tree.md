@@ -357,3 +357,44 @@ Shipped in 10 commits on top of `main` @ `543b4790`:
 ### Known environment note
 
 `cd web/dash0 && bun run lint` is **red on `main`** (32 errors in untouched files: `components/checks/form/types/*`, `feedback/*`, `response-time-chart`, `CommandMenu`). Every file this feature touched lints clean; the pre-existing failures were left alone. `make lint` on the backend is green.
+
+## Revision (2026-12-07): layout engine replaced with ELK, direction flipped to top→bottom
+
+The hand-rolled layered layout in the first implementation (section 1 above) was **removed**. Two
+defects it could not be talked out of, both visible to the owner on a 7-node graph:
+
+1. **Edges crossed each other.** Its orthogonal routing shared one riser x per inter-layer gap, so
+   bundled edges overlapped into a single thick line and long edges read as detached horizontal
+   rails. Crossing minimisation was a barycenter heuristic with no tie-breaking against bundles.
+2. **Wrong direction.** PagerDuty (the reference) flows top→bottom; left→right made wide check
+   cards read as horizontal bands rather than tiers.
+
+Now: **ELK** (`elkjs`, `elk.algorithm: layered`, `elk.direction: DOWN`, `elk.edgeRouting: SPLINES`,
+`NODES_AND_EDGES` model order), imported dynamically so it is a route-level chunk
+(`elk.bundled` ≈ 453 KB gzip) and never downloaded by the dashboard or the checks list. The page
+and canvas contract (`LayoutResult`) is unchanged; the module is now a ~250-line adapter, and
+`useDependencyTreeLayout` awaits it off the render path.
+
+Measured on the live page (7 nodes / 8 edges, sampled from the rendered SVG paths):
+
+| | hand-rolled | ELK |
+|---|---|---|
+| edge×edge crossings | rails/overlaps (shared risers) | **0** |
+| edge×node crossings | 0 after the waypoint fix, 3 before | **0** |
+
+The 11-node/15-edge fixture used during evaluation scores 3 edge×edge (the graph's crossing number
+is non-zero) and **0 edge×node**.
+
+Consequences to keep in mind:
+
+- Keyboard navigation flipped: **Up/Down walk the ranks, Left/Right move within a rank** (it was
+  the reverse). The canvas comment and the docs say so.
+- `layoutDependencyTree` is now **async**; `useDependencyTreeLayout` keeps the last finished layout
+  on screen while a new one computes, so filtering does not blank the canvas.
+- The unit suite asserts the owner-visible properties against the *drawn* path (sampled cubic):
+  no card overlap at 200 nodes, no edge crossing a card, dependencies strictly downward, and
+  identical output for shuffled input. The old algorithm's internals (barycenter passes, dummy
+  vertices, waypoint snapping) are gone with it.
+- Two measurement traps worth remembering: a node group's `getBBox()` includes the incident ring
+  (measure the card rect, `data-testid="dt-node-card"`), and ELK paths start *on* the card border,
+  so "is this point inside its own card" needs a nearest-card test rather than a containment test.

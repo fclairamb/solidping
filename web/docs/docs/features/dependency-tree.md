@@ -33,9 +33,9 @@ this page does not repeat it.
 
 ## Reading a node
 
-Nodes are checks, laid out left to right: checks with no parent at the left,
-their dependents further right. Colour is never the only signal — every status
-also carries a glyph:
+Nodes are checks, laid out **top to bottom**: checks with no parent sit in the
+top row, and everything that depends on them is drawn below. Colour is never
+the only signal — every status also carries a glyph:
 
 | Status | On the graph | Means |
 |---|---|---|
@@ -76,10 +76,12 @@ check is `down`, unless the operating system asks for reduced motion.
 | Hard | solid line | a failure of the parent causes the failure of the dependent child; the child's incident rolls up instead of paging |
 | Soft | dashed line | the checks are related, but neither causes the other; paging is unaffected |
 
-Every edge runs from the **parent on the left to the dependent child on the
-right**: read it as "the child depends on the parent". There is no arrowhead —
-the left-to-right layering carries the direction. Layout is deterministic:
-the same graph renders in the same order every time.
+Every edge runs from the **parent above to the dependent child below**: read it
+as "the child depends on the parent". There is no arrowhead — the top-to-bottom
+layering carries the direction. Edges are drawn as curves routed around the
+cards, so a line never runs across a check box (the layout engine is ELK's
+layered algorithm, loaded only by this page). Layout is deterministic: the same
+graph renders in the same order every time.
 
 Each node's second line shows its check type and check group UID
 (`http · <group uid>`), or its slug when it has no type.

@@ -214,7 +214,7 @@ export function DependencyTreeCanvas({
   };
 
   // Keyboard navigation (spec §"Accessibility"): nodes are ordered by
-  // layout.layers, Left/Right cross layers, Up/Down move within a layer.
+  // layout.layers, Up/Down cross ranks, Left/Right move within a rank.
   const nodeIndex = useMemo(() => {
     const map = new Map<string, { layer: number; slot: number }>();
     layout.layers.forEach((layer, li) => {
@@ -227,14 +227,17 @@ export function DependencyTreeCanvas({
     const pos = nodeIndex.get(uid);
     if (!pos) return;
     let target: string | undefined;
-    if (e.key === "ArrowRight") {
+    // Dependencies flow top→bottom, so the vertical axis walks the ranks and
+    // the horizontal axis walks within one rank. (Before the ELK switch the
+    // graph flowed left→right and these keys were swapped.)
+    if (e.key === "ArrowDown") {
       target = layout.layers[Math.min(pos.layer + 1, layout.layers.length - 1)]?.[pos.slot];
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === "ArrowUp") {
       target = layout.layers[Math.max(pos.layer - 1, 0)]?.[pos.slot];
-    } else if (e.key === "ArrowDown") {
+    } else if (e.key === "ArrowRight") {
       const layer = layout.layers[pos.layer];
       target = layer?.[Math.min(pos.slot + 1, (layer?.length ?? 1) - 1)];
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === "ArrowLeft") {
       const layer = layout.layers[pos.layer];
       target = layer?.[Math.max(pos.slot - 1, 0)];
     } else if (e.key === "Enter" || e.key === " ") {
@@ -384,6 +387,7 @@ export function DependencyTreeCanvas({
                   strokeWidth={2.5}
                 />
                 <rect
+                  data-testid="dt-node-card"
                   x={box.x}
                   y={box.y}
                   width={box.width}
