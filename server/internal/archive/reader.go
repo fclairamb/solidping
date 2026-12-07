@@ -52,11 +52,23 @@ func ReaderFromConfig(cfg *config.Config) (*Reader, error) {
 	return NewReader(storage), nil
 }
 
+// Files names the archive files a window read may touch, as the rollup rows
+// declare them (spec 2026-12-07-03): the UTC days whose day file can exist and
+// the hours whose hour file can exist. Only these files are read, so a window
+// costs one storage call per file that is expected to exist, not one per day
+// and hour of the window (775 for 31 days, all but a few of them misses).
+type Files struct {
+	Days  []time.Time
+	Hours []time.Time
+}
+
 // Rows returns the archived rows of check checkUID in [from, until), merged by
-// uid and sorted by period_start then uid. For each UTC day the window
-// touches it reads the day file and the hour files of the hours inside the
-// window. A missing file is no rows, not an error.
-func (r *Reader) Rows(ctx context.Context, orgUID, checkUID string, from, until time.Time) ([]Row, error) {
+// uid and sorted by period_start then uid. It reads the day and hour files
+// named by files that overlap the window. A missing file is no rows, not an
+// error.
+func (r *Reader) Rows(
+	ctx context.Context, orgUID, checkUID string, from, until time.Time, files Files,
+) ([]Row, error) {
 	org, err := uuid.Parse(orgUID)
 	if err != nil {
 		return nil, fmt.Errorf("organization uid: %w", err)
@@ -66,7 +78,7 @@ func (r *Reader) Rows(ctx context.Context, orgUID, checkUID string, from, until 
 		return nil, nil
 	}
 
-	rows, err := r.readFiles(ctx, org, windowFileIDs(checkUID, from, until))
+	rows, err := r.readFiles(ctx, org, windowFileIDs(checkUID, from, until, files))
 	if err != nil {
 		return nil, err
 	}
@@ -123,21 +135,31 @@ func (r *Reader) Row(ctx context.Context, orgUID, checkUID, uid string) (*Row, e
 	return row, err
 }
 
-// windowFileIDs lists the day file of every UTC day [from, to) touches and the
-// hour files of the hours inside it.
-func windowFileIDs(checkUID string, from, to time.Time) []string {
+// windowFileIDs lists the files of files that overlap [from, until): the day
+// files of the named days and the hour files of the named hours, each once.
+func windowFileIDs(checkUID string, from, until time.Time, files Files) []string {
 	var ids []string
 
-	lastDay := time.Time{}
+	seen := make(map[string]bool, len(files.Days)+len(files.Hours))
 
-	for hour := from.UTC().Truncate(time.Hour); hour.Before(to); hour = hour.Add(time.Hour) {
-		day := hour.Truncate(24 * time.Hour)
-		if !day.Equal(lastDay) {
-			ids = append(ids, DayFileID(checkUID, day))
-			lastDay = day
+	add := func(start, end time.Time, id string) {
+		if seen[id] || !start.Before(until) || !end.After(from) {
+			return
 		}
 
-		ids = append(ids, HourFileID(checkUID, hour))
+		seen[id] = true
+
+		ids = append(ids, id)
+	}
+
+	for _, day := range files.Days {
+		day = day.UTC().Truncate(24 * time.Hour)
+		add(day, day.Add(24*time.Hour), DayFileID(checkUID, day))
+	}
+
+	for _, hour := range files.Hours {
+		hour = hour.UTC().Truncate(time.Hour)
+		add(hour, hour.Add(time.Hour), HourFileID(checkUID, hour))
 	}
 
 	return ids
