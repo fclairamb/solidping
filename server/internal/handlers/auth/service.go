@@ -218,9 +218,18 @@ func (s *Service) SetCredentialsEncryption(enabled bool) {
 	s.credentialsEncrypted = enabled
 }
 
+// runModeTest is the config RunMode of a test-mode server (SP_RUNMODE=test).
+const runModeTest = "test"
+
 // CredentialsEncryptionDisabledFor reports whether /auth/me should tell this
 // caller that secrets are stored in plaintext: only a super admin can fix it.
+// Test mode never warns: its database holds fixtures, not real secrets, and
+// the banner would sit on every screen of the E2E suites.
 func (s *Service) CredentialsEncryptionDisabledFor(claims *Claims) bool {
+	if s.fullCfg != nil && s.fullCfg.RunMode == runModeTest {
+		return false
+	}
+
 	return !s.credentialsEncrypted && claims.IsSuperAdmin()
 }
 
