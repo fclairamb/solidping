@@ -724,6 +724,25 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
               data-testid="ch-telegram-silent"
             />
           </div>
+          <div className="flex items-center justify-between rounded border p-3">
+            <div>
+              <Label htmlFor="ch-telegram-show-context" className="font-medium">
+                {t("form.telegramShowContext", "Show organization, group and labels")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "form.telegramShowContextHint",
+                  "Adds where the check sits to each alert.",
+                )}
+              </p>
+            </div>
+            <Switch
+              id="ch-telegram-show-context"
+              checked={settings.show_context !== false}
+              onCheckedChange={(v) => update("show_context", v)}
+              data-testid="ch-telegram-show-context"
+            />
+          </div>
         </div>
       );
     case "pushover":

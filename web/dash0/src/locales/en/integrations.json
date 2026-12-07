@@ -99,6 +99,8 @@
     "telegramFormatPlain": "Plain text",
     "telegramSilent": "Send silently",
     "telegramSilentHint": "No notification sound or ping on delivery.",
+    "telegramShowContext": "Show organization, group and labels",
+    "telegramShowContextHint": "Adds where the check sits to each alert.",
     "pushoverUser": "User key",
     "pushoverToken": "App token",
     "pagerdutyKey": "Integration key",

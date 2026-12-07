@@ -99,6 +99,8 @@
     "telegramFormatPlain": "Texte brut",
     "telegramSilent": "Envoyer en silencieux",
     "telegramSilentHint": "Aucun son ni vibration à la réception.",
+    "telegramShowContext": "Afficher l'organisation, le groupe et les étiquettes",
+    "telegramShowContextHint": "Indique dans chaque alerte où se trouve la vérification.",
     "pushoverUser": "Clé utilisateur",
     "pushoverToken": "Token de l'application",
     "pagerdutyKey": "Clé d'intégration",

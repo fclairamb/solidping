@@ -99,6 +99,8 @@
     "telegramFormatPlain": "纯文本",
     "telegramSilent": "静默发送",
     "telegramSilentHint": "送达时不发出声音或提醒。",
+    "telegramShowContext": "显示组织、分组和标签",
+    "telegramShowContextHint": "在每条告警中注明检查所在的位置。",
     "pushoverUser": "用户密钥",
     "pushoverToken": "应用令牌",
     "pagerdutyKey": "集成密钥",
