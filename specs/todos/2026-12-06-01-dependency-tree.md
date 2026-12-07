@@ -309,3 +309,51 @@ per-run result hints must never refetch an org-wide payload.
    so the UI must not assume a single parent anywhere.
 2. **Audience:** ungated — every org member, like the checks list it extends.
 3. **Rollup-child flag:** `incidentRolledUp` is in v1 (root-cause ring vs rolled-up ring).
+
+## Implementation status (2026-12-06) — branch `feat/service-graph`
+
+Shipped in 10 commits on top of `main` @ `543b4790`:
+
+| Commit | Scope |
+|---|---|
+| `7314d2a2` | backend payload + batched node load (N+1 removed) + batched incident flags (both dialects) + `includeIsolated` + OpenAPI + generated client |
+| `0ec50896` | pure layout module (`lib/dependency-tree-layout.ts`) + tests |
+| `72b7c159` | page, SVG canvas, mobile/a11y fallback table, live wiring, `dependencyTree` namespace in 5 locales |
+| `1fb7e30d` | detail panel, filter bar, sidebar + command palette, design-reference sections |
+| `93088709` | Playwright spec |
+| `165580ac` | docs page + cross-link from `check-dependencies.md` |
+| `14313c3b` | node `<title>` tooltip, viewport-aware canvas height |
+| `42e72fc4` | e2e isolation (per-test markers + `?q=` filter) |
+
+### Acceptance criteria — verified state
+
+| # | AC | Status |
+|---|---|---|
+| 1 | chain renders 3 nodes / 2 edges + purpose line | ✅ e2e (7 nodes / 6 edges, exact) |
+| 2 | down check turns red ≤10s without reload, positive control | ✅ e2e |
+| 3 | rollup child = dashed ring, parent = solid ring | ⚠️ **split**: the solid root-cause ring is covered in e2e (declared incident); the rolled-up ring is covered in Go (`dbcontract` flags group) — a declared incident does not set `caused_by_incident_uid`, so e2e cannot produce it without faking DB rows |
+| 4 | 375×667 readable | ✅ e2e (no horizontal scroll, list instead of SVG, row tap opens sheet) |
+| 5 | no node overlaps at 200 nodes | ✅ vitest (pairwise rectangle disjointness) |
+| 6 | cyclic input renders a warning and terminates | ✅ vitest (`cycleDetected`, terminates) |
+| 7 | keyboard nav, reduced motion | ⚠️ **partial**: Enter/Escape and the panel's tab order are e2e-covered; arrow-key layer traversal and `prefers-reduced-motion` are implementation-only (no test) |
+| 8 | response is additive; `sp checks deps` unaffected | ✅ Go tests + `pkg/cli` test; verified live with curl |
+| 9 | `?includeIsolated=true` returns edge-less checks | ✅ Go tests + verified live |
+| 10 | node load is batched | ✅ Go test (zero per-UID `GetCheck` on the graph path) |
+
+### Deviations from the plan (all deliberate)
+
+- **Focus mode excludes** unrelated nodes instead of dimming them to 30% (spec §2). Strictly stronger visually; the dimming variant would need a second opacity scale that competes with the disabled-check opacity.
+- **Canvas height** is `clamp(420px, calc(100dvh - 380px), 760px)` on desktop rather than a fixed `600px`, so the page does not scroll at 1440×900 (measured: 980px page → 900px).
+- **"Fit" is automatic**: the `viewBox` is the layout's bounding box with `preserveAspectRatio="xMidYMid meet"`, so the whole graph is visible on load; the Fit control resets pan/zoom to that state. Verified by measurement (`getBBox` vs `viewBox`, `offCanvasNodes: 0`) rather than by eye.
+- **e2e seeds through the API** (checks + edges) instead of the check-creation UI used by `check-dependencies.spec.ts`: seeding 7 checks through forms costs ~30s per test and buys no coverage the existing spec already has. Each test still drives the page's own search filter and asserts uid-mapped node/edge counts.
+- **Filter UI**: status filtering uses the existing `FacetedFilter` primitive; the rest are `Select`/`SegmentedControl`/debounced search.
+
+### Bugs found and fixed during implementation
+
+1. Pointer capture on the canvas container retargeted `pointerup`/`click`, so clicking a node never opened the panel (keyboard worked, mouse did not).
+2. `useTranslation("dependency-tree")` vs the registered namespace `dependencyTree` — every string on the page rendered as a raw key. Not catchable by `tsc` or vitest; the Playwright run caught it.
+3. The first e2e version asserted **global** node counts, so it passed alone on a fresh DB and failed in the combined CI-style run once another spec had seeded checks. Now every test scopes itself with a unique marker + the `?q=` filter.
+
+### Known environment note
+
+`cd web/dash0 && bun run lint` is **red on `main`** (32 errors in untouched files: `components/checks/form/types/*`, `feedback/*`, `response-time-chart`, `CommandMenu`). Every file this feature touched lints clean; the pre-existing failures were left alone. `make lint` on the backend is green.
