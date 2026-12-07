@@ -192,7 +192,7 @@ func (e *faultEnv) failing(methods ...string) {
 func (e *faultEnv) suppressed(t *testing.T) bool {
 	t.Helper()
 
-	child, err := e.db.Service.GetIncident(t.Context(), e.org.UID, e.child.UID)
+	child, err := e.db.GetIncident(t.Context(), e.org.UID, e.child.UID)
 	require.NoError(t, err)
 
 	return child.PagingSuppressed
@@ -296,7 +296,7 @@ func TestTargetChangeFailures(t *testing.T) {
 
 	// The event failing to record does not fail the add; its actor is kept.
 	actor := models.NewUser("actor@acme.com")
-	r.NoError(env.db.Service.CreateUser(ctx, actor))
+	r.NoError(env.db.CreateUser(ctx, actor))
 	env.failing("CreateEvent")
 
 	_, err = env.svc.AddIncidentTargets(ctx, env.org.Slug, &ChangeTargetsRequest{
@@ -341,7 +341,7 @@ func TestTargetLimitOnAdd(t *testing.T) {
 
 	for i := range models.MaxIncidentTargets - 1 {
 		check := models.NewCheck(env.org.UID, fmt.Sprintf("bulk-%02d", i), "http")
-		r.NoError(env.db.Service.CreateCheck(ctx, check))
+		r.NoError(env.db.CreateCheck(ctx, check))
 
 		refs = append(refs, check.UID)
 	}
