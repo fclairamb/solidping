@@ -11,6 +11,7 @@
         {{if .CheckTarget}}<tr><td class="label">{{t "common.labels.target"}}</td><td class="value">{{nolink .CheckTarget}}</td></tr>{{end}}
         <tr><td class="label">{{t "common.labels.since"}}</td><td class="value">{{date .StartedAt}}</td></tr>
         {{if .RegionText}}<tr><td class="label">{{.RegionTitle}}</td><td class="value">{{.RegionText}}</td></tr>{{end}}
+        {{if .TargetsText}}<tr><td class="label">{{t "common.labels.affects"}}</td><td class="value">{{.TargetsText}}</td></tr>{{end}}
         {{if .IncidentNumber}}<tr><td class="label">{{t "common.labels.incident"}}</td><td class="value">#{{.IncidentNumber}}</td></tr>{{end}}
     </table>
     {{template "incident-actions" .}}
@@ -23,6 +24,7 @@
 {{if .CheckURL}}{{t "common.textField" "label" (t "common.labels.checkURL") "value" .CheckURL}}
 {{end}}{{t "common.textField" "label" (t "incident.labels.type") "value" .CheckType}}
 {{if .RegionText}}{{t "common.textField" "label" .RegionTitle "value" .RegionText}}
+{{end}}{{if .TargetsText}}{{t "common.textField" "label" (t "common.labels.affects") "value" .TargetsText}}
 {{end}}{{t "common.textField" "label" (t "incident.labels.startedAt") "value" (date .StartedAt)}}
 {{t "common.textField" "label" (t "incident.labels.relapseCount") "value" .RelapseCount}}
 {{t "common.textField" "label" (t "incident.labels.failureCount") "value" .FailureCount}}

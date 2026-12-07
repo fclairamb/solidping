@@ -225,17 +225,19 @@ func regionLine(loc i18n.Locale, payload *Payload, withEmoji bool) (string, stri
 	return title, text
 }
 
-// writeRegionLine appends the region line to a plain-text body, on its own
-// line. Nothing is written when the payload shows no region line.
+// writeRegionLine appends the targets line of a declared incident and the
+// region line to a plain-text body, each on its own line. Nothing is written
+// for a line the payload does not show.
 func writeRegionLine(builder *strings.Builder, payload *Payload) {
-	line := RegionLine(payload)
-	if line == "" {
-		return
-	}
+	for _, line := range []string{TargetsLine(payload), RegionLine(payload)} {
+		if line == "" {
+			continue
+		}
 
-	if builder.Len() > 0 && !strings.HasSuffix(builder.String(), "\n") {
-		builder.WriteString("\n")
-	}
+		if builder.Len() > 0 && !strings.HasSuffix(builder.String(), "\n") {
+			builder.WriteString("\n")
+		}
 
-	builder.WriteString(line)
+		builder.WriteString(line)
+	}
 }

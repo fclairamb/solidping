@@ -2510,18 +2510,23 @@ func (s *Service) DeleteCheck(ctx context.Context, uid string) error {
 			return err
 		}
 
-		_, err := tx.NewUpdate().
+		// A declared incident stays open when a check it covers is deleted:
+		// only its target row goes (spec 2026-12-07-01, Decision 10).
+		if _, err := tx.NewUpdate().
 			Model((*models.Incident)(nil)).
 			Where("check_uid = ?", uid).
 			Where("state = ?", models.IncidentStateActive).
+			Where("source <> ?", models.IncidentSourceDeclared).
 			Where("deleted_at IS NULL").
 			Set("state = ?", models.IncidentStateResolved).
 			Set("resolved_at = ?", now).
 			Set("resolution_type = ?", models.ResolutionTypeCheckDeleted).
 			Set("updated_at = ?", now).
-			Exec(ctx)
+			Exec(ctx); err != nil {
+			return err
+		}
 
-		return err
+		return db.DetachDeletedTargets(ctx, tx, "check_uid", uid, db.TargetsRemovedCheckDeleted)
 	})
 }
 
@@ -4399,6 +4404,24 @@ func (s *Service) CountFailingIncidentMembers(ctx context.Context, incidentUID s
 	return count, err
 }
 
+// applyIncidentsCheckFilter narrows to the incidents of filter.CheckUIDs and,
+// with IncludeCoveringDeclared, to the declared incidents covering one of
+// them directly or through its group (spec 2026-12-07-01).
+func applyIncidentsCheckFilter(query *bun.SelectQuery, filter *models.ListIncidentsFilter) *bun.SelectQuery {
+	if !filter.IncludeCoveringDeclared {
+		return query.Where("check_uid IN (?)", bun.List(filter.CheckUIDs))
+	}
+
+	return query.Where(
+		"(check_uid IN (?) OR (source = ? AND uid IN ("+
+			"SELECT t.incident_uid FROM incident_targets AS t WHERE t.check_uid IN (?) "+
+			"OR t.check_group_uid IN (SELECT c.check_group_uid FROM checks AS c "+
+			"WHERE c.uid IN (?) AND c.check_group_uid IS NOT NULL))))",
+		bun.List(filter.CheckUIDs), models.IncidentSourceDeclared,
+		bun.List(filter.CheckUIDs), bun.List(filter.CheckUIDs),
+	)
+}
+
 // applyIncidentsFilter applies every ListIncidentsFilter predicate except
 // cursor and limit, so the list query and the COUNT query built from the
 // same filter can never drift apart.
@@ -4408,7 +4431,7 @@ func applyIncidentsFilter(query *bun.SelectQuery, filter *models.ListIncidentsFi
 		Where("deleted_at IS NULL")
 
 	if len(filter.CheckUIDs) > 0 {
-		query = query.Where("check_uid IN (?)", bun.List(filter.CheckUIDs))
+		query = applyIncidentsCheckFilter(query, filter)
 	}
 
 	if filter.CheckGroupUID != "" {
@@ -7393,14 +7416,21 @@ func (s *Service) normalizeCheckGroupSortOrder(ctx context.Context, orgUID strin
 }
 
 func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
-	_, err := s.db.NewUpdate().
-		Model((*models.CheckGroup)(nil)).
-		Where("uid = ?", uid).
-		Where("deleted_at IS NULL").
-		Set("deleted_at = ?", time.Now()).
-		Exec(ctx)
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().
+			Model((*models.CheckGroup)(nil)).
+			Where("uid = ?", uid).
+			Where("deleted_at IS NULL").
+			Set("deleted_at = ?", time.Now()).
+			Exec(ctx); err != nil {
+			return err
+		}
 
-	return err
+		// Groups are soft-deleted, so the foreign key cascade never fires: the
+		// open declared incidents covering the group lose it here (spec
+		// 2026-12-07-01, Decision 10).
+		return db.DetachDeletedTargets(ctx, tx, "check_group_uid", uid, db.TargetsRemovedGroupDeleted)
+	})
 }
 
 // CreateMaintenanceWindow inserts a new maintenance window.

@@ -177,10 +177,12 @@ func (i *Incident) OptionalCheckUID() *string {
 	return &uid
 }
 
-// DeclaredIncidentCheck is the stand-in check a declared incident without a
-// check hands to code that needs one (notification senders, escalation
-// resolution): it carries the incident's title as its name and no UID, slug
-// or policy, so the declared group's and then the org's defaults apply.
+// DeclaredIncidentCheck is the stand-in check a declared incident that does
+// not cover exactly one check hands to code that needs one (notification
+// senders, escalation resolution): it carries the incident's title as its
+// name and no UID, slug, group or policy, so the org's defaults apply. The
+// caller sets CheckGroupUID when the only target is a group (spec
+// 2026-12-07-01, Decision 6).
 func DeclaredIncidentCheck(incident *Incident) *Check {
 	name := "Declared incident"
 	if incident != nil && incident.Title != nil && *incident.Title != "" {
@@ -190,7 +192,6 @@ func DeclaredIncidentCheck(incident *Incident) *Check {
 	check := &Check{Name: &name, Type: IncidentSourceDeclared, Config: JSONMap{}}
 	if incident != nil {
 		check.OrganizationUID = incident.OrganizationUID
-		check.CheckGroupUID = incident.CheckGroupUID
 	}
 
 	return check
@@ -296,8 +297,12 @@ type ListIncidentsFilter struct {
 	// (resolved_at IS NULL OR resolved_at >= value). With Until it selects the
 	// incidents overlapping a window.
 	ActiveSince    *time.Time
-	HideSuppressed bool   // Optional: hide rolled-up (paging-suppressed) incidents
-	CausedByUID    string // Optional: only incidents whose caused_by_incident_uid equals this
+	HideSuppressed bool // Optional: hide rolled-up (paging-suppressed) incidents
+	// IncludeCoveringDeclared widens CheckUIDs to the declared incidents that
+	// cover one of those checks, directly or through its group (spec
+	// 2026-12-07-01), so they show on the check's page.
+	IncludeCoveringDeclared bool
+	CausedByUID             string // Optional: only incidents whose caused_by_incident_uid equals this
 	// AckedOnly returns only incidents with non-NULL acknowledged_at (and
 	// expired snoozes, since snoozed-but-expired is just acked again). Set by
 	// the handler when ?state=acked is requested.

@@ -5,7 +5,8 @@ const base: DeclareDraft = {
   title: " Payments slow ",
   severity: "major",
   description: "",
-  targetKind: "none",
+  checkUids: [],
+  groupUids: [],
 };
 
 describe("validateDeclareDraft", () => {
@@ -25,15 +26,30 @@ describe("buildDeclareBody", () => {
   it("sends no target by default", () => {
     expect(buildDeclareBody(base)).toEqual({ title: "Payments slow", severity: "major" });
   });
-  it("sends the check only", () => {
+  it("sends the lists and none of the legacy fields", () => {
     const body = buildDeclareBody({
-      ...base, description: " d ", targetKind: "check", checkUid: "c1", groupUid: "g1",
+      ...base, description: " d ", checkUids: ["c1", "c2"], groupUids: ["g1"],
     });
-    expect(body).toEqual({ title: "Payments slow", severity: "major", description: "d", check: "c1" });
+    expect(body).toEqual({
+      title: "Payments slow", severity: "major", description: "d",
+      checks: ["c1", "c2"], checkGroups: ["g1"],
+    });
+    expect(body).not.toHaveProperty("check");
+    expect(body).not.toHaveProperty("checkGroup");
   });
-  it("sends the group only", () => {
-    const body = buildDeclareBody({ ...base, targetKind: "group", checkUid: "c1", groupUid: "g1" });
-    expect(body.checkGroup).toBe("g1");
-    expect(body.check).toBeUndefined();
+  it("omits an empty list", () => {
+    const body = buildDeclareBody({ ...base, groupUids: ["g1"] });
+    expect(body).not.toHaveProperty("checks");
+    expect(body.checkGroups).toEqual(["g1"]);
+  });
+});
+
+describe("target limit", () => {
+  it("refuses more than 50 targets in total", () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `u${i}`);
+    expect(validateDeclareDraft({ ...base, checkUids: many(30), groupUids: many(20) })).toBeNull();
+    expect(validateDeclareDraft({ ...base, checkUids: many(30), groupUids: many(21) })).toBe(
+      "tooManyTargets",
+    );
   });
 });

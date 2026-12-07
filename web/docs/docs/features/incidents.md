@@ -483,6 +483,33 @@ SolidPing tracks incident metrics:
 
 ## Declaring an incident from the dashboard
 
-Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and an optional target: one check or one check group, never both.
+Not every problem is caught by a check. On the incidents page, the **Declare incident** button (hidden from viewers) opens a form with a title (150 characters at most), a severity (critical, major or minor, default major), an optional description (3000 characters at most) and two optional multi-selects, **Checks** and **Check groups**, for what it affects. Pick as many as needed, 50 at most in total; a picked target is shown as a chip you can remove before declaring.
 
-Once declared, you land on the incident page, where it shows "Declared by a person". Declaring a second incident on a check group that already has an open one is refused with a conflict error.
+Once declared, you land on the incident page, where it shows "Declared by a person".
+
+### Changing what an incident covers
+
+The incident page of a declared incident has a **Covers** block listing its checks and check groups, each a link to its page ("No check or group" when it has none). While the incident is open, and unless you are a viewer, each target has a remove button and the same two pickers let you add more; each change shows on the incident's event log ("Alice added API, removed Checkout"). Once the incident is resolved, the list is read-only.
+
+The automatic incidents of the covered checks that are attached to the declared incident are listed on the same page, with their check, state and start. A covered check's own page lists the declared incidents covering it, marked "Declared by a person", and the incidents list shows the first target of a declared incident followed by "+N" when it covers several.
+
+### Several checks and groups in one incident {#declared-targets}
+
+One outage often hits several checks. A declared incident can cover any number of checks and check groups (50 at most), so the outage is one incident instead of one per check. Through the API, `POST /api/v1/orgs/{org}/incidents` takes `checks` and `checkGroups`, lists of UIDs or slugs (the older single `check` and `checkGroup` fields still work and are merged in). Targets can be added (`POST /incidents/{uid}/targets`) and removed (`DELETE /incidents/{uid}/targets/{targetUid}`) while the incident is open, never after it is resolved. Each change is an `incident.targets_changed` event on the timeline.
+
+A group target covers the group's checks as they are when it matters: a check added to the group later is covered too.
+
+What happens to the covered checks' own incidents:
+
+- A covered check that fails still opens its own incident, so its history and uptime are unchanged. That incident is attached to the declared one (`causedByIncidentUid`) and does not page (`pagingSuppressed`), exactly like a [dependency rollup](check-dependencies.md) child.
+- Incidents of covered checks that were already open when the incident was declared, or when the target was added, are attached too. They had already paged; attaching them stops their reminders and the remaining escalation steps.
+- When the declared incident is resolved, each attached incident is re-evaluated: a check that recovered is detached silently, a check still failing pages then.
+- An incident already rolled up under a failing parent check keeps that parent.
+
+This applies to a declared incident with a single check too: declaring an incident on a check means you are on it, so that check's own failures stop paging until you resolve it.
+
+Notifications go to the union of the covered checks' channels, each channel once (a group target brings its checks' channels); with none, to the organization's default channels. They name the covered checks and groups. Escalation follows the policy of the single target, or the organization's default policy when there are several.
+
+Deleting a covered check or group removes it from the open incidents that cover it; the incident stays open. Disabling a check changes nothing. A declared incident with several targets is not published to status pages automatically: publish it by hand.
+
+`GET /api/v1/orgs/{org}/incidents?checkUid=` also lists the declared incidents covering that check, directly or through its group.

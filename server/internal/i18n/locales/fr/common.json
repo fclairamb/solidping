@@ -63,6 +63,7 @@
   "labels": {
     "check": "Contrôle",
     "target": "Cible",
+    "affects": "Concerne",
     "checkURL": "URL du contrôle",
     "since": "Depuis",
     "incident": "Incident",

@@ -740,6 +740,8 @@ export interface IncidentDetail {
   source?: "check" | "declared";
   /** Declared incidents only. */
   severity?: "critical" | "major" | "minor";
+  /** Declared incidents only: what the incident covers. */
+  targets?: IncidentTarget[];
   /** Markdown post-mortem. Returned by the detail endpoint only. */
   postmortem?: string;
   postmortemUpdatedAt?: string;
@@ -3080,10 +3082,22 @@ export interface DeclareIncidentInput {
   title: string;
   severity?: "critical" | "major" | "minor";
   description?: string;
-  /** Check UID or slug. Never sent together with checkGroup. */
-  check?: string;
-  /** Check group UID or slug. Never sent together with check. */
-  checkGroup?: string;
+  /** Checks the incident covers (UIDs or slugs). */
+  checks?: string[];
+  /** Check groups the incident covers (UIDs or slugs). */
+  checkGroups?: string[];
+}
+
+/** One check or check group a declared incident covers (spec 2026-12-07-01). */
+export interface IncidentTarget {
+  /** Addresses the target for removal. */
+  uid: string;
+  checkUid?: string;
+  checkSlug?: string;
+  checkName?: string;
+  checkGroupUid?: string;
+  checkGroupSlug?: string;
+  checkGroupName?: string;
 }
 
 /** useDeclareIncident opens an incident by hand (POST /incidents). */
@@ -3099,6 +3113,43 @@ export function useDeclareIncident(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["incidents", org] });
     },
+  });
+}
+
+function invalidateIncident(
+  queryClient: ReturnType<typeof useQueryClient>,
+  org: string,
+  uid: string,
+) {
+  queryClient.invalidateQueries({ queryKey: ["incidents", org] });
+  queryClient.invalidateQueries({ queryKey: ["incident", org, uid] });
+  queryClient.invalidateQueries({ queryKey: ["events", org] });
+}
+
+/** useAddIncidentTargets adds checks and groups to an open declared incident. */
+export function useAddIncidentTargets(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { uid: string; checks?: string[]; checkGroups?: string[] }) =>
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents/${vars.uid}/targets`, {
+        method: "POST",
+        body: JSON.stringify({ checks: vars.checks, checkGroups: vars.checkGroups }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: (_, vars) => invalidateIncident(queryClient, org, vars.uid),
+  });
+}
+
+/** useRemoveIncidentTarget removes one target of an open declared incident. */
+export function useRemoveIncidentTarget(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { uid: string; targetUid: string }) =>
+      apiFetch<IncidentDetail>(
+        `/api/v1/orgs/${org}/incidents/${vars.uid}/targets/${vars.targetUid}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: (_, vars) => invalidateIncident(queryClient, org, vars.uid),
   });
 }
 

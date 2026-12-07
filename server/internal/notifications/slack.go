@@ -582,6 +582,12 @@ func (s *SlackSender) buildIncidentFields(payload *Payload, checkName, checkURL 
 // appendSlackRegionField adds the "Failing from" / "Failed from" field when
 // the payload shows a region line.
 func appendSlackRegionField(fields []slack.Text, payload *Payload) []slack.Text {
+	if targets := TargetsText(payload); targets != "" {
+		fields = append(fields, slack.Text{
+			Type: slack.BlockTypeMrkdwn, Text: "*" + targetsLabel + ":*\n" + escapeSlackText(targets),
+		})
+	}
+
 	title, text := RegionLabelFor(payload)
 	if text == "" {
 		return fields

@@ -17,6 +17,7 @@
         <tr><td class="label">{{t "incident.labels.downFrom"}}</td><td class="value">{{date .StartedAt}}</td></tr>
         <tr><td class="label">{{if .CheckDeleted}}{{t "incident.labels.closedAt"}}{{else}}{{t "incident.labels.backAt"}}{{end}}</td><td class="value">{{date .ResolvedAt}}</td></tr>
         {{if .RegionText}}<tr><td class="label">{{.RegionTitle}}</td><td class="value">{{.RegionText}}</td></tr>{{end}}
+        {{if .TargetsText}}<tr><td class="label">{{t "common.labels.affects"}}</td><td class="value">{{.TargetsText}}</td></tr>{{end}}
         {{if .IncidentNumber}}<tr><td class="label">{{t "common.labels.incident"}}</td><td class="value">#{{.IncidentNumber}}</td></tr>{{end}}
     </table>
     {{if .IncidentURL}}
@@ -34,6 +35,7 @@
 {{if .CheckURL}}{{t "common.textField" "label" (t "common.labels.checkURL") "value" .CheckURL}}
 {{end}}{{t "common.textField" "label" (t "incident.labels.type") "value" .CheckType}}
 {{if .RegionText}}{{t "common.textField" "label" .RegionTitle "value" .RegionText}}
+{{end}}{{if .TargetsText}}{{t "common.textField" "label" (t "common.labels.affects") "value" .TargetsText}}
 {{end}}{{t "common.textField" "label" (t "incident.labels.startedAt") "value" (date .StartedAt)}}
 {{t "common.textField" "label" (t "incident.labels.resolvedAt") "value" (date .ResolvedAt)}}
 {{if .Duration}}{{t "common.textField" "label" (t "incident.labels.duration") "value" (duration .Duration)}}

@@ -454,16 +454,28 @@
     "severityMajor": "Major",
     "severityMinor": "Minor",
     "fieldDescription": "Description (optional)",
-    "fieldTarget": "Target",
+    "fieldTarget": "Targets (optional)",
     "targetNone": "No target",
-    "targetCheck": "A check",
-    "targetGroup": "A check group",
-    "pickCheck": "Pick a check",
-    "pickGroup": "Pick a check group",
     "titleRequired": "Title is required.",
     "titleTooLong": "Title must be at most {{max}} characters.",
     "descriptionTooLong": "Description must be at most {{max}} characters.",
     "success": "Incident declared.",
-    "failed": "Could not declare the incident."
+    "failed": "Could not declare the incident.",
+    "tooManyTargets": "You can cover at most {{max}} checks and check groups."
+  },
+  "targets": {
+    "checksLabel": "Checks",
+    "groupsLabel": "Check groups",
+    "addCheck": "Add a check",
+    "addGroup": "Add a check group",
+    "covers": "Covers",
+    "none": "No check or group",
+    "group": "group",
+    "remove": "Remove",
+    "failed": "Could not change the targets.",
+    "someone": "Someone",
+    "addedPart": "added {{names}}",
+    "removedPart": "removed {{names}}",
+    "changedBy": "{{actor}} {{changes}}"
   }
 }
