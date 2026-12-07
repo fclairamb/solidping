@@ -989,6 +989,8 @@ export function httpOptionsSummary(state: HttpState): {
   if (state.followRedirects && state.expectedFinalUrl.trim() !== "")
     parts.push("final URL asserted");
   if (state.captureFailureResponse) parts.push("failure response captured");
+  if (state.reuseConnections && canReuseConnections(state))
+    parts.push("connection reused");
   if (state.unixSocket.trim() !== "") parts.push("Unix socket");
   if (state.jsonPathAssertions) parts.push("JSON assertions");
   if (state.headerAssertions) parts.push("header assertions");

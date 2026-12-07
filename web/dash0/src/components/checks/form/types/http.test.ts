@@ -316,6 +316,11 @@ describe("httpModule — reuseConnections", () => {
     expect(httpModule.toConfig(baseState()).config).not.toHaveProperty("reuseConnections");
   });
 
+  it("shows in the Advanced summary when on", () => {
+    expect(httpOptionsSummary(baseState({ reuseConnections: true })).text).toContain("connection reused");
+    expect(httpOptionsSummary(baseState({ reuseConnections: true, method: "POST" })).text).not.toContain("connection reused");
+  });
+
   it("round-trips when on", () => {
     const { config } = httpModule.toConfig(baseState({ reuseConnections: true }));
     expect(config.reuseConnections).toBe(true);
