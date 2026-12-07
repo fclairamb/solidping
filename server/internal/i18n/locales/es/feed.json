@@ -24,6 +24,7 @@
     "incident.monitoring_interrupted": "Monitoreo interrumpido",
     "incident.monitoring_resumed": "Monitoreo reanudado",
     "incident.components_changed": "Componentes del incidente modificados",
+    "incident.targets_changed": "Objetivos del incidente modificados",
     "incident.comment": "Comentario",
     "incident.postmortem_updated": "Post-mortem actualizado",
     "status_update.created": "Actualización de estado publicada",

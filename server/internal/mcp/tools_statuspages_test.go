@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -161,7 +162,7 @@ func TestStatusPageRequiredArgs(t *testing.T) {
 			name:        "create_status_page_resource rejects a missing target",
 			tool:        handler.toolCreateStatusPageResource,
 			args:        map[string]any{"pageIdentifier": "public", "sectionIdentifier": "core"},
-			errContains: "exactly one of checkUid or checkGroupUid is required",
+			errContains: "exactly one of checkUid, checkGroupUid or selector is required",
 		},
 		{
 			name: "create_status_page_resource rejects both targets",
@@ -170,7 +171,7 @@ func TestStatusPageRequiredArgs(t *testing.T) {
 				"pageIdentifier": "public", "sectionIdentifier": "core",
 				propCheckUID: "api", propCheckGroupUID: "web-frontend",
 			},
-			errContains: "exactly one of checkUid or checkGroupUid is required",
+			errContains: "exactly one of checkUid, checkGroupUid or selector is required",
 		},
 		{
 			name:        "update_status_page_resource rejects missing args",
@@ -373,4 +374,87 @@ func TestStatusPageToolsRefuseOutOfRangeHistoryDays(t *testing.T) {
 	r.True(ok)
 	r.Equal(statuspages.MaxHistoryDays, prop["maximum"])
 	r.Equal(statuspages.MinHistoryDays, prop["minimum"])
+}
+
+// TestStatusPageResourceToolsAggregate covers the selector argument of the
+// resource tools (spec 2026-12-06-02): an aggregate created from an object,
+// its rule replaced from a JSON string, and the target rules.
+func TestStatusPageResourceToolsAggregate(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newCoverEnv(t)
+	ctx := t.Context()
+	svc := env.handler.statusPagesSvc
+
+	page, err := svc.CreateStatusPage(ctx, env.org.Slug,
+		&statuspages.CreateStatusPageRequest{Name: "Acme", Slug: "acme"})
+	r.NoError(err)
+
+	section, err := svc.CreateSection(ctx, env.org.Slug, page.UID,
+		statuspages.CreateSectionRequest{Name: "Core", Slug: "core"})
+	r.NoError(err)
+
+	base := map[string]any{propPageIdentifier: page.UID, propSectionIdentifier: section.UID}
+	with := func(extra map[string]any) map[string]any {
+		args := map[string]any{}
+		for k, v := range base {
+			args[k] = v
+		}
+
+		for k, v := range extra {
+			args[k] = v
+		}
+
+		return args
+	}
+
+	res := env.handler.toolCreateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propCheckUID: env.check.UID, propResourceSelector: map[string]any{"checkUids": []string{env.check.UID}},
+	}))
+	r.True(res.IsError)
+	r.Contains(res.Content[0].Text, "exactly one of checkUid, checkGroupUid or selector is required")
+
+	res = env.handler.toolCreateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceSelector: math.Inf(1),
+	}))
+	r.True(res.IsError)
+	r.Contains(res.Content[0].Text, "selector must be a JSON object")
+
+	res = env.handler.toolCreateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceSelector: map[string]any{"checkUids": []string{env.check.UID}},
+	}))
+	r.True(res.IsError, "an aggregate needs a public name")
+
+	res = env.handler.toolCreateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceSelector: map[string]any{"checkUids": []string{env.check.UID}},
+		propPublicName:       "Core services",
+	}))
+	r.False(res.IsError, "%v", res.Content)
+
+	resources, err := svc.ListResources(ctx, env.org.Slug, page.UID, section.UID)
+	r.NoError(err)
+	r.Len(resources, 1)
+	r.NotNil(resources[0].Selector)
+	r.Equal(1, *resources[0].MemberCount)
+
+	res = env.handler.toolUpdateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceUID: resources[0].UID, propResourceSelector: `{"labels":{"tier":"core"}}`,
+	}))
+	r.False(res.IsError, "%v", res.Content)
+
+	res = env.handler.toolUpdateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceUID: resources[0].UID, propResourceSelector: math.Inf(1),
+	}))
+	r.True(res.IsError)
+
+	res = env.handler.toolUpdateStatusPageResource(ctx, env.org.Slug, with(map[string]any{
+		propResourceUID: resources[0].UID, propResourceSelector: " ", propExplanation: "Our core",
+	}))
+	r.False(res.IsError, "%v", res.Content)
+
+	resources, err = svc.ListResources(ctx, env.org.Slug, page.UID, section.UID)
+	r.NoError(err)
+	r.Equal(map[string]string{"tier": "core"}, resources[0].Selector.Labels)
+	r.Equal("Our core", *resources[0].Explanation)
 }

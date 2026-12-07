@@ -196,9 +196,10 @@ var (
 	// ErrCheckGroupNotFound is returned when a check group is not found.
 	ErrCheckGroupNotFound = errors.New("check group not found")
 	// ErrResourceTargetInvalid is returned when a resource write sets zero or
-	// both of checkUid / checkGroupUid. A resource targets exactly one of them
-	// (spec 2026-08-01-03), mirroring the database's XOR check constraint.
-	ErrResourceTargetInvalid = errors.New("exactly one of checkUid or checkGroupUid must be set")
+	// several of checkUid / checkGroupUid / selector. A resource targets
+	// exactly one of them (specs 2026-08-01-03, 2026-12-06-02), mirroring the
+	// database's check constraint.
+	ErrResourceTargetInvalid = errors.New("exactly one of checkUid, checkGroupUid or selector must be set")
 	// ErrSlugConflict is returned when a slug already exists.
 	ErrSlugConflict = errors.New("slug already exists")
 	// ErrInvalidSlugFormat is returned when a slug has an invalid format.
@@ -947,8 +948,10 @@ type StatusPageSectionResponse struct {
 	CreatedAt                  *time.Time                   `json:"createdAt,omitempty"`
 }
 
-// StatusPageResourceResponse represents a resource in API responses. Exactly
-// one of CheckUID / CheckGroupUID is set (spec 2026-08-01-03).
+// StatusPageResourceResponse represents a resource in API responses. On the
+// admin payload exactly one of CheckUID / CheckGroupUID / Selector is set
+// (specs 2026-08-01-03, 2026-12-06-02). On the public payload an aggregate
+// carries none of the three.
 type StatusPageResourceResponse struct {
 	UID string `json:"uid"`
 	// CheckUID is set when the resource targets an individual check.
@@ -958,8 +961,20 @@ type StatusPageResourceResponse struct {
 	// so it is carried on the public payload too — unlike the group's members,
 	// which are never exposed.
 	CheckGroupUID *string `json:"checkGroupUid,omitempty"`
-	PublicName    *string `json:"publicName,omitempty"`
-	Explanation   *string `json:"explanation,omitempty"`
+	// Selector is the membership rule of an AGGREGATE resource (spec
+	// 2026-12-06-02). Admin only: it spells out the organization's label
+	// taxonomy, so no public payload carries it.
+	Selector *models.ResourceSelector `json:"selector,omitempty"`
+	// MemberCount, SelectorMatchTotal, SelectorTruncated and
+	// SelectorMissingCheckUIDs are the admin-only diagnostics of an aggregate:
+	// how many members it holds, how many checks match before the 200 cap,
+	// whether the cap bit, and which hand-picked checks no longer exist.
+	MemberCount              *int     `json:"memberCount,omitempty"`
+	SelectorMatchTotal       int      `json:"selectorMatchTotal,omitempty"`
+	SelectorTruncated        bool     `json:"selectorTruncated,omitempty"`
+	SelectorMissingCheckUIDs []string `json:"selectorMissingCheckUids,omitempty"`
+	PublicName               *string  `json:"publicName,omitempty"`
+	Explanation              *string  `json:"explanation,omitempty"`
 	// AutoPublish is the per-resource auto-publication override (spec
 	// 2026-08-19-08). Three-state: absent/null means "inherit the page", which
 	// is NOT the same as an explicit false.
@@ -978,6 +993,12 @@ type StatusPageResourceResponse struct {
 	Impact       *models.ComponentImpact   `json:"impact,omitempty"`
 	Availability *ResourceAvailabilityData `json:"availability,omitempty"`
 	CreatedAt    *time.Time                `json:"createdAt,omitempty"`
+	// aggregate marks an aggregate resource on every payload, public ones
+	// included, without putting anything on the wire.
+	aggregate bool
+	// aggregateMembers are the aggregate's enabled, non-deleted members, read
+	// from the members table. Never on the wire.
+	aggregateMembers []string
 }
 
 // ResourceCheckInfo contains live data for a resource. For a group resource it
@@ -1271,17 +1292,22 @@ type UpdateSectionRequest struct {
 	Selector json.RawMessage `json:"selector,omitempty"`
 }
 
-// CreateResourceRequest represents a request to add a check OR a check group to
-// a section. Exactly one of CheckUID / CheckGroupUID must be set (spec
-// 2026-08-01-03).
+// CreateResourceRequest represents a request to add a check, a check group or
+// an aggregate to a section. Exactly one of CheckUID / CheckGroupUID /
+// Selector must be set (specs 2026-08-01-03, 2026-12-06-02).
 type CreateResourceRequest struct {
 	// CheckUID is a check UID or slug. Mutually exclusive with CheckGroupUID.
 	CheckUID string `json:"checkUid"`
 	// CheckGroupUID is a check group UID or slug. Mutually exclusive with
 	// CheckUID. A group resource renders as one aggregated public component.
-	CheckGroupUID string  `json:"checkGroupUid"`
-	PublicName    *string `json:"publicName,omitempty"`
-	Explanation   *string `json:"explanation,omitempty"`
+	CheckGroupUID string `json:"checkGroupUid"`
+	// Selector makes the resource an aggregate: {"labels":{...}} or
+	// {"checkUids":[...]} (UIDs or slugs). Decoded strictly. An aggregate
+	// needs a PublicName.
+	// A pointer keeps the request small; absent and null both decode to nil.
+	Selector    *json.RawMessage `json:"selector,omitempty"`
+	PublicName  *string          `json:"publicName,omitempty"`
+	Explanation *string          `json:"explanation,omitempty"`
 	// AutoPublish overrides the page's auto-publish setting for this resource.
 	// Omitted = inherit.
 	AutoPublish *bool `json:"autoPublish,omitempty"`
@@ -1289,13 +1315,18 @@ type CreateResourceRequest struct {
 }
 
 // UpdateResourceRequest represents a request to update a resource. Supplying
-// CheckUID or CheckGroupUID switches the resource's target kind; supplying both
-// is a validation error, supplying neither leaves the target untouched.
+// CheckUID, CheckGroupUID or Selector switches the resource's target kind (or
+// replaces an aggregate's rule); supplying more than one is a validation
+// error, supplying none leaves the target untouched.
 type UpdateResourceRequest struct {
 	CheckUID      *string `json:"checkUid,omitempty"`
 	CheckGroupUID *string `json:"checkGroupUid,omitempty"`
-	PublicName    *string `json:"publicName,omitempty"`
-	Explanation   *string `json:"explanation,omitempty"`
+	// Selector, when an object, makes the resource an aggregate or replaces
+	// its rule. Absent or null leaves the target alone.
+	// A pointer keeps the request small; absent and null both decode to nil.
+	Selector    *json.RawMessage `json:"selector,omitempty"`
+	PublicName  *string          `json:"publicName,omitempty"`
+	Explanation *string          `json:"explanation,omitempty"`
 	// AutoPublish sets or clears the per-resource override. AutoPublishSet is
 	// populated by the handler from the raw body so an omitted key ("leave
 	// alone") stays distinguishable from an explicit null ("reset to inherit").
@@ -1697,6 +1728,7 @@ func (s *Service) GetStatusPage(
 		// 2026-09-20-02), not look like a neutral empty section.
 		for i := range sections {
 			s.enrichSelectorCounts(ctx, org.UID, &sections[i], states[i].section, states)
+			s.enrichAggregateAdmin(ctx, org.UID, sections[i].Resources)
 		}
 
 		response.Sections = sections
@@ -2340,8 +2372,10 @@ func (s *Service) ListResources(
 
 	responses := make([]StatusPageResourceResponse, len(resources))
 	for i, resource := range resources {
-		responses[i] = convertResourceToResponse(resource)
+		responses[i] = convertResourceToAdminResponse(resource)
 	}
+
+	s.enrichAggregateAdmin(ctx, page.OrganizationUID, responses)
 
 	return responses, nil
 }
@@ -2378,7 +2412,32 @@ func (s *Service) resolveResourceTarget(
 	return nil, &group.UID, nil
 }
 
-// CreateResource adds a check or a check group to a section.
+// resolveCreateTarget resolves the target of a create request: exactly one of
+// a check, a check group or a selector, which must exist in the organization.
+// An aggregate also needs a public name.
+func (s *Service) resolveCreateTarget(
+	ctx context.Context, orgUID string, req *CreateResourceRequest,
+) (resourceTarget, error) {
+	selector, err := parseResourceSelector(req.Selector)
+	if err != nil {
+		return resourceTarget{}, err
+	}
+
+	target, err := s.resolveTarget(ctx, orgUID, req.CheckUID, req.CheckGroupUID, selector)
+	if err != nil {
+		return resourceTarget{}, err
+	}
+
+	if target.selector != nil {
+		if errName := requireAggregatePublicName(req.PublicName); errName != nil {
+			return resourceTarget{}, errName
+		}
+	}
+
+	return target, nil
+}
+
+// CreateResource adds a check, a check group or an aggregate to a section.
 func (s *Service) CreateResource(
 	ctx context.Context, orgSlug, pageIdentifier, sectionIdentifier string, req CreateResourceRequest,
 ) (StatusPageResourceResponse, error) {
@@ -2397,8 +2456,7 @@ func (s *Service) CreateResource(
 		return StatusPageResourceResponse{}, err
 	}
 
-	// Verify the target exists in this org, and that exactly one kind was given.
-	checkUID, groupUID, err := s.resolveResourceTarget(ctx, org.UID, req.CheckUID, req.CheckGroupUID)
+	target, err := s.resolveCreateTarget(ctx, org.UID, &req)
 	if err != nil {
 		return StatusPageResourceResponse{}, err
 	}
@@ -2408,11 +2466,17 @@ func (s *Service) CreateResource(
 		return StatusPageResourceResponse{}, err
 	}
 
+	checkUID := target.checkUID
+
 	var resource *models.StatusPageResource
-	if checkUID != nil {
+
+	switch {
+	case checkUID != nil:
 		resource = models.NewStatusPageResource(section.UID, *checkUID, position)
-	} else {
-		resource = models.NewStatusPageGroupResource(section.UID, *groupUID, position)
+	case target.groupUID != nil:
+		resource = models.NewStatusPageGroupResource(section.UID, *target.groupUID, position)
+	default:
+		resource = models.NewStatusPageAggregateResource(section.UID, target.selector, position)
 	}
 
 	resource.PublicName = req.PublicName
@@ -2439,10 +2503,14 @@ func (s *Service) CreateResource(
 
 	// Manual placement wins: if a selector had already materialized this check
 	// somewhere on the page, the reconcile below drops that managed row so the
-	// component is not listed twice.
+	// component is not listed twice. It also materializes an aggregate's
+	// members, so the response already carries the member count.
 	s.reconcilePageBestEffort(ctx, org.UID, page.UID)
 
-	return convertResourceToResponse(resource), nil
+	responses := []StatusPageResourceResponse{convertResourceToAdminResponse(resource)}
+	s.enrichAggregateAdmin(ctx, org.UID, responses)
+
+	return responses[0], nil
 }
 
 // MaxBulkResources caps how many components one bulk create may add.
@@ -2595,7 +2663,7 @@ func (s *Service) insertBulkResources(
 // deliberately still writable: the reconciler never touches them, so an
 // operator's edit there has nothing to fight with.
 func assertResourceEditable(existing *models.StatusPageResource, req UpdateResourceRequest) error {
-	if req.CheckUID == nil && req.CheckGroupUID == nil && req.Position == nil {
+	if req.CheckUID == nil && req.CheckGroupUID == nil && req.Selector == nil && req.Position == nil {
 		return nil
 	}
 
@@ -2678,17 +2746,8 @@ func (s *Service) UpdateResource(
 		return StatusPageResourceResponse{}, errManaged
 	}
 
-	if req.CheckUID != nil || req.CheckGroupUID != nil {
-		checkUID, groupUID, errTarget := s.resolveResourceTarget(
-			ctx, org.UID, derefOrEmpty(req.CheckUID), derefOrEmpty(req.CheckGroupUID),
-		)
-		if errTarget != nil {
-			return StatusPageResourceResponse{}, errTarget
-		}
-
-		update.SetTarget = true
-		update.CheckUID = checkUID
-		update.CheckGroupUID = groupUID
+	if errTarget := s.applyTargetUpdate(ctx, org.UID, existing, req, &update); errTarget != nil {
+		return StatusPageResourceResponse{}, errTarget
 	}
 
 	if errUpdate := s.writeStatusPageResourceRow(
@@ -2697,12 +2756,64 @@ func (s *Service) UpdateResource(
 		return StatusPageResourceResponse{}, resourceWriteError(errUpdate)
 	}
 
+	// A new aggregate rule (or a switch to or from an aggregate) changes the
+	// members: sync them now, so the response carries the new member count.
+	if update.SetTarget {
+		s.reconcilePageBestEffort(ctx, org.UID, page.UID)
+	}
+
 	updated, err := s.loadSectionResource(ctx, section.UID, existing.UID)
 	if err != nil {
 		return StatusPageResourceResponse{}, err
 	}
 
-	return convertResourceToResponse(updated), nil
+	responses := []StatusPageResourceResponse{convertResourceToAdminResponse(updated)}
+	s.enrichAggregateAdmin(ctx, org.UID, responses)
+
+	return responses[0], nil
+}
+
+// applyTargetUpdate resolves a target switch of an update request into
+// update, and enforces the aggregate's public name on the resulting resource:
+// one that is (or becomes) an aggregate must keep a non-empty public name.
+func (s *Service) applyTargetUpdate(
+	ctx context.Context, orgUID string, existing *models.StatusPageResource,
+	req UpdateResourceRequest, update *models.StatusPageResourceUpdate,
+) error {
+	selector, err := parseResourceSelector(req.Selector)
+	if err != nil {
+		return err
+	}
+
+	if req.CheckUID != nil || req.CheckGroupUID != nil || selector != nil {
+		target, errTarget := s.resolveTarget(
+			ctx, orgUID, derefOrEmpty(req.CheckUID), derefOrEmpty(req.CheckGroupUID), selector,
+		)
+		if errTarget != nil {
+			return errTarget
+		}
+
+		update.SetTarget = true
+		update.CheckUID = target.checkUID
+		update.CheckGroupUID = target.groupUID
+		update.Selector = target.selector
+	}
+
+	isAggregate := existing.IsAggregate()
+	if update.SetTarget {
+		isAggregate = update.Selector != nil
+	}
+
+	if !isAggregate {
+		return nil
+	}
+
+	name := existing.PublicName
+	if req.PublicName != nil {
+		name = req.PublicName
+	}
+
+	return requireAggregatePublicName(name)
 }
 
 // ReorderResources rewrites the section's resources so that orderedUIDs[i]
@@ -3445,6 +3556,14 @@ func (s *Service) expandResourceMembers(
 			resource := &sections[i].Resources[j]
 
 			switch {
+			case resource.aggregate:
+				// From the members table, loaded with the page: an aggregate
+				// merges its members' availability exactly like a group.
+				members[resource.UID] = resource.aggregateMembers
+
+				for _, uid := range resource.aggregateMembers {
+					add(uid)
+				}
 			case resource.CheckGroupUID != nil:
 				uids, err := s.db.ListCheckUIDsByGroup(ctx, orgUID, *resource.CheckGroupUID)
 				if err != nil {
@@ -3620,11 +3739,12 @@ func meanResourceAvailability(sections []StatusPageSectionResponse) *float64 {
 // into one chart produces a meaningless plot, and it would publish per-member
 // latency — the one thing a group component exists to hide. The aggregated
 // availability bar is the group's public performance surface (spec
-// 2026-08-01-03).
+// 2026-08-01-03). An AGGREGATE gets none either, even with a single member
+// (spec 2026-12-06-02): that member's response times would leak.
 func resourceRecentResults(
 	recentByCheck map[string]map[string][]*models.Result, resource *StatusPageResourceResponse, memberUIDs []string,
 ) map[string][]*models.Result {
-	if resource.CheckGroupUID != nil || len(memberUIDs) != 1 {
+	if resource.CheckGroupUID != nil || resource.aggregate || len(memberUIDs) != 1 {
 		return nil
 	}
 
@@ -4840,7 +4960,11 @@ func (s *Service) loadSectionsWithResources(
 
 		resourceResponses := make([]StatusPageResourceResponse, len(resources))
 		for j, resource := range resources {
-			resourceResponses[j] = convertResourceToResponse(resource)
+			if includeSelector {
+				resourceResponses[j] = convertResourceToAdminResponse(resource)
+			} else {
+				resourceResponses[j] = convertResourceToResponse(resource)
+			}
 			// A materialized row renders publicly EXACTLY like a manual one
 			// (spec 2026-08-29-11 §5). How a component got onto the page is
 			// operator context, and the public payload keeps none of it — the
@@ -4851,6 +4975,8 @@ func (s *Service) loadSectionsWithResources(
 		}
 		responses[i].Resources = resourceResponses
 	}
+
+	s.loadAggregateMembers(ctx, responses)
 
 	return responses, states, nil
 }
@@ -4874,7 +5000,9 @@ func (s *Service) enrichResourceInfo(
 ) (models.PageStatus, models.PageStatusCounts) {
 	var groupCounts map[string]map[models.CheckStatus]int
 
-	if pageHasGroupResource(sections) {
+	hasGroup, aggregateUIDs := rollupResourceKinds(sections)
+
+	if hasGroup {
 		counts, err := s.db.GetCheckGroupStatusCounts(ctx, orgUID)
 		if err != nil {
 			logLoadFailure(ctx, slog.LevelError, "Failed to load check group status counts for status page",
@@ -4883,6 +5011,8 @@ func (s *Service) enrichResourceInfo(
 			groupCounts = counts
 		}
 	}
+
+	rollups := rollupCounts{groups: groupCounts, aggregates: s.aggregateStatusCounts(ctx, orgUID, aggregateUIDs)}
 
 	resourceCount := 0
 	for i := range sections {
@@ -4905,7 +5035,7 @@ func (s *Service) enrichResourceInfo(
 				resource.Impact = declared
 			}
 
-			if input, ok := s.resourceRollupInput(ctx, orgUID, resource, groupCounts, declared); ok {
+			if input, ok := s.resourceRollupInput(ctx, orgUID, resource, rollups, declared); ok {
 				rollupInputs = append(rollupInputs, input)
 			}
 		}
@@ -4925,19 +5055,32 @@ func (s *Service) enrichResourceInfo(
 	return models.RollupPageStatus(rollupInputs)
 }
 
+// rollupCounts are the member status counts read once per page: by group UID
+// and by aggregate resource UID.
+type rollupCounts struct {
+	groups     map[string]map[models.CheckStatus]int
+	aggregates map[string]map[models.CheckStatus]int
+}
+
 // resourceRollupInput fills the resource's Check block and returns its rollup
 // input; ok is false when the resource stays out of the rollup (a disabled
-// check without a declared impact, or a row targeting neither a check nor a
-// group).
+// check without a declared impact, or a row with no target).
 func (s *Service) resourceRollupInput(
 	ctx context.Context, orgUID string, resource *StatusPageResourceResponse,
-	groupCounts map[string]map[models.CheckStatus]int, declared *models.ComponentImpact,
+	counts rollupCounts, declared *models.ComponentImpact,
 ) (models.PageResourceStatus, bool) {
 	unknown := models.PageResourceStatus{Status: models.CheckStatusCreated, Impact: declared}
 
 	switch {
+	case resource.aggregate:
+		info, rawStatus := s.getAggregateInfo(ctx, resource, counts.aggregates)
+		resource.Check = info
+
+		return models.PageResourceStatus{
+			Status: rawStatus, InMaintenance: info.InMaintenance, Impact: declared,
+		}, true
 	case resource.CheckGroupUID != nil:
-		info, rawStatus, err := s.getGroupInfo(ctx, orgUID, *resource.CheckGroupUID, groupCounts)
+		info, rawStatus, err := s.getGroupInfo(ctx, orgUID, *resource.CheckGroupUID, counts.groups)
 		if err != nil {
 			return unknown, true
 		}
@@ -5025,19 +5168,28 @@ func (s *Service) declaredImpacts(ctx context.Context, orgUID, pageUID string) m
 	return out
 }
 
-// pageHasGroupResource reports whether any resource on the page targets a check
-// group, so the group status-counts query is skipped entirely on the (common)
-// check-only page.
-func pageHasGroupResource(sections []StatusPageSectionResponse) bool {
+// rollupResourceKinds reports whether any resource on the page targets a check
+// group, and lists the aggregate resources, so each status-counts query is
+// skipped entirely on the (common) check-only page.
+func rollupResourceKinds(sections []StatusPageSectionResponse) (bool, []string) {
+	hasGroup := false
+
+	var aggregateUIDs []string
+
 	for i := range sections {
 		for j := range sections[i].Resources {
-			if sections[i].Resources[j].CheckGroupUID != nil {
-				return true
+			resource := &sections[i].Resources[j]
+
+			switch {
+			case resource.aggregate:
+				aggregateUIDs = append(aggregateUIDs, resource.UID)
+			case resource.CheckGroupUID != nil:
+				hasGroup = true
 			}
 		}
 	}
 
-	return false
+	return hasGroup, aggregateUIDs
 }
 
 // publicCheckStatus maps an internal check status onto the vocabulary the
@@ -5261,6 +5413,7 @@ func convertResourceToResponse(resource *models.StatusPageResource) StatusPageRe
 		ManagedBySelector: resource.ManagedBySelector,
 		Position:          resource.Position,
 		CreatedAt:         &resource.CreatedAt,
+		aggregate:         resource.IsAggregate(),
 	}
 }
 

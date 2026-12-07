@@ -95,6 +95,9 @@ type WebhookIncident struct {
 	// incident opened (or reopened) and refreshed on escalation. Omitted when
 	// no region is known, so existing receivers see the same payload.
 	Regions *WebhookRegions `json:"regions,omitempty"`
+	// Targets are the checks and check groups a declared incident covers
+	// (spec 2026-12-07-01), all of them. Absent on other incidents.
+	Targets []IncidentTarget `json:"targets,omitempty"`
 	// ReminderCount is the number of this reminder (1 for the first) on an
 	// `incident.reminder` (spec 2026-10-12-16). Omitted on every other event,
 	// so existing receivers see the same payload.
@@ -454,6 +457,8 @@ func (s *WebhookSender) buildPayload(payload *Payload) WebhookPayload {
 			FailQuorum:     info.FailQuorum,
 		}
 	}
+
+	incident.Targets = payload.Targets
 
 	if payload.Incident.ResolvedAt != nil {
 		duration := int(payload.Incident.ResolvedAt.Sub(payload.Incident.StartedAt).Seconds())

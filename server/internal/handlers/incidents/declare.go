@@ -8,13 +8,16 @@ import (
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
 )
 
 // Declared incidents (spec 2026-11-29-04): a human opens an incident that no
 // check failure produced ("payments are slow, customers complain"). It may
-// name a check or a check group, or nothing at all; the check pipeline never
-// matches, bumps or auto-resolves it (FindActiveIncidentByCheckUID filters on
-// source = check), so only a human resolves it.
+// cover any number of checks and check groups (spec 2026-12-07-01), or none;
+// the check pipeline never matches, bumps or auto-resolves it
+// (FindActiveIncidentByCheckUID filters on source = check), so only a human
+// resolves it. The automatic incidents of the checks it covers attach to it
+// and stop paging (coverage.go).
 
 // Severity levels a declared incident accepts. Stored in the incident details
 // under detailsKeySeverity: incidents have no severity column, and check
@@ -50,9 +53,9 @@ var (
 	ErrDeclareCheckNotFound = errors.New("check not found")
 	// ErrDeclareGroupNotFound is returned when the named check group does not exist.
 	ErrDeclareGroupNotFound = errors.New("check group not found")
-	// ErrDeclareGroupBusy is returned when the named group already has an open
-	// incident: an org has at most one active incident per check group.
-	ErrDeclareGroupBusy = errors.New("this check group already has an open incident")
+	// ErrTooManyTargets is returned when a declared incident would cover more
+	// than models.MaxIncidentTargets checks and check groups.
+	ErrTooManyTargets = errors.New("a declared incident covers at most 50 checks and check groups")
 )
 
 // DeclareIncidentRequest carries a human-declared incident.
@@ -60,9 +63,13 @@ type DeclareIncidentRequest struct {
 	Title       string
 	Severity    string // critical | major | minor; empty means major
 	Description string
-	// Check and CheckGroup are optional UIDs or slugs.
-	Check      string
-	CheckGroup string
+	// Check and CheckGroup are optional UIDs or slugs, merged into Checks and
+	// CheckGroups (spec 2026-12-07-01): a declared incident covers any number
+	// of checks and check groups, up to models.MaxIncidentTargets.
+	Check       string
+	CheckGroup  string
+	Checks      []string
+	CheckGroups []string
 	// ActorUID is the SolidPing user declaring it. The chat paths require it
 	// and check it against the user's org role.
 	ActorUID string
@@ -125,14 +132,24 @@ func (s *Service) declareIncident(
 		return nil, err
 	}
 
-	check, group, err := s.resolveDeclaredTarget(ctx, orgUID, req)
+	resolved, err := s.resolveTargetRefs(ctx, orgUID,
+		mergeRefs(req.Check, req.Checks), mergeRefs(req.CheckGroup, req.CheckGroups))
 	if err != nil {
 		return nil, err
 	}
 
+	if len(resolved.checks)+len(resolved.groups) > models.MaxIncidentTargets {
+		return nil, ErrTooManyTargets
+	}
+
+	// The legacy column names the check only when it is the one target
+	// (spec 2026-12-07-01); check_group_uid is no longer written for a
+	// declared incident: the target row carries the group.
+	singleCheck := resolved.singleCheck()
+
 	checkUID := ""
-	if check != nil {
-		checkUID = check.UID
+	if singleCheck != nil {
+		checkUID = singleCheck.UID
 	}
 
 	incident := models.NewIncident(orgUID, checkUID, s.clock.Now(), title)
@@ -146,15 +163,9 @@ func (s *Service) declareIncident(
 		incident.Description = &description
 	}
 
-	if group != nil {
-		incident.CheckGroupUID = &group.UID
-	}
+	targets := resolved.rows(orgUID, incident.UID, optionalUID(req.ActorUID))
 
-	if err := s.db.CreateIncident(ctx, incident); err != nil {
-		if group != nil && isUniqueViolation(err) {
-			return nil, ErrDeclareGroupBusy
-		}
-
+	if err := s.db.CreateIncidentWithTargets(ctx, incident, targets); err != nil {
 		return nil, fmt.Errorf("failed to create incident: %w", err)
 	}
 
@@ -162,21 +173,27 @@ func (s *Service) declareIncident(
 		req.BeforeNotify(ctx, incident)
 	}
 
-	payload := declaredCreatedPayload(req, incident, check, severity)
+	payload := declaredCreatedPayload(req, incident, singleCheck, severity)
+	payload[payloadKeyTargets] = resolved.payload()
+
 	if err := s.emitEvent(ctx, orgUID, models.EventTypeIncidentCreated, incident, payload); err != nil {
 		slog.WarnContext(ctx, "Failed to emit declared incident event",
 			"incident_uid", incident.UID, "error", err)
 	}
 
-	// A declared incident on a check follows that check's auto-publish policy.
-	// One without a check has no status-page resource to match: it is
-	// published by hand from the dashboard, if at all.
-	if check != nil {
+	// The automatic incidents already open on the covered checks stop paging
+	// (spec 2026-12-07-01, Decision 2).
+	s.attachCoveredIncidents(ctx, incident, targets)
+
+	// A declared incident on exactly one check follows that check's
+	// auto-publish policy. One with several targets, a group or none is
+	// published by hand from the dashboard, if at all (Decision 9).
+	if singleCheck != nil {
 		s.publishOpened(ctx, incident)
 	}
 
 	slog.InfoContext(ctx, "Incident declared",
-		"incident_uid", incident.UID, "via", req.Via, "check_uid", checkUID)
+		"incident_uid", incident.UID, "via", req.Via, "check_uid", checkUID, "targets", len(targets))
 
 	return incident, nil
 }
@@ -233,49 +250,24 @@ func validateDeclaration(req *DeclareIncidentRequest) (string, string, string, e
 	return title, description, severity, nil
 }
 
-// resolveDeclaredTarget resolves the optional check and check group.
-func (s *Service) resolveDeclaredTarget(
-	ctx context.Context, orgUID string, req *DeclareIncidentRequest,
-) (*models.Check, *models.CheckGroup, error) {
-	var (
-		check *models.Check
-		group *models.CheckGroup
-	)
-
-	if ref := strings.TrimSpace(req.Check); ref != "" {
-		found, err := s.db.GetCheckByUidOrSlug(ctx, orgUID, ref)
-		if err != nil || found == nil {
-			return nil, nil, ErrDeclareCheckNotFound
-		}
-
-		check = found
+// IncidentSeverity returns a declared incident's severity, "" for others.
+func IncidentSeverity(incident *models.Incident) string {
+	if incident == nil || incident.Details == nil {
+		return ""
 	}
 
-	if ref := strings.TrimSpace(req.CheckGroup); ref != "" {
-		found, err := s.db.GetCheckGroupByUidOrSlug(ctx, orgUID, ref)
-		if err != nil || found == nil {
-			return nil, nil, ErrDeclareGroupNotFound
-		}
+	severity, _ := incident.Details[detailsKeySeverity].(string)
 
-		group = found
-	}
-
-	return check, group, nil
+	return severity
 }
 
-// isUniqueViolation recognizes a unique-index violation on both engines.
-func isUniqueViolation(err error) bool {
-	msg := strings.ToLower(err.Error())
-
-	return strings.Contains(msg, "unique") || strings.Contains(msg, "duplicate key")
-}
-
-// declaredChannels is where a declared incident without a check is heard:
-// the org's default channels, the ones a new check would be wired to.
+// declaredChannels is where a declared incident is heard: the union of its
+// covered checks' channels, else the org's default channels (spec
+// 2026-12-07-01, Decision 5).
 func (s *Service) declaredChannels(ctx context.Context, incident *models.Incident) []*models.Integration {
-	conns, err := s.db.ListDefaultChannels(ctx, incident.OrganizationUID)
+	conns, err := jobtypes.IncidentChannels(ctx, s.db, incident)
 	if err != nil {
-		slog.WarnContext(ctx, "Failed to load default channels for a declared incident",
+		slog.WarnContext(ctx, "Failed to load the channels of a declared incident",
 			"incidentUid", incident.UID, "error", err)
 
 		return nil
@@ -284,8 +276,7 @@ func (s *Service) declaredChannels(ctx context.Context, incident *models.Inciden
 	return conns
 }
 
-// queueDeclaredNotifications is queueNotifications for a declared incident
-// without a check.
+// queueDeclaredNotifications is queueNotifications for a declared incident.
 func (s *Service) queueDeclaredNotifications(
 	ctx context.Context, orgUID string, incident *models.Incident, eventType models.EventType,
 ) {
@@ -296,15 +287,4 @@ func (s *Service) queueDeclaredNotifications(
 
 		s.enqueueNotificationJob(ctx, orgUID, conn, incident.UID, eventType, nil)
 	}
-}
-
-// IncidentSeverity returns a declared incident's severity, "" for others.
-func IncidentSeverity(incident *models.Incident) string {
-	if incident == nil || incident.Details == nil {
-		return ""
-	}
-
-	severity, _ := incident.Details[detailsKeySeverity].(string)
-
-	return severity
 }

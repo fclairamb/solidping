@@ -1456,6 +1456,22 @@ func (m *mockDBService) DeleteStatusPageResource(_ context.Context, _, _ string)
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListStatusPageResourceMembers(
+	_ context.Context, _ []string, _ bool,
+) (map[string][]string, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetStatusPageResourceMemberStatusCounts(
+	_ context.Context, _ string, _ []string,
+) (map[string]map[models.CheckStatus]int, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateStatusPageResourceMembers(_ context.Context, _ string, _, _ []string) error {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListOrgParametersByKey(_ context.Context, _ string) ([]*models.Parameter, error) {
 	panic("not implemented")
 }
@@ -1953,6 +1969,38 @@ func (m *mockDBService) FindActiveIncidentsForChecksInWindow(
 func (m *mockDBService) AttachIncidentToRollupParent(
 	_ context.Context, _, _ string,
 ) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) CreateIncidentWithTargets(
+	_ context.Context, _ *models.Incident, _ []*models.IncidentTarget,
+) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListIncidentTargets(_ context.Context, _ string) ([]*models.IncidentTarget, error) {
+	return nil, nil
+}
+
+func (m *mockDBService) ListIncidentTargetsByIncidentUIDs(
+	_ context.Context, _ []string,
+) (map[string][]*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) AddIncidentTargets(
+	_ context.Context, _ string, _ []*models.IncidentTarget,
+) ([]*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RemoveIncidentTarget(_ context.Context, _, _ string) (*models.IncidentTarget, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) FindCoveringDeclaredIncident(
+	_ context.Context, _, _, _ string,
+) (*models.Incident, error) {
 	panic("not implemented")
 }
 

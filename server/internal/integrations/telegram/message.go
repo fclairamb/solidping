@@ -60,6 +60,9 @@ type AlertParams struct {
 	// Set when the destination chat is linked in more than one organization, so
 	// that the reference the reader types back is self-routing.
 	QualifyRef bool
+	// Targets lists the checks and groups a declared incident covers, already
+	// capped ("…, and N more"; spec 2026-12-07-01). Empty renders no line.
+	Targets string
 	// IncidentURL is the dashboard deep link. NOT rendered into the body —
 	// callers attach it as the View button (telegram.IncidentKeyboard)
 	// instead, so the message does not say it twice.
@@ -135,6 +138,12 @@ func buildAlertHTML(params *AlertParams, prefix string) string {
 	if detail := strings.TrimSpace(params.Detail); detail != "" {
 		body.WriteString("<b>Detail:</b> ")
 		body.WriteString(EscapeHTML(detail))
+		body.WriteString("\n")
+	}
+
+	if targets := strings.TrimSpace(params.Targets); targets != "" {
+		body.WriteString("<b>Affects:</b> ")
+		body.WriteString(EscapeHTML(targets))
 		body.WriteString("\n")
 	}
 

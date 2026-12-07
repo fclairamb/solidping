@@ -173,6 +173,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:detail.uidShort": ["es"], // "uid: {{uid}}..."
   "checks:grpc.metadataKeyPlaceholder": ["fr", "de", "es", "zh"], // "x-tenant"
   "checks:filters.labels": ["de"], // "Labels"
+  "statusPages:resources.aggregate.sourceLabels": ["fr", "de"], // "Labels"
   "checks:filters.status": ["de"], // "Status"
   "checks:filters.type": ["fr"], // "Type"
   "integrations:form.recipientsPlaceholder": ["fr", "de", "es", "zh"], // "ops@example.com, oncall@example.com"
@@ -235,6 +236,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "slos:reports.form.checks": ["de"], // "Checks"
   "slos:scope.check": ["de"], // "Check"
   "statusPages:form.checks": ["de"], // "Checks"
+  "statusPages:resources.aggregate.sourceChecks": ["de"], // "Checks"
   "statusPages:resources.kindCheck": ["de"], // "Check"
   "statusUpdates:form.check": ["de"], // "Check (optional)"
   // Words spelled the same in the target language.

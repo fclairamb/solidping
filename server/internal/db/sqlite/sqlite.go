@@ -2548,18 +2548,23 @@ func (s *Service) DeleteCheck(ctx context.Context, uid string) error {
 			return err
 		}
 
-		_, err := tx.NewUpdate().
+		// A declared incident stays open when a check it covers is deleted:
+		// only its target row goes (spec 2026-12-07-01, Decision 10).
+		if _, err := tx.NewUpdate().
 			Model((*models.Incident)(nil)).
 			Where("check_uid = ?", uid).
 			Where("state = ?", models.IncidentStateActive).
+			Where("source <> ?", models.IncidentSourceDeclared).
 			Where("deleted_at IS NULL").
 			Set("state = ?", models.IncidentStateResolved).
 			Set("resolved_at = ?", now).
 			Set("resolution_type = ?", models.ResolutionTypeCheckDeleted).
 			Set("updated_at = ?", now).
-			Exec(ctx)
+			Exec(ctx); err != nil {
+			return err
+		}
 
-		return err
+		return db.DetachDeletedTargets(ctx, tx, "check_uid", uid, db.TargetsRemovedCheckDeleted)
 	})
 }
 
@@ -4437,6 +4442,24 @@ func (s *Service) CountFailingIncidentMembers(ctx context.Context, incidentUID s
 	return count, err
 }
 
+// applyIncidentsCheckFilter narrows to the incidents of filter.CheckUIDs and,
+// with IncludeCoveringDeclared, to the declared incidents covering one of
+// them directly or through its group (spec 2026-12-07-01).
+func applyIncidentsCheckFilter(query *bun.SelectQuery, filter *models.ListIncidentsFilter) *bun.SelectQuery {
+	if !filter.IncludeCoveringDeclared {
+		return query.Where("check_uid IN (?)", bun.List(filter.CheckUIDs))
+	}
+
+	return query.Where(
+		"(check_uid IN (?) OR (source = ? AND uid IN ("+
+			"SELECT t.incident_uid FROM incident_targets AS t WHERE t.check_uid IN (?) "+
+			"OR t.check_group_uid IN (SELECT c.check_group_uid FROM checks AS c "+
+			"WHERE c.uid IN (?) AND c.check_group_uid IS NOT NULL))))",
+		bun.List(filter.CheckUIDs), models.IncidentSourceDeclared,
+		bun.List(filter.CheckUIDs), bun.List(filter.CheckUIDs),
+	)
+}
+
 // applyIncidentsFilter applies every ListIncidentsFilter predicate except
 // cursor and limit, so the list query and the COUNT query built from the
 // same filter can never drift apart.
@@ -4446,7 +4469,7 @@ func applyIncidentsFilter(query *bun.SelectQuery, filter *models.ListIncidentsFi
 		Where("deleted_at IS NULL")
 
 	if len(filter.CheckUIDs) > 0 {
-		query = query.Where("check_uid IN (?)", bun.List(filter.CheckUIDs))
+		query = applyIncidentsCheckFilter(query, filter)
 	}
 
 	if filter.CheckGroupUID != "" {
@@ -6656,10 +6679,11 @@ func (s *Service) UpdateStatusPageSection(
 }
 
 // ListSelectorSectionPageUIDs returns the UIDs of every live status page in the
-// organization that owns at least one live selector-bearing section — the set
-// the reconciler has to revisit after a check write. Pages with no dynamic
-// section are never loaded, which is what keeps a check create cheap in the
-// overwhelmingly common case of an org that uses none.
+// organization that the reconciler has to revisit after a check write: a page
+// owning at least one live selector-bearing section, or a live aggregate
+// resource (spec 2026-12-06-02). Pages with neither are never loaded, which is
+// what keeps a check create cheap in the overwhelmingly common case of an org
+// that uses none.
 func (s *Service) ListSelectorSectionPageUIDs(ctx context.Context, orgUID string) ([]string, error) {
 	var pageUIDs []string
 
@@ -6669,8 +6693,13 @@ func (s *Service) ListSelectorSectionPageUIDs(ctx context.Context, orgUID string
 		Join("JOIN status_pages AS sp ON sp.uid = status_page_section.status_page_uid").
 		Where("sp.organization_uid = ?", orgUID).
 		Where("sp.deleted_at IS NULL").
-		Where("status_page_section.selector IS NOT NULL").
 		Where("status_page_section.deleted_at IS NULL").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.
+				Where("status_page_section.selector IS NOT NULL").
+				WhereOr(`EXISTS (SELECT 1 FROM status_page_resources AS spr
+					WHERE spr.section_uid = status_page_section.uid AND spr.selector IS NOT NULL)`)
+		}).
 		Scan(ctx, &pageUIDs)
 	if err != nil {
 		return nil, err
@@ -6839,56 +6868,188 @@ func (s *Service) ListStatusPageResources(
 
 // UpdateStatusPageResource updates a resource by UID, scoped to its section.
 // It returns sql.ErrNoRows when no resource of that UID lives in the section.
+// Switching a resource away from the aggregate kind deletes its member rows in
+// the same transaction.
 func (s *Service) UpdateStatusPageResource(
 	ctx context.Context, sectionUID, uid string, update *models.StatusPageResourceUpdate,
 ) error {
-	query := s.db.NewUpdate().
-		Model((*models.StatusPageResource)(nil)).
-		Where("uid = ?", uid).
-		Where("section_uid = ?", sectionUID).
-		Set("updated_at = ?", time.Now())
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		query := tx.NewUpdate().
+			Model((*models.StatusPageResource)(nil)).
+			Where("uid = ?", uid).
+			Where("section_uid = ?", sectionUID).
+			Set("updated_at = ?", time.Now())
 
-	if update.PublicName != nil {
-		query = query.Set("public_name = ?", *update.PublicName)
+		if update.PublicName != nil {
+			query = query.Set("public_name = ?", *update.PublicName)
+		}
+
+		if update.Explanation != nil {
+			query = query.Set("explanation = ?", *update.Explanation)
+		}
+
+		if update.Position != nil {
+			query = query.Set("position = ?", *update.Position)
+		}
+
+		// Three-state override: SetAutoPublish is what distinguishes "reset to
+		// inherit" (nil value) from "leave alone" (flag not set).
+		if update.SetAutoPublish {
+			query = query.Set("auto_publish = ?", update.AutoPublish)
+		}
+
+		// Switching target kind always writes ALL THREE columns so the
+		// exactly-one constraint holds (specs 2026-08-01-03, 2026-12-06-02).
+		if update.SetTarget {
+			query = query.
+				Set("check_uid = ?", update.CheckUID).
+				Set("check_group_uid = ?", update.CheckGroupUID).
+				Set("selector = ?", update.Selector)
+		}
+
+		res, err := query.Exec(ctx)
+		if err != nil {
+			return err
+		}
+
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+
+		if affected == 0 {
+			return sql.ErrNoRows
+		}
+
+		if update.SetTarget && update.Selector == nil {
+			if _, err := tx.NewDelete().
+				Model((*models.StatusPageResourceMember)(nil)).
+				Where("resource_uid = ?", uid).
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+// ListStatusPageResourceMembers returns the member check UIDs of each of the
+// given aggregate resources, keyed by resource UID, sorted by check UID. With
+// enabledOnly, deleted and disabled checks are left out (the members a
+// roll-up counts); without it every member row is returned.
+func (s *Service) ListStatusPageResourceMembers(
+	ctx context.Context, resourceUIDs []string, enabledOnly bool,
+) (map[string][]string, error) {
+	out := make(map[string][]string)
+	if len(resourceUIDs) == 0 {
+		return out, nil
 	}
 
-	if update.Explanation != nil {
-		query = query.Set("explanation = ?", *update.Explanation)
-	}
+	var rows []*models.StatusPageResourceMember
 
-	if update.Position != nil {
-		query = query.Set("position = ?", *update.Position)
-	}
+	query := s.db.NewSelect().
+		Model(&rows).
+		Where("sprm.resource_uid IN (?)", bun.List(resourceUIDs)).
+		Order("sprm.resource_uid ASC", "sprm.check_uid ASC")
 
-	// Three-state override: SetAutoPublish is what distinguishes "reset to
-	// inherit" (nil value) from "leave alone" (flag not set).
-	if update.SetAutoPublish {
-		query = query.Set("auto_publish = ?", update.AutoPublish)
-	}
-
-	// Switching target kind always writes BOTH columns so the XOR constraint
-	// holds (spec 2026-08-01-03).
-	if update.SetTarget {
+	if enabledOnly {
 		query = query.
-			Set("check_uid = ?", update.CheckUID).
-			Set("check_group_uid = ?", update.CheckGroupUID)
+			Join("JOIN checks AS c ON c.uid = sprm.check_uid").
+			Where("c.deleted_at IS NULL").
+			Where("c.enabled = ?", true)
 	}
 
-	res, err := query.Exec(ctx)
+	if err := query.Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list status page resource members: %w", err)
+	}
+
+	for _, row := range rows {
+		out[row.ResourceUID] = append(out[row.ResourceUID], row.CheckUID)
+	}
+
+	return out, nil
+}
+
+// GetStatusPageResourceMemberStatusCounts returns, per aggregate resource, a
+// count of its enabled non-deleted member checks by status: the same filters
+// as GetCheckGroupStatusCounts, so an aggregate rolls up exactly like a group.
+func (s *Service) GetStatusPageResourceMemberStatusCounts(
+	ctx context.Context, orgUID string, resourceUIDs []string,
+) (map[string]map[models.CheckStatus]int, error) {
+	counts := make(map[string]map[models.CheckStatus]int)
+	if len(resourceUIDs) == 0 {
+		return counts, nil
+	}
+
+	type row struct {
+		ResourceUID string             `bun:"resource_uid"`
+		Status      models.CheckStatus `bun:"status"`
+		Count       int                `bun:"count"`
+	}
+
+	var rows []row
+
+	err := s.db.NewSelect().
+		TableExpr("status_page_resource_members AS m").
+		Join("JOIN checks AS c ON c.uid = m.check_uid").
+		ColumnExpr("m.resource_uid AS resource_uid").
+		ColumnExpr("c.status AS status").
+		ColumnExpr("COUNT(*) AS count").
+		Where("m.resource_uid IN (?)", bun.List(resourceUIDs)).
+		Where("c.organization_uid = ?", orgUID).
+		Where("c.deleted_at IS NULL").
+		Where("c.enabled = ?", true).
+		GroupExpr("m.resource_uid, c.status").
+		Scan(ctx, &rows)
 	if err != nil {
+		return nil, fmt.Errorf("get status page resource member status counts: %w", err)
+	}
+
+	for i := range rows {
+		r := &rows[i]
+		if counts[r.ResourceUID] == nil {
+			counts[r.ResourceUID] = make(map[models.CheckStatus]int)
+		}
+
+		counts[r.ResourceUID][r.Status] = r.Count
+	}
+
+	return counts, nil
+}
+
+// UpdateStatusPageResourceMembers adds and removes member checks of one
+// aggregate resource in a single transaction. Adding a member that is already
+// there is a no-op.
+func (s *Service) UpdateStatusPageResourceMembers(
+	ctx context.Context, resourceUID string, add, remove []string,
+) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if len(remove) > 0 {
+			if _, err := tx.NewDelete().
+				Model((*models.StatusPageResourceMember)(nil)).
+				Where("resource_uid = ?", resourceUID).
+				Where("check_uid IN (?)", bun.List(remove)).
+				Exec(ctx); err != nil {
+				return err
+			}
+		}
+
+		if len(add) == 0 {
+			return nil
+		}
+
+		now := time.Now()
+		rows := make([]*models.StatusPageResourceMember, len(add))
+
+		for i, checkUID := range add {
+			rows[i] = &models.StatusPageResourceMember{ResourceUID: resourceUID, CheckUID: checkUID, CreatedAt: now}
+		}
+
+		_, err := tx.NewInsert().Model(&rows).On("CONFLICT DO NOTHING").Exec(ctx)
+
 		return err
-	}
-
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if affected == 0 {
-		return sql.ErrNoRows
-	}
-
-	return nil
+	})
 }
 
 // DeleteStatusPageResource hard-deletes a resource, scoped to its section.
@@ -7293,14 +7454,21 @@ func (s *Service) normalizeCheckGroupSortOrder(ctx context.Context, orgUID strin
 }
 
 func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
-	_, err := s.db.NewUpdate().
-		Model((*models.CheckGroup)(nil)).
-		Where("uid = ?", uid).
-		Where("deleted_at IS NULL").
-		Set("deleted_at = ?", time.Now()).
-		Exec(ctx)
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewUpdate().
+			Model((*models.CheckGroup)(nil)).
+			Where("uid = ?", uid).
+			Where("deleted_at IS NULL").
+			Set("deleted_at = ?", time.Now()).
+			Exec(ctx); err != nil {
+			return err
+		}
 
-	return err
+		// Groups are soft-deleted, so the foreign key cascade never fires: the
+		// open declared incidents covering the group lose it here (spec
+		// 2026-12-07-01, Decision 10).
+		return db.DetachDeletedTargets(ctx, tx, "check_group_uid", uid, db.TargetsRemovedGroupDeleted)
+	})
 }
 
 // CreateMaintenanceWindow inserts a new maintenance window.

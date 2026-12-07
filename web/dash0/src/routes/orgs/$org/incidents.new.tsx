@@ -23,15 +23,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckPicker } from "@/components/shared/check-picker";
-import { CheckGroupPicker } from "@/components/shared/check-group-picker";
+import { TargetPickers } from "@/components/incidents/target-pickers";
+import { TargetChip } from "@/components/incidents/target-chip";
 import {
   buildDeclareBody,
   MAX_DECLARED_DESCRIPTION_LENGTH,
   MAX_DECLARED_TITLE_LENGTH,
+  MAX_INCIDENT_TARGETS,
   validateDeclareDraft,
   type DeclareDraft,
-  type DeclareTargetKind,
 } from "@/lib/declare-incident";
 
 export const Route = createFileRoute("/orgs/$org/incidents/new")({
@@ -49,12 +49,27 @@ function DeclareIncidentPage() {
     title: "",
     severity: "major",
     description: "",
-    targetKind: "none",
+    checkUids: [],
+    groupUids: [],
   });
+  // Display names of the picked targets, by uid.
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const total = draft.checkUids.length + draft.groupUids.length;
   const [error, setError] = useState<string | null>(null);
 
   const update = (patch: Partial<DeclareDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
+
+  const addTarget = (kind: "check" | "group", uid: string, name: string) => {
+    setLabels((l) => ({ ...l, [uid]: name }));
+    const key = kind === "check" ? "checkUids" : "groupUids";
+    setDraft((d) => (d[key].includes(uid) ? d : { ...d, [key]: [...d[key], uid] }));
+  };
+
+  const removeTarget = (kind: "check" | "group", uid: string) => {
+    const key = kind === "check" ? "checkUids" : "groupUids";
+    setDraft((d) => ({ ...d, [key]: d[key].filter((u) => u !== uid) }));
+  };
 
   const submit = async () => {
     const invalid = validateDeclareDraft(draft);
@@ -64,7 +79,9 @@ function DeclareIncidentPage() {
           max:
             invalid === "titleTooLong"
               ? MAX_DECLARED_TITLE_LENGTH
-              : MAX_DECLARED_DESCRIPTION_LENGTH,
+              : invalid === "tooManyTargets"
+                ? MAX_INCIDENT_TARGETS
+                : MAX_DECLARED_DESCRIPTION_LENGTH,
         }),
       );
       return;
@@ -163,41 +180,39 @@ function DeclareIncidentPage() {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="declareIncidentTarget">{t("declare.fieldTarget")}</Label>
-            <Select
-              value={draft.targetKind}
-              onValueChange={(v) => update({ targetKind: v as DeclareTargetKind })}
-            >
-              <SelectTrigger
-                id="declareIncidentTarget"
-                data-testid="declare-incident-target"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t("declare.targetNone")}</SelectItem>
-                <SelectItem value="check">{t("declare.targetCheck")}</SelectItem>
-                <SelectItem value="group">{t("declare.targetGroup")}</SelectItem>
-              </SelectContent>
-            </Select>
-            {draft.targetKind === "check" && (
-              <CheckPicker
-                org={org}
-                value={draft.checkUid}
-                onChange={(uid) => update({ checkUid: uid })}
-                placeholder={t("declare.pickCheck")}
-                triggerTestId="declare-incident-check"
-              />
-            )}
-            {draft.targetKind === "group" && (
-              <CheckGroupPicker
-                org={org}
-                value={draft.groupUid}
-                onChange={(uid) => update({ groupUid: uid })}
-                placeholder={t("declare.pickGroup")}
-                triggerTestId="declare-incident-group"
-              />
+          <div className="space-y-2" data-testid="declare-incident-targets">
+            <Label>{t("declare.fieldTarget")}</Label>
+            <TargetPickers
+              org={org}
+              excludeCheckUids={new Set(draft.checkUids)}
+              excludeGroupUids={new Set(draft.groupUids)}
+              onAddCheck={(uid, name) => addTarget("check", uid, name)}
+              onAddGroup={(uid, name) => addTarget("group", uid, name)}
+              testIdPrefix="declare-incident"
+            />
+            {total === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("declare.targetNone")}
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-2" data-testid="declare-incident-target-list">
+                {draft.checkUids.map((uid) => (
+                  <TargetChip
+                    key={`c-${uid}`}
+                    label={labels[uid] ?? uid}
+                    onRemove={() => removeTarget("check", uid)}
+                    testId="declare-incident-target-chip"
+                  />
+                ))}
+                {draft.groupUids.map((uid) => (
+                  <TargetChip
+                    key={`g-${uid}`}
+                    label={labels[uid] ?? uid}
+                    onRemove={() => removeTarget("group", uid)}
+                    testId="declare-incident-target-chip"
+                  />
+                ))}
+              </ul>
             )}
           </div>
 

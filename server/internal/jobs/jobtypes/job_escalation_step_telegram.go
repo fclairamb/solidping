@@ -13,6 +13,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/integrations/telegram"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 const (
@@ -163,6 +164,9 @@ func telegramAlertParams(
 		IncidentUID: incident.UID,
 		CheckName:   incidentCheckName(ctx, jctx, incident),
 		Detail:      telegramDetail(incident),
+		Targets: notifications.TargetsText(&notifications.Payload{
+			Targets: resolveIncidentTargets(ctx, jctx, log, incident),
+		}),
 		OrgSlug:     orgSlug,
 		IncidentURL: telegram.IncidentURL(appBaseURL(jctx), orgSlug, incident.UID),
 	}

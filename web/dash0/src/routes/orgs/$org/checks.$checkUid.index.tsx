@@ -2334,6 +2334,15 @@ function CheckDetailPage() {
                           >
                             {incidentStateLabel(t, incident.state)}
                           </Badge>
+                          {incident.source === "declared" && (
+                            <Badge
+                              variant="outline"
+                              className="text-xs"
+                              data-testid="incident-declared-badge"
+                            >
+                              {t("incidents:detail.declared")}
+                            </Badge>
+                          )}
                           {incident.pagingSuppressed && (
                             <Badge variant="outline" className="text-xs">
                               {t("incidents:rollup.rolledUpBadge")}

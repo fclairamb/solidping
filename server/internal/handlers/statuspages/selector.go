@@ -58,6 +58,9 @@ const selectorBackstopInterval = statuspagecache.PageMaxAge
 // plus an explicit "and N more" rather than silently truncating or timing out.
 const maxManagedResourcesPerSection = 200
 
+// jsonNull is the literal of an explicit JSON null in a request body.
+const jsonNull = "null"
+
 // parseSelector strictly decodes a raw `selector` value from a request body.
 //
 // Strict on purpose: `{"lables": {...}}` decoded leniently is a selector that
@@ -65,7 +68,7 @@ const maxManagedResourcesPerSection = 200
 // feature exists to remove. A typo has to be a 400.
 func parseSelector(raw json.RawMessage) (*models.SectionSelector, error) {
 	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" || trimmed == "null" {
+	if trimmed == "" || trimmed == jsonNull {
 		return nil, nil //nolint:nilnil // an explicit null clears the selector; not an error
 	}
 
@@ -306,6 +309,10 @@ func (s *Service) reconcilePage(ctx context.Context, orgUID, pageUID string) err
 	// hand is never duplicated by a selector, wherever on the page it sits.
 	claimed := manualCheckUIDs(states)
 
+	if aggErr := s.reconcileAggregates(ctx, orgUID, pageUID, states); aggErr != nil {
+		return aggErr
+	}
+
 	for i := range states {
 		// A section whose selector was CLEARED still owns managed rows from
 		// when it had one. Reconciling it against the empty desired set is
@@ -328,8 +335,9 @@ func (s *Service) reconcilePage(ctx context.Context, orgUID, pageUID string) err
 }
 
 // needsReconcile reports whether the page has anything to reconcile — a
-// dynamic section, or leftover managed rows from one that was cleared. A fully
-// hand-curated page therefore costs one sections read and nothing else.
+// dynamic section, leftover managed rows from one that was cleared, or an
+// aggregate resource whose members follow its selector. A fully hand-curated
+// page therefore costs one sections read and nothing else.
 func needsReconcile(states []sectionState) bool {
 	for i := range states {
 		if states[i].section.Selector != nil {
@@ -337,7 +345,7 @@ func needsReconcile(states []sectionState) bool {
 		}
 
 		for _, resource := range states[i].resources {
-			if resource.ManagedBySelector {
+			if resource.ManagedBySelector || resource.IsAggregate() {
 				return true
 			}
 		}
@@ -522,6 +530,18 @@ func (s *Service) desiredChecks(
 		return nil, err
 	}
 
+	uids := sortedCheckUIDs(checks, claimed)
+	if len(uids) > maxManagedResourcesPerSection {
+		uids = uids[:maxManagedResourcesPerSection]
+	}
+
+	return uids, nil
+}
+
+// sortedCheckUIDs returns the UIDs of the checks not in skip, alphabetical by
+// display name with the UID as a final tiebreaker, so equal names cannot
+// shuffle between two reconciles.
+func sortedCheckUIDs(checks []*models.Check, skip map[string]struct{}) []string {
 	type candidate struct {
 		uid  string
 		name string
@@ -530,7 +550,7 @@ func (s *Service) desiredChecks(
 	candidates := make([]candidate, 0, len(checks))
 
 	for _, check := range checks {
-		if _, taken := claimed[check.UID]; taken {
+		if _, taken := skip[check.UID]; taken {
 			continue
 		}
 
@@ -545,16 +565,12 @@ func (s *Service) desiredChecks(
 		return candidates[i].uid < candidates[j].uid
 	})
 
-	if len(candidates) > maxManagedResourcesPerSection {
-		candidates = candidates[:maxManagedResourcesPerSection]
-	}
-
 	uids := make([]string, len(candidates))
 	for i := range candidates {
 		uids[i] = candidates[i].uid
 	}
 
-	return uids, nil
+	return uids
 }
 
 // checkSortName is the alphabetisation key: the check's display name, falling
@@ -625,4 +641,153 @@ func ignoreResourceGone(err error) error {
 	}
 
 	return err
+}
+
+// --- Aggregate resources (spec 2026-12-06-02) ---
+
+// aggregateMatch is what an aggregate selector resolves to right now.
+type aggregateMatch struct {
+	// members are the checks the aggregate should hold: at most
+	// models.ResourceSelectorMaxChecks, in the stable alphabetical order.
+	members []string
+	// total counts every match before truncation.
+	total int
+	// missing lists the hand-picked checks that no longer exist (deleted, or
+	// never were in this org). The stored list keeps them: it is the
+	// operator's intent, and the dashboard shows them as deleted.
+	missing []string
+}
+
+// aggregateMatches resolves an aggregate selector against the organization's
+// checks. A labels rule is the checks list's own query (internal checks never
+// match); a hand-picked list is the listed checks that still exist, internal
+// ones included, as a single check resource may target any check.
+func (s *Service) aggregateMatches(
+	ctx context.Context, orgUID string, selector *models.ResourceSelector,
+) (aggregateMatch, error) {
+	var checks []*models.Check
+
+	match := aggregateMatch{}
+
+	if selector.Labels != nil {
+		listed, _, err := s.db.ListChecks(ctx, orgUID, selector.Filter())
+		if err != nil {
+			return match, err
+		}
+
+		checks = listed
+	} else {
+		found, err := s.db.GetChecksByUIDs(ctx, orgUID, selector.CheckUIDs)
+		if err != nil {
+			return match, err
+		}
+
+		for _, uid := range selector.CheckUIDs {
+			check, ok := found[uid]
+			if !ok {
+				match.missing = append(match.missing, uid)
+
+				continue
+			}
+
+			checks = append(checks, check)
+		}
+	}
+
+	match.members = sortedCheckUIDs(checks, nil)
+	match.total = len(match.members)
+
+	if match.total > models.ResourceSelectorMaxChecks {
+		match.members = match.members[:models.ResourceSelectorMaxChecks]
+	}
+
+	return match, nil
+}
+
+// reconcileAggregates brings the members of every aggregate resource of the
+// page in line with its selector. The members table is the only membership
+// the read path uses, so this is where a label added to a check, or a check
+// deleted, reaches the public component.
+func (s *Service) reconcileAggregates(ctx context.Context, orgUID, pageUID string, states []sectionState) error {
+	var aggregates []*models.StatusPageResource
+
+	for i := range states {
+		for _, resource := range states[i].resources {
+			if resource.IsAggregate() {
+				aggregates = append(aggregates, resource)
+			}
+		}
+	}
+
+	if len(aggregates) == 0 {
+		return nil
+	}
+
+	uids := make([]string, len(aggregates))
+	for i, resource := range aggregates {
+		uids[i] = resource.UID
+	}
+
+	current, err := s.db.ListStatusPageResourceMembers(ctx, uids, false)
+	if err != nil {
+		return err
+	}
+
+	for _, resource := range aggregates {
+		if aggErr := s.reconcileAggregate(ctx, orgUID, pageUID, resource, current[resource.UID]); aggErr != nil {
+			return aggErr
+		}
+	}
+
+	return nil
+}
+
+// reconcileAggregate inserts the missing members of one aggregate and deletes
+// the extra ones, in one transaction. An unchanged aggregate writes nothing,
+// so it does not evict the page memo either.
+func (s *Service) reconcileAggregate(
+	ctx context.Context, orgUID, pageUID string, resource *models.StatusPageResource, current []string,
+) error {
+	match, err := s.aggregateMatches(ctx, orgUID, resource.Selector)
+	if err != nil {
+		return err
+	}
+
+	add, remove := diffMembers(match.members, current)
+	if len(add) == 0 && len(remove) == 0 {
+		return nil
+	}
+
+	return s.syncStatusPageResourceMembersRow(ctx, WritePathAggregateMembers, pageUID, resource.UID, add, remove)
+}
+
+// diffMembers returns the desired UIDs missing from current, and the current
+// UIDs no longer desired.
+func diffMembers(desired, current []string) ([]string, []string) {
+	have := make(map[string]struct{}, len(current))
+	for _, uid := range current {
+		have[uid] = struct{}{}
+	}
+
+	want := make(map[string]struct{}, len(desired))
+
+	var add []string
+
+	for _, uid := range desired {
+		want[uid] = struct{}{}
+
+		if _, ok := have[uid]; !ok {
+			add = append(add, uid)
+		}
+	}
+
+	var remove []string
+
+	for _, uid := range current {
+		if _, ok := want[uid]; !ok {
+			remove = append(remove, uid)
+		}
+	}
+
+	return add, remove
 }

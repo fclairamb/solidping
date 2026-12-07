@@ -454,16 +454,28 @@
     "severityMajor": "Majeur",
     "severityMinor": "Mineur",
     "fieldDescription": "Description (facultative)",
-    "fieldTarget": "Cible",
+    "fieldTarget": "Cibles (facultatif)",
     "targetNone": "Aucune cible",
-    "targetCheck": "Un contrôle",
-    "targetGroup": "Un groupe de contrôles",
-    "pickCheck": "Choisir un contrôle",
-    "pickGroup": "Choisir un groupe de contrôles",
     "titleRequired": "Le titre est obligatoire.",
     "titleTooLong": "Le titre ne doit pas dépasser {{max}} caractères.",
     "descriptionTooLong": "La description ne doit pas dépasser {{max}} caractères.",
     "success": "Incident déclaré.",
-    "failed": "Impossible de déclarer l'incident."
+    "failed": "Impossible de déclarer l'incident.",
+    "tooManyTargets": "Un incident couvre au plus {{max}} contrôles et groupes de contrôles."
+  },
+  "targets": {
+    "checksLabel": "Contrôles",
+    "groupsLabel": "Groupes de contrôles",
+    "addCheck": "Ajouter un contrôle",
+    "addGroup": "Ajouter un groupe de contrôles",
+    "covers": "Périmètre",
+    "none": "Aucun contrôle ni groupe",
+    "group": "groupe",
+    "remove": "Retirer",
+    "failed": "Impossible de modifier les cibles.",
+    "someone": "Quelqu'un",
+    "addedPart": "a ajouté {{names}}",
+    "removedPart": "a retiré {{names}}",
+    "changedBy": "{{actor}} {{changes}}"
   }
 }

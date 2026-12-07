@@ -454,16 +454,28 @@
     "severityMajor": "Mayor",
     "severityMinor": "Menor",
     "fieldDescription": "Descripción (opcional)",
-    "fieldTarget": "Objetivo",
+    "fieldTarget": "Objetivos (opcional)",
     "targetNone": "Sin objetivo",
-    "targetCheck": "Un chequeo",
-    "targetGroup": "Un grupo de chequeos",
-    "pickCheck": "Elegir un chequeo",
-    "pickGroup": "Elegir un grupo de chequeos",
     "titleRequired": "El título es obligatorio.",
     "titleTooLong": "El título no puede superar {{max}} caracteres.",
     "descriptionTooLong": "La descripción no puede superar {{max}} caracteres.",
     "success": "Incidente declarado.",
-    "failed": "No se pudo declarar el incidente."
+    "failed": "No se pudo declarar el incidente.",
+    "tooManyTargets": "Un incidente cubre como máximo {{max}} chequeos y grupos de chequeos."
+  },
+  "targets": {
+    "checksLabel": "Chequeos",
+    "groupsLabel": "Grupos de chequeos",
+    "addCheck": "Añadir un chequeo",
+    "addGroup": "Añadir un grupo de chequeos",
+    "covers": "Cubre",
+    "none": "Ningún chequeo ni grupo",
+    "group": "grupo",
+    "remove": "Quitar",
+    "failed": "No se pudieron cambiar los objetivos.",
+    "someone": "Alguien",
+    "addedPart": "añadió {{names}}",
+    "removedPart": "quitó {{names}}",
+    "changedBy": "{{actor}} {{changes}}"
   }
 }

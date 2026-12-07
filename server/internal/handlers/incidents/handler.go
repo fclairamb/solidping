@@ -227,12 +227,15 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		errors.Is(err, ErrDeclareTitleTooLong),
 		errors.Is(err, ErrDeclareDescriptionTooLong),
 		errors.Is(err, ErrDeclareInvalidSeverity),
+		errors.Is(err, ErrTooManyTargets),
+		errors.Is(err, ErrTargetsNotDeclared),
 		errors.Is(err, ErrPostmortemTooLong),
 		errors.Is(err, ErrInvalidUpdateStatus):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
-	case errors.Is(err, ErrDeclareCheckNotFound), errors.Is(err, ErrDeclareGroupNotFound):
+	case errors.Is(err, ErrDeclareCheckNotFound), errors.Is(err, ErrDeclareGroupNotFound),
+		errors.Is(err, ErrTargetNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, err.Error())
-	case errors.Is(err, ErrDeclareGroupBusy), errors.Is(err, ErrPostmortemNotResolved):
+	case errors.Is(err, ErrTargetsIncidentResolved), errors.Is(err, ErrPostmortemNotResolved):
 		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
 	default:
 		return h.WriteInternalError(writer, request, err)
@@ -487,9 +490,12 @@ type DeclareIncidentBody struct {
 	Title       string `json:"title"`
 	Severity    string `json:"severity,omitempty"`
 	Description string `json:"description,omitempty"`
-	// Check and CheckGroup are optional UIDs or slugs.
-	Check      string `json:"check,omitempty"`
-	CheckGroup string `json:"checkGroup,omitempty"`
+	// Check and CheckGroup are optional UIDs or slugs, merged into Checks and
+	// CheckGroups (spec 2026-12-07-01).
+	Check       string   `json:"check,omitempty"`
+	CheckGroup  string   `json:"checkGroup,omitempty"`
+	Checks      []string `json:"checks,omitempty"`
+	CheckGroups []string `json:"checkGroups,omitempty"`
 }
 
 // DeclareIncident handles POST /api/v1/orgs/:org/incidents — a human declares
@@ -506,6 +512,8 @@ func (h *Handler) DeclareIncident(writer http.ResponseWriter, req *http.Request)
 		Description: body.Description,
 		Check:       body.Check,
 		CheckGroup:  body.CheckGroup,
+		Checks:      body.Checks,
+		CheckGroups: body.CheckGroups,
 		ActorUID:    h.actorUID(req),
 		Via:         viaWeb,
 	})
@@ -513,7 +521,47 @@ func (h *Handler) DeclareIncident(writer http.ResponseWriter, req *http.Request)
 		return h.handleError(writer, req, err)
 	}
 
-	return h.WriteJSON(writer, http.StatusCreated, incidentToResponse(incident))
+	return h.WriteJSON(writer, http.StatusCreated, h.svc.IncidentResponseFor(req.Context(), incident))
+}
+
+// AddTargetsBody is the body of POST /api/v1/orgs/:org/incidents/:uid/targets.
+type AddTargetsBody struct {
+	Checks      []string `json:"checks,omitempty"`
+	CheckGroups []string `json:"checkGroups,omitempty"`
+}
+
+// AddIncidentTargets handles POST /api/v1/orgs/:org/incidents/:uid/targets:
+// adds checks and check groups to an open declared incident (spec
+// 2026-12-07-01).
+func (h *Handler) AddIncidentTargets(writer http.ResponseWriter, req *http.Request) error {
+	var body AddTargetsBody
+	if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, "Invalid JSON body")
+	}
+
+	response, err := h.svc.AddIncidentTargets(req.Context(), httpx.Param(req, "org"), &ChangeTargetsRequest{
+		IncidentUID: httpx.Param(req, "uid"),
+		Checks:      body.Checks,
+		CheckGroups: body.CheckGroups,
+		ActorUID:    h.actorUID(req),
+	})
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, response)
+}
+
+// RemoveIncidentTarget handles DELETE
+// /api/v1/orgs/:org/incidents/:uid/targets/:targetUid.
+func (h *Handler) RemoveIncidentTarget(writer http.ResponseWriter, req *http.Request) error {
+	response, err := h.svc.RemoveIncidentTarget(req.Context(), httpx.Param(req, "org"),
+		httpx.Param(req, "uid"), httpx.Param(req, "targetUid"), h.actorUID(req))
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, response)
 }
 
 // UpdatePostmortem handles PUT /api/v1/orgs/:org/incidents/:uid/postmortem.

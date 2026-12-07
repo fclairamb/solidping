@@ -80,6 +80,10 @@ type Payload struct {
 	// render it through RegionLine / RegionLabelFor, which also decide the
 	// events and incident kinds that show it.
 	Regions *RegionInfo
+	// Targets are the checks and check groups a declared incident covers
+	// (spec 2026-12-07-01), named at send time. Nil for every other incident.
+	// Senders render them through TargetsLine; the webhook carries them all.
+	Targets []IncidentTarget
 	// ReminderSeq is the 1-based number of an `incident.reminder` (spec
 	// 2026-10-12-16), printed as "reminder 3". Zero for every other event.
 	ReminderSeq int

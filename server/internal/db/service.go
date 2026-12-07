@@ -81,6 +81,10 @@ type StatusPageTarget struct {
 	// than the check itself. A group resource renders as one public component,
 	// so its members are never named individually.
 	ViaGroup bool
+	// ViaAggregate reports whether the resource is an aggregate whose members
+	// contain the check (spec 2026-12-06-03). Like a group resource it renders
+	// as one public component; its public name is always set.
+	ViaAggregate bool
 }
 
 // PublicStatusUpdate holds a status update row for public status page display.
@@ -1378,7 +1382,8 @@ type Service interface {
 	DeleteStatusPageSection(ctx context.Context, uid string) error
 	// ListSelectorSectionPageUIDs returns the UIDs of the org's live status
 	// pages owning at least one live selector-bearing section (spec
-	// 2026-08-29-11) — the set the reconciler revisits after a check write.
+	// 2026-08-29-11) or a live aggregate resource (spec 2026-12-06-02) — the
+	// set the reconciler revisits after a check write.
 	// An org with no dynamic section gets an empty slice and pays one indexed
 	// lookup, which is why reconcile-on-write is affordable.
 	ListSelectorSectionPageUIDs(ctx context.Context, orgUID string) ([]string, error)
@@ -1400,6 +1405,20 @@ type Service interface {
 		ctx context.Context, sectionUID, uid string, update *models.StatusPageResourceUpdate,
 	) error
 	DeleteStatusPageResource(ctx context.Context, sectionUID, uid string) error
+	// ListStatusPageResourceMembers returns the member check UIDs of each
+	// aggregate resource (spec 2026-12-06-02), keyed by resource UID. With
+	// enabledOnly, deleted and disabled checks are left out.
+	ListStatusPageResourceMembers(
+		ctx context.Context, resourceUIDs []string, enabledOnly bool,
+	) (map[string][]string, error)
+	// GetStatusPageResourceMemberStatusCounts counts, per aggregate resource,
+	// its enabled non-deleted members by status (the group roll-up filters).
+	GetStatusPageResourceMemberStatusCounts(
+		ctx context.Context, orgUID string, resourceUIDs []string,
+	) (map[string]map[models.CheckStatus]int, error)
+	// UpdateStatusPageResourceMembers adds and removes members of one
+	// aggregate resource in one transaction.
+	UpdateStatusPageResourceMembers(ctx context.Context, resourceUID string, add, remove []string) error
 
 	// ListPublicStatusUpdates returns recent status updates for a status page within the given
 	// history window. Returns an empty slice (not an error) when the status_updates table does
@@ -1430,8 +1449,8 @@ type Service interface {
 	// or a public status page would lose the incident it is narrating.
 	CountIncidentPublicationsForIncident(ctx context.Context, incidentUID string) (int, error)
 	// ListStatusPageTargetsForCheck returns every live status-page resource
-	// that displays the given check — directly, or through the check's group
-	// (status_page_resources reference checks AND check groups). It is the
+	// that displays the given check — directly, through the check's group, or
+	// through an aggregate whose members contain it. It is the
 	// reverse of the page→resource walk the public renderer does, and the
 	// entry point of the auto-publish policy.
 	ListStatusPageTargetsForCheck(
@@ -1637,6 +1656,36 @@ type Service interface {
 	AttachIncidentToRollupParent(
 		ctx context.Context, childIncidentUID, parentIncidentUID string,
 	) (bool, error)
+
+	// Declared incident targets (spec 2026-12-07-01, issue #1272): the checks
+	// and check groups a declared incident covers.
+	//
+	// CreateIncidentWithTargets inserts a declared incident and its target
+	// rows in one transaction.
+	CreateIncidentWithTargets(
+		ctx context.Context, incident *models.Incident, targets []*models.IncidentTarget,
+	) error
+	// ListIncidentTargets returns an incident's targets, oldest first.
+	ListIncidentTargets(ctx context.Context, incidentUID string) ([]*models.IncidentTarget, error)
+	// ListIncidentTargetsByIncidentUIDs batches ListIncidentTargets for a page.
+	ListIncidentTargetsByIncidentUIDs(
+		ctx context.Context, incidentUIDs []string,
+	) (map[string][]*models.IncidentTarget, error)
+	// AddIncidentTargets inserts the targets not there yet and returns those
+	// it inserted; an existing one is a no-op. The incident's legacy
+	// check_uid follows (the check when it is the only target, else NULL).
+	AddIncidentTargets(
+		ctx context.Context, incidentUID string, targets []*models.IncidentTarget,
+	) ([]*models.IncidentTarget, error)
+	// RemoveIncidentTarget deletes one target and returns it; sql.ErrNoRows
+	// when the incident has no such target.
+	RemoveIncidentTarget(ctx context.Context, incidentUID, targetUID string) (*models.IncidentTarget, error)
+	// FindCoveringDeclaredIncident returns the oldest active declared
+	// incident with a target on the check or on its group (checkGroupUID may
+	// be empty); sql.ErrNoRows when none.
+	FindCoveringDeclaredIncident(
+		ctx context.Context, orgUID, checkUID, checkGroupUID string,
+	) (*models.Incident, error)
 
 	// Org entitlement operations
 	GetOrgEntitlements(ctx context.Context, orgUID string) (*models.OrgEntitlements, error)

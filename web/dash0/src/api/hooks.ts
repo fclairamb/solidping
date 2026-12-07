@@ -740,6 +740,8 @@ export interface IncidentDetail {
   source?: "check" | "declared";
   /** Declared incidents only. */
   severity?: "critical" | "major" | "minor";
+  /** Declared incidents only: what the incident covers. */
+  targets?: IncidentTarget[];
   /** Markdown post-mortem. Returned by the detail endpoint only. */
   postmortem?: string;
   postmortemUpdatedAt?: string;
@@ -3101,10 +3103,22 @@ export interface DeclareIncidentInput {
   title: string;
   severity?: "critical" | "major" | "minor";
   description?: string;
-  /** Check UID or slug. Never sent together with checkGroup. */
-  check?: string;
-  /** Check group UID or slug. Never sent together with check. */
-  checkGroup?: string;
+  /** Checks the incident covers (UIDs or slugs). */
+  checks?: string[];
+  /** Check groups the incident covers (UIDs or slugs). */
+  checkGroups?: string[];
+}
+
+/** One check or check group a declared incident covers (spec 2026-12-07-01). */
+export interface IncidentTarget {
+  /** Addresses the target for removal. */
+  uid: string;
+  checkUid?: string;
+  checkSlug?: string;
+  checkName?: string;
+  checkGroupUid?: string;
+  checkGroupSlug?: string;
+  checkGroupName?: string;
 }
 
 /** useDeclareIncident opens an incident by hand (POST /incidents). */
@@ -3120,6 +3134,43 @@ export function useDeclareIncident(org: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["incidents", org] });
     },
+  });
+}
+
+function invalidateIncident(
+  queryClient: ReturnType<typeof useQueryClient>,
+  org: string,
+  uid: string,
+) {
+  queryClient.invalidateQueries({ queryKey: ["incidents", org] });
+  queryClient.invalidateQueries({ queryKey: ["incident", org, uid] });
+  queryClient.invalidateQueries({ queryKey: ["events", org] });
+}
+
+/** useAddIncidentTargets adds checks and groups to an open declared incident. */
+export function useAddIncidentTargets(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { uid: string; checks?: string[]; checkGroups?: string[] }) =>
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents/${vars.uid}/targets`, {
+        method: "POST",
+        body: JSON.stringify({ checks: vars.checks, checkGroups: vars.checkGroups }),
+        headers: { "Content-Type": "application/json" },
+      }),
+    onSuccess: (_, vars) => invalidateIncident(queryClient, org, vars.uid),
+  });
+}
+
+/** useRemoveIncidentTarget removes one target of an open declared incident. */
+export function useRemoveIncidentTarget(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { uid: string; targetUid: string }) =>
+      apiFetch<IncidentDetail>(
+        `/api/v1/orgs/${org}/incidents/${vars.uid}/targets/${vars.targetUid}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: (_, vars) => invalidateIncident(queryClient, org, vars.uid),
   });
 }
 
@@ -3906,16 +3957,36 @@ export interface StatusPageSection {
   createdAt?: string;
 }
 
+/**
+ * Membership rule of an aggregate component (issue #1273): exactly one of
+ * `labels` (every non-internal check carrying all of them) or `checkUids`
+ * (picked by hand). Authenticated payloads only.
+ */
+export interface ResourceSelector {
+  labels?: Record<string, string>;
+  checkUids?: string[];
+}
+
 export interface StatusPageResource {
   uid: string;
   /**
-   * Exactly one of checkUid / checkGroupUid is set. A group resource renders as
-   * ONE public component (rolled-up status, weighted-average availability across
-   * its members, maintenance from a group- or member-targeted window) and never
-   * exposes its members publicly.
+   * Exactly one of checkUid / checkGroupUid / selector is set. A group or an
+   * aggregate resource renders as ONE public component (rolled-up status,
+   * weighted-average availability across its members, maintenance from a
+   * window on the group or a member) and never exposes its members publicly.
    */
   checkUid?: string;
   checkGroupUid?: string;
+  /** Set on an aggregate resource. Authenticated only. */
+  selector?: ResourceSelector;
+  /** Checks an aggregate currently rolls up. Authenticated only. */
+  memberCount?: number;
+  /** Checks matching the selector before the 200 cap. Authenticated only. */
+  selectorMatchTotal?: number;
+  /** More than 200 checks match; the first 200 by name are members. */
+  selectorTruncated?: boolean;
+  /** Hand-picked checks that were deleted (kept in the list, not members). */
+  selectorMissingCheckUids?: string[];
   publicName?: string;
   explanation?: string;
   /**
@@ -4033,24 +4104,27 @@ export interface UpdateSectionRequest {
 }
 
 /**
- * Exactly one of checkUid / checkGroupUid must be set; zero or both is a
- * VALIDATION_ERROR naming both fields.
+ * Exactly one of checkUid / checkGroupUid / selector must be set; zero or
+ * several is a VALIDATION_ERROR. An aggregate (selector) needs a publicName.
  */
 export interface CreateResourceRequest {
   checkUid?: string;
   checkGroupUid?: string;
+  selector?: ResourceSelector;
   publicName?: string;
   explanation?: string;
   position?: number;
 }
 
 /**
- * Supplying checkUid or checkGroupUid switches the resource's target kind;
- * supplying both is a validation error, supplying neither leaves it untouched.
+ * Supplying checkUid, checkGroupUid or selector switches the resource's target
+ * kind (or replaces an aggregate's rule); supplying several is a validation
+ * error, supplying none leaves it untouched.
  */
 export interface UpdateResourceRequest {
   checkUid?: string;
   checkGroupUid?: string;
+  selector?: ResourceSelector;
   publicName?: string;
   explanation?: string;
   position?: number;

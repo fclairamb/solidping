@@ -382,7 +382,12 @@ func TestDeclareIncidentFromSlack_CheckOrGroupField(t *testing.T) {
 		ctx, s.org.UID, slackActor(userUID), "payments slow", "", "", "payments", noop)
 	r.NoError(err)
 	r.Empty(onGroup.CheckUID)
-	r.Equal(group.UID, *onGroup.CheckGroupUID)
+	r.Nil(onGroup.CheckGroupUID, "the group lives on the target row (spec 2026-12-07-01)")
+
+	targets, err := s.dbSvc.ListIncidentTargets(ctx, onGroup.UID)
+	r.NoError(err)
+	r.Len(targets, 1)
+	r.Equal(group.UID, *targets[0].CheckGroupUID)
 
 	_, err = s.svc.DeclareIncidentFromSlack(ctx, s.org.UID, slackActor(userUID), "x", "", "", "nothing", noop)
 	r.ErrorIs(err, incidents.ErrDeclareCheckNotFound)

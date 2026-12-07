@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
@@ -658,10 +659,11 @@ func (h *Handler) toolListStatusPageResources(
 func createStatusPageResourceDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolCreateStatusPageResource,
-		Description: "Pin a check or a whole check group to a status-page section as " +
-			"a publicly displayed resource, and return the created resource. The " +
-			"page and section must already exist, exactly one of checkUid/" +
-			"checkGroupUid must resolve to this organization, and pinning the same " +
+		Description: "Pin a check, a whole check group, or an aggregate of checks to a " +
+			"status-page section as a publicly displayed resource, and return the " +
+			"created resource. The page and section must already exist, exactly one " +
+			"of checkUid/checkGroupUid/selector must be given and resolve to this " +
+			"organization (an aggregate also needs publicName), and pinning the same " +
 			"target twice in one section is rejected (an existing selector-managed " +
 			"row for it is replaced instead). Without position the resource " +
 			"is appended last. Use update_status_page_resource to change its display " +
@@ -673,13 +675,14 @@ func createStatusPageResourceDef() ToolDefinition {
 			propSectionIdentifier: stringProp("Status page section UID or URL-friendly slug, e.g. \"api\"."),
 			propCheckUID: stringProp(
 				"Check UID or slug to pin (for example api-health). " +
-					"Mutually exclusive with checkGroupUid; exactly one is required."),
+					"Mutually exclusive with checkGroupUid and selector; exactly one is required."),
 			propCheckGroupUID: stringProp(
 				"Check group UID or slug to pin as one aggregated component. " +
-					"Mutually exclusive with checkUid; exactly one is required."),
-			propPublicName:  stringProp("Display name for the public page (defaults to the check or group name)"),
-			propExplanation: stringProp("Short explanation rendered under the resource"),
-			propPosition:    intProp("Display position within the section"),
+					"Mutually exclusive with checkUid and selector; exactly one is required."),
+			propResourceSelector: resourceSelectorProp(),
+			propPublicName:       stringProp("Display name for the public page (defaults to the check or group name)"),
+			propExplanation:      stringProp("Short explanation rendered under the resource"),
+			propPosition:         intProp("Display position within the section"),
 		}, []string{propPageIdentifier, propSectionIdentifier}),
 		OutputSchema: resourceOutputSchema(),
 		Annotations:  createAnnotations("Create status page resource"),
@@ -698,11 +701,24 @@ func (h *Handler) toolCreateStatusPageResource(
 		return errorResult("pageIdentifier and sectionIdentifier are required")
 	}
 
-	if (checkUID == "") == (checkGroupUID == "") {
-		return errorResult("exactly one of checkUid or checkGroupUid is required")
+	selector, err := resourceSelectorArg(args)
+	if err != nil {
+		return errorResult(err.Error())
 	}
 
-	req := statuspages.CreateResourceRequest{CheckUID: checkUID, CheckGroupUID: checkGroupUID}
+	targets := 0
+
+	for _, set := range []bool{checkUID != "", checkGroupUID != "", selector != nil} {
+		if set {
+			targets++
+		}
+	}
+
+	if targets != 1 {
+		return errorResult("exactly one of checkUid, checkGroupUid or selector is required")
+	}
+
+	req := statuspages.CreateResourceRequest{CheckUID: checkUID, CheckGroupUID: checkGroupUID, Selector: selector}
 	if v := getStringArg(args, propPublicName); v != "" {
 		req.PublicName = &v
 	}
@@ -723,8 +739,8 @@ func (h *Handler) toolCreateStatusPageResource(
 func updateStatusPageResourceDef() ToolDefinition {
 	return ToolDefinition{
 		Name: toolUpdateStatusPageResource,
-		Description: "Update a pinned resource's display name, explanation or " +
-			"position and return the updated resource; the page, section and " +
+		Description: "Update a pinned resource's display name, explanation, " +
+			"position or aggregate selector and return the updated resource; the page, section and " +
 			"resource must already exist. PATCH semantics — only fields you pass " +
 			"change, omitted fields keep their current values, and a resource " +
 			"managed by a section selector refuses position changes. Use " +
@@ -739,6 +755,7 @@ func updateStatusPageResourceDef() ToolDefinition {
 			propPublicName:        stringProp("New display name shown on the public page."),
 			propExplanation:       stringProp("New short explanation rendered under the resource."),
 			propPosition:          intProp("New display position within the section (smaller renders earlier)."),
+			propResourceSelector:  resourceSelectorProp(),
 		}, []string{propPageIdentifier, propSectionIdentifier, propResourceUID}),
 		OutputSchema: resourceOutputSchema(),
 		Annotations:  updateAnnotations("Update status page resource"),
@@ -754,7 +771,12 @@ func (h *Handler) toolUpdateStatusPageResource(
 	if pageID == "" || sectionID == "" || resourceUID == "" {
 		return errorResult("pageIdentifier, sectionIdentifier, and resourceUid are required")
 	}
-	req := statuspages.UpdateResourceRequest{}
+	selector, err := resourceSelectorArg(args)
+	if err != nil {
+		return errorResult(err.Error())
+	}
+
+	req := statuspages.UpdateResourceRequest{Selector: selector}
 	if v := getStringArg(args, propPublicName); v != "" {
 		req.PublicName = &v
 	}
@@ -897,16 +919,19 @@ func sectionOutputSchema() map[string]any {
 }
 
 // resourceResponseOutputProps is the resource shape shared by the resource
-// list and the resource write tools. Exactly one of checkUid/checkGroupUid
-// is set (spec 2026-08-01-03).
+// list and the resource write tools. Exactly one of checkUid/checkGroupUid/
+// selector is set (specs 2026-08-01-03, 2026-12-06-02).
 func resourceResponseOutputProps() map[string]any {
 	return map[string]any{
 		propUID:         stringProp("Resource UID."),
 		propCheckUID:    stringProp("Pinned check UID, when the resource targets a check."),
 		"checkGroupUid": stringProp("Pinned check group UID, when the resource targets a group."),
-		"publicName":    stringProp("Display name shown on the public page."),
-		"explanation":   stringProp("Short explanation rendered under the resource."),
-		"position":      intProp("Display position within the section (smaller renders earlier)."),
+		propResourceSelector: objectProp(
+			"Membership rule of an aggregate component ({labels} or {checkUids}); absent otherwise."),
+		"memberCount": intProp("Number of checks an aggregate currently rolls up."),
+		"publicName":  stringProp("Display name shown on the public page."),
+		"explanation": stringProp("Short explanation rendered under the resource."),
+		"position":    intProp("Display position within the section (smaller renders earlier)."),
 	}
 }
 
@@ -922,4 +947,45 @@ func historyDaysProp() map[string]any {
 	prop["maximum"] = statuspages.MaxHistoryDays
 
 	return prop
+}
+
+// propResourceSelector is the aggregate membership rule of a resource (spec
+// 2026-12-06-02).
+const propResourceSelector = "selector"
+
+// resourceSelectorProp documents the aggregate selector input.
+func resourceSelectorProp() map[string]any {
+	return objectProp("Build ONE aggregated component from several checks: " +
+		"{\"labels\": {\"tier\": \"core\"}} (every non-internal check carrying all these labels) or " +
+		"{\"checkUids\": [\"api\", \"db\"]} (checks picked by UID or slug, up to 200). " +
+		"Mutually exclusive with checkUid and checkGroupUid; an aggregate needs publicName. " +
+		"A check can feed several aggregates while staying in one group.")
+}
+
+// resourceSelectorArg returns the selector argument as raw JSON, nil when
+// absent. Agents may send it as an object or as a JSON string.
+func resourceSelectorArg(args map[string]any) (*json.RawMessage, error) {
+	value, ok := args[propResourceSelector]
+	if !ok || value == nil {
+		return nil, nil //nolint:nilnil // absent means "no selector"
+	}
+
+	if text, isString := value.(string); isString {
+		if strings.TrimSpace(text) == "" {
+			return nil, nil //nolint:nilnil // blank means "no selector"
+		}
+
+		raw := json.RawMessage(text)
+
+		return &raw, nil
+	}
+
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return nil, fmt.Errorf("selector must be a JSON object: %w", err)
+	}
+
+	selector := json.RawMessage(raw)
+
+	return &selector, nil
 }

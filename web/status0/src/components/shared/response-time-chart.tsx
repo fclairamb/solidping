@@ -281,7 +281,7 @@ export function ResponseTimeChart({
     }));
 
     return (
-      <div className="mt-3">
+      <div className="mt-3" data-testid="response-time-chart">
         <p className="mb-1 text-xs text-muted-foreground">
           {t("responseTime")}
         </p>
@@ -395,7 +395,7 @@ export function ResponseTimeChart({
     );
 
   return (
-    <div className="mt-3">
+    <div className="mt-3" data-testid="response-time-chart">
       <p className="mb-1 text-xs text-muted-foreground">{t("responseTime")}</p>
       <ChartLegend series={series} />
       <ResponsiveContainer width="100%" height={PLOT_HEIGHT_PX}>

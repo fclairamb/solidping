@@ -6607,11 +6607,17 @@ type CursorPagination struct {
 
 // DeclareIncidentRequest defines model for DeclareIncidentRequest.
 type DeclareIncidentRequest struct {
-	// Check Optional check UID or slug the incident is about.
+	// Check Optional check UID or slug the incident is about. Merged into `checks`.
 	Check *string `json:"check,omitempty"`
 
-	// CheckGroup Optional check group UID or slug.
-	CheckGroup  *string                         `json:"checkGroup,omitempty"`
+	// CheckGroup Optional check group UID or slug. Merged into `checkGroups`.
+	CheckGroup *string `json:"checkGroup,omitempty"`
+
+	// CheckGroups Check group UIDs or slugs the incident covers: every check in the group, including checks added to it later.
+	CheckGroups *[]string `json:"checkGroups,omitempty"`
+
+	// Checks Check UIDs or slugs the incident covers. Duplicates are dropped.
+	Checks      *[]string                       `json:"checks,omitempty"`
 	Description *string                         `json:"description,omitempty"`
 	Severity    *DeclareIncidentRequestSeverity `json:"severity,omitempty"`
 	Title       string                          `json:"title"`
@@ -7534,7 +7540,10 @@ type IncidentDetail struct {
 	Source    *IncidentDetailSource `json:"source,omitempty"`
 	StartedAt *time.Time            `json:"startedAt,omitempty"`
 	State     *IncidentDetailState  `json:"state,omitempty"`
-	Title     *string               `json:"title,omitempty"`
+
+	// Targets The checks and check groups a declared incident covers. Present on every declared incident, absent on the others.
+	Targets *[]IncidentTarget `json:"targets,omitempty"`
+	Title   *string           `json:"title,omitempty"`
 
 	// TitleI18n Recipe of a sentence the server generated (an incident title, an auto-published status-page entry and its updates): a message key and the values it interpolates, so a client renders the sentence in its reader's language. The literal text next to it stays the fallback for an unknown key. Absent once a person wrote or edited the text.
 	TitleI18n *LocalizedText      `json:"titleI18n,omitempty"`
@@ -7635,6 +7644,26 @@ type IncidentSnoozeRequest struct {
 	Duration *string    `json:"duration,omitempty"`
 	Reason   *string    `json:"reason,omitempty"`
 	Until    *time.Time `json:"until,omitempty"`
+}
+
+// IncidentTarget One check or check group a declared incident covers. Exactly one of `checkUid` / `checkGroupUid` is set.
+type IncidentTarget struct {
+	CheckGroupName *string             `json:"checkGroupName,omitempty"`
+	CheckGroupSlug *string             `json:"checkGroupSlug,omitempty"`
+	CheckGroupUid  *openapi_types.UUID `json:"checkGroupUid,omitempty"`
+	CheckName      *string             `json:"checkName,omitempty"`
+	CheckSlug      *string             `json:"checkSlug,omitempty"`
+	CheckUid       *openapi_types.UUID `json:"checkUid,omitempty"`
+	Uid            openapi_types.UUID  `json:"uid"`
+}
+
+// IncidentTargetsRequest defines model for IncidentTargetsRequest.
+type IncidentTargetsRequest struct {
+	// CheckGroups Check group UIDs or slugs to add.
+	CheckGroups *[]string `json:"checkGroups,omitempty"`
+
+	// Checks Check UIDs or slugs to add.
+	Checks *[]string `json:"checks,omitempty"`
 }
 
 // IntegrationIdentity defines model for IntegrationIdentity.
@@ -11538,7 +11567,7 @@ type ListFilesParams struct {
 
 // ListIncidentsParams defines parameters for ListIncidents.
 type ListIncidentsParams struct {
-	// CheckUid Filter by check UID or slug (comma-separated for multiple). At most 100 entries, empty and repeated ones included; more is a 400 VALIDATION_ERROR. Repeated identifiers are looked up once.
+	// CheckUid Filter by check UID or slug (comma-separated for multiple). At most 100 entries, empty and repeated ones included; more is a 400 VALIDATION_ERROR. Repeated identifiers are looked up once. Also returns the declared incidents covering one of those checks, directly or through its check group.
 	CheckUid *string `form:"checkUid,omitempty" json:"checkUid,omitempty"`
 
 	// State Filter by state (comma-separated, e.g., "active,resolved")
@@ -12187,6 +12216,9 @@ type ResolveIncidentJSONRequestBody = IncidentAckRequest
 
 // SnoozeIncidentJSONRequestBody defines body for SnoozeIncident for application/json ContentType.
 type SnoozeIncidentJSONRequestBody = IncidentSnoozeRequest
+
+// AddIncidentTargetsJSONRequestBody defines body for AddIncidentTargets for application/json ContentType.
+type AddIncidentTargetsJSONRequestBody = IncidentTargetsRequest
 
 // ResolveA2AAgentCardJSONRequestBody defines body for ResolveA2AAgentCard for application/json ContentType.
 type ResolveA2AAgentCardJSONRequestBody ResolveA2AAgentCardJSONBody
@@ -14251,7 +14283,7 @@ type ClientInterface interface {
 
 	// DeclareIncidentWithBody Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14260,7 +14292,7 @@ type ClientInterface interface {
 
 	// DeclareIncident Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -14406,6 +14438,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 	SnoozeIncident(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddIncidentTargetsWithBody Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddIncidentTargets Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargets(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveIncidentTarget Remove a target from a declared incident
+	//
+	// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+	RemoveIncidentTarget(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UnacknowledgeIncident Remove acknowledgement from an incident
 	//
@@ -19727,7 +19784,7 @@ func (c *Client) ListIncidents(ctx context.Context, org OrgPath, params *ListInc
 
 // DeclareIncidentWithBody Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes any type of body and a specified content type.
 //
@@ -19746,7 +19803,7 @@ func (c *Client) DeclareIncidentWithBody(ctx context.Context, org OrgPath, conte
 
 // DeclareIncident Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20093,6 +20150,61 @@ func (c *Client) SnoozeIncidentWithBody(ctx context.Context, org OrgPath, uid In
 // Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 func (c *Client) SnoozeIncident(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSnoozeIncidentRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddIncidentTargetsWithBody Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *Client) AddIncidentTargetsWithBody(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddIncidentTargetsRequestWithBody(c.Server, org, uid, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddIncidentTargets Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *Client) AddIncidentTargets(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddIncidentTargetsRequest(c.Server, org, uid, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveIncidentTarget Remove a target from a declared incident
+//
+// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+func (c *Client) RemoveIncidentTarget(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveIncidentTargetRequest(c.Server, org, uid, targetUid)
 	if err != nil {
 		return nil, err
 	}
@@ -32262,6 +32374,108 @@ func NewSnoozeIncidentRequestWithBody(server string, org OrgPath, uid IncidentUi
 	return req, nil
 }
 
+// NewAddIncidentTargetsRequest calls the generic AddIncidentTargets builder with application/json body
+func NewAddIncidentTargetsRequest(server string, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddIncidentTargetsRequestWithBody(server, org, uid, "application/json", bodyReader)
+}
+
+// NewAddIncidentTargetsRequestWithBody constructs an http.Request for the AddIncidentTargets method, with any body, and a specified content type
+func NewAddIncidentTargetsRequestWithBody(server string, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/targets"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRemoveIncidentTargetRequest constructs an http.Request for the RemoveIncidentTarget method
+func NewRemoveIncidentTargetRequest(server string, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "targetUid", targetUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/incidents/" + pathParam1 + "/targets/" + pathParam2
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUnacknowledgeIncidentRequest constructs an http.Request for the UnacknowledgeIncident method
 func NewUnacknowledgeIncidentRequest(server string, org OrgPath, uid IncidentUidPath) (*http.Request, error) {
 	var err error
@@ -42909,7 +43123,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeclareIncidentWithBodyWithResponse Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -42918,7 +43132,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeclareIncidentWithResponse Declare an incident
 	//
-	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+	// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -43080,6 +43294,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/snooze (the `SnoozeIncident` operationId).
 	SnoozeIncidentWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body SnoozeIncidentJSONRequestBody, reqEditors ...RequestEditorFn) (*SnoozeIncidentResult, error)
+
+	// AddIncidentTargetsWithBodyWithResponse Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error)
+
+	// AddIncidentTargetsWithResponse Add targets to a declared incident
+	//
+	// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+	AddIncidentTargetsWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error)
+
+	// RemoveIncidentTargetWithResponse Remove a target from a declared incident
+	//
+	// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+	RemoveIncidentTargetWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveIncidentTargetResult, error)
 
 	// UnacknowledgeIncidentWithResponse Remove acknowledgement from an incident
 	//
@@ -53239,8 +53480,6 @@ type DeclareIncidentResult struct {
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
-	// JSON409 the response for an HTTP 409 `application/json` response
-	JSON409 *Error
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
@@ -53261,11 +53500,6 @@ func (r DeclareIncidentResult) GetJSON401() *Unauthorized {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeclareIncidentResult) GetJSON404() *NotFound {
 	return r.JSON404
-}
-
-// GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r DeclareIncidentResult) GetJSON409() *Error {
-	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -54158,6 +54392,144 @@ func (r SnoozeIncidentResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SnoozeIncidentResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddIncidentTargetsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r AddIncidentTargetsResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r AddIncidentTargetsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddIncidentTargetsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddIncidentTargetsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddIncidentTargetsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveIncidentTargetResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IncidentDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON200() *IncidentDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RemoveIncidentTargetResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveIncidentTargetResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveIncidentTargetResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveIncidentTargetResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveIncidentTargetResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -67258,7 +67630,7 @@ func (c *ClientWithResponses) ListIncidentsWithResponse(ctx context.Context, org
 
 // DeclareIncidentWithBodyWithResponse Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -67273,7 +67645,7 @@ func (c *ClientWithResponses) DeclareIncidentWithBodyWithResponse(ctx context.Co
 
 // DeclareIncidentWithResponse Declare an incident
 //
-// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may name a check or a check group, or nothing. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. It emits `incident.created` with the caller as actor and runs the normal notification and escalation fan-out (the check's channels, or the org's default channels when it names no check).
+// Opens an incident that no check failure produced ("payments are slow, customers complain"), with `source: declared`. It may cover any number of checks and check groups (at most 50 in total), or none. The check pipeline never matches, bumps or auto-resolves a declared incident: only a human resolves it. While it is open, the checks it covers (directly, or as members of a covered group, resolved live) still open their own incidents, attached to it (`causedByIncidentUid`) and suppressed (`pagingSuppressed`): they do not page. Their incidents already open are attached too. When it resolves, an attached check that recovered is detached silently and one still failing pages. It emits `incident.created` with the caller as actor (payload `targets`) and notifies the union of the covered checks' channels, or the org's default channels when there are none. Escalation follows the one target's policy, or the org default with several targets.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -67560,6 +67932,51 @@ func (c *ClientWithResponses) SnoozeIncidentWithResponse(ctx context.Context, or
 		return nil, err
 	}
 	return ParseSnoozeIncidentResult(rsp)
+}
+
+// AddIncidentTargetsWithBodyWithResponse Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *ClientWithResponses) AddIncidentTargetsWithBodyWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error) {
+	rsp, err := c.AddIncidentTargetsWithBody(ctx, org, uid, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddIncidentTargetsResult(rsp)
+}
+
+// AddIncidentTargetsWithResponse Add targets to a declared incident
+//
+// Adds checks and check groups (UIDs or slugs) to an open declared incident. A target already there is a no-op. Records one `incident.targets_changed` event (payload `added`, `removed`) when something was added, and attaches the open incidents of the newly covered checks. At most 50 targets in total.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/incidents/{uid}/targets (the `AddIncidentTargets` operationId).
+func (c *ClientWithResponses) AddIncidentTargetsWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, body AddIncidentTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*AddIncidentTargetsResult, error) {
+	rsp, err := c.AddIncidentTargets(ctx, org, uid, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddIncidentTargetsResult(rsp)
+}
+
+// RemoveIncidentTargetWithResponse Remove a target from a declared incident
+//
+// Removes one check or check group from an open declared incident and records one `incident.targets_changed` event. The attached incidents of the checks it no longer covers are re-evaluated: a recovered one is detached silently, a failing one pages.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/incidents/{uid}/targets/{targetUid} (the `RemoveIncidentTarget` operationId).
+func (c *ClientWithResponses) RemoveIncidentTargetWithResponse(ctx context.Context, org OrgPath, uid IncidentUidPath, targetUid openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveIncidentTargetResult, error) {
+	rsp, err := c.RemoveIncidentTarget(ctx, org, uid, targetUid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveIncidentTargetResult(rsp)
 }
 
 // UnacknowledgeIncidentWithResponse Remove acknowledgement from an incident
@@ -77004,13 +77421,6 @@ func ParseDeclareIncidentResult(rsp *http.Response) (*DeclareIncidentResult, err
 		}
 		response.JSON404 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
-
 	}
 
 	return response, nil
@@ -77639,6 +78049,114 @@ func ParseSnoozeIncidentResult(rsp *http.Response) (*SnoozeIncidentResult, error
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddIncidentTargetsResult parses an HTTP response from a AddIncidentTargetsWithResponse call
+func ParseAddIncidentTargetsResult(rsp *http.Response) (*AddIncidentTargetsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddIncidentTargetsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveIncidentTargetResult parses an HTTP response from a RemoveIncidentTargetWithResponse call
+func ParseRemoveIncidentTargetResult(rsp *http.Response) (*RemoveIncidentTargetResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveIncidentTargetResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IncidentDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

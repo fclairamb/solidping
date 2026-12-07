@@ -13,9 +13,9 @@ import (
 //
 //   - a check component whose check is down: major_outage;
 //   - a check component whose check is degraded: degraded_performance;
-//   - a group component: partial_outage while some members are down,
-//     major_outage once all are (degraded_performance when members are only
-//     degraded);
+//   - a group or aggregate component: partial_outage while some members are
+//     down, major_outage once all are (degraded_performance when members are
+//     only degraded);
 //   - a component nothing is wrong with any more: its level closes.
 //
 // It writes with set_by NULL and AutomaticOnly, so a level a person declared
@@ -23,21 +23,14 @@ import (
 // are one transaction, see db.Service.SetPublicationImpacts).
 
 // automaticImpacts computes the automation's levels for the components of the
-// publication's page that cover ref's check, directly or through its group.
-// refActive says whether ref itself is still open (false on a recovery).
+// publication's page that cover ref's check, directly, through its group or
+// through an aggregate of that page (spec 2026-12-06-03), and for those
+// covering the active siblings the entry speaks for. refActive says whether
+// ref itself is still open (false on a recovery).
 func (s *Service) automaticImpacts(
 	ctx context.Context, pub *models.IncidentPublication, ref *models.Incident, refActive bool,
 ) []models.ImpactChange {
-	groupUID := s.incidentGroupUID(ctx, ref)
-
-	var active []*models.Incident
-	if refActive {
-		active = append(active, ref)
-	}
-
-	if groupUID != nil {
-		active = append(active, s.groupSiblingIncidents(ctx, ref, *groupUID, true)...)
-	}
+	groupUID, groupActive, active := s.activeSiblingSets(ctx, pub, ref, refActive)
 
 	checkUIDs := make([]string, 0, 1+len(active))
 	checkUIDs = append(checkUIDs, ref.CheckUID)
@@ -72,9 +65,13 @@ func (s *Service) automaticImpacts(
 				continue
 			}
 
-			if target.ViaGroup && groupUID != nil {
-				levels[target.ResourceUID] = s.groupLevel(ctx, ref.OrganizationUID, *groupUID, active)
-			} else {
+			switch {
+			case target.ViaAggregate:
+				levels[target.ResourceUID] = s.aggregateLevel(
+					ctx, ref.OrganizationUID, target.ResourceUID, checkUID, ref, refActive)
+			case target.ViaGroup && groupUID != nil:
+				levels[target.ResourceUID] = s.groupLevel(ctx, ref.OrganizationUID, *groupUID, groupActive)
+			default:
 				levels[target.ResourceUID] = checkLevel(checkUID, active)
 			}
 
@@ -88,6 +85,55 @@ func (s *Service) automaticImpacts(
 	}
 
 	return changes
+}
+
+// activeSiblingSets returns ref's group, the active incidents of that group
+// (ref included when refActive), and those plus the active aggregate siblings
+// on the publication's page. The aggregate siblings only widen the set of
+// checks whose components are looked at; an aggregate's own level reads its
+// members' incidents itself.
+func (s *Service) activeSiblingSets(
+	ctx context.Context, pub *models.IncidentPublication, ref *models.Incident, refActive bool,
+) (*string, []*models.Incident, []*models.Incident) {
+	groupUID := s.incidentGroupUID(ctx, ref)
+
+	var groupActive []*models.Incident
+	if refActive {
+		groupActive = append(groupActive, ref)
+	}
+
+	if groupUID != nil {
+		groupActive = append(groupActive, s.groupSiblingIncidents(ctx, ref, *groupUID, true)...)
+	}
+
+	active := appendNewIncidents(groupActive, s.aggregateSiblingIncidents(ctx, ref, pub.StatusPageUID, true))
+
+	return groupUID, groupActive, active
+}
+
+// appendNewIncidents appends the incidents of extra not already in base.
+func appendNewIncidents(base, extra []*models.Incident) []*models.Incident {
+	if len(extra) == 0 {
+		return base
+	}
+
+	seen := make(map[string]struct{}, len(base))
+	for _, incident := range base {
+		seen[incident.UID] = struct{}{}
+	}
+
+	out := append([]*models.Incident{}, base...)
+
+	for _, incident := range extra {
+		if _, dup := seen[incident.UID]; dup {
+			continue
+		}
+
+		seen[incident.UID] = struct{}{}
+		out = append(out, incident)
+	}
+
+	return out
 }
 
 // checkLevel is the level of a check component: the worst its open incidents
@@ -115,13 +161,31 @@ func incidentLevel(incident *models.Incident) models.ComponentImpact {
 
 // groupLevel is the level of a group component from how many of its members
 // are down, counted the way the status page counts them: the enabled, live
-// members of GetCheckGroupStatusCounts through models.GroupCounts, the same
-// numbers its group roll-up reads. A member with an open incident counts as
-// down even before its check's status says so (the incident is the newer
-// news); a recovered one is not.
+// members of GetCheckGroupStatusCounts, the same numbers its group roll-up
+// reads.
 func (s *Service) groupLevel(
 	ctx context.Context, orgUID, groupUID string, active []*models.Incident,
 ) models.ComponentImpact {
+	var counts map[models.CheckStatus]int
+
+	allCounts, err := s.db.GetCheckGroupStatusCounts(ctx, orgUID)
+	if err != nil {
+		s.logger.WarnContext(ctx, "impacts: failed to count group members",
+			"checkGroupUid", groupUID, "error", err)
+	} else {
+		counts = allCounts[groupUID]
+	}
+
+	return rollupLevel(counts, active)
+}
+
+// rollupLevel is the level of a rolled-up component (a group, or an aggregate)
+// from its members' status counts (through models.GroupCounts) and the active
+// incidents of its members. A member with an open incident counts as down
+// even before its check's status says so (the incident is the newer news); a
+// recovered one is not. Shared by groupLevel and aggregateLevel so the two
+// kinds can never drift apart.
+func rollupLevel(counts map[models.CheckStatus]int, active []*models.Incident) models.ComponentImpact {
 	incidentDown := map[string]struct{}{}
 	degraded := false
 
@@ -133,16 +197,6 @@ func (s *Service) groupLevel(
 		}
 
 		incidentDown[incident.CheckUID] = struct{}{}
-	}
-
-	var counts map[models.CheckStatus]int
-
-	allCounts, err := s.db.GetCheckGroupStatusCounts(ctx, orgUID)
-	if err != nil {
-		s.logger.WarnContext(ctx, "impacts: failed to count group members",
-			"checkGroupUid", groupUID, "error", err)
-	} else {
-		counts = allCounts[groupUID]
 	}
 
 	down, total := models.GroupCounts(counts)
