@@ -390,7 +390,7 @@ func TestSchedulingReviewNeverSkipsARun(t *testing.T) {
 			slot := seed.anchorAt.Add(shift)
 			_, err := jctx.DB.NewUpdate().Table("check_jobs").
 				Set("scheduled_at = ?", slot).Set("effective_scheduled_at = ?", slot).
-				Where("check_uid IN (?)", bun.In(checkUIDs(seed.checks))).Exec(ctx)
+				Where("check_uid IN (?)", bun.List(checkUIDs(seed.checks))).Exec(ctx)
 			r.NoError(err)
 
 			runReview(ctx, t, jctx)
