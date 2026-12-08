@@ -96,6 +96,11 @@ test.describe("GitHub star prompt", () => {
       headers,
       data: { dismissedAt: new Date().toISOString() },
     });
+    // Nor while the one-time acquisition question is on screen.
+    await page.request.put(`${API_BASE}/api/v1/me/ui-state/acquisition`, {
+      headers,
+      data: { dismissed: true, at: new Date().toISOString() },
+    });
   });
 
   test("sidebar link points at the repository", async ({
