@@ -31,6 +31,18 @@ scoop install solidping
 
 Upgrade it later with `scoop update solidping`.
 
+## Chocolatey
+
+```powershell
+choco install solidping
+```
+
+From an administrator prompt. Upgrade it later with `choco upgrade solidping`.
+The [package](https://community.chocolatey.org/packages/solidping) downloads the
+official release and checks it against the published checksum. A new version
+appears there after Chocolatey's moderation, so it can lag a few days behind
+the GitHub release.
+
 ## Download
 
 Download the latest Windows release from GitHub:
