@@ -27,6 +27,14 @@ var (
 	ErrSlugConflict = errors.New("slug already exists")
 	// ErrInvalidSlugFormat is returned when a slug has an invalid format.
 	ErrInvalidSlugFormat = errors.New("invalid slug format")
+	// ErrParentNotFound is returned when parentUid names no group of the org.
+	ErrParentNotFound = errors.New("parent group not found")
+	// ErrParentCycle is returned when a group would sit under itself or under
+	// one of its own sub-groups.
+	ErrParentCycle = errors.New("a group cannot be moved under itself or one of its sub-groups")
+	// ErrTooDeep is returned when a group and its sub-groups would go deeper
+	// than models.MaxCheckGroupDepth levels.
+	ErrTooDeep = errors.New("check groups are limited to 3 levels")
 )
 
 func validateSlug(slug string) error {
@@ -76,15 +84,21 @@ func (s *Service) SetStatusPageReconciler(reconciler StatusPageReconciler) {
 
 // CheckGroupResponse represents a check group in API responses.
 type CheckGroupResponse struct {
-	UID         string  `json:"uid"`
-	Name        string  `json:"name"`
-	Slug        string  `json:"slug"`
+	UID  string `json:"uid"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	// ParentUID is the parent group, absent for a top-level group (spec
+	// 2026-12-08-02).
+	ParentUID   *string `json:"parentUid,omitempty"`
 	Description *string `json:"description,omitempty"`
 	SortOrder   int16   `json:"sortOrder"`
-	CheckCount  int     `json:"checkCount"`
+	// CheckCount is the number of checks directly in the group, not in its
+	// sub-groups: it is what a delete leaves without a group.
+	CheckCount int `json:"checkCount"`
 	// Status is the derived, read-time rollup of enabled member checks'
 	// statuses (spec 2026-08-01-01): see models.RollupGroupStatus for the
-	// exact rules. Never stored — recomputed on every read.
+	// exact rules. Never stored — recomputed on every read. It covers the
+	// checks of the sub-groups too, and so does MemberStatusCounts.
 	Status string `json:"status"`
 	// MemberStatusCounts is the per-status count of enabled member checks
 	// (wire status name -> count), omitting statuses with zero members, so
@@ -100,8 +114,10 @@ type CheckGroupResponse struct {
 
 // CreateCheckGroupRequest represents a request to create a new check group.
 type CreateCheckGroupRequest struct {
-	Name                string  `json:"name"`
-	Slug                string  `json:"slug"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	// ParentUID creates the group under another group (UID or slug).
+	ParentUID           *string `json:"parentUid"`
 	Description         *string `json:"description"`
 	SortOrder           *int16  `json:"sortOrder"`
 	EscalationPolicyUID *string `json:"escalationPolicyUid"`
@@ -116,6 +132,9 @@ type UpdateCheckGroupRequest struct {
 	// EscalationPolicyUID: a non-empty UID sets the group policy; an empty
 	// string clears it; omit to leave unchanged.
 	EscalationPolicyUID *string `json:"escalationPolicyUid,omitempty"`
+	// ParentUID moves the group: a group UID or slug puts it under that
+	// group, an empty string moves it to the top level, omit to leave it.
+	ParentUID *string `json:"parentUid,omitempty"`
 }
 
 // ListCheckGroups retrieves all check groups for an organization.
@@ -162,6 +181,15 @@ func (s *Service) CreateCheckGroup(
 	}
 
 	group := models.NewCheckGroup(org.UID, req.Name, slug)
+
+	if req.ParentUID != nil && *req.ParentUID != "" {
+		parentUID, errParent := s.resolveParent(ctx, org.UID, "", *req.ParentUID)
+		if errParent != nil {
+			return CheckGroupResponse{}, errParent
+		}
+
+		group.ParentUID = &parentUID
+	}
 
 	if req.Description != nil {
 		group.Description = req.Description
@@ -255,8 +283,19 @@ func (s *Service) UpdateCheckGroup(
 		}
 	}
 
+	moved, err := s.applyParentChange(ctx, org.UID, group, req.ParentUID, &update)
+	if err != nil {
+		return CheckGroupResponse{}, err
+	}
+
 	if errUpdate := s.db.UpdateCheckGroup(ctx, org.UID, group.UID, &update); errUpdate != nil {
 		return CheckGroupResponse{}, errUpdate
+	}
+
+	// A status page section that selects a group shows its sub-groups' checks:
+	// a move changes which checks it shows.
+	if moved && s.reconciler != nil {
+		s.reconciler.ReconcileOrgSelectors(ctx, org.UID)
 	}
 
 	return s.fetchGroupResponse(ctx, org.UID, group.UID)
@@ -323,6 +362,7 @@ func convertGroupToResponse(group *models.CheckGroup, statusCounts map[models.Ch
 		UID:                 group.UID,
 		Name:                group.Name,
 		Slug:                group.Slug,
+		ParentUID:           group.ParentUID,
 		Description:         group.Description,
 		SortOrder:           group.SortOrder,
 		CheckCount:          group.CheckCount,
@@ -409,4 +449,82 @@ func (s *Service) SuggestSlug(ctx context.Context, orgSlug, name string) (SlugSu
 	base := GenerateSlug(name)
 
 	return SlugSuggestion{Slug: slug, Base: base, Taken: slug != base}, nil
+}
+
+// applyParentChange validates a requested move and records it on update. It
+// reports whether the parent actually changes. requested nil leaves the parent
+// as it is, "" moves the group to the top level.
+func (s *Service) applyParentChange(
+	ctx context.Context, orgUID string, group *models.CheckGroup, requested *string, update *models.CheckGroupUpdate,
+) (bool, error) {
+	if requested == nil {
+		return false, nil
+	}
+
+	current := ""
+	if group.ParentUID != nil {
+		current = *group.ParentUID
+	}
+
+	if *requested == "" {
+		update.ClearParentUID = current != ""
+
+		return current != "", nil
+	}
+
+	parentUID, err := s.resolveParent(ctx, orgUID, group.UID, *requested)
+	if err != nil {
+		return false, err
+	}
+
+	if parentUID == current {
+		return false, nil
+	}
+
+	update.ParentUID = &parentUID
+
+	return true, nil
+}
+
+// resolveParent turns a parent reference (UID or slug) into the UID of a live
+// group of the org, and checks that groupUID (empty for a new group) can sit
+// under it: not under itself or its own sub-groups, and no deeper than
+// models.MaxCheckGroupDepth levels, its own sub-groups included.
+func (s *Service) resolveParent(ctx context.Context, orgUID, groupUID, reference string) (string, error) {
+	groups, err := s.db.ListCheckGroups(ctx, orgUID)
+	if err != nil {
+		return "", err
+	}
+
+	tree := models.NewCheckGroupTree(groups)
+
+	parent := tree.Get(reference)
+	if parent == nil {
+		for _, candidate := range groups {
+			if candidate.Slug == reference {
+				parent = candidate
+
+				break
+			}
+		}
+	}
+
+	if parent == nil {
+		return "", ErrParentNotFound
+	}
+
+	height := 1
+	if groupUID != "" {
+		if tree.IsInSubtree(groupUID, parent.UID) {
+			return "", ErrParentCycle
+		}
+
+		height = tree.Height(groupUID)
+	}
+
+	if tree.Depth(parent.UID)+height > models.MaxCheckGroupDepth {
+		return "", ErrTooDeep
+	}
+
+	return parent.UID, nil
 }

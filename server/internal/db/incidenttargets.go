@@ -185,7 +185,9 @@ func FindCoveringDeclaredIncidentOn(
 	args := []any{checkUID}
 
 	if checkGroupUID != "" {
-		covers += " OR t.check_group_uid = ?"
+		// A target on the group or on a group above it covers the check
+		// (spec 2026-12-08-02).
+		covers += " OR (t.check_group_uid IS NOT NULL AND ? IN (" + CheckGroupSubtreeSQL("t.check_group_uid") + "))"
 
 		args = append(args, checkGroupUID)
 	}
