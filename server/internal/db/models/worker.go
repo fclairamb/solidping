@@ -88,10 +88,19 @@ type Worker struct {
 	// check-job leases are freed at once. Nil: never reported (an in-process
 	// worker, or an agent too old to send one). Written only by
 	// checkjobsvc.ReleaseLeasesOnNewBoot, never by RegisterOrUpdateWorker.
-	BootID    *string    `bun:"boot_id"`
-	CreatedAt time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt *time.Time `bun:"deleted_at"`
+	// PoolSize, FastLaneReserved and MaxPoolHint are the check worker's
+	// capacity as it reported it at registration (spec 2026-12-08-01): its
+	// runner slots, the slots reserved for fast-lane checks, and the largest
+	// pool its memory limit allows. nil: not reported (a deported agent, or a
+	// worker that predates the fields). The daily scheduling review reads them
+	// to size a region; a region with an unreported worker gets no verdict.
+	PoolSize         *int       `bun:"pool_size"`
+	FastLaneReserved *int       `bun:"fast_lane_reserved"`
+	MaxPoolHint      *int       `bun:"max_pool_hint"`
+	BootID           *string    `bun:"boot_id"`
+	CreatedAt        time.Time  `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt        time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt        *time.Time `bun:"deleted_at"`
 }
 
 // Capability names, as stored verbatim in workers.capabilities and re-exported

@@ -64,9 +64,10 @@ estimate.
 **Score.** `peak / mean` of the profile, and the list of seconds above
 `target = mean × 1.5` (configurable).
 
-**Stored offset.** New nullable column `checks.phase_offset` (seconds,
-`0 <= phase_offset < period`, same validation shape as `region_spread`). When
-set, `NextAligned` uses it in place of `JitterFor(check.uid)`. When null, the
+**Stored offset.** New nullable column `checks.phase_offset_seconds` (folded
+into `[0, period)` when read), plus `checks.phase_offset_moved_at` for the
+cooldown. When set, `NextAlignedOffset` uses it in place of
+`JitterFor(check.uid)` (`scheduling.PhaseJitter`). When null, the
 current hash phase stays. Region spread keeps applying on top, so the regions of
 a check move together and stay evenly staggered. Every phase computation
 (reconcile, create, worker release, passive evaluator) goes through the one
@@ -83,32 +84,39 @@ helper, so they keep agreeing.
 4. Recompute and repeat, until no second is above target, or the daily budget
    is spent: at most 2 % of a region's checks moved per run (configurable).
 
-Hysteresis: a move is kept only if it lowers the peak by at least 5 %, and a
-check moved in the last 7 days is not moved again. The layout converges and
-then stays still, instead of reshuffling every night.
+Hysteresis: a move is kept only if the check's new seconds end up strictly
+below what the crowded second carried, only seconds above the threshold (and
+above 2 runner-seconds) are worked on, and a check moved in the last 7 days is
+not moved again. As a last guard the plan is dropped if the total excess load
+did not go down. The layout converges and then stays still, instead of
+reshuffling every night. (A first draft also required a 5 % gain on the whole
+excess per run; with a 2 % move budget that blocked every plan on a heavily
+crowded region, exactly when it is needed, so it was dropped.)
 
-**Applying a move.** Write `phase_offset`, then recompute the job's next
+**Applying a move.** Write `phase_offset_seconds`, then recompute the job's next
 `scheduled_at` with `NextAligned`. One interval is shorter or longer by at most
 the window, once. A run is never skipped: if the new phase would push the next
 run more than `period + window` away, the job keeps its current `scheduled_at`
 for that cycle and the new phase starts from the run after.
 
 **Excluded:** heartbeat / push checks (they are not scheduled by us), passive
-checks, checks with a period under 10 s, paused checks, and checks whose
-`phase_offset` was set by hand through the API (a `phase_offset_source` of
-`manual` vs `auto`, or simply: the job only touches offsets it wrote itself).
+checks, checks with a period under 10 s, paused checks, and crawl (bulk lane) checks. The
+offset is not exposed in the API: only the review writes it.
 
 **New checks.** Worth doing in the same change: at creation, pick the least
 loaded second of the region's profile (cached by the daily job) instead of the
 hash phase. New checks then land in the gaps and the daily job mostly has
-nothing to do.
+nothing to do. **Deferred to a follow-up:** it needs the region
+profiles cached between runs; the daily review already fixes a crowded new
+check within a day.
 
 ### Part 2: check-worker sizing
 
-**Make capacity visible.** Workers report their pool size
-(`server.check_worker.nb` after defaulting) and `fast_lane_reserved` with the
-heartbeat that already refreshes capabilities and version: two new nullable
-columns on `workers`. Null means unknown (a worker or agent that predates the
+**Make capacity visible.** In-process workers report their pool size
+(`server.check_worker.nb` after defaulting), `fast_lane_reserved` and a
+`max_pool_hint` when they register: three new nullable columns on `workers`
+(`pool_size`, `fast_lane_reserved`, `max_pool_hint`), kept when a later
+registration does not report them. Null means unknown (a worker or agent that predates the
 field), and a region with any unknown worker gets an "unknown capacity" verdict,
 never a wrong one.
 
@@ -142,23 +150,31 @@ to 40" when the host has room, or "add a worker" when it does not.
 
 ### Report, do not auto-adjust
 
-The job **applies Part 1** (bounded, reversible: clearing `phase_offset`
+The job **applies Part 1** (bounded, reversible: clearing `phase_offset_seconds`
 restores the hash phase) and **only reports Part 2**:
 
-- a log line and a `scheduling_review` result stored on the job, readable from
-  a `GET /api/mgmt/scheduling-review` endpoint next to the cost-distribution one;
+- a log line for the spread and one per region;
+- `GET /api/mgmt/scheduling/review` (super-admin), next to the
+  cost-distribution endpoint: the review run on demand as a dry run, so it
+  always shows the current state;
 - Prometheus gauges: `solidping_region_check_capacity`,
   `solidping_region_check_peak_busy`, `solidping_region_check_load_peak_ratio`,
   `solidping_region_sizing_verdict` (-1 remove, 0 ok, 1 add), so a Kubernetes
   HPA or an alert can act on it;
-- in SaaS mode, an ops notice (`internal/opsnotify`) when the verdict changes.
+- in SaaS mode, an ops notice (`internal/opsnotify`) when the verdict changes:
+  **deferred to a follow-up**. A new notice needs a subscribable event, its
+  copy in every dashboard locale and the dashboard checkbox; the gauge already
+  lets an alert fire on `solidping_region_sizing_verdict == 1`.
 
 Changing the pool size or the replica count stays the operator's: the pool size
 is read at start, replicas belong to the orchestrator, and a wrong automatic
 scale-down hides checks behind delay. An in-process auto-tune of the pool can
 come later, once the verdicts have been right for a while.
 
-Part 1 ships behind `server.scheduling.review.apply_spread` (default `true`).
+Part 1 ships behind `server.scheduling.review_apply_spread`
+(`SP_SCHEDULING_REVIEW_APPLY_SPREAD`, default `true`); the threshold and the
+budget are `SP_SCHEDULING_REVIEW_PEAK_RATIO` (1.5) and
+`SP_SCHEDULING_REVIEW_MAX_MOVES_PERCENT` (2).
 With it off, the job computes and reports the moves it would make, without
 writing them: a dry run to check the numbers on a real deployment first.
 
@@ -166,7 +182,7 @@ writing them: a dry run to check the numbers on a real deployment first.
 
 - One job, two parts, Part 1 before Part 2.
 - Per region.
-- Move by a stored `checks.phase_offset`, not by rewriting `scheduled_at` only
+- Move by a stored `checks.phase_offset_seconds`, not by rewriting `scheduled_at` only
   (the phase would snap back at the next run).
 - Window `±min(10 % of period, 30 s)`, budget 2 % of checks per region per day,
   7-day cooldown per check.
@@ -184,7 +200,7 @@ writing them: a dry run to check the numbers on a real deployment first.
 - Table tests for the profile builder (mixed periods, costs, regions).
 - Greedy mover: converges, respects window, budget, cooldown, exclusions, and
   never skips a run.
-- `NextAligned` with and without `phase_offset`, every caller agreeing (reuse
+- `NextAligned` with and without `phase_offset_seconds`, every caller agreeing (reuse
   the phase tests of spec `2026-07-05-08`).
 - Sizing verdict table: add / remove / ok / unknown capacity / N+1 floor.
 - SQLite and Postgres for the new columns.
