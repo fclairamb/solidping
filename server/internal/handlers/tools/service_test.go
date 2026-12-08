@@ -258,10 +258,10 @@ func TestRebindingCannotReachAPrivateAddress(t *testing.T) {
 			svc := newTestService(rebindingDNS(&calls))
 			port := tcpPort(t, private.Addr())
 
-			result, _, err := svc.Run(t.Context(), &Request{Type: typ, Target: "rebind.test:" + strconv.Itoa(port)})
-			if err == nil {
-				r.NotEqual("up", result.Status, "nothing listens on the vetted address")
-			}
+			// The status is not asserted: the vetted address is [::1] on a port
+			// only reserved on 127.0.0.1, and a parallel test's IPv6 server can
+			// hold that same port on [::1] and answer. What matters is below.
+			_, _, _ = svc.Run(t.Context(), &Request{Type: typ, Target: "rebind.test:" + strconv.Itoa(port)})
 
 			r.Equal(int32(1), calls.Load(), "the name was resolved once")
 			r.Equal(int32(0), accepted.Load(), "the private address was never dialed")

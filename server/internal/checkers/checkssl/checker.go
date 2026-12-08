@@ -124,6 +124,14 @@ type chainCertReport struct {
 	Issuer        string `json:"issuer"`
 	NotAfter      string `json:"notAfter"`
 	DaysRemaining int    `json:"daysRemaining"`
+	// SignatureAlgorithm is how the issuer signed this certificate (e.g.
+	// "SHA256-RSA", "ECDSA-SHA384", "ML-DSA-65").
+	SignatureAlgorithm string `json:"signatureAlgorithm"`
+	// PublicKeyAlgorithm is this certificate's key with its size (e.g.
+	// "RSA-2048", "ECDSA-P256").
+	PublicKeyAlgorithm string `json:"publicKeyAlgorithm"`
+	// PostQuantum is true when the signature algorithm is post-quantum.
+	PostQuantum bool `json:"postQuantum"`
 }
 
 // chainExpiry summarizes the whole presented chain: its per-cert report plus the
@@ -149,6 +157,10 @@ func analyzeChain(certs []*x509.Certificate) chainExpiry {
 			Issuer:        cert.Issuer.CommonName,
 			NotAfter:      cert.NotAfter.Format(time.RFC3339),
 			DaysRemaining: days,
+
+			SignatureAlgorithm: cert.SignatureAlgorithm.String(),
+			PublicKeyAlgorithm: publicKeyDescription(cert),
+			PostQuantum:        isPostQuantumSignature(cert),
 		})
 
 		if days < result.minDays {
@@ -163,12 +175,15 @@ func analyzeChain(certs []*x509.Certificate) chainExpiry {
 }
 
 type execParams struct {
-	port         int
-	warningDays  int
-	criticalDays int
-	timeout      time.Duration
-	serverName   string
-	host         string
+	port               int
+	warningDays        int
+	criticalDays       int
+	timeout            time.Duration
+	serverName         string
+	host               string
+	requirePostQuantum bool
+	// requirePostQuantumCertificate warns when the chain is not ML-DSA signed.
+	requirePostQuantumCertificate bool
 }
 
 func newExecParams(cfg *SSLConfig) execParams {
@@ -181,6 +196,9 @@ func newExecParams(cfg *SSLConfig) execParams {
 		timeout:      cfg.Timeout,
 		serverName:   cfg.ServerName,
 		host:         cfg.Host,
+
+		requirePostQuantum:            cfg.RequirePostQuantum,
+		requirePostQuantumCertificate: cfg.RequirePostQuantumCertificate,
 	}
 
 	if params.port == 0 {
@@ -316,6 +334,8 @@ func (c *SSLChecker) buildResult(
 	if severity == checkerdef.SeverityWarning {
 		output["certExpiryWarning"] = true
 	}
+
+	status = applyPostQuantum(&result.state, params, status, output)
 
 	return &checkerdef.Result{
 		Status:   status,
