@@ -554,7 +554,19 @@ func (s *Server) serveStatus0IndexForCustomHost(
 	}
 
 	meta := s.status0MetaForCustomHost(req, page)
-	data = []byte(injectStatus0Meta(string(data), &meta))
+	doc := injectStatus0Meta(string(data), &meta)
+
+	// The no-JS snapshot (issue #1296) goes through the same public lookup as
+	// the /s/ shell, so a password page, unlocked or not, never gets one: the
+	// lookup does not install the unlock grant, and injectStatus0NoScript
+	// renders `public` pages only.
+	if s.statusPagesService != nil {
+		if livePage, err := s.lookupPublicStatusPage(req, page.OrgSlug, page.Slug); err == nil {
+			doc = injectStatus0NoScript(req, doc, &livePage, page.OrgSlug)
+		}
+	}
+
+	data = []byte(doc)
 
 	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAge)
 	// On a custom domain the document origin IS the application origin, so
