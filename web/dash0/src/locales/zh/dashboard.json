@@ -167,6 +167,24 @@
     "later": "以后再说",
     "close": "关闭"
   },
+  "acquisition": {
+    "title": "您是如何知道 SolidPing 的？",
+    "body": "一个可选的回答能帮助我们了解大家从哪里找到我们。",
+    "placeholder": "选择一个答案",
+    "otherPlaceholder": "在哪里？（可选）",
+    "send": "发送",
+    "close": "关闭",
+    "privacy": "您的回答和电子邮件地址将发送给 SolidPing 团队。",
+    "sources": {
+      "search": "搜索引擎",
+      "github": "GitHub",
+      "article": "文章或视频",
+      "listing": "目录或应用商店",
+      "friend": "朋友或同事",
+      "ai": "AI 助手",
+      "other": "其他"
+    }
+  },
   "window": {
     "label": "可用率窗口",
     "24h": "24 小时",

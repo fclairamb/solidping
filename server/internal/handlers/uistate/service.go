@@ -42,6 +42,11 @@ const KeyPrefixOnboarding = "onboarding."
 // "star us on GitHub" prompt. It is stored as-is, with no org resolution.
 const KeyGitHubStar = "github-star"
 
+// KeyAcquisition is the user-global key keeping the answer to, or the
+// dismissal of, the one-time "How did you hear about SolidPing?" prompt
+// (`{source, other, at}` or `{dismissed: true, at}`).
+const KeyAcquisition = "acquisition"
+
 // maxOrgRefLength bounds the organization reference in a key. An org slug is
 // at most 20 characters and a UID is 36; 64 leaves room without letting an
 // arbitrary string through.
@@ -93,10 +98,11 @@ func isOrgRefShape(s string) bool {
 
 // ResolveKey validates a client-supplied key and returns the storage key.
 //
-// v1 accepts `github-star` (exact match) and `onboarding.<org>`, where `<org>` is an organization slug
-// or UID. The organization is resolved here and the stored key always names
-// its UID, so a later org rename does not orphan the preference while the
-// dashboard keeps passing the slug it already has in the URL.
+// v1 accepts `github-star` and `acquisition` (exact matches) and
+// `onboarding.<org>`, where `<org>` is an organization slug or UID. The
+// organization is resolved here and the stored key always names its UID, so
+// a later org rename does not orphan the preference while the dashboard keeps
+// passing the slug it already has in the URL.
 //
 // There is deliberately no membership gate: the row is the caller's own
 // private UI state, and requiring membership would 403 a super admin browsing
@@ -107,8 +113,8 @@ func isOrgRefShape(s string) bool {
 // information. A key naming a foreign org only writes the caller's own
 // user-scoped row, which is capped and one-per-org.
 func (s *Service) ResolveKey(ctx context.Context, key string) (string, error) {
-	if key == KeyGitHubStar {
-		return KeyGitHubStar, nil
+	if key == KeyGitHubStar || key == KeyAcquisition {
+		return key, nil
 	}
 
 	orgRef, found := strings.CutPrefix(key, KeyPrefixOnboarding)

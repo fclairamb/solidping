@@ -94,6 +94,7 @@ func (s *Server) setupSecurityHeaders(ctx context.Context) {
 	builder, errs := securityheaders.New(securityheaders.Options{
 		ExtraSources:        s.config.Headers.CSPExtraSources,
 		DashboardThirdParty: dashboardThirdPartyOrigins(s.config.PostHog),
+		DashboardConnect:    dashboardConnectOrigins(s.config.App),
 	})
 
 	for _, err := range errs {
@@ -294,4 +295,16 @@ func (s *Server) orgEmbedOrigins(ctx context.Context, orgUID string) []string {
 	}
 
 	return origins
+}
+
+// dashboardConnectOrigins lists the origins dash0 posts to without loading
+// code from them: the SolidPing contact service, which receives the answers
+// to the one-time "How did you hear about SolidPing?" prompt
+// (app.acquisitionprompt). Nothing is added when the prompt is off.
+func dashboardConnectOrigins(app config.AppConfig) []string {
+	if !app.AcquisitionPrompt {
+		return nil
+	}
+
+	return []string{config.ContactServiceURL}
 }

@@ -85,6 +85,7 @@ import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
 import { EmptyStateOnboarding } from "@/components/dashboard/empty-state-onboarding";
 import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { GitHubStarPrompt } from "@/components/dashboard/github-star-prompt";
+import { AcquisitionPrompt } from "@/components/dashboard/acquisition-prompt";
 import { KpiTile } from "@/components/shared/kpi-tile";
 import { PageHeader } from "@/components/shared/page-header";
 import { statusStyle } from "@/lib/status-style";
@@ -208,6 +209,8 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
   // Assume the checklist is up until it says otherwise, so the star prompt
   // never flashes in before the checklist has decided.
   const [onboardingVisible, setOnboardingVisible] = useState(true);
+  // Same for the acquisition prompt: the two one-time asks never stack.
+  const [acquisitionVisible, setAcquisitionVisible] = useState(false);
   const orgName = organizations.find((o) => o.slug === org)?.name || org;
   // Collection subscriptions: the dashboard shows org-wide check membership,
   // status/results (via the `checks` scope), incidents, and the activity
@@ -552,12 +555,21 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
 
           {/* Below the live status: the checklist is a one-time setup aid and
               must not push what is broken right now off the first screen. */}
+          {/* The one-time acquisition question is a single row: above the
+              checklist, so a long checklist does not push it out of sight. */}
+          <AcquisitionPrompt
+            totalChecks={totalChecksCount}
+            onVisibleChange={setAcquisitionVisible}
+          />
           <OnboardingChecklist
             org={org}
             totalChecks={totalChecksCount}
             onVisibleChange={setOnboardingVisible}
           />
-          <GitHubStarPrompt stats={stats} onboardingVisible={onboardingVisible} />
+          <GitHubStarPrompt
+            stats={stats}
+            onboardingVisible={onboardingVisible || acquisitionVisible}
+          />
 
           {incidentsCount > 0 ? (
             <ActiveIncidentsList

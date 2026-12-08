@@ -38,6 +38,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "account:sessions.methodOauth": ["fr", "de", "es", "zh"], // "OAuth"
   "account:sessions.methodLdap": ["fr", "de", "es", "zh"], // "LDAP"
   "account:sessions.methodGoogle": ["fr", "de", "es", "zh"], // "Google"
+  "dashboard:acquisition.sources.github": ["fr", "de", "es", "zh"], // "GitHub"
   "account:sessions.methodGithub": ["fr", "de", "es", "zh"], // "GitHub"
   "account:sessions.methodGitlab": ["fr", "de", "es", "zh"], // "GitLab"
   "account:sessions.methodMicrosoft": ["fr", "de", "es", "zh"], // "Microsoft"

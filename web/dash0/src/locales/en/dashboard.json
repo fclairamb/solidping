@@ -167,6 +167,24 @@
     "later": "Not now",
     "close": "Close"
   },
+  "acquisition": {
+    "title": "How did you hear about SolidPing?",
+    "body": "One optional answer helps us know where people find us.",
+    "placeholder": "Choose an answer",
+    "otherPlaceholder": "Where? (optional)",
+    "send": "Send",
+    "close": "Close",
+    "privacy": "Your answer and your email address are sent to the SolidPing team.",
+    "sources": {
+      "search": "A search engine",
+      "github": "GitHub",
+      "article": "An article or a video",
+      "listing": "A listing or an app store",
+      "friend": "A friend or a colleague",
+      "ai": "An AI assistant",
+      "other": "Other"
+    }
+  },
   "window": {
     "label": "Availability window",
     "24h": "24h",

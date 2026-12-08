@@ -263,6 +263,10 @@ type Options struct {
 	// from and posts to (an operator-configured PostHog host). Added to the
 	// dashboard's script-src and connect-src.
 	DashboardThirdParty []string
+	// DashboardConnect are origins the dashboard only posts to and never
+	// loads code from (the SolidPing contact service the acquisition prompt
+	// answers to). Added to the dashboard's connect-src alone.
+	DashboardConnect []string
 }
 
 // Builder renders the per-surface headers. It is immutable once built and safe
@@ -270,6 +274,7 @@ type Options struct {
 type Builder struct {
 	extras              []directive
 	dashboardThirdParty []string
+	dashboardConnect    []string
 }
 
 // New builds a Builder. Invalid extra-source entries are skipped and returned
@@ -285,7 +290,14 @@ func New(opts Options) (*Builder, []error) {
 		}
 	}
 
-	return &Builder{extras: extras, dashboardThirdParty: thirdParty}, errs
+	connect := make([]string, 0, len(opts.DashboardConnect))
+	for _, origin := range opts.DashboardConnect {
+		if origin != "" && isSafeSource(origin) && !containsString(connect, origin) {
+			connect = append(connect, origin)
+		}
+	}
+
+	return &Builder{extras: extras, dashboardThirdParty: thirdParty, dashboardConnect: connect}, errs
 }
 
 // applyExtras widens p with the operator's extra sources.
@@ -346,6 +358,7 @@ func (b *Builder) Dashboard(params Params) Headers {
 	if b != nil {
 		pol.add(dirScript, b.dashboardThirdParty...)
 		pol.add(dirConnect, b.dashboardThirdParty...)
+		pol.add(dirConnect, b.dashboardConnect...)
 	}
 
 	b.applyExtras(pol)

@@ -50,6 +50,17 @@ export function useGitHubStarEnabled(): boolean {
 }
 
 /**
+ * Where the answers to the acquisition prompt go, or undefined when the
+ * prompt is off (or the config is still loading).
+ */
+export function useAcquisitionContactUrl(): string | undefined {
+  const { data } = usePublicConfig();
+  const prompt = data?.acquisitionPrompt;
+
+  return prompt?.enabled && prompt.contactUrl ? prompt.contactUrl : undefined;
+}
+
+/**
  * Whether AI-authored js checks are offered (an AI provider is configured on
  * the server, spec 2026-10-03-07). Off while loading.
  */

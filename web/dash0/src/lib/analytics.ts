@@ -166,6 +166,8 @@ export interface PublicConfig {
   heartbeat?: HeartbeatPublicConfig;
   /** GitHub star link and prompt (SP_APP_STARPROMPT); a missing key means on. */
   githubStar?: { enabled: boolean };
+  /** One-time "How did you hear about SolidPing?" prompt (SP_APP_ACQUISITIONPROMPT). */
+  acquisitionPrompt?: { enabled: boolean; contactUrl?: string };
   /** AI-authored js checks (spec 2026-10-03-07): on when SP_AI_PROVIDER is set. */
   ai?: { enabled: boolean };
   runMode?: string;

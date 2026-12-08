@@ -553,6 +553,22 @@ func TestGetConfigGitHubStar(t *testing.T) {
 	require.False(t, star(serve(t, off)))
 }
 
+// TestBuild_AcquisitionPrompt: on, the dashboard learns where the answers go;
+// off, it gets no URL to post to.
+func TestBuild_AcquisitionPrompt(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	on := publicconfig.Build(&config.Config{App: config.AppConfig{AcquisitionPrompt: true}})
+	r.True(on.AcquisitionPrompt.Enabled)
+	r.Equal("https://contact.solidping.io", on.AcquisitionPrompt.ContactURL)
+
+	off := publicconfig.Build(&config.Config{App: config.AppConfig{AcquisitionPrompt: false}})
+	r.False(off.AcquisitionPrompt.Enabled)
+	r.Empty(off.AcquisitionPrompt.ContactURL)
+}
+
 // TestBuild_TelegramLoginEnabled: the dashboard learns that Sign in with
 // Telegram is on, so it asks for the password before connecting a chat
 // (spec 2026-11-13-03). Off, the key is not emitted at all.
