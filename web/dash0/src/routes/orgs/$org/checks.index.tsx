@@ -811,6 +811,7 @@ function CheckGroupSection({
   checksByUid,
   escalationPolicyByUid,
   onFilterGroup,
+  filterActive,
   forceExpanded,
   subGroups,
   hasSubGroups,
@@ -822,8 +823,11 @@ function CheckGroupSection({
   /** True when the group has sub-groups at all: an empty parent then shows
    * them rather than a "No checks" placeholder. */
   hasSubGroups: boolean;
-  /** Sets ?group=<slug> on the page. */
-  onFilterGroup: (slug: string) => void;
+  /** Sets ?group=<slug> on the page, or clears it when undefined. */
+  onFilterGroup: (slug: string | undefined) => void;
+  /** True when ?group= already names this group: its name then clears the
+   * filter instead of re-applying it (#1307). */
+  filterActive: boolean;
   /** True while a group filter is active: the single shown section opens. */
   forceExpanded: boolean;
   /** Fetches the stream's next page, if any and none is in flight. */
@@ -936,9 +940,11 @@ function CheckGroupSection({
             type="button"
             className="text-base font-semibold truncate text-left hover:underline"
             data-testid="group-filter-link"
+            aria-pressed={filterActive}
+            title={filterActive ? t("menu.showAllGroups") : t("menu.filterOnGroup")}
             onClick={(e) => {
               e.stopPropagation();
-              onFilterGroup(group.slug);
+              onFilterGroup(filterActive ? undefined : group.slug);
             }}
             // Keep Enter/Space from also toggling the header's collapse, but
             // let every other key bubble: Escape must still reach the page's
@@ -1746,6 +1752,7 @@ function ChecksIndexPage() {
         checksByUid={checksByUid}
         escalationPolicyByUid={escalationPolicyByUid}
         onFilterGroup={setGroupFilter}
+        filterActive={groupParam === group.slug}
         forceExpanded={Boolean(groupParam)}
         hasSubGroups={(groupTree.get(group.uid)?.length ?? 0) > 0}
         subGroups={renderGroupSections(group.uid, depth + 1)}

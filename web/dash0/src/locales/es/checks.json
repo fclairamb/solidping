@@ -79,7 +79,9 @@
     "moveDown": "Mover abajo",
     "deleteGroup": "Eliminar grupo",
     "expandGroup": "Expandir grupo",
-    "collapseGroup": "Contraer grupo"
+    "collapseGroup": "Contraer grupo",
+    "filterOnGroup": "Mostrar solo este grupo",
+    "showAllGroups": "Mostrar todos los grupos"
   },
   "dialog": {
     "deleteTitle": "Eliminar comprobación",

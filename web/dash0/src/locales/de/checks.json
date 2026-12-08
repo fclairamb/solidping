@@ -79,7 +79,9 @@
     "moveDown": "Nach unten",
     "deleteGroup": "Gruppe löschen",
     "expandGroup": "Gruppe erweitern",
-    "collapseGroup": "Gruppe einklappen"
+    "collapseGroup": "Gruppe einklappen",
+    "filterOnGroup": "Nur diese Gruppe anzeigen",
+    "showAllGroups": "Alle Gruppen anzeigen"
   },
   "dialog": {
     "deleteTitle": "Check löschen",
