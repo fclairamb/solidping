@@ -71,6 +71,8 @@
     "thresholdDegradedLabel": "Degraded threshold (%)",
     "thresholdDegradedPlaceholder": "99.0 (default)",
     "thresholdHint": "Availability bars render green at or above the up threshold, amber between the two, and red below the degraded threshold. Leave a field empty to use the platform default.",
+    "excludeMaintenance": "Exclude planned maintenance from availability",
+    "excludeMaintenanceHint": "Probes that run during an active maintenance window do not count against the bars or the uptime percentage. A bar that failed only during maintenance shows in the maintenance color.",
     "showResponseTimeHint": "Display response time chart for each check",
     "showSubscriptionsHint": "Let visitors subscribe to status updates by email and RSS/Atom.",
     "publicationTitle": "Incident publication",

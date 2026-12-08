@@ -165,3 +165,61 @@ func TestBucketStatsAddKeepsMaintenanceSubsetSeparate(t *testing.T) {
 	r.True(ok)
 	r.InDelta(71.0526, excludedPct, 0.001)
 }
+
+// TestClassifyStatsExcludingMaintenance pins the status page rule of spec
+// 2026-12-08-06. The first row is the positive control: a bucket without any
+// maintenance probe must classify exactly like ClassifyStats.
+func TestClassifyStatsExcludingMaintenance(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name       string
+		stats      BucketStats
+		wantStatus string
+		wantUp     int
+		wantTotal  int
+	}{
+		{
+			name:       "no maintenance keeps the plain classification",
+			stats:      BucketStats{Up: 90, Total: 100},
+			wantStatus: StatusDown, wantUp: 90, wantTotal: 100,
+		},
+		{
+			name:       "failures only during maintenance render maintenance",
+			stats:      BucketStats{Up: 90, Total: 100, MaintUp: 0, MaintTotal: 10},
+			wantStatus: StatusMaintenance, wantUp: 90, wantTotal: 90,
+		},
+		{
+			name:       "bucket measured only during maintenance is maintenance, not no data",
+			stats:      BucketStats{Up: 3, Total: 10, MaintUp: 3, MaintTotal: 10},
+			wantStatus: StatusMaintenance, wantUp: 0, wantTotal: 0,
+		},
+		{
+			name:       "maintenance without failures stays up",
+			stats:      BucketStats{Up: 100, Total: 100, MaintUp: 10, MaintTotal: 10},
+			wantStatus: StatusUp, wantUp: 90, wantTotal: 90,
+		},
+		{
+			name:       "an outage outside the window keeps its red",
+			stats:      BucketStats{Up: 80, Total: 100, MaintUp: 0, MaintTotal: 10},
+			wantStatus: StatusDown, wantUp: 80, wantTotal: 90,
+		},
+		{
+			name:       "an empty bucket is still no data",
+			stats:      BucketStats{},
+			wantStatus: StatusNoData, wantUp: 0, wantTotal: 0,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			effective, status := ClassifyStatsExcludingMaintenance(tc.stats, 99.9, 99.0)
+			r.Equal(tc.wantStatus, status)
+			r.Equal(tc.wantUp, effective.Up)
+			r.Equal(tc.wantTotal, effective.Total)
+		})
+	}
+}

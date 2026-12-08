@@ -279,8 +279,9 @@ func resolveSettingsUpdate(
 			next.Availability = nil
 		} else {
 			next.Availability = &models.AvailabilitySettings{
-				ThresholdUp:       req.Settings.Availability.ThresholdUp,
-				ThresholdDegraded: req.Settings.Availability.ThresholdDegraded,
+				ThresholdUp:        req.Settings.Availability.ThresholdUp,
+				ThresholdDegraded:  req.Settings.Availability.ThresholdDegraded,
+				ExcludeMaintenance: req.Settings.Availability.ExcludeMaintenance,
 			}
 		}
 	}
@@ -804,8 +805,9 @@ type StatusPageSummary struct {
 // AvailabilitySettingsResponse mirrors models.AvailabilitySettings on the
 // wire — nil fields mean "using the default".
 type AvailabilitySettingsResponse struct {
-	ThresholdUp       *float64 `json:"thresholdUp,omitempty"`
-	ThresholdDegraded *float64 `json:"thresholdDegraded,omitempty"`
+	ThresholdUp        *float64 `json:"thresholdUp,omitempty"`
+	ThresholdDegraded  *float64 `json:"thresholdDegraded,omitempty"`
+	ExcludeMaintenance *bool    `json:"excludeMaintenance,omitempty"`
 }
 
 // SettingsResponse mirrors models.StatusPageSettings on the wire.
@@ -1052,7 +1054,14 @@ type ResponseTimePoint struct {
 	// availability math of its own.
 	TotalChecks      int `json:"totalChecks,omitempty"`
 	SuccessfulChecks int `json:"successfulChecks,omitempty"`
-	// AvailabilityStatus is the shared up/degraded/down/noData vocabulary
+	// MaintenanceChecks / MaintenanceFailures are the probes of this slot that
+	// ran during an active maintenance window, and how many of them failed.
+	// They are set only on a page that excludes maintenance (spec
+	// 2026-12-08-06), where TotalChecks / SuccessfulChecks no longer include
+	// them: the client needs them to classify a merged multi-region slot.
+	MaintenanceChecks   int `json:"maintenanceChecks,omitempty"`
+	MaintenanceFailures int `json:"maintenanceFailures,omitempty"`
+	// AvailabilityStatus is the shared up/degraded/down/noData/maintenance vocabulary
 	// (uptimebar.Classify) applied to AvailabilityPct with the PAGE's effective
 	// thresholds — the same classifier and the same thresholds as the
 	// availability bar above the chart, so the two can never disagree about the
@@ -1079,8 +1088,9 @@ type ResponseTimeSeries struct {
 // threshold section on write, decoded with unknown keys rejected
 // (DisallowUnknownFields, applied by the handler — see parseSettingsField).
 type AvailabilitySettingsInput struct {
-	ThresholdUp       *float64 `json:"thresholdUp,omitempty"`
-	ThresholdDegraded *float64 `json:"thresholdDegraded,omitempty"`
+	ThresholdUp        *float64 `json:"thresholdUp,omitempty"`
+	ThresholdDegraded  *float64 `json:"thresholdDegraded,omitempty"`
+	ExcludeMaintenance *bool    `json:"excludeMaintenance,omitempty"`
 }
 
 // SettingsInput mirrors status_pages.settings on write. Availability is nil
@@ -1437,8 +1447,9 @@ func createRequestAvailability(req *CreateStatusPageRequest) *models.Availabilit
 	}
 
 	return &models.AvailabilitySettings{
-		ThresholdUp:       req.Settings.Availability.ThresholdUp,
-		ThresholdDegraded: req.Settings.Availability.ThresholdDegraded,
+		ThresholdUp:        req.Settings.Availability.ThresholdUp,
+		ThresholdDegraded:  req.Settings.Availability.ThresholdDegraded,
+		ExcludeMaintenance: req.Settings.Availability.ExcludeMaintenance,
 	}
 }
 
@@ -3617,6 +3628,7 @@ func (s *Service) enrichWithAvailability(
 	// Build availability data for each resource
 	period := string(pagePeriod(page))
 	upThreshold, degradedThreshold := page.Settings.EffectiveThresholds()
+	excludeMaintenance := page.Settings.EffectiveExcludeMaintenance()
 
 	memberChecks := s.memberChecks(ctx, orgUID, checkUIDs)
 
@@ -3628,7 +3640,7 @@ func (s *Service) enrichWithAvailability(
 			availData := buildAvailabilityData(
 				merged, resourceRecentResults(recentByCheck, resource, memberUIDs),
 				todayStart, historyDays, page.ShowAvailability, page.ShowResponseTime,
-				upThreshold, degradedThreshold,
+				upThreshold, degradedThreshold, excludeMaintenance,
 			)
 			applyCoverage(availData, bucketsByCheck, 24*time.Hour, pickChecks(memberChecks, memberUIDs), now)
 			availData.Period = period
@@ -3969,18 +3981,21 @@ func (s *Service) fetchResponseTimeSeam(
 func seamResult(bin *models.ResponseTimeBin) *models.Result {
 	status := uptimebar.DominantStatus(bin.StatusCounts)
 	totalChecks, successfulChecks := bin.Total, bin.Up
+	maintChecks, maintSuccessful := bin.MaintTotal, bin.MaintUp
 
 	row := &models.Result{
-		PeriodType:       models.PeriodTypeSeam,
-		CheckUID:         bin.CheckUID,
-		Region:           bin.Region,
-		PeriodStart:      bin.BinStart,
-		TotalChecks:      &totalChecks,
-		SuccessfulChecks: &successfulChecks,
-		DurationP95:      bin.DurationP95,
-		DurationAvg:      bin.DurationAvg,
-		DurationMin:      bin.DurationMin,
-		DurationMax:      bin.DurationMax,
+		PeriodType:                  models.PeriodTypeSeam,
+		CheckUID:                    bin.CheckUID,
+		Region:                      bin.Region,
+		PeriodStart:                 bin.BinStart,
+		TotalChecks:                 &totalChecks,
+		SuccessfulChecks:            &successfulChecks,
+		MaintenanceChecks:           &maintChecks,
+		MaintenanceSuccessfulChecks: &maintSuccessful,
+		DurationP95:                 bin.DurationP95,
+		DurationAvg:                 bin.DurationAvg,
+		DurationMin:                 bin.DurationMin,
+		DurationMax:                 bin.DurationMax,
 	}
 
 	// A bin with no countable probe at all has no status to report; leaving it
@@ -4415,6 +4430,7 @@ func (s *Service) enrichHourly(
 
 	recentByCheck := s.fetchRecentResults(ctx, orgUID, checkUIDs, page.ShowResponseTime, bucketStart, hints)
 	upThreshold, degradedThreshold := page.Settings.EffectiveThresholds()
+	excludeMaintenance := page.Settings.EffectiveExcludeMaintenance()
 
 	memberChecks := s.memberChecks(ctx, orgUID, checkUIDs)
 
@@ -4427,7 +4443,7 @@ func (s *Service) enrichHourly(
 				merged,
 				resourceRecentResults(recentByCheck, resource, memberUIDs), bucketStart,
 				page.ShowAvailability, page.ShowResponseTime,
-				upThreshold, degradedThreshold,
+				upThreshold, degradedThreshold, excludeMaintenance,
 			)
 			applyCoverage(availData, bucketsByCheck, time.Hour, pickChecks(memberChecks, memberUIDs), now)
 			availData.Period = string(models.StatusPagePeriod24h)
@@ -4513,6 +4529,7 @@ func buildHourlyAvailabilityData(
 	byBucket map[time.Time]uptimebar.BucketStats, recentResultsByRegion map[string][]*models.Result,
 	bucketStart time.Time,
 	showAvailability, showResponseTime bool, upThreshold, degradedThreshold float64,
+	excludeMaintenance bool,
 ) *ResourceAvailabilityData {
 	data := &ResourceAvailabilityData{}
 
@@ -4534,13 +4551,10 @@ func buildHourlyAvailabilityData(
 			}
 
 			if stats, ok := byBucket[bucket]; ok {
-				if pct, hasData := stats.AvailabilityPct(); hasData {
-					point.AvailabilityPct = pct
-					point.Status = availabilityToStatus(pct, stats.Total-stats.Up, upThreshold, degradedThreshold)
-
-					totalWeightedAvail += pct * float64(stats.Total)
-					totalChecksSum += stats.Total
-				}
+				weighted, total := fillAvailabilityPoint(
+					&point, stats, upThreshold, degradedThreshold, excludeMaintenance)
+				totalWeightedAvail += weighted
+				totalChecksSum += total
 			}
 
 			points = append(points, point)
@@ -4556,7 +4570,7 @@ func buildHourlyAvailabilityData(
 
 	if showResponseTime {
 		data.ResponseTimeSeries = buildResponseTimeSeries(
-			recentResultsByRegion, upThreshold, degradedThreshold)
+			recentResultsByRegion, upThreshold, degradedThreshold, excludeMaintenance)
 	}
 
 	return data
@@ -4571,7 +4585,7 @@ func buildHourlyAvailabilityData(
 func buildAvailabilityData(
 	byBucket map[time.Time]uptimebar.BucketStats, recentResultsByRegion map[string][]*models.Result,
 	todayStart time.Time, historyDays int, showAvailability, showResponseTime bool,
-	upThreshold, degradedThreshold float64,
+	upThreshold, degradedThreshold float64, excludeMaintenance bool,
 ) *ResourceAvailabilityData {
 	data := &ResourceAvailabilityData{}
 	historyDays = ClampHistoryDays(historyDays)
@@ -4594,13 +4608,10 @@ func buildAvailabilityData(
 			}
 
 			if stats, ok := byBucket[day]; ok {
-				if pct, hasData := stats.AvailabilityPct(); hasData {
-					point.AvailabilityPct = pct
-					point.Status = availabilityToStatus(pct, stats.Total-stats.Up, upThreshold, degradedThreshold)
-
-					totalWeightedAvail += pct * float64(stats.Total)
-					totalChecksSum += stats.Total
-				}
+				weighted, total := fillAvailabilityPoint(
+					&point, stats, upThreshold, degradedThreshold, excludeMaintenance)
+				totalWeightedAvail += weighted
+				totalChecksSum += total
 			}
 
 			daily = append(daily, point)
@@ -4616,7 +4627,7 @@ func buildAvailabilityData(
 
 	if showResponseTime {
 		data.ResponseTimeSeries = buildResponseTimeSeries(
-			recentResultsByRegion, upThreshold, degradedThreshold)
+			recentResultsByRegion, upThreshold, degradedThreshold, excludeMaintenance)
 	}
 
 	return data
@@ -4638,6 +4649,7 @@ func buildAvailabilityData(
 // old single-series behavior always did.
 func buildResponseTimeSeries(
 	recentResultsByRegion map[string][]*models.Result, upThreshold, degradedThreshold float64,
+	excludeMaintenance bool,
 ) []ResponseTimeSeries {
 	if len(recentResultsByRegion) == 0 {
 		return nil
@@ -4653,7 +4665,8 @@ func buildResponseTimeSeries(
 	series := make([]ResponseTimeSeries, 0, len(regionKeys))
 
 	for _, key := range regionKeys {
-		points := buildResponseTimeData(recentResultsByRegion[key], upThreshold, degradedThreshold)
+		points := buildResponseTimeData(
+			recentResultsByRegion[key], upThreshold, degradedThreshold, excludeMaintenance)
 		if !responseTimePointsHaveSignal(points) {
 			continue
 		}
@@ -4692,7 +4705,7 @@ func responseTimePointsHaveSignal(points []ResponseTimePoint) bool {
 }
 
 func buildResponseTimeData(
-	recentResults []*models.Result, upThreshold, degradedThreshold float64,
+	recentResults []*models.Result, upThreshold, degradedThreshold float64, excludeMaintenance bool,
 ) []ResponseTimePoint {
 	rtData := make([]ResponseTimePoint, 0, len(recentResults))
 
@@ -4723,14 +4736,29 @@ func buildResponseTimeData(
 		// abandoned attempts leave both numerator and denominator alone, and
 		// warning counts as up.
 		stats := uptimebar.StatsForResult(recentResult)
+		availabilityStatus := uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold)
+
+		// On a page that excludes maintenance (spec 2026-12-08-06) the counts
+		// the strip shows are the ones left once the maintenance probes are
+		// removed, and the maintenance subset travels alongside so the client
+		// can classify a merged multi-region slot by the same rule.
+		var maintTotal, maintFailures int
+		if excludeMaintenance && stats.MaintTotal > 0 {
+			maintTotal = min(stats.MaintTotal, stats.Total)
+			maintFailures = maintTotal - min(stats.MaintUp, stats.Up, maintTotal)
+			stats, availabilityStatus = uptimebar.ClassifyStatsExcludingMaintenance(
+				stats, upThreshold, degradedThreshold)
+		}
 
 		point := ResponseTimePoint{
-			Time:               recentResult.PeriodStart.UTC().Format(time.RFC3339),
-			DurationP95:        duration,
-			Status:             statusStr,
-			TotalChecks:        stats.Total,
-			SuccessfulChecks:   stats.Up,
-			AvailabilityStatus: uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold),
+			Time:                recentResult.PeriodStart.UTC().Format(time.RFC3339),
+			DurationP95:         duration,
+			Status:              statusStr,
+			TotalChecks:         stats.Total,
+			SuccessfulChecks:    stats.Up,
+			MaintenanceChecks:   maintTotal,
+			MaintenanceFailures: maintFailures,
+			AvailabilityStatus:  availabilityStatus,
 		}
 
 		if pct, ok := stats.AvailabilityPct(); ok {
@@ -4759,6 +4787,9 @@ const (
 	statusWarning   = "warning"
 	statusDegraded  = uptimebar.StatusDegraded
 	statusDownValue = uptimebar.StatusDown
+	// statusMaintenance is an availability bucket that failed only during
+	// planned maintenance, or was measured only during it (spec 2026-12-08-06).
+	statusMaintenance = uptimebar.StatusMaintenance
 	// statusStale is a component nobody is measuring right now (spec
 	// 2026-09-25-02): rendered as the neutral "No data, last checked …",
 	// never as "operational".
@@ -4786,6 +4817,43 @@ const (
 // of this file reads.
 func availabilityToStatus(pct float64, failures int, upThreshold, degradedThreshold float64) string {
 	return uptimebar.Classify(pct, failures, upThreshold, degradedThreshold)
+}
+
+// fillAvailabilityPoint sets one availability bar segment from its bucket and
+// returns what the bucket adds to the resource's overall percentage: the
+// weighted percentage and the probe count it weighs.
+//
+// With excludeMaintenance (the page default, spec 2026-12-08-06) the probes
+// recorded during an active maintenance window leave both the segment's
+// percentage and the overall one, and a segment that failed only during
+// maintenance reads "maintenance" instead of amber or red. A segment measured
+// only during maintenance therefore adds nothing to the overall percentage,
+// exactly like a day with no data, but it renders blue rather than gray.
+func fillAvailabilityPoint(
+	point *AvailabilityPoint, stats uptimebar.BucketStats,
+	upThreshold, degradedThreshold float64, excludeMaintenance bool,
+) (float64, int) {
+	if excludeMaintenance {
+		var status string
+
+		stats, status = uptimebar.ClassifyStatsExcludingMaintenance(stats, upThreshold, degradedThreshold)
+		if status == statusMaintenance {
+			point.Status = status
+		}
+	}
+
+	pct, hasData := stats.AvailabilityPct()
+	if !hasData {
+		return 0, 0
+	}
+
+	point.AvailabilityPct = pct
+
+	if point.Status != statusMaintenance {
+		point.Status = availabilityToStatus(pct, stats.Total-stats.Up, upThreshold, degradedThreshold)
+	}
+
+	return pct * float64(stats.Total), stats.Total
 }
 
 // --- Helpers ---
@@ -5320,8 +5388,9 @@ func convertSettingsToResponse(settings models.StatusPageSettings) *SettingsResp
 
 	if settings.Availability != nil {
 		resp.Availability = &AvailabilitySettingsResponse{
-			ThresholdUp:       settings.Availability.ThresholdUp,
-			ThresholdDegraded: settings.Availability.ThresholdDegraded,
+			ThresholdUp:        settings.Availability.ThresholdUp,
+			ThresholdDegraded:  settings.Availability.ThresholdDegraded,
+			ExcludeMaintenance: settings.Availability.ExcludeMaintenance,
 		}
 	}
 

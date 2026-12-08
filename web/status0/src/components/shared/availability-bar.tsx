@@ -206,7 +206,14 @@ export function AvailabilityBar({
                   ? formatHour(hoveredPoint)
                   : formatDate(hoveredPoint.date)}
               </p>
-              {hoveredPoint.status !== "noData" ? (
+              {hoveredPoint.status === "maintenance" ? (
+                <p
+                  className="mt-0.5 pl-3.5 text-muted-foreground"
+                  data-testid="availability-bar-maintenance"
+                >
+                  {t("scheduledMaintenance")}
+                </p>
+              ) : hoveredPoint.status !== "noData" ? (
                 <p className="mt-0.5 pl-3.5 text-muted-foreground tabular-nums">
                   {hoveredPoint.availabilityPct.toFixed(2)}% {t("uptime")}
                 </p>

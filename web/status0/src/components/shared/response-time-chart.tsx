@@ -175,11 +175,13 @@ function AvailabilityStrip({
   cells,
   locale,
   noDataLabel,
+  maintenanceLabel,
   testId,
 }: {
   cells: AvailabilityCell[];
   locale: string;
   noDataLabel: string;
+  maintenanceLabel: string;
   testId: string;
 }) {
   if (cells.length === 0) return null;
@@ -221,9 +223,11 @@ function AvailabilityStrip({
             style={{ backgroundColor: fill, opacity, flex: weight(index) }}
             data-status={cell.status}
             title={
-              cell.total > 0
-                ? `${stamp} — ${pctLabel} (${cell.up}/${cell.total})`
-                : `${stamp} — ${noDataLabel}`
+              cell.status === "maintenance"
+                ? `${stamp} — ${maintenanceLabel}`
+                : cell.total > 0
+                  ? `${stamp} — ${pctLabel} (${cell.up}/${cell.total})`
+                  : `${stamp} — ${noDataLabel}`
             }
           />
         );
@@ -336,6 +340,7 @@ export function ResponseTimeChart({
           cells={singleSeriesCells}
           locale={displayLocale(i18n)}
           noDataLabel={t("noData")}
+          maintenanceLabel={t("scheduledMaintenance")}
           testId="response-time-chart-availability-strip"
         />
       </div>
@@ -381,6 +386,8 @@ export function ResponseTimeChart({
         total,
         upThreshold,
         degradedThreshold,
+        (row.availMaint as number | undefined) ?? 0,
+        (row.availMaintFailures as number | undefined) ?? 0,
       ),
       up,
       total,
@@ -514,6 +521,7 @@ export function ResponseTimeChart({
         cells={multiSeriesCells}
         locale={displayLocale(i18n)}
         noDataLabel={t("noData")}
+        maintenanceLabel={t("scheduledMaintenance")}
         testId="response-time-chart-availability-strip"
       />
     </div>

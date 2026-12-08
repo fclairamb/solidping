@@ -184,7 +184,7 @@ func TestBuildAvailabilityData_ClampsHistoryDays(t *testing.T) {
 
 	for days, want := range map[int]int{-1: 1, 0: 1, 30: 30, 91: 90, 2000000000: 90} {
 		out := buildAvailabilityData(nil, nil, todayUTC, days, true, false,
-			models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded)
+			models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false)
 		r.Len(out.DailyAvailability, want, "historyDays=%d", days)
 	}
 }

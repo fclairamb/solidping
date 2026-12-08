@@ -37,6 +37,10 @@ export interface CombinedRow {
    * server applies the same rule when it buckets "all regions"). */
   availUp?: number;
   availTotal?: number;
+  /** Probes of the slot that ran during planned maintenance, and the failed
+   * ones among them, summed the same way (spec 2026-12-08-06). */
+  availMaint?: number;
+  availMaintFailures?: number;
   [field: string]: string | number | null | undefined;
 }
 
@@ -210,6 +214,11 @@ export function buildCombinedRows(series: ResponseTimeSeries[]): CombinedRow[] {
     if (sample.point.totalChecks) {
       row.availUp = (row.availUp ?? 0) + (sample.point.successfulChecks ?? 0);
       row.availTotal = (row.availTotal ?? 0) + sample.point.totalChecks;
+    }
+    if (sample.point.maintenanceChecks) {
+      row.availMaint = (row.availMaint ?? 0) + sample.point.maintenanceChecks;
+      row.availMaintFailures =
+        (row.availMaintFailures ?? 0) + (sample.point.maintenanceFailures ?? 0);
     }
     filled.add(sample.index);
   }

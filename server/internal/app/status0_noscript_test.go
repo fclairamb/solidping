@@ -415,3 +415,27 @@ func TestServeStatus0IndexForCustomHost_NoScript(t *testing.T) {
 		})
 	}
 }
+
+// TestNoScriptAvailability_MaintenanceBar pins the no-JS rendering of a bar that
+// failed only during planned maintenance (spec 2026-12-08-06): the blue "maint"
+// class and the maintenance label, never a percentage. The up bar beside it is
+// the positive control.
+func TestNoScriptAvailability_MaintenanceBar(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	labels := noScriptLocales()["en"]
+	item := &noScriptItem{}
+	noScriptAvailability(item, &statuspages.ResourceAvailabilityData{
+		DailyAvailability: []statuspages.AvailabilityPoint{
+			{Date: "2026-12-07", Status: "maintenance", AvailabilityPct: 80},
+			{Date: "2026-12-08", Status: "up", AvailabilityPct: 100},
+		},
+	}, &labels)
+
+	r.Len(item.Bars, 2)
+	r.Equal("maint", item.Bars[0].Class)
+	r.Equal("2026-12-07: "+labels.Maintenance, item.Bars[0].Title)
+	r.Equal("ok", item.Bars[1].Class)
+	r.Contains(item.Bars[1].Title, "100.00%")
+}

@@ -26,6 +26,12 @@ const (
 	// StatusDown is availability below the degraded threshold with more than one
 	// failed sample.
 	StatusDown = "down"
+	// StatusMaintenance is a bucket whose failures all fell inside an active
+	// maintenance window, or that was measured only during one. It is only ever
+	// produced by ClassifyStatsExcludingMaintenance, i.e. on a status page that
+	// excludes maintenance from its availability (spec 2026-12-08-06); the
+	// front ends paint it blue, the color the page already uses for maintenance.
+	StatusMaintenance = "maintenance"
 )
 
 // DefaultThresholds returns the platform's default up/degraded availability
@@ -87,4 +93,40 @@ func ClassifyStats(stats BucketStats, upThreshold, degradedThreshold float64) st
 	}
 
 	return Classify(pct, stats.Total-stats.Up, upThreshold, degradedThreshold)
+}
+
+// ClassifyStatsExcludingMaintenance is ClassifyStats for a surface that leaves
+// planned maintenance out of its availability (spec 2026-12-08-06). It returns
+// the bucket with the maintenance-tagged probes removed, which is what the
+// caller must use for every percentage it shows or averages, and its status:
+//
+//   - a bucket with no maintenance-tagged probe classifies exactly like
+//     ClassifyStats, so a page that never had maintenance is unchanged;
+//   - a bucket measured only during maintenance is StatusMaintenance, never
+//     "no data": it was measured, the probes just do not count;
+//   - a bucket that failed during maintenance and is up once those probes are
+//     removed is StatusMaintenance, so the planned failure stays visible in
+//     its own color instead of being painted green;
+//   - otherwise the remaining probes decide. A real outage outside the window
+//     keeps its amber or red, whatever happened inside it.
+func ClassifyStatsExcludingMaintenance(
+	stats BucketStats, upThreshold, degradedThreshold float64,
+) (BucketStats, string) {
+	if stats.MaintTotal <= 0 {
+		return stats, ClassifyStats(stats, upThreshold, degradedThreshold)
+	}
+
+	effective := stats.ExcludingMaintenance()
+	if effective.Total == 0 {
+		return effective, StatusMaintenance
+	}
+
+	status := ClassifyStats(effective, upThreshold, degradedThreshold)
+
+	maintFailures := min(stats.MaintTotal, stats.Total) - min(stats.MaintUp, stats.Up)
+	if maintFailures > 0 && status == StatusUp {
+		return effective, StatusMaintenance
+	}
+
+	return effective, status
 }
