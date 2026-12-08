@@ -91,6 +91,8 @@ type Session struct {
 	browserCtx context.Context //nolint:containedctx // the session IS a context-bound resource
 	// cancels tears the chromedp contexts down, innermost first.
 	cancels []context.CancelFunc
+	// launch records Chrome's command line, to explain a start failure.
+	launch *launchRecorder
 	// release returns the concurrency slot. Called exactly once, by Close.
 	release func()
 
@@ -221,7 +223,7 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 		}
 	}
 
-	session := &Session{release: release}
+	session := &Session{release: release, launch: &launchRecorder{}}
 	guard := egress.FromContext(probeCtx)
 
 	if err := session.startProxy(probeCtx, guard, current); err != nil {
@@ -235,7 +237,9 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 		session.envProxy = envProxyFromEnvironment()
 	}
 
-	allocCtx, allocCancel := allocator(sessionCtx, current, pin, session.proxy, session.envProxy)
+	allocCtx, allocCancel := allocator(
+		sessionCtx, current, pin, session.proxy, session.envProxy, session.launch,
+	)
 	browserCtx, browserCancel := browserContext(allocCtx, current, session.proxy, session.envProxy)
 
 	session.browserCtx = browserCtx
@@ -254,6 +258,8 @@ func openSessionPinned(sessionCtx, probeCtx context.Context, pin *hostPin) (*Ses
 		}
 
 		release()
+
+		err = recoverStartOutput(probeCtx, session.launch, err)
 
 		failure := &infraError{msg: openFailureMessage(current, err)}
 		recordOpenOutcome(failure)
@@ -369,6 +375,20 @@ func cdpUnreachableMessage(cdpURL string, err error) string {
 	return "cannot reach the remote Chrome (CDP) endpoint " + cdpURL + ": " + err.Error() +
 		" — check that the headless-shell sidecar is running and that " +
 		"SP_CHECKERS_BROWSER_CDP_URL points at it"
+}
+
+// recoverStartOutput restores the output chromedp lost for a Chrome that died
+// at once (see emptyStartFailure) by running the same command line again.
+func recoverStartOutput(ctx context.Context, launch *launchRecorder, err error) error {
+	if err.Error() != emptyStartFailure {
+		return err
+	}
+
+	if output := launch.diagnose(ctx); output != "" {
+		return errors.New(emptyStartFailure + output) //nolint:err113 // carries Chrome's output
+	}
+
+	return err
 }
 
 // openFailureMessage classifies a failed eager allocate into the two messages

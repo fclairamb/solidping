@@ -561,6 +561,7 @@ func browserWasAllocated(ctx context.Context) bool {
 // allocator otherwise.
 func allocator(
 	ctx context.Context, current Settings, pin *hostPin, proxy *egressProxy, env *envProxy,
+	launch *launchRecorder,
 ) (context.Context, context.CancelFunc) {
 	if current.Remote() {
 		return chromedp.NewRemoteAllocator(ctx, current.CDPURL)
@@ -570,6 +571,9 @@ func allocator(
 	// array and appending to a full slice of it would write into it.
 	opts := append([]chromedp.ExecAllocatorOption{}, chromedp.DefaultExecAllocatorOptions[:]...)
 	opts = append(opts, chromedp.WSURLReadTimeout(chromeStartTimeout))
+	if launch != nil {
+		opts = append(opts, chromedp.ModifyCmdFunc(launch.record))
+	}
 	// The sandbox stays on unless the operator turned it off (see
 	// sandboxExecFlags). chromedp's defaults already carry
 	// disable-dev-shm-usage.

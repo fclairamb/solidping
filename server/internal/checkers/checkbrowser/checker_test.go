@@ -410,7 +410,7 @@ func TestExecAllocatorCommandLine(t *testing.T) {
 			current := tc.settings
 			current.ChromePath = fake
 
-			allocCtx, allocCancel := allocator(t.Context(), current, nil, nil, nil)
+			allocCtx, allocCancel := allocator(t.Context(), current, nil, nil, nil, nil)
 			defer allocCancel()
 
 			browserCtx, browserCancel := chromedp.NewContext(allocCtx)
