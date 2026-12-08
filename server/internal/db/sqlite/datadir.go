@@ -33,7 +33,7 @@ func checkDataDirWritable(dataDir, dbPath string) error {
 	// The directory can be writable while an existing database (or its WAL
 	// files) belongs to another user, e.g. after a restore done as root.
 	for _, path := range []string{dbPath, dbPath + "-wal", dbPath + "-shm"} {
-		file, openErr := os.OpenFile(path, os.O_RDWR, 0) //nolint:gosec // path built from the configured data dir
+		file, openErr := os.OpenFile(path, os.O_RDWR, 0)
 		if errors.Is(openErr, os.ErrNotExist) {
 			continue
 		}
