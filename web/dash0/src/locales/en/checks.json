@@ -79,7 +79,9 @@
     "moveDown": "Move Down",
     "deleteGroup": "Delete Group",
     "expandGroup": "Expand group",
-    "collapseGroup": "Collapse group"
+    "collapseGroup": "Collapse group",
+    "filterOnGroup": "Show only this group",
+    "showAllGroups": "Show all groups"
   },
   "dialog": {
     "deleteTitle": "Delete Check",

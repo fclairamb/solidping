@@ -119,6 +119,22 @@ test.describe("Checks list group filter", () => {
     await expect(checkRowLocator(page, names.loose)).toHaveCount(0);
   });
 
+  test("clicking the active group's name again clears the filter", async ({ page }) => {
+    const betaLink = page
+      .getByTestId("group-filter-link")
+      .filter({ has: page.locator('[data-testid="group-name"][data-group-name="Beta Group"]') });
+    await expect(betaLink).toHaveAttribute("aria-pressed", "false");
+    await betaLink.click();
+    await expect(page).toHaveURL(/group=beta-group/);
+    await expect(checkRowLocator(page, names.alpha)).toHaveCount(0);
+    await expect(betaLink).toHaveAttribute("aria-pressed", "true");
+    await betaLink.click();
+    await expect(page).not.toHaveURL(/group=/);
+    await expect(checkRowLocator(page, names.alpha)).toBeVisible();
+    await expect(checkRowLocator(page, names.loose)).toBeVisible();
+    await expect(betaLink).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("status combines with the group filter", async ({ page }) => {
     const stamp = uniqueStamp();
     const alphaGroup = await createGroup(page, org, "Alpha Two", "alpha-two");
