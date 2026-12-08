@@ -29,6 +29,10 @@ COPY --from=app /app/solidping /app/solidping
 COPY --from=app --chown=65532:65532 /data /data
 # The distroless base carries tzdata, headless-shell may not.
 COPY --from=app /usr/share/zoneinfo /usr/share/zoneinfo
+# The CA bundle of the distroless image: headless-shell has none, so the Go
+# binary could verify no TLS certificate (an agent failed to reach its server
+# with "x509: certificate signed by unknown authority", 2026-12-08).
+COPY --from=app /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # The checker starts Chrome through this wrapper, which adds the two flags a
 # default container needs: --no-sandbox (no user namespaces nor SYS_ADMIN for
