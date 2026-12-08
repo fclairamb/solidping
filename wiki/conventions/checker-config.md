@@ -289,6 +289,7 @@ keys are rejected.
 | `thresholdDays` | int | O | 30 | **Legacy alias** for `criticalDays`. Read for back-compat; `criticalDays` wins when both are set |
 | `timeout` | duration | O | 10s | Connection + handshake timeout (max: 60s) |
 | `server_name` | string | O | same as host | Override SNI server name |
+| `requirePostQuantum` | bool | O | false | Mark **Warning** when the handshake does not negotiate a post-quantum key exchange (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM1024`). Never downgrades a Down result. The dashboard ticks it on new checks created from 2027-02-01 (`create-defaults.ts`); the API default stays false |
 
 Min period: 1 hour. Default period: 6 hours.
 
@@ -313,7 +314,11 @@ Output (in `result.output`):
 
 | Key | Description |
 |-----|-------------|
-| `chain` | Array of `{subject, issuer, notAfter, daysRemaining}`, one per presented cert |
+| `chain` | Array of `{subject, issuer, notAfter, daysRemaining, signatureAlgorithm, publicKeyAlgorithm, postQuantum}`, one per presented cert |
+| `keyExchange` | Negotiated TLS group, e.g. `X25519MLKEM768`, `X25519`; absent for a legacy RSA key exchange |
+| `postQuantum` | `true` when `keyExchange` is post-quantum |
+| `postQuantumCertificate` | `true` when the leaf is signed with ML-DSA |
+| `postQuantumWarning` | `true` when `requirePostQuantum` is set and the key exchange is classical |
 | `soonestExpiring` | `{subject, daysRemaining}` for the cert driving the status |
 | `chainLength` | Number of presented certificates |
 | `chainVerified` | `true` when the handshake produced a verified chain |

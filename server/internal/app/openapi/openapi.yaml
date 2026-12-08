@@ -13462,6 +13462,11 @@ components:
             replaced at least every 10 minutes and after any failed probe.
             Only for GET and HEAD, not with `unix_socket` or an SSH tunnel,
             and only with a period of at most 90s).
+            SSL checks accept `requirePostQuantum` (boolean, default false —
+            when true the result is `warning` instead of `up` if the TLS
+            handshake does not negotiate a post-quantum key exchange such as
+            X25519MLKEM768; the output always reports `keyExchange` and
+            `postQuantum`).
             See wiki/conventions/checker-config.md for the full per-type field
             reference.
         targetHost:

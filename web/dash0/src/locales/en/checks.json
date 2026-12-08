@@ -1239,6 +1239,8 @@
   },
   "misc": {
     "serverNameSniOptional": "Server Name (SNI, optional)",
+    "requirePostQuantum": "Require post-quantum key exchange",
+    "requirePostQuantumHelp": "Warn (without alerting) when the server does not negotiate a post-quantum key exchange such as X25519MLKEM768.",
     "version": "Version",
     "offsetCriticalMs": "Offset critical (ms)",
     "offsetCriticalHelp": "Down (pages) when |offset| exceeds this. Worker-relative.",
@@ -1458,7 +1460,10 @@
     "subject": "Subject",
     "issuer": "Issuer",
     "notAfter": "Expires",
-    "daysRemaining": "Days left"
+    "daysRemaining": "Days left",
+    "postQuantumKeyExchange": "Post-quantum: {{group}}",
+    "classicalKeyExchange": "Key exchange: {{group}}",
+    "signature": "Signature"
   },
   "publish": {
     "title": "Publish on a status page",

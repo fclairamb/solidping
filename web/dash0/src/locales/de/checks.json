@@ -1239,6 +1239,8 @@
   },
   "misc": {
     "serverNameSniOptional": "Servername (SNI, optional)",
+    "requirePostQuantum": "Post-Quanten-Schlüsselaustausch verlangen",
+    "requirePostQuantumHelp": "Warnt (ohne Alarm), wenn der Server keinen Post-Quanten-Schlüsselaustausch wie X25519MLKEM768 aushandelt.",
     "version": "Version",
     "offsetCriticalMs": "Offset kritisch (ms)",
     "offsetCriticalHelp": "Ausfall (Alarm), wenn |Offset| dies überschreitet. Worker-relativ.",
@@ -1458,7 +1460,10 @@
     "subject": "Antragsteller",
     "issuer": "Aussteller",
     "notAfter": "Läuft ab",
-    "daysRemaining": "Verbleibende Tage"
+    "daysRemaining": "Verbleibende Tage",
+    "postQuantumKeyExchange": "Post-Quanten: {{group}}",
+    "classicalKeyExchange": "Schlüsselaustausch: {{group}}",
+    "signature": "Signatur"
   },
   "publish": {
     "title": "Auf einer Statusseite veröffentlichen",

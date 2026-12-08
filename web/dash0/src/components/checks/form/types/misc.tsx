@@ -48,11 +48,12 @@ export interface SslState {
   serverName: string;
   criticalDays: string;
   warningDays: string;
+  requirePostQuantum: boolean;
 }
 
 export const sslModule: CheckTypeModule<SslState> = {
   types: ["ssl"],
-  ownedKeys: ["host", "port", "serverName", "server_name", "criticalDays", "thresholdDays", "threshold_days", "warningDays", "warning_days"],
+  ownedKeys: ["host", "port", "serverName", "server_name", "criticalDays", "thresholdDays", "threshold_days", "warningDays", "warning_days", "requirePostQuantum"],
   fromConfig: (config) => ({
     host: getConfigField(config, "host"),
     port: getConfigField(config, "port"),
@@ -66,6 +67,9 @@ export const sslModule: CheckTypeModule<SslState> = {
     warningDays:
       getConfigField(config, "warningDays") ||
       getConfigField(config, "warning_days"),
+    // A stored check without the key stays off: the dated default of a new
+    // check (create-defaults.ts) never reaches an existing one.
+    requirePostQuantum: config.requirePostQuantum === true,
   }),
   toConfig: (state) => {
     const cfg: CheckConfig = {};
@@ -74,6 +78,7 @@ export const sslModule: CheckTypeModule<SslState> = {
     if (state.serverName) cfg.serverName = state.serverName;
     if (state.criticalDays) cfg.criticalDays = parseInt(state.criticalDays, 10);
     if (state.warningDays) cfg.warningDays = parseInt(state.warningDays, 10);
+    if (state.requirePostQuantum) cfg.requirePostQuantum = true;
     return { config: cfg, errors: hostRequired(state.host) };
   },
   Fields: SslFields,
@@ -157,6 +162,19 @@ function SslFields({ state, onChange, errors }: CheckTypeFieldsProps<SslState>) 
             {t("form.warningDaysHelp")}
           </p>
         </div>
+      </div>
+      <div className="space-y-1">
+        <label className="flex items-center gap-2">
+          <Checkbox
+            checked={state.requirePostQuantum}
+            onCheckedChange={(v) => onChange({ ...state, requirePostQuantum: v === true })}
+            data-testid="check-require-post-quantum-checkbox"
+          />
+          <span className="text-sm">{t("misc.requirePostQuantum")}</span>
+        </label>
+        <p className="text-xs text-muted-foreground">
+          {t("misc.requirePostQuantumHelp")}
+        </p>
       </div>
     </>
   );

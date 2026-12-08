@@ -23,6 +23,9 @@
     },
     "serverName": {
       "type": "string"
+    },
+    "requirePostQuantum": {
+      "type": "boolean"
     }
   },
   "type": "object",

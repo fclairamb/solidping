@@ -29,6 +29,10 @@ const (
 	// exported so the parent checker package can alias it.
 	DefaultTimeout = 10 * time.Second
 	maxTimeout     = 30 * time.Second
+
+	// KeyRequirePostQuantum is the config key of the post-quantum key exchange
+	// requirement.
+	KeyRequirePostQuantum = "requirePostQuantum"
 )
 
 // SSLConfig defines the configuration for SSL certificate checks.
@@ -64,6 +68,12 @@ type SSLConfig struct {
 
 	// ServerName overrides the SNI server name (defaults to Host).
 	ServerName string `json:"serverName"`
+
+	// RequirePostQuantum turns the check to Warning (amber, non-paging) when the
+	// TLS handshake does not negotiate a post-quantum key exchange (a hybrid
+	// ML-KEM group such as X25519MLKEM768). Off by default: existing checks and
+	// API callers that omit it keep their behavior.
+	RequirePostQuantum bool `json:"requirePostQuantum,omitempty"`
 }
 
 // FromMap populates the configuration from a map. Accepts both camelCase
@@ -110,6 +120,15 @@ func (c *SSLConfig) FromMap(configMap map[string]any) error {
 
 	if serverName, ok := readStringKey(configMap, "serverName", "server_name"); ok {
 		c.ServerName = serverName
+	}
+
+	if raw, present := configMap[KeyRequirePostQuantum]; present && raw != nil {
+		requirePQ, ok := raw.(bool)
+		if !ok {
+			return checkerdef.NewConfigError(KeyRequirePostQuantum, "must be a boolean")
+		}
+
+		c.RequirePostQuantum = requirePQ
 	}
 
 	return nil
@@ -175,6 +194,11 @@ func (c *SSLConfig) GetConfig() map[string]any {
 
 	if c.ServerName != "" {
 		config["serverName"] = c.ServerName
+	}
+
+	// Emitted only when on, so existing rows serialize unchanged.
+	if c.RequirePostQuantum {
+		config[KeyRequirePostQuantum] = true
 	}
 
 	return config

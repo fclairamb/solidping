@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -24,6 +24,9 @@ interface ChainCert {
   issuer?: string;
   notAfter?: string;
   daysRemaining?: number;
+  signatureAlgorithm?: string;
+  publicKeyAlgorithm?: string;
+  postQuantum?: boolean;
 }
 
 type Output = Record<string, unknown>;
@@ -53,6 +56,10 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
   const warning = output?.certExpiryWarning === true;
   const critical = output?.severity === "critical";
   const chainVerified = output?.chainVerified === true;
+  const keyExchange = typeof output?.keyExchange === "string" ? output.keyExchange : "";
+  const postQuantum = output?.postQuantum === true;
+  const postQuantumWarning = output?.postQuantumWarning === true;
+  const hasSignatures = chain.some((c) => c.signatureAlgorithm);
 
   // The soonest-expiring days-remaining drives the badge label.
   const soonest = output?.soonestExpiring as
@@ -81,6 +88,18 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
             <Badge variant="secondary" className="gap-1">
               <ShieldAlert className="h-3 w-3" />
               {t("checks:ssl.chainUnverified", "Unverified")}
+            </Badge>
+          )}
+          {keyExchange && (
+            <Badge
+              variant={postQuantum ? "success" : postQuantumWarning ? "warning" : "secondary"}
+              className="gap-1"
+              data-testid="ssl-key-exchange-badge"
+            >
+              <KeyRound className="h-3 w-3" />
+              {postQuantum
+                ? t("checks:ssl.postQuantumKeyExchange", "Post-quantum: {{group}}", { group: keyExchange })
+                : t("checks:ssl.classicalKeyExchange", "Key exchange: {{group}}", { group: keyExchange })}
             </Badge>
           )}
           {warning && (
@@ -113,6 +132,9 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
             <TableRow>
               <TableHead>{t("checks:ssl.subject", "Subject")}</TableHead>
               <TableHead>{t("checks:ssl.issuer", "Issuer")}</TableHead>
+              {hasSignatures && (
+                <TableHead>{t("checks:ssl.signature", "Signature")}</TableHead>
+              )}
               <TableHead>{t("checks:ssl.notAfter", "Expires")}</TableHead>
               <TableHead className="text-right">
                 {t("checks:ssl.daysRemaining", "Days left")}
@@ -129,6 +151,14 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
                 >
                   <TableCell className="font-medium">{cert.subject || "-"}</TableCell>
                   <TableCell className="text-muted-foreground">{cert.issuer || "-"}</TableCell>
+                  {hasSignatures && (
+                    <TableCell className="font-mono text-sm">
+                      {cert.signatureAlgorithm || "-"}
+                      {cert.publicKeyAlgorithm && (
+                        <span className="text-muted-foreground"> · {cert.publicKeyAlgorithm}</span>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell className="font-mono text-sm">{formatDate(cert.notAfter)}</TableCell>
                   <TableCell className="text-right font-mono">
                     {typeof cert.daysRemaining === "number" ? cert.daysRemaining : "-"}

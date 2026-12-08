@@ -1239,6 +1239,8 @@
   },
   "misc": {
     "serverNameSniOptional": "Nombre del servidor (SNI, opcional)",
+    "requirePostQuantum": "Exigir intercambio de claves poscuántico",
+    "requirePostQuantumHelp": "Avisa (sin alertar) cuando el servidor no negocia un intercambio de claves poscuántico como X25519MLKEM768.",
     "version": "Versión",
     "offsetCriticalMs": "Desfase crítico (ms)",
     "offsetCriticalHelp": "Caído (avisa) cuando |desfase| supera este valor. Relativo al worker.",
@@ -1458,7 +1460,10 @@
     "subject": "Sujeto",
     "issuer": "Emisor",
     "notAfter": "Caducidad",
-    "daysRemaining": "Días restantes"
+    "daysRemaining": "Días restantes",
+    "postQuantumKeyExchange": "Poscuántico: {{group}}",
+    "classicalKeyExchange": "Intercambio de claves: {{group}}",
+    "signature": "Firma"
   },
   "publish": {
     "title": "Publicar en una página de estado",

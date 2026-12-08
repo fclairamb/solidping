@@ -124,7 +124,8 @@ import type { DependencyDraft } from "@/lib/dependency-diff";
 import { moduleFor, authFieldsRegistry, advancedFieldsRegistry } from "@/components/checks/form/types";
 import { isFieldTouched, touchIdentifiers } from "@/hooks/touched-fields";
 import { useHotkey } from "@/hooks/use-hotkey";
-import { portForTypeSwitch, withDefaultPort } from "@/components/checks/form/types/ports";
+import { portForTypeSwitch } from "@/components/checks/form/types/ports";
+import { withCreateDefaults } from "@/components/checks/form/types/create-defaults";
 import { CheckFormFieldsProvider } from "@/components/checks/form/types/context";
 import { TunnelSelect } from "@/components/checks/form/tunnel-select";
 import { TUNNEL_CHECK_TYPES } from "@/components/checks/tunnel";
@@ -850,7 +851,7 @@ const showSlugFromNameOffer =
     const seeded = moduleFor(initialType).fromConfig(
       initialData?.config ?? {},
     );
-    return mode === "create" ? withDefaultPort(initialType, seeded) : seeded;
+    return mode === "create" ? withCreateDefaults(initialType, seeded) : seeded;
   });
 
   // Source of the unmodeled-key passthrough (spec 2026-09-11-01): the config
@@ -1989,7 +1990,7 @@ const showSlugFromNameOffer =
                                   const nextConfigState = portForTypeSwitch(
                                     type,
                                     newType,
-                                    withDefaultPort(
+                                    withCreateDefaults(
                                       newType,
                                       moduleFor(newType).fromConfig(
                                         currentConfig,

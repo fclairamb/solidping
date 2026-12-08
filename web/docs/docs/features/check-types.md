@@ -716,12 +716,24 @@ Monitor SSL/TLS certificate expiration and validity.
 | Port | HTTPS port | `443` |
 | Warning Days | Days before expiry to warn | `30` |
 | Critical Days | Days before expiry to alert | `7` |
+| Require post-quantum key exchange (`requirePostQuantum`) | Turn the check to **Warning** when the server does not negotiate a post-quantum key exchange | `true` |
 
 **What gets checked:**
 - Certificate validity
 - Expiration date
 - Chain validation
 - Hostname verification
+- Key exchange: every result reports the negotiated group (`keyExchange`, e.g. `X25519MLKEM768`) and whether it is post-quantum (`postQuantum`)
+- Signatures: each certificate of the chain reports its signature algorithm and key type
+
+**Post-quantum key exchange.** A hybrid key exchange such as `X25519MLKEM768`
+protects today's traffic against "harvest now, decrypt later" attacks. With
+`requirePostQuantum` on, a server that only negotiates a classical group
+(`X25519`, `CurveP256`, ...) turns the check to **Warning**: amber, no incident,
+no notification, because the endpoint still works and is still encrypted. An
+expiring or invalid certificate still turns it **Down** as usual. The option is
+off by default. In the dashboard, new SSL checks created from 1 February 2027
+start with it ticked; existing checks are never changed.
 
 ### Domain Expiration {#domain-expiration}
 

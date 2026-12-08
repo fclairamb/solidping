@@ -1239,6 +1239,8 @@
   },
   "misc": {
     "serverNameSniOptional": "服务器名称（SNI，可选）",
+    "requirePostQuantum": "要求后量子密钥交换",
+    "requirePostQuantumHelp": "当服务器未协商后量子密钥交换（如 X25519MLKEM768）时发出警告（不触发告警）。",
     "version": "版本",
     "offsetCriticalMs": "偏移临界值（毫秒）",
     "offsetCriticalHelp": "当偏移量的绝对值超过此值时判定为故障（会通知）。相对于工作节点。",
@@ -1458,7 +1460,10 @@
     "subject": "主体",
     "issuer": "颁发者",
     "notAfter": "过期时间",
-    "daysRemaining": "剩余天数"
+    "daysRemaining": "剩余天数",
+    "postQuantumKeyExchange": "后量子：{{group}}",
+    "classicalKeyExchange": "密钥交换：{{group}}",
+    "signature": "签名"
   },
   "publish": {
     "title": "发布到状态页",

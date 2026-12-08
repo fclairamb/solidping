@@ -1239,6 +1239,8 @@
   },
   "misc": {
     "serverNameSniOptional": "Nom de serveur (SNI, optionnel)",
+    "requirePostQuantum": "Exiger un échange de clés post-quantique",
+    "requirePostQuantumHelp": "Avertit (sans alerte) quand le serveur ne négocie pas d'échange de clés post-quantique comme X25519MLKEM768.",
     "version": "Version",
     "offsetCriticalMs": "Décalage critique (ms)",
     "offsetCriticalHelp": "En panne (alerte) quand |décalage| dépasse ce seuil. Relatif au worker.",
@@ -1458,7 +1460,10 @@
     "subject": "Sujet",
     "issuer": "Émetteur",
     "notAfter": "Expiration",
-    "daysRemaining": "Jours restants"
+    "daysRemaining": "Jours restants",
+    "postQuantumKeyExchange": "Post-quantique : {{group}}",
+    "classicalKeyExchange": "Échange de clés : {{group}}",
+    "signature": "Signature"
   },
   "publish": {
     "title": "Publier sur une page de statut",
