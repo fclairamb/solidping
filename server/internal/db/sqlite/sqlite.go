@@ -156,6 +156,10 @@ func resolveDatabasePath(cfg *Config) (string, error) {
 
 	dbPath := filepath.Join(cfg.DataDir, DatabaseFilename(cfg.RunMode))
 
+	if err := checkDataDirWritable(cfg.DataDir, dbPath); err != nil {
+		return "", err
+	}
+
 	// Reset database if requested and in test/demo mode
 	if cfg.Reset && (cfg.RunMode == "test" || cfg.RunMode == "demo") {
 		if err := resetSQLiteDatabase(dbPath); err != nil {
