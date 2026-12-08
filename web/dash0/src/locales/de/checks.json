@@ -1243,6 +1243,10 @@
   },
   "misc": {
     "serverNameSniOptional": "Servername (SNI, optional)",
+    "requirePostQuantum": "Post-Quanten-Schlüsselaustausch verlangen",
+    "requirePostQuantumHelp": "Warnt (ohne Alarm), wenn der Server keinen Post-Quanten-Schlüsselaustausch wie X25519MLKEM768 aushandelt.",
+    "requirePostQuantumCertificate": "Post-Quanten-Zertifikate verlangen",
+    "requirePostQuantumCertificateHelp": "Warnt (ohne Alarm), wenn ein Zertifikat der Kette nicht mit ML-DSA signiert ist. Noch keine öffentliche Zertifizierungsstelle stellt Post-Quanten-Zertifikate aus, daher warnt diese Option heute bei jeder öffentlichen Website. Nützlich für eine private PKI oder für später.",
     "version": "Version",
     "offsetCriticalMs": "Offset kritisch (ms)",
     "offsetCriticalHelp": "Ausfall (Alarm), wenn |Offset| dies überschreitet. Worker-relativ.",
@@ -1462,7 +1466,12 @@
     "subject": "Antragsteller",
     "issuer": "Aussteller",
     "notAfter": "Läuft ab",
-    "daysRemaining": "Verbleibende Tage"
+    "daysRemaining": "Verbleibende Tage",
+    "postQuantumKeyExchange": "Post-Quanten: {{group}}",
+    "classicalKeyExchange": "Schlüsselaustausch: {{group}}",
+    "signature": "Signatur",
+    "postQuantumCertificate": "Post-Quanten-Zertifikate",
+    "classicalCertificate": "Klassische Zertifikatsignaturen"
   },
   "publish": {
     "title": "Auf einer Statusseite veröffentlichen",

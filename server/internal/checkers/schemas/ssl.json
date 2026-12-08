@@ -23,6 +23,12 @@
     },
     "serverName": {
       "type": "string"
+    },
+    "requirePostQuantum": {
+      "type": "boolean"
+    },
+    "requirePostQuantumCertificate": {
+      "type": "boolean"
     }
   },
   "type": "object",
