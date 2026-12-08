@@ -10,6 +10,12 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// titleOnChild names the maintenance window scoped to the child group.
+const titleOnChild = "On child"
+
+// titleOnLeafCheck names the maintenance window scoped to the leaf check.
+const titleOnLeafCheck = "On leaf check"
+
 // nestedGroupsEnv is a three-level tree (root > child > leaf) and a sibling,
 // with one check in each, in an org of its own so org-wide counts are exact.
 type nestedGroupsEnv struct {
@@ -166,11 +172,11 @@ func nestedMaintenanceWindows(t *testing.T, fix *fixture, env *nestedGroupsEnv) 
 
 	now := time.Now()
 
-	onChild := models.NewMaintenanceWindow(env.orgUID, "On child", now, now.Add(time.Hour))
+	onChild := models.NewMaintenanceWindow(env.orgUID, titleOnChild, now, now.Add(time.Hour))
 	must.NoError(svc.CreateMaintenanceWindow(ctx, onChild))
 	must.NoError(svc.SetMaintenanceWindowChecks(ctx, onChild.UID, nil, []string{env.child.UID}))
 
-	onLeafCheck := models.NewMaintenanceWindow(env.orgUID, "On leaf check", now, now.Add(time.Hour))
+	onLeafCheck := models.NewMaintenanceWindow(env.orgUID, titleOnLeafCheck, now, now.Add(time.Hour))
 	must.NoError(svc.CreateMaintenanceWindow(ctx, onLeafCheck))
 	must.NoError(svc.SetMaintenanceWindowChecks(ctx, onLeafCheck.UID, []string{env.inLeaf.UID}, nil))
 
@@ -188,14 +194,15 @@ func nestedMaintenanceWindows(t *testing.T, fix *fixture, env *nestedGroupsEnv) 
 	}
 
 	// A check is in a window that targets its group or a group above it.
-	must.Equal([]string{"On child", "On leaf check"}, titles(svc.ListMaintenanceWindowsForCheck(ctx, env.inLeaf.UID)))
-	must.Equal([]string{"On child"}, titles(svc.ListMaintenanceWindowsForCheck(ctx, env.inChild.UID)))
+	must.Equal([]string{titleOnChild, titleOnLeafCheck}, titles(svc.ListMaintenanceWindowsForCheck(ctx, env.inLeaf.UID)))
+	must.Equal([]string{titleOnChild}, titles(svc.ListMaintenanceWindowsForCheck(ctx, env.inChild.UID)))
 	must.Empty(titles(svc.ListMaintenanceWindowsForCheck(ctx, env.inRoot.UID)))
 
 	// A group is in a window on itself, on a group above it, or on a check
 	// of its subtree.
-	must.Equal([]string{"On child", "On leaf check"}, titles(svc.ListMaintenanceWindowsForCheckGroup(ctx, env.leaf.UID)))
-	must.Equal([]string{"On leaf check"}, titles(svc.ListMaintenanceWindowsForCheckGroup(ctx, env.root.UID)))
+	must.Equal([]string{titleOnChild, titleOnLeafCheck},
+		titles(svc.ListMaintenanceWindowsForCheckGroup(ctx, env.leaf.UID)))
+	must.Equal([]string{titleOnLeafCheck}, titles(svc.ListMaintenanceWindowsForCheckGroup(ctx, env.root.UID)))
 	must.Empty(titles(svc.ListMaintenanceWindowsForCheckGroup(ctx, env.other.UID)))
 
 	must.NoError(svc.DeleteMaintenanceWindow(ctx, env.orgUID, onChild.UID))

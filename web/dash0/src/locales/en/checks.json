@@ -159,6 +159,7 @@
     "parent": "Parent group",
     "parentNone": "None (top level)",
     "parentHelp": "Put this group under another one, up to three levels. Anything that targets the parent (filters, maintenance windows, status pages, escalation policy) covers this group too.",
+    "parentNoneAllowed": "This group already has sub-groups three levels deep, so it stays at the top level.",
     "escalationTitle": "Escalation policy",
     "escalationDescription": "Member checks and sub-groups inherit this policy unless they set their own.",
     "cancel": "Cancel",

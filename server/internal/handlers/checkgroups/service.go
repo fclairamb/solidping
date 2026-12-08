@@ -248,22 +248,8 @@ func (s *Service) UpdateCheckGroup(
 		return CheckGroupResponse{}, ErrCheckGroupNotFound
 	}
 
-	// Validate slug if provided
-	if req.Slug != nil && *req.Slug != "" { //nolint:nestif // Slug validation requires nested checks
-		if errValidate := validateSlug(*req.Slug); errValidate != nil {
-			return CheckGroupResponse{}, errValidate
-		}
-
-		// Check for slug conflict (only if different from current)
-		if *req.Slug != group.Slug {
-			existing, errGet := s.db.GetCheckGroupBySlug(ctx, org.UID, *req.Slug)
-			if errGet != nil && !errors.Is(errGet, sql.ErrNoRows) {
-				return CheckGroupResponse{}, errGet
-			}
-			if existing != nil {
-				return CheckGroupResponse{}, ErrSlugConflict
-			}
-		}
+	if errSlug := s.checkNewSlug(ctx, org.UID, group, req.Slug); errSlug != nil {
+		return CheckGroupResponse{}, errSlug
 	}
 
 	update := models.CheckGroupUpdate{
@@ -299,6 +285,33 @@ func (s *Service) UpdateCheckGroup(
 	}
 
 	return s.fetchGroupResponse(ctx, org.UID, group.UID)
+}
+
+// checkNewSlug validates the slug an update sets, and refuses one another
+// group of the org already uses. A nil or empty slug is no change.
+func (s *Service) checkNewSlug(ctx context.Context, orgUID string, group *models.CheckGroup, slug *string) error {
+	if slug == nil || *slug == "" {
+		return nil
+	}
+
+	if errValidate := validateSlug(*slug); errValidate != nil {
+		return errValidate
+	}
+
+	if *slug == group.Slug {
+		return nil
+	}
+
+	existing, errGet := s.db.GetCheckGroupBySlug(ctx, orgUID, *slug)
+	if errGet != nil && !errors.Is(errGet, sql.ErrNoRows) {
+		return errGet
+	}
+
+	if existing != nil {
+		return ErrSlugConflict
+	}
+
+	return nil
 }
 
 // fetchGroupResponse re-fetches a group by UID and its member status counts,

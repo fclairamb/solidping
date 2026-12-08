@@ -26,10 +26,16 @@ export function ParentGroupField({ org, value, onChange, groupUid, id = "group-p
   const { t } = useTranslation("checks");
   const { data: groups = [] } = useCheckGroups(org);
 
-  const excluded = useMemo(() => {
+  const { excluded, noneAllowed } = useMemo(() => {
     const allowed = new Set(allowedParents(groups, groupUid).map((g) => g.uid));
-    return new Set(groups.filter((g) => !allowed.has(g.uid)).map((g) => g.uid));
+    return {
+      excluded: new Set(groups.filter((g) => !allowed.has(g.uid)).map((g) => g.uid)),
+      noneAllowed: allowed.size === 0,
+    };
   }, [groups, groupUid]);
+  // A group that already holds three levels, or an org with no other group,
+  // has nowhere to go: say why instead of opening an empty list.
+  const locked = noneAllowed && !value;
 
   return (
     <div className="space-y-2">
@@ -40,9 +46,14 @@ export function ParentGroupField({ org, value, onChange, groupUid, id = "group-p
         excludeUids={excluded}
         onChange={(uid) => onChange(uid ?? "")}
         placeholder={t("groupForm.parentNone")}
+        disabled={locked}
         triggerTestId="group-parent-picker"
       />
-      <p className="text-xs text-muted-foreground">{t("groupForm.parentHelp")}</p>
+      <p className="text-xs text-muted-foreground" data-testid="group-parent-help">
+        {locked && groups.some((g) => g.uid !== groupUid)
+          ? t("groupForm.parentNoneAllowed")
+          : t("groupForm.parentHelp")}
+      </p>
     </div>
   );
 }

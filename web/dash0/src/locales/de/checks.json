@@ -159,6 +159,7 @@
     "parent": "Übergeordnete Gruppe",
     "parentNone": "Keine (oberste Ebene)",
     "parentHelp": "Ordnen Sie diese Gruppe einer anderen unter, bis zu drei Ebenen tief. Alles, was die übergeordnete Gruppe betrifft (Filter, Wartungsfenster, Statusseiten, Eskalationsrichtlinie), gilt auch für diese Gruppe.",
+    "parentNoneAllowed": "Diese Gruppe hat bereits Untergruppen über drei Ebenen und bleibt daher auf der obersten Ebene.",
     "escalationTitle": "Eskalationsrichtlinie",
     "escalationDescription": "Mitgliedsprüfungen und Untergruppen erben diese Richtlinie, sofern sie keine eigene festlegen.",
     "cancel": "Abbrechen",

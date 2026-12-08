@@ -96,36 +96,36 @@ func TestCheckGroupParentRefusals(t *testing.T) {
 		{
 			name: "unknown parent on create",
 			run: func() error {
-				_, err := svc.CreateCheckGroup(ctx, org, checkgroups.CreateCheckGroupRequest{
+				_, errRun := svc.CreateCheckGroup(ctx, org, checkgroups.CreateCheckGroupRequest{
 					Name: "Lost", ParentUID: ptr("no-such-group"),
 				})
-				return err
+				return errRun
 			},
 			want: checkgroups.ErrParentNotFound,
 		},
 		{
 			name: "fourth level on create",
 			run: func() error {
-				_, err := svc.CreateCheckGroup(ctx, org, checkgroups.CreateCheckGroupRequest{
+				_, errRun := svc.CreateCheckGroup(ctx, org, checkgroups.CreateCheckGroupRequest{
 					Name: "Level four", ParentUID: &l3.UID,
 				})
-				return err
+				return errRun
 			},
 			want: checkgroups.ErrTooDeep,
 		},
 		{
 			name: "under itself",
 			run: func() error {
-				_, err := svc.UpdateCheckGroup(ctx, org, l1.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l1.UID})
-				return err
+				_, errRun := svc.UpdateCheckGroup(ctx, org, l1.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l1.UID})
+				return errRun
 			},
 			want: checkgroups.ErrParentCycle,
 		},
 		{
 			name: "under its own descendant",
 			run: func() error {
-				_, err := svc.UpdateCheckGroup(ctx, org, l1.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l3.UID})
-				return err
+				_, errRun := svc.UpdateCheckGroup(ctx, org, l1.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l3.UID})
+				return errRun
 			},
 			want: checkgroups.ErrParentCycle,
 		},
@@ -133,8 +133,8 @@ func TestCheckGroupParentRefusals(t *testing.T) {
 			name: "moving a subtree too deep",
 			run: func() error {
 				// other > otherChild is two levels; under l2 it would reach four.
-				_, err := svc.UpdateCheckGroup(ctx, org, other.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l2.UID})
-				return err
+				_, errRun := svc.UpdateCheckGroup(ctx, org, other.UID, checkgroups.UpdateCheckGroupRequest{ParentUID: &l2.UID})
+				return errRun
 			},
 			want: checkgroups.ErrTooDeep,
 		},
