@@ -3611,8 +3611,9 @@ func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, r
 			scheduleChanged := relevel || regionSetChanged
 
 			if err := s.syncExistingJob(ctx, existing, check, planWeight, scheduleChanged, func() time.Time {
-				return scheduling.NextAligned(
-					time.Now(), basePeriod, basePeriod, check.UID, &regionCopy, targetRegions, spread,
+				return scheduling.NextAlignedOffset(
+					time.Now(), basePeriod, basePeriod, check.UID, check.PhaseOffsetDuration(),
+					&regionCopy, targetRegions, spread,
 				)
 			}); err != nil {
 				return err
@@ -3622,8 +3623,9 @@ func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, r
 			// time.Now().Add(basePeriod * i) stagger, which was never
 			// maintained after creation — F1).
 			regionCopy := region
-			scheduledAt := scheduling.NextAligned(
-				time.Now(), basePeriod, basePeriod, check.UID, &regionCopy, targetRegions, spread,
+			scheduledAt := scheduling.NextAlignedOffset(
+				time.Now(), basePeriod, basePeriod, check.UID, check.PhaseOffsetDuration(),
+				&regionCopy, targetRegions, spread,
 			)
 
 			job := newCheckJobFor(check, planWeight, &regionCopy, scheduledAt)
@@ -3647,7 +3649,9 @@ func (s *Service) reconcileRegionlessJob(
 ) error {
 	basePeriod := time.Duration(check.Period)
 	nextAligned := func() time.Time {
-		return scheduling.NextAligned(time.Now(), basePeriod, basePeriod, check.UID, nil, nil, 0)
+		return scheduling.NextAlignedOffset(
+			time.Now(), basePeriod, basePeriod, check.UID, check.PhaseOffsetDuration(), nil, nil, 0,
+		)
 	}
 
 	var kept *models.CheckJob

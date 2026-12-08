@@ -105,6 +105,11 @@ const (
 	// (stage 2), so the jobs table stops growing unbounded. Global, self-
 	// rescheduling daily; its own terminal rows self-clean (spec 2026-07-11-17).
 	JobTypeJobsCleanup JobType = "jobs_cleanup"
+	// JobTypeSchedulingReview is the daily scheduling review (spec
+	// 2026-12-08-01): it moves checks out of crowded seconds by pinning their
+	// phase, then reports whether each region has too few or too many check
+	// runners. Global, self-rescheduling daily.
+	JobTypeSchedulingReview JobType = "scheduling_review"
 
 	// JobTypeEventsCleanup enforces audit retention on the events table
 	// (spec 2026-08-21-09): a daily, self-rescheduling, batched delete of rows

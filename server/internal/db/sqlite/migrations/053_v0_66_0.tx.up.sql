@@ -1,13 +1,16 @@
 -- v0.66.0 — sqlite migration.
 --
---   SECTION: nested-check-groups   check_groups.parent_uid, groups inside groups (spec 2026-12-08-02, discussion #1257)
+--   SECTION: scheduling-review   checks.phase_offset_seconds and the check worker capacity (spec 2026-12-08-01)
+--
+-- A file of its own rather than a section of 052: 052 is re-run whole by its
+-- backfill test, and SQLite has no "add column if not exists".
 
 -- ==========================================================================
--- SECTION: nested-check-groups (spec 2026-12-08-02, discussion #1257)
+-- SECTION: scheduling-review (spec 2026-12-08-01)
 -- ==========================================================================
--- A check group can sit under another group of the same organization, at most
--- 3 levels deep (enforced by the service, not here). NULL = top level.
-alter table check_groups
-  add column parent_uid text references check_groups(uid) on delete set null; -- parent group (same organization), NULL for a top-level group
-create index if not exists check_groups_org_parent_idx
-  on check_groups (organization_uid, parent_uid) where deleted_at is null;
+alter table checks add column phase_offset_seconds integer;
+alter table checks add column phase_offset_moved_at text;
+
+alter table workers add column pool_size integer;
+alter table workers add column fast_lane_reserved integer;
+alter table workers add column max_pool_hint integer;

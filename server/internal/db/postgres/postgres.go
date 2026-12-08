@@ -1731,6 +1731,8 @@ func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Wor
 		columns = append(columns, "version")
 	}
 
+	columns = append(columns, applyWorkerCapacity(&existing, worker)...)
+
 	_, err = s.db.NewUpdate().
 		Model(&existing).
 		Column(columns...).
@@ -9181,4 +9183,28 @@ func (s *Service) DecideCheckVersion(
 	ctx context.Context, checkUID string, version int, status models.CheckVersionStatus, userUID string,
 ) error {
 	return db.DecideCheckVersion(ctx, s.db, checkUID, version, status, userUID)
+}
+
+// applyWorkerCapacity copies the capacity a registration reported (spec
+// 2026-12-08-01) onto the stored row and returns the columns to write. nil
+// keeps the stored value, like the capability set and the version.
+func applyWorkerCapacity(existing, reported *models.Worker) []string {
+	var columns []string
+
+	if reported.PoolSize != nil {
+		existing.PoolSize = reported.PoolSize
+		columns = append(columns, "pool_size")
+	}
+
+	if reported.FastLaneReserved != nil {
+		existing.FastLaneReserved = reported.FastLaneReserved
+		columns = append(columns, "fast_lane_reserved")
+	}
+
+	if reported.MaxPoolHint != nil {
+		existing.MaxPoolHint = reported.MaxPoolHint
+		columns = append(columns, "max_pool_hint")
+	}
+
+	return columns
 }
