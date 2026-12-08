@@ -20192,13 +20192,23 @@ components:
           type: string
         sortOrder:
           type: integer
+        parentUid:
+          type: string
+          format: uuid
+          description: >-
+            Parent group. Absent for a top-level group. Groups nest up to 3
+            levels, and anything that targets a group (filters, maintenance
+            windows, status page sections, declared incidents, escalation
+            policy inheritance) covers its sub-groups too.
         checkCount:
           type: integer
+          description: Number of checks directly in this group, sub-groups excluded.
         status:
           type: string
           enum: [created, up, down, validating, degraded, warning, stale]
           description: >-
-            Derived, read-time rollup of the group's enabled member checks,
+            Derived, read-time rollup of the enabled checks of the group and
+            its sub-groups,
             worst-of down > validating > warning > stale > up: "down" if all
             considered members are down, "degraded" if some (not all) are down,
             "validating" if none are down but at least one is validating,
@@ -20212,8 +20222,8 @@ components:
           additionalProperties:
             type: integer
           description: >-
-            Count of enabled member checks per status (wire status name ->
-            count), omitting statuses with zero members.
+            Count of enabled checks of the group and its sub-groups per status
+            (wire status name -> count), omitting statuses with zero members.
           example:
             up: 3
             down: 1
@@ -20259,6 +20269,11 @@ components:
           type: string
           format: uuid
           description: Group-level escalation policy member checks inherit.
+        parentUid:
+          type: string
+          description: >-
+            Creates the group under another group, given by UID or slug. The
+            result must not exceed 3 levels.
 
     CheckGroupSlugSuggestionRequest:
       type: object
@@ -20297,6 +20312,13 @@ components:
           description: >-
             A UID sets the group policy; an empty string clears it; omit to
             leave unchanged.
+        parentUid:
+          type: string
+          description: >-
+            Moves the group with its sub-groups: a group UID or slug puts it
+            under that group, an empty string moves it to the top level, omit
+            to leave unchanged. A move under itself or one of its sub-groups,
+            or one that would exceed 3 levels, is a 400 VALIDATION_ERROR.
 
     # Severity schemas
     Severity:

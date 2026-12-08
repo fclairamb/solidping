@@ -156,8 +156,11 @@
     "slugTaken": "A check group with this slug already exists in this organization.",
     "description": "Description",
     "descriptionPlaceholder": "What is this group of checks for?",
+    "parent": "Parent group",
+    "parentNone": "None (top level)",
+    "parentHelp": "Put this group under another one, up to three levels. Anything that targets the parent (filters, maintenance windows, status pages, escalation policy) covers this group too.",
     "escalationTitle": "Escalation policy",
-    "escalationDescription": "Member checks inherit this policy unless they set their own.",
+    "escalationDescription": "Member checks and sub-groups inherit this policy unless they set their own.",
     "cancel": "Cancel",
     "save": "Save changes",
     "indicatorTooltip": "Escalation policy: {{name}}"

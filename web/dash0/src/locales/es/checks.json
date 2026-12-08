@@ -156,8 +156,11 @@
     "slugTaken": "Ya existe un grupo de comprobaciones con este slug en esta organización.",
     "description": "Descripción",
     "descriptionPlaceholder": "¿Para qué sirve este grupo de comprobaciones?",
+    "parent": "Grupo padre",
+    "parentNone": "Ninguno (nivel superior)",
+    "parentHelp": "Coloque este grupo dentro de otro, hasta tres niveles. Todo lo que apunta al padre (filtros, ventanas de mantenimiento, páginas de estado, política de escalado) cubre también este grupo.",
     "escalationTitle": "Política de escalado",
-    "escalationDescription": "Las comprobaciones del grupo heredan esta política salvo que definan la suya propia.",
+    "escalationDescription": "Las comprobaciones del grupo y los subgrupos heredan esta política salvo que definan la suya propia.",
     "cancel": "Cancelar",
     "save": "Guardar cambios",
     "indicatorTooltip": "Política de escalado: {{name}}"

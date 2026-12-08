@@ -156,8 +156,11 @@
     "slugTaken": "Un groupe de contrôles avec ce slug existe déjà dans cette organisation.",
     "description": "Description",
     "descriptionPlaceholder": "À quoi sert ce groupe de contrôles ?",
+    "parent": "Groupe parent",
+    "parentNone": "Aucun (premier niveau)",
+    "parentHelp": "Placez ce groupe sous un autre, sur trois niveaux au plus. Tout ce qui cible le parent (filtres, maintenances, pages de statut, politique d'escalade) couvre aussi ce groupe.",
     "escalationTitle": "Politique d'escalade",
-    "escalationDescription": "Les contrôles membres héritent de cette politique sauf s'ils en définissent une.",
+    "escalationDescription": "Les contrôles membres et les sous-groupes héritent de cette politique sauf s'ils en définissent une.",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "indicatorTooltip": "Politique d'escalade : {{name}}"

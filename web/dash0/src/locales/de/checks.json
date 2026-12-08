@@ -156,8 +156,11 @@
     "slugTaken": "Eine Check-Gruppe mit diesem Slug existiert bereits in dieser Organisation.",
     "description": "Beschreibung",
     "descriptionPlaceholder": "Wofür ist diese Gruppe von Checks?",
+    "parent": "Übergeordnete Gruppe",
+    "parentNone": "Keine (oberste Ebene)",
+    "parentHelp": "Ordnen Sie diese Gruppe einer anderen unter, bis zu drei Ebenen tief. Alles, was die übergeordnete Gruppe betrifft (Filter, Wartungsfenster, Statusseiten, Eskalationsrichtlinie), gilt auch für diese Gruppe.",
     "escalationTitle": "Eskalationsrichtlinie",
-    "escalationDescription": "Mitgliedsprüfungen erben diese Richtlinie, sofern sie keine eigene festlegen.",
+    "escalationDescription": "Mitgliedsprüfungen und Untergruppen erben diese Richtlinie, sofern sie keine eigene festlegen.",
     "cancel": "Abbrechen",
     "save": "Änderungen speichern",
     "indicatorTooltip": "Eskalationsrichtlinie: {{name}}"

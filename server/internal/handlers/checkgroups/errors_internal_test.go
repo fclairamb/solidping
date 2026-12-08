@@ -19,6 +19,9 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(ErrCheckGroupNotFound, 404),
 		testsupport.Case(ErrSlugConflict, testsupport.ClientError),
 		testsupport.Case(ErrInvalidSlugFormat, testsupport.ClientError),
+		testsupport.Case(ErrParentNotFound, testsupport.ClientError),
+		testsupport.Case(ErrParentCycle, testsupport.ClientError),
+		testsupport.Case(ErrTooDeep, testsupport.ClientError),
 		testsupport.Case(http.ErrAbortHandler, http.StatusInternalServerError),
 	})
 }

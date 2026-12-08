@@ -90,6 +90,7 @@ import {
 import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
 import { CheckGroupPicker } from "@/components/shared/check-group-picker";
 import { NewCheckGroupDialog } from "@/components/shared/new-check-group-dialog";
+import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { RecipientsInput } from "@/components/shared/recipients-input";
 import { CommentBody } from "@/components/shared/comment-body";
 import { TokenChipsInput } from "@/components/shared/token-chips-input";
@@ -347,6 +348,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "check-multi-picker", label: "Check multi-picker" },
   { id: "check-group-picker", label: "Check group picker" },
   { id: "new-check-group-dialog", label: "New check group dialog" },
+  { id: "parent-group-field", label: "Parent group field" },
   { id: "token-chips-input", label: "Token chips input" },
   { id: "kpi-tiles", label: "KPI tiles" },
   { id: "clickable-status-banner", label: "Clickable status banner" },
@@ -418,6 +420,7 @@ function DesignReferencePage() {
       <CheckMultiPickerSection />
       <CheckGroupPickerSection />
       <NewCheckGroupDialogSection />
+      <ParentGroupFieldSection />
       <TokenChipsInputSection />
       <TranslationsEditorSection />
       <JsonAssertionEditorSection />
@@ -7162,6 +7165,27 @@ function NewCheckGroupDialogSection() {
           onOpenChange={setOpen}
           onCreated={(group) => setCreated(group.name)}
         />
+      </div>
+    </Section>
+  );
+}
+
+function ParentGroupFieldSection() {
+  const { org } = Route.useParams();
+  const [parent, setParent] = useState("");
+
+  return (
+    <Section
+      id="parent-group-field"
+      title="Parent group field"
+      description="Picks where a check group sits in the tree (groups nest up to three levels). Empty means top level; the picker lists groups in tree order, a sub-group as its path, and leaves out every parent the server would refuse: the group itself, its own sub-groups, and any group too deep to hold it with its sub-groups. Pass groupUid when editing an existing group, leave it out when creating one."
+    >
+      <p className="text-xs text-muted-foreground">
+        import {"{ ParentGroupField }"} from
+        "@/components/shared/parent-group-field"
+      </p>
+      <div className="max-w-md">
+        <ParentGroupField org={org} value={parent} onChange={setParent} id="design-reference-parent" />
       </div>
     </Section>
   );
