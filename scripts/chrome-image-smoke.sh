@@ -57,26 +57,32 @@ curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 TOKEN=$(login "$NEW_PASSWORD")
 [ -n "$TOKEN" ] && [ "$TOKEN" != null ]
 
-CHECK=$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-    -d '{"name":"chrome smoke","slug":"chrome-smoke","type":"browser","period":"00:01:00","config":{"url":"http://localhost:4000/api/mgmt/health","timeout":"30s"}}' \
-    "$BASE/api/v1/orgs/default/checks" | jq -r .uid)
-[ -n "$CHECK" ] && [ "$CHECK" != null ]
+# Creates a check and waits for its first verdict; prints the output when it is not up.
+run_check() {
+    local body=$1 label=$2 check status=""
+    check=$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+        -d "$body" "$BASE/api/v1/orgs/default/checks" | jq -r .uid)
+    [ -n "$check" ] && [ "$check" != null ]
+    for _ in $(seq 1 90); do
+        status=$(curl -sf -H "Authorization: Bearer $TOKEN" \
+            "$BASE/api/v1/orgs/default/results?checkUid=$check&periodType=raw&limit=1" |
+            jq -r '.data[0].status // empty')
+        # "created" is the placeholder row written with the check: wait for a verdict.
+        case "$status" in up | down | timeout | error) break ;; esac
+        sleep 2
+    done
+    echo "$label check status: ${status:-none}"
+    if [ "$status" != up ]; then
+        # The status alone hid "No usable sandbox!" in the first failed run.
+        curl -sf -H "Authorization: Bearer $TOKEN" \
+            "$BASE/api/v1/orgs/default/results?checkUid=$check&periodType=raw&limit=1&with=output" |
+            jq '.data[0].output'
+        exit 1
+    fi
+}
 
-STATUS=""
-for _ in $(seq 1 90); do
-    STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" \
-        "$BASE/api/v1/orgs/default/results?checkUid=$CHECK&periodType=raw&limit=1" |
-        jq -r '.data[0].status // empty')
-    # "created" is the placeholder row written with the check: wait for a verdict.
-    case "$STATUS" in up | down | timeout | error) break ;; esac
-    sleep 2
-done
-echo "browser check status: ${STATUS:-none}"
-if [ "$STATUS" != up ]; then
-    # The status alone hid "No usable sandbox!" in the first failed run.
-    curl -sf -H "Authorization: Bearer $TOKEN" \
-        "$BASE/api/v1/orgs/default/results?checkUid=$CHECK&periodType=raw&limit=1&with=output" |
-        jq '.data[0].output'
-    exit 1
-fi
+run_check '{"name":"chrome smoke","slug":"chrome-smoke","type":"browser","period":"00:01:00","config":{"url":"http://localhost:4000/api/mgmt/health","timeout":"30s"}}' browser
+# An HTTPS check verifies a public certificate with the Go binary's CA bundle: an image without
+# one reached no TLS server (agents could not dial theirs, 2026-12-08).
+run_check '{"name":"tls smoke","slug":"tls-smoke","type":"http","period":"00:01:00","config":{"url":"https://github.com"}}' https
 echo "smoke test passed"
