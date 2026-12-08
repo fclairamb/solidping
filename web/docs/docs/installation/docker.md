@@ -70,14 +70,22 @@ under `/data` by default. Without a mounted volume there, everything is
 destroyed on the next `docker stop` / `docker run` cycle — silently. See
 [File Storage](/configuration/file-storage) for the S3 alternative, which has
 no such constraint.
-
-Bind mounts (`-v ./data:/data`) keep the host directory's existing ownership,
-which may not be writable by the container's `nonroot` user (uid/gid
-`65532`). Either `chown 65532:65532` the host directory first, or run the
-container with `--user`. Named volumes (`-v solidping-data:/data`, used
-above) don't have this problem — Docker seeds them from the image with the
-right ownership.
 :::
+
+### Data directory permissions
+
+The image runs as the distroless `nonroot` user (uid/gid `65532`). Bind mounts
+(`-v /srv/solidping:/data`) keep the host directory's ownership, and Docker
+creates a missing host directory as `root:root`, which that user cannot write.
+SolidPing then refuses to start with `data directory not writable`. Older
+versions reported `unable to open database file (14)` instead.
+
+Fix it in one of three ways:
+
+- Give the directory to the container's user: `sudo chown -R 65532:65532 /srv/solidping`.
+- Run the container as a user that owns the directory: `docker run --user "$(id -u):$(id -g)" ...`.
+- Use a named volume (`-v solidping-data:/data`, as above). Docker seeds it
+  from the image with the right ownership.
 
 ## Environment Variables
 
