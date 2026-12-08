@@ -31,7 +31,7 @@ Distributed workers that execute monitoring checks. Global, not org-scoped.
 ---
 
 ### check_groups
-Flat organizational grouping for checks. A check belongs to zero or one group.
+Organizational grouping for checks, up to 3 levels deep (spec 2026-12-08-02). A check belongs to zero or one group.
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -42,12 +42,16 @@ Flat organizational grouping for checks. A check belongs to zero or one group.
 | description | text | Optional description of what this group contains |
 | sort_order | smallint | Display order (lower = higher). Default 0 |
 | escalation_policy_uid | uuid | FK to escalation_policies (group-level policy) |
+| parent_uid | uuid | FK to check_groups: parent group, same organization. NULL = top level. At most 3 levels, enforced by the service |
 
 **Foreign Keys**:
 - `organization_uid` → organizations(uid)
 - `escalation_policy_uid` → escalation_policies(uid) (on delete set null)
+- `parent_uid` → check_groups(uid) (on delete set null). Groups are soft-deleted: deleting one moves its sub-groups to its parent
 
-**Indexes**: unique on (organization_uid, slug) where not deleted
+**Indexes**: unique on (organization_uid, slug) where not deleted; (organization_uid, parent_uid) where not deleted
+
+Everything that targets a group (list filters, status page selectors and components, maintenance windows, SLOs, report schedules, declared incidents, the status rollup) covers its sub-groups. `db.CheckGroupSubtreeSQL` is the one SQL fragment that expands a group to its subtree.
 
 ---
 

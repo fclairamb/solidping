@@ -35,6 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DocsLink } from "@/components/shared/docs-link";
 import { EscalationSelect } from "@/components/checks/form/sections/escalation";
+import { ParentGroupField } from "@/components/shared/parent-group-field";
 
 export const Route = createFileRoute("/orgs/$org/check-groups/$uid/edit")({
   component: CheckGroupEditPage,
@@ -111,12 +112,13 @@ function CheckGroupEditPage() {
         isPending={updateGroup.isPending}
         onCancel={goBack}
         onDelete={() => setConfirmDelete(true)}
-        onSubmit={async ({ name, description, escalationPolicyUid, slug }) => {
+        onSubmit={async ({ name, description, escalationPolicyUid, slug, parentUid }) => {
           await updateGroup.mutateAsync({
             name,
             description,
             escalationPolicyUid,
             slug,
+            parentUid,
           });
           toast.success(t("toast.groupUpdated"));
           goBack();
@@ -153,6 +155,8 @@ interface CheckGroupEditFormSubmit {
   /** "" clears the group's escalation policy, a UID assigns one. */
   escalationPolicyUid: string;
   slug: string;
+  /** "" moves the group to the top level, a UID under that group. */
+  parentUid: string;
 }
 
 // Group slugs are 3-100 chars: a lowercase letter followed by 2-99 lowercase
@@ -187,6 +191,7 @@ function CheckGroupEditForm({
   // the group must never silently rewrite it. Unlike the create dialog, this
   // field never auto-derives from `name` edits.
   const [slug, setSlug] = useState(group.slug);
+  const [parentUid, setParentUid] = useState(group.parentUid ?? "");
   const [slugServerError, setSlugServerError] = useState<string | undefined>(
     undefined,
   );
@@ -206,8 +211,14 @@ function CheckGroupEditForm({
         description,
         escalationPolicyUid,
         slug,
+        parentUid,
       });
     } catch (err) {
+      const parentMessage = getApiErrorField(err, "parentUid");
+      if (parentMessage) {
+        toast.error(parentMessage);
+        return;
+      }
       const fieldMessage = getApiErrorField(err, "slug");
       if (fieldMessage && err instanceof ApiError) {
         // Both a duplicate slug and an invalid format come back as a
@@ -303,6 +314,14 @@ function CheckGroupEditForm({
               </p>
             )}
           </div>
+
+          <ParentGroupField
+            org={org}
+            groupUid={group.uid}
+            value={parentUid}
+            onChange={setParentUid}
+            id="group-edit-parent"
+          />
 
           <div className="space-y-2">
             <Label htmlFor="group-edit-description">

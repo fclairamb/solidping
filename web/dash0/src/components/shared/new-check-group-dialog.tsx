@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
+import { ParentGroupField } from "@/components/shared/parent-group-field";
 
 // Same rule the checks list dialog enforces before it posts, so an obviously
 // bad slug is caught here rather than coming back as a 400.
@@ -50,6 +51,7 @@ export function NewCheckGroupDialog({
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [parentUid, setParentUid] = useState("");
   const [slugError, setSlugError] = useState<string | undefined>();
   const slugPreview = useCheckGroupSlugPreview(org, name, slug);
 
@@ -57,6 +59,7 @@ export function NewCheckGroupDialog({
     onOpenChange(false);
     setName("");
     setSlug("");
+    setParentUid("");
     setSlugError(undefined);
   };
 
@@ -76,6 +79,7 @@ export function NewCheckGroupDialog({
         // Untouched and empty sends nothing, so the server derives the slug
         // from the name — same contract as the checks list dialog.
         ...(trimmedSlug ? { slug: trimmedSlug } : {}),
+        ...(parentUid ? { parentUid } : {}),
       });
       toast.success(t("toast.groupCreated"));
       onCreated?.(created);
@@ -153,6 +157,7 @@ export function NewCheckGroupDialog({
               </p>
             )}
           </div>
+          <ParentGroupField org={org} value={parentUid} onChange={setParentUid} id="inline-group-parent" />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={close}>

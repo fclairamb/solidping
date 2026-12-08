@@ -6,6 +6,7 @@ import { useCheckGroup, useCheckGroups, type CheckGroup } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { flattenGroupTree, groupAncestors } from "@/lib/check-group-tree";
 import { cn } from "@/lib/utils";
 
 export interface CheckGroupPickerProps {
@@ -28,7 +29,10 @@ export interface CheckGroupPickerProps {
  * probes. That count is dashboard-only; it is never published on the status page.
  *
  * The group list endpoint returns every group at once (there are few of them),
- * so the search box filters client-side rather than round-tripping.
+ * so the search box filters client-side rather than round-tripping. Groups
+ * nest (spec 2026-12-08-02): the list follows the tree, each sub-group under
+ * its parent, and a sub-group reads as its path ("Platform / Payments") so two
+ * groups with the same name under different parents stay apart.
  */
 export function CheckGroupPicker({
   org,
@@ -54,16 +58,35 @@ export function CheckGroupPicker({
 
   const { data: groups = [] } = useCheckGroups(org);
 
+  // The ancestors' names of every group, outermost first ("" for a top-level
+  // group), used as the muted prefix of its row and in its search text.
+  const prefixByUid = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const g of groups) {
+      out.set(
+        g.uid,
+        groupAncestors(groups, g.uid)
+          .reverse()
+          .map((a) => `${a.name} / `)
+          .join(""),
+      );
+    }
+    return out;
+  }, [groups]);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return groups.filter((g) => {
-      if (excludeUids?.has(g.uid)) return false;
-      if (!needle) return true;
-      return (
-        g.name.toLowerCase().includes(needle) || g.slug.toLowerCase().includes(needle)
-      );
-    });
-  }, [groups, excludeUids, query]);
+    return flattenGroupTree(groups)
+      .map(({ group }) => group)
+      .filter((g) => {
+        if (excludeUids?.has(g.uid)) return false;
+        if (!needle) return true;
+        const path = `${prefixByUid.get(g.uid) ?? ""}${g.name}`;
+        return path.toLowerCase().includes(needle) || g.slug.toLowerCase().includes(needle);
+      });
+  }, [groups, excludeUids, query, prefixByUid]);
+
+  const pathOf = (g: CheckGroup) => `${prefixByUid.get(g.uid) ?? ""}${g.name}`;
 
   // The highlighted row is clamped at render rather than reset from an effect:
   // the list can shrink under the cursor (a keystroke narrows it, or the groups
@@ -92,7 +115,7 @@ export function CheckGroupPicker({
   } else if (value === pickedUid && pickedLabel) {
     triggerLabel = pickedLabel;
   } else if (fromList) {
-    triggerLabel = fromList.name;
+    triggerLabel = pathOf(fromList);
   } else if (fetchedGroup) {
     triggerLabel = fetchedGroup.name;
   } else if (fetchFailed) {
@@ -106,7 +129,7 @@ export function CheckGroupPicker({
 
   const select = (uid: string, group?: CheckGroup) => {
     setPickedUid(uid);
-    setPickedLabel(group?.name ?? uid);
+    setPickedLabel(group ? pathOf(group) : uid);
     onChange(uid, group);
     setOpen(false);
     setQuery("");
@@ -203,7 +226,12 @@ export function CheckGroupPicker({
               >
                 <span className="flex flex-1 items-center gap-2 truncate">
                   {value === g.uid && <Check className="h-3.5 w-3.5" />}
-                  <span className="truncate font-medium">{g.name}</span>
+                  <span className="truncate">
+                    {prefixByUid.get(g.uid) && (
+                      <span className="text-muted-foreground">{prefixByUid.get(g.uid)}</span>
+                    )}
+                    <span className="font-medium">{g.name}</span>
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {t("statusPages:resources.groupMemberCount", {
                       count: g.checkCount,

@@ -1,5 +1,13 @@
 import type { TranslateFn } from "@/lib/i18n-types";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useDebounce } from "@/lib/use-debounce";
 import { useTranslation } from "react-i18next";
 import { Kbd } from "@/components/ui/kbd";
@@ -139,11 +147,13 @@ import {
   isGroupSectionVisible,
   streamFrontier,
 } from "@/lib/check-group-buckets";
+import { groupChildren } from "@/lib/check-group-tree";
 import {
   parseFacetedFilterParam,
   serializeFacetedFilterParam,
 } from "@/lib/faceted-filter";
 import { useCheckGroupSlugPreview } from "@/components/shared/check-group-slug-preview";
+import { ParentGroupField } from "@/components/shared/parent-group-field";
 import { useAuth } from "@/contexts/AuthContext";
 import { canDemoEditCheck } from "@/lib/demo";
 import { statusStyle } from "@/lib/status-style";
@@ -799,8 +809,16 @@ function CheckGroupSection({
   escalationPolicyByUid,
   onFilterGroup,
   forceExpanded,
+  subGroups,
+  hasSubGroups,
 }: {
   group: CheckGroup;
+  /** The rendered sections of the group's visible sub-groups (spec
+   * 2026-12-08-02), shown under its own checks and hidden with it. */
+  subGroups?: ReactNode;
+  /** True when the group has sub-groups at all: an empty parent then shows
+   * them rather than a "No checks" placeholder. */
+  hasSubGroups: boolean;
   /** Sets ?group=<slug> on the page. */
   onFilterGroup: (slug: string) => void;
   /** True while a group filter is active: the single shown section opens. */
@@ -1064,7 +1082,7 @@ function CheckGroupSection({
               groups={groups}
               checksByUid={checksByUid}
             />
-          ) : isLoading && (isFiltering || group.checkCount !== 0) ? (
+          ) : hasSubGroups && (!isLoading || (!isFiltering && group.checkCount === 0)) ? null : isLoading && (isFiltering || group.checkCount !== 0) ? (
             <div className="p-4 space-y-2">
               {[...Array(3)].map((_, i) => (
                 <Skeleton key={i} className="h-10 rounded-lg" />
@@ -1090,6 +1108,14 @@ function CheckGroupSection({
             </div>
           )}
           {isLoading && !error && <LoadMoreSentinel onVisible={onLoadMore} />}
+          {subGroups && (
+            <div
+              className="space-y-3 border-t bg-muted/30 p-2 sm:p-3 sm:pl-6"
+              data-testid="group-subgroups"
+            >
+              {subGroups}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -1250,6 +1276,7 @@ function ChecksIndexPage() {
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupSlug, setNewGroupSlug] = useState("");
+  const [newGroupParent, setNewGroupParent] = useState("");
   const [newGroupSlugError, setNewGroupSlugError] = useState<
     string | undefined
   >(undefined);
@@ -1637,6 +1664,7 @@ function ChecksIndexPage() {
     setShowNewGroup(false);
     setNewGroupName("");
     setNewGroupSlug("");
+    setNewGroupParent("");
     setNewGroupSlugError(undefined);
   };
 
@@ -1653,6 +1681,7 @@ function ChecksIndexPage() {
         // Untouched and empty keeps sending nothing so the server derives
         // the slug from the name, exactly like before this field existed.
         ...(trimmedSlug ? { slug: trimmedSlug } : {}),
+        ...(newGroupParent ? { parentUid: newGroupParent } : {}),
       });
       toast.success(t("toast.groupCreated"));
       closeNewGroupDialog();
@@ -1670,14 +1699,67 @@ function ChecksIndexPage() {
     }
   };
 
-  const handleMoveGroup = async (group: CheckGroup, direction: "up" | "down") => {
-    if (!groups) return;
-    const idx = groups.findIndex((g) => g.uid === group.uid);
+  // Nested check groups (spec 2026-12-08-02): sections render as a tree,
+  // each group's sub-groups inside its own section. While filtering, a group
+  // shows when it or any sub-group has a matching loaded check (see
+  // isGroupSectionVisible), so a match deep in the tree keeps its parents.
+  const groupTree = useMemo(() => groupChildren(groups ?? []), [groups]);
+  const isGroupTreeVisible = (uid: string, seen = new Set<string>()): boolean => {
+    if (seen.has(uid)) return false;
+    seen.add(uid);
+    if (isGroupSectionVisible(checksByGroup.get(uid)?.length ?? 0, isFiltering)) return true;
+    return (groupTree.get(uid) ?? []).some((child) => isGroupTreeVisible(child.uid, seen));
+  };
+  const renderGroupSections = (parentUid: string, depth = 0): ReactNode => {
+    // The server caps nesting at three levels; the bound only guards the
+    // recursion against a malformed list.
+    if (depth > 3) return null;
+    const siblings = groupTree.get(parentUid) ?? [];
+    const visible = siblings
+      .map((group, idx) => ({ group, idx }))
+      .filter(({ group }) => isGroupTreeVisible(group.uid));
+    if (visible.length === 0) return null;
+    return visible.map(({ group, idx }) => (
+      <CheckGroupSection
+        key={group.uid}
+        group={group}
+        org={org}
+        checks={checksByGroup.get(group.uid) ?? []}
+        isLoading={!isGroupBucketSettled(group, checksFrontier, checksStreaming)}
+        onLoadMore={loadMoreChecks}
+        error={checksError}
+        search={debouncedSearch}
+        isFiltering={isFiltering}
+        isFirst={idx === 0}
+        isLast={idx === siblings.length - 1}
+        onMoveUp={() => handleMoveGroup(group, "up", siblings)}
+        onMoveDown={() => handleMoveGroup(group, "down", siblings)}
+        onDeleteCheck={setDeleteCheckUid}
+        onChangeGroup={setChangeGroupCheck}
+        groups={groups || []}
+        checksByUid={checksByUid}
+        escalationPolicyByUid={escalationPolicyByUid}
+        onFilterGroup={setGroupFilter}
+        forceExpanded={Boolean(groupParam)}
+        hasSubGroups={(groupTree.get(group.uid)?.length ?? 0) > 0}
+        subGroups={renderGroupSections(group.uid, depth + 1)}
+      />
+    ));
+  };
+
+  const handleMoveGroup = async (
+    group: CheckGroup,
+    direction: "up" | "down",
+    siblings: CheckGroup[],
+  ) => {
+    // Reordering moves a group among its siblings only: sub-groups keep their
+    // parent, and the sortOrder swap stays inside that sibling list.
+    const idx = siblings.findIndex((g) => g.uid === group.uid);
     const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= groups.length) return;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= siblings.length) return;
 
     // Set sort_order to the neighbor's value to trigger backend normalization
-    const targetOrder = groups[swapIdx].sortOrder;
+    const targetOrder = siblings[swapIdx].sortOrder;
     const newOrder = direction === "up" ? targetOrder - 1 : targetOrder + 1;
 
     try {
@@ -2157,41 +2239,7 @@ function ChecksIndexPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {(groups || [])
-              .map((group, idx) => ({ group, idx }))
-              .filter(({ group }) => {
-                // While filtering, only groups with matching loaded checks
-                // (see isGroupSectionVisible). Not filtering, every group,
-                // empty ones with their placeholder.
-                return isGroupSectionVisible(
-                  checksByGroup.get(group.uid)?.length ?? 0,
-                  isFiltering,
-                );
-              })
-              .map(({ group, idx }) => (
-                <CheckGroupSection
-                  key={group.uid}
-                  group={group}
-                  org={org}
-                  checks={checksByGroup.get(group.uid) ?? []}
-                  isLoading={!isGroupBucketSettled(group, checksFrontier, checksStreaming)}
-                  onLoadMore={loadMoreChecks}
-                  error={checksError}
-                  search={debouncedSearch}
-                  isFiltering={isFiltering}
-                  isFirst={idx === 0}
-                  isLast={idx === (groups?.length ?? 0) - 1}
-                  onMoveUp={() => handleMoveGroup(group, "up")}
-                  onMoveDown={() => handleMoveGroup(group, "down")}
-                  onDeleteCheck={setDeleteCheckUid}
-                  onChangeGroup={setChangeGroupCheck}
-                  groups={groups || []}
-                  checksByUid={checksByUid}
-                  escalationPolicyByUid={escalationPolicyByUid}
-                  onFilterGroup={setGroupFilter}
-                  forceExpanded={Boolean(groupParam)}
-                />
-              ))}
+            {renderGroupSections("")}
 
             <UngroupedChecksSection
               org={org}
@@ -2368,6 +2416,12 @@ function ChecksIndexPage() {
                 </p>
               )}
             </div>
+            <ParentGroupField
+              org={org}
+              value={newGroupParent}
+              onChange={setNewGroupParent}
+              id="new-group-parent"
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={closeNewGroupDialog}>

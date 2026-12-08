@@ -10,7 +10,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 )
 
-const fieldSlug = "slug"
+const (
+	fieldSlug   = "slug"
+	fieldParent = "parentUid"
+)
 
 // Handler provides HTTP handlers for check group management endpoints.
 type Handler struct {
@@ -169,6 +172,10 @@ func (h *Handler) handleGroupError(writer http.ResponseWriter, request *http.Req
 }
 
 func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if field, ok := parentErrorField(err); ok {
+		return h.WriteValidationError(writer, field.Message, []base.ValidationErrorField{field})
+	}
+
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
@@ -191,6 +198,10 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 }
 
 func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if field, ok := parentErrorField(err); ok {
+		return h.WriteValidationError(writer, field.Message, []base.ValidationErrorField{field})
+	}
+
 	switch {
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
@@ -212,5 +223,23 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		})
 	default:
 		return h.WriteInternalError(writer, request, err)
+	}
+}
+
+// parentErrorField maps a refused parentUid to its validation error.
+func parentErrorField(err error) (base.ValidationErrorField, bool) {
+	switch {
+	case errors.Is(err, ErrParentNotFound):
+		return base.ValidationErrorField{Name: fieldParent, Message: "Parent group not found in this organization"}, true
+	case errors.Is(err, ErrParentCycle):
+		return base.ValidationErrorField{
+			Name: fieldParent, Message: "A group cannot be moved under itself or one of its sub-groups",
+		}, true
+	case errors.Is(err, ErrTooDeep):
+		return base.ValidationErrorField{
+			Name: fieldParent, Message: "Check groups are limited to 3 levels, sub-groups included",
+		}, true
+	default:
+		return base.ValidationErrorField{}, false
 	}
 }

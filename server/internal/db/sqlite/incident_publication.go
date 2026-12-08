@@ -251,7 +251,11 @@ func (s *Service) ListStatusPageTargetsForCheck(
 
 	if checkGroupUID != nil && *checkGroupUID != "" {
 		err = s.db.NewRaw(
-			baseQuery+"(r.check_uid = ? OR r.check_group_uid = ?"+aggregateArm+")", checkUID, *checkGroupUID, checkUID,
+			// A component showing a group covers the checks of its sub-groups
+			// (spec 2026-12-08-02): the check's group is in its subtree.
+			baseQuery+"(r.check_uid = ? OR (r.check_group_uid IS NOT NULL AND ? IN ("+
+				db.CheckGroupSubtreeSQL("r.check_group_uid")+"))"+aggregateArm+")",
+			checkUID, *checkGroupUID, checkUID,
 		).Scan(ctx, &rows)
 	} else {
 		err = s.db.NewRaw(baseQuery+"(r.check_uid = ?"+aggregateArm+")", checkUID, checkUID).Scan(ctx, &rows)
