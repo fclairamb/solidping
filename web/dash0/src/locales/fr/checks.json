@@ -79,7 +79,9 @@
     "moveDown": "Descendre",
     "deleteGroup": "Supprimer le groupe",
     "expandGroup": "Déplier le groupe",
-    "collapseGroup": "Replier le groupe"
+    "collapseGroup": "Replier le groupe",
+    "filterOnGroup": "N’afficher que ce groupe",
+    "showAllGroups": "Afficher tous les groupes"
   },
   "dialog": {
     "deleteTitle": "Supprimer le contrôle",
