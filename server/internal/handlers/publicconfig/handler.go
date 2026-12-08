@@ -154,6 +154,15 @@ type GitHubStarPublicConfig struct {
 	Enabled bool `json:"enabled"`
 }
 
+// AcquisitionPromptPublicConfig tells the dashboard whether to ask, once,
+// "How did you hear about SolidPing?" (app.acquisitionprompt) and where the
+// answer goes. The dashboard decides who is asked: every user in SaaS mode,
+// organization admins on a self-hosted instance.
+type AcquisitionPromptPublicConfig struct {
+	Enabled    bool   `json:"enabled"`
+	ContactURL string `json:"contactUrl"`
+}
+
 // HeartbeatPublicConfig describes the embedded TCP/UDP heartbeat transports to
 // the dashboard (spec 2026-09-01-06).
 //
@@ -191,10 +200,11 @@ type Response struct {
 	Discord  DiscordPublicConfig  `json:"discord"`
 	// BugReport and Heartbeat used to live on the authenticated
 	// GET /api/v1/features; none of it is secret.
-	BugReport  BugReportPublicConfig  `json:"bugReport"`
-	GitHubStar GitHubStarPublicConfig `json:"githubStar"`
-	Heartbeat  HeartbeatPublicConfig  `json:"heartbeat"`
-	AI         AIPublicConfig         `json:"ai"`
+	BugReport         BugReportPublicConfig         `json:"bugReport"`
+	GitHubStar        GitHubStarPublicConfig        `json:"githubStar"`
+	AcquisitionPrompt AcquisitionPromptPublicConfig `json:"acquisitionPrompt"`
+	Heartbeat         HeartbeatPublicConfig         `json:"heartbeat"`
+	AI                AIPublicConfig                `json:"ai"`
 	// RunMode ("normal", "demo" or "test") and DeploymentMode ("saas" or
 	// "self-hosted") used to ride on GET /api/mgmt/version.
 	RunMode        string `json:"runMode"`
@@ -262,6 +272,12 @@ func Build(cfg *config.Config) Response {
 	if cfg != nil {
 		resp.BugReport = BugReportPublicConfig{Enabled: cfg.App.EnableBugReport}
 		resp.GitHubStar = GitHubStarPublicConfig{Enabled: cfg.App.StarPrompt}
+		if cfg.App.AcquisitionPrompt {
+			resp.AcquisitionPrompt = AcquisitionPromptPublicConfig{
+				Enabled:    true,
+				ContactURL: config.ContactServiceURL,
+			}
+		}
 		resp.Heartbeat = heartbeatConfig(cfg)
 		resp.AI = AIPublicConfig{Enabled: cfg.AI.Enabled()}
 		resp.RunMode = cfg.RunMode
