@@ -30,8 +30,8 @@ func TestCheckDataDirWritable(t *testing.T) {
 		}
 
 		dir := t.TempDir()
-		require.NoError(t, os.Chmod(dir, 0o555))       //nolint:gosec // test needs a read-only dir
-		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // restore for TempDir cleanup
+		require.NoError(t, os.Chmod(dir, 0o555))
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
 
 		err := checkDataDirWritable(dir, filepath.Join(dir, "solidping.db"))
 		require.ErrorIs(t, err, ErrDataDirNotWritable)
