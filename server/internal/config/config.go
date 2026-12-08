@@ -2431,6 +2431,18 @@ type SchedulingConfig struct {
 	// BulkSliceBudgetMs is the wall-clock budget of one multi-step slice in
 	// ms. Default 10000; <= 0 falls back to it; clamped to 60000.
 	BulkSliceBudgetMs float64 `koanf:"bulk_slice_budget_ms"`
+
+	// ReviewApplySpread lets the daily scheduling review (spec 2026-12-08-01)
+	// write the phase moves it plans. Default true; false is a dry run: the
+	// moves are computed and reported, never written.
+	ReviewApplySpread bool `koanf:"review_apply_spread"`
+	// ReviewPeakRatio is the load target of the review: a second carrying more
+	// than this × the region's mean load is crowded. Default 1.5; <= 1 falls
+	// back to it.
+	ReviewPeakRatio float64 `koanf:"review_peak_ratio"`
+	// ReviewMaxMovesPercent caps the checks one review moves, as a percentage of
+	// the movable checks. Default 2; <= 0 falls back to it.
+	ReviewMaxMovesPercent float64 `koanf:"review_max_moves_percent"`
 }
 
 // CheckTimeout returns CheckTimeoutMs as a duration.
@@ -2555,6 +2567,11 @@ func Load() (*Config, error) {
 				FastLaneReserved:    5,
 				BulkLaneMax:         4,
 				BulkSliceBudgetMs:   10000,
+				// Daily scheduling review (spec 2026-12-08-01): spread on by
+				// default, crowded above 1.5 × the mean, at most 2 % moved a day.
+				ReviewApplySpread:     true,
+				ReviewPeakRatio:       1.5,
+				ReviewMaxMovesPercent: 2,
 			},
 			RateLimiting: DefaultRateLimitConfig(),
 			// One CNAME, pointing at the plain instance target. See
@@ -3606,6 +3623,15 @@ func applySchedulingEnv(cfg *SchedulingConfig) {
 			cfg.BulkLaneMax = n
 		}
 	}
+
+	if v := os.Getenv("SP_SCHEDULING_REVIEW_APPLY_SPREAD"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.ReviewApplySpread = b
+		}
+	}
+
+	parseFloat("SP_SCHEDULING_REVIEW_PEAK_RATIO", &cfg.ReviewPeakRatio)
+	parseFloat("SP_SCHEDULING_REVIEW_MAX_MOVES_PERCENT", &cfg.ReviewMaxMovesPercent)
 }
 
 // Audit-trail defaults (spec 2026-08-21-09). Named constants rather than bare

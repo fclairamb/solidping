@@ -93,6 +93,15 @@ func splitRow(line string) []string {
 var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_SERVER_CHECK_WORKER_NB": intOf(func(c *config.Config) int { return c.Server.CheckWorker.Nb }),
 	"SP_SERVER_JOB_WORKER_NB":   intOf(func(c *config.Config) int { return c.Server.JobWorker.Nb }),
+	"SP_SCHEDULING_REVIEW_APPLY_SPREAD": boolOf(func(c *config.Config) bool {
+		return c.Server.Scheduling.ReviewApplySpread
+	}),
+	"SP_SCHEDULING_REVIEW_PEAK_RATIO": func(c *config.Config) string {
+		return strconv.FormatFloat(c.Server.Scheduling.ReviewPeakRatio, 'g', -1, 64)
+	},
+	"SP_SCHEDULING_REVIEW_MAX_MOVES_PERCENT": func(c *config.Config) string {
+		return strconv.FormatFloat(c.Server.Scheduling.ReviewMaxMovesPercent, 'g', -1, 64)
+	},
 	"SP_SERVER_CHECK_WORKER_FETCH_MAX_AHEAD": durOf(func(c *config.Config) time.Duration {
 		return c.Server.CheckWorker.FetchMaxAhead
 	}),

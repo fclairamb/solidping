@@ -325,3 +325,55 @@ func TestNextAligned(t *testing.T) {
 		require.Equal(t, n1, n2, "same inputs must always produce the same output (cross-process agreement)")
 	})
 }
+
+// TestPhaseJitterUsesThePinnedOffset covers spec 2026-12-08-01: a pinned
+// offset replaces the hash jitter, folded into the period; nil keeps the hash.
+func TestPhaseJitterUsesThePinnedOffset(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	uid := "0b6e4a5e-1111-4000-8000-000000000001"
+	period := time.Minute
+
+	r.Equal(scheduling.JitterFor(uid, period), scheduling.PhaseJitter(uid, period, nil))
+
+	for _, tc := range []struct{ offset, want time.Duration }{
+		{17 * time.Second, 17 * time.Second},
+		{0, 0},
+		{75 * time.Second, 15 * time.Second},
+		{-5 * time.Second, 55 * time.Second},
+	} {
+		offset := tc.offset
+		r.Equal(tc.want, scheduling.PhaseJitter(uid, period, &offset), "offset %s", tc.offset)
+	}
+
+	offset := 3 * time.Second
+	r.Zero(scheduling.PhaseJitter(uid, 0, &offset))
+}
+
+// TestNextAlignedOffsetLandsOnTheOffsetAndKeepsTheRegionSpread checks that a
+// moved check fires on its offset, and that its regions keep their stagger.
+func TestNextAlignedOffsetLandsOnTheOffsetAndKeepsTheRegionSpread(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	uid := "0b6e4a5e-1111-4000-8000-000000000002"
+	period := time.Minute
+	now := time.Unix(1_800_000_000, 0) // a whole minute
+	offset := 12 * time.Second
+	regions := []string{"eu", "us"}
+	spread := scheduling.RegionSpread(period, len(regions), nil)
+
+	eu, us := "eu", "us"
+	nextEU := scheduling.NextAlignedOffset(now, period, period, uid, &offset, &eu, regions, spread)
+	nextUS := scheduling.NextAlignedOffset(now, period, period, uid, &offset, &us, regions, spread)
+
+	r.Equal(int64(12), nextEU.Unix()%60)
+	r.Equal(int64(42), nextUS.Unix()%60)
+
+	// nil offset is exactly NextAligned.
+	r.Equal(
+		scheduling.NextAligned(now, period, period, uid, &eu, regions, spread),
+		scheduling.NextAlignedOffset(now, period, period, uid, nil, &eu, regions, spread),
+	)
+}

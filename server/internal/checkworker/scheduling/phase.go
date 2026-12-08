@@ -130,11 +130,49 @@ func NextAligned(
 	regions []string,
 	spread time.Duration,
 ) time.Time {
+	return NextAlignedOffset(now, basePeriod, jobPeriod, checkUID, nil, region, regions, spread)
+}
+
+// PhaseJitter is the check-scoped base of the phase: the pinned offset the
+// daily scheduling review wrote (spec 2026-12-08-01), folded into
+// [0, basePeriod), or the hash jitter of checkUID when there is none. Every
+// phase computation goes through it, so a moved check is seen at the same
+// instant by reconcile, the worker release and the crawl path.
+func PhaseJitter(checkUID string, basePeriod time.Duration, offset *time.Duration) time.Duration {
+	if basePeriod <= 0 {
+		return 0
+	}
+
+	if offset != nil {
+		o := *offset % basePeriod
+		if o < 0 {
+			o += basePeriod
+		}
+
+		return o
+	}
+
+	return JitterFor(checkUID, basePeriod)
+}
+
+// NextAlignedOffset is NextAligned with the check's pinned phase offset
+// (checks.phase_offset_seconds, nil = the hash jitter). Callers holding the
+// check pass check.PhaseOffsetDuration().
+func NextAlignedOffset(
+	now time.Time,
+	basePeriod time.Duration,
+	jobPeriod time.Duration,
+	checkUID string,
+	offset *time.Duration,
+	region *string,
+	regions []string,
+	spread time.Duration,
+) time.Time {
 	if basePeriod <= 0 || jobPeriod <= 0 {
 		return now.Add(jobPeriod)
 	}
 
-	jitter := JitterFor(checkUID, basePeriod)
+	jitter := PhaseJitter(checkUID, basePeriod, offset)
 	i := RegionIndex(region, regions)
 	phase := (jitter + time.Duration(i)*spread) % jobPeriod
 
