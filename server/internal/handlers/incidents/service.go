@@ -2093,15 +2093,13 @@ func (s *Service) queueLifecycleNotifications(
 		// The security/configuration audit trail (spec 2026-08-21-09) is
 		// recorded, never paged. An escalation policy edit is a fact for the
 		// audit page; waking the on-call engineer for it would be absurd.
-		models.EventTypeAuthLoginSucceeded, models.EventTypeAuthLoginFailed,
-		models.EventTypeAuthLogout,
+		models.EventTypeAuthLoginSucceeded, models.EventTypeAuthLoginFailed, models.EventTypeAuthLogout,
 		models.EventTypeAuthTokenCreated, models.EventTypeAuthTokenRevoked,
 		models.EventTypeAuthTokenMisuse, models.EventTypeAuthImpersonationStarted,
 		models.EventTypeAuthEmailChanged, models.EventTypeAuthSuperAdminChanged,
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,
-		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated,
-		models.EventTypeIntegrationDeleted,
+		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated, models.EventTypeIntegrationDeleted,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
 		models.EventTypeEscalationPolicyDeleted,
 		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
