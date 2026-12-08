@@ -164,7 +164,17 @@
     "escalationDescription": "成员监控项和子分组默认继承此策略，除非它们设置了自己的策略。",
     "cancel": "取消",
     "save": "保存更改",
-    "indicatorTooltip": "告警升级策略：{{name}}"
+    "indicatorTooltip": "告警升级策略：{{name}}",
+    "teamsTitle": "团队",
+    "teamsDescription": "对该组拥有权限的团队：直接关联的，以及从上级组继承的。",
+    "teamsEmpty": "没有团队对该组拥有权限。成员按其角色编辑它。",
+    "teamsInherited": "继承自 {{group}}",
+    "teamsManage": "管理团队",
+    "readOnly": "您的团队未授予您编辑该组的权限。请联系管理员将您加入与其关联的团队。",
+    "access": {
+      "view": "查看",
+      "edit": "编辑"
+    }
   },
   "noChecks": "此分组中没有监控项",
   "addCheckToGroup": "向此分组添加监控项",

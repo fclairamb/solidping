@@ -386,6 +386,9 @@ function CheckDetailPage() {
     check?.createdBy,
   );
 
+  // Absent on old servers and on caller-independent answers: editable.
+  const editable = check?.canEdit !== false;
+
   const periodMs = useMemo(() => parsePeriodMs(check?.period), [check?.period]);
 
   // The address family the last probe actually used, and the one the check asks
@@ -1211,6 +1214,7 @@ function CheckDetailPage() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {check.enabled && <RunNowButton org={org} checkUid={checkUid} />}
+            {editable && (
             <Button
               variant="outline"
               size="icon"
@@ -1234,6 +1238,7 @@ function CheckDetailPage() {
                   : t("checks:detail.enable")}
               </span>
             </Button>
+            )}
             <AlertDialog
               open={disableDialogOpen}
               onOpenChange={setDisableDialogOpen}
@@ -1275,6 +1280,9 @@ function CheckDetailPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            {/* A viewer edits only the checks a team gives them the edit right
+                on (spec 2026-12-08-03): the server says which, in canEdit. */}
+            {editable && (
             <Button
               asChild
               variant="default"
@@ -1296,6 +1304,7 @@ function CheckDetailPage() {
                 </span>
               </Link>
             </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -1389,6 +1398,7 @@ function CheckDetailPage() {
                     {t("checks:resetHistory.menuItem")}
                   </DropdownMenuItem>
                 )}
+                {editable && (
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
                   onSelect={() => setDeleteOpen(true)}
@@ -1397,6 +1407,7 @@ function CheckDetailPage() {
                   <Trash2 className="mr-2 h-4 w-4" />
                   {t("checks:detail.deleteCheck")}
                 </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 

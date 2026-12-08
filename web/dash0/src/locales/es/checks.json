@@ -164,7 +164,17 @@
     "escalationDescription": "Las comprobaciones del grupo y los subgrupos heredan esta política salvo que definan la suya propia.",
     "cancel": "Cancelar",
     "save": "Guardar cambios",
-    "indicatorTooltip": "Política de escalado: {{name}}"
+    "indicatorTooltip": "Política de escalado: {{name}}",
+    "teamsTitle": "Equipos",
+    "teamsDescription": "Equipos con un permiso sobre este grupo: los suyos y los que hereda de sus grupos superiores.",
+    "teamsEmpty": "Ningún equipo tiene permisos sobre este grupo. Los miembros lo editan según su rol.",
+    "teamsInherited": "desde {{group}}",
+    "teamsManage": "Gestionar equipos",
+    "readOnly": "Tus equipos no te dan el permiso de edición sobre este grupo. Pide a un administrador que te añada a un equipo vinculado a él.",
+    "access": {
+      "view": "Lectura",
+      "edit": "Edición"
+    }
   },
   "noChecks": "No hay comprobaciones en este grupo",
   "addCheckToGroup": "Añadir una comprobación a este grupo",

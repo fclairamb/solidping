@@ -520,7 +520,10 @@ function CheckRow({
   // Politeness, never safety (spec 2026-09-06-02): the server refuses a demo
   // session's edit or delete of a check it did not create. Hiding the actions
   // just spares the visitor a menu whose only outcome would be a toast.
-  const canEdit = canDemoEditCheck(user?.isDemo, user?.uid, check.createdBy);
+  // The server answers canEdit from the caller's role and teams (spec
+  // 2026-12-08-03); a demo visitor additionally edits only their own checks.
+  const canEdit =
+    check.canEdit !== false && canDemoEditCheck(user?.isDemo, user?.uid, check.createdBy);
   const tunnelUid = tunnelCheckUidOf(check);
   const loadedBastion = tunnelUid ? checksByUid.get(tunnelUid) : undefined;
   // The bastion is usually loaded on this page already (no request). It is
@@ -662,7 +665,7 @@ function CheckRow({
                 </Link>
               </DropdownMenuItem>
             )}
-            {groups.length > 0 && (
+            {canEdit && groups.length > 0 && (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -985,6 +988,8 @@ function CheckGroupSection({
             </Tooltip>
           )}
         </div>
+        {/* Only what the caller may change (spec 2026-12-08-03). */}
+        {group.canEdit !== false && (
         <div
           className="flex items-center gap-1"
           onClick={(e) => e.stopPropagation()}
@@ -1048,6 +1053,7 @@ function CheckGroupSection({
             </Link>
           </Button>
         </div>
+        )}
       </div>
 
       {!collapsed && (

@@ -23,6 +23,9 @@ import (
 // slugFallback is the slug a team gets when its name has nothing usable.
 const slugFallback = "team"
 
+// auditKeyAction is the payload key saying what a members or links event did.
+const auditKeyAction = "action"
+
 // maxSlugAttempts bounds the numeric suffixes tried for a generated slug.
 const maxSlugAttempts = 100
 
@@ -286,7 +289,7 @@ func (s *Service) AddMember(ctx context.Context, orgSlug, identifier, userUID st
 
 	if added {
 		audit.Record(ctx, s.db, org.UID, models.EventTypeTeamMembersChanged, auditTarget(team),
-			models.JSONMap{"action": "added", "userUid": userUID})
+			models.JSONMap{auditKeyAction: "added", "userUid": userUID})
 	}
 
 	return s.fullResponse(ctx, org.UID, team)
@@ -309,7 +312,7 @@ func (s *Service) RemoveMember(ctx context.Context, orgSlug, identifier, userUID
 	}
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeTeamMembersChanged, auditTarget(team),
-		models.JSONMap{"action": "removed", "userUid": userUID})
+		models.JSONMap{auditKeyAction: "removed", "userUid": userUID})
 
 	return nil
 }
@@ -342,7 +345,7 @@ func (s *Service) SetLink(ctx context.Context, orgSlug, identifier string, req S
 	}
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeTeamLinksChanged, auditTarget(team), models.JSONMap{
-		"action": "set", "entityType": string(entityType), "entityUid": entityUID, "access": string(access),
+		auditKeyAction: "set", "entityType": string(entityType), "entityUid": entityUID, "access": string(access),
 	})
 
 	return s.fullResponse(ctx, org.UID, team)
@@ -370,7 +373,7 @@ func (s *Service) RemoveLink(ctx context.Context, orgSlug, identifier, entityTyp
 	}
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeTeamLinksChanged, auditTarget(team), models.JSONMap{
-		"action": "removed", "entityType": entityType, "entityUid": entityUID,
+		auditKeyAction: "removed", "entityType": entityType, "entityUid": entityUID,
 	})
 
 	return nil

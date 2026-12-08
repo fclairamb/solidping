@@ -2292,8 +2292,8 @@ func (s *Service) UpdateCheck(
 
 	// A team edits the checks of its groups, and moves one only between them
 	// (spec 2026-12-08-03).
-	if err := checkTeamEdit(ctx, check, req.CheckGroupUID); err != nil {
-		return CheckResponse{}, err
+	if errTeam := checkTeamEdit(ctx, check, req.CheckGroupUID); errTeam != nil {
+		return CheckResponse{}, errTeam
 	}
 
 	plan, err := s.prepareCheckUpdate(ctx, check, req)
@@ -5487,11 +5487,6 @@ func (s *Service) CloneCheck(
 		return CheckResponse{}, validateErr
 	}
 
-	// A team clones into its own groups only (spec 2026-12-08-03).
-	if !teamaccess.FromContext(ctx).CanEditIn(clone.CheckGroupUID) {
-		return CheckResponse{}, teamaccess.ErrForbidden
-	}
-
 	// Clone bypasses CreateCheck (calls s.db.CreateCheck directly), so the
 	// MaxChecks quota guard must be applied here too. Every clone is metered:
 	// cloneBuildCheck never marks one internal (spec 2026-08-27-01).
@@ -5750,6 +5745,11 @@ func (s *Service) clonePrepare(
 		}
 
 		clone.CheckGroupUID = &groupUID
+	}
+
+	// A team clones into its own groups only (spec 2026-12-08-03).
+	if !teamaccess.FromContext(ctx).CanEditIn(clone.CheckGroupUID) {
+		return teamaccess.ErrForbidden
 	}
 
 	return s.cloneValidate(ctx, orgUID, clone)

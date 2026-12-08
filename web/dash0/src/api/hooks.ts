@@ -70,6 +70,11 @@ export interface CheckGroup {
   memberStatusCounts?: Record<string, number>;
   /** Group-level escalation policy member checks inherit; null = none. */
   escalationPolicyUid?: string | null;
+  /**
+   * Whether the caller may edit the group: always for the user role and
+   * above, and for a viewer whose team has the edit right on it or a parent.
+   */
+  canEdit?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -139,6 +144,11 @@ export type CheckPlacement = "pinned" | "auto";
 
 export interface Check {
   uid: string;
+  /**
+   * Whether the caller may edit the check (team rights, spec 2026-12-08-03).
+   * Absent on responses that do not depend on the caller: treat as true.
+   */
+  canEdit?: boolean;
   name?: string;
   slug?: string;
   description?: string;
@@ -10423,4 +10433,158 @@ export function useRevokeEventFeed(org: string) {
       queryClient.invalidateQueries({ queryKey: ["eventFeeds", org] });
     },
   });
+}
+
+// ---- Teams (spec 2026-12-08-03) ----
+
+export type TeamAccess = "view" | "edit";
+
+export interface TeamMember {
+  userUid: string;
+  email: string;
+  name?: string;
+  createdAt: string;
+}
+
+export interface TeamLink {
+  uid: string;
+  entityType: "check_group";
+  entityUid: string;
+  entityName?: string;
+  entitySlug?: string;
+  access: TeamAccess;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Team {
+  uid: string;
+  slug: string;
+  name: string;
+  description?: string;
+  members: TeamMember[];
+  links: TeamLink[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CheckGroupTeam {
+  teamUid: string;
+  teamSlug: string;
+  teamName: string;
+  access: TeamAccess;
+  /** The parent group the right comes from; absent for a direct link. */
+  inheritedFrom?: { uid: string; slug: string; name: string };
+}
+
+export function useTeams(org: string, opts?: ListQueryOptions) {
+  return useQuery({
+    queryKey: ["teams", org],
+    queryFn: async () => {
+      const response = await apiFetch<{ data?: Team[] }>(`/api/v1/orgs/${org}/teams`);
+      return response.data ?? [];
+    },
+    enabled: (opts?.enabled ?? true) && !!org,
+    staleTime: opts?.staleTime,
+  });
+}
+
+export function useTeam(org: string, team: string) {
+  return useQuery({
+    queryKey: ["teams", org, team],
+    queryFn: () => apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`),
+    enabled: !!org && !!team,
+  });
+}
+
+export function useCheckGroupTeams(org: string, groupUid: string) {
+  return useQuery({
+    queryKey: ["checkGroupTeams", org, groupUid],
+    queryFn: async () => {
+      const response = await apiFetch<{ data?: CheckGroupTeam[] }>(
+        `/api/v1/orgs/${org}/check-groups/${groupUid}/teams`,
+      );
+      return response.data ?? [];
+    },
+    enabled: !!org && !!groupUid,
+  });
+}
+
+/** Every team mutation answers the team; they all refresh the same caches. */
+function useTeamMutation<TVars>(
+  org: string,
+  request: (vars: TVars) => Promise<Team | void>,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: request,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teams", org] });
+      queryClient.invalidateQueries({ queryKey: ["checkGroupTeams", org] });
+      // A team right changes canEdit on checks and groups.
+      queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+    },
+  });
+}
+
+export function useCreateTeam(org: string) {
+  return useTeamMutation(org, (request: { name: string; slug?: string; description?: string }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    }),
+  );
+}
+
+export function useUpdateTeam(org: string, team: string) {
+  return useTeamMutation(org, (request: { name?: string; slug?: string; description?: string }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`, {
+      method: "PATCH",
+      body: JSON.stringify(request),
+    }),
+  );
+}
+
+export function useDeleteTeam(org: string) {
+  return useTeamMutation(org, (team: string) =>
+    apiFetch<void>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`, {
+      method: "DELETE",
+    }),
+  );
+}
+
+export function useAddTeamMember(org: string, team: string) {
+  return useTeamMutation(org, (userUid: string) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`, {
+      method: "PUT",
+    }),
+  );
+}
+
+export function useRemoveTeamMember(org: string, team: string) {
+  return useTeamMutation(org, (userUid: string) =>
+    apiFetch<void>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`, {
+      method: "DELETE",
+    }),
+  );
+}
+
+export function useSetTeamLink(org: string, team: string) {
+  return useTeamMutation(org, (request: { entityUid: string; access: TeamAccess }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/links`, {
+      method: "PUT",
+      body: JSON.stringify({ entityType: "check_group", ...request }),
+    }),
+  );
+}
+
+export function useRemoveTeamLink(org: string, team: string) {
+  return useTeamMutation(org, (entityUid: string) =>
+    apiFetch<void>(
+      `/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/links/check_group/${entityUid}`,
+      { method: "DELETE" },
+    ),
+  );
 }

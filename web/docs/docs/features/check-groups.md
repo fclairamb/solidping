@@ -45,6 +45,12 @@ In the checks list, sub-groups are shown inside their parent's section;
 collapsing a parent hides them, and the move up/down arrows reorder a group
 among its siblings.
 
+### Who can edit a group
+
+Members with the user role or above edit every group. A [team](./teams.md) with
+the edit right on a group lets its members, viewers included, edit that group,
+its sub-groups and their checks. The group's edit page lists those teams.
+
 ### The slug is the stable identifier for scripting
 
 `GET`/`PATCH`/`DELETE` requests accept either the group's UID or its slug in the

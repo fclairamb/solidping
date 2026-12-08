@@ -627,5 +627,60 @@
     "title": "Gespeicherte Zugangsdaten sind nicht verschlüsselt",
     "description": "Auf diesem Server ist kein Master-Schlüssel gesetzt, daher werden Check-Zugangsdaten und Integrations-Tokens im Klartext in der Datenbank gespeichert. Setzen Sie SP_ENCRYPTION_MASTER_KEY (oder SP_ENCRYPTION_GENERATE_KEY mit SP_ENCRYPTION_MASTER_KEY_FILE) und starten Sie neu: Vorhandene Geheimnisse werden automatisch verschlüsselt.",
     "docs": "Einrichtung"
+  },
+  "teams": {
+    "subtitle": "Ein Team ist eine Liste von Mitgliedern. Geben Sie ihm das Bearbeitungsrecht für eine Check-Gruppe, dann bearbeiten seine Mitglieder diese Gruppe, ihre Untergruppen und deren Checks, zusätzlich zu ihrer Rolle.",
+    "new": "Neues Team",
+    "empty": "Noch kein Team",
+    "emptyHint": "Erstellen Sie ein Team, fügen Sie Mitglieder hinzu und geben Sie ihm das Bearbeitungsrecht für eine Check-Gruppe. Ein Betrachter in diesem Team kann dann diese Checks bearbeiten, und nur diese.",
+    "columns": {
+      "name": "Name",
+      "members": "Mitglieder",
+      "rights": "Rechte"
+    },
+    "noRights": "Keine Rechte",
+    "back": "Alle Teams",
+    "access": {
+      "view": "Lesen",
+      "edit": "Bearbeiten"
+    },
+    "form": {
+      "newTitle": "Neues Team",
+      "detailsTitle": "Details",
+      "name": "Name",
+      "namePlaceholder": "Kernteam",
+      "description": "Beschreibung",
+      "create": "Team erstellen",
+      "created": "Team erstellt",
+      "saved": "Team gespeichert",
+      "saveFailed": "Team konnte nicht gespeichert werden"
+    },
+    "members": {
+      "title": "Mitglieder",
+      "hint": "Mitglieder der Organisation in diesem Team. Ihre Rolle gilt weiterhin: ein Team fügt nur Rechte hinzu.",
+      "pick": "Mitglied auswählen",
+      "add": "Hinzufügen",
+      "empty": "Noch niemand in diesem Team",
+      "added": "Mitglied hinzugefügt",
+      "removed": "Mitglied entfernt",
+      "remove": "Aus dem Team entfernen"
+    },
+    "rights": {
+      "title": "Rechte",
+      "hint": "Das Bearbeitungsrecht für eine Check-Gruppe umfasst die Gruppe, ihre Untergruppen und deren Checks. Das Leserecht ändert noch nichts: jedes Mitglied sieht bereits alle Checks.",
+      "pickGroup": "Check-Gruppe auswählen",
+      "add": "Recht vergeben",
+      "empty": "Dieses Team hat noch kein Recht",
+      "saved": "Recht gespeichert",
+      "removed": "Recht entfernt",
+      "remove": "Recht entfernen",
+      "checkGroup": "Check-Gruppe"
+    },
+    "delete": {
+      "title": "Dieses Team löschen?",
+      "description": "{{name}} und die Rechte, die es vergibt, werden entfernt. Seine Mitglieder behalten ihre Rolle.",
+      "deleted": "Team gelöscht",
+      "failed": "Team konnte nicht gelöscht werden"
+    }
   }
 }

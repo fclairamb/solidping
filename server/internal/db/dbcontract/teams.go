@@ -14,7 +14,15 @@ import (
 // runTeams pins the teams store (spec 2026-12-08-03): CRUD by UID and slug,
 // idempotent membership, the link upsert, and what a member's rights are
 // resolved from.
-func runTeams(t *testing.T, fix *fixture) {
+// teamsEnv is an org of its own with two viewers, two groups and two teams.
+type teamsEnv struct {
+	org          *models.Organization
+	alice, bob   *models.User
+	group, other *models.CheckGroup
+	team, second *models.Team
+}
+
+func newTeamsEnv(t *testing.T, fix *fixture) *teamsEnv {
 	t.Helper()
 
 	ctx := t.Context()
@@ -49,141 +57,207 @@ func runTeams(t *testing.T, fix *fixture) {
 	second := models.NewTeam(org.UID, "Another team", "another-team")
 	must.NoError(svc.CreateTeam(ctx, second))
 
-	t.Run("get_by_uid_and_slug", func(t *testing.T) {
-		r := require.New(t)
+	return &teamsEnv{org: org, alice: alice, bob: bob, group: group, other: other, team: team, second: second}
+}
 
-		byUID, err := svc.GetTeam(ctx, org.UID, team.UID)
-		r.NoError(err)
-		r.Equal("core-team", byUID.Slug)
+func runTeams(t *testing.T, fix *fixture) {
+	t.Helper()
 
-		bySlug, err := svc.GetTeam(ctx, org.UID, "core-team")
-		r.NoError(err)
-		r.Equal(team.UID, bySlug.UID)
+	env := newTeamsEnv(t, fix)
 
-		_, err = svc.GetTeam(ctx, fix.org.UID, "core-team")
-		r.ErrorIs(err, sql.ErrNoRows, "a team belongs to one organization")
+	t.Run("get_by_uid_and_slug", func(t *testing.T) { teamsGetByUIDAndSlug(t, fix, env) })
+	t.Run("update", func(t *testing.T) { teamsUpdate(t, fix, env) })
+	t.Run("members", func(t *testing.T) { teamsMembers(t, fix, env) })
+	t.Run("links", func(t *testing.T) { teamsLinks(t, fix, env) })
+	t.Run("deleted_group_drops_its_links", func(t *testing.T) { teamsDeletedGroupDropsItsLinks(t, fix, env) })
+	t.Run("remove_member", func(t *testing.T) { teamsRemoveMember(t, fix, env) })
+	t.Run("delete", func(t *testing.T) { teamsDelete(t, fix, env) })
+}
 
-		teams, err := svc.ListTeams(ctx, org.UID)
-		r.NoError(err)
-		r.Len(teams, 2)
-		r.Equal("Another team", teams[0].Name, "listed by name")
+func teamsGetByUIDAndSlug(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
+
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	team := env.team
+	must := require.New(t)
+
+	byUID, err := svc.GetTeam(ctx, org.UID, team.UID)
+	must.NoError(err)
+	must.Equal("core-team", byUID.Slug)
+
+	bySlug, err := svc.GetTeam(ctx, org.UID, "core-team")
+	must.NoError(err)
+	must.Equal(team.UID, bySlug.UID)
+
+	_, err = svc.GetTeam(ctx, fix.org.UID, "core-team")
+	must.ErrorIs(err, sql.ErrNoRows, "a team belongs to one organization")
+
+	teams, err := svc.ListTeams(ctx, org.UID)
+	must.NoError(err)
+	must.Len(teams, 2)
+	must.Equal("Another team", teams[0].Name, "listed by name")
+}
+
+func teamsUpdate(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
+
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	team := env.team
+	must := require.New(t)
+
+	name, description := "Core squad", "Owns the core"
+	must.NoError(svc.UpdateTeam(ctx, team.UID, &models.TeamUpdate{Name: &name, Description: &description}))
+
+	got, err := svc.GetTeam(ctx, org.UID, team.UID)
+	must.NoError(err)
+	must.Equal("Core squad", got.Name)
+	must.Equal("core-team", got.Slug)
+	must.NotNil(got.Description)
+	must.Equal("Owns the core", *got.Description)
+}
+
+func teamsMembers(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
+
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	alice := env.alice
+	bob := env.bob
+	team := env.team
+	second := env.second
+	must := require.New(t)
+
+	added, err := svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, team.UID, alice.UID))
+	must.NoError(err)
+	must.True(added)
+
+	added, err = svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, team.UID, alice.UID))
+	must.NoError(err)
+	must.False(added, "adding a member twice inserts nothing")
+
+	_, err = svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, second.UID, bob.UID))
+	must.NoError(err)
+
+	members, err := svc.ListTeamMembers(ctx, org.UID, team.UID)
+	must.NoError(err)
+	must.Len(members, 1)
+	must.NotNil(members[0].User)
+	must.Equal("alice@acme.com", members[0].User.Email)
+
+	all, err := svc.ListTeamMembers(ctx, org.UID, "")
+	must.NoError(err)
+	must.Len(all, 2)
+}
+
+func teamsLinks(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
+
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	alice := env.alice
+	group := env.group
+	other := env.other
+	team := env.team
+	second := env.second
+	must := require.New(t)
+
+	must.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
+		org.UID, team.UID, models.TeamEntityCheckGroup, group.UID, models.TeamAccessView)))
+	must.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
+		org.UID, team.UID, models.TeamEntityCheckGroup, group.UID, models.TeamAccessEdit)))
+	must.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
+		org.UID, second.UID, models.TeamEntityCheckGroup, other.UID, models.TeamAccessEdit)))
+
+	links, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{TeamUID: team.UID})
+	must.NoError(err)
+	must.Len(links, 1, "setting a link twice updates it")
+	must.Equal(models.TeamAccessEdit, links[0].Access)
+
+	onGroup, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{
+		EntityType: models.TeamEntityCheckGroup, EntityUID: other.UID,
 	})
+	must.NoError(err)
+	must.Len(onGroup, 1)
+	must.Equal(second.UID, onGroup[0].TeamUID)
 
-	t.Run("update", func(t *testing.T) {
-		r := require.New(t)
+	aliceLinks, err := svc.ListUserTeamLinks(ctx, org.UID, alice.UID, models.TeamEntityCheckGroup)
+	must.NoError(err)
+	must.Len(aliceLinks, 1)
+	must.Equal(group.UID, aliceLinks[0].EntityUID)
 
-		name, description := "Core squad", "Owns the core"
-		r.NoError(svc.UpdateTeam(ctx, team.UID, &models.TeamUpdate{Name: &name, Description: &description}))
+	removed, err := svc.RemoveTeamLink(ctx, second.UID, models.TeamEntityCheckGroup, other.UID)
+	must.NoError(err)
+	must.True(removed)
 
-		got, err := svc.GetTeam(ctx, org.UID, team.UID)
-		r.NoError(err)
-		r.Equal("Core squad", got.Name)
-		r.Equal("core-team", got.Slug)
-		r.NotNil(got.Description)
-		r.Equal("Owns the core", *got.Description)
-	})
+	removed, err = svc.RemoveTeamLink(ctx, second.UID, models.TeamEntityCheckGroup, other.UID)
+	must.NoError(err)
+	must.False(removed)
+}
 
-	t.Run("members", func(t *testing.T) {
-		r := require.New(t)
+func teamsDeletedGroupDropsItsLinks(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
 
-		added, err := svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, team.UID, alice.UID))
-		r.NoError(err)
-		r.True(added)
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	team := env.team
+	must := require.New(t)
 
-		added, err = svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, team.UID, alice.UID))
-		r.NoError(err)
-		r.False(added, "adding a member twice inserts nothing")
+	doomed := models.NewCheckGroup(org.UID, "Doomed", "teams-doomed")
+	must.NoError(svc.CreateCheckGroup(ctx, doomed))
+	must.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
+		org.UID, team.UID, models.TeamEntityCheckGroup, doomed.UID, models.TeamAccessEdit)))
 
-		_, err = svc.AddTeamMember(ctx, models.NewTeamMember(org.UID, second.UID, bob.UID))
-		r.NoError(err)
+	must.NoError(svc.DeleteCheckGroup(ctx, doomed.UID))
 
-		members, err := svc.ListTeamMembers(ctx, org.UID, team.UID)
-		r.NoError(err)
-		r.Len(members, 1)
-		r.NotNil(members[0].User)
-		r.Equal("alice@acme.com", members[0].User.Email)
+	links, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{EntityUID: doomed.UID})
+	must.NoError(err)
+	must.Empty(links)
+}
 
-		all, err := svc.ListTeamMembers(ctx, org.UID, "")
-		r.NoError(err)
-		r.Len(all, 2)
-	})
+func teamsRemoveMember(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
 
-	t.Run("links", func(t *testing.T) {
-		r := require.New(t)
+	ctx := t.Context()
+	svc := fix.svc
+	bob := env.bob
+	second := env.second
+	must := require.New(t)
 
-		r.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
-			org.UID, team.UID, models.TeamEntityCheckGroup, group.UID, models.TeamAccessView)))
-		r.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
-			org.UID, team.UID, models.TeamEntityCheckGroup, group.UID, models.TeamAccessEdit)))
-		r.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
-			org.UID, second.UID, models.TeamEntityCheckGroup, other.UID, models.TeamAccessEdit)))
+	removed, err := svc.RemoveTeamMember(ctx, second.UID, bob.UID)
+	must.NoError(err)
+	must.True(removed)
 
-		links, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{TeamUID: team.UID})
-		r.NoError(err)
-		r.Len(links, 1, "setting a link twice updates it")
-		r.Equal(models.TeamAccessEdit, links[0].Access)
+	removed, err = svc.RemoveTeamMember(ctx, second.UID, bob.UID)
+	must.NoError(err)
+	must.False(removed)
+}
 
-		onGroup, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{
-			EntityType: models.TeamEntityCheckGroup, EntityUID: other.UID,
-		})
-		r.NoError(err)
-		r.Len(onGroup, 1)
-		r.Equal(second.UID, onGroup[0].TeamUID)
+func teamsDelete(t *testing.T, fix *fixture, env *teamsEnv) {
+	t.Helper()
 
-		aliceLinks, err := svc.ListUserTeamLinks(ctx, org.UID, alice.UID, models.TeamEntityCheckGroup)
-		r.NoError(err)
-		r.Len(aliceLinks, 1)
-		r.Equal(group.UID, aliceLinks[0].EntityUID)
+	ctx := t.Context()
+	svc := fix.svc
+	org := env.org
+	alice := env.alice
+	team := env.team
+	must := require.New(t)
 
-		removed, err := svc.RemoveTeamLink(ctx, second.UID, models.TeamEntityCheckGroup, other.UID)
-		r.NoError(err)
-		r.True(removed)
+	must.NoError(svc.DeleteTeam(ctx, team.UID))
 
-		removed, err = svc.RemoveTeamLink(ctx, second.UID, models.TeamEntityCheckGroup, other.UID)
-		r.NoError(err)
-		r.False(removed)
-	})
+	_, err := svc.GetTeam(ctx, org.UID, team.UID)
+	must.ErrorIs(err, sql.ErrNoRows)
 
-	t.Run("deleted_group_drops_its_links", func(t *testing.T) {
-		r := require.New(t)
+	aliceLinks, err := svc.ListUserTeamLinks(ctx, org.UID, alice.UID, models.TeamEntityCheckGroup)
+	must.NoError(err)
+	must.Empty(aliceLinks, "a deleted team gives no right")
 
-		doomed := models.NewCheckGroup(org.UID, "Doomed", "teams-doomed")
-		r.NoError(svc.CreateCheckGroup(ctx, doomed))
-		r.NoError(svc.SetTeamLink(ctx, models.NewTeamLink(
-			org.UID, team.UID, models.TeamEntityCheckGroup, doomed.UID, models.TeamAccessEdit)))
-
-		r.NoError(svc.DeleteCheckGroup(ctx, doomed.UID))
-
-		links, err := svc.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{EntityUID: doomed.UID})
-		r.NoError(err)
-		r.Empty(links)
-	})
-
-	t.Run("remove_member", func(t *testing.T) {
-		r := require.New(t)
-
-		removed, err := svc.RemoveTeamMember(ctx, second.UID, bob.UID)
-		r.NoError(err)
-		r.True(removed)
-
-		removed, err = svc.RemoveTeamMember(ctx, second.UID, bob.UID)
-		r.NoError(err)
-		r.False(removed)
-	})
-
-	t.Run("delete", func(t *testing.T) {
-		r := require.New(t)
-
-		r.NoError(svc.DeleteTeam(ctx, team.UID))
-
-		_, err := svc.GetTeam(ctx, org.UID, team.UID)
-		r.ErrorIs(err, sql.ErrNoRows)
-
-		aliceLinks, err := svc.ListUserTeamLinks(ctx, org.UID, alice.UID, models.TeamEntityCheckGroup)
-		r.NoError(err)
-		r.Empty(aliceLinks, "a deleted team gives no right")
-
-		// The slug of a deleted team is free again.
-		r.NoError(svc.CreateTeam(ctx, models.NewTeam(org.UID, "Core team", "core-team")))
-	})
+	// The slug of a deleted team is free again.
+	must.NoError(svc.CreateTeam(ctx, models.NewTeam(org.UID, "Core team", "core-team")))
 }

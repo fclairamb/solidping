@@ -1018,18 +1018,32 @@ func (h *Handler) writeInternalFieldError(writer http.ResponseWriter) error {
 	})
 }
 
+// writeAccessError answers the two refusals that come from who the caller
+// is: a team right that does not cover the check (spec 2026-12-08-03) and the
+// demo's read-only catalog.
+func (h *Handler) writeAccessError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
+	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return true, h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
+	case errors.Is(err, ErrDemoReadOnly):
+		return true, h.writeDemoReadOnlyError(writer, request, err)
+	default:
+		return false, nil
+	}
+}
+
 // handleCreateError handles errors from CreateCheck.
 func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, accessErr := h.writeAccessError(writer, request, err); handled {
+		return accessErr
+	}
+
 	if handled, writeErr := h.writeConfigOrSealingError(writer, request, err); handled {
 		return writeErr
 	}
 
 	switch {
-	case errors.Is(err, teamaccess.ErrForbidden):
-		return h.WriteErrorErr(
-			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
-	case errors.Is(err, ErrDemoReadOnly):
-		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
@@ -1097,6 +1111,10 @@ func (h *Handler) handleGetError(writer http.ResponseWriter, request *http.Reque
 
 // handleUpdateError handles errors from UpdateCheck.
 func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, accessErr := h.writeAccessError(writer, request, err); handled {
+		return accessErr
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1114,11 +1132,6 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 	}
 
 	switch {
-	case errors.Is(err, teamaccess.ErrForbidden):
-		return h.WriteErrorErr(
-			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
-	case errors.Is(err, ErrDemoReadOnly):
-		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},

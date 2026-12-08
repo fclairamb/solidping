@@ -91,6 +91,7 @@ import { Route as OrgsOrgServerAggregationRouteImport } from './routes/orgs/$org
 import { Route as OrgsOrgServerAgentsRouteImport } from './routes/orgs/$org/server.agents'
 import { Route as OrgsOrgServerActivationRouteImport } from './routes/orgs/$org/server.activation'
 import { Route as OrgsOrgOrganizationUsageRouteImport } from './routes/orgs/$org/organization.usage'
+import { Route as OrgsOrgOrganizationTeamsRouteImport } from './routes/orgs/$org/organization.teams'
 import { Route as OrgsOrgOrganizationSettingsRouteImport } from './routes/orgs/$org/organization.settings'
 import { Route as OrgsOrgOrganizationRequestsRouteImport } from './routes/orgs/$org/organization.requests'
 import { Route as OrgsOrgOrganizationReportSchedulesRouteImport } from './routes/orgs/$org/organization.report-schedules'
@@ -134,6 +135,7 @@ import { Route as OrgsOrgStatusPagesStatusPageUidIndexRouteImport } from './rout
 import { Route as OrgsOrgSlosUidIndexRouteImport } from './routes/orgs/$org/slos.$uid.index'
 import { Route as OrgsOrgServerUsersIndexRouteImport } from './routes/orgs/$org/server.users.index'
 import { Route as OrgsOrgServerEntitlementsIndexRouteImport } from './routes/orgs/$org/server.entitlements.index'
+import { Route as OrgsOrgOrganizationTeamsIndexRouteImport } from './routes/orgs/$org/organization.teams.index'
 import { Route as OrgsOrgOrganizationReportSchedulesIndexRouteImport } from './routes/orgs/$org/organization.report-schedules.index'
 import { Route as OrgsOrgOrganizationPrivateLocationsIndexRouteImport } from './routes/orgs/$org/organization.private-locations.index'
 import { Route as OrgsOrgOrganizationDiscoveryIndexRouteImport } from './routes/orgs/$org/organization.discovery.index'
@@ -148,6 +150,8 @@ import { Route as OrgsOrgStatusPagesStatusPageUidAppearanceRouteImport } from '.
 import { Route as OrgsOrgSlosUidEditRouteImport } from './routes/orgs/$org/slos.$uid.edit'
 import { Route as OrgsOrgServerUsersUidRouteImport } from './routes/orgs/$org/server.users.$uid'
 import { Route as OrgsOrgServerEntitlementsTargetOrgRouteImport } from './routes/orgs/$org/server.entitlements.$targetOrg'
+import { Route as OrgsOrgOrganizationTeamsNewRouteImport } from './routes/orgs/$org/organization.teams.new'
+import { Route as OrgsOrgOrganizationTeamsTeamRouteImport } from './routes/orgs/$org/organization.teams.$team'
 import { Route as OrgsOrgOrganizationReportSchedulesNewRouteImport } from './routes/orgs/$org/organization.report-schedules.new'
 import { Route as OrgsOrgOrganizationReportSchedulesUidRouteImport } from './routes/orgs/$org/organization.report-schedules.$uid'
 import { Route as OrgsOrgOrganizationPrivateLocationsResealRouteImport } from './routes/orgs/$org/organization.private-locations.reseal'
@@ -596,6 +600,12 @@ const OrgsOrgOrganizationUsageRoute =
     path: '/usage',
     getParentRoute: () => OrgsOrgOrganizationRoute,
   } as any)
+const OrgsOrgOrganizationTeamsRoute =
+  OrgsOrgOrganizationTeamsRouteImport.update({
+    id: '/teams',
+    path: '/teams',
+    getParentRoute: () => OrgsOrgOrganizationRoute,
+  } as any)
 const OrgsOrgOrganizationSettingsRoute =
   OrgsOrgOrganizationSettingsRouteImport.update({
     id: '/settings',
@@ -832,6 +842,12 @@ const OrgsOrgServerEntitlementsIndexRoute =
     path: '/entitlements/',
     getParentRoute: () => OrgsOrgServerRoute,
   } as any)
+const OrgsOrgOrganizationTeamsIndexRoute =
+  OrgsOrgOrganizationTeamsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => OrgsOrgOrganizationTeamsRoute,
+  } as any)
 const OrgsOrgOrganizationReportSchedulesIndexRoute =
   OrgsOrgOrganizationReportSchedulesIndexRouteImport.update({
     id: '/',
@@ -912,6 +928,18 @@ const OrgsOrgServerEntitlementsTargetOrgRoute =
     id: '/entitlements/$targetOrg',
     path: '/entitlements/$targetOrg',
     getParentRoute: () => OrgsOrgServerRoute,
+  } as any)
+const OrgsOrgOrganizationTeamsNewRoute =
+  OrgsOrgOrganizationTeamsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => OrgsOrgOrganizationTeamsRoute,
+  } as any)
+const OrgsOrgOrganizationTeamsTeamRoute =
+  OrgsOrgOrganizationTeamsTeamRouteImport.update({
+    id: '/$team',
+    path: '/$team',
+    getParentRoute: () => OrgsOrgOrganizationTeamsRoute,
   } as any)
 const OrgsOrgOrganizationReportSchedulesNewRoute =
   OrgsOrgOrganizationReportSchedulesNewRouteImport.update({
@@ -1132,6 +1160,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/report-schedules': typeof OrgsOrgOrganizationReportSchedulesRouteWithChildren
   '/orgs/$org/organization/requests': typeof OrgsOrgOrganizationRequestsRoute
   '/orgs/$org/organization/settings': typeof OrgsOrgOrganizationSettingsRoute
+  '/orgs/$org/organization/teams': typeof OrgsOrgOrganizationTeamsRouteWithChildren
   '/orgs/$org/organization/usage': typeof OrgsOrgOrganizationUsageRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
@@ -1187,6 +1216,8 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
   '/orgs/$org/organization/report-schedules/new': typeof OrgsOrgOrganizationReportSchedulesNewRoute
+  '/orgs/$org/organization/teams/$team': typeof OrgsOrgOrganizationTeamsTeamRoute
+  '/orgs/$org/organization/teams/new': typeof OrgsOrgOrganizationTeamsNewRoute
   '/orgs/$org/server/entitlements/$targetOrg': typeof OrgsOrgServerEntitlementsTargetOrgRoute
   '/orgs/$org/server/users/$uid': typeof OrgsOrgServerUsersUidRoute
   '/orgs/$org/slos/$uid/edit': typeof OrgsOrgSlosUidEditRoute
@@ -1201,6 +1232,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/discovery/': typeof OrgsOrgOrganizationDiscoveryIndexRoute
   '/orgs/$org/organization/private-locations/': typeof OrgsOrgOrganizationPrivateLocationsIndexRoute
   '/orgs/$org/organization/report-schedules/': typeof OrgsOrgOrganizationReportSchedulesIndexRoute
+  '/orgs/$org/organization/teams/': typeof OrgsOrgOrganizationTeamsIndexRoute
   '/orgs/$org/server/entitlements/': typeof OrgsOrgServerEntitlementsIndexRoute
   '/orgs/$org/server/users/': typeof OrgsOrgServerUsersIndexRoute
   '/orgs/$org/slos/$uid/': typeof OrgsOrgSlosUidIndexRoute
@@ -1324,6 +1356,8 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
   '/orgs/$org/organization/report-schedules/new': typeof OrgsOrgOrganizationReportSchedulesNewRoute
+  '/orgs/$org/organization/teams/$team': typeof OrgsOrgOrganizationTeamsTeamRoute
+  '/orgs/$org/organization/teams/new': typeof OrgsOrgOrganizationTeamsNewRoute
   '/orgs/$org/server/entitlements/$targetOrg': typeof OrgsOrgServerEntitlementsTargetOrgRoute
   '/orgs/$org/server/users/$uid': typeof OrgsOrgServerUsersUidRoute
   '/orgs/$org/slos/$uid/edit': typeof OrgsOrgSlosUidEditRoute
@@ -1338,6 +1372,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/discovery': typeof OrgsOrgOrganizationDiscoveryIndexRoute
   '/orgs/$org/organization/private-locations': typeof OrgsOrgOrganizationPrivateLocationsIndexRoute
   '/orgs/$org/organization/report-schedules': typeof OrgsOrgOrganizationReportSchedulesIndexRoute
+  '/orgs/$org/organization/teams': typeof OrgsOrgOrganizationTeamsIndexRoute
   '/orgs/$org/server/entitlements': typeof OrgsOrgServerEntitlementsIndexRoute
   '/orgs/$org/server/users': typeof OrgsOrgServerUsersIndexRoute
   '/orgs/$org/slos/$uid': typeof OrgsOrgSlosUidIndexRoute
@@ -1434,6 +1469,7 @@ export interface FileRoutesById {
   '/orgs/$org/organization/report-schedules': typeof OrgsOrgOrganizationReportSchedulesRouteWithChildren
   '/orgs/$org/organization/requests': typeof OrgsOrgOrganizationRequestsRoute
   '/orgs/$org/organization/settings': typeof OrgsOrgOrganizationSettingsRoute
+  '/orgs/$org/organization/teams': typeof OrgsOrgOrganizationTeamsRouteWithChildren
   '/orgs/$org/organization/usage': typeof OrgsOrgOrganizationUsageRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
@@ -1489,6 +1525,8 @@ export interface FileRoutesById {
   '/orgs/$org/organization/private-locations/reseal': typeof OrgsOrgOrganizationPrivateLocationsResealRoute
   '/orgs/$org/organization/report-schedules/$uid': typeof OrgsOrgOrganizationReportSchedulesUidRoute
   '/orgs/$org/organization/report-schedules/new': typeof OrgsOrgOrganizationReportSchedulesNewRoute
+  '/orgs/$org/organization/teams/$team': typeof OrgsOrgOrganizationTeamsTeamRoute
+  '/orgs/$org/organization/teams/new': typeof OrgsOrgOrganizationTeamsNewRoute
   '/orgs/$org/server/entitlements/$targetOrg': typeof OrgsOrgServerEntitlementsTargetOrgRoute
   '/orgs/$org/server/users/$uid': typeof OrgsOrgServerUsersUidRoute
   '/orgs/$org/slos/$uid/edit': typeof OrgsOrgSlosUidEditRoute
@@ -1503,6 +1541,7 @@ export interface FileRoutesById {
   '/orgs/$org/organization/discovery/': typeof OrgsOrgOrganizationDiscoveryIndexRoute
   '/orgs/$org/organization/private-locations/': typeof OrgsOrgOrganizationPrivateLocationsIndexRoute
   '/orgs/$org/organization/report-schedules/': typeof OrgsOrgOrganizationReportSchedulesIndexRoute
+  '/orgs/$org/organization/teams/': typeof OrgsOrgOrganizationTeamsIndexRoute
   '/orgs/$org/server/entitlements/': typeof OrgsOrgServerEntitlementsIndexRoute
   '/orgs/$org/server/users/': typeof OrgsOrgServerUsersIndexRoute
   '/orgs/$org/slos/$uid/': typeof OrgsOrgSlosUidIndexRoute
@@ -1600,6 +1639,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/report-schedules'
     | '/orgs/$org/organization/requests'
     | '/orgs/$org/organization/settings'
+    | '/orgs/$org/organization/teams'
     | '/orgs/$org/organization/usage'
     | '/orgs/$org/server/activation'
     | '/orgs/$org/server/agents'
@@ -1655,6 +1695,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
     | '/orgs/$org/organization/report-schedules/new'
+    | '/orgs/$org/organization/teams/$team'
+    | '/orgs/$org/organization/teams/new'
     | '/orgs/$org/server/entitlements/$targetOrg'
     | '/orgs/$org/server/users/$uid'
     | '/orgs/$org/slos/$uid/edit'
@@ -1669,6 +1711,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/discovery/'
     | '/orgs/$org/organization/private-locations/'
     | '/orgs/$org/organization/report-schedules/'
+    | '/orgs/$org/organization/teams/'
     | '/orgs/$org/server/entitlements/'
     | '/orgs/$org/server/users/'
     | '/orgs/$org/slos/$uid/'
@@ -1792,6 +1835,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
     | '/orgs/$org/organization/report-schedules/new'
+    | '/orgs/$org/organization/teams/$team'
+    | '/orgs/$org/organization/teams/new'
     | '/orgs/$org/server/entitlements/$targetOrg'
     | '/orgs/$org/server/users/$uid'
     | '/orgs/$org/slos/$uid/edit'
@@ -1806,6 +1851,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/discovery'
     | '/orgs/$org/organization/private-locations'
     | '/orgs/$org/organization/report-schedules'
+    | '/orgs/$org/organization/teams'
     | '/orgs/$org/server/entitlements'
     | '/orgs/$org/server/users'
     | '/orgs/$org/slos/$uid'
@@ -1901,6 +1947,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/report-schedules'
     | '/orgs/$org/organization/requests'
     | '/orgs/$org/organization/settings'
+    | '/orgs/$org/organization/teams'
     | '/orgs/$org/organization/usage'
     | '/orgs/$org/server/activation'
     | '/orgs/$org/server/agents'
@@ -1956,6 +2003,8 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/private-locations/reseal'
     | '/orgs/$org/organization/report-schedules/$uid'
     | '/orgs/$org/organization/report-schedules/new'
+    | '/orgs/$org/organization/teams/$team'
+    | '/orgs/$org/organization/teams/new'
     | '/orgs/$org/server/entitlements/$targetOrg'
     | '/orgs/$org/server/users/$uid'
     | '/orgs/$org/slos/$uid/edit'
@@ -1970,6 +2019,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/discovery/'
     | '/orgs/$org/organization/private-locations/'
     | '/orgs/$org/organization/report-schedules/'
+    | '/orgs/$org/organization/teams/'
     | '/orgs/$org/server/entitlements/'
     | '/orgs/$org/server/users/'
     | '/orgs/$org/slos/$uid/'
@@ -2580,6 +2630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgOrganizationUsageRouteImport
       parentRoute: typeof OrgsOrgOrganizationRoute
     }
+    '/orgs/$org/organization/teams': {
+      id: '/orgs/$org/organization/teams'
+      path: '/teams'
+      fullPath: '/orgs/$org/organization/teams'
+      preLoaderRoute: typeof OrgsOrgOrganizationTeamsRouteImport
+      parentRoute: typeof OrgsOrgOrganizationRoute
+    }
     '/orgs/$org/organization/settings': {
       id: '/orgs/$org/organization/settings'
       path: '/settings'
@@ -2881,6 +2938,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgServerEntitlementsIndexRouteImport
       parentRoute: typeof OrgsOrgServerRoute
     }
+    '/orgs/$org/organization/teams/': {
+      id: '/orgs/$org/organization/teams/'
+      path: '/'
+      fullPath: '/orgs/$org/organization/teams/'
+      preLoaderRoute: typeof OrgsOrgOrganizationTeamsIndexRouteImport
+      parentRoute: typeof OrgsOrgOrganizationTeamsRoute
+    }
     '/orgs/$org/organization/report-schedules/': {
       id: '/orgs/$org/organization/report-schedules/'
       path: '/'
@@ -2978,6 +3042,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$org/server/entitlements/$targetOrg'
       preLoaderRoute: typeof OrgsOrgServerEntitlementsTargetOrgRouteImport
       parentRoute: typeof OrgsOrgServerRoute
+    }
+    '/orgs/$org/organization/teams/new': {
+      id: '/orgs/$org/organization/teams/new'
+      path: '/new'
+      fullPath: '/orgs/$org/organization/teams/new'
+      preLoaderRoute: typeof OrgsOrgOrganizationTeamsNewRouteImport
+      parentRoute: typeof OrgsOrgOrganizationTeamsRoute
+    }
+    '/orgs/$org/organization/teams/$team': {
+      id: '/orgs/$org/organization/teams/$team'
+      path: '/$team'
+      fullPath: '/orgs/$org/organization/teams/$team'
+      preLoaderRoute: typeof OrgsOrgOrganizationTeamsTeamRouteImport
+      parentRoute: typeof OrgsOrgOrganizationTeamsRoute
     }
     '/orgs/$org/organization/report-schedules/new': {
       id: '/orgs/$org/organization/report-schedules/new'
@@ -3491,6 +3569,24 @@ const OrgsOrgOrganizationReportSchedulesRouteWithChildren =
     OrgsOrgOrganizationReportSchedulesRouteChildren,
   )
 
+interface OrgsOrgOrganizationTeamsRouteChildren {
+  OrgsOrgOrganizationTeamsTeamRoute: typeof OrgsOrgOrganizationTeamsTeamRoute
+  OrgsOrgOrganizationTeamsNewRoute: typeof OrgsOrgOrganizationTeamsNewRoute
+  OrgsOrgOrganizationTeamsIndexRoute: typeof OrgsOrgOrganizationTeamsIndexRoute
+}
+
+const OrgsOrgOrganizationTeamsRouteChildren: OrgsOrgOrganizationTeamsRouteChildren =
+  {
+    OrgsOrgOrganizationTeamsTeamRoute: OrgsOrgOrganizationTeamsTeamRoute,
+    OrgsOrgOrganizationTeamsNewRoute: OrgsOrgOrganizationTeamsNewRoute,
+    OrgsOrgOrganizationTeamsIndexRoute: OrgsOrgOrganizationTeamsIndexRoute,
+  }
+
+const OrgsOrgOrganizationTeamsRouteWithChildren =
+  OrgsOrgOrganizationTeamsRoute._addFileChildren(
+    OrgsOrgOrganizationTeamsRouteChildren,
+  )
+
 interface OrgsOrgOrganizationRouteChildren {
   OrgsOrgOrganizationAiRoute: typeof OrgsOrgOrganizationAiRoute
   OrgsOrgOrganizationAuditRoute: typeof OrgsOrgOrganizationAuditRoute
@@ -3502,6 +3598,7 @@ interface OrgsOrgOrganizationRouteChildren {
   OrgsOrgOrganizationReportSchedulesRoute: typeof OrgsOrgOrganizationReportSchedulesRouteWithChildren
   OrgsOrgOrganizationRequestsRoute: typeof OrgsOrgOrganizationRequestsRoute
   OrgsOrgOrganizationSettingsRoute: typeof OrgsOrgOrganizationSettingsRoute
+  OrgsOrgOrganizationTeamsRoute: typeof OrgsOrgOrganizationTeamsRouteWithChildren
   OrgsOrgOrganizationUsageRoute: typeof OrgsOrgOrganizationUsageRoute
   OrgsOrgOrganizationIndexRoute: typeof OrgsOrgOrganizationIndexRoute
   OrgsOrgOrganizationMembersMemberUidPagingRoute: typeof OrgsOrgOrganizationMembersMemberUidPagingRoute
@@ -3521,6 +3618,7 @@ const OrgsOrgOrganizationRouteChildren: OrgsOrgOrganizationRouteChildren = {
     OrgsOrgOrganizationReportSchedulesRouteWithChildren,
   OrgsOrgOrganizationRequestsRoute: OrgsOrgOrganizationRequestsRoute,
   OrgsOrgOrganizationSettingsRoute: OrgsOrgOrganizationSettingsRoute,
+  OrgsOrgOrganizationTeamsRoute: OrgsOrgOrganizationTeamsRouteWithChildren,
   OrgsOrgOrganizationUsageRoute: OrgsOrgOrganizationUsageRoute,
   OrgsOrgOrganizationIndexRoute: OrgsOrgOrganizationIndexRoute,
   OrgsOrgOrganizationMembersMemberUidPagingRoute:

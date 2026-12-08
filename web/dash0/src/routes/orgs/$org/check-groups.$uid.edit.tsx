@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useCheckGroup,
@@ -36,6 +36,8 @@ import { QueryErrorView } from "@/components/shared/error-views";
 import { DocsLink } from "@/components/shared/docs-link";
 import { EscalationSelect } from "@/components/checks/form/sections/escalation";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
+import { GroupTeamsCard } from "@/components/shared/group-teams-card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export const Route = createFileRoute("/orgs/$org/check-groups/$uid/edit")({
   component: CheckGroupEditPage,
@@ -182,6 +184,7 @@ function CheckGroupEditForm({
   onSubmit: (data: CheckGroupEditFormSubmit) => Promise<void>;
 }) {
   const { t } = useTranslation("checks");
+  const editable = group.canEdit !== false;
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description ?? "");
   const [escalationPolicyUid, setEscalationPolicyUid] = useState(
@@ -254,19 +257,30 @@ function CheckGroupEditForm({
           {t("groupForm.title")}
         </h1>
         <div className="ml-auto flex items-center gap-2">
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={onDelete}
-            aria-label={t("menu.deleteGroup")}
-            data-testid="group-delete-button"
-          >
-            <Trash2 className="sm:mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">{t("menu.deleteGroup")}</span>
-          </Button>
+          {editable && (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={onDelete}
+              aria-label={t("menu.deleteGroup")}
+              data-testid="group-delete-button"
+            >
+              <Trash2 className="sm:mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">{t("menu.deleteGroup")}</span>
+            </Button>
+          )}
           <DocsLink href="/docs/features/check-groups" />
         </div>
       </div>
+
+      {/* A viewer edits only the groups a team gives them the edit right on
+          (spec 2026-12-08-03). The server decides; this only says so. */}
+      {!editable && (
+        <Alert data-testid="group-read-only">
+          <Lock />
+          <AlertDescription>{t("groupForm.readOnly")}</AlertDescription>
+        </Alert>
+      )}
 
       <Card>
         <CardHeader>
@@ -356,13 +370,15 @@ function CheckGroupEditForm({
         </CardContent>
       </Card>
 
+      <GroupTeamsCard org={org} groupUid={group.uid} />
+
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("groupForm.cancel")}
         </Button>
         <Button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || !editable}
           data-testid="group-edit-submit"
         >
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
