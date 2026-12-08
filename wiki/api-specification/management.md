@@ -60,6 +60,14 @@ See `wiki/runbooks/memory-profiling.md` for how to use them.
 Distribution of scheduling cost across checks/lanes — used to diagnose an
 unbalanced scheduler. Auth: super-admin
 
+### GET /api/mgmt/scheduling/review
+The daily scheduling review (spec 2026-12-08-01) run now as a dry run: per
+region, how crowded the per-second check load is (`spread.before`), the checks
+the next review would move and the load after (`spread.moves`,
+`spread.after`), and the sizing verdict (`sizing[]`: `add`, `remove`, `ok` or
+`unknown`, with the recommended runner total and a one-line advice). Nothing is
+written. Auth: super-admin
+
 ### GET /api/mgmt/email-preview
 List every previewable email template, wrapped as `{ "data": [...] }`. Each row
 carries `template` (the file name, which is the `:template` path segment

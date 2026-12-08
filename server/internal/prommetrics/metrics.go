@@ -119,6 +119,44 @@ var (
 		[]string{labelRegion},
 	)
 
+	// RegionCheckCapacity and the three gauges below come from the daily
+	// scheduling review (spec 2026-12-08-01), one series per job region, set
+	// by the scheduling_review job. Private (`@`) regions fold into
+	// region="private" and region-less jobs into region="any", as for
+	// ChecksStale.
+	RegionCheckCapacity = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_capacity",
+			Help: "Runner slots reported by the live check workers serving a region (daily scheduling review).",
+		},
+		[]string{labelRegion},
+	)
+	// RegionCheckPeakBusy is the busiest second of a region's load, in runners.
+	RegionCheckPeakBusy = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_peak_busy",
+			Help: "Busiest second of a region's check load, in runners, after spreading (daily scheduling review).",
+		},
+		[]string{labelRegion},
+	)
+	// RegionCheckLoadPeakRatio is that busiest second over the mean.
+	RegionCheckLoadPeakRatio = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_load_peak_ratio",
+			Help: "Busiest second of a region's check load divided by its mean, after spreading (daily scheduling review).",
+		},
+		[]string{labelRegion},
+	)
+	// RegionSizingVerdict is -1 (remove workers), 0 (ok), 1 (add workers), or
+	// NaN when unknown, so an alert on `== 1` always has a series.
+	RegionSizingVerdict = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_sizing_verdict",
+			Help: "Daily scheduling review verdict for a region: -1 remove workers, 0 ok, 1 add workers, NaN unknown.",
+		},
+		[]string{labelRegion},
+	)
+
 	// WorkerFreeRunners tracks available runner slots per worker.
 	WorkerFreeRunners = prometheus.NewGaugeVec(
 		prometheus.GaugeOpts{
@@ -818,6 +856,10 @@ var (
 		StatusPageMemoHits, StatusPageMemoMisses, StatusPageMemoSingleflightShared,
 		AgentWSConnStale, AgentWSConnClosed, AgentWSReconnects,
 		AgentLegacySignatureRequests,
+		RegionCheckCapacity,
+		RegionCheckPeakBusy,
+		RegionCheckLoadPeakRatio,
+		RegionSizingVerdict,
 	}
 )
 

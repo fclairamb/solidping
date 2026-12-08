@@ -214,6 +214,30 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/mgmt/scheduling/review:
+    get:
+      tags: [Management]
+      summary: Scheduling review (dry run)
+      description: >
+        Runs the daily scheduling review now, as a dry run: how crowded each
+        region's per-second check load is, the checks the next review would
+        move to spread it, and whether each region has too few or too many
+        check runners. Nothing is written. Read-only and super-admin guarded.
+      operationId: getSchedulingReview
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Scheduling review report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulingReviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/mgmt/limits:
     get:
       tags: [Management]
@@ -12309,6 +12333,102 @@ components:
       properties:
         data:
           $ref: "#/components/schemas/CostDistribution"
+
+    SchedulingReviewResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SchedulingReview"
+
+    SchedulingReview:
+      type: object
+      description: >
+        One scheduling review: the spread plan (moves, per-region load stats
+        before and after) and the per-region sizing verdicts.
+      properties:
+        at:
+          type: string
+          format: date-time
+        checks:
+          type: integer
+        movableChecks:
+          type: integer
+        applied:
+          type: integer
+        rescheduled:
+          type: integer
+        dryRun:
+          type: boolean
+        spread:
+          type: object
+          properties:
+            moves:
+              type: array
+              items:
+                type: object
+                properties:
+                  checkUid:
+                    type: string
+                  from:
+                    type: integer
+                  to:
+                    type: integer
+                  delta:
+                    type: integer
+            before:
+              type: object
+              additionalProperties:
+                $ref: "#/components/schemas/SchedulingLoadStats"
+            after:
+              type: object
+              additionalProperties:
+                $ref: "#/components/schemas/SchedulingLoadStats"
+            dropped:
+              type: boolean
+        sizing:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchedulingRegionSizing"
+
+    SchedulingLoadStats:
+      type: object
+      properties:
+        mean:
+          type: number
+        peak:
+          type: number
+        peakRatio:
+          type: number
+        excess:
+          type: number
+        crowdedSeconds:
+          type: integer
+
+    SchedulingRegionSizing:
+      type: object
+      properties:
+        region:
+          type: string
+          description: Job region; empty for region-less jobs.
+        workers:
+          type: integer
+        capacity:
+          type: integer
+        fastLaneReserved:
+          type: integer
+        avgBusy:
+          type: number
+        peakBusy:
+          type: number
+        delayP95Ms:
+          type: number
+        verdict:
+          type: string
+          enum: [add, remove, ok, unknown]
+        recommendedCapacity:
+          type: integer
+        advice:
+          type: string
 
     LimitsRateLimit:
       type: object

@@ -366,5 +366,5 @@ func nextPassiveScheduledAt(job *models.CheckJob, now time.Time) time.Time {
 		return now.Add(time.Minute)
 	}
 
-	return scheduling.NextAligned(now, period, period, job.CheckUID, nil, nil, 0)
+	return scheduling.NextAlignedOffset(now, period, period, job.CheckUID, job.Check.PhaseOffsetDuration(), nil, nil, 0)
 }

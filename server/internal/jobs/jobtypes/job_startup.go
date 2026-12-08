@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uptrace/bun"
+
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkers/registry"
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -88,6 +90,9 @@ func (r *StartupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 	if err := r.ensureJobsCleanupJob(ctx, jctx); err != nil {
 		return err
 	}
+
+	// Ensure the daily scheduling review exists (spec 2026-12-08-01).
+	r.ensureSchedulingReviewJob(ctx, jctx)
 
 	// Ensure stuck-job reaper exists (global, not per-org). Running it at
 	// startup gives an immediate first sweep after a deploy — exactly when
@@ -991,4 +996,41 @@ func (r *StartupJobRun) ensureUsageJob(ctx context.Context, jctx *jobdef.JobCont
 		"nextPingAt", next.UTC().Format(time.RFC3339),
 		"docs", "https://docs.solidping.io/configuration/usage-ping",
 		"optOut", config.EnvUsageOptOut+"=true")
+}
+
+// ensureSchedulingReviewJob provisions the global daily scheduling review
+// (spec 2026-12-08-01). The first run waits schedulingReviewFirstDelay, so the
+// cost EWMAs of a freshly started deployment settle before it is judged. A
+// pending or running review is left as it is: CreateJob's dedup would move a
+// pending one to now + delay, and a deployment redeployed more often than that
+// would then never review at all.
+func (r *StartupJobRun) ensureSchedulingReviewJob(ctx context.Context, jctx *jobdef.JobContext) {
+	if jctx.Services == nil || jctx.Services.Jobs == nil || jctx.DB == nil {
+		return
+	}
+
+	queued, err := jctx.DB.NewSelect().
+		Model((*models.Job)(nil)).
+		Where("type = ?", string(jobdef.JobTypeSchedulingReview)).
+		Where("status IN (?)", bun.List([]models.JobStatus{models.JobStatusPending, models.JobStatusRunning})).
+		Where("deleted_at IS NULL").
+		Exists(ctx)
+	if err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to look for a scheduling review job (non-fatal)", "error", err)
+
+		return
+	}
+
+	if queued {
+		return
+	}
+
+	scheduledAt := jctx.ClockNow().Add(schedulingReviewFirstDelay)
+
+	_, err = jctx.Services.Jobs.CreateJob(ctx, "", string(jobdef.JobTypeSchedulingReview), nil, &jobsvc.JobOptions{
+		ScheduledAt: &scheduledAt,
+	})
+	if err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to create scheduling review job (non-fatal)", "error", err)
+	}
 }

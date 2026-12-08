@@ -3023,6 +3023,30 @@ func (e SLOStatusRowState) Valid() bool {
 	}
 }
 
+// Defines values for SchedulingRegionSizingVerdict.
+const (
+	SchedulingRegionSizingVerdictAdd     SchedulingRegionSizingVerdict = "add"
+	SchedulingRegionSizingVerdictOk      SchedulingRegionSizingVerdict = "ok"
+	SchedulingRegionSizingVerdictRemove  SchedulingRegionSizingVerdict = "remove"
+	SchedulingRegionSizingVerdictUnknown SchedulingRegionSizingVerdict = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SchedulingRegionSizingVerdict enum.
+func (e SchedulingRegionSizingVerdict) Valid() bool {
+	switch e {
+	case SchedulingRegionSizingVerdictAdd:
+		return true
+	case SchedulingRegionSizingVerdictOk:
+		return true
+	case SchedulingRegionSizingVerdictRemove:
+		return true
+	case SchedulingRegionSizingVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusPageAutoResolve.
 const (
 	StatusPageAutoResolveAlways      StatusPageAutoResolve = "always"
@@ -5305,7 +5329,7 @@ type Check struct {
 	// CheckGroupUid Group this check belongs to, or null.
 	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid"`
 
-	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page). See wiki/conventions/checker-config.md for the full per-type field reference.
+	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). See wiki/conventions/checker-config.md for the full per-type field reference.
 	Config    *map[string]any `json:"config,omitempty"`
 	CreatedAt *time.Time      `json:"createdAt,omitempty"`
 
@@ -5575,6 +5599,23 @@ type CheckGroupListResponse struct {
 	Data *[]CheckGroup `json:"data,omitempty"`
 }
 
+// CheckGroupSlugSuggestion defines model for CheckGroupSlugSuggestion.
+type CheckGroupSlugSuggestion struct {
+	// Base The slug derived from the name, before any numeric suffix.
+	Base string `json:"base"`
+
+	// Slug The slug a create with this name and no slug would store now.
+	Slug string `json:"slug"`
+
+	// Taken True when base is already used, so slug carries a suffix.
+	Taken bool `json:"taken"`
+}
+
+// CheckGroupSlugSuggestionRequest defines model for CheckGroupSlugSuggestionRequest.
+type CheckGroupSlugSuggestionRequest struct {
+	Name string `json:"name"`
+}
+
 // CheckJobListResponse defines model for CheckJobListResponse.
 type CheckJobListResponse struct {
 	Data *[]CheckJobView `json:"data,omitempty"`
@@ -5614,7 +5655,7 @@ type CheckListItem struct {
 	// CheckGroupUid Group this check belongs to, or null.
 	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid"`
 
-	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page). See wiki/conventions/checker-config.md for the full per-type field reference.
+	// Config Check-specific configuration; the fields accepted depend on `type`. HTTP checks additionally accept `verifySsl` (boolean, default true — set false to skip TLS certificate verification), `followRedirects` (boolean, default true — set false to stop at the first response instead of following redirects), `redirectHostPolicy` (string, default "any" — "same-host" refuses any followed redirect hop whose host differs from the previous hop's, failing the check instead of following it; an unknown value is a VALIDATION_ERROR), `expectedFinalUrl` (string — absolute http(s) URL the redirect chain must end on, compared after lowercasing scheme and host, dropping default ports and the fragment, and making an empty path "/"; path and query are exact. A mismatch fails the check with the actual URL in `final_url`. Rejected with `followRedirects: false`, or with `redirectHostPolicy` "same-host" and a host different from `url`), `httpVersion` (string, default "1.1" and omitted at default — "2" forces HTTP/2, h2 over TLS or h2c with prior knowledge over http://; "3" forces HTTP/3 over QUIC with no TCP fallback; a response over another version fails the check; any other value, and "3" on a check with `tunnelCheckUid`, is a VALIDATION_ERROR; results record the negotiated protocol as `http_protocol` and the Alt-Svc header as `alt_svc`), `headerAssertions` (assertion tree over response headers; a leaf's `path` is the header name, operators eq, neq, contains, not_contains, regex, exists, not_exists) and `capture_failure_response` (boolean, default false — when true a FAILING execution keeps what the probe received: status line, redacted response headers and a 16 KiB-capped body, stored on the incident it opens as `details.failureResponse`. Opt-in because a response body can contain PII; never exposed on a status page) and `reuseConnections` (boolean, default false — when true the probe keeps its connection open between executions instead of opening a fresh one, after re-resolving the host; the connection is replaced at least every 10 minutes and after any failed probe. Only for GET and HEAD, not with `unix_socket` or an SSH tunnel, and only with a period of at most 90s). See wiki/conventions/checker-config.md for the full per-type field reference.
 	Config    *map[string]any `json:"config,omitempty"`
 	CreatedAt *time.Time      `json:"createdAt,omitempty"`
 
@@ -6168,8 +6209,12 @@ type CreateCheckGroupRequest struct {
 	// EscalationPolicyUid Group-level escalation policy member checks inherit.
 	EscalationPolicyUid *openapi_types.UUID `json:"escalationPolicyUid,omitempty"`
 	Name                string              `json:"name"`
-	Slug                *string             `json:"slug,omitempty"`
-	SortOrder           *int                `json:"sortOrder,omitempty"`
+
+	// Slug 3-100 characters: a lowercase letter, then lowercase letters, digits or
+	// hyphens. Leave it out to have it derived from the name (with a -2, -3, ...
+	// suffix when taken); a slug you send that is taken is a 400, never renamed.
+	Slug      *string `json:"slug,omitempty"`
+	SortOrder *int    `json:"sortOrder,omitempty"`
 }
 
 // CreateCheckRequest defines model for CreateCheckRequest.
@@ -6177,7 +6222,7 @@ type CreateCheckRequest struct {
 	// CheckGroupUid Group to place this check in.
 	CheckGroupUid *openapi_types.UUID `json:"checkGroupUid,omitempty"`
 
-	// Config Check-specific configuration (e.g., url, port, timeout). HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3") and `capture_failure_response` (boolean, default false) — see the Check schema above for details.
+	// Config Check-specific configuration (e.g., url, port, timeout). HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3"), `capture_failure_response` and `reuseConnections` (booleans, default false) — see the Check schema above for details.
 	Config map[string]any `json:"config"`
 
 	// DegradedEnabled Whether degraded detection runs on this check. When false, degraded detection is not evaluated for this check. New checks are on; every check that predates the feature is off. Turning it off resolves the check's open degraded incident, if any.
@@ -6529,19 +6574,24 @@ type CreateStatusPageRequestAutoResolve string
 // CreateStatusPageRequestVisibility defines model for CreateStatusPageRequest.Visibility.
 type CreateStatusPageRequestVisibility string
 
-// CreateStatusPageResourceRequest Exactly one of checkUid or checkGroupUid must be set; zero or both is a VALIDATION_ERROR naming both fields.
+// CreateStatusPageResourceRequest Exactly one of checkUid, checkGroupUid or selector must be set; zero or several is a VALIDATION_ERROR naming all three fields.
 type CreateStatusPageResourceRequest struct {
 	// AutoPublish Per-resource auto-publish override. ABSENT/null means "inherit the page setting", which is NOT the same as an explicit false — so a component can be excluded from (or included in) automatic publication independently of how the page itself is configured.
 	AutoPublish *bool `json:"autoPublish"`
 
-	// CheckGroupUid Check group UID or slug to attach as one aggregated resource. Mutually exclusive with checkUid.
+	// CheckGroupUid Check group UID or slug to attach as one aggregated resource. Mutually exclusive with checkUid and selector.
 	CheckGroupUid *string `json:"checkGroupUid,omitempty"`
 
-	// CheckUid Check UID or slug to attach as a resource. Mutually exclusive with checkGroupUid.
+	// CheckUid Check UID or slug to attach as a resource. Mutually exclusive with checkGroupUid and selector.
 	CheckUid    *string `json:"checkUid,omitempty"`
 	Explanation *string `json:"explanation,omitempty"`
 	Position    *int    `json:"position,omitempty"`
-	PublicName  *string `json:"publicName,omitempty"`
+
+	// PublicName Display name. Required with a selector.
+	PublicName *string `json:"publicName,omitempty"`
+
+	// Selector Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only.
+	Selector *ResourceSelector `json:"selector,omitempty"`
 }
 
 // CreateStatusPageSectionRequest defines model for CreateStatusPageSectionRequest.
@@ -7331,7 +7381,7 @@ type GetOrgResultResponse struct {
 	// Fallback Present when the requested raw result UID had already been rolled up into an aggregation; describes the substitution.
 	Fallback *ResultFallbackInfo `json:"fallback,omitempty"`
 
-	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain.
+	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
 	// NextUid Next-newer result in the same series. Omitted when this is the newest result in scope.
@@ -7824,7 +7874,7 @@ type LastResult struct {
 	// DurationMs Response time in milliseconds
 	DurationMs *float32 `json:"durationMs,omitempty"`
 
-	// Metrics Performance metrics. HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain.
+	// Metrics Performance metrics. HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
 	// Output Diagnostic output and error messages
@@ -8600,7 +8650,7 @@ type OrgResult struct {
 	// DurationP95Ms 95th-percentile duration in milliseconds, from the stored aggregate (with=durationP95Ms). Populated on aggregated rollup rows (hour/day/month); absent on raw rows, which don't store it.
 	DurationP95Ms *float32 `json:"durationP95Ms,omitempty"`
 
-	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain.
+	// Metrics Performance metrics (with=metrics). HTTP checks record the phase timings in milliseconds, each present only when that phase ran: dns_time_ms, connect_time_ms, tls_time_ms, ttfb_time_ms, download_time_ms (only when the body was read) and redirect_time_ms (only after a redirect). Phases describe the final hop of a redirect chain. Checks with `reuseConnections` also record connection_reused (1 when the probe rode a connection an earlier probe opened, so connect_time_ms and tls_time_ms are absent, 0 otherwise).
 	Metrics *map[string]any `json:"metrics,omitempty"`
 
 	// Output Diagnostic output (with=output). Free-form and check-type specific. For passive checks (heartbeat, email), rows written by the scheduler rather than by an inbound signal carry `evaluation: true` plus `lastSignalAt` / `lastSignalResultUid`; see the "Two kinds of result rows" section of the Heartbeat documentation (/docs/features/check-types#heartbeat).
@@ -9250,6 +9300,14 @@ type ResetPasswordRequest struct {
 	Token string `json:"token"`
 }
 
+// ResourceSelector Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only.
+type ResourceSelector struct {
+	CheckUids *[]string `json:"checkUids,omitempty"`
+
+	// Labels Example: {"tier":"core"}
+	Labels *map[string]string `json:"labels,omitempty"`
+}
+
 // ResultFallbackInfo Present when the requested raw result UID had already been rolled up into an aggregation; describes the substitution.
 type ResultFallbackInfo struct {
 	Reason *ResultFallbackInfoReason `json:"reason,omitempty"`
@@ -9472,6 +9530,62 @@ type SLOWindow struct {
 	End   *time.Time `json:"end,omitempty"`
 	Label *string    `json:"label,omitempty"`
 	Start *time.Time `json:"start,omitempty"`
+}
+
+// SchedulingLoadStats defines model for SchedulingLoadStats.
+type SchedulingLoadStats struct {
+	CrowdedSeconds *int     `json:"crowdedSeconds,omitempty"`
+	Excess         *float32 `json:"excess,omitempty"`
+	Mean           *float32 `json:"mean,omitempty"`
+	Peak           *float32 `json:"peak,omitempty"`
+	PeakRatio      *float32 `json:"peakRatio,omitempty"`
+}
+
+// SchedulingRegionSizing defines model for SchedulingRegionSizing.
+type SchedulingRegionSizing struct {
+	Advice              *string  `json:"advice,omitempty"`
+	AvgBusy             *float32 `json:"avgBusy,omitempty"`
+	Capacity            *int     `json:"capacity,omitempty"`
+	DelayP95Ms          *float32 `json:"delayP95Ms,omitempty"`
+	FastLaneReserved    *int     `json:"fastLaneReserved,omitempty"`
+	PeakBusy            *float32 `json:"peakBusy,omitempty"`
+	RecommendedCapacity *int     `json:"recommendedCapacity,omitempty"`
+
+	// Region Job region; empty for region-less jobs.
+	Region  *string                        `json:"region,omitempty"`
+	Verdict *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
+	Workers *int                           `json:"workers,omitempty"`
+}
+
+// SchedulingRegionSizingVerdict defines model for SchedulingRegionSizing.Verdict.
+type SchedulingRegionSizingVerdict string
+
+// SchedulingReview One scheduling review: the spread plan (moves, per-region load stats before and after) and the per-region sizing verdicts.
+type SchedulingReview struct {
+	Applied       *int                      `json:"applied,omitempty"`
+	At            *time.Time                `json:"at,omitempty"`
+	Checks        *int                      `json:"checks,omitempty"`
+	DryRun        *bool                     `json:"dryRun,omitempty"`
+	MovableChecks *int                      `json:"movableChecks,omitempty"`
+	Rescheduled   *int                      `json:"rescheduled,omitempty"`
+	Sizing        *[]SchedulingRegionSizing `json:"sizing,omitempty"`
+	Spread        *struct {
+		After   *map[string]SchedulingLoadStats `json:"after,omitempty"`
+		Before  *map[string]SchedulingLoadStats `json:"before,omitempty"`
+		Dropped *bool                           `json:"dropped,omitempty"`
+		Moves   *[]struct {
+			CheckUid *string `json:"checkUid,omitempty"`
+			Delta    *int    `json:"delta,omitempty"`
+			From     *int    `json:"from,omitempty"`
+			To       *int    `json:"to,omitempty"`
+		} `json:"moves,omitempty"`
+	} `json:"spread,omitempty"`
+}
+
+// SchedulingReviewResponse defines model for SchedulingReviewResponse.
+type SchedulingReviewResponse struct {
+	// Data One scheduling review: the spread plan (moves, per-region load stats before and after) and the per-region sizing verdicts.
+	Data *SchedulingReview `json:"data,omitempty"`
 }
 
 // SetCheckChannelsRequest defines model for SetCheckChannelsRequest.
@@ -9770,7 +9884,7 @@ type StatusPageListResponse struct {
 	Data *[]StatusPage `json:"data,omitempty"`
 }
 
-// StatusPageResource A component displayed on a status page section. It targets either a single check (checkUid) or a whole check group (checkGroupUid) — exactly one is set. A group resource renders as ONE aggregated component: rolled up status, weighted-average availability across its members, and maintenance from a group- or member-targeted window. Its members are never listed publicly.
+// StatusPageResource A component displayed on a status page section. It targets a single check (checkUid), a whole check group (checkGroupUid), or an aggregate of checks picked by labels or by hand (selector) — exactly one is set on the authenticated payload. A group or an aggregate renders as ONE component: rolled up status, weighted-average availability across its members, and maintenance from a window on the group or on any member. Its members are never listed publicly. On the public payload an aggregate carries none of checkUid, checkGroupUid or selector.
 type StatusPageResource struct {
 	// AutoPublish Per-resource auto-publish override. ABSENT/null means "inherit the page setting", which is NOT the same as an explicit false — a page can therefore be flipped on or off without rewriting every resource's intent.
 	AutoPublish *bool `json:"autoPublish"`
@@ -9788,9 +9902,26 @@ type StatusPageResource struct {
 
 	// ManagedBySelector True when the row was materialized by the section's selector and is owned by it (spec 2026-08-29-11). Deleting it, re-targeting it, writing its `position`, or reordering it away from the arrangement the reconciler maintains all answer `409 CONFLICT` — those edits would be undone on the next reconcile, and a write that reports success and then silently reverts is worse than a refusal. Change the selector instead, or add the check manually (which always wins, and takes over the managed row in place). Its `publicName`, `explanation` and `autoPublish` stay editable — the reconciler never touches them. Manual resources in the same section remain freely deletable and reorderable.
 	// Absent means a normal manual resource. AUTHENTICATED responses only — the public payload omits it, because a materialized component renders exactly like a manual one and how it got there is operator context.
-	ManagedBySelector *bool              `json:"managedBySelector,omitempty"`
-	Position          int                `json:"position"`
-	PublicName        *string            `json:"publicName,omitempty"`
+	ManagedBySelector *bool `json:"managedBySelector,omitempty"`
+
+	// MemberCount Aggregate only, AUTHENTICATED responses only: how many checks the aggregate currently rolls up.
+	MemberCount *int `json:"memberCount,omitempty"`
+	Position    int  `json:"position"`
+
+	// PublicName Display name. Required for an aggregate, which has no check or group name to fall back on.
+	PublicName *string `json:"publicName,omitempty"`
+
+	// Selector Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only.
+	Selector *ResourceSelector `json:"selector,omitempty"`
+
+	// SelectorMatchTotal Aggregate only, AUTHENTICATED responses only: how many checks match the selector before the 200-member cap.
+	SelectorMatchTotal *int `json:"selectorMatchTotal,omitempty"`
+
+	// SelectorMissingCheckUids Aggregate only, AUTHENTICATED responses only: hand-picked checks that no longer exist (deleted). They stay in the stored list and are not members.
+	SelectorMissingCheckUids *[]string `json:"selectorMissingCheckUids,omitempty"`
+
+	// SelectorTruncated Aggregate only, AUTHENTICATED responses only: true when more than 200 checks match, and only the first 200 by name are members.
+	SelectorTruncated *bool              `json:"selectorTruncated,omitempty"`
 	Uid               openapi_types.UUID `json:"uid"`
 }
 
@@ -10619,7 +10750,7 @@ type UpdateStatusPageRequestAutoResolve string
 // UpdateStatusPageRequestVisibility defines model for UpdateStatusPageRequest.Visibility.
 type UpdateStatusPageRequestVisibility string
 
-// UpdateStatusPageResourceRequest Supplying checkUid or checkGroupUid switches the resource's target kind; supplying both is a VALIDATION_ERROR naming both fields, and supplying neither leaves the target untouched.
+// UpdateStatusPageResourceRequest Supplying checkUid, checkGroupUid or selector switches the resource's target kind (a selector on an aggregate replaces its rule); supplying more than one is a VALIDATION_ERROR naming all three fields, and supplying none leaves the target untouched. Leaving the aggregate kind drops its selector and members.
 type UpdateStatusPageResourceRequest struct {
 	// AutoPublish Per-resource auto-publish override, which is three-state. OMITTING the key leaves the override exactly as it is; sending an explicit `null` RESETS it to "inherit the page setting"; sending true or false pins it. Those are three distinct outcomes, so the server detects key presence on the raw body rather than relying on the decoded value.
 	AutoPublish *bool `json:"autoPublish"`
@@ -10631,7 +10762,12 @@ type UpdateStatusPageResourceRequest struct {
 	CheckUid    *string `json:"checkUid,omitempty"`
 	Explanation *string `json:"explanation,omitempty"`
 	Position    *int    `json:"position,omitempty"`
-	PublicName  *string `json:"publicName,omitempty"`
+
+	// PublicName Display name. An aggregate cannot clear it, and switching to an aggregate needs one.
+	PublicName *string `json:"publicName,omitempty"`
+
+	// Selector Membership rule of an aggregate status page component (issue #1273). Exactly one of `labels` (every non-internal check carrying ALL these exact key=value labels) or `checkUids` (checks picked by hand, UIDs or slugs on input, stored as UIDs). Membership is materialized by the server when checks or the page change, never computed while rendering. Above 200 matches, the first 200 by name are members. A check can feed any number of aggregates while staying in one group. Unknown keys are a VALIDATION_ERROR. AUTHENTICATED responses only.
+	Selector *ResourceSelector `json:"selector,omitempty"`
 }
 
 // UpdateStatusPageSectionRequest defines model for UpdateStatusPageSectionRequest.
@@ -10681,7 +10817,7 @@ type UpdateSupportThreadRequestStatus string
 
 // UpsertCheckRequest defines model for UpsertCheckRequest.
 type UpsertCheckRequest struct {
-	// Config Check-specific configuration. HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3") and `capture_failure_response` (boolean, default false) — see the Check schema above for details.
+	// Config Check-specific configuration. HTTP checks additionally accept `verifySsl` and `followRedirects` (both booleans, default true), `httpVersion` ("1.1", "2" or "3"), `capture_failure_response` and `reuseConnections` (booleans, default false) — see the Check schema above for details.
 	Config map[string]any `json:"config"`
 
 	// DependsOn Replaces the full dependsOn set when present. Omit to leave deps
@@ -12117,6 +12253,9 @@ type UpdateChannelJSONRequestBody = UpdateChannelRequest
 // CreateCheckGroupJSONRequestBody defines body for CreateCheckGroup for application/json ContentType.
 type CreateCheckGroupJSONRequestBody = CreateCheckGroupRequest
 
+// SuggestCheckGroupSlugJSONRequestBody defines body for SuggestCheckGroupSlug for application/json ContentType.
+type SuggestCheckGroupSlugJSONRequestBody = CheckGroupSlugSuggestionRequest
+
 // UpdateCheckGroupJSONRequestBody defines body for UpdateCheckGroup for application/json ContentType.
 type UpdateCheckGroupJSONRequestBody = UpdateCheckGroupRequest
 
@@ -12710,6 +12849,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/mgmt/scheduling/cost-distribution (the `GetCostDistribution` operationId).
 	GetCostDistribution(ctx context.Context, params *GetCostDistributionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSchedulingReview Scheduling review (dry run)
+	//
+	// Runs the daily scheduling review now, as a dry run: how crowded each region's per-second check load is, the checks the next review would move to spread it, and whether each region has too few or too many check runners. Nothing is written. Read-only and super-admin guarded.
+	//
+	// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
+	GetSchedulingReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetVersion Get system version
 	//
@@ -13468,6 +13614,28 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/check-groups (the `CreateCheckGroup` operationId).
 	CreateCheckGroup(ctx context.Context, org OrgPath, body CreateCheckGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestCheckGroupSlugWithBody Preview the slug a new check group would get
+	//
+	// Answers the slug a check group created with this name and no slug would get
+	// right now, including the numeric suffix when the derived slug is taken. A
+	// preview only: another create can take that slug first.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+	SuggestCheckGroupSlugWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestCheckGroupSlug Preview the slug a new check group would get
+	//
+	// Answers the slug a check group created with this name and no slug would get
+	// right now, including the numeric suffix when the derived slug is taken. A
+	// preview only: another create can take that slug first.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+	SuggestCheckGroupSlug(ctx context.Context, org OrgPath, body SuggestCheckGroupSlugJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteCheckGroup Delete a check group
 	//
@@ -16354,6 +16522,23 @@ func (c *Client) GetCostDistribution(ctx context.Context, params *GetCostDistrib
 	return c.Client.Do(req)
 }
 
+// GetSchedulingReview Scheduling review (dry run)
+//
+// Runs the daily scheduling review now, as a dry run: how crowded each region's per-second check load is, the checks the next review would move to spread it, and whether each region has too few or too many check runners. Nothing is written. Read-only and super-admin guarded.
+//
+// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
+func (c *Client) GetSchedulingReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSchedulingReviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetVersion Get system version
 //
 // Corresponds with GET /api/mgmt/version (the `GetVersion` operationId).
@@ -17922,6 +18107,48 @@ func (c *Client) CreateCheckGroupWithBody(ctx context.Context, org OrgPath, cont
 // Corresponds with POST /api/v1/orgs/{org}/check-groups (the `CreateCheckGroup` operationId).
 func (c *Client) CreateCheckGroup(ctx context.Context, org OrgPath, body CreateCheckGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateCheckGroupRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestCheckGroupSlugWithBody Preview the slug a new check group would get
+//
+// Answers the slug a check group created with this name and no slug would get
+// right now, including the numeric suffix when the derived slug is taken. A
+// preview only: another create can take that slug first.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+func (c *Client) SuggestCheckGroupSlugWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestCheckGroupSlugRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestCheckGroupSlug Preview the slug a new check group would get
+//
+// Answers the slug a check group created with this name and no slug would get
+// right now, including the numeric suffix when the derived slug is taken. A
+// preview only: another create can take that slug first.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+func (c *Client) SuggestCheckGroupSlug(ctx context.Context, org OrgPath, body SuggestCheckGroupSlugJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestCheckGroupSlugRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24520,6 +24747,33 @@ func NewGetCostDistributionRequest(server string, params *GetCostDistributionPar
 	return req, nil
 }
 
+// NewGetSchedulingReviewRequest constructs an http.Request for the GetSchedulingReview method
+func NewGetSchedulingReviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/mgmt/scheduling/review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetVersionRequest constructs an http.Request for the GetVersion method
 func NewGetVersionRequest(server string) (*http.Request, error) {
 	var err error
@@ -26930,6 +27184,53 @@ func NewCreateCheckGroupRequestWithBody(server string, org OrgPath, contentType 
 	}
 
 	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-groups"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSuggestCheckGroupSlugRequest calls the generic SuggestCheckGroupSlug builder with application/json body
+func NewSuggestCheckGroupSlugRequest(server string, org OrgPath, body SuggestCheckGroupSlugJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSuggestCheckGroupSlugRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewSuggestCheckGroupSlugRequestWithBody constructs an http.Request for the SuggestCheckGroupSlug method, with any body, and a specified content type
+func NewSuggestCheckGroupSlugRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/check-groups/slug-suggestion"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -41375,6 +41676,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/mgmt/scheduling/cost-distribution (the `GetCostDistribution` operationId).
 	GetCostDistributionWithResponse(ctx context.Context, params *GetCostDistributionParams, reqEditors ...RequestEditorFn) (*GetCostDistributionResult, error)
 
+	// GetSchedulingReviewWithResponse Scheduling review (dry run)
+	//
+	// Runs the daily scheduling review now, as a dry run: how crowded each region's per-second check load is, the checks the next review would move to spread it, and whether each region has too few or too many check runners. Nothing is written. Read-only and super-admin guarded.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
+	GetSchedulingReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSchedulingReviewResult, error)
+
 	// GetVersionWithResponse Get system version
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -42192,6 +42502,28 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/check-groups (the `CreateCheckGroup` operationId).
 	CreateCheckGroupWithResponse(ctx context.Context, org OrgPath, body CreateCheckGroupJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateCheckGroupResult, error)
+
+	// SuggestCheckGroupSlugWithBodyWithResponse Preview the slug a new check group would get
+	//
+	// Answers the slug a check group created with this name and no slug would get
+	// right now, including the numeric suffix when the derived slug is taken. A
+	// preview only: another create can take that slug first.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+	SuggestCheckGroupSlugWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestCheckGroupSlugResult, error)
+
+	// SuggestCheckGroupSlugWithResponse Preview the slug a new check group would get
+	//
+	// Answers the slug a check group created with this name and no slug would get
+	// right now, including the numeric suffix when the derived slug is taken. A
+	// preview only: another create can take that slug first.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+	SuggestCheckGroupSlugWithResponse(ctx context.Context, org OrgPath, body SuggestCheckGroupSlugJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestCheckGroupSlugResult, error)
 
 	// DeleteCheckGroupWithResponse Delete a check group
 	//
@@ -45575,6 +45907,61 @@ func (r GetCostDistributionResult) ContentType() string {
 	return ""
 }
 
+type GetSchedulingReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SchedulingReviewResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSchedulingReviewResult) GetJSON200() *SchedulingReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSchedulingReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSchedulingReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSchedulingReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSchedulingReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSchedulingReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSchedulingReviewResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetVersionResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -48611,6 +48998,68 @@ func (r CreateCheckGroupResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateCheckGroupResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SuggestCheckGroupSlugResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CheckGroupSlugSuggestion
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SuggestCheckGroupSlugResult) GetJSON200() *CheckGroupSlugSuggestion {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SuggestCheckGroupSlugResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SuggestCheckGroupSlugResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SuggestCheckGroupSlugResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SuggestCheckGroupSlugResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SuggestCheckGroupSlugResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SuggestCheckGroupSlugResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SuggestCheckGroupSlugResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -64767,6 +65216,21 @@ func (c *ClientWithResponses) GetCostDistributionWithResponse(ctx context.Contex
 	return ParseGetCostDistributionResult(rsp)
 }
 
+// GetSchedulingReviewWithResponse Scheduling review (dry run)
+//
+// Runs the daily scheduling review now, as a dry run: how crowded each region's per-second check load is, the checks the next review would move to spread it, and whether each region has too few or too many check runners. Nothing is written. Read-only and super-admin guarded.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/mgmt/scheduling/review (the `GetSchedulingReview` operationId).
+func (c *ClientWithResponses) GetSchedulingReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSchedulingReviewResult, error) {
+	rsp, err := c.GetSchedulingReview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSchedulingReviewResult(rsp)
+}
+
 // GetVersionWithResponse Get system version
 //
 // Returns a wrapper object for the known response body format(s).
@@ -66075,6 +66539,40 @@ func (c *ClientWithResponses) CreateCheckGroupWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseCreateCheckGroupResult(rsp)
+}
+
+// SuggestCheckGroupSlugWithBodyWithResponse Preview the slug a new check group would get
+//
+// Answers the slug a check group created with this name and no slug would get
+// right now, including the numeric suffix when the derived slug is taken. A
+// preview only: another create can take that slug first.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+func (c *ClientWithResponses) SuggestCheckGroupSlugWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SuggestCheckGroupSlugResult, error) {
+	rsp, err := c.SuggestCheckGroupSlugWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestCheckGroupSlugResult(rsp)
+}
+
+// SuggestCheckGroupSlugWithResponse Preview the slug a new check group would get
+//
+// Answers the slug a check group created with this name and no slug would get
+// right now, including the numeric suffix when the derived slug is taken. A
+// preview only: another create can take that slug first.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/check-groups/slug-suggestion (the `SuggestCheckGroupSlug` operationId).
+func (c *ClientWithResponses) SuggestCheckGroupSlugWithResponse(ctx context.Context, org OrgPath, body SuggestCheckGroupSlugJSONRequestBody, reqEditors ...RequestEditorFn) (*SuggestCheckGroupSlugResult, error) {
+	rsp, err := c.SuggestCheckGroupSlug(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestCheckGroupSlugResult(rsp)
 }
 
 // DeleteCheckGroupWithResponse Delete a check group
@@ -71563,6 +72061,46 @@ func ParseGetCostDistributionResult(rsp *http.Response) (*GetCostDistributionRes
 	return response, nil
 }
 
+// ParseGetSchedulingReviewResult parses an HTTP response from a GetSchedulingReviewWithResponse call
+func ParseGetSchedulingReviewResult(rsp *http.Response) (*GetSchedulingReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSchedulingReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SchedulingReviewResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetVersionResult parses an HTTP response from a GetVersionWithResponse call
 func ParseGetVersionResult(rsp *http.Response) (*GetVersionResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -73742,6 +74280,53 @@ func ParseCreateCheckGroupResult(rsp *http.Response) (*CreateCheckGroupResult, e
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSuggestCheckGroupSlugResult parses an HTTP response from a SuggestCheckGroupSlugWithResponse call
+func ParseSuggestCheckGroupSlugResult(rsp *http.Response) (*SuggestCheckGroupSlugResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SuggestCheckGroupSlugResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CheckGroupSlugSuggestion
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ValidationError

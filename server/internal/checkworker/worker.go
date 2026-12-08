@@ -50,8 +50,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/tracediag"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/scheduling/review"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/secretref/mask"
 	"github.com/fclairamb/solidping/server/internal/stats"
@@ -663,6 +665,10 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 			checkjobsvc.WithBuiltinTypes(ctx, r.advertisedBuiltinTypes()), r.advertisedPluginTypes(),
 		),
 		Version: &agentVersion,
+		// Capacity for the daily scheduling review (spec 2026-12-08-01).
+		PoolSize:         &r.poolSize,
+		FastLaneReserved: &r.fastLaneReserved,
+		MaxPoolHint:      review.MaxPoolHint(memlimit.EffectiveMemoryBytes()),
 	}
 
 	// Taken before Register: nothing this process claims can predate it, so
@@ -2566,8 +2572,9 @@ func (r *CheckWorker) calculateNextScheduledAtFrom(checkJob *models.CheckJob, no
 				basePeriod, len(checkJob.Check.Regions), checkJob.Check.RegionSpreadDuration(),
 			)
 
-			return scheduling.NextAligned(
-				now, basePeriod, jobPeriod, checkJob.CheckUID, checkJob.Region, checkJob.Check.Regions, spread,
+			return scheduling.NextAlignedOffset(
+				now, basePeriod, jobPeriod, checkJob.CheckUID, checkJob.Check.PhaseOffsetDuration(),
+				checkJob.Region, checkJob.Check.Regions, spread,
 			)
 		}
 	}
