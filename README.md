@@ -69,6 +69,7 @@ Other ways to run it:
 | Nix | `nix run github:fclairamb/nur-packages#solidping -- serve` ([NUR](https://github.com/fclairamb/nur-packages)) |
 | winget | `winget install fclairamb.SolidPing` |
 | Scoop | `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket` then `scoop install solidping` |
+| Chocolatey | `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping)) |
 | Kubernetes | [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
 
