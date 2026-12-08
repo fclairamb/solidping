@@ -293,6 +293,16 @@ type Check struct {
 	// drives check_jobs phase), not checker config, hence a column like Period.
 	RegionSpread *timeutils.Duration `bun:"region_spread,nullzero"`
 
+	// PhaseOffset is the stored phase in whole seconds (0 <= v < Period) that
+	// replaces the uid-hash jitter once the daily scheduling_review moved the
+	// check (spec 2026-12-08-01). nil keeps the hash phase. Region spread keeps
+	// applying on top. PhaseOffsetSource is "auto" when the review wrote it,
+	// "manual" when set by hand (the review never touches those);
+	// PhaseOffsetMovedAt drives the 7-day cooldown.
+	PhaseOffset        *int       `bun:"phase_offset"`
+	PhaseOffsetSource  *string    `bun:"phase_offset_source"`
+	PhaseOffsetMovedAt *time.Time `bun:"phase_offset_moved_at"`
+
 	// Incident tracking — wall-clock periods (seconds). Replaces the old
 	// count-based thresholds per spec
 	// 2026-05-08-02-time-based-confirmation-and-recovery-periods.md.
@@ -501,6 +511,19 @@ func (c *Check) RegionSpreadDuration() *time.Duration {
 	}
 
 	d := time.Duration(*c.RegionSpread)
+
+	return &d
+}
+
+// PhaseOffsetDuration returns the check's stored phase as a *time.Duration (nil
+// when unset), for scheduling.NextAlignedOffset, so the reconcile, create,
+// worker and crawl paths resolve the identical phase (spec 2026-12-08-01).
+func (c *Check) PhaseOffsetDuration() *time.Duration {
+	if c.PhaseOffset == nil {
+		return nil
+	}
+
+	d := time.Duration(*c.PhaseOffset) * time.Second
 
 	return &d
 }

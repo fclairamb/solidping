@@ -325,3 +325,35 @@ func TestNextAligned(t *testing.T) {
 		require.Equal(t, n1, n2, "same inputs must always produce the same output (cross-process agreement)")
 	})
 }
+
+func TestNextAlignedOffset(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	now := time.Date(2026, 1, 1, 0, 0, 10, 0, time.UTC)
+	period := time.Minute
+	off := 37 * time.Second
+
+	// Without an offset it is exactly NextAligned (hash phase).
+	r.Equal(
+		scheduling.NextAligned(now, period, period, "uid", nil, nil, 0),
+		scheduling.NextAlignedOffset(now, period, period, "uid", nil, nil, 0, nil),
+	)
+
+	// With one, the next run sits on the stored phase, not the hash.
+	next := scheduling.NextAlignedOffset(now, period, period, "uid", nil, nil, 0, &off)
+	r.Equal(37, next.Second())
+
+	// Region spread still applies on top: region 1 of 2 fires half a period later.
+	region := "b"
+	staggered := scheduling.NextAlignedOffset(
+		now, period, period, "uid", &region, []string{"a", "b"}, 30*time.Second, &off,
+	)
+	r.Equal(7, staggered.Second())
+
+	// A stored offset larger than the period is folded, never out of range.
+	big := 97 * time.Second
+	r.Equal(37, scheduling.NextAlignedOffset(now, period, period, "uid", nil, nil, 0, &big).Second())
+	r.Equal(37*time.Second, scheduling.BasePhase("uid", period, &off))
+	r.Equal(scheduling.JitterFor("uid", period), scheduling.BasePhase("uid", period, nil))
+}

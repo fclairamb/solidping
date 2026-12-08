@@ -579,7 +579,9 @@ func nextRunAt(job *models.CheckJob, check *models.Check, anchor time.Time) time
 		basePeriod := time.Duration(check.Period)
 		spread := scheduling.RegionSpread(basePeriod, len(check.Regions), check.RegionSpreadDuration())
 
-		return scheduling.NextAligned(anchor, basePeriod, jobPeriod, job.CheckUID, job.Region, check.Regions, spread)
+		return scheduling.NextAlignedOffset(
+			anchor, basePeriod, jobPeriod, job.CheckUID, job.Region, check.Regions, spread, check.PhaseOffsetDuration(),
+		)
 	}
 
 	return anchor.Add(jobPeriod)

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"log/slog"
 	"maps"
 	"math"
@@ -39,6 +40,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/regionquorum"
 	"github.com/fclairamb/solidping/server/internal/regions"
+	"github.com/fclairamb/solidping/server/internal/scheduling/review"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/slugs"
@@ -1894,6 +1896,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	// concurrent create in this org can claim it in the gap before the insert,
 	// so the insert re-resolves and retries rather than surfacing the raw
 	// unique-index violation.
+	s.placeNewCheck(ctx, check)
+
 	if errCreate := s.insertCheckResolvingSlugRace(
 		ctx, org.UID, spec.Slug, userProvidedSlug, check,
 	); errCreate != nil {
@@ -3611,8 +3615,9 @@ func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, r
 			scheduleChanged := relevel || regionSetChanged
 
 			if err := s.syncExistingJob(ctx, existing, check, planWeight, scheduleChanged, func() time.Time {
-				return scheduling.NextAligned(
+				return scheduling.NextAlignedOffset(
 					time.Now(), basePeriod, basePeriod, check.UID, &regionCopy, targetRegions, spread,
+					check.PhaseOffsetDuration(),
 				)
 			}); err != nil {
 				return err
@@ -3622,8 +3627,9 @@ func (s *Service) reconcileCheckJobs(ctx context.Context, check *models.Check, r
 			// time.Now().Add(basePeriod * i) stagger, which was never
 			// maintained after creation — F1).
 			regionCopy := region
-			scheduledAt := scheduling.NextAligned(
+			scheduledAt := scheduling.NextAlignedOffset(
 				time.Now(), basePeriod, basePeriod, check.UID, &regionCopy, targetRegions, spread,
+				check.PhaseOffsetDuration(),
 			)
 
 			job := newCheckJobFor(check, planWeight, &regionCopy, scheduledAt)
@@ -3647,7 +3653,9 @@ func (s *Service) reconcileRegionlessJob(
 ) error {
 	basePeriod := time.Duration(check.Period)
 	nextAligned := func() time.Time {
-		return scheduling.NextAligned(time.Now(), basePeriod, basePeriod, check.UID, nil, nil, 0)
+		return scheduling.NextAlignedOffset(
+			time.Now(), basePeriod, basePeriod, check.UID, nil, nil, 0, check.PhaseOffsetDuration(),
+		)
 	}
 
 	var kept *models.CheckJob
@@ -6737,4 +6745,41 @@ func renderTraceroutePolicy(value *bool) string {
 	default:
 		return TraceroutePolicyOff
 	}
+}
+
+// placeNewCheck lands a new check in a gap of its region's load profile
+// instead of on its hash phase (spec 2026-12-08-01): it takes one of the quiet
+// seconds the daily scheduling review stored, folded into the check's period,
+// as an "auto" phase_offset the review itself may later move. Best effort: no
+// review yet, a passive check, a period under 10 s or any error leaves the hash
+// phase.
+func (s *Service) placeNewCheck(ctx context.Context, check *models.Check) {
+	if check.IsPassive() || check.PhaseOffset != nil || s.db == nil {
+		return
+	}
+
+	region := review.NoRegion
+	if len(check.Regions) > 0 {
+		region = check.Regions[0]
+	}
+
+	quiet := review.Latest(ctx, s.db.DB()).QuietFor(region)
+
+	offset, ok := review.PickQuiet(quiet, hashKey(check.UID), time.Duration(check.Period))
+	if !ok {
+		return
+	}
+
+	source := "auto"
+	check.PhaseOffset = &offset
+	check.PhaseOffsetSource = &source
+}
+
+// hashKey is a stable 64-bit key of a uid, to spread new checks over the quiet
+// seconds instead of stacking them on the lightest one.
+func hashKey(uid string) uint64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(uid))
+
+	return h.Sum64()
 }

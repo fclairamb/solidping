@@ -100,6 +100,10 @@ func (r *StartupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 		return err
 	}
 
+	if err := r.ensureSchedulingReviewJob(ctx, jctx); err != nil {
+		return err
+	}
+
 	if err := r.ensureStuckJobReaperJob(ctx, jctx); err != nil {
 		return err
 	}
@@ -745,6 +749,27 @@ func (r *StartupJobRun) ensureJobsCleanupJob(ctx context.Context, jctx *jobdef.J
 		log.WarnContext(ctx, "Failed to create jobs cleanup job (non-fatal)", "error", err)
 	} else {
 		log.DebugContext(ctx, "Ensured jobs cleanup job exists")
+	}
+
+	return nil
+}
+
+// ensureSchedulingReviewJob provisions the daily scheduling review (spec
+// 2026-12-08-01). It reschedules itself every 24 h; this seeds the first one,
+// an hour out so a fresh deployment has measured costs to review. CreateJob
+// dedupes on type+config+org+pending, so a restart won't stack a duplicate.
+func (r *StartupJobRun) ensureSchedulingReviewJob(ctx context.Context, jctx *jobdef.JobContext) error {
+	if jctx.Services == nil || jctx.Services.Jobs == nil {
+		jctx.Logger.DebugContext(ctx, "Skipping scheduling review provisioning (services not available)")
+
+		return nil
+	}
+
+	first := time.Now().Add(time.Hour)
+
+	if _, err := jctx.Services.Jobs.CreateJob(ctx, "", string(jobdef.JobTypeSchedulingReview), nil,
+		&jobsvc.JobOptions{ScheduledAt: &first}); err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to create scheduling review job (non-fatal)", "error", err)
 	}
 
 	return nil

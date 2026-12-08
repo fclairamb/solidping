@@ -3,6 +3,7 @@ package db_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -85,8 +86,12 @@ func testIncidentTargetsBackfill(t *testing.T, svc db.Service, bunDB *bun.DB, mi
 	up, err := os.ReadFile(filepath.Join(migrationsDir, "052_v0_66_0.tx.up.sql"))
 	r.NoError(err)
 
+	// Replay the incident-targets section only: the later sections of this
+	// migration add columns, which SQLite cannot re-run.
+	section, _, _ := strings.Cut(string(up), "-- SECTION: scheduling-review (spec")
+
 	for range 2 {
-		_, err = bunDB.ExecContext(ctx, string(up))
+		_, err = bunDB.ExecContext(ctx, section)
 		r.NoError(err)
 
 		targets, listErr := svc.ListIncidentTargets(ctx, declared.UID)

@@ -2312,3 +2312,25 @@ func TestApplyEmailEnv_MaxSendsPerSecond(t *testing.T) {
 		})
 	}
 }
+
+func TestApplySchedulingEnv_Review(t *testing.T) {
+	r := require.New(t)
+
+	t.Setenv("SP_SCHEDULING_REVIEW_APPLY_SPREAD", "false")
+	t.Setenv("SP_SCHEDULING_REVIEW_TARGET_FACTOR", "2")
+	t.Setenv("SP_SCHEDULING_REVIEW_MAX_MOVE_SHARE", "0.05")
+
+	cfg := SchedulingConfig{Review: SchedulingReviewConfig{ApplySpread: true, TargetFactor: 1.5, MaxMoveShare: 0.02}}
+	applySchedulingEnv(&cfg)
+
+	r.False(cfg.Review.ApplySpread)
+	r.InEpsilon(2.0, cfg.Review.TargetFactor, 1e-9)
+	r.InEpsilon(0.05, cfg.Review.MaxMoveShare, 1e-9)
+
+	// A value that does not parse leaves the default alone.
+	t.Setenv("SP_SCHEDULING_REVIEW_APPLY_SPREAD", "maybe")
+
+	cfg.Review.ApplySpread = true
+	applySchedulingEnv(&cfg)
+	r.True(cfg.Review.ApplySpread)
+}

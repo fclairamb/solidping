@@ -1,6 +1,7 @@
 -- v0.66.0 — postgres migration.
 --
 --   SECTION: incident-targets   incident_targets, the checks and check groups a declared incident covers (spec 2026-12-07-01, issue #1272)
+--   SECTION: scheduling-review  checks.phase_offset*, workers.pool_size, fast_lane_reserved, max_pool_hint (spec 2026-12-08-01)
 
 -- ==========================================================================
 -- SECTION: incident-targets (spec 2026-12-07-01, issue #1272)
@@ -55,3 +56,19 @@ where i.source = 'declared'
   and not exists (
     select 1 from incident_targets t where t.incident_uid = i.uid and t.check_group_uid = i.check_group_uid
   );
+
+-- ==========================================================================
+-- SECTION: scheduling-review (spec 2026-12-08-01)
+-- ==========================================================================
+alter table checks add column if not exists phase_offset integer;
+alter table checks add column if not exists phase_offset_source text;
+alter table checks add column if not exists phase_offset_moved_at timestamptz;
+alter table workers add column if not exists pool_size integer;
+alter table workers add column if not exists fast_lane_reserved integer;
+alter table workers add column if not exists max_pool_hint integer;
+comment on column checks.phase_offset is 'Stored phase in whole seconds (0 <= v < period) replacing the uid-hash jitter once scheduling_review moved the check; NULL = hash phase (spec 2026-12-08-01).';
+comment on column checks.phase_offset_source is 'auto (written by scheduling_review) or manual; NULL when no offset.';
+comment on column checks.phase_offset_moved_at is 'When scheduling_review last moved the check (7-day cooldown).';
+comment on column workers.pool_size is 'Runner pool size the worker reported (server.check_worker.nb); NULL = unknown.';
+comment on column workers.fast_lane_reserved is 'Runner slots reserved for the fast lane; NULL = unknown.';
+comment on column workers.max_pool_hint is 'Largest runner pool the worker host memory suggests; NULL = unknown.';

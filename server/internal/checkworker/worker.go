@@ -50,8 +50,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/tracediag"
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobtypes"
+	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/plugins"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
+	"github.com/fclairamb/solidping/server/internal/scheduling/review"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/secretref/mask"
 	"github.com/fclairamb/solidping/server/internal/stats"
@@ -664,6 +666,7 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 		),
 		Version: &agentVersion,
 	}
+	r.reportCapacity(worker)
 
 	// Taken before Register: nothing this process claims can predate it, so
 	// every lease older than this one was left by a previous process.
@@ -697,6 +700,21 @@ func (r *CheckWorker) registerWorker(ctx context.Context) error {
 // goroutine.
 func (r *CheckWorker) setWorker(worker *models.Worker) {
 	r.worker.Store(worker)
+}
+
+// reportCapacity fills the worker's self-reported capacity (spec
+// 2026-12-08-01): the runner pool, the fast-lane reservation and the largest
+// pool the host memory suggests. The scheduling review reads them to size a
+// region; an agent that predates them stays unknown (NULL).
+func (r *CheckWorker) reportCapacity(worker *models.Worker) {
+	pool, reserved := r.poolSize, r.fastLaneReserved
+	worker.PoolSize = &pool
+	worker.FastLaneReserved = &reserved
+
+	if mem, ok := memlimit.EffectiveMemoryBytes(); ok {
+		hint := review.MaxPoolHint(mem, slices.Contains(worker.Capabilities, models.CapabilityBrowser))
+		worker.MaxPoolHint = &hint
+	}
 }
 
 // getWorker returns the registered worker identity, or nil before registration.
@@ -2566,8 +2584,9 @@ func (r *CheckWorker) calculateNextScheduledAtFrom(checkJob *models.CheckJob, no
 				basePeriod, len(checkJob.Check.Regions), checkJob.Check.RegionSpreadDuration(),
 			)
 
-			return scheduling.NextAligned(
+			return scheduling.NextAlignedOffset(
 				now, basePeriod, jobPeriod, checkJob.CheckUID, checkJob.Region, checkJob.Check.Regions, spread,
+				checkJob.Check.PhaseOffsetDuration(),
 			)
 		}
 	}

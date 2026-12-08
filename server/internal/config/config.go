@@ -2431,6 +2431,22 @@ type SchedulingConfig struct {
 	// BulkSliceBudgetMs is the wall-clock budget of one multi-step slice in
 	// ms. Default 10000; <= 0 falls back to it; clamped to 60000.
 	BulkSliceBudgetMs float64 `koanf:"bulk_slice_budget_ms"`
+	// Review tunes the daily scheduling_review job (spec 2026-12-08-01).
+	Review SchedulingReviewConfig `koanf:"review"`
+}
+
+// SchedulingReviewConfig tunes the daily scheduling_review job.
+type SchedulingReviewConfig struct {
+	// ApplySpread writes the moves the review computes (checks.phase_offset).
+	// Off, the job is a dry run: it reports the moves it would make. Default
+	// true (SP_SCHEDULING_REVIEW_APPLY_SPREAD).
+	ApplySpread bool `koanf:"apply_spread"`
+	// TargetFactor: a second is "too loaded" above mean x TargetFactor.
+	// Default 1.5 (SP_SCHEDULING_REVIEW_TARGET_FACTOR).
+	TargetFactor float64 `koanf:"target_factor"`
+	// MaxMoveShare is the share of a region's checks moved per run. Default
+	// 0.02 (SP_SCHEDULING_REVIEW_MAX_MOVE_SHARE).
+	MaxMoveShare float64 `koanf:"max_move_share"`
 }
 
 // CheckTimeout returns CheckTimeoutMs as a duration.
@@ -2555,6 +2571,7 @@ func Load() (*Config, error) {
 				FastLaneReserved:    5,
 				BulkLaneMax:         4,
 				BulkSliceBudgetMs:   10000,
+				Review:              SchedulingReviewConfig{ApplySpread: true, TargetFactor: 1.5, MaxMoveShare: 0.02},
 			},
 			RateLimiting: DefaultRateLimitConfig(),
 			// One CNAME, pointing at the plain instance target. See
@@ -3600,6 +3617,14 @@ func applySchedulingEnv(cfg *SchedulingConfig) {
 	}
 
 	parseFloat("SP_SCHEDULING_BULK_SLICE_BUDGET_MS", &cfg.BulkSliceBudgetMs)
+	parseFloat("SP_SCHEDULING_REVIEW_TARGET_FACTOR", &cfg.Review.TargetFactor)
+	parseFloat("SP_SCHEDULING_REVIEW_MAX_MOVE_SHARE", &cfg.Review.MaxMoveShare)
+
+	if v := os.Getenv("SP_SCHEDULING_REVIEW_APPLY_SPREAD"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			cfg.Review.ApplySpread = b
+		}
+	}
 
 	if v := os.Getenv("SP_SCHEDULING_BULK_LANE_MAX"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {

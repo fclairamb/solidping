@@ -42,6 +42,10 @@ const (
 	// 2026-11-15-01): the signature of SMS pumping / IRSF probing. At most once
 	// per organization per hour.
 	EventSMSDestinationProbing = "sms.destination_probing"
+	// EventSchedulingSizing fires, in SaaS mode, when the daily scheduling
+	// review changes its mind about a region's check-worker sizing (add,
+	// remove or ok; spec 2026-12-08-01).
+	EventSchedulingSizing = "scheduling.sizing"
 	// EventWatchdogDigest is the platform watchdog's hourly digest. It is NOT
 	// subscribable through operator notifications — the watchdog has its own
 	// `platform_watchdog` recipient list — but it travels this transport, so
@@ -62,7 +66,7 @@ const (
 // The watchdog digest and the test notice are absent on purpose: subscribing
 // to them would either duplicate `platform_watchdog` or mean nothing.
 func SubscribableEvents() []string {
-	return []string{EventSupportMessage, EventUserRegistered, EventSMSDestinationProbing}
+	return []string{EventSupportMessage, EventUserRegistered, EventSMSDestinationProbing, EventSchedulingSizing}
 }
 
 // IsSubscribableEvent reports whether an event may appear in a recipient's

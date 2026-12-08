@@ -119,6 +119,43 @@ var (
 		[]string{labelRegion},
 	)
 
+	// RegionCheckCapacity is the check runner slots the live workers of a
+	// region reported. The scheduling-review gauges (spec 2026-12-08-01) are
+	// written once a day by the scheduling_review job, one series per CLOUD
+	// region (private regions are never exported).
+	RegionCheckCapacity = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_capacity",
+			Help: "Check runner slots reported by the live workers of a region",
+		},
+		[]string{labelRegion},
+	)
+	// RegionCheckPeakBusy is the peak busy-runner count after spreading.
+	RegionCheckPeakBusy = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_peak_busy",
+			Help: "Peak number of busy check runners of a region, after the daily spreading",
+		},
+		[]string{labelRegion},
+	)
+	// RegionCheckLoadPeakRatio is peak / mean of the per-second load profile.
+	RegionCheckLoadPeakRatio = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_check_load_peak_ratio",
+			Help: "Peak / mean of the per-second check load profile of a region",
+		},
+		[]string{labelRegion},
+	)
+	// RegionSizingVerdict is -1 remove, 0 ok, 1 add; a region whose capacity is
+	// unknown has no series at all rather than a wrong 0.
+	RegionSizingVerdict = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_region_sizing_verdict",
+			Help: "Check-worker sizing verdict of a region: -1 remove workers, 0 ok, 1 add workers",
+		},
+		[]string{labelRegion},
+	)
+
 	// WorkerFreeRunners tracks available runner slots per worker.
 	WorkerFreeRunners = prometheus.NewGaugeVec(
 		prometheus.GaugeOpts{
@@ -797,6 +834,7 @@ var (
 		WatchdogAnomalies, WatchdogStrandedJobs, WatchdogStaleIncidents,
 		WatchdogDetectorFailures, WatchdogLastRun,
 		CheckExecutions, CheckDuration, SchedulingDelay,
+		RegionCheckCapacity, RegionCheckPeakBusy, RegionCheckLoadPeakRatio, RegionSizingVerdict,
 		WorkersActive, RegionDark, ChecksStale, WorkerFreeRunners, CheckRunnerParked, WorkerJobsClaimed,
 		CheckLeaseHeld, CheckLeaseLost,
 		IncidentsActive, IncidentsTotal,

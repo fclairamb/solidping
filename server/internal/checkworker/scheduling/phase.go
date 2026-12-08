@@ -130,11 +130,39 @@ func NextAligned(
 	regions []string,
 	spread time.Duration,
 ) time.Time {
+	return NextAlignedOffset(now, basePeriod, jobPeriod, checkUID, region, regions, spread, nil)
+}
+
+// BasePhase is the region-independent phase of a check: its stored
+// phase_offset when set (spec 2026-12-08-01), else the uid-hash jitter. Every
+// phase computation goes through it so they keep agreeing.
+func BasePhase(checkUID string, basePeriod time.Duration, offset *time.Duration) time.Duration {
+	if offset != nil && basePeriod > 0 {
+		return *offset % basePeriod
+	}
+
+	return JitterFor(checkUID, basePeriod)
+}
+
+// NextAlignedOffset is NextAligned with the check's optional stored phase
+// offset (checks.phase_offset): when non-nil it replaces the uid-hash jitter,
+// the region spread still applying on top so the regions of a check move
+// together and stay staggered.
+func NextAlignedOffset(
+	now time.Time,
+	basePeriod time.Duration,
+	jobPeriod time.Duration,
+	checkUID string,
+	region *string,
+	regions []string,
+	spread time.Duration,
+	offset *time.Duration,
+) time.Time {
 	if basePeriod <= 0 || jobPeriod <= 0 {
 		return now.Add(jobPeriod)
 	}
 
-	jitter := JitterFor(checkUID, basePeriod)
+	jitter := BasePhase(checkUID, basePeriod, offset)
 	i := RegionIndex(region, regions)
 	phase := (jitter + time.Duration(i)*spread) % jobPeriod
 

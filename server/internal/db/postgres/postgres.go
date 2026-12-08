@@ -1731,6 +1731,15 @@ func (s *Service) RegisterOrUpdateWorker(ctx context.Context, worker *models.Wor
 		columns = append(columns, "version")
 	}
 
+	// Capacity (spec 2026-12-08-01): nil keeps the stored value, same rule as
+	// the version — a caller that cannot answer never erases a known one.
+	if worker.PoolSize != nil {
+		existing.PoolSize = worker.PoolSize
+		existing.FastLaneReserved = worker.FastLaneReserved
+		existing.MaxPoolHint = worker.MaxPoolHint
+		columns = append(columns, "pool_size", "fast_lane_reserved", "max_pool_hint")
+	}
+
 	_, err = s.db.NewUpdate().
 		Model(&existing).
 		Column(columns...).

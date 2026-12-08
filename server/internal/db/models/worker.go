@@ -60,6 +60,15 @@ type Worker struct {
 	// autoUpgrade: false (SP_AGENT_IGNORE_VERSION_DRIFT, spec 2026-11-22-04):
 	// it is never asked to upgrade, and its drift is shown as deliberate.
 	VersionPinned bool `bun:"version_pinned,notnull"`
+	// PoolSize, FastLaneReserved and MaxPoolHint are the worker's self-reported
+	// capacity (spec 2026-12-08-01): the runner pool size
+	// (server.check_worker.nb after defaulting), the slots reserved for the
+	// fast lane, and the largest pool the host memory suggests. nil is the only
+	// unknown (a worker or agent that predates the field): the scheduling
+	// review never turns it into a verdict.
+	PoolSize         *int `bun:"pool_size"`
+	FastLaneReserved *int `bun:"fast_lane_reserved"`
+	MaxPoolHint      *int `bun:"max_pool_hint"`
 	// AgentRuntime is where the agent behind this row runs (spec
 	// 2026-12-01-05): kubernetes, docker, podman or binary. nil: not reported.
 	AgentRuntime *string `bun:"agent_runtime"`

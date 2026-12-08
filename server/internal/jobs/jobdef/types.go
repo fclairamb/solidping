@@ -106,6 +106,12 @@ const (
 	// rescheduling daily; its own terminal rows self-clean (spec 2026-07-11-17).
 	JobTypeJobsCleanup JobType = "jobs_cleanup"
 
+	// JobTypeSchedulingReview is the daily scheduling review (spec
+	// 2026-12-08-01): it spreads check jobs that collide on the same second
+	// (stored checks.phase_offset) and reports whether each region's check
+	// workers are correctly sized. Global, self-rescheduling every 24 h.
+	JobTypeSchedulingReview JobType = "scheduling_review"
+
 	// JobTypeEventsCleanup enforces audit retention on the events table
 	// (spec 2026-08-21-09): a daily, self-rescheduling, batched delete of rows
 	// older than audit.retention_days (default 365). Before this the table had

@@ -1,6 +1,7 @@
 -- v0.66.0 — sqlite migration.
 --
 --   SECTION: incident-targets   incident_targets, the checks and check groups a declared incident covers (spec 2026-12-07-01, issue #1272)
+--   SECTION: scheduling-review  checks.phase_offset*, workers.pool_size, fast_lane_reserved, max_pool_hint (spec 2026-12-08-01)
 
 -- ==========================================================================
 -- SECTION: incident-targets (spec 2026-12-07-01, issue #1272)
@@ -54,3 +55,16 @@ where i.source = 'declared'
   and not exists (
     select 1 from incident_targets t where t.incident_uid = i.uid and t.check_group_uid = i.check_group_uid
   );
+
+-- ==========================================================================
+-- SECTION: scheduling-review (spec 2026-12-08-01)
+-- ==========================================================================
+-- checks.phase_offset: stored phase (whole seconds, 0 <= v < period) that
+-- replaces the uid-hash jitter once the daily scheduling_review moved the check.
+alter table checks add column phase_offset integer; -- Stored phase in seconds; NULL = hash phase.
+alter table checks add column phase_offset_source text; -- 'auto' (written by scheduling_review) or 'manual'; NULL when no offset.
+alter table checks add column phase_offset_moved_at text; -- When scheduling_review last moved the check (7-day cooldown).
+-- workers: self-reported capacity, NULL = unknown (a worker predating the field).
+alter table workers add column pool_size integer; -- Runner pool size (server.check_worker.nb after defaulting).
+alter table workers add column fast_lane_reserved integer; -- Runner slots reserved for the fast lane.
+alter table workers add column max_pool_hint integer; -- Largest pool the worker's host memory suggests.
