@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.66.0](https://github.com/fclairamb/solidping/compare/v0.65.0...v0.66.0) (2026-12-08)
+
+
+### Features
+
+* **check-groups:** nested check groups ([#1301](https://github.com/fclairamb/solidping/issues/1301)) ([92b134a](https://github.com/fclairamb/solidping/commit/92b134a4f2743871b465efbb404a43afc0ad2463))
+* **checks:** let HTTP checks reuse their connection between probes ([#1293](https://github.com/fclairamb/solidping/issues/1293)) ([80636b1](https://github.com/fclairamb/solidping/commit/80636b131207b845caf8c70c904bbdf1b2a6951d))
+* **checks:** optional post-quantum key exchange and certificate requirements on SSL checks ([#1300](https://github.com/fclairamb/solidping/issues/1300)) ([4766f9f](https://github.com/fclairamb/solidping/commit/4766f9fef8833b9c7f61dd60eda1327db13f04c8))
+* **dash0:** ask once how the user heard about SolidPing ([#1304](https://github.com/fclairamb/solidping/issues/1304)) ([2c9db06](https://github.com/fclairamb/solidping/commit/2c9db066e4eb1071b31f994f8ff9f29954115b1d))
+* **dependencies:** dependency tree page with a live health overlay ([#1285](https://github.com/fclairamb/solidping/issues/1285)) ([5947eb8](https://github.com/fclairamb/solidping/commit/5947eb8bd00b8681374302c6fa9457c290d38708))
+* **incidents:** declared incidents covering several checks or groups ([#1279](https://github.com/fclairamb/solidping/issues/1279)) ([0a19788](https://github.com/fclairamb/solidping/commit/0a1978858b2822a5d72371c7a7866153106f4410))
+* **notifications:** telegram-bot link, reply threads and optional context (follow-up to [#1290](https://github.com/fclairamb/solidping/issues/1290)) ([#1292](https://github.com/fclairamb/solidping/issues/1292)) ([a7c9837](https://github.com/fclairamb/solidping/commit/a7c98375878663228785d9d5d2310bc9869f861f))
+* **scheduling:** daily review that spreads crowded checks and sizes workers ([#1299](https://github.com/fclairamb/solidping/issues/1299)) ([775d2ff](https://github.com/fclairamb/solidping/commit/775d2ffa2c0e83ee87f06354b08167cc3a9095cd))
+* **status-pages:** show a snapshot when JavaScript is off ([#1297](https://github.com/fclairamb/solidping/issues/1297)) ([30859d8](https://github.com/fclairamb/solidping/commit/30859d83fbb192c7f881904749336f5374670934))
+* **statuspages:** aggregate components by labels or picked checks ([#1276](https://github.com/fclairamb/solidping/issues/1276)) ([ab83b1d](https://github.com/fclairamb/solidping/commit/ab83b1dca38ee5e7cc3c53313b65b522f3f5e493))
+* **teams:** edit rights on check groups for teams of members ([#1305](https://github.com/fclairamb/solidping/issues/1305)) ([4c6efe7](https://github.com/fclairamb/solidping/commit/4c6efe7dd4abc58294a30324b200dea7a2585a72))
+
+
+### Bug Fixes
+
+* **auth:** hide the plaintext credentials warning in test mode ([#1286](https://github.com/fclairamb/solidping/issues/1286)) ([457ad1e](https://github.com/fclairamb/solidping/commit/457ad1e7c2134dc0cfc170e4841a573c85f43cdc))
+* **checkgroups:** a group name never yields a slug the database rejects ([#1283](https://github.com/fclairamb/solidping/issues/1283)) ([81c9d5d](https://github.com/fclairamb/solidping/commit/81c9d5d15a84941b177cc1886f4481b13960b9e7))
+* **dash:** clicking the active group's name clears the group filter ([#1310](https://github.com/fclairamb/solidping/issues/1310)) ([ad8d221](https://github.com/fclairamb/solidping/commit/ad8d221a8c22885011b6f6c79ea4c2d236a1fdac))
+* **deps:** move the Anthropic driver to anthropic-sdk-go v2 ([#1287](https://github.com/fclairamb/solidping/issues/1287)) ([16003fa](https://github.com/fclairamb/solidping/commit/16003fa7abc68c9accd898cf0fe12d62912c99a4))
+* **deps:** update go dependencies (non-major) ([#1278](https://github.com/fclairamb/solidping/issues/1278)) ([e29f00c](https://github.com/fclairamb/solidping/commit/e29f00cb5de6a23583ca891159a397fc32339408))
+* **deps:** update go dependencies (non-major) ([#1294](https://github.com/fclairamb/solidping/issues/1294)) ([03e5b3c](https://github.com/fclairamb/solidping/commit/03e5b3c9a9ec63684b5f6cac6081a15a010d2899))
+* **deps:** update module github.com/coder/websocket to v1.8.16 ([#1288](https://github.com/fclairamb/solidping/issues/1288)) ([176f73a](https://github.com/fclairamb/solidping/commit/176f73a5bb8902ae7db35de71f151064c3b0825f))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.15.0 ([#1289](https://github.com/fclairamb/solidping/issues/1289)) ([8095d81](https://github.com/fclairamb/solidping/commit/8095d812f1130e965a070061cc615d18c665440e))
+* **docker:** ship the CA bundle in the chrome image ([#1312](https://github.com/fclairamb/solidping/issues/1312)) ([e2458da](https://github.com/fclairamb/solidping/commit/e2458da5a91b848e7dc15ddaaf4df872e35e47db))
+* **healthcheck:** send the probe on its own transport ([#1295](https://github.com/fclairamb/solidping/issues/1295)) ([b4f0656](https://github.com/fclairamb/solidping/commit/b4f0656817953b2004b9c8c411b9894ec66997b4))
+* **results:** read only the archive files the rollups declare ([#1281](https://github.com/fclairamb/solidping/issues/1281)) ([8fceab7](https://github.com/fclairamb/solidping/commit/8fceab7e199381ae7dc121bd26bbfee115447ce1))
+* **sqlite:** explain an unwritable data directory at startup ([#1308](https://github.com/fclairamb/solidping/issues/1308)) ([499d33e](https://github.com/fclairamb/solidping/commit/499d33e39b75b14ed46ab9e4cdff8b5acfb4e575))
+* **status0:** show the custom favicon instead of the default one ([#1275](https://github.com/fclairamb/solidping/issues/1275)) ([9c8d931](https://github.com/fclairamb/solidping/commit/9c8d9313b5602f96c365f9362675de0ec3dbe326))
+
 ## [0.65.0](https://github.com/fclairamb/solidping/compare/v0.64.0...v0.65.0) (2026-12-06)
 
 
