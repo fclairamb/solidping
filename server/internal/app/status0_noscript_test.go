@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -240,4 +242,176 @@ func mapsKeys(m map[string]noScriptStrings) []string {
 	}
 
 	return keys
+}
+
+func TestNoScriptLabels_EveryStatus(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	labels := noScriptLocales()["en"]
+
+	cases := []struct {
+		status, label, overall, class string
+	}{
+		{"operational", "Operational", "All Systems Operational", "ok"},
+		{"degraded", "Degraded", "Some Systems Degraded", "warn"},
+		{"partial", "Partial outage", "Partial System Outage", "warn"},
+		{"down", "Outage", "System Outage", "down"},
+		{"maintenance", "Maintenance", "Under Maintenance", "maint"},
+		{"unknown", "Unknown", "Status Unknown", "unknown"},
+		{"bogus", "Unknown", "Status Unknown", "unknown"},
+	}
+
+	for _, testCase := range cases {
+		r.Equal(testCase.label, labels.status(testCase.status), testCase.status)
+		r.Equal(testCase.overall, labels.overall(testCase.status), testCase.status)
+		r.Equal(testCase.class, noScriptStatusClass(models.PageStatus(testCase.status)), testCase.status)
+	}
+}
+
+func TestNoScriptResourceStatus(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	major := models.ComponentImpactMajor
+
+	cases := []struct {
+		resource statuspages.StatusPageResourceResponse
+		want     models.PageStatus
+	}{
+		{statuspages.StatusPageResourceResponse{}, models.PageStatusUnknown},
+		{
+			statuspages.StatusPageResourceResponse{Check: &statuspages.ResourceCheckInfo{Status: "up"}},
+			models.PageStatusOperational,
+		},
+		{
+			statuspages.StatusPageResourceResponse{Check: &statuspages.ResourceCheckInfo{Status: "warning"}},
+			models.PageStatusDegraded,
+		},
+		{
+			statuspages.StatusPageResourceResponse{Check: &statuspages.ResourceCheckInfo{Status: "degraded"}},
+			models.PageStatusDegraded,
+		},
+		{
+			statuspages.StatusPageResourceResponse{Check: &statuspages.ResourceCheckInfo{Status: "stale"}},
+			models.PageStatusUnknown,
+		},
+		{
+			statuspages.StatusPageResourceResponse{Check: &statuspages.ResourceCheckInfo{Status: "up"}, Impact: &major},
+			models.PageStatusDown,
+		},
+	}
+
+	for i := range cases {
+		r.Equal(cases[i].want, noScriptResourceStatus(&cases[i].resource), i)
+	}
+}
+
+func TestBuildNoScriptView_Details(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	start := time.Date(2026, 12, 8, 1, 0, 0, 0, time.UTC)
+	page := statuspages.StatusPageResponse{
+		Name:          "Acme",
+		Slug:          "public",
+		Description:   strPtr("  Our services  "),
+		LogoURL:       strPtr("/pub/status-page-assets/logo"),
+		Language:      strPtr("fr"),
+		OverallStatus: "maintenance",
+		Sections: []statuspages.StatusPageSectionResponse{{
+			Name: "Core",
+			Resources: []statuspages.StatusPageResourceResponse{
+				// No public name: the check name is used.
+				{
+					Check: &statuspages.ResourceCheckInfo{Name: strPtr("Database"), Status: "up"},
+					Availability: &statuspages.ResourceAvailabilityData{
+						BucketUnit: "hour",
+						DailyAvailability: []statuspages.AvailabilityPoint{
+							{Date: "2026-12-08", Time: "2026-12-08T01:00:00Z", AvailabilityPct: 99, Status: "degraded"},
+						},
+					},
+				},
+				// No name at all: skipped.
+				{Check: &statuspages.ResourceCheckInfo{Status: "up"}},
+			},
+		}, {Name: "Empty"}},
+		ActiveIncidents: []statuspages.PublicIncident{{
+			Title:        "Database slow",
+			Translations: models.Translations{"fr": {Title: "Base de données lente"}},
+			Updates: []statuspages.PublicIncidentUpdate{
+				{BodyMarkdown: "first", PublishedAt: start},
+				{
+					BodyMarkdown: "latest", PublishedAt: start.Add(time.Hour),
+					Translations: models.Translations{"fr": {Title: "t", Body: "dernière"}},
+				},
+				{BodyMarkdown: "middle", PublishedAt: start.Add(time.Minute)},
+			},
+		}},
+		Maintenance: &statuspages.PublicMaintenanceBlocks{
+			Ongoing:  []statuspages.PublicMaintenance{{Title: "Upgrade", StartsAt: start, EndsAt: start.Add(time.Hour)}},
+			Upcoming: []statuspages.PublicMaintenance{{Title: "Migration", StartsAt: start, EndsAt: start.Add(2 * time.Hour)}},
+		},
+	}
+
+	view := buildNoScriptView(&page, "acme", start)
+
+	r.Equal("Our services", view.Description)
+	r.Equal("/pub/status-page-assets/logo", view.Logo)
+	r.Equal("En maintenance", view.Overall)
+	r.Len(view.Sections, 1)
+	r.Len(view.Sections[0].Resources, 1)
+
+	item := view.Sections[0].Resources[0]
+	r.Equal("Database", item.Name)
+	r.Equal("il y a 1 h", item.From)
+	r.Equal("Aujourd'hui", item.To)
+	r.Equal([]noScriptBar{{Class: "warn", Title: "2026-12-08 01:00 UTC: 99.00% de disponibilité"}}, item.Bars)
+
+	r.Equal([]noScriptIncident{{
+		Title: "Base de données lente", Started: "0001-01-01 00:00 UTC", Update: "dernière",
+	}}, view.Incidents)
+	r.Equal([]noScriptMaintenance{{Title: "Upgrade", When: "Fin 2026-12-08 02:00 UTC"}}, view.Ongoing)
+	r.Equal([]noScriptMaintenance{
+		{Title: "Migration", When: "2026-12-08 01:00 UTC → 2026-12-08 03:00 UTC"},
+	}, view.Upcoming)
+
+	// A logo that is not first-party is not rendered (img-src 'self').
+	page.LogoURL = strPtr("https://cdn.acme.com/logo.png")
+	r.Empty(buildNoScriptView(&page, "acme", start).Logo)
+}
+
+// TestServeStatus0IndexForCustomHost_NoScript checks the custom-domain shell:
+// the public page gets the snapshot, the password page does not.
+func TestServeStatus0IndexForCustomHost_NoScript(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		slug, visibility string
+		want             bool
+	}{
+		{slug: "public", visibility: models.StatusPageVisibilityPublic, want: true},
+		{slug: "locked", visibility: "password", want: false},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.slug, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			ctx, srv := setupStatus0MetaServer(t)
+			srv.status0FS = fstest.MapFS{"status0res/index.html": {Data: []byte(status0MetaGenericDoc)}}
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
+			req.Host = "status.acme.com"
+			rec := httptest.NewRecorder()
+
+			srv.serveStatus0IndexForCustomHost(rec, req, &resolvedCustomDomain{
+				OrgSlug: "acme", Slug: testCase.slug, Name: "Acme", Visibility: testCase.visibility,
+			})
+
+			r.Equal(http.StatusOK, rec.Code)
+			r.Equal(testCase.want, strings.Contains(rec.Body.String(), `class="sp-nojs"`))
+		})
+	}
 }
