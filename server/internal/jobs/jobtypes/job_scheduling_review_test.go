@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -365,4 +366,72 @@ func TestSchedulingReviewSeededAtStartup(t *testing.T) {
 	run := &StartupJobRun{}
 	require.NoError(t, run.ensureSchedulingReviewJob(t.Context(), jctx))
 	require.NoError(t, (&StartupJobRun{}).ensureSchedulingReviewJob(t.Context(), &jobdef.JobContext{Logger: jctx.Logger}))
+}
+
+// A moved check's pending job is never dropped: it is rescheduled forward within
+// the window, or keeps its slot when the new tick is past or out of window.
+func TestSchedulingReviewNeverSkipsARun(t *testing.T) {
+	t.Parallel()
+
+	for name, shift := range map[string]time.Duration{
+		"future-slot": 0,                 // new ticks are in the future: followed
+		"past-slot":   -10 * time.Minute, // new ticks are past: pending run kept
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			r := require.New(t)
+			jctx, dbSvc := newJobsCleanupTestContext(t)
+			jctx.AppConfig = reviewConfigFor(true, config.DeploymentModeSelfHosted)
+
+			seed := seedReviewHerd(ctx, t, dbSvc, 30, nil)
+
+			slot := seed.anchorAt.Add(shift)
+			_, err := jctx.DB.NewUpdate().Table("check_jobs").
+				Set("scheduled_at = ?", slot).Set("effective_scheduled_at = ?", slot).
+				Where("check_uid IN (?)", bun.In(checkUIDs(seed.checks))).Exec(ctx)
+			r.NoError(err)
+
+			runReview(ctx, t, jctx)
+
+			movedChecks := 0
+
+			for _, check := range seed.checks {
+				got, err := dbSvc.GetCheck(ctx, seed.org.UID, check.UID)
+				r.NoError(err)
+
+				jobs, err := dbSvc.ListCheckJobsByCheckUID(ctx, check.UID)
+				r.NoError(err)
+				r.Len(jobs, 1, "a job is never dropped")
+				r.NotNil(jobs[0].ScheduledAt)
+
+				if got.PhaseOffsetMovedAt == nil {
+					r.True(jobs[0].ScheduledAt.Equal(slot))
+
+					continue
+				}
+
+				movedChecks++
+
+				if shift < 0 {
+					r.True(jobs[0].ScheduledAt.Equal(slot), "past tick keeps the pending run")
+				} else {
+					r.LessOrEqual(jobs[0].ScheduledAt.Sub(slot).Abs(), 6*time.Second)
+					r.True(jobs[0].ScheduledAt.After(time.Now()))
+				}
+			}
+
+			r.Positive(movedChecks)
+		})
+	}
+}
+
+func checkUIDs(checks []*models.Check) []string {
+	out := make([]string, 0, len(checks))
+	for _, c := range checks {
+		out = append(out, c.UID)
+	}
+
+	return out
 }

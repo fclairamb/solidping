@@ -6771,6 +6771,13 @@ func (s *Service) placeNewCheck(ctx context.Context, check *models.Check) {
 	}
 
 	source := "auto"
+	candidate := *check
+	candidate.PhaseOffset = &offset
+
+	if candidate.ValidatePhaseOffset() != nil {
+		return
+	}
+
 	check.PhaseOffset = &offset
 	check.PhaseOffsetSource = &source
 }

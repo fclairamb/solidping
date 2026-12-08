@@ -1,6 +1,7 @@
 package models
 
 import (
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -526,6 +527,25 @@ func (c *Check) PhaseOffsetDuration() *time.Duration {
 	d := time.Duration(*c.PhaseOffset) * time.Second
 
 	return &d
+}
+
+// ErrPhaseOffsetOutOfRange is returned when a stored phase offset is outside
+// 0 <= offset < period.
+var ErrPhaseOffsetOutOfRange = errors.New("phase_offset must be at least 0 and less than the check period")
+
+// ValidatePhaseOffset enforces 0 <= PhaseOffset < Period (whole seconds), the
+// same shape as region_spread. A nil offset is always valid.
+func (c *Check) ValidatePhaseOffset() error {
+	if c.PhaseOffset == nil {
+		return nil
+	}
+
+	v := time.Duration(*c.PhaseOffset) * time.Second
+	if v < 0 || v >= time.Duration(c.Period) {
+		return ErrPhaseOffsetOutOfRange
+	}
+
+	return nil
 }
 
 // recoveryHardCeiling bounds the effective recovery period in wall-clock

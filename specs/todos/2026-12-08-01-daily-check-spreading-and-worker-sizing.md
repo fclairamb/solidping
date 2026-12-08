@@ -188,3 +188,12 @@ writing them: a dry run to check the numbers on a real deployment first.
   the phase tests of spec `2026-07-05-08`).
 - Sizing verdict table: add / remove / ok / unknown capacity / N+1 floor.
 - SQLite and Postgres for the new columns.
+
+## Implementation notes
+
+- Worker capacity is reported at worker registration, not on the heartbeat: a
+  deliberate deviation, since the pool size is fixed for the life of the process.
+- `phase_offset` is validated (`0 <= v < period`) by `Check.ValidatePhaseOffset`
+  before the review or new-check placement writes it. No public API sets it: the
+  spec only excludes hand-set offsets (`phase_offset_source = manual`), so the
+  create/update API does not expose it.

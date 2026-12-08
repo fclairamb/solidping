@@ -358,7 +358,7 @@ func (e *PassiveEvaluator) releaseUnevaluated(ctx context.Context, jobs []*model
 
 // nextPassiveScheduledAt is the next tick of a passive job: its one
 // region-less job's jitter-only phase, the same one reconcile writes
-// (scheduling.NextAligned with no region and no spread), so every jobs node
+// (scheduling.NextAlignedOffset with no region, no spread and the check's phase offset), so every jobs node
 // computes the same instant.
 func nextPassiveScheduledAt(job *models.CheckJob, now time.Time) time.Time {
 	period := time.Duration(job.Period)
@@ -366,5 +366,10 @@ func nextPassiveScheduledAt(job *models.CheckJob, now time.Time) time.Time {
 		return now.Add(time.Minute)
 	}
 
-	return scheduling.NextAligned(now, period, period, job.CheckUID, nil, nil, 0)
+	var offset *time.Duration
+	if job.Check != nil {
+		offset = job.Check.PhaseOffsetDuration()
+	}
+
+	return scheduling.NextAlignedOffset(now, period, period, job.CheckUID, nil, nil, 0, offset)
 }

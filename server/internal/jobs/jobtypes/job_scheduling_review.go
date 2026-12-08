@@ -370,6 +370,13 @@ func applyMoves(
 
 		offset := move.NewBase
 
+		candidate := *check
+		candidate.PhaseOffset = &offset
+
+		if err := candidate.ValidatePhaseOffset(); err != nil {
+			return fmt.Errorf("move %s: %w", move.CheckUID, err)
+		}
+
 		if _, err := jctx.DB.NewUpdate().Table("checks").
 			Set("phase_offset = ?", offset).
 			Set("phase_offset_source = ?", phaseSourceAuto).
