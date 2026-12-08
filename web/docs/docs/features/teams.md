@@ -71,4 +71,4 @@ caller's teams answers `403 FORBIDDEN`.
 | `DELETE` | `/api/v1/orgs/{org}/teams/{team}/links/check_group/{groupUid}` | Remove a right (admin) |
 | `GET` | `/api/v1/orgs/{org}/check-groups/{uid}/teams` | The teams with a right on a group, inherited ones included (any member) |
 
-The full reference is in the [API documentation](/openapi).
+The full reference is in the [API documentation](/docs/api).
