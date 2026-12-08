@@ -73,7 +73,11 @@ func TestRunAppliesMovesAndReschedulesJobs(t *testing.T) {
 	ctx := t.Context()
 	r := require.New(t)
 	dbSvc, org := newReviewDB(t)
-	now := time.Now()
+	// On the minute: every target phase then lies before the crowded next
+	// minute. With a wall-clock now, a target second already past in the
+	// current minute lands a full period later, beyond MaxShift, and the job
+	// rightly keeps its scheduled_at (flaky, CI run 48050165209).
+	now := time.Now().Truncate(time.Minute)
 
 	seedCrowd(ctx, t, dbSvc, org.UID, 100, now)
 
