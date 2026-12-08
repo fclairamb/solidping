@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -228,9 +229,11 @@ func (s *Service) CountChecksInheritingOrgDefault(
 		Where("c.organization_uid = ?", orgUID).
 		Where("c.deleted_at IS NULL").
 		Where("c.escalation_policy_uid IS NULL").
+		// The group or any group above it can carry the inherited policy
+		// (spec 2026-12-08-02).
 		Where(`(c.check_group_uid IS NULL OR NOT EXISTS (
 			SELECT 1 FROM check_groups g
-			WHERE g.uid = c.check_group_uid
+			WHERE c.check_group_uid IN (` + db.CheckGroupSubtreeSQL("g.uid") + `)
 			AND g.deleted_at IS NULL
 			AND g.escalation_policy_uid IS NOT NULL))`).
 		Count(ctx)

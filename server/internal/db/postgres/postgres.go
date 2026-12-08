@@ -2260,7 +2260,8 @@ func applyChecksFilter(
 		if *filter.CheckGroupUID == "none" {
 			query = query.Where("check_group_uid IS NULL")
 		} else {
-			query = query.Where("check_group_uid = ?", *filter.CheckGroupUID)
+			// A group selects the checks of its sub-groups too (spec 2026-12-08-02).
+			query = query.Where("check_group_uid IN ("+db.CheckGroupSubtreeSQL("?")+")", *filter.CheckGroupUID)
 		}
 	}
 
@@ -4500,8 +4501,8 @@ func applyIncidentsCheckFilter(query *bun.SelectQuery, filter *models.ListIncide
 	return query.Where(
 		"(check_uid IN (?) OR (source = ? AND uid IN ("+
 			"SELECT t.incident_uid FROM incident_targets AS t WHERE t.check_uid IN (?) "+
-			"OR t.check_group_uid IN (SELECT c.check_group_uid FROM checks AS c "+
-			"WHERE c.uid IN (?) AND c.check_group_uid IS NOT NULL))))",
+			"OR EXISTS (SELECT 1 FROM checks AS c WHERE c.uid IN (?) "+
+			"AND c.check_group_uid IN ("+db.CheckGroupSubtreeSQL("t.check_group_uid")+")))))",
 		bun.List(filter.CheckUIDs), models.IncidentSourceDeclared,
 		bun.List(filter.CheckUIDs), bun.List(filter.CheckUIDs),
 	)
@@ -4520,7 +4521,7 @@ func applyIncidentsFilter(query *bun.SelectQuery, filter *models.ListIncidentsFi
 	}
 
 	if filter.CheckGroupUID != "" {
-		query = query.Where("check_group_uid = ?", filter.CheckGroupUID)
+		query = query.Where("check_group_uid IN ("+db.CheckGroupSubtreeSQL("?")+")", filter.CheckGroupUID)
 	}
 
 	if filter.MemberCheckUID != "" {
@@ -7243,16 +7244,22 @@ func (s *Service) GetCheckGroupStatusCounts(
 
 	var rows []row
 
+	// A check counts for its group and for every group above it (spec
+	// 2026-12-08-02): with 3 levels at most, those are its group, the
+	// group's parent and the parent's parent.
 	err := s.db.NewSelect().
-		TableExpr("checks").
-		ColumnExpr("check_group_uid").
-		ColumnExpr("status").
+		TableExpr("checks AS c").
+		Join("JOIN check_groups AS g ON g.uid = c.check_group_uid").
+		Join("LEFT JOIN check_groups AS p ON p.uid = g.parent_uid").
+		Join("JOIN check_groups AS a ON a.uid IN (g.uid, g.parent_uid, p.parent_uid)").
+		ColumnExpr("a.uid AS check_group_uid").
+		ColumnExpr("c.status AS status").
 		ColumnExpr("COUNT(*) AS count").
-		Where("organization_uid = ?", orgUID).
-		Where("deleted_at IS NULL").
-		Where("enabled = ?", true).
-		Where("check_group_uid IS NOT NULL").
-		GroupExpr("check_group_uid, status").
+		Where("c.organization_uid = ?", orgUID).
+		Where("c.deleted_at IS NULL").
+		Where("c.enabled = ?", true).
+		Where("a.deleted_at IS NULL").
+		GroupExpr("a.uid, c.status").
 		Scan(ctx, &rows)
 	if err != nil {
 		return nil, fmt.Errorf("get check group status counts: %w", err)
@@ -7452,7 +7459,7 @@ func (s *Service) ListCheckUIDsByGroup(
 		TableExpr("checks").
 		ColumnExpr("uid").
 		Where("organization_uid = ?", orgUID).
-		Where("check_group_uid = ?", groupUID).
+		Where("check_group_uid IN ("+db.CheckGroupSubtreeSQL("?")+")", groupUID).
 		Where("deleted_at IS NULL").
 		Where("enabled = ?", true).
 		Scan(ctx, &uids)
@@ -7493,6 +7500,13 @@ func (s *Service) UpdateCheckGroup(
 		query = query.Set("escalation_policy_uid = NULL")
 	case update.EscalationPolicyUID != nil:
 		query = query.Set("escalation_policy_uid = ?", *update.EscalationPolicyUID)
+	}
+
+	switch {
+	case update.ClearParentUID:
+		query = query.Set("parent_uid = NULL")
+	case update.ParentUID != nil:
+		query = query.Set("parent_uid = ?", *update.ParentUID)
 	}
 
 	if _, err := query.Exec(ctx); err != nil {
@@ -7540,6 +7554,19 @@ func (s *Service) normalizeCheckGroupSortOrder(ctx context.Context, orgUID strin
 
 func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// Its sub-groups move up to its parent, or to the top level (spec
+		// 2026-12-08-02). Groups are soft-deleted, so the foreign key's
+		// on delete set null never fires.
+		if _, err := tx.NewUpdate().
+			Model((*models.CheckGroup)(nil)).
+			Where("parent_uid = ?", uid).
+			Where("deleted_at IS NULL").
+			Set("parent_uid = (SELECT d.parent_uid FROM check_groups AS d WHERE d.uid = ?)", uid).
+			Set("updated_at = ?", time.Now()).
+			Exec(ctx); err != nil {
+			return err
+		}
+
 		if _, err := tx.NewUpdate().
 			Model((*models.CheckGroup)(nil)).
 			Where("uid = ?", uid).
@@ -7760,8 +7787,9 @@ func (s *Service) ListMaintenanceWindowsForCheck(
 			WHERE mwc.check_uid = ?
 			UNION
 			SELECT mwc.maintenance_window_uid FROM maintenance_window_checks mwc
-			JOIN checks c ON c.check_group_uid = mwc.check_group_uid
-			WHERE c.uid = ? AND c.check_group_uid IS NOT NULL
+			JOIN checks c ON c.uid = ?
+			WHERE mwc.check_group_uid IS NOT NULL AND c.check_group_uid IS NOT NULL
+			AND c.check_group_uid IN (`+db.CheckGroupSubtreeSQL("mwc.check_group_uid")+`)
 		)`, checkUID, checkUID).
 		Scan(ctx)
 	if err != nil {
@@ -7786,11 +7814,13 @@ func (s *Service) ListMaintenanceWindowsForCheckGroup(
 		Where("deleted_at IS NULL").
 		Where(`uid IN (
 			SELECT mwc.maintenance_window_uid FROM maintenance_window_checks mwc
-			WHERE mwc.check_group_uid = ?
+			WHERE mwc.check_group_uid IS NOT NULL
+			AND ? IN (`+db.CheckGroupSubtreeSQL("mwc.check_group_uid")+`)
 			UNION
 			SELECT mwc.maintenance_window_uid FROM maintenance_window_checks mwc
 			JOIN checks c ON c.uid = mwc.check_uid
-			WHERE c.check_group_uid = ? AND c.deleted_at IS NULL AND c.enabled = ?
+			WHERE c.check_group_uid IN (`+db.CheckGroupSubtreeSQL("?")+`)
+			AND c.deleted_at IS NULL AND c.enabled = ?
 		)`, groupUID, groupUID, true).
 		Scan(ctx)
 	if err != nil {

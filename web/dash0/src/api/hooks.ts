@@ -54,9 +54,13 @@ export interface CheckGroup {
   slug: string;
   description?: string;
   sortOrder: number;
+  /** Parent group; absent for a top-level group. Groups nest up to 3 levels. */
+  parentUid?: string | null;
+  /** Checks directly in this group, sub-groups excluded. */
   checkCount: number;
   /**
-   * Derived, read-time rollup of the group's enabled member checks (see
+   * Derived, read-time rollup of the enabled checks of the group and its
+   * sub-groups (see
    * openapi.yaml CheckGroup schema for the exact precedence rule). Never
    * stored — recomputed on every read, so it's always current regardless of
    * which page of members has loaded client-side.
@@ -76,6 +80,8 @@ export interface CreateCheckGroupRequest {
   description?: string;
   sortOrder?: number;
   escalationPolicyUid?: string;
+  /** Creates the group under another group (UID or slug). */
+  parentUid?: string;
 }
 
 export interface UpdateCheckGroupRequest {
@@ -85,6 +91,8 @@ export interface UpdateCheckGroupRequest {
   sortOrder?: number;
   /** A UID sets it, "" clears it, omit leaves unchanged. */
   escalationPolicyUid?: string;
+  /** A UID moves the group under it, "" to the top level, omit leaves it. */
+  parentUid?: string;
 }
 
 /** One region's freshness for a check (spec 2026-09-25-02). */

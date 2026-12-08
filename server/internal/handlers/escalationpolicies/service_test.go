@@ -5,6 +5,7 @@ package escalationpolicies_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -118,4 +119,45 @@ func TestServiceDeletePolicy(t *testing.T) {
 
 	// A slug-shaped identifier no longer resolves → not found.
 	r.ErrorIs(svc.DeletePolicy(t.Context(), org.UID, "ghost"), escalationpolicies.ErrPolicyNotFound)
+}
+
+// TestServiceDeletePolicyInUseThroughAncestorGroup covers nested check groups
+// (spec 2026-12-08-02): a policy set on a grandparent group is in use while a
+// check two levels below it has an open incident.
+func TestServiceDeletePolicyInUseThroughAncestorGroup(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	t.Cleanup(func() { _ = dbSvc.Close() })
+	r.NoError(dbSvc.Initialize(ctx))
+
+	org := models.NewOrganization("nested", "")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	svc := escalationpolicies.NewService(dbSvc)
+	inUse := createTestPolicy(t, svc, org.UID, "root-policy")
+	unused := createTestPolicy(t, svc, org.UID, "unused-policy")
+
+	root := models.NewCheckGroup(org.UID, "root", "root")
+	root.EscalationPolicyUID = &inUse.UID
+	r.NoError(dbSvc.CreateCheckGroup(ctx, root))
+	child := models.NewCheckGroup(org.UID, "child", "child")
+	child.ParentUID = &root.UID
+	r.NoError(dbSvc.CreateCheckGroup(ctx, child))
+	leaf := models.NewCheckGroup(org.UID, "leaf", "leaf")
+	leaf.ParentUID = &child.UID
+	r.NoError(dbSvc.CreateCheckGroup(ctx, leaf))
+
+	check := models.NewCheck(org.UID, "leaf-check", "http")
+	check.CheckGroupUID = &leaf.UID
+	r.NoError(dbSvc.CreateCheck(ctx, check))
+	r.NoError(dbSvc.CreateIncident(ctx, models.NewIncident(org.UID, check.UID, time.Now(), "down")))
+
+	r.ErrorIs(svc.DeletePolicy(ctx, org.UID, inUse.UID), escalationpolicies.ErrPolicyInUse)
+	// Positive control: a policy nothing in the chain names deletes fine.
+	r.NoError(svc.DeletePolicy(ctx, org.UID, unused.UID))
 }

@@ -55,6 +55,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"organization_slugs_and_membership", runOrganizations},
 		{"severities", runSeverities},
 		{"check_groups", runCheckGroups},
+		{"nested_check_groups", runNestedCheckGroups},
 		{"maintenance_windows", runMaintenanceWindows},
 		{"slos", runSLOs},
 		{"report_schedules", runReportSchedules},

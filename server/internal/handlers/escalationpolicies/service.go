@@ -372,17 +372,20 @@ func (s *Service) policyHasOpenIncidents(ctx context.Context, orgUID, policyUID 
 			return true, nil
 		}
 
-		if check.CheckGroupUID == nil {
-			continue
-		}
+		// The policy can come from the check's group or a group above it
+		// (spec 2026-12-08-02).
+		groupUID := check.CheckGroupUID
+		for level := 0; level < models.MaxCheckGroupDepth && groupUID != nil; level++ {
+			group, err := s.db.GetCheckGroup(ctx, orgUID, *groupUID)
+			if err != nil || group == nil {
+				break
+			}
 
-		group, err := s.db.GetCheckGroup(ctx, orgUID, *check.CheckGroupUID)
-		if err != nil || group == nil {
-			continue
-		}
+			if group.EscalationPolicyUID != nil && *group.EscalationPolicyUID == policyUID {
+				return true, nil
+			}
 
-		if group.EscalationPolicyUID != nil && *group.EscalationPolicyUID == policyUID {
-			return true, nil
+			groupUID = group.ParentUID
 		}
 	}
 

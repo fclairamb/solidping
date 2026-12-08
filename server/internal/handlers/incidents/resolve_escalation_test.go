@@ -170,3 +170,37 @@ func TestResolveEscalationPolicyUID_DeletedPolicyFallsBack(t *testing.T) {
 	}))
 	require.Empty(t, resolveEscalationPolicyUID(ctx, dbSvc, check))
 }
+
+// TestResolveEscalationPolicyUID_NestedGroups covers nested check groups (spec
+// 2026-12-08-02): a check whose group has no policy uses the nearest ancestor
+// that has one, and a nearer group's policy wins over a farther one.
+func TestResolveEscalationPolicyUID_NestedGroups(t *testing.T) {
+	t.Parallel()
+
+	dbSvc, org := newResolverTestDB(t)
+	ctx := context.Background()
+
+	rootPolicy := mkPolicy(t, dbSvc, org.UID, "root-policy")
+	childPolicy := mkPolicy(t, dbSvc, org.UID, "child-policy")
+
+	root := mkGroup(t, dbSvc, org.UID, "nest-root", rootPolicy)
+	plainChild := models.NewCheckGroup(org.UID, "nest-plain", "nest-plain")
+	plainChild.ParentUID = &root
+	require.NoError(t, dbSvc.CreateCheckGroup(ctx, plainChild))
+	leaf := models.NewCheckGroup(org.UID, "nest-leaf", "nest-leaf")
+	leaf.ParentUID = &plainChild.UID
+	require.NoError(t, dbSvc.CreateCheckGroup(ctx, leaf))
+
+	ownChild := models.NewCheckGroup(org.UID, "nest-own", "nest-own")
+	ownChild.ParentUID = &root
+	ownChild.EscalationPolicyUID = &childPolicy
+	require.NoError(t, dbSvc.CreateCheckGroup(ctx, ownChild))
+
+	inLeaf := &models.Check{OrganizationUID: org.UID, CheckGroupUID: ptr(leaf.UID)}
+	require.Equal(t, rootPolicy, resolveEscalationPolicyUID(ctx, dbSvc, inLeaf),
+		"a check two levels below the policy inherits it")
+
+	inOwn := &models.Check{OrganizationUID: org.UID, CheckGroupUID: ptr(ownChild.UID)}
+	require.Equal(t, childPolicy, resolveEscalationPolicyUID(ctx, dbSvc, inOwn),
+		"the nearest group's policy wins over the root's")
+}

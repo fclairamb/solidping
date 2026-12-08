@@ -38,16 +38,24 @@ func ResolveEscalationPolicyUID(ctx context.Context, dbSvc db.Service, check *mo
 		return uid
 	}
 
-	if check.CheckGroupUID != nil && *check.CheckGroupUID != "" {
-		group, err := dbSvc.GetCheckGroup(ctx, check.OrganizationUID, *check.CheckGroupUID)
-		if err == nil && group != nil {
-			if uid := livePolicyUID(ctx, dbSvc, check.OrganizationUID, group.EscalationPolicyUID); uid != "" {
-				return uid
-			}
+	// Then its group, and the groups above it, nearest first (spec
+	// 2026-12-08-02). The walk is bounded by the maximum depth, so a corrupt
+	// parent chain cannot loop.
+	groupUID := check.CheckGroupUID
+	for level := 0; level < models.MaxCheckGroupDepth && groupUID != nil && *groupUID != ""; level++ {
+		group, err := dbSvc.GetCheckGroup(ctx, check.OrganizationUID, *groupUID)
+		if err != nil || group == nil {
+			break
 		}
+
+		if uid := livePolicyUID(ctx, dbSvc, check.OrganizationUID, group.EscalationPolicyUID); uid != "" {
+			return uid
+		}
+
+		groupUID = group.ParentUID
 	}
 
-	// Neither the check nor its group named a live policy — fall back to the
+	// Neither the check nor its groups named a live policy — fall back to the
 	// org default (null-safe: an org without one resolves to none).
 	org, err := dbSvc.GetOrganization(ctx, check.OrganizationUID)
 	if err == nil && org != nil {

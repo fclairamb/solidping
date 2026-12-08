@@ -15,7 +15,35 @@ and **grouped incident display**.
 A check group has a name, a URL-friendly slug, an optional description, and a sort
 order. Each check optionally belongs to exactly one group via its `checkGroupUid`
 (a check with no group is ungrouped). The group tracks how many checks it contains
-(`checkCount`).
+directly (`checkCount`, sub-groups excluded).
+
+## Sub-groups
+
+A group can sit inside another group, up to **three levels** deep: for example
+*Platform → Payments → Card API*. A group with no parent is a top-level group.
+
+Anything that targets a group covers its whole subtree:
+
+- the checks and incidents lists filtered by a group show the checks of its
+  sub-groups too;
+- a maintenance window, a status page section or component, an SLO, a report
+  or a declared incident scoped to a group covers its sub-groups;
+- the group's status and `memberStatusCounts` roll up every enabled check below
+  it (`checkCount` stays the direct count);
+- a sub-group without its own escalation policy inherits the nearest ancestor's
+  (see [Group-level escalation policy](#group-level-escalation-policy)).
+
+Pick the parent in the **Parent group** field of the group form, or set
+`parentUid` (a group UID or slug) through the API. On update, an empty
+`parentUid` moves the group back to the top level, and a group always moves with
+its sub-groups. A move that would put a group under itself or one of its
+sub-groups, or that would go past three levels, is refused with a
+`VALIDATION_ERROR`. Deleting a group moves its sub-groups up to its parent,
+with their checks.
+
+In the checks list, sub-groups are shown inside their parent's section;
+collapsing a parent hides them, and the move up/down arrows reorder a group
+among its siblings.
 
 ### The slug is the stable identifier for scripting
 
@@ -58,6 +86,7 @@ resolution walks a chain, most specific first:
 
 1. The **check's own** escalation policy, if set.
 2. Otherwise the **group's** escalation policy, if the check belongs to a group that has one.
+   A sub-group without a policy uses its parent's, then its grandparent's.
 3. Otherwise the **organization default** policy, if configured.
 4. Otherwise no escalation.
 
@@ -113,6 +142,12 @@ curl -X POST http://localhost:4000/api/v1/orgs/default/check-groups \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"Payments API","slug":"payments-api","description":"Everything behind checkout"}'
+
+# Create a sub-group under it (parentUid takes a UID or a slug)
+curl -X POST http://localhost:4000/api/v1/orgs/default/check-groups \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Card API","parentUid":"payments-api"}'
 ```
 
 ## Assigning a check to a group

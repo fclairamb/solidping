@@ -156,8 +156,12 @@
     "slugTaken": "此组织中已存在使用该 Slug 的监控分组。",
     "description": "描述",
     "descriptionPlaceholder": "这组监控项用于什么？",
+    "parent": "上级分组",
+    "parentNone": "无（顶层）",
+    "parentHelp": "将此分组放在另一个分组之下，最多三层。所有针对上级分组的设置（筛选、维护窗口、状态页、升级策略）也适用于此分组。",
+    "parentNoneAllowed": "此分组的子分组已达三层，因此只能保持在顶层。",
     "escalationTitle": "告警升级策略",
-    "escalationDescription": "成员监控项默认继承此策略，除非它们设置了自己的策略。",
+    "escalationDescription": "成员监控项和子分组默认继承此策略，除非它们设置了自己的策略。",
     "cancel": "取消",
     "save": "保存更改",
     "indicatorTooltip": "告警升级策略：{{name}}"
