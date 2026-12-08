@@ -303,6 +303,8 @@ func noScriptBarClass(status string) string {
 		return "warn"
 	case uptimebar.StatusDown:
 		return "down"
+	case uptimebar.StatusMaintenance:
+		return "maint"
 	default:
 		return "none"
 	}
@@ -326,7 +328,13 @@ func noScriptAvailability(item *noScriptItem, data *statuspages.ResourceAvailabi
 		}
 
 		title := label + ": " + labels.NoData
-		if point.Status != uptimebar.StatusNoData {
+
+		switch point.Status {
+		case uptimebar.StatusNoData:
+			// Keeps the "no data" title.
+		case uptimebar.StatusMaintenance:
+			title = label + ": " + labels.Maintenance
+		default:
 			title = label + ": " + strconv.FormatFloat(point.AvailabilityPct, 'f', 2, 64) + "% " + labels.Uptime
 		}
 

@@ -29,13 +29,31 @@ export const AVAILABILITY_THRESHOLD_DEGRADED = 99.0;
  * that reported one.
  *
  * `total === 0` is "no data", explicitly not 100%.
+ *
+ * `maintenance` / `maintenanceFailures` are the probes that ran during planned
+ * maintenance, already left out of `up` / `total` by the server on a page that
+ * excludes maintenance. They reproduce `uptimebar.ClassifyStatsExcludingMaintenance`
+ * (spec 2026-12-08-06): a slot measured only during maintenance, or that failed
+ * only during it, is "maintenance".
  */
 export function classifyAvailabilityCounts(
   up: number,
   total: number,
   upThreshold = AVAILABILITY_THRESHOLD_UP,
   degradedThreshold = AVAILABILITY_THRESHOLD_DEGRADED,
+  maintenance = 0,
+  maintenanceFailures = 0,
 ): AvailabilityStatus {
+  if (maintenance > 0) {
+    if (total <= 0) return "maintenance";
+    const status = classifyAvailabilityCounts(
+      up,
+      total,
+      upThreshold,
+      degradedThreshold,
+    );
+    return maintenanceFailures > 0 && status === "up" ? "maintenance" : status;
+  }
   if (total <= 0) return "noData";
   const pct = (up / total) * 100;
   if (pct >= upThreshold) return "up";

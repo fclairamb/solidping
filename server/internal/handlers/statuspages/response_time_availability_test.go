@@ -154,7 +154,7 @@ func TestBuildResponseTimeData_PointAvailability(t *testing.T) {
 			r := require.New(t)
 
 			points := buildResponseTimeData(
-				[]*models.Result{tc.row}, upThreshold, degradedThreshold)
+				[]*models.Result{tc.row}, upThreshold, degradedThreshold, false)
 			r.Len(points, 1)
 
 			point := points[0]
@@ -198,8 +198,8 @@ func TestBuildResponseTimeData_ExclusionsMoveNothing(t *testing.T) {
 		rtRaw(models.ResultStatusAbandoned, 4),
 	}, healthy...)
 
-	base := buildResponseTimeData(healthy, upThreshold, degradedThreshold)
-	polluted := buildResponseTimeData(withMarkers, upThreshold, degradedThreshold)
+	base := buildResponseTimeData(healthy, upThreshold, degradedThreshold, false)
+	polluted := buildResponseTimeData(withMarkers, upThreshold, degradedThreshold, false)
 
 	r.Len(base, 3)
 	r.Len(polluted, 6, "excluded rows still appear as CHART points — only their availability is empty")
@@ -219,7 +219,7 @@ func TestBuildResponseTimeData_ExclusionsMoveNothing(t *testing.T) {
 	// Positive control: a genuine failure DOES change what the strip paints.
 	withFailure := buildResponseTimeData(
 		append([]*models.Result{rtRaw(models.ResultStatusDown, 4)}, healthy...),
-		upThreshold, degradedThreshold)
+		upThreshold, degradedThreshold, false)
 
 	failed := 0
 
@@ -245,10 +245,10 @@ func TestBuildResponseTimeData_HonorsPageThresholds(t *testing.T) {
 	// only spares a SINGLE failure) is not what decides the color here.
 	row := []*models.Result{rtRollup(60, 55, 30)}
 
-	strict := buildResponseTimeData(row, 99.9, 99.0)
+	strict := buildResponseTimeData(row, 99.9, 99.0, false)
 	r.Equal(uptimebar.StatusDown, strict[0].AvailabilityStatus)
 
-	lenient := buildResponseTimeData(row, 90.0, 80.0)
+	lenient := buildResponseTimeData(row, 90.0, 80.0, false)
 	r.Equal(uptimebar.StatusUp, lenient[0].AvailabilityStatus,
 		"the same ratio must follow the page's own thresholds")
 }

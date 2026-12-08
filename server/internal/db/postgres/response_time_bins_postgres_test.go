@@ -28,10 +28,12 @@ type responseTimeBinKey struct {
 // referenceResponseTimeBin is one bin folded in Go — the reference the aggregate
 // must reproduce.
 type referenceResponseTimeBin struct {
-	Total     int
-	Up        int
-	Durations []float32
-	Counts    map[int]int
+	Total      int
+	Up         int
+	Durations  []float32
+	Counts     map[int]int
+	MaintTotal int
+	MaintUp    int
 }
 
 // referenceResponseTimeBins folds raw rows the way the seam aggregate must, in Go:
@@ -83,6 +85,14 @@ func referenceResponseTimeBins(
 			bin.Up++
 		}
 
+		if row.Maintenance {
+			bin.MaintTotal++
+
+			if models.ResultStatus(*row.Status).CountsAsUp() {
+				bin.MaintUp++
+			}
+		}
+
 		bin.Counts[*row.Status]++
 
 		if row.Duration != nil {
@@ -127,6 +137,8 @@ func requireSameResponseTimeBins(
 
 		r.Equal(reference.Total, bin.Total, "%s: bin %+v total", label, key)
 		r.Equal(reference.Up, bin.Up, "%s: bin %+v up", label, key)
+		r.Equal(reference.MaintTotal, bin.MaintTotal, "%s: bin %+v maintenance total", label, key)
+		r.Equal(reference.MaintUp, bin.MaintUp, "%s: bin %+v maintenance up", label, key)
 		r.Equal(reference.Counts, bin.StatusCounts, "%s: bin %+v status counts", label, key)
 		r.True(bin.BinStart.Equal(bin.BinStart.Truncate(filter.BinDuration)),
 			"%s: bin %+v is not aligned to the bin grid", label, key)
@@ -206,6 +218,9 @@ func seedResponseTimeBinFixture(
 		row.Status = &code
 		row.Duration = duration
 		row.Metrics, row.Output = nil, nil
+		// Every third probe ran during maintenance, so the maintenance
+		// counters cover up and failed probes alike (spec 2026-12-08-06).
+		row.Maintenance = len(rows)%3 == 0
 		r.NoError(create(ctx, row))
 		rows = append(rows, row)
 	}

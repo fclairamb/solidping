@@ -850,7 +850,8 @@ func statusPageResponseOutputProps() map[string]any {
 		schemaKeyEnabled:   boolProp("Whether the public page is served."),
 		"historyPeriod":    stringProp("History window: \"24h\", \"7d\", \"30d\" or \"90d\"."),
 		schemaKeyCreatedAt: stringProp("RFC3339 creation timestamp."),
-		"settings": objectProp("Per-page settings: availability thresholds and the structured theme " +
+		"settings": objectProp("Per-page settings: availability thresholds and whether planned maintenance " +
+			"is excluded from availability (settings.availability.excludeMaintenance, default true), and the structured theme " +
 			"(settings.theme, see create_status_page's theme input)."),
 	}
 }
