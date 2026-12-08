@@ -95,6 +95,12 @@ type ResponseTimeBin struct {
 	Total int
 	Up    int
 
+	// MaintTotal / MaintUp are the subset of Total / Up recorded while an active
+	// maintenance window covered the check (results.maintenance), so the seam
+	// carries the same maintenance counters as a rollup row (spec 2026-12-08-06).
+	MaintTotal int
+	MaintUp    int
+
 	// DurationP95 is the NEAREST-RANK p95 over the bin's probes that carried a
 	// duration, computed with the same index the aggregation job's
 	// calculateRawMetrics uses for duration_p95 — deliberately, since a seam

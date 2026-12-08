@@ -181,6 +181,11 @@ export function StatusPageForm({
   const [thresholdDegradedInput, setThresholdDegradedInput] = useState(
     initialData?.settings?.availability?.thresholdDegraded?.toString() ?? ""
   );
+  // Planned maintenance is left out of the page's availability unless the
+  // operator turns it back in (spec 2026-12-08-06). Omitted means true.
+  const [excludeMaintenance, setExcludeMaintenance] = useState(
+    initialData?.settings?.availability?.excludeMaintenance ?? true
+  );
   // Attached checks. Seeded synchronously from initialCheckUids (no query in
   // flight for the seed itself — same reasoning as `initialName` above), then
   // fully controlled here: the wand can set it in bulk, and each badge can
@@ -213,7 +218,9 @@ export function StatusPageForm({
         ? {
             subscriptions,
             availability:
-              thresholdUpInput.trim() === "" && thresholdDegradedInput.trim() === ""
+              thresholdUpInput.trim() === "" &&
+              thresholdDegradedInput.trim() === "" &&
+              excludeMaintenance
                 ? null
                 : {
                     thresholdUp:
@@ -222,6 +229,7 @@ export function StatusPageForm({
                       thresholdDegradedInput.trim() === ""
                         ? undefined
                         : Number(thresholdDegradedInput),
+                    excludeMaintenance: excludeMaintenance ? undefined : false,
                   },
           }
         : showSubscriptions
@@ -565,6 +573,23 @@ export function StatusPageForm({
                   {t("form.thresholdHint")}
                 </p>
               </div>
+            </div>
+          )}
+
+          {mode === "edit" && (
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <Label htmlFor="excludeMaintenance">{t("form.excludeMaintenance")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t("form.excludeMaintenanceHint")}
+                </p>
+              </div>
+              <Switch
+                id="excludeMaintenance"
+                checked={excludeMaintenance}
+                onCheckedChange={setExcludeMaintenance}
+                data-testid="exclude-maintenance-switch"
+              />
             </div>
           )}
 

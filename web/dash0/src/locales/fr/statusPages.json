@@ -71,6 +71,8 @@
     "thresholdDegradedLabel": "Seuil de dégradation (%)",
     "thresholdDegradedPlaceholder": "99,0 (par défaut)",
     "thresholdHint": "Les barres de disponibilité s'affichent en vert au-dessus du seuil de bon fonctionnement, en orange entre les deux seuils, et en rouge en dessous du seuil de dégradation. Laissez un champ vide pour utiliser la valeur par défaut de la plateforme.",
+    "excludeMaintenance": "Exclure la maintenance planifiée de la disponibilité",
+    "excludeMaintenanceHint": "Les vérifications effectuées pendant une fenêtre de maintenance active ne comptent ni dans les barres ni dans le pourcentage de disponibilité. Une barre en échec uniquement pendant la maintenance s'affiche dans la couleur de la maintenance.",
     "showResponseTimeHint": "Afficher le graphique du temps de réponse pour chaque check",
     "showSubscriptionsHint": "Permettre aux visiteurs de s’abonner aux mises à jour par e-mail et RSS/Atom.",
     "publicationTitle": "Publication d'incidents",

@@ -253,7 +253,7 @@ func TestTrimWindowedResponseTimeRows_SeamOnlyRegionStillRenders(t *testing.T) {
 	r.LessOrEqual(len(kept), responseTimeLimit)
 	r.True(responseTimeRowsHaveSignal(kept), "seam rows carry their signal in DurationP95")
 
-	points := buildResponseTimeData(kept, 99.9, 99.0)
+	points := buildResponseTimeData(kept, 99.9, 99.0, false)
 	r.True(responseTimePointsHaveSignal(points),
 		"and the built points keep it — buildResponseTimeData already prefers DurationP95")
 	r.Len(points, len(kept))
@@ -347,7 +347,7 @@ func TestBuildAvailabilityData_SeamRowsRenderAsPoints(t *testing.T) {
 
 	data := buildAvailabilityData(
 		nil, map[string][]*models.Result{"eu2": {degraded, healthy}},
-		todayStart, 1, false, true, 99.9, 99.0,
+		todayStart, 1, false, true, 99.9, 99.0, false,
 	)
 
 	r.NotNil(data)

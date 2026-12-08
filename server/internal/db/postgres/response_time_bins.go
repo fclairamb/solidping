@@ -19,6 +19,8 @@ type responseTimeBinRow struct {
 	BinStart     time.Time `bun:"bin_start"`
 	Total        int       `bun:"total"`
 	Up           int       `bun:"up"`
+	MaintTotal   int       `bun:"maint_total"`
+	MaintUp      int       `bun:"maint_up"`
 	DurationP95  *float32  `bun:"dur_p95"`
 	DurationP50  *float32  `bun:"dur_p50"`
 	DurationAvg  *float32  `bun:"dur_avg"`
@@ -84,7 +86,8 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			       result.region AS region,
 			       ` + resultBucketExpr + ` AS bin,
 			       result.status AS status,
-			       result.duration AS duration
+			       result.duration AS duration,
+			       result.maintenance AS maintenance
 			FROM results AS result
 			WHERE result.organization_uid = ?
 			  AND result.check_uid IN (?)
@@ -97,6 +100,8 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			SELECT check_uid, region, bin,
 			       COUNT(*) AS total,
 			       COUNT(*) FILTER (WHERE status IN (?)) AS up,
+			       COUNT(*) FILTER (WHERE maintenance) AS maint_total,
+			       COUNT(*) FILTER (WHERE maintenance AND status IN (?)) AS maint_up,
 			       CAST(AVG(duration::double precision) AS real) AS dur_avg,
 			       MIN(duration) AS dur_min,
 			       MAX(duration) AS dur_max
@@ -122,6 +127,7 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			GROUP BY 1, 2, 3
 		)
 		SELECT agg.check_uid, agg.region, agg.bin AS bin_start, agg.total, agg.up,
+		       agg.maint_total, agg.maint_up,
 		       p95.dur_p95, p50.dur_p50, agg.dur_avg, agg.dur_min, agg.dur_max, mix.status_counts
 		FROM agg
 		LEFT JOIN p95 ON p95.check_uid = agg.check_uid
@@ -140,6 +146,7 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 		bun.List(filter.CheckUIDs),
 		filter.Since,
 		bun.List(models.ExcludedFromAvailabilityStatuses()),
+		bun.List(models.CountsAsUpStatuses()),
 		bun.List(models.CountsAsUpStatuses()),
 	}
 
@@ -184,6 +191,8 @@ func (s *Service) AggregateResponseTimeBins(
 			BinStart:     row.BinStart.UTC(),
 			Total:        row.Total,
 			Up:           row.Up,
+			MaintTotal:   row.MaintTotal,
+			MaintUp:      row.MaintUp,
 			DurationP95:  row.DurationP95,
 			DurationP50:  row.DurationP50,
 			DurationAvg:  row.DurationAvg,

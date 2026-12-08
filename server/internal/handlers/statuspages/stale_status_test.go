@@ -64,7 +64,7 @@ func TestApplyCoverage(t *testing.T) {
 
 	single := map[string]map[time.Time]uptimebar.BucketStats{"chk-1": byCheck["chk-1"]}
 
-	data := buildAvailabilityData(byCheck["chk-1"], nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0)
+	data := buildAvailabilityData(byCheck["chk-1"], nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0, false)
 	applyCoverage(data, single, 24*time.Hour, []*models.Check{check}, now)
 
 	r.Len(data.DailyAvailability, 2)
@@ -77,7 +77,7 @@ func TestApplyCoverage(t *testing.T) {
 	r.NotNil(silent.CoveragePct)
 	r.Zero(*silent.CoveragePct, "a day with no probe at all was not measured")
 
-	gapData := buildAvailabilityData(byCheck["chk-2"], nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0)
+	gapData := buildAvailabilityData(byCheck["chk-2"], nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0, false)
 	applyCoverage(gapData, byCheck, 24*time.Hour, []*models.Check{gapped}, now)
 	r.NotNil(gapData.DailyAvailability[0].CoveragePct)
 	r.InDelta(22.0/24.0*100, *gapData.DailyAvailability[0].CoveragePct, 0.01, "a real 2h gap reads 2h short")
@@ -85,7 +85,7 @@ func TestApplyCoverage(t *testing.T) {
 	// A resource with both members: one fully measured, one 2h short. The
 	// first's second region cannot fill the second's gap.
 	merged := mergeBuckets(byCheck, []string{"chk-1", "chk-2"})
-	both := buildAvailabilityData(merged, nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0)
+	both := buildAvailabilityData(merged, nil, day.Add(24*time.Hour), 2, true, false, 99.9, 99.0, false)
 	applyCoverage(both, byCheck, 24*time.Hour, []*models.Check{check, gapped}, now)
 	r.NotNil(both.DailyAvailability[0].CoveragePct)
 	r.InDelta((24.0+22.0)/48.0*100, *both.DailyAvailability[0].CoveragePct, 0.01)

@@ -71,6 +71,8 @@
     "thresholdDegradedLabel": "Schwellenwert „Beeinträchtigt“ (%)",
     "thresholdDegradedPlaceholder": "99,0 (Standard)",
     "thresholdHint": "Verfügbarkeitsbalken werden grün angezeigt, wenn sie den Betriebsbereit-Schwellenwert erreichen oder überschreiten, gelb dazwischen und rot unterhalb des Beeinträchtigt-Schwellenwerts. Lassen Sie ein Feld leer, um den Standardwert der Plattform zu verwenden.",
+    "excludeMaintenance": "Geplante Wartung aus der Verfügbarkeit ausschließen",
+    "excludeMaintenanceHint": "Prüfungen während eines aktiven Wartungsfensters zählen weder in den Balken noch im Verfügbarkeitsprozentsatz. Ein Balken, der nur während der Wartung fehlgeschlagen ist, erscheint in der Wartungsfarbe.",
     "showResponseTimeHint": "Antwortzeit-Diagramm für jeden Check anzeigen",
     "showSubscriptionsHint": "Besuchern erlauben, Status-Updates per E-Mail und RSS/Atom zu abonnieren.",
     "publicationTitle": "Vorfallveröffentlichung",

@@ -18090,6 +18090,13 @@ components:
             Amber floor — pct >= this (and < thresholdUp) renders "degraded";
             below it renders "down", subject to the small-bucket calibration
             guard (a single failed sample never renders down). Default 99.0.
+        excludeMaintenance:
+          type: boolean
+          description: >-
+            Leave the probes recorded during an active maintenance window out
+            of the page's availability bars and percentages. A bar that failed
+            only during maintenance, or was measured only during it, renders
+            "maintenance". Default true.
 
     ThemeTokens:
       type: object

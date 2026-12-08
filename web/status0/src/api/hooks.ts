@@ -51,7 +51,12 @@ export interface AvailabilityPoint {
 }
 
 /** The shared availability vocabulary — mirrors uptimebar's Status* constants. */
-export type AvailabilityStatus = "up" | "degraded" | "down" | "noData";
+export type AvailabilityStatus =
+  | "up"
+  | "degraded"
+  | "down"
+  | "noData"
+  | "maintenance";
 
 export interface ResponseTimePoint {
   time: string;
@@ -68,6 +73,12 @@ export interface ResponseTimePoint {
    * without doing availability math of its own. */
   totalChecks?: number;
   successfulChecks?: number;
+  /** Probes of this slot that ran during planned maintenance, and how many of
+   * them failed. Only set on a page that leaves maintenance out of its
+   * availability, where totalChecks / successfulChecks no longer include them
+   * (spec 2026-12-08-06). */
+  maintenanceChecks?: number;
+  maintenanceFailures?: number;
   /** The SERVER's classification of availabilityPct against the PAGE's
    * thresholds — the same classifier the availability bar above the chart uses.
    * Distinct from `status`, which is the probe's own outcome. */

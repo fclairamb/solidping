@@ -48,6 +48,33 @@ describe("classifyAvailabilityCounts", () => {
   });
 });
 
+// The TypeScript twin of uptimebar.ClassifyStatsExcludingMaintenance (spec
+// 2026-12-08-06). The first case is the positive control: with no maintenance
+// probe the classification is the plain one.
+describe("classifyAvailabilityCounts with maintenance", () => {
+  test("no maintenance probe keeps the plain classification", () => {
+    expect(classifyAvailabilityCounts(50, 60, 99.9, 99, 0, 0)).toBe("down");
+  });
+
+  test("a slot measured only during maintenance is maintenance, not no data", () => {
+    expect(classifyAvailabilityCounts(0, 0, 99.9, 99, 3, 2)).toBe("maintenance");
+  });
+
+  test("failures only during maintenance render maintenance", () => {
+    expect(classifyAvailabilityCounts(60, 60, 99.9, 99, 5, 2)).toBe(
+      "maintenance",
+    );
+  });
+
+  test("maintenance without failures stays up", () => {
+    expect(classifyAvailabilityCounts(60, 60, 99.9, 99, 5, 0)).toBe("up");
+  });
+
+  test("an outage outside the window keeps its red", () => {
+    expect(classifyAvailabilityCounts(50, 60, 99.9, 99, 5, 5)).toBe("down");
+  });
+});
+
 describe("availabilityFill", () => {
   test("gives no-data the muted treatment and everything else a solid colour", () => {
     expect(availabilityFill("noData").opacity).toBeLessThan(1);

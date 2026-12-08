@@ -71,6 +71,8 @@
     "thresholdDegradedLabel": "Umbral de degradación (%)",
     "thresholdDegradedPlaceholder": "99,0 (predeterminado)",
     "thresholdHint": "Las barras de disponibilidad se muestran en verde en o por encima del umbral de funcionamiento, en ámbar entre ambos, y en rojo por debajo del umbral de degradación. Deja un campo vacío para usar el valor predeterminado de la plataforma.",
+    "excludeMaintenance": "Excluir el mantenimiento planificado de la disponibilidad",
+    "excludeMaintenanceHint": "Las comprobaciones realizadas durante una ventana de mantenimiento activa no cuentan en las barras ni en el porcentaje de disponibilidad. Una barra que solo falló durante el mantenimiento se muestra en el color de mantenimiento.",
     "showResponseTimeHint": "Mostrar el gráfico de tiempo de respuesta de cada check",
     "showSubscriptionsHint": "Permitir que los visitantes se suscriban a las novedades por correo y RSS/Atom.",
     "publicationTitle": "Publicación de incidentes",

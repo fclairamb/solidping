@@ -53,7 +53,7 @@ func TestBuildAvailabilityData_UTCBucketing(t *testing.T) {
 	}
 
 	out := buildAvailabilityData(byBucket, nil, todayUTC, 7, true, false,
-		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded)
+		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false)
 	r.NotNil(out)
 	r.Len(out.DailyAvailability, 7)
 
@@ -523,7 +523,7 @@ func TestBuildHourlyAvailabilityData_Builds24Buckets(t *testing.T) {
 	}
 
 	out := buildHourlyAvailabilityData(byBucket, nil, bucketStart, true, false,
-		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded)
+		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false)
 	r.NotNil(out)
 	r.Len(out.DailyAvailability, 24, "24h renders 24 hourly buckets")
 
@@ -836,7 +836,7 @@ func TestBuildResponseTimeSeries_GroupsAndSortsByRegion(t *testing.T) {
 	}
 
 	series := buildResponseTimeSeries(
-		byRegion, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded)
+		byRegion, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false)
 	r.Len(series, 3, "one series per region key")
 
 	// Sorted order: "" < "eu2" < "us1".
@@ -853,10 +853,10 @@ func TestBuildResponseTimeSeries_GroupsAndSortsByRegion(t *testing.T) {
 
 	// Empty input yields no series at all (not a slice of zero-length groups).
 	r.Nil(buildResponseTimeSeries(
-		nil, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded))
+		nil, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false))
 	r.Nil(buildResponseTimeSeries(
 		map[string][]*models.Result{},
-		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded))
+		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false))
 
 	// A region group with no real duration signal (e.g. the check-creation
 	// "created" lifecycle marker on its own) is dropped entirely — it must
@@ -867,7 +867,7 @@ func TestBuildResponseTimeSeries_GroupsAndSortsByRegion(t *testing.T) {
 	}
 	r.Nil(buildResponseTimeSeries(
 		markerOnly,
-		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded),
+		models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false),
 		"a signal-less region group must not produce a series")
 
 	// But a marker mixed into a group that otherwise has real data is kept —
@@ -879,7 +879,7 @@ func TestBuildResponseTimeSeries_GroupsAndSortsByRegion(t *testing.T) {
 		},
 	}
 	mixedSeries := buildResponseTimeSeries(
-		mixed, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded)
+		mixed, models.DefaultAvailabilityThresholdUp, models.DefaultAvailabilityThresholdDegraded, false)
 	r.Len(mixedSeries, 1)
 	r.Len(mixedSeries[0].Points, 2, "the marker point is kept once the group has real signal")
 }

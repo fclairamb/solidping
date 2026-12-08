@@ -3812,6 +3812,9 @@ export type CustomDomainState =
 export interface AvailabilitySettings {
   thresholdUp?: number;
   thresholdDegraded?: number;
+  /** Leave planned maintenance out of the page's availability. Omitted means
+   * true (spec 2026-12-08-06). */
+  excludeMaintenance?: boolean;
 }
 
 // StatusPageSettings mirrors the API's storage shape: an omitted section
