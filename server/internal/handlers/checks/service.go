@@ -42,6 +42,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/secretref"
 	"github.com/fclairamb/solidping/server/internal/slugs"
+	"github.com/fclairamb/solidping/server/internal/teamaccess"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 	"github.com/fclairamb/solidping/server/internal/workertasks"
 )
@@ -1010,13 +1011,17 @@ func (s *Service) cycleMsg(
 
 // CheckResponse represents a check in API responses.
 type CheckResponse struct {
-	UID           string         `json:"uid"`
-	Name          *string        `json:"name,omitempty"`
-	Slug          *string        `json:"slug,omitempty"`
-	Description   *string        `json:"description,omitempty"`
-	CheckGroupUID *string        `json:"checkGroupUid,omitempty"`
-	Type          *string        `json:"type,omitempty"`
-	Config        map[string]any `json:"config,omitempty"`
+	UID           string  `json:"uid"`
+	Name          *string `json:"name,omitempty"`
+	Slug          *string `json:"slug,omitempty"`
+	Description   *string `json:"description,omitempty"`
+	CheckGroupUID *string `json:"checkGroupUid,omitempty"`
+	// CanEdit tells whether the caller may change the check: always for the
+	// user role and above, through a team for a viewer (spec 2026-12-08-03).
+	// Set on the single-check and list routes; absent elsewhere.
+	CanEdit *bool          `json:"canEdit,omitempty"`
+	Type    *string        `json:"type,omitempty"`
+	Config  map[string]any `json:"config,omitempty"`
 	// TargetHost is derived at read time from the public Config — see
 	// checkerdef.ExtractTargetHost. Not stored; omitted (never sent as
 	// explicit null) when the check's config carries no host/url/target
@@ -1758,6 +1763,11 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 		check.CheckGroupUID = &groupUID
 	}
 
+	// A team creates checks inside its groups only (spec 2026-12-08-03).
+	if !teamaccess.FromContext(ctx).CanEditIn(check.CheckGroupUID) {
+		return CheckResponse{}, teamaccess.ErrForbidden
+	}
+
 	// Set the name from the validated spec, falling back to the resolved slug.
 	//
 	// The fallback is what keeps the "a check always has a non-blank name"
@@ -2278,6 +2288,12 @@ func (s *Service) UpdateCheck(
 		resolved := *req
 		resolved.CheckGroupUID = &groupUID
 		req = &resolved
+	}
+
+	// A team edits the checks of its groups, and moves one only between them
+	// (spec 2026-12-08-03).
+	if err := checkTeamEdit(ctx, check, req.CheckGroupUID); err != nil {
+		return CheckResponse{}, err
 	}
 
 	plan, err := s.prepareCheckUpdate(ctx, check, req)
@@ -3035,6 +3051,10 @@ func (s *Service) DeleteCheck(ctx context.Context, orgSlug, identifier string) e
 // assertCheckDeletable holds the rules shared by the single and the bulk
 // delete.
 func (s *Service) assertCheckDeletable(ctx context.Context, check *models.Check) error {
+	if !teamaccess.FromContext(ctx).CanEditIn(check.CheckGroupUID) {
+		return teamaccess.ErrForbidden
+	}
+
 	// A demo session deletes only what it created (spec 2026-09-06-02). This
 	// is also what stops the demo cleanup job — which runs with no claims and
 	// therefore is not a demo session — from being blocked by its own rule.
@@ -5467,6 +5487,11 @@ func (s *Service) CloneCheck(
 		return CheckResponse{}, validateErr
 	}
 
+	// A team clones into its own groups only (spec 2026-12-08-03).
+	if !teamaccess.FromContext(ctx).CanEditIn(clone.CheckGroupUID) {
+		return CheckResponse{}, teamaccess.ErrForbidden
+	}
+
 	// Clone bypasses CreateCheck (calls s.db.CreateCheck directly), so the
 	// MaxChecks quota guard must be applied here too. Every clone is metered:
 	// cloneBuildCheck never marks one internal (spec 2026-08-27-01).
@@ -5669,6 +5694,27 @@ func resolveCloneDescription(source *models.Check, req *CloneCheckRequest) *stri
 		copied := *source.Description
 
 		return &copied
+	}
+
+	return nil
+}
+
+// checkTeamEdit refuses a change to a check the caller's teams do not cover:
+// the check must sit in one of their groups, and a move must land in one too
+// (spec 2026-12-08-03). newGroup is the requested group, nil when unchanged,
+// "" for no group.
+func checkTeamEdit(ctx context.Context, check *models.Check, newGroup *string) error {
+	scope := teamaccess.FromContext(ctx)
+	if scope.Unrestricted() {
+		return nil
+	}
+
+	if !scope.CanEditIn(check.CheckGroupUID) {
+		return teamaccess.ErrForbidden
+	}
+
+	if newGroup != nil && !scope.CanEditIn(newGroup) {
+		return teamaccess.ErrForbidden
 	}
 
 	return nil

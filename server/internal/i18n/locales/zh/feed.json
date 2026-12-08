@@ -32,6 +32,11 @@
     "status_update.deleted": "状态更新移除",
     "maintenance_window.created": "维护窗口创建",
     "maintenance_window.updated": "维护窗口更新",
-    "maintenance_window.deleted": "维护窗口删除"
+    "maintenance_window.deleted": "维护窗口删除",
+    "team.created": "团队创建",
+    "team.updated": "团队更新",
+    "team.deleted": "团队删除",
+    "team.members_changed": "团队成员变更",
+    "team.links_changed": "团队权限变更"
   }
 }

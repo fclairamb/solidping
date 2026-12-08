@@ -223,6 +223,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:title": ["de"], // "Checks"
   "events:audit.families.check": ["de"], // "Checks"
   "events:audit.targetTypes.check": ["de"], // "Check"
+  "events:audit.families.team": ["de"], // "Teams"
+  "events:audit.targetTypes.team": ["de"], // "Team"
   "events:links.check": ["de"], // "Check"
   "events:memberRoles.admin": ["de"], // "Admin"
   "incidents:detail.checkLabel": ["de"], // "Check"

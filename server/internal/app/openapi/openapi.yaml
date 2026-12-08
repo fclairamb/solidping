@@ -56,6 +56,8 @@ tags:
     description: Service-level objectives, error budgets, and scheduled uptime reports
   - name: Check Groups
     description: Check group management
+  - name: Teams
+    description: Teams and their rights on check groups (admin)
   - name: Severities
     description: Severity primitives (channel-set bundles)
   - name: Labels
@@ -9114,6 +9116,32 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/check-groups/{uid}/teams:
+    get:
+      tags: [Check Groups]
+      summary: List the teams with a right on a check group
+      description: >
+        The teams linked to the group, then the ones it inherits from its
+        parents, nearest first. A team with the edit right on a group edits
+        it, its sub-groups and their checks. Readable by every member.
+      operationId: listCheckGroupTeams
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckGroupUidPath"
+      responses:
+        "200":
+          description: Teams of the check group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckGroupTeamListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/severities:
     get:
       tags: [Severities]
@@ -10437,6 +10465,307 @@ paths:
       responses:
         "204":
           description: Parameter deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/teams:
+    get:
+      tags: [Teams]
+      summary: List teams
+      description: >
+        The teams of the organization, with their members and their rights.
+        Admin only.
+      operationId: listTeams
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: Teams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Teams]
+      summary: Create a team
+      description: >
+        Creates an empty team. Without a slug, one is generated from the name.
+        Admin only.
+      operationId: createTeam
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTeamRequest"
+      responses:
+        "201":
+          description: Team created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/teams/{team}:
+    get:
+      tags: [Teams]
+      summary: Get a team
+      description: Admin only.
+      operationId: getTeam
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Teams]
+      summary: Update a team
+      description: Renames a team, changes its slug or its description. Admin only.
+      operationId: updateTeam
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTeamRequest"
+      responses:
+        "200":
+          description: Team updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Teams]
+      summary: Delete a team
+      description: >
+        Deletes the team, its members and its links. The rights it gave end
+        at once. Admin only.
+      operationId: deleteTeam
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Team deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/teams/{team}/members/{userUid}:
+    put:
+      tags: [Teams]
+      summary: Add a member to a team
+      description: >
+        Adds a member of the organization to the team. Adding a member twice
+        changes nothing. Admin only.
+      operationId: addTeamMember
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+        - name: userUid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Team with its members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Teams]
+      summary: Remove a member from a team
+      description: Admin only.
+      operationId: removeTeamMember
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+        - name: userUid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Member removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/teams/{team}/links:
+    put:
+      tags: [Teams]
+      summary: Give a team a right on an entity
+      description: >
+        Creates the link, or changes the right of the existing one. Today the
+        entity is a check group (UID or slug). The edit right lets members of
+        the team edit the group, its sub-groups and their checks, on top of
+        their role: a link only adds rights. The view right changes nothing
+        until the guest role exists. Admin only.
+      operationId: setTeamLink
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetTeamLinkRequest"
+      responses:
+        "200":
+          description: Team with its links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/teams/{team}/links/{entityType}/{entityUid}:
+    delete:
+      tags: [Teams]
+      summary: Remove a team's right on an entity
+      description: Admin only.
+      operationId: removeTeamLink
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: team
+          in: path
+          required: true
+          description: Team UID or slug
+          schema:
+            type: string
+        - name: entityType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [check_group]
+        - name: entityUid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Link removed
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -13525,6 +13854,13 @@ components:
     Check:
       type: object
       properties:
+        canEdit:
+          type: boolean
+          description: >-
+            Whether the caller may edit the check: true for the user role and
+            above, and for a viewer whose team has the edit right on the check's
+            group or one of its parents. Absent where the answer does not
+            depend on the caller (bulk and import responses).
         uid:
           type: string
           format: uuid
@@ -20361,12 +20697,172 @@ components:
           description: >-
             Group-level escalation policy that member checks inherit when they
             have no policy of their own. Null = no group policy.
+        canEdit:
+          type: boolean
+          description: >-
+            Whether the caller may edit the group: true for the user role and
+            above, and for a viewer whose team has the edit right on it or on
+            one of its parents.
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+
+    Team:
+      type: object
+      description: >
+        A named list of members of the organization, linked to entities with a
+        right (spec 2026-12-08-03).
+      required: [uid, slug, name, members, links, createdAt, updatedAt]
+      properties:
+        uid:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamMember"
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamLink"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TeamMember:
+      type: object
+      required: [userUid, email, createdAt]
+      properties:
+        userUid:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    TeamLink:
+      type: object
+      required: [uid, entityType, entityUid, access, createdAt, updatedAt]
+      properties:
+        uid:
+          type: string
+          format: uuid
+        entityType:
+          type: string
+          enum: [check_group]
+        entityUid:
+          type: string
+          format: uuid
+        entityName:
+          type: string
+        entitySlug:
+          type: string
+        access:
+          type: string
+          enum: [view, edit]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TeamListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Team"
+
+    CreateTeamRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+          description: Generated from the name when absent.
+        description:
+          type: string
+
+    UpdateTeamRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+          description: An empty string clears it.
+
+    SetTeamLinkRequest:
+      type: object
+      required: [entityType, entityUid, access]
+      properties:
+        entityType:
+          type: string
+          enum: [check_group]
+        entityUid:
+          type: string
+          description: UID or slug of the entity.
+        access:
+          type: string
+          enum: [view, edit]
+
+    CheckGroupTeam:
+      type: object
+      required: [teamUid, teamSlug, teamName, access]
+      properties:
+        teamUid:
+          type: string
+          format: uuid
+        teamSlug:
+          type: string
+        teamName:
+          type: string
+        access:
+          type: string
+          enum: [view, edit]
+        inheritedFrom:
+          type: object
+          description: The parent group the right comes from. Absent for a team linked to this group.
+          properties:
+            uid:
+              type: string
+              format: uuid
+            slug:
+              type: string
+            name:
+              type: string
+
+    CheckGroupTeamListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckGroupTeam"
 
     CheckGroupListResponse:
       type: object

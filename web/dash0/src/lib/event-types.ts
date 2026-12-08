@@ -27,6 +27,7 @@ export const EVENT_TYPE_FAMILIES = [
   "oncall_schedule",
   "status_page",
   "maintenance_window",
+  "team",
   "config",
   "discovery",
 ] as const;
@@ -132,6 +133,12 @@ export const ALL_EVENT_TYPES = [
   "maintenance_window.created",
   "maintenance_window.updated",
   "maintenance_window.deleted",
+
+  "team.created",
+  "team.updated",
+  "team.deleted",
+  "team.members_changed",
+  "team.links_changed",
 
   "config.applied",
 ] as const;

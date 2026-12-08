@@ -1242,6 +1242,31 @@ type Service interface {
 	GetCheckConnection(ctx context.Context, checkUID, connectionUID string) (*models.CheckConnection, error)
 	ListCheckConnectionsWithSettings(ctx context.Context, checkUID string) ([]*models.CheckConnection, error)
 
+	// Teams (spec 2026-12-08-03): named lists of organization members, linked
+	// to entities with a view or edit right that only adds to the org role.
+	CreateTeam(ctx context.Context, team *models.Team) error
+	// GetTeam returns a live team by UID or slug.
+	GetTeam(ctx context.Context, orgUID, identifier string) (*models.Team, error)
+	ListTeams(ctx context.Context, orgUID string) ([]*models.Team, error)
+	UpdateTeam(ctx context.Context, uid string, update *models.TeamUpdate) error
+	// DeleteTeam soft-deletes the team and removes its members and links.
+	DeleteTeam(ctx context.Context, uid string) error
+	// ListTeamMembers lists the current organization members of a team, or of
+	// every team when teamUID is empty.
+	ListTeamMembers(ctx context.Context, orgUID, teamUID string) ([]*models.TeamMember, error)
+	AddTeamMember(ctx context.Context, member *models.TeamMember) (bool, error)
+	RemoveTeamMember(ctx context.Context, teamUID, userUID string) (bool, error)
+	ListTeamLinks(ctx context.Context, orgUID string, filter TeamLinkFilter) ([]*models.TeamLink, error)
+	// SetTeamLink creates a link or changes the access of the existing one.
+	SetTeamLink(ctx context.Context, link *models.TeamLink) error
+	RemoveTeamLink(
+		ctx context.Context, teamUID string, entityType models.TeamEntityType, entityUID string,
+	) (bool, error)
+	// ListUserTeamLinks returns the links of the teams a user belongs to.
+	ListUserTeamLinks(
+		ctx context.Context, orgUID, userUID string, entityType models.TeamEntityType,
+	) ([]*models.TeamLink, error)
+
 	// Severity operations (per-org channel-set primitive — spec 2026-05-08-03).
 	CreateSeverity(ctx context.Context, severity *models.Severity) error
 	GetSeverity(ctx context.Context, orgUID, identifier string) (*models.Severity, error)

@@ -195,6 +195,7 @@ const CONFIG_EVENT_FAMILIES = [
   "oncall_schedule.",
   "status_page.",
   "maintenance_window.",
+  "team.",
   "config.",
   "org.settings_updated",
 ] as const;

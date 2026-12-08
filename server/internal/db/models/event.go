@@ -298,6 +298,17 @@ const (
 	// EventTypeMaintenanceWindowDeleted records a maintenance window being removed.
 	EventTypeMaintenanceWindowDeleted EventType = "maintenance_window.deleted"
 
+	// EventTypeTeamCreated records a team being added (spec 2026-12-08-03).
+	EventTypeTeamCreated EventType = "team.created"
+	// EventTypeTeamUpdated records a team being renamed or described.
+	EventTypeTeamUpdated EventType = "team.updated"
+	// EventTypeTeamDeleted records a team being removed, with its members and links.
+	EventTypeTeamDeleted EventType = "team.deleted"
+	// EventTypeTeamMembersChanged records a member being added to or removed from a team.
+	EventTypeTeamMembersChanged EventType = "team.members_changed"
+	// EventTypeTeamLinksChanged records a team's right on an entity being set or removed.
+	EventTypeTeamLinksChanged EventType = "team.links_changed"
+
 	// EventTypeConfigApplied records a config-as-code apply. The payload holds
 	// the SUMMARY COUNTS (created / updated / deleted / unmanaged) and the
 	// manifest name — deliberately never the manifest body, which routinely
