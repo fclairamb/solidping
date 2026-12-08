@@ -257,6 +257,8 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeStatusPageDeleted,
 		models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
 		models.EventTypeMaintenanceWindowDeleted,
+		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
+		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:

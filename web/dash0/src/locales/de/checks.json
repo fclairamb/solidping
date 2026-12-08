@@ -164,7 +164,17 @@
     "escalationDescription": "Mitgliedsprüfungen und Untergruppen erben diese Richtlinie, sofern sie keine eigene festlegen.",
     "cancel": "Abbrechen",
     "save": "Änderungen speichern",
-    "indicatorTooltip": "Eskalationsrichtlinie: {{name}}"
+    "indicatorTooltip": "Eskalationsrichtlinie: {{name}}",
+    "teamsTitle": "Teams",
+    "teamsDescription": "Teams mit einem Recht auf diese Gruppe: die eigenen und die von den übergeordneten Gruppen geerbten.",
+    "teamsEmpty": "Kein Team hat ein Recht auf diese Gruppe. Mitglieder bearbeiten sie gemäß ihrer Rolle.",
+    "teamsInherited": "über {{group}}",
+    "teamsManage": "Teams verwalten",
+    "readOnly": "Ihre Teams geben Ihnen kein Bearbeitungsrecht für diese Gruppe. Bitten Sie einen Administrator, Sie einem verknüpften Team hinzuzufügen.",
+    "access": {
+      "view": "Lesen",
+      "edit": "Bearbeiten"
+    }
   },
   "noChecks": "Keine Checks in dieser Gruppe",
   "addCheckToGroup": "Check zu dieser Gruppe hinzufügen",

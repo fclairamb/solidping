@@ -32,6 +32,11 @@
     "status_update.deleted": "Statusupdate entfernt",
     "maintenance_window.created": "Wartungsfenster erstellt",
     "maintenance_window.updated": "Wartungsfenster aktualisiert",
-    "maintenance_window.deleted": "Wartungsfenster gelöscht"
+    "maintenance_window.deleted": "Wartungsfenster gelöscht",
+    "team.created": "Team erstellt",
+    "team.updated": "Team aktualisiert",
+    "team.deleted": "Team gelöscht",
+    "team.members_changed": "Teammitglieder geändert",
+    "team.links_changed": "Teamrechte geändert"
   }
 }

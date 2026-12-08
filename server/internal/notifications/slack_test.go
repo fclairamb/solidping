@@ -1492,6 +1492,56 @@ func (m *mockDBService) DeleteOrgParameter(_ context.Context, _, _ string) error
 	panic("not implemented")
 }
 
+func (m *mockDBService) CreateTeam(_ context.Context, _ *models.Team) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetTeam(_ context.Context, _, _ string) (*models.Team, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListTeams(_ context.Context, _ string) ([]*models.Team, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateTeam(_ context.Context, _ string, _ *models.TeamUpdate) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteTeam(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListTeamMembers(_ context.Context, _, _ string) ([]*models.TeamMember, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) AddTeamMember(_ context.Context, _ *models.TeamMember) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RemoveTeamMember(_ context.Context, _, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListTeamLinks(_ context.Context, _ string, _ db.TeamLinkFilter) ([]*models.TeamLink, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SetTeamLink(_ context.Context, _ *models.TeamLink) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) RemoveTeamLink(_ context.Context, _ string, _ models.TeamEntityType, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListUserTeamLinks(
+	_ context.Context, _, _ string, _ models.TeamEntityType,
+) ([]*models.TeamLink, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CreateCheckGroup(_ context.Context, _ *models.CheckGroup) error {
 	panic("not implemented")
 }

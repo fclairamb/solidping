@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/slugs"
+	"github.com/fclairamb/solidping/server/internal/teamaccess"
 )
 
 // slugFallback is the slug a group gets when its name has nothing usable
@@ -107,9 +108,13 @@ type CheckGroupResponse struct {
 	// EscalationPolicyUID is the group-level escalation policy that its member
 	// checks inherit when they have no policy of their own. nil = no group
 	// policy (checks then fall back to the org default, then none).
-	EscalationPolicyUID *string   `json:"escalationPolicyUid,omitempty"`
-	CreatedAt           time.Time `json:"createdAt"`
-	UpdatedAt           time.Time `json:"updatedAt"`
+	EscalationPolicyUID *string `json:"escalationPolicyUid,omitempty"`
+	// CanEdit tells whether the caller may change the group and the checks in
+	// it: always for the user role and above, through a team for a viewer
+	// (spec 2026-12-08-03).
+	CanEdit   bool      `json:"canEdit"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // CreateCheckGroupRequest represents a request to create a new check group.
@@ -154,9 +159,11 @@ func (s *Service) ListCheckGroups(ctx context.Context, orgSlug string) ([]CheckG
 		return nil, err
 	}
 
+	scope := teamaccess.FromContext(ctx)
 	responses := make([]CheckGroupResponse, len(groups))
 	for i, g := range groups {
 		responses[i] = convertGroupToResponse(g, statusCounts[g.UID])
+		responses[i].CanEdit = scope.CanEditGroup(g.UID)
 	}
 
 	return responses, nil
@@ -191,6 +198,12 @@ func (s *Service) CreateCheckGroup(
 		group.ParentUID = &parentUID
 	}
 
+	// A team creates sub-groups of its groups; a top-level group needs the
+	// user role (spec 2026-12-08-03).
+	if !teamaccess.FromContext(ctx).CanEditIn(group.ParentUID) {
+		return CheckGroupResponse{}, teamaccess.ErrForbidden
+	}
+
 	if req.Description != nil {
 		group.Description = req.Description
 	}
@@ -209,7 +222,10 @@ func (s *Service) CreateCheckGroup(
 
 	// A brand-new group has no member checks yet — no query needed, the
 	// rollup of an empty/nil counts map is always "created".
-	return convertGroupToResponse(group, nil), nil
+	resp := convertGroupToResponse(group, nil)
+	resp.CanEdit = true
+
+	return resp, nil
 }
 
 // GetCheckGroup retrieves a single check group by UID or slug.
@@ -226,12 +242,7 @@ func (s *Service) GetCheckGroup(
 		return CheckGroupResponse{}, ErrCheckGroupNotFound
 	}
 
-	statusCounts, err := s.db.GetCheckGroupStatusCounts(ctx, org.UID)
-	if err != nil {
-		return CheckGroupResponse{}, err
-	}
-
-	return convertGroupToResponse(group, statusCounts[group.UID]), nil
+	return s.fetchGroupResponse(ctx, org.UID, group.UID)
 }
 
 // UpdateCheckGroup updates an existing check group.
@@ -246,6 +257,10 @@ func (s *Service) UpdateCheckGroup(
 	group, err := s.db.GetCheckGroupByUidOrSlug(ctx, org.UID, identifier)
 	if err != nil || group == nil {
 		return CheckGroupResponse{}, ErrCheckGroupNotFound
+	}
+
+	if !teamaccess.FromContext(ctx).CanEditGroup(group.UID) {
+		return CheckGroupResponse{}, teamaccess.ErrForbidden
 	}
 
 	if errSlug := s.checkNewSlug(ctx, org.UID, group, req.Slug); errSlug != nil {
@@ -328,7 +343,10 @@ func (s *Service) fetchGroupResponse(ctx context.Context, orgUID, groupUID strin
 		return CheckGroupResponse{}, err
 	}
 
-	return convertGroupToResponse(group, statusCounts[group.UID]), nil
+	resp := convertGroupToResponse(group, statusCounts[group.UID])
+	resp.CanEdit = teamaccess.FromContext(ctx).CanEditGroup(group.UID)
+
+	return resp, nil
 }
 
 // DeleteCheckGroup deletes a check group by UID or slug (soft delete).
@@ -341,6 +359,12 @@ func (s *Service) DeleteCheckGroup(ctx context.Context, orgSlug, identifier stri
 	group, err := s.db.GetCheckGroupByUidOrSlug(ctx, org.UID, identifier)
 	if err != nil || group == nil {
 		return ErrCheckGroupNotFound
+	}
+
+	// A team deletes the sub-groups of its groups, never the linked group
+	// itself: deleting is a change to the parent (spec 2026-12-08-03).
+	if !teamaccess.FromContext(ctx).CanEditIn(group.ParentUID) {
+		return teamaccess.ErrForbidden
 	}
 
 	if err := s.db.DeleteCheckGroup(ctx, group.UID); err != nil {
@@ -479,10 +503,22 @@ func (s *Service) applyParentChange(
 		current = *group.ParentUID
 	}
 
-	if *requested == "" {
-		update.ClearParentUID = current != ""
+	scope := teamaccess.FromContext(ctx)
 
-		return current != "", nil
+	if *requested == "" {
+		if current == "" {
+			return false, nil
+		}
+
+		// Moving needs the edit right on the source and the destination; the
+		// top level is only for the user role (spec 2026-12-08-03).
+		if !scope.CanEditIn(group.ParentUID) || !scope.CanEditIn(nil) {
+			return false, teamaccess.ErrForbidden
+		}
+
+		update.ClearParentUID = true
+
+		return true, nil
 	}
 
 	parentUID, err := s.resolveParent(ctx, orgUID, group.UID, *requested)
@@ -492,6 +528,10 @@ func (s *Service) applyParentChange(
 
 	if parentUID == current {
 		return false, nil
+	}
+
+	if !scope.CanEditIn(group.ParentUID) || !scope.CanEditIn(&parentUID) {
+		return false, teamaccess.ErrForbidden
 	}
 
 	update.ParentUID = &parentUID
@@ -540,4 +580,88 @@ func (s *Service) resolveParent(ctx context.Context, orgUID, groupUID, reference
 	}
 
 	return parent.UID, nil
+}
+
+// GroupTeamResponse is one team with a right on a check group.
+type GroupTeamResponse struct {
+	TeamUID  string `json:"teamUid"`
+	TeamSlug string `json:"teamSlug"`
+	TeamName string `json:"teamName"`
+	Access   string `json:"access"`
+	// InheritedFrom names the parent group the right comes from; absent when
+	// the team is linked to this group itself.
+	InheritedFrom *GroupRef `json:"inheritedFrom,omitempty"`
+}
+
+// GroupRef names a check group.
+type GroupRef struct {
+	UID  string `json:"uid"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+}
+
+// GroupTeamsResponse wraps the teams of a check group.
+type GroupTeamsResponse struct {
+	Data []GroupTeamResponse `json:"data"`
+}
+
+// ListCheckGroupTeams returns the teams with a right on the group: its own
+// links first, then the ones it inherits from its parents, nearest first
+// (spec 2026-12-08-03).
+func (s *Service) ListCheckGroupTeams(
+	ctx context.Context, orgSlug, identifier string,
+) (GroupTeamsResponse, error) {
+	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil {
+		return GroupTeamsResponse{}, ErrOrganizationNotFound
+	}
+
+	group, err := s.db.GetCheckGroupByUidOrSlug(ctx, org.UID, identifier)
+	if err != nil || group == nil {
+		return GroupTeamsResponse{}, ErrCheckGroupNotFound
+	}
+
+	groups, err := s.db.ListCheckGroups(ctx, org.UID)
+	if err != nil {
+		return GroupTeamsResponse{}, err
+	}
+
+	teams, err := s.db.ListTeams(ctx, org.UID)
+	if err != nil {
+		return GroupTeamsResponse{}, err
+	}
+
+	teamsByUID := make(map[string]*models.Team, len(teams))
+	for _, team := range teams {
+		teamsByUID[team.UID] = team
+	}
+
+	out := GroupTeamsResponse{Data: []GroupTeamResponse{}}
+
+	for _, holder := range models.NewCheckGroupTree(groups).Ancestors(group.UID) {
+		links, errLinks := s.db.ListTeamLinks(ctx, org.UID, db.TeamLinkFilter{
+			EntityType: models.TeamEntityCheckGroup, EntityUID: holder.UID,
+		})
+		if errLinks != nil {
+			return GroupTeamsResponse{}, errLinks
+		}
+
+		for _, link := range links {
+			team, ok := teamsByUID[link.TeamUID]
+			if !ok {
+				continue
+			}
+
+			item := GroupTeamResponse{
+				TeamUID: team.UID, TeamSlug: team.Slug, TeamName: team.Name, Access: string(link.Access),
+			}
+			if holder.UID != group.UID {
+				item.InheritedFrom = &GroupRef{UID: holder.UID, Slug: holder.Slug, Name: holder.Name}
+			}
+
+			out.Data = append(out.Data, item)
+		}
+	}
+
+	return out, nil
 }

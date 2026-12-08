@@ -119,6 +119,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/handlers/supportinbox"
 	"github.com/fclairamb/solidping/server/internal/handlers/system"
+	"github.com/fclairamb/solidping/server/internal/handlers/teams"
 	"github.com/fclairamb/solidping/server/internal/handlers/telegramcb"
 	"github.com/fclairamb/solidping/server/internal/handlers/testapi"
 	"github.com/fclairamb/solidping/server/internal/handlers/tools"
@@ -1000,6 +1001,16 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		return orgGroupSelf(path).Use(authMiddleware.RequireOrgWrite)
 	}
 
+	// orgTeamGroup is orgGroup where a team right can stand in for the user
+	// role (spec 2026-12-08-03): a viewer whose team has the edit right on a
+	// check group writes there, and only there. Every route registered through
+	// it checks the object it changes against the request's teamaccess.Scope
+	// (checks create/update/delete/clone, check groups). Any other route stays
+	// on orgGroup: TestViewerTeamRightRoutes lists the routes allowed here.
+	orgTeamGroup := func(path string) *httpx.Group {
+		return orgGroupSelf(path).Use(authMiddleware.RequireOrgWriteOrTeam)
+	}
+
 	// publicOrgAPI carries the previous-slug redirect for the intentionally
 	// public /orgs/:org/... and /status-pages/:org/... routes, which bypass
 	// orgGroup by design. These are exactly the URLs customers paste into
@@ -1056,6 +1067,23 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgParams.GET("/:key", orgParamsHandler.Get)
 	orgParams.PUT("/:key", orgParamsHandler.Set)
 	orgParams.DELETE("/:key", orgParamsHandler.Delete)
+
+	// Teams (spec 2026-12-08-03): named lists of members with rights on check
+	// groups. Managing them is admin-only, like the parameters above; what a
+	// team right lets a member do is enforced on the routes of orgTeamGroup.
+	teamsHandler := teams.NewHandler(teams.NewService(s.dbService), s.config)
+	orgTeams := api.NewGroup("/orgs/:org/teams").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgTeams.GET("", teamsHandler.List)
+	orgTeams.POST("", teamsHandler.Create)
+	orgTeams.GET("/:team", teamsHandler.Get)
+	orgTeams.PATCH("/:team", teamsHandler.Update)
+	orgTeams.DELETE("/:team", teamsHandler.Delete)
+	orgTeams.PUT("/:team/members/:userUid", teamsHandler.AddMember)
+	orgTeams.DELETE("/:team/members/:userUid", teamsHandler.RemoveMember)
+	orgTeams.PUT("/:team/links", teamsHandler.SetLink)
+	orgTeams.DELETE("/:team/links/:entityType/:entityUid", teamsHandler.RemoveLink)
 
 	// Org membership requests (protected, admin-only checked in handler)
 	orgMembershipRequests := orgGroup("/orgs/:org/membership-requests")
@@ -1218,12 +1246,14 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	checksService.SetTaskCanceler(s.services.WorkerTasks)
 	checksHandler := checks.NewHandler(checksService, s.config)
 	orgChecks := orgGroup("/orgs/:org/checks")
-	orgChecks.GET("", checksHandler.ListChecks)
+	// The routes a team right opens to a viewer (spec 2026-12-08-03).
+	orgTeamChecks := orgTeamGroup("/orgs/:org/checks")
+	orgTeamChecks.GET("", checksHandler.ListChecks)
 	// Aggregate counters for the org dashboard (spec 2026-08-02-06). Registered
 	// here, ahead of the "/:checkUid" routes below, so the literal "stats"
 	// segment is never captured as a check UID.
 	orgChecks.GET("/stats", checksHandler.GetCheckStats)
-	orgChecks.POST("", checksHandler.CreateCheck)
+	orgTeamChecks.POST("", checksHandler.CreateCheck)
 	// Components of a vendor status page, for the check form. Behind the same
 	// global rate limiter as /checks/validate (neither has a dedicated one).
 	orgChecks.POST("/vendor-status/components", checkTypesHandler.ListVendorStatusComponents)
@@ -1305,11 +1335,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// RequireOrgAccess and RequireOrgWrite, so a viewer still gets 403.
 	orgChecks.POST("/test-run",
 		checktestrun.NewHandlerWithLimiter(s.aiChecks.Runner(), s.config, s.testRunLimiter).TestRun)
-	orgChecks.GET("/:checkUid", checksHandler.GetCheck)
+	orgTeamChecks.GET("/:checkUid", checksHandler.GetCheck)
 	orgChecks.PUT("/:slug", checksHandler.UpsertCheck)
-	orgChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
-	orgChecks.DELETE("/:checkUid", checksHandler.DeleteCheck)
-	orgChecks.POST("/:checkUid/clone", checksHandler.CloneCheck)
+	orgTeamChecks.PATCH("/:checkUid", checksHandler.UpdateCheck)
+	orgTeamChecks.DELETE("/:checkUid", checksHandler.DeleteCheck)
+	orgTeamChecks.POST("/:checkUid/clone", checksHandler.CloneCheck)
 	// Heartbeat-only: mints a fresh ping token, invalidating every existing
 	// ping URL immediately (400 for non-heartbeat checks).
 	orgChecks.POST("/:checkUid/rotate-token", checksHandler.RotateHeartbeatToken)
@@ -1360,13 +1390,16 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Check group routes (authentication required)
 	checkGroupsService := checkgroups.NewService(s.dbService)
 	checkGroupsHandler := checkgroups.NewHandler(checkGroupsService, s.config)
-	orgCheckGroups := orgGroup("/orgs/:org/check-groups")
+	orgCheckGroups := orgTeamGroup("/orgs/:org/check-groups")
 	orgCheckGroups.GET("", checkGroupsHandler.ListCheckGroups)
 	orgCheckGroups.POST("", checkGroupsHandler.CreateCheckGroup)
 	orgCheckGroups.POST("/slug-suggestion", checkGroupsHandler.SuggestSlug)
 	orgCheckGroups.GET("/:uid", checkGroupsHandler.GetCheckGroup)
 	orgCheckGroups.PATCH("/:uid", checkGroupsHandler.UpdateCheckGroup)
 	orgCheckGroups.DELETE("/:uid", checkGroupsHandler.DeleteCheckGroup)
+	// The teams with a right on the group, its own and its parents' (spec
+	// 2026-12-08-03). Readable by every member, so they know who edits what.
+	orgCheckGroups.GET("/:uid/teams", checkGroupsHandler.ListCheckGroupTeams)
 
 	// Severity routes (authentication required). Per-org channel-set
 	// primitive consumed by escalation step fan-out — spec 2026-05-08-03.

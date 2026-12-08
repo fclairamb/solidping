@@ -627,5 +627,60 @@
     "title": "Stored credentials are not encrypted",
     "description": "No master key is set on this server, so check credentials and integration tokens are stored in plaintext in the database. Set SP_ENCRYPTION_MASTER_KEY (or SP_ENCRYPTION_GENERATE_KEY with SP_ENCRYPTION_MASTER_KEY_FILE) and restart: existing secrets are encrypted automatically.",
     "docs": "How to set it up"
+  },
+  "teams": {
+    "subtitle": "A team is a list of members. Give it the edit right on a check group, and its members edit that group, its sub-groups and their checks, on top of their role.",
+    "new": "New team",
+    "empty": "No team yet",
+    "emptyHint": "Create a team, add members, then give it the edit right on a check group. A viewer in that team can then edit those checks, and only those.",
+    "columns": {
+      "name": "Name",
+      "members": "Members",
+      "rights": "Rights"
+    },
+    "noRights": "No rights",
+    "back": "All teams",
+    "access": {
+      "view": "View",
+      "edit": "Edit"
+    },
+    "form": {
+      "newTitle": "New team",
+      "detailsTitle": "Details",
+      "name": "Name",
+      "namePlaceholder": "Core team",
+      "description": "Description",
+      "create": "Create team",
+      "created": "Team created",
+      "saved": "Team saved",
+      "saveFailed": "Could not save the team"
+    },
+    "members": {
+      "title": "Members",
+      "hint": "Members of the organization in this team. Their role still applies: a team only adds rights.",
+      "pick": "Pick a member",
+      "add": "Add",
+      "empty": "Nobody in this team yet",
+      "added": "Member added",
+      "removed": "Member removed",
+      "remove": "Remove from team"
+    },
+    "rights": {
+      "title": "Rights",
+      "hint": "The edit right on a check group covers the group, its sub-groups and their checks. The view right changes nothing yet: every member already sees every check.",
+      "pickGroup": "Pick a check group",
+      "add": "Give right",
+      "empty": "This team has no right yet",
+      "saved": "Right saved",
+      "removed": "Right removed",
+      "remove": "Remove right",
+      "checkGroup": "Check group"
+    },
+    "delete": {
+      "title": "Delete this team?",
+      "description": "{{name}} and the rights it gives will be removed. Its members keep their role.",
+      "deleted": "Team deleted",
+      "failed": "Could not delete the team"
+    }
   }
 }

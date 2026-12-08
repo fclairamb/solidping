@@ -8,6 +8,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/teamaccess"
 )
 
 const (
@@ -115,6 +116,16 @@ func (h *Handler) GetCheckGroup(writer http.ResponseWriter, req *http.Request) e
 	return h.WriteJSON(writer, http.StatusOK, group)
 }
 
+// ListCheckGroupTeams lists the teams with a right on a check group.
+func (h *Handler) ListCheckGroupTeams(writer http.ResponseWriter, req *http.Request) error {
+	res, err := h.svc.ListCheckGroupTeams(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"))
+	if err != nil {
+		return h.handleGroupError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, res)
+}
+
 // UpdateCheckGroup handles updating an existing check group.
 func (h *Handler) UpdateCheckGroup(writer http.ResponseWriter, req *http.Request) error {
 	orgSlug := httpx.Param(req, "org")
@@ -160,6 +171,9 @@ func (h *Handler) handleOrgError(writer http.ResponseWriter, request *http.Reque
 
 func (h *Handler) handleGroupError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
 			writer, request, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found", err)
@@ -177,6 +191,9 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 	}
 
 	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
 			writer, request, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found", err)
@@ -203,6 +220,9 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 	}
 
 	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrOrganizationNotFound):
 		return h.WriteErrorErr(
 			writer, request, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found", err)
@@ -225,6 +245,12 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteInternalError(writer, request, err)
 	}
 }
+
+// teamForbiddenMessage answers a member whose teams give them edit rights, but
+// not on this group (spec 2026-12-08-03).
+const teamForbiddenMessage = "Your teams do not give you the edit right on this check group. " +
+	"A team edits the groups it is linked to, their sub-groups and their checks; " +
+	"a top-level group needs the user role."
 
 // parentErrorField maps a refused parentUid to its validation error.
 func parentErrorField(err error) (base.ValidationErrorField, bool) {

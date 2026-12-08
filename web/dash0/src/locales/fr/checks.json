@@ -164,7 +164,17 @@
     "escalationDescription": "Les contrôles membres et les sous-groupes héritent de cette politique sauf s'ils en définissent une.",
     "cancel": "Annuler",
     "save": "Enregistrer",
-    "indicatorTooltip": "Politique d'escalade : {{name}}"
+    "indicatorTooltip": "Politique d'escalade : {{name}}",
+    "teamsTitle": "Équipes",
+    "teamsDescription": "Les équipes qui ont un droit sur ce groupe : les siennes et celles qu'il hérite de ses parents.",
+    "teamsEmpty": "Aucune équipe n'a de droit sur ce groupe. Les membres le modifient selon leur rôle.",
+    "teamsInherited": "via {{group}}",
+    "teamsManage": "Gérer les équipes",
+    "readOnly": "Vos équipes ne vous donnent pas le droit de modifier ce groupe. Demandez à un administrateur de vous ajouter à une équipe qui y est liée.",
+    "access": {
+      "view": "Lecture",
+      "edit": "Modification"
+    }
   },
   "noChecks": "Aucun contrôle dans ce groupe",
   "addCheckToGroup": "Ajouter un contrôle à ce groupe",

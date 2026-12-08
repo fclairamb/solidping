@@ -627,5 +627,60 @@
     "title": "已存储的凭据未加密",
     "description": "此服务器未设置主密钥，因此检查凭据和集成令牌以明文形式存储在数据库中。请设置 SP_ENCRYPTION_MASTER_KEY（或同时设置 SP_ENCRYPTION_GENERATE_KEY 和 SP_ENCRYPTION_MASTER_KEY_FILE）并重启：现有的密钥会被自动加密。",
     "docs": "如何设置"
+  },
+  "teams": {
+    "subtitle": "团队是一组成员。授予团队对某个检查组的编辑权限后，其成员可以在自身角色之外，编辑该组、其子组及其中的检查。",
+    "new": "新建团队",
+    "empty": "暂无团队",
+    "emptyHint": "创建团队并添加成员，然后授予它对某个检查组的编辑权限。该团队中的查看者即可编辑这些检查，且仅限这些检查。",
+    "columns": {
+      "name": "名称",
+      "members": "成员",
+      "rights": "权限"
+    },
+    "noRights": "无权限",
+    "back": "所有团队",
+    "access": {
+      "view": "查看",
+      "edit": "编辑"
+    },
+    "form": {
+      "newTitle": "新建团队",
+      "detailsTitle": "详情",
+      "name": "名称",
+      "namePlaceholder": "核心团队",
+      "description": "描述",
+      "create": "创建团队",
+      "created": "团队已创建",
+      "saved": "团队已保存",
+      "saveFailed": "无法保存团队"
+    },
+    "members": {
+      "title": "成员",
+      "hint": "该团队中的组织成员。他们的角色仍然有效：团队只会增加权限。",
+      "pick": "选择成员",
+      "add": "添加",
+      "empty": "该团队暂无成员",
+      "added": "成员已添加",
+      "removed": "成员已移除",
+      "remove": "从团队中移除"
+    },
+    "rights": {
+      "title": "权限",
+      "hint": "对检查组的编辑权限涵盖该组、其子组及其中的检查。查看权限目前不起作用：每个成员都已能看到所有检查。",
+      "pickGroup": "选择检查组",
+      "add": "授予权限",
+      "empty": "该团队暂无权限",
+      "saved": "权限已保存",
+      "removed": "权限已移除",
+      "remove": "移除权限",
+      "checkGroup": "检查组"
+    },
+    "delete": {
+      "title": "删除该团队？",
+      "description": "{{name}} 及其授予的权限将被移除。其成员保留各自的角色。",
+      "deleted": "团队已删除",
+      "failed": "无法删除团队"
+    }
   }
 }

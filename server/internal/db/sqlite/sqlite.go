@@ -7500,6 +7500,11 @@ func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
 			return err
 		}
 
+		// A team's right on the group ends with it (spec 2026-12-08-03).
+		if err := db.RemoveEntityTeamLinksOn(ctx, tx, models.TeamEntityCheckGroup, uid); err != nil {
+			return err
+		}
+
 		// Groups are soft-deleted, so the foreign key cascade never fires: the
 		// open declared incidents covering the group lose it here (spec
 		// 2026-12-07-01, Decision 10).

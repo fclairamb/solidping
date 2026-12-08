@@ -164,7 +164,17 @@
     "escalationDescription": "Member checks and sub-groups inherit this policy unless they set their own.",
     "cancel": "Cancel",
     "save": "Save changes",
-    "indicatorTooltip": "Escalation policy: {{name}}"
+    "indicatorTooltip": "Escalation policy: {{name}}",
+    "teamsTitle": "Teams",
+    "teamsDescription": "Teams with a right on this group, its own and the ones it inherits from its parents.",
+    "teamsEmpty": "No team has a right on this group. Members edit it according to their role.",
+    "teamsInherited": "from {{group}}",
+    "teamsManage": "Manage teams",
+    "readOnly": "Your teams do not give you the edit right on this group. Ask an admin to add you to a team linked to it.",
+    "access": {
+      "view": "View",
+      "edit": "Edit"
+    }
   },
   "noChecks": "No checks in this group",
   "addCheckToGroup": "Add a check to this group",

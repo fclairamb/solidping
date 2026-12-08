@@ -32,6 +32,11 @@
     "status_update.deleted": "Actualización de estado eliminada",
     "maintenance_window.created": "Ventana de mantenimiento creada",
     "maintenance_window.updated": "Ventana de mantenimiento actualizada",
-    "maintenance_window.deleted": "Ventana de mantenimiento eliminada"
+    "maintenance_window.deleted": "Ventana de mantenimiento eliminada",
+    "team.created": "Equipo creado",
+    "team.updated": "Equipo actualizado",
+    "team.deleted": "Equipo eliminado",
+    "team.members_changed": "Miembros del equipo modificados",
+    "team.links_changed": "Permisos del equipo modificados"
   }
 }

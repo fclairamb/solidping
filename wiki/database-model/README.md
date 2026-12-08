@@ -1,6 +1,6 @@
 # Database Model
 
-Index for the SolidPing database schema: **52 tables**, grouped by domain. Each
+Index for the SolidPing database schema: **55 tables**, grouped by domain. Each
 child page documents its tables with a purpose line, a column table, foreign
 keys, and notable indexes or constraints.
 
@@ -9,7 +9,7 @@ keys, and notable indexes or constraints.
 | Page | Tables | Contents |
 |------|--------|----------|
 | [core.md](core.md) | 4 | organizations, parameters, app_settings, files |
-| [auth.md](auth.md) | 9 | users, user_providers, user_passkeys, user_tokens, user_contacts, organization_providers, organization_members, membership_requests, oauth_clients |
+| [auth.md](auth.md) | 12 | users, user_providers, user_passkeys, user_tokens, user_contacts, organization_providers, organization_members, membership_requests, oauth_clients, teams, team_members, team_links |
 | [checks.md](checks.md) | 7 | checks, check_groups, check_jobs, check_dependencies, labels, check_labels, workers |
 | [agents.md](agents.md) | 3 | agents, agent_enrollment_tokens, org_plugin_types |
 | [results-incidents.md](results-incidents.md) | 6 | results, incidents, incident_notifications, incident_member_checks, severities, events |
@@ -30,7 +30,8 @@ organizations (root)
 ├── parameters (org-scoped config)
 ├── organization_providers (external identity providers)
 ├── org_entitlements (plan limits) → org_entitlement_audits
-├── check_groups (flat check grouping)
+├── check_groups (nested up to 3 levels)
+├── teams → team_members, team_links (rights on check_groups)
 ├── checks
 │   ├── labels (via check_labels M2M)
 │   ├── check_dependencies (parent/child DAG)

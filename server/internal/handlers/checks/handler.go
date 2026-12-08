@@ -2,6 +2,7 @@
 package checks
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	mw "github.com/fclairamb/solidping/server/internal/middleware"
 	"github.com/fclairamb/solidping/server/internal/regions"
+	"github.com/fclairamb/solidping/server/internal/teamaccess"
 )
 
 // errInvalidStatus is returned when an unknown status token appears in ?status=.
@@ -460,7 +462,24 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		return h.handleListError(writer, req, err)
 	}
 
+	for i := range response.Data {
+		setCanEdit(req.Context(), &response.Data[i])
+	}
+
 	return h.WriteJSON(writer, http.StatusOK, response)
+}
+
+// teamForbiddenMessage answers a member whose teams give them edit rights, but
+// not on this check (spec 2026-12-08-03).
+const teamForbiddenMessage = "Your teams do not give you the edit right on this check. " +
+	"A team edits the checks of the groups it is linked to and of their sub-groups; " +
+	"a check outside them needs the user role."
+
+// setCanEdit fills canEdit on a check answered to the caller (spec
+// 2026-12-08-03).
+func setCanEdit(ctx context.Context, check *CheckResponse) {
+	canEdit := teamaccess.FromContext(ctx).CanEditIn(check.CheckGroupUID)
+	check.CanEdit = &canEdit
 }
 
 // CreateCheck handles creating a new check for an organization.
@@ -518,6 +537,7 @@ func (h *Handler) CreateCheck(writer http.ResponseWriter, req *http.Request) err
 	// configured. Only the check TYPE is sent — never the target host, URL,
 	// name, slug or any other part of the check configuration.
 	captureCheckCreated(req, createReq.Type)
+	setCanEdit(req.Context(), &check)
 
 	return h.WriteJSON(writer, http.StatusCreated, check)
 }
@@ -570,6 +590,8 @@ func (h *Handler) GetCheck(writer http.ResponseWriter, req *http.Request) error 
 		return h.handleGetError(writer, req, err)
 	}
 
+	setCanEdit(req.Context(), &check)
+
 	return h.WriteJSON(writer, http.StatusOK, check)
 }
 
@@ -589,6 +611,8 @@ func (h *Handler) UpdateCheck(writer http.ResponseWriter, req *http.Request) err
 	if err != nil {
 		return h.handleUpdateError(writer, req, err)
 	}
+
+	setCanEdit(req.Context(), &check)
 
 	return h.WriteJSON(writer, http.StatusOK, check)
 }
@@ -713,6 +737,8 @@ func (h *Handler) CloneCheck(writer http.ResponseWriter, req *http.Request) erro
 	if err != nil {
 		return h.handleCloneError(writer, req, err)
 	}
+
+	setCanEdit(req.Context(), &check)
 
 	return h.WriteJSON(writer, http.StatusCreated, check)
 }
@@ -992,15 +1018,32 @@ func (h *Handler) writeInternalFieldError(writer http.ResponseWriter) error {
 	})
 }
 
+// writeAccessError answers the two refusals that come from who the caller
+// is: a team right that does not cover the check (spec 2026-12-08-03) and the
+// demo's read-only catalog.
+func (h *Handler) writeAccessError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
+	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return true, h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
+	case errors.Is(err, ErrDemoReadOnly):
+		return true, h.writeDemoReadOnlyError(writer, request, err)
+	default:
+		return false, nil
+	}
+}
+
 // handleCreateError handles errors from CreateCheck.
 func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, accessErr := h.writeAccessError(writer, request, err); handled {
+		return accessErr
+	}
+
 	if handled, writeErr := h.writeConfigOrSealingError(writer, request, err); handled {
 		return writeErr
 	}
 
 	switch {
-	case errors.Is(err, ErrDemoReadOnly):
-		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
@@ -1068,6 +1111,10 @@ func (h *Handler) handleGetError(writer http.ResponseWriter, request *http.Reque
 
 // handleUpdateError handles errors from UpdateCheck.
 func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, accessErr := h.writeAccessError(writer, request, err); handled {
+		return accessErr
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1085,8 +1132,6 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 	}
 
 	switch {
-	case errors.Is(err, ErrDemoReadOnly):
-		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
@@ -1206,6 +1251,9 @@ func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Re
 // handleDeleteError handles errors from DeleteCheck.
 func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrDemoReadOnly):
 		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):
@@ -1241,6 +1289,9 @@ func (h *Handler) handleCloneError(writer http.ResponseWriter, request *http.Req
 	}
 
 	switch {
+	case errors.Is(err, teamaccess.ErrForbidden):
+		return h.WriteErrorErr(
+			writer, request, http.StatusForbidden, base.ErrorCodeForbidden, teamForbiddenMessage, err)
 	case errors.Is(err, ErrDemoReadOnly):
 		return h.writeDemoReadOnlyError(writer, request, err)
 	case isDemoFieldError(err):

@@ -135,6 +135,11 @@ const INTENTIONALLY_UNMAPPED: Record<string, string> = {
   "maintenance_window.created": "configuration change — blue family fallback is enough",
   "maintenance_window.updated": "configuration change — blue family fallback is enough",
   "maintenance_window.deleted": "configuration change — blue family fallback is enough",
+  "team.created": "configuration change — blue family fallback is enough",
+  "team.updated": "configuration change — blue family fallback is enough",
+  "team.deleted": "configuration change — blue family fallback is enough",
+  "team.members_changed": "configuration change — blue family fallback is enough",
+  "team.links_changed": "configuration change — blue family fallback is enough",
   "config.applied": "configuration change — blue family fallback is enough",
   "org.settings_updated": "configuration change — blue family fallback is enough",
 };

@@ -219,3 +219,58 @@ dynamic registration or as first-party clients. Global, not org-scoped.
 **Related storage**: authorization codes are single-use, 60s-lived rows in
 `state_entries` (key `oauth_auth_code:<random>`); rotating refresh grants are
 `user_tokens` rows of type `oauth_refresh`. See `server/internal/oauth/service.go`.
+
+---
+
+### teams
+Named lists of organization members, linked to entities with a right (spec
+2026-12-08-03). Opt-in: a team only adds rights to a member's role.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| uid | uuid PK | Primary key |
+| organization_uid | uuid | FK to organizations |
+| slug | text | Unique among the org's live teams |
+| name | text | Display name |
+| description | text | Optional |
+| created_at, updated_at, deleted_at | timestamptz | Soft delete |
+
+**Indexes**: unique on (organization_uid, slug) where not deleted
+
+---
+
+### team_members
+One user in one team. Rows of a user who left the organization are ignored (the
+queries join on live `organization_members`).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| uid | uuid PK | Primary key |
+| organization_uid | uuid | FK to organizations |
+| team_uid | uuid | FK to teams (on delete cascade) |
+| user_uid | uuid | FK to users (on delete cascade) |
+| created_at | timestamptz | When the member was added |
+
+**Indexes**: unique on (team_uid, user_uid); index on (organization_uid, user_uid)
+
+---
+
+### team_links
+A team's right on an entity. Generic: `entity_uid` has no foreign key, so the
+owner of the entity removes its links when it is deleted
+(`db.RemoveEntityTeamLinksOn`, called by `DeleteCheckGroup`).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| uid | uuid PK | Primary key |
+| organization_uid | uuid | FK to organizations |
+| team_uid | uuid | FK to teams (on delete cascade) |
+| entity_type | text | `check_group` (the only type enforced today) |
+| entity_uid | uuid | The linked entity |
+| access | text | `view` or `edit` |
+| created_at, updated_at | timestamptz | |
+
+**Indexes**: unique on (team_uid, entity_type, entity_uid)
+
+Enforcement lives in `internal/teamaccess` (scope per request, set by
+`RequireOrgWriteOrTeam` on the routes of `orgTeamGroup`).

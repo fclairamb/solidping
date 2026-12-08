@@ -32,6 +32,11 @@
     "status_update.deleted": "Status Update Removed",
     "maintenance_window.created": "Maintenance Window Created",
     "maintenance_window.updated": "Maintenance Window Updated",
-    "maintenance_window.deleted": "Maintenance Window Deleted"
+    "maintenance_window.deleted": "Maintenance Window Deleted",
+    "team.created": "Team Created",
+    "team.updated": "Team Updated",
+    "team.deleted": "Team Deleted",
+    "team.members_changed": "Team Members Changed",
+    "team.links_changed": "Team Rights Changed"
   }
 }

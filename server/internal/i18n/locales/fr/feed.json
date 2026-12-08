@@ -32,6 +32,11 @@
     "status_update.deleted": "Mise à jour de statut supprimée",
     "maintenance_window.created": "Fenêtre de maintenance créée",
     "maintenance_window.updated": "Fenêtre de maintenance mise à jour",
-    "maintenance_window.deleted": "Fenêtre de maintenance supprimée"
+    "maintenance_window.deleted": "Fenêtre de maintenance supprimée",
+    "team.created": "Équipe créée",
+    "team.updated": "Équipe mise à jour",
+    "team.deleted": "Équipe supprimée",
+    "team.members_changed": "Membres de l'équipe modifiés",
+    "team.links_changed": "Droits de l'équipe modifiés"
   }
 }

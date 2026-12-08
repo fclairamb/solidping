@@ -627,5 +627,60 @@
     "title": "Las credenciales guardadas no están cifradas",
     "description": "Este servidor no tiene una clave maestra, así que las credenciales de los checks y los tokens de integración se guardan en texto plano en la base de datos. Defina SP_ENCRYPTION_MASTER_KEY (o SP_ENCRYPTION_GENERATE_KEY con SP_ENCRYPTION_MASTER_KEY_FILE) y reinicie: los secretos existentes se cifran automáticamente.",
     "docs": "Cómo configurarla"
+  },
+  "teams": {
+    "subtitle": "Un equipo es una lista de miembros. Dale el permiso de edición sobre un grupo de checks y sus miembros editarán ese grupo, sus subgrupos y sus checks, además de lo que permite su rol.",
+    "new": "Nuevo equipo",
+    "empty": "Todavía no hay equipos",
+    "emptyHint": "Crea un equipo, añade miembros y dale el permiso de edición sobre un grupo de checks. Un lector de ese equipo podrá editar esos checks, y solo esos.",
+    "columns": {
+      "name": "Nombre",
+      "members": "Miembros",
+      "rights": "Permisos"
+    },
+    "noRights": "Sin permisos",
+    "back": "Todos los equipos",
+    "access": {
+      "view": "Lectura",
+      "edit": "Edición"
+    },
+    "form": {
+      "newTitle": "Nuevo equipo",
+      "detailsTitle": "Detalles",
+      "name": "Nombre",
+      "namePlaceholder": "Equipo principal",
+      "description": "Descripción",
+      "create": "Crear equipo",
+      "created": "Equipo creado",
+      "saved": "Equipo guardado",
+      "saveFailed": "No se pudo guardar el equipo"
+    },
+    "members": {
+      "title": "Miembros",
+      "hint": "Miembros de la organización en este equipo. Su rol sigue aplicándose: un equipo solo añade permisos.",
+      "pick": "Elegir un miembro",
+      "add": "Añadir",
+      "empty": "Todavía no hay nadie en este equipo",
+      "added": "Miembro añadido",
+      "removed": "Miembro retirado",
+      "remove": "Quitar del equipo"
+    },
+    "rights": {
+      "title": "Permisos",
+      "hint": "El permiso de edición sobre un grupo de checks cubre el grupo, sus subgrupos y sus checks. El permiso de lectura todavía no cambia nada: todos los miembros ya ven todos los checks.",
+      "pickGroup": "Elegir un grupo de checks",
+      "add": "Dar permiso",
+      "empty": "Este equipo todavía no tiene permisos",
+      "saved": "Permiso guardado",
+      "removed": "Permiso retirado",
+      "remove": "Quitar permiso",
+      "checkGroup": "Grupo de checks"
+    },
+    "delete": {
+      "title": "¿Eliminar este equipo?",
+      "description": "Se eliminarán {{name}} y los permisos que otorga. Sus miembros conservan su rol.",
+      "deleted": "Equipo eliminado",
+      "failed": "No se pudo eliminar el equipo"
+    }
   }
 }

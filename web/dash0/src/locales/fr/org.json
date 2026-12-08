@@ -627,5 +627,60 @@
     "title": "Les identifiants enregistrés ne sont pas chiffrés",
     "description": "Aucune clé maître n'est définie sur ce serveur : les identifiants des checks et les jetons d'intégration sont stockés en clair dans la base de données. Définissez SP_ENCRYPTION_MASTER_KEY (ou SP_ENCRYPTION_GENERATE_KEY avec SP_ENCRYPTION_MASTER_KEY_FILE) puis redémarrez : les secrets existants sont chiffrés automatiquement.",
     "docs": "Comment la configurer"
+  },
+  "teams": {
+    "subtitle": "Une équipe est une liste de membres. Donnez-lui le droit de modification sur un groupe de checks : ses membres modifient alors ce groupe, ses sous-groupes et leurs checks, en plus de ce que leur rôle permet.",
+    "new": "Nouvelle équipe",
+    "empty": "Aucune équipe pour l'instant",
+    "emptyHint": "Créez une équipe, ajoutez des membres, puis donnez-lui le droit de modification sur un groupe de checks. Un lecteur de cette équipe peut alors modifier ces checks, et seulement eux.",
+    "columns": {
+      "name": "Nom",
+      "members": "Membres",
+      "rights": "Droits"
+    },
+    "noRights": "Aucun droit",
+    "back": "Toutes les équipes",
+    "access": {
+      "view": "Lecture",
+      "edit": "Modification"
+    },
+    "form": {
+      "newTitle": "Nouvelle équipe",
+      "detailsTitle": "Détails",
+      "name": "Nom",
+      "namePlaceholder": "Équipe cœur",
+      "description": "Description",
+      "create": "Créer l'équipe",
+      "created": "Équipe créée",
+      "saved": "Équipe enregistrée",
+      "saveFailed": "Impossible d'enregistrer l'équipe"
+    },
+    "members": {
+      "title": "Membres",
+      "hint": "Les membres de l'organisation dans cette équipe. Leur rôle s'applique toujours : une équipe ne fait qu'ajouter des droits.",
+      "pick": "Choisir un membre",
+      "add": "Ajouter",
+      "empty": "Personne dans cette équipe pour l'instant",
+      "added": "Membre ajouté",
+      "removed": "Membre retiré",
+      "remove": "Retirer de l'équipe"
+    },
+    "rights": {
+      "title": "Droits",
+      "hint": "Le droit de modification sur un groupe de checks couvre le groupe, ses sous-groupes et leurs checks. Le droit de lecture ne change rien pour l'instant : chaque membre voit déjà tous les checks.",
+      "pickGroup": "Choisir un groupe de checks",
+      "add": "Donner le droit",
+      "empty": "Cette équipe n'a encore aucun droit",
+      "saved": "Droit enregistré",
+      "removed": "Droit retiré",
+      "remove": "Retirer le droit",
+      "checkGroup": "Groupe de checks"
+    },
+    "delete": {
+      "title": "Supprimer cette équipe ?",
+      "description": "{{name}} et les droits qu'elle donne seront supprimés. Ses membres gardent leur rôle.",
+      "deleted": "Équipe supprimée",
+      "failed": "Impossible de supprimer l'équipe"
+    }
   }
 }
