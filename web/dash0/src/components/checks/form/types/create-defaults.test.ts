@@ -31,6 +31,9 @@ describe("withCreateDefaults", () => {
     const state = withCreateDefaults("ssl", sslModule.fromConfig({}), AFTER) as SslState;
     expect(state.requirePostQuantum).toBe(true);
     expect(sslModule.toConfig(state).config.requirePostQuantum).toBe(true);
+    // The certificate requirement is never ticked by default: no CA issues them yet.
+    expect(state.requirePostQuantumCertificate).toBe(false);
+    expect(sslModule.toConfig(state).config).not.toHaveProperty("requirePostQuantumCertificate");
   });
 
   it("does not add the key to other types", () => {
@@ -64,5 +67,21 @@ describe("sslModule requirePostQuantum", () => {
       moduleConfig: sslModule.toConfig({ ...state, requirePostQuantum: false }).config,
     });
     expect(saved).not.toHaveProperty("requirePostQuantum");
+  });
+});
+
+describe("sslModule requirePostQuantumCertificate", () => {
+  it("round-trips a stored true and drops the key once unticked", () => {
+    const stored = { host: "acme.com", requirePostQuantumCertificate: true };
+    const state = sslModule.fromConfig(stored);
+    expect(state.requirePostQuantumCertificate).toBe(true);
+    expect(sslModule.toConfig(state).config.requirePostQuantumCertificate).toBe(true);
+    const saved = assembleSubmittedConfig({
+      initialConfig: stored,
+      ownedKeys: sslModule.ownedKeys,
+      secretFields: [],
+      moduleConfig: sslModule.toConfig({ ...state, requirePostQuantumCertificate: false }).config,
+    });
+    expect(saved).not.toHaveProperty("requirePostQuantumCertificate");
   });
 });

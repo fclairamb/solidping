@@ -1241,6 +1241,8 @@
     "serverNameSniOptional": "Nom de serveur (SNI, optionnel)",
     "requirePostQuantum": "Exiger un échange de clés post-quantique",
     "requirePostQuantumHelp": "Avertit (sans alerte) quand le serveur ne négocie pas d'échange de clés post-quantique comme X25519MLKEM768.",
+    "requirePostQuantumCertificate": "Exiger des certificats post-quantiques",
+    "requirePostQuantumCertificateHelp": "Avertit (sans alerte) quand un certificat de la chaîne n'est pas signé en ML-DSA. Aucune autorité de certification publique n'émet encore de certificats post-quantiques : cette option avertit donc aujourd'hui sur tous les sites publics. Utile pour une PKI privée, ou plus tard.",
     "version": "Version",
     "offsetCriticalMs": "Décalage critique (ms)",
     "offsetCriticalHelp": "En panne (alerte) quand |décalage| dépasse ce seuil. Relatif au worker.",
@@ -1463,7 +1465,9 @@
     "daysRemaining": "Jours restants",
     "postQuantumKeyExchange": "Post-quantique : {{group}}",
     "classicalKeyExchange": "Échange de clés : {{group}}",
-    "signature": "Signature"
+    "signature": "Signature",
+    "postQuantumCertificate": "Certificats post-quantiques",
+    "classicalCertificate": "Signatures de certificat classiques"
   },
   "publish": {
     "title": "Publier sur une page de statut",

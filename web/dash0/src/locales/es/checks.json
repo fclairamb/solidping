@@ -1241,6 +1241,8 @@
     "serverNameSniOptional": "Nombre del servidor (SNI, opcional)",
     "requirePostQuantum": "Exigir intercambio de claves poscuántico",
     "requirePostQuantumHelp": "Avisa (sin alertar) cuando el servidor no negocia un intercambio de claves poscuántico como X25519MLKEM768.",
+    "requirePostQuantumCertificate": "Exigir certificados poscuánticos",
+    "requirePostQuantumCertificateHelp": "Avisa (sin alertar) cuando un certificado de la cadena no está firmado con ML-DSA. Ninguna autoridad de certificación pública emite todavía certificados poscuánticos, así que hoy avisa en todos los sitios públicos. Útil para una PKI privada, o más adelante.",
     "version": "Versión",
     "offsetCriticalMs": "Desfase crítico (ms)",
     "offsetCriticalHelp": "Caído (avisa) cuando |desfase| supera este valor. Relativo al worker.",
@@ -1463,7 +1465,9 @@
     "daysRemaining": "Días restantes",
     "postQuantumKeyExchange": "Poscuántico: {{group}}",
     "classicalKeyExchange": "Intercambio de claves: {{group}}",
-    "signature": "Firma"
+    "signature": "Firma",
+    "postQuantumCertificate": "Certificados poscuánticos",
+    "classicalCertificate": "Firmas de certificado clásicas"
   },
   "publish": {
     "title": "Publicar en una página de estado",

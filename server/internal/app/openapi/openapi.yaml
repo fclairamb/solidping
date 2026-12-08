@@ -13466,7 +13466,9 @@ components:
             when true the result is `warning` instead of `up` if the TLS
             handshake does not negotiate a post-quantum key exchange such as
             X25519MLKEM768; the output always reports `keyExchange` and
-            `postQuantum`).
+            `postQuantum`) and `requirePostQuantumCertificate` (boolean,
+            default false — same, when a presented certificate is not signed
+            with ML-DSA; no public CA issues such certificates yet).
             See wiki/conventions/checker-config.md for the full per-type field
             reference.
         targetHost:

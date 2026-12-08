@@ -1241,6 +1241,8 @@
     "serverNameSniOptional": "服务器名称（SNI，可选）",
     "requirePostQuantum": "要求后量子密钥交换",
     "requirePostQuantumHelp": "当服务器未协商后量子密钥交换（如 X25519MLKEM768）时发出警告（不触发告警）。",
+    "requirePostQuantumCertificate": "要求后量子证书",
+    "requirePostQuantumCertificateHelp": "当证书链中有证书未使用 ML-DSA 签名时发出警告（不触发告警）。目前还没有公共证书颁发机构签发后量子证书，因此现在对所有公共网站都会发出警告。适用于私有 PKI，或供将来使用。",
     "version": "版本",
     "offsetCriticalMs": "偏移临界值（毫秒）",
     "offsetCriticalHelp": "当偏移量的绝对值超过此值时判定为故障（会通知）。相对于工作节点。",
@@ -1463,7 +1465,9 @@
     "daysRemaining": "剩余天数",
     "postQuantumKeyExchange": "后量子：{{group}}",
     "classicalKeyExchange": "密钥交换：{{group}}",
-    "signature": "签名"
+    "signature": "签名",
+    "postQuantumCertificate": "后量子证书",
+    "classicalCertificate": "传统证书签名"
   },
   "publish": {
     "title": "发布到状态页",

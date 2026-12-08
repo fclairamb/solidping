@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
@@ -69,15 +70,29 @@ func publicKeyDescription(cert *x509.Certificate) string {
 	}
 }
 
-// applyPostQuantum reports the negotiated key exchange and whether the leaf is
-// signed with a post-quantum algorithm. When the check requires a post-quantum
-// key exchange and the server negotiated a classical one, an otherwise-up result
-// becomes Warning: the endpoint works and is encrypted, so it does not page. A
-// result already Down stays Down.
+// isPostQuantumChain reports whether every presented certificate is signed
+// with a post-quantum algorithm. The root is usually not presented, and its
+// self-signature is not what the client relies on.
+func isPostQuantumChain(certs []*x509.Certificate) bool {
+	for _, cert := range certs {
+		if !isPostQuantumSignature(cert) {
+			return false
+		}
+	}
+
+	return len(certs) > 0
+}
+
+// applyPostQuantum reports the negotiated key exchange and whether the chain is
+// signed with a post-quantum algorithm. Each requirement the check sets and the
+// server does not meet turns an otherwise-up result to Warning: the endpoint
+// works and is encrypted, so it does not page. A result already Down stays
+// Down.
 func applyPostQuantum(
-	state *tls.ConnectionState, required bool, status checkerdef.Status, output map[string]any,
+	state *tls.ConnectionState, params execParams, status checkerdef.Status, output map[string]any,
 ) checkerdef.Status {
 	postQuantum := isPostQuantumKeyExchange(state.CurveID)
+	postQuantumCert := isPostQuantumChain(state.PeerCertificates)
 	exchange := keyExchangeName(state.CurveID)
 
 	if exchange != "" {
@@ -85,25 +100,47 @@ func applyPostQuantum(
 	}
 
 	output["postQuantum"] = postQuantum
-	output["postQuantumCertificate"] = isPostQuantumSignature(state.PeerCertificates[0])
+	output["postQuantumCertificate"] = postQuantumCert
 
-	if !required || postQuantum {
-		return status
+	var reasons []string
+
+	if params.requirePostQuantum && !postQuantum {
+		output["postQuantumWarning"] = true
+
+		if exchange == "" {
+			exchange = "RSA"
+		}
+
+		reasons = append(reasons, fmt.Sprintf("key exchange %s is not post-quantum", exchange))
 	}
 
-	output["postQuantumWarning"] = true
-
-	if status != checkerdef.StatusUp && status != checkerdef.StatusWarning {
-		return status
+	if params.requirePostQuantumCertificate && !postQuantumCert {
+		output["postQuantumCertificateWarning"] = true
+		reasons = append(reasons, fmt.Sprintf(
+			"certificate signature %s is not post-quantum",
+			firstClassicalSignature(state.PeerCertificates),
+		))
 	}
 
-	if exchange == "" {
-		exchange = "RSA"
+	if len(reasons) == 0 || (status != checkerdef.StatusUp && status != checkerdef.StatusWarning) {
+		return status
 	}
 
 	if _, hasError := output[checkerdef.OutputKeyError]; !hasError {
-		output[checkerdef.OutputKeyError] = fmt.Sprintf("key exchange %s is not post-quantum", exchange)
+		output[checkerdef.OutputKeyError] = strings.Join(reasons, "; ")
 	}
 
 	return checkerdef.StatusWarning
+}
+
+// firstClassicalSignature names the signature algorithm of the first presented
+// certificate that is not post-quantum.
+func firstClassicalSignature(certs []*x509.Certificate) string {
+	for _, cert := range certs {
+		if !isPostQuantumSignature(cert) {
+			return cert.SignatureAlgorithm.String()
+		}
+	}
+
+	return "none"
 }

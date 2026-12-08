@@ -33,6 +33,10 @@ const (
 	// KeyRequirePostQuantum is the config key of the post-quantum key exchange
 	// requirement.
 	KeyRequirePostQuantum = "requirePostQuantum"
+
+	// KeyRequirePostQuantumCertificate is the config key of the post-quantum
+	// certificate signature requirement.
+	KeyRequirePostQuantumCertificate = "requirePostQuantumCertificate"
 )
 
 // SSLConfig defines the configuration for SSL certificate checks.
@@ -74,6 +78,12 @@ type SSLConfig struct {
 	// ML-KEM group such as X25519MLKEM768). Off by default: existing checks and
 	// API callers that omit it keep their behavior.
 	RequirePostQuantum bool `json:"requirePostQuantum,omitempty"`
+
+	// RequirePostQuantumCertificate turns the check to Warning when any
+	// certificate of the presented chain is not signed with a post-quantum
+	// algorithm (ML-DSA). No public CA issues such certificates yet, so on a
+	// public site this warns today; it is meant for private PKIs and for later.
+	RequirePostQuantumCertificate bool `json:"requirePostQuantumCertificate,omitempty"`
 }
 
 // FromMap populates the configuration from a map. Accepts both camelCase
@@ -122,14 +132,31 @@ func (c *SSLConfig) FromMap(configMap map[string]any) error {
 		c.ServerName = serverName
 	}
 
-	if raw, present := configMap[KeyRequirePostQuantum]; present && raw != nil {
-		requirePQ, ok := raw.(bool)
-		if !ok {
-			return checkerdef.NewConfigError(KeyRequirePostQuantum, "must be a boolean")
-		}
-
-		c.RequirePostQuantum = requirePQ
+	if err := readBoolKey(configMap, KeyRequirePostQuantum, &c.RequirePostQuantum); err != nil {
+		return err
 	}
+
+	if err := readBoolKey(configMap, KeyRequirePostQuantumCertificate, &c.RequirePostQuantumCertificate); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// readBoolKey sets target from an optional boolean key; any other type is a
+// config error.
+func readBoolKey(configMap map[string]any, key string, target *bool) error {
+	raw, present := configMap[key]
+	if !present || raw == nil {
+		return nil
+	}
+
+	value, ok := raw.(bool)
+	if !ok {
+		return checkerdef.NewConfigError(key, "must be a boolean")
+	}
+
+	*target = value
 
 	return nil
 }
@@ -199,6 +226,10 @@ func (c *SSLConfig) GetConfig() map[string]any {
 	// Emitted only when on, so existing rows serialize unchanged.
 	if c.RequirePostQuantum {
 		config[KeyRequirePostQuantum] = true
+	}
+
+	if c.RequirePostQuantumCertificate {
+		config[KeyRequirePostQuantumCertificate] = true
 	}
 
 	return config

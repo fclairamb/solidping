@@ -1241,6 +1241,8 @@
     "serverNameSniOptional": "Server Name (SNI, optional)",
     "requirePostQuantum": "Require post-quantum key exchange",
     "requirePostQuantumHelp": "Warn (without alerting) when the server does not negotiate a post-quantum key exchange such as X25519MLKEM768.",
+    "requirePostQuantumCertificate": "Require post-quantum certificates",
+    "requirePostQuantumCertificateHelp": "Warn (without alerting) when a certificate of the chain is not signed with ML-DSA. No public certificate authority issues post-quantum certificates yet, so this warns on every public site today. Useful for a private PKI, or later.",
     "version": "Version",
     "offsetCriticalMs": "Offset critical (ms)",
     "offsetCriticalHelp": "Down (pages) when |offset| exceeds this. Worker-relative.",
@@ -1463,7 +1465,9 @@
     "daysRemaining": "Days left",
     "postQuantumKeyExchange": "Post-quantum: {{group}}",
     "classicalKeyExchange": "Key exchange: {{group}}",
-    "signature": "Signature"
+    "signature": "Signature",
+    "postQuantumCertificate": "Post-quantum certificates",
+    "classicalCertificate": "Classical certificate signatures"
   },
   "publish": {
     "title": "Publish on a status page",

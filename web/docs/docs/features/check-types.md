@@ -717,6 +717,7 @@ Monitor SSL/TLS certificate expiration and validity.
 | Warning Days | Days before expiry to warn | `30` |
 | Critical Days | Days before expiry to alert | `7` |
 | Require post-quantum key exchange (`requirePostQuantum`) | Turn the check to **Warning** when the server does not negotiate a post-quantum key exchange | `true` |
+| Require post-quantum certificates (`requirePostQuantumCertificate`) | Turn the check to **Warning** when a certificate of the chain is not signed with a post-quantum algorithm (ML-DSA) | `false` |
 
 **What gets checked:**
 - Certificate validity
@@ -734,6 +735,14 @@ no notification, because the endpoint still works and is still encrypted. An
 expiring or invalid certificate still turns it **Down** as usual. The option is
 off by default. In the dashboard, new SSL checks created from 1 February 2027
 start with it ticked; existing checks are never changed.
+
+**Post-quantum certificates.** The key exchange protects the traffic; the
+certificate signature proves the server's identity. No public certificate
+authority issues post-quantum (ML-DSA) certificates yet, and browsers do not
+accept them, so `requirePostQuantumCertificate` turns every public site to
+**Warning** today. It is useful for a private PKI that already issues ML-DSA
+certificates, or once public CAs start. It is off by default and never ticked
+on new checks. Every result reports `postQuantumCertificate` either way.
 
 ### Domain Expiration {#domain-expiration}
 

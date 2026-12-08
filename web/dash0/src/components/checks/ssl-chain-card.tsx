@@ -59,6 +59,8 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
   const keyExchange = typeof output?.keyExchange === "string" ? output.keyExchange : "";
   const postQuantum = output?.postQuantum === true;
   const postQuantumWarning = output?.postQuantumWarning === true;
+  const postQuantumCertificate = output?.postQuantumCertificate === true;
+  const postQuantumCertificateWarning = output?.postQuantumCertificateWarning === true;
   const hasSignatures = chain.some((c) => c.signatureAlgorithm);
 
   // The soonest-expiring days-remaining drives the badge label.
@@ -100,6 +102,18 @@ export function SslChainCard({ output }: { output: Output | undefined }) {
               {postQuantum
                 ? t("checks:ssl.postQuantumKeyExchange", "Post-quantum: {{group}}", { group: keyExchange })
                 : t("checks:ssl.classicalKeyExchange", "Key exchange: {{group}}", { group: keyExchange })}
+            </Badge>
+          )}
+          {(postQuantumCertificate || postQuantumCertificateWarning) && (
+            <Badge
+              variant={postQuantumCertificate ? "success" : "warning"}
+              className="gap-1"
+              data-testid="ssl-pq-certificate-badge"
+            >
+              <ShieldCheck className="h-3 w-3" />
+              {postQuantumCertificate
+                ? t("checks:ssl.postQuantumCertificate", "Post-quantum certificates")
+                : t("checks:ssl.classicalCertificate", "Classical certificate signatures")}
             </Badge>
           )}
           {warning && (

@@ -182,6 +182,8 @@ type execParams struct {
 	serverName         string
 	host               string
 	requirePostQuantum bool
+	// requirePostQuantumCertificate warns when the chain is not ML-DSA signed.
+	requirePostQuantumCertificate bool
 }
 
 func newExecParams(cfg *SSLConfig) execParams {
@@ -195,7 +197,8 @@ func newExecParams(cfg *SSLConfig) execParams {
 		serverName:   cfg.ServerName,
 		host:         cfg.Host,
 
-		requirePostQuantum: cfg.RequirePostQuantum,
+		requirePostQuantum:            cfg.RequirePostQuantum,
+		requirePostQuantumCertificate: cfg.RequirePostQuantumCertificate,
 	}
 
 	if params.port == 0 {
@@ -332,7 +335,7 @@ func (c *SSLChecker) buildResult(
 		output["certExpiryWarning"] = true
 	}
 
-	status = applyPostQuantum(&result.state, params.requirePostQuantum, status, output)
+	status = applyPostQuantum(&result.state, params, status, output)
 
 	return &checkerdef.Result{
 		Status:   status,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
@@ -274,4 +275,127 @@ func TestSSLConfig_RequirePostQuantum(t *testing.T) {
 		cfg := &SSLConfig{}
 		require.Error(t, cfg.FromMap(map[string]any{"host": "example.com", "requirePostQuantum": "yes"}))
 	})
+}
+
+// makeMLDSACert mints a self-signed ML-DSA-65 certificate.
+func makeMLDSACert(t *testing.T, commonName string) *x509.Certificate {
+	t.Helper()
+
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	require.NoError(t, err)
+
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(time.Now().UnixNano()),
+		Subject:      pkix.Name{CommonName: commonName},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(200 * 24 * time.Hour),
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, key.Public(), key)
+	require.NoError(t, err)
+
+	cert, err := x509.ParseCertificate(der)
+	require.NoError(t, err)
+
+	return cert
+}
+
+func TestBuildResult_PostQuantumCertificate(t *testing.T) {
+	t.Parallel()
+
+	base := execParams{port: 443, warningDays: 30, criticalDays: 7, host: "example.com"}
+	certRequired := base
+	certRequired.requirePostQuantumCertificate = true
+	bothRequired := certRequired
+	bothRequired.requirePostQuantum = true
+
+	mldsaLeaf := makeMLDSACert(t, "leaf.example.com")
+	rsaLeaf := makeCert(t, "leaf.example.com", 200)
+	rsaExpiring := makeCert(t, "leaf.example.com", 3)
+
+	tests := []struct {
+		name         string
+		chain        []*x509.Certificate
+		curve        tls.CurveID
+		params       execParams
+		wantStatus   checkerdef.Status
+		wantPQCert   bool
+		wantCertFlag bool
+		wantError    string
+	}{
+		{
+			name: "classical chain, option off", chain: []*x509.Certificate{rsaLeaf}, curve: tls.X25519MLKEM768,
+			params: base, wantStatus: checkerdef.StatusUp,
+		},
+		{
+			name: "classical chain, option on", chain: []*x509.Certificate{rsaLeaf}, curve: tls.X25519MLKEM768,
+			params: certRequired, wantStatus: checkerdef.StatusWarning, wantCertFlag: true,
+			wantError: "certificate signature SHA256-RSA is not post-quantum",
+		},
+		{
+			name: "ML-DSA chain, option on", chain: []*x509.Certificate{mldsaLeaf}, curve: tls.X25519MLKEM768,
+			params: certRequired, wantStatus: checkerdef.StatusUp, wantPQCert: true,
+		},
+		{
+			name: "ML-DSA leaf with classical intermediate", chain: []*x509.Certificate{mldsaLeaf, rsaLeaf},
+			curve: tls.X25519MLKEM768, params: certRequired, wantStatus: checkerdef.StatusWarning, wantCertFlag: true,
+			wantError: "certificate signature SHA256-RSA is not post-quantum",
+		},
+		{
+			name: "both requirements unmet", chain: []*x509.Certificate{rsaLeaf}, curve: tls.X25519,
+			params: bothRequired, wantStatus: checkerdef.StatusWarning, wantCertFlag: true,
+			wantError: "key exchange X25519 is not post-quantum; certificate signature SHA256-RSA is not post-quantum",
+		},
+		{
+			name: "expiring classical chain stays down", chain: []*x509.Certificate{rsaExpiring},
+			curve: tls.X25519MLKEM768, params: certRequired, wantStatus: checkerdef.StatusDown, wantCertFlag: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			conn := &tlsConnResult{state: tls.ConnectionState{
+				Version:          tls.VersionTLS13,
+				CurveID:          tt.curve,
+				PeerCertificates: tt.chain,
+			}}
+
+			res := (&SSLChecker{}).buildResult(conn, "127.0.0.1", tt.params, false, time.Now())
+			r := require.New(t)
+
+			r.Equal(tt.wantStatus, res.Status)
+			r.Equal(tt.wantPQCert, res.Output["postQuantumCertificate"])
+
+			if tt.wantCertFlag {
+				r.Equal(true, res.Output["postQuantumCertificateWarning"])
+			} else {
+				r.NotContains(res.Output, "postQuantumCertificateWarning")
+			}
+
+			if tt.wantError == "" {
+				r.NotContains(res.Output, checkerdef.OutputKeyError)
+			} else {
+				r.Equal(tt.wantError, res.Output[checkerdef.OutputKeyError])
+			}
+		})
+	}
+}
+
+func TestSSLConfig_RequirePostQuantumCertificate(t *testing.T) {
+	t.Parallel()
+
+	cfg := &SSLConfig{}
+	require.NoError(t, cfg.FromMap(map[string]any{"host": "example.com"}))
+	require.False(t, cfg.RequirePostQuantumCertificate)
+	require.NotContains(t, cfg.GetConfig(), "requirePostQuantumCertificate")
+
+	cfg = &SSLConfig{}
+	require.NoError(t, cfg.FromMap(map[string]any{"host": "example.com", "requirePostQuantumCertificate": true}))
+	require.True(t, cfg.RequirePostQuantumCertificate)
+	require.Equal(t, true, cfg.GetConfig()["requirePostQuantumCertificate"])
+	require.True(t, newExecParams(cfg).requirePostQuantumCertificate)
+
+	require.Error(t, (&SSLConfig{}).FromMap(map[string]any{"host": "example.com", "requirePostQuantumCertificate": 1}))
 }

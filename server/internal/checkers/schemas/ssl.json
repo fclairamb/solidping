@@ -26,6 +26,9 @@
     },
     "requirePostQuantum": {
       "type": "boolean"
+    },
+    "requirePostQuantumCertificate": {
+      "type": "boolean"
     }
   },
   "type": "object",
