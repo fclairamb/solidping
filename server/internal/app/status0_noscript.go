@@ -1,0 +1,400 @@
+package app
+
+import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"html/template"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+)
+
+// The no-JS snapshot of a public status page (issue #1296).
+//
+// status0 is a single-page app: with JavaScript off, a visitor used to get a
+// blank page. The server already rewrites the status0 shell per page (title
+// and Open Graph tags), so it also renders, inside <noscript>, a plain HTML
+// snapshot of what the page shows: the overall status, every resource with its
+// current status, open incidents and maintenance. A meta refresh, also inside
+// <noscript>, reloads it every minute. A browser with JavaScript ignores both
+// blocks, so the SPA is unaffected.
+//
+// It is an experiment: a 1x1 pixel inside the snapshot counts the visitors who
+// see it (status_page_viewed_without_js), and that count decides whether it
+// stays. Uptime bars, charts, history and the subscribe form are out of scope.
+//
+// Only a page that is enabled and `public` gets a snapshot. A password or
+// private page keeps the bare shell, so the snapshot never shows what the
+// unlock screen hides.
+
+// noScriptRefreshSeconds is the snapshot's reload period.
+const noScriptRefreshSeconds = 60
+
+// noScriptTimeLayout formats times in the snapshot. UTC, since the server
+// cannot know the visitor's zone without JavaScript.
+const noScriptTimeLayout = "2006-01-02 15:04 UTC"
+
+// noScriptStrings are the snapshot's labels (status0_noscript_locales.json).
+type noScriptStrings struct {
+	Operational         string `json:"operational"`
+	Degraded            string `json:"degraded"`
+	Partial             string `json:"partial"`
+	Down                string `json:"down"`
+	Maintenance         string `json:"maintenance"`
+	Unknown             string `json:"unknown"`
+	AllOperational      string `json:"allOperational"`
+	SomeDegraded        string `json:"someDegraded"`
+	PartialOutage       string `json:"partialOutage"`
+	SystemOutage        string `json:"systemOutage"`
+	UnderMaintenance    string `json:"underMaintenance"`
+	StatusUnknown       string `json:"statusUnknown"`
+	ActiveIncidents     string `json:"activeIncidents"`
+	MaintenanceOngoing  string `json:"maintenanceOngoing"`
+	MaintenanceUpcoming string `json:"maintenanceUpcoming"`
+	Ends                string `json:"ends"`
+	NoJSNote            string `json:"noJsNote"`
+	Feed                string `json:"feed"`
+	PoweredBy           string `json:"poweredBy"`
+	UpdatedAt           string `json:"updatedAt"`
+}
+
+// noScriptLanguage picks the snapshot language from the page's own setting.
+// Not from Accept-Language: the shell is shared-cacheable per URL, so it must
+// not vary per visitor.
+func noScriptLanguage(page *statuspages.StatusPageResponse) string {
+	if page.Language != nil {
+		lang := strings.ToLower(strings.TrimSpace(*page.Language))
+		if idx := strings.IndexAny(lang, "-_"); idx > 0 {
+			lang = lang[:idx]
+		}
+
+		if _, ok := noScriptLocales()[lang]; ok {
+			return lang
+		}
+	}
+
+	return "en"
+}
+
+func (l *noScriptStrings) status(status string) string {
+	switch models.PageStatus(status) {
+	case models.PageStatusOperational:
+		return l.Operational
+	case models.PageStatusDegraded:
+		return l.Degraded
+	case models.PageStatusPartial:
+		return l.Partial
+	case models.PageStatusDown:
+		return l.Down
+	case models.PageStatusMaintenance:
+		return l.Maintenance
+	case models.PageStatusUnknown:
+		return l.Unknown
+	default:
+		return l.Unknown
+	}
+}
+
+func (l *noScriptStrings) overall(status string) string {
+	switch models.PageStatus(status) {
+	case models.PageStatusOperational:
+		return l.AllOperational
+	case models.PageStatusDegraded:
+		return l.SomeDegraded
+	case models.PageStatusPartial:
+		return l.PartialOutage
+	case models.PageStatusDown:
+		return l.SystemOutage
+	case models.PageStatusMaintenance:
+		return l.UnderMaintenance
+	case models.PageStatusUnknown:
+		return l.StatusUnknown
+	default:
+		return l.StatusUnknown
+	}
+}
+
+// noScriptResourceStatus mirrors models.resourcePageStatus on the public
+// payload: maintenance, then a declared incident impact, then the live status.
+func noScriptResourceStatus(resource *statuspages.StatusPageResourceResponse) models.PageStatus {
+	switch {
+	case resource.Check == nil:
+		return models.PageStatusUnknown
+	case resource.Check.InMaintenance:
+		return models.PageStatusMaintenance
+	case resource.Impact != nil && resource.Impact.Rank() > 0:
+		return resource.Impact.PageStatus()
+	}
+
+	switch resource.Check.Status {
+	case "up":
+		return models.PageStatusOperational
+	case "down":
+		return models.PageStatusDown
+	case "degraded", "warning":
+		return models.PageStatusDegraded
+	default:
+		return models.PageStatusUnknown
+	}
+}
+
+func noScriptResourceName(resource *statuspages.StatusPageResourceResponse) string {
+	if resource.PublicName != nil && strings.TrimSpace(*resource.PublicName) != "" {
+		return *resource.PublicName
+	}
+
+	if resource.Check != nil && resource.Check.Name != nil {
+		return *resource.Check.Name
+	}
+
+	return ""
+}
+
+type noScriptItem struct {
+	Name, Status, Class string
+}
+
+type noScriptSection struct {
+	Name      string
+	Resources []noScriptItem
+}
+
+type noScriptIncident struct {
+	Title, Started, Update string
+}
+
+type noScriptMaintenance struct {
+	Title, When string
+}
+
+type noScriptView struct {
+	Lang        string
+	L           noScriptStrings
+	Name        string
+	Logo        string
+	Overall     string
+	Class       string
+	Updated     string
+	Sections    []noScriptSection
+	Incidents   []noScriptIncident
+	Ongoing     []noScriptMaintenance
+	Upcoming    []noScriptMaintenance
+	FeedURL     string
+	PixelURL    string
+	ShowBrand   bool
+	Description string
+}
+
+// noScriptStatusClass maps a status to the snapshot's CSS modifier.
+func noScriptStatusClass(status models.PageStatus) string {
+	switch status {
+	case models.PageStatusOperational:
+		return "ok"
+	case models.PageStatusDegraded, models.PageStatusPartial:
+		return "warn"
+	case models.PageStatusDown:
+		return "down"
+	case models.PageStatusMaintenance:
+		return "maint"
+	case models.PageStatusUnknown:
+		return "unknown"
+	default:
+		return "unknown"
+	}
+}
+
+func noScriptIncidentTitle(incident *statuspages.PublicIncident, lang string) string {
+	if tr, ok := incident.Translations[lang]; ok && tr.Title != "" {
+		return tr.Title
+	}
+
+	return incident.Title
+}
+
+func noScriptLatestUpdate(incident *statuspages.PublicIncident, lang string) string {
+	if len(incident.Updates) == 0 {
+		return ""
+	}
+
+	latest := incident.Updates[0]
+	for i := range incident.Updates {
+		if incident.Updates[i].PublishedAt.After(latest.PublishedAt) {
+			latest = incident.Updates[i]
+		}
+	}
+
+	if tr, ok := latest.Translations[lang]; ok && tr.Body != "" {
+		return tr.Body
+	}
+
+	return latest.BodyMarkdown
+}
+
+func noScriptMaintenances(
+	windows []statuspages.PublicMaintenance, labels *noScriptStrings, ongoing bool,
+) []noScriptMaintenance {
+	out := make([]noScriptMaintenance, 0, len(windows))
+
+	for i := range windows {
+		when := windows[i].StartsAt.UTC().Format(noScriptTimeLayout) + " → " +
+			windows[i].EndsAt.UTC().Format(noScriptTimeLayout)
+		if ongoing {
+			when = labels.Ends + " " + windows[i].EndsAt.UTC().Format(noScriptTimeLayout)
+		}
+
+		out = append(out, noScriptMaintenance{Title: windows[i].Title, When: when})
+	}
+
+	return out
+}
+
+// buildNoScriptView turns the public page payload into what the template
+// renders. orgSlug and pageSlug build the feed and pixel URLs, which are
+// first-party API paths and so work on a custom domain too.
+func buildNoScriptView(page *statuspages.StatusPageResponse, orgSlug string, now time.Time) noScriptView {
+	lang := noScriptLanguage(page)
+	labels := noScriptLocales()[lang]
+	apiBase := "/api/v1/status-pages/" + url.PathEscape(orgSlug) + "/" + url.PathEscape(page.Slug)
+
+	view := noScriptView{
+		Lang:      lang,
+		L:         labels,
+		Name:      page.Name,
+		Overall:   labels.overall(page.OverallStatus),
+		Class:     noScriptStatusClass(models.PageStatus(page.OverallStatus)),
+		Updated:   now.UTC().Format(noScriptTimeLayout),
+		PixelURL:  apiBase + "/nojs.gif",
+		ShowBrand: !page.HideBranding,
+	}
+
+	if page.Description != nil {
+		view.Description = strings.TrimSpace(*page.Description)
+	}
+
+	if page.LogoURL != nil && strings.HasPrefix(*page.LogoURL, "/") {
+		view.Logo = *page.LogoURL
+	}
+
+	if page.Settings == nil || page.Settings.Subscriptions == nil || !page.Settings.Subscriptions.Hidden {
+		view.FeedURL = apiBase + "/feed.xml"
+	}
+
+	for i := range page.Sections {
+		section := noScriptSection{Name: page.Sections[i].Name}
+
+		for j := range page.Sections[i].Resources {
+			resource := &page.Sections[i].Resources[j]
+
+			name := noScriptResourceName(resource)
+			if name == "" {
+				continue
+			}
+
+			status := noScriptResourceStatus(resource)
+			section.Resources = append(section.Resources, noScriptItem{
+				Name:   name,
+				Status: labels.status(string(status)),
+				Class:  noScriptStatusClass(status),
+			})
+		}
+
+		if len(section.Resources) > 0 {
+			view.Sections = append(view.Sections, section)
+		}
+	}
+
+	for i := range page.ActiveIncidents {
+		incident := &page.ActiveIncidents[i]
+		view.Incidents = append(view.Incidents, noScriptIncident{
+			Title:   noScriptIncidentTitle(incident, lang),
+			Started: incident.StartedAt.UTC().Format(noScriptTimeLayout),
+			Update:  noScriptLatestUpdate(incident, lang),
+		})
+	}
+
+	if page.Maintenance != nil {
+		view.Ongoing = noScriptMaintenances(page.Maintenance.Ongoing, &labels, true)
+		view.Upcoming = noScriptMaintenances(page.Maintenance.Upcoming, &labels, false)
+	}
+
+	return view
+}
+
+// noScriptTemplates parses status0_noscript.tmpl, which defines "head" (the
+// refresh and the styles, before </head>) and "body" (the snapshot, right
+// after <body>). Plain CSS with a dark variant: the page theme and custom CSS
+// target the SPA and are not applied. The background is forced because the
+// SPA's stylesheet still loads and paints the light body, while the inline
+// script that would switch it to dark does not run.
+//
+//go:embed status0_noscript.tmpl
+var noScriptTemplateSource string
+
+// noScriptLocalesSource holds the snapshot's labels, keyed by language. They
+// come from the status0 locales (web/status0/src/locales/*/status.json) so both
+// renderings use the same words. Only the five dashboard languages exist;
+// anything else gets English.
+//
+//go:embed status0_noscript_locales.json
+var noScriptLocalesSource []byte
+
+//nolint:gochecknoglobals // parsed once from the embedded file
+var noScriptTemplates = sync.OnceValue(func() *template.Template {
+	return template.Must(template.New("nojs").Parse(noScriptTemplateSource))
+})
+
+//nolint:gochecknoglobals // parsed once from the embedded file
+var noScriptLocales = sync.OnceValue(func() map[string]noScriptStrings {
+	var locales map[string]noScriptStrings
+	if err := json.Unmarshal(noScriptLocalesSource, &locales); err != nil {
+		panic("invalid status0_noscript_locales.json: " + err.Error())
+	}
+
+	return locales
+})
+
+// injectStatus0NoScript adds the snapshot to the status0 shell. It returns
+// the document unchanged when the page is not enabled and public, or when the
+// shell has no </head> or <body> to anchor on.
+func injectStatus0NoScript(
+	req *http.Request, htmlDoc string, page *statuspages.StatusPageResponse, orgSlug string,
+) string {
+	if page == nil || !page.Enabled || page.Visibility != models.StatusPageVisibilityPublic {
+		return htmlDoc
+	}
+
+	headIdx := strings.LastIndex(htmlDoc, "</head>")
+	bodyIdx := strings.Index(htmlDoc, "<body>")
+
+	if headIdx == -1 || bodyIdx == -1 || bodyIdx < headIdx {
+		return htmlDoc
+	}
+
+	view := buildNoScriptView(page, orgSlug, time.Now())
+
+	var head, body bytes.Buffer
+
+	headData := map[string]int{"Refresh": noScriptRefreshSeconds}
+	if err := noScriptTemplates().ExecuteTemplate(&head, "head", headData); err != nil {
+		slog.WarnContext(req.Context(), "Rendering the no-JS status page head failed", "error", err)
+
+		return htmlDoc
+	}
+
+	if err := noScriptTemplates().ExecuteTemplate(&body, "body", view); err != nil {
+		slog.WarnContext(req.Context(), "Rendering the no-JS status page snapshot failed", "error", err)
+
+		return htmlDoc
+	}
+
+	bodyEnd := bodyIdx + len("<body>")
+
+	return htmlDoc[:headIdx] + head.String() + htmlDoc[headIdx:bodyEnd] + "\n" + body.String() + htmlDoc[bodyEnd:]
+}

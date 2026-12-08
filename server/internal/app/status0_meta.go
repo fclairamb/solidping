@@ -179,20 +179,40 @@ func injectStatus0Meta(htmlDoc string, meta *ogMetadata) string {
 // private pages, so a missing page and a private page produce byte-for-byte
 // identical responses and metadata cannot be used to probe page existence.
 func (s *Server) status0MetaForPath(req *http.Request, reqPath string) (ogMetadata, bool) {
-	if s.statusPagesService == nil {
-		return ogMetadata{}, false
-	}
-
-	org, slug, ok := statusPagePathParts(reqPath)
+	page, _, ok := s.status0PageForPath(req, reqPath)
 	if !ok {
 		return ogMetadata{}, false
 	}
 
-	page, err := s.lookupPublicStatusPage(req, org, slug)
-	if err != nil {
-		return ogMetadata{}, false
+	return status0MetaForPage(req, &page), true
+}
+
+// status0PageForPath resolves the public status page a status0 shell request
+// names, and the org slug from its path. The same lookup feeds the Open Graph
+// tags and the no-JS snapshot (status0_noscript.go), so the shell reads the
+// page once.
+func (s *Server) status0PageForPath(
+	req *http.Request, reqPath string,
+) (statuspages.StatusPageResponse, string, bool) {
+	if s.statusPagesService == nil {
+		return statuspages.StatusPageResponse{}, "", false
 	}
 
+	org, slug, ok := statusPagePathParts(reqPath)
+	if !ok {
+		return statuspages.StatusPageResponse{}, "", false
+	}
+
+	page, err := s.lookupPublicStatusPage(req, org, slug)
+	if err != nil {
+		return statuspages.StatusPageResponse{}, "", false
+	}
+
+	return page, org, true
+}
+
+// status0MetaForPage builds the Open Graph metadata of a resolved page.
+func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse) ogMetadata {
 	description := ogFallbackDescription
 	if page.Description != nil && strings.TrimSpace(*page.Description) != "" {
 		description = *page.Description
@@ -205,7 +225,7 @@ func (s *Server) status0MetaForPath(req *http.Request, reqPath string) (ogMetada
 		Description: description,
 		URL:         origin + req.URL.Path,
 		Image:       origin + ogDefaultImagePath,
-	}, true
+	}
 }
 
 // lookupPublicStatusPage resolves a status page by org (+ optional slug) via the
@@ -215,9 +235,10 @@ func (s *Server) status0MetaForPath(req *http.Request, reqPath string) (ogMetada
 func (s *Server) lookupPublicStatusPage(
 	req *http.Request, org, slug string,
 ) (statuspages.StatusPageResponse, error) {
-	// The OG-meta shell only reads the page's Name/Description — narrow the
-	// view to neither optional section, which also skips the expensive
-	// availability/response-time enrichment for a render that never uses it.
+	// The shell reads the page's name and description for the OG tags, and
+	// its live status, sections, incidents and maintenance for the no-JS
+	// snapshot. None of them needs the optional sections, so the view skips
+	// the expensive availability/response-time enrichment.
 	noExtras := statuspages.ViewOptions{}
 
 	if slug == "" {

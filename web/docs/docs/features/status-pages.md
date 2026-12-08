@@ -510,6 +510,15 @@ from the moment it exists, and because the page is private there is nothing to
 disclose — which is what makes **All checks** the right rule here and the wrong
 one on a public page.
 
+## Without JavaScript
+
+A visitor with JavaScript turned off gets a plain snapshot of a public page
+instead of a blank screen: the overall status, every component with its current
+status, active incidents and maintenance, and the feed link. It reloads every
+minute. Uptime bars, charts and history need JavaScript.
+
+Password-protected and private pages show nothing without JavaScript.
+
 ## Caching
 
 A **public** page is served with `Cache-Control: public, max-age=60` (the Atom
