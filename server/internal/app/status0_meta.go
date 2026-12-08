@@ -236,10 +236,11 @@ func (s *Server) lookupPublicStatusPage(
 	req *http.Request, org, slug string,
 ) (statuspages.StatusPageResponse, error) {
 	// The shell reads the page's name and description for the OG tags, and
-	// its live status, sections, incidents and maintenance for the no-JS
-	// snapshot. None of them needs the optional sections, so the view skips
-	// the expensive availability/response-time enrichment.
-	noExtras := statuspages.ViewOptions{}
+	// its live status, sections, incidents, maintenance and uptime bars for
+	// the no-JS snapshot. It asks for exactly what status0's own prefetch asks
+	// for next (`include=availability,responseTime`, index.html), so the two
+	// share one memo entry and a JavaScript visitor costs no extra query.
+	noExtras := statuspages.ViewOptions{Availability: true, ResponseTime: true}
 
 	if slug == "" {
 		return s.statusPagesService.ViewDefaultStatusPage(req.Context(), org, noExtras)

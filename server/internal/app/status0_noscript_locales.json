@@ -19,7 +19,12 @@
     "noJsNote": "JavaScript is off: this is a snapshot that refreshes every minute.",
     "feed": "Subscribe via RSS",
     "poweredBy": "Powered by SolidPing",
-    "updatedAt": "Updated"
+    "updatedAt": "Updated",
+    "uptime": "uptime",
+    "daysAgo": "{{count}} days ago",
+    "hoursAgo": "{{count}}h ago",
+    "today": "Today",
+    "noData": "No data"
   },
   "fr": {
     "operational": "Opérationnel",
@@ -41,7 +46,12 @@
     "noJsNote": "JavaScript est désactivé : ceci est un instantané actualisé chaque minute.",
     "feed": "S'abonner via RSS",
     "poweredBy": "Propulsé par SolidPing",
-    "updatedAt": "Mis à jour"
+    "updatedAt": "Mis à jour",
+    "uptime": "de disponibilité",
+    "daysAgo": "il y a {{count}} jours",
+    "hoursAgo": "il y a {{count}} h",
+    "today": "Aujourd'hui",
+    "noData": "Aucune donnée"
   },
   "de": {
     "operational": "Betriebsbereit",
@@ -63,7 +73,12 @@
     "noJsNote": "JavaScript ist deaktiviert: Dies ist eine Momentaufnahme, die jede Minute aktualisiert wird.",
     "feed": "Per RSS abonnieren",
     "poweredBy": "Bereitgestellt von SolidPing",
-    "updatedAt": "Aktualisiert"
+    "updatedAt": "Aktualisiert",
+    "uptime": "Verfügbarkeit",
+    "daysAgo": "vor {{count}} Tagen",
+    "hoursAgo": "vor {{count}} Std.",
+    "today": "Heute",
+    "noData": "Keine Daten"
   },
   "es": {
     "operational": "Operativo",
@@ -85,7 +100,12 @@
     "noJsNote": "JavaScript está desactivado: esta es una instantánea que se actualiza cada minuto.",
     "feed": "Suscribirse por RSS",
     "poweredBy": "Con tecnología de SolidPing",
-    "updatedAt": "Actualizado"
+    "updatedAt": "Actualizado",
+    "uptime": "de disponibilidad",
+    "daysAgo": "hace {{count}} días",
+    "hoursAgo": "hace {{count}} h",
+    "today": "Hoy",
+    "noData": "Sin datos"
   },
   "zh": {
     "operational": "正常",
@@ -107,6 +127,11 @@
     "noJsNote": "JavaScript 已关闭：这是每分钟刷新一次的快照。",
     "feed": "通过 RSS 订阅",
     "poweredBy": "由 SolidPing 提供支持",
-    "updatedAt": "更新于"
+    "updatedAt": "更新于",
+    "uptime": "可用率",
+    "daysAgo": "{{count}} 天前",
+    "hoursAgo": "{{count}} 小时前",
+    "today": "今天",
+    "noData": "无数据"
   }
 }

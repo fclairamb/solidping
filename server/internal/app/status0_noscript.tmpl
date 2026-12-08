@@ -10,7 +10,14 @@ html,body{background:#f5f9fc!important}
 .sp-nojs .banner{padding:1rem;border-radius:.5rem;font-weight:600;color:#fff;margin:1rem 0}
 .sp-nojs .card{background:#fff;border:1px solid #e2e8f0;border-radius:.5rem;margin:.5rem 0}
 .sp-nojs ul{list-style:none;margin:0;padding:0}
-.sp-nojs li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 1rem;border-top:1px solid #e2e8f0}
+.sp-nojs li{padding:.75rem 1rem;border-top:1px solid #e2e8f0}
+.sp-nojs .row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.sp-nojs .pct{color:#64748b;font-size:.85rem;margin-left:auto}
+.sp-nojs .bars{display:flex;gap:2px;height:1.75rem;margin-top:.5rem}
+.sp-nojs .bars span{flex:1;min-width:1px;border-radius:2px;background:#cbd5e1}
+.sp-nojs .bars .ok{background:#16a34a}.sp-nojs .bars .warn{background:#d97706}.sp-nojs .bars .down{background:#dc2626}
+.sp-nojs .axis{display:flex;justify-content:space-between;color:#64748b;font-size:.75rem;margin-top:.25rem}
+.sp-nojs .banner{display:flex;justify-content:space-between;gap:1rem}
 .sp-nojs li:first-child{border-top:0}
 .sp-nojs .st{font-weight:600;white-space:nowrap}
 .sp-nojs .item{padding:.75rem 1rem}
@@ -24,16 +31,20 @@ html,body{background:#f5f9fc!important}
 .sp-nojs .banner.maint{background:#2563eb}.sp-nojs .st.maint{color:#2563eb}
 .sp-nojs .banner.unknown{background:#64748b}.sp-nojs .st.unknown{color:#64748b}
 @media (prefers-color-scheme:dark){html,body{background:#060a13!important}.sp-nojs{color:#e2e8f0}
-.sp-nojs .card{background:#0f172a;border-color:#1e293b}.sp-nojs li{border-color:#1e293b}
+.sp-nojs .card{background:#0f172a;border-color:#1e293b}.sp-nojs li{border-color:#1e293b}.sp-nojs .bars span{background:#334155}
 .sp-nojs .update{color:#94a3b8}.sp-nojs a{color:#60a5fa}}
 </style></noscript>{{end}}
 {{define "body"}}<noscript><div class="sp-nojs" lang="{{.Lang}}">
 <header>{{if .Logo}}<img src="{{.Logo}}" alt="" />{{end}}<h1>{{.Name}}</h1></header>
 {{if .Description}}<p class="muted">{{.Description}}</p>{{end}}
-<div class="banner {{.Class}}">{{.Overall}}</div>
+<div class="banner {{.Class}}"><span>{{.Overall}}</span>{{if .Uptime}}<span>{{.Uptime}} {{.L.Uptime}}</span>{{end}}</div>
 {{if .Incidents}}<h2>{{.L.ActiveIncidents}}</h2>{{range .Incidents}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.Started}}</p>{{if .Update}}<p class="update">{{.Update}}</p>{{end}}</div>{{end}}{{end}}
 {{if .Ongoing}}<h2>{{.L.MaintenanceOngoing}}</h2>{{range .Ongoing}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
-{{range .Sections}}<h2>{{.Name}}</h2><div class="card"><ul>{{range .Resources}}<li><span>{{.Name}}</span><span class="st {{.Class}}">{{.Status}}</span></li>{{end}}</ul></div>{{end}}
+{{range .Sections}}<h2>{{.Name}}</h2><div class="card"><ul>{{range .Resources}}<li>
+<div class="row"><span>{{.Name}}</span>{{if .Uptime}}<span class="pct">{{.Uptime}}</span>{{end}}<span class="st {{.Class}}">{{.Status}}</span></div>
+{{if .Bars}}<div class="bars">{{range .Bars}}<span class="{{.Class}}" title="{{.Title}}"></span>{{end}}</div>
+<div class="axis"><span>{{.From}}</span><span>{{.To}}</span></div>{{end}}
+</li>{{end}}</ul></div>{{end}}
 {{if .Upcoming}}<h2>{{.L.MaintenanceUpcoming}}</h2>{{range .Upcoming}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
 <footer><span>{{.L.NoJSNote}} {{.L.UpdatedAt}} {{.Updated}}.</span>{{if .FeedURL}}<a href="{{.FeedURL}}">{{.L.Feed}}</a>{{end}}{{if .ShowBrand}}<span>{{.L.PoweredBy}}</span>{{end}}</footer>
 <img src="{{.PixelURL}}" alt="" width="1" height="1" />

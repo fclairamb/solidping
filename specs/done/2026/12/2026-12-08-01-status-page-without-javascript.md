@@ -16,8 +16,11 @@ browsers, text browsers). The same complaint is common about other monitors.
 ## Behaviour
 - The server already rewrites the status0 shell per page (title, Open Graph).
   It now also renders, inside `<noscript>`, a plain HTML snapshot of the page:
-  name, description, logo, overall status, every section with each resource and
-  its current status, active incidents with their latest update, ongoing and
+  name, description, logo, overall status with the page uptime, every section
+  with each resource, its current status, its uptime percentage and its uptime
+  bar (one green, amber, red or gray box per bucket of the page's history
+  period, with a native tooltip giving the date and the percentage), active
+  incidents with their latest update, ongoing and
   upcoming maintenance, the Atom feed link (unless subscriptions are hidden) and
   "Powered by SolidPing" (unless white-labelled).
 - A `<meta http-equiv="refresh" content="60">`, also inside `<noscript>`,
@@ -28,8 +31,10 @@ browsers, text browsers). The same complaint is common about other monitors.
 - Labels come from the status0 locales, in the page's configured language (en,
   fr, de, es, zh, else English). Not from Accept-Language: the shell is
   shared-cacheable per URL.
-- No extra query: the shell's existing page lookup (no availability or response
-  time) already carries the status, sections, incidents and maintenance.
+- No extra query for a JavaScript visitor: the shell now reads the page with
+  `availability,responseTime`, the exact options status0's prefetch asks for
+  next, so both share one memo entry.
+- Uptime percentages and boxes follow the page's "show availability" setting.
 
 ## Measurement
 - The snapshot loads `GET /api/v1/status-pages/:org/:slug/nojs.gif`, a 1x1 GIF
@@ -42,5 +47,5 @@ browsers, text browsers). The same complaint is common about other monitors.
   route against the status page reads.
 
 ## Out of scope
-Uptime bars, response-time charts, history, past incidents, the subscribe form,
+Response-time charts, past incidents, the subscribe form,
 TV mode, the page theme and custom CSS.

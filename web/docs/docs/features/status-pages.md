@@ -514,8 +514,9 @@ one on a public page.
 
 A visitor with JavaScript turned off gets a plain snapshot of a public page
 instead of a blank screen: the overall status, every component with its current
-status, active incidents and maintenance, and the feed link. It reloads every
-minute. Uptime bars, charts and history need JavaScript.
+status, its uptime percentage and its uptime bar, active incidents and
+maintenance, and the feed link. It reloads every minute. Response-time charts
+and the incident history need JavaScript.
 
 Password-protected and private pages show nothing without JavaScript.
 

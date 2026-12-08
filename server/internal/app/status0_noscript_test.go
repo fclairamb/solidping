@@ -24,19 +24,34 @@ func noScriptTestRequest(t *testing.T) *http.Request {
 	return req
 }
 
+func floatPtr(f float64) *float64 { return &f }
+
 func noScriptTestPage() statuspages.StatusPageResponse {
 	degraded := models.ComponentImpact("partial_outage")
 
 	return statuspages.StatusPageResponse{
-		Name:          "Acme <Status>",
-		Slug:          "public",
-		Visibility:    models.StatusPageVisibilityPublic,
-		Enabled:       true,
-		OverallStatus: string(models.PageStatusDown),
+		Name:                   "Acme <Status>",
+		Slug:                   "public",
+		Visibility:             models.StatusPageVisibilityPublic,
+		Enabled:                true,
+		OverallStatus:          string(models.PageStatusDown),
+		OverallAvailabilityPct: floatPtr(97.25),
 		Sections: []statuspages.StatusPageSectionResponse{{
 			Name: "API",
 			Resources: []statuspages.StatusPageResourceResponse{
-				{PublicName: strPtr("Public API"), Check: &statuspages.ResourceCheckInfo{Status: "up"}},
+				{
+					PublicName: strPtr("Public API"),
+					Check:      &statuspages.ResourceCheckInfo{Status: "up"},
+					Availability: &statuspages.ResourceAvailabilityData{
+						OverallAvailabilityPct: floatPtr(99.5),
+						BucketUnit:             "day",
+						DailyAvailability: []statuspages.AvailabilityPoint{
+							{Date: "2026-12-05", AvailabilityPct: 100, Status: "up"},
+							{Date: "2026-12-06", AvailabilityPct: 98.5, Status: "down"},
+							{Date: "2026-12-07", Status: "noData"},
+						},
+					},
+				},
 				{PublicName: strPtr("Billing"), Check: &statuspages.ResourceCheckInfo{Status: "down"}},
 				{PublicName: strPtr("Search"), Check: &statuspages.ResourceCheckInfo{Status: "up", InMaintenance: true}},
 				{PublicName: strPtr("Exports"), Check: &statuspages.ResourceCheckInfo{Status: "up"}, Impact: &degraded},
@@ -65,7 +80,12 @@ func TestInjectStatus0NoScript_RendersSnapshot(t *testing.T) {
 	r.Less(strings.Index(body, `class="sp-nojs"`), strings.Index(body, `<div id="root">`))
 
 	r.Contains(body, "System Outage")
-	r.Contains(body, `<span>Public API</span><span class="st ok">Operational</span>`)
+	r.Contains(body, `<span>Public API</span><span class="pct">99.500%</span><span class="st ok">Operational</span>`)
+	r.Contains(body, `<span>System Outage</span><span>97.250% uptime</span>`)
+	r.Contains(body, `<span class="ok" title="2026-12-05: 100.00% uptime"></span>`)
+	r.Contains(body, `<span class="down" title="2026-12-06: 98.50% uptime"></span>`)
+	r.Contains(body, `<span class="none" title="2026-12-07: No data"></span>`)
+	r.Contains(body, `<span>3 days ago</span><span>Today</span>`)
 	r.Contains(body, `<span>Billing</span><span class="st down">Outage</span>`)
 	r.Contains(body, `<span>Search</span><span class="st maint">Maintenance</span>`)
 	r.Contains(body, `<span>Exports</span><span class="st warn">Partial outage</span>`)

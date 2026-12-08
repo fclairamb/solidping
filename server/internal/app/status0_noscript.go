@@ -8,12 +8,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
 // The no-JS snapshot of a public status page (issue #1296).
@@ -36,6 +38,14 @@ import (
 
 // noScriptRefreshSeconds is the snapshot's reload period.
 const noScriptRefreshSeconds = 60
+
+// The public check statuses a resource can carry (statuspages.publicCheckStatus).
+const (
+	publicCheckUp       = "up"
+	publicCheckDown     = "down"
+	publicCheckDegraded = "degraded"
+	publicCheckWarning  = "warning"
+)
 
 // noScriptTimeLayout formats times in the snapshot. UTC, since the server
 // cannot know the visitor's zone without JavaScript.
@@ -63,6 +73,11 @@ type noScriptStrings struct {
 	Feed                string `json:"feed"`
 	PoweredBy           string `json:"poweredBy"`
 	UpdatedAt           string `json:"updatedAt"`
+	Uptime              string `json:"uptime"`
+	DaysAgo             string `json:"daysAgo"`
+	HoursAgo            string `json:"hoursAgo"`
+	Today               string `json:"today"`
+	NoData              string `json:"noData"`
 }
 
 // noScriptLanguage picks the snapshot language from the page's own setting.
@@ -134,11 +149,11 @@ func noScriptResourceStatus(resource *statuspages.StatusPageResourceResponse) mo
 	}
 
 	switch resource.Check.Status {
-	case "up":
+	case publicCheckUp:
 		return models.PageStatusOperational
-	case "down":
+	case publicCheckDown:
 		return models.PageStatusDown
-	case "degraded", "warning":
+	case publicCheckDegraded, publicCheckWarning:
 		return models.PageStatusDegraded
 	default:
 		return models.PageStatusUnknown
@@ -159,6 +174,19 @@ func noScriptResourceName(resource *statuspages.StatusPageResourceResponse) stri
 
 type noScriptItem struct {
 	Name, Status, Class string
+	// Uptime is the resource's availability over the page's history period,
+	// formatted like status0 ("99.982%"), or "" when the page hides it.
+	Uptime string
+	// Bars are the period's buckets, oldest first, colored like status0's bar.
+	Bars []noScriptBar
+	// From and To label the two ends of the bar ("90 days ago", "Today").
+	From, To string
+}
+
+// noScriptBar is one bucket of the uptime bar. Title is its native tooltip,
+// which works without JavaScript.
+type noScriptBar struct {
+	Class, Title string
 }
 
 type noScriptSection struct {
@@ -180,6 +208,7 @@ type noScriptView struct {
 	Name        string
 	Logo        string
 	Overall     string
+	Uptime      string
 	Class       string
 	Updated     string
 	Sections    []noScriptSection
@@ -255,6 +284,65 @@ func noScriptMaintenances(
 	return out
 }
 
+// noScriptPct formats an availability like status0 does (three decimals).
+func noScriptPct(pct *float64) string {
+	if pct == nil {
+		return ""
+	}
+
+	return strconv.FormatFloat(*pct, 'f', 3, 64) + "%"
+}
+
+// noScriptBarClass maps an uptime bucket status (uptimebar vocabulary) to the
+// snapshot's CSS modifier: green, amber, red, gray for no data.
+func noScriptBarClass(status string) string {
+	switch status {
+	case uptimebar.StatusUp:
+		return "ok"
+	case uptimebar.StatusDegraded:
+		return "warn"
+	case uptimebar.StatusDown:
+		return "down"
+	default:
+		return "none"
+	}
+}
+
+// noScriptAvailability fills the uptime percentage and the bar of an item.
+func noScriptAvailability(item *noScriptItem, data *statuspages.ResourceAvailabilityData, labels *noScriptStrings) {
+	if data == nil {
+		return
+	}
+
+	item.Uptime = noScriptPct(data.OverallAvailabilityPct)
+
+	for i := range data.DailyAvailability {
+		point := &data.DailyAvailability[i]
+		label := point.Date
+		if data.BucketUnit == "hour" && point.Time != "" {
+			if at, err := time.Parse(time.RFC3339, point.Time); err == nil {
+				label = at.UTC().Format(noScriptTimeLayout)
+			}
+		}
+
+		title := label + ": " + labels.NoData
+		if point.Status != uptimebar.StatusNoData {
+			title = label + ": " + strconv.FormatFloat(point.AvailabilityPct, 'f', 2, 64) + "% " + labels.Uptime
+		}
+
+		item.Bars = append(item.Bars, noScriptBar{Class: noScriptBarClass(point.Status), Title: title})
+	}
+
+	if count := len(data.DailyAvailability); count > 0 {
+		item.To = labels.Today
+
+		item.From = strings.ReplaceAll(labels.DaysAgo, "{{count}}", strconv.Itoa(count))
+		if data.BucketUnit == "hour" {
+			item.From = strings.ReplaceAll(labels.HoursAgo, "{{count}}", strconv.Itoa(count))
+		}
+	}
+}
+
 // buildNoScriptView turns the public page payload into what the template
 // renders. orgSlug and pageSlug build the feed and pixel URLs, which are
 // first-party API paths and so work on a custom domain too.
@@ -268,6 +356,7 @@ func buildNoScriptView(page *statuspages.StatusPageResponse, orgSlug string, now
 		L:         labels,
 		Name:      page.Name,
 		Overall:   labels.overall(page.OverallStatus),
+		Uptime:    noScriptPct(page.OverallAvailabilityPct),
 		Class:     noScriptStatusClass(models.PageStatus(page.OverallStatus)),
 		Updated:   now.UTC().Format(noScriptTimeLayout),
 		PixelURL:  apiBase + "/nojs.gif",
@@ -298,11 +387,13 @@ func buildNoScriptView(page *statuspages.StatusPageResponse, orgSlug string, now
 			}
 
 			status := noScriptResourceStatus(resource)
-			section.Resources = append(section.Resources, noScriptItem{
+			item := noScriptItem{
 				Name:   name,
 				Status: labels.status(string(status)),
 				Class:  noScriptStatusClass(status),
-			})
+			}
+			noScriptAvailability(&item, resource.Availability, &labels)
+			section.Resources = append(section.Resources, item)
 		}
 
 		if len(section.Resources) > 0 {
