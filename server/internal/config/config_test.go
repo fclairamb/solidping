@@ -2198,6 +2198,21 @@ func TestLoad_StarPrompt(t *testing.T) {
 	require.False(t, cfg.App.StarPrompt)
 }
 
+func TestLoad_AcquisitionPrompt(t *testing.T) {
+	t.Setenv("SP_APP_ACQUISITIONPROMPT", "x") // registers restore on cleanup
+	require.NoError(t, os.Unsetenv("SP_APP_ACQUISITIONPROMPT"))
+
+	cfg, err := Load()
+	require.NoError(t, err)
+	require.True(t, cfg.App.AcquisitionPrompt)
+
+	t.Setenv("SP_APP_ACQUISITIONPROMPT", "false")
+
+	cfg, err = Load()
+	require.NoError(t, err)
+	require.False(t, cfg.App.AcquisitionPrompt)
+}
+
 // TestApplyAgentsEnvAutoUpgrade: the rolling agent upgrade is on by default
 // and SP_AGENTS_AUTO_UPGRADE=false turns it off (spec 2026-11-22-04).
 func TestApplyAgentsEnvAutoUpgrade(t *testing.T) {

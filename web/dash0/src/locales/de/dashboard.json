@@ -167,6 +167,24 @@
     "later": "Nicht jetzt",
     "close": "Schließen"
   },
+  "acquisition": {
+    "title": "Wie haben Sie von SolidPing erfahren?",
+    "body": "Eine freiwillige Antwort hilft uns zu verstehen, wo man uns findet.",
+    "placeholder": "Antwort auswählen",
+    "otherPlaceholder": "Wo? (optional)",
+    "send": "Senden",
+    "close": "Schließen",
+    "privacy": "Ihre Antwort und Ihre E-Mail-Adresse werden an das SolidPing-Team gesendet.",
+    "sources": {
+      "search": "Eine Suchmaschine",
+      "github": "GitHub",
+      "article": "Ein Artikel oder ein Video",
+      "listing": "Ein Verzeichnis oder ein App-Store",
+      "friend": "Ein Freund oder Kollege",
+      "ai": "Ein KI-Assistent",
+      "other": "Sonstiges"
+    }
+  },
   "window": {
     "label": "Verfügbarkeitszeitraum",
     "24h": "24 Std.",

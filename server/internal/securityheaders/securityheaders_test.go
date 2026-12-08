@@ -118,6 +118,20 @@ func TestDashboardPolicy(t *testing.T) {
 	r.Empty(headers.ReferrerPolicy)
 }
 
+func TestDashboardConnectOnly(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	headers := newBuilder(t, Options{DashboardConnect: []string{"https://contact.solidping.io"}}).
+		Dashboard(Params{})
+
+	connect, _ := directiveOf(headers.CSP, "connect-src")
+	r.Contains(connect, "https://contact.solidping.io")
+
+	script, _ := directiveOf(headers.CSP, "script-src")
+	r.NotContains(script, "https://contact.solidping.io", "a post-only origin never runs code")
+}
+
 func TestBaselinePolicy(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)

@@ -80,6 +80,21 @@ func TestResolveKeyGitHubStar(t *testing.T) {
 	}
 }
 
+func TestResolveKeyAcquisition(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(nil)
+
+	got, err := svc.ResolveKey(t.Context(), "acquisition")
+	require.NoError(t, err)
+	require.Equal(t, KeyAcquisition, got)
+
+	for _, key := range []string{"acquisition.x", "acquisitions", "Acquisition", "acquisition."} {
+		_, err := svc.ResolveKey(t.Context(), key)
+		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
+	}
+}
+
 // The size cap is a constant the handler enforces; pin it so a future edit
 // that loosens it is a deliberate, visible change rather than a typo.
 func TestMaxValueBytesStaysSmall(t *testing.T) {

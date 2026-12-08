@@ -67,6 +67,11 @@ const (
 	MigrationGuardModeWarn   = "warn"
 )
 
+// ContactServiceURL is the SolidPing contact service. The dashboard posts the
+// answers to the acquisition prompt (app.acquisitionprompt) to
+// ContactServiceURL + "/api/submit", so it is in the dashboard's connect-src.
+const ContactServiceURL = "https://contact.solidping.io"
+
 // Deployment mode constants. Drives the per-org entitlement defaults:
 // self-hosted caps SSO membership, SaaS caps aggregate check rate.
 const (
@@ -1477,6 +1482,12 @@ type AppConfig struct {
 	// sidebar link and one-time prompt, the startup log line and the CLI
 	// lines. Single-word leaf so it is reachable as SP_APP_STARPROMPT.
 	StarPrompt bool `koanf:"starprompt"`
+	// AcquisitionPrompt enables the one-time "How did you hear about
+	// SolidPing?" dashboard prompt (issue 1233). Answers are posted by the
+	// browser to ContactServiceURL. In SaaS mode every user is asked; on a
+	// self-hosted instance only organization admins are. Single-word leaf so
+	// it is reachable as SP_APP_ACQUISITIONPROMPT.
+	AcquisitionPrompt bool `koanf:"acquisitionprompt"`
 	// FeedbackMaxStorageBytes caps the total bytes of live feedback-report
 	// screenshots (files.Service, filestorage.GroupTypeReports) an org may
 	// have stored at once (spec 2026-09-25-26). The anonymous POST
@@ -2674,6 +2685,7 @@ func Load() (*Config, error) {
 			// operator sets both SP_APP_GITHUB_ISSUES_TOKEN and SP_APP_GITHUB_REPO.
 			GitHub:                         AppGitHubConfig{},
 			StarPrompt:                     true,
+			AcquisitionPrompt:              true,
 			FeedbackMaxStorageBytes:        DefaultFeedbackMaxStorageBytes,
 			FeedbackAnonScreenshotsPerHour: DefaultFeedbackAnonScreenshotsPerHour,
 			FeedbackRetentionDays:          DefaultFeedbackRetentionDays,

@@ -296,6 +296,15 @@ func TestDashboardCSP(t *testing.T) {
 	r.Empty(rec.Header().Get(securityheaders.HeaderReferrerPolicy))
 }
 
+func TestDashboardConnectOrigins(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	r.Equal([]string{"https://contact.solidping.io"},
+		dashboardConnectOrigins(config.AppConfig{AcquisitionPrompt: true}))
+	r.Nil(dashboardConnectOrigins(config.AppConfig{}), "the prompt off adds nothing")
+}
+
 func TestDashboardThirdPartyOrigins(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)

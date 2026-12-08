@@ -125,6 +125,7 @@ import {
 import { FacetedFilter } from "@/components/shared/faceted-filter";
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
 import { GitHubStarPromptCard } from "@/components/dashboard/github-star-prompt";
+import { AcquisitionPromptCard } from "@/components/dashboard/acquisition-prompt";
 import { PageHeader } from "@/components/shared/page-header";
 import { KpiTile } from "@/components/shared/kpi-tile";
 import { AVAILABILITY_TIER_STYLE, type AvailabilityTier } from "@/lib/availability-tier";
@@ -359,6 +360,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "paging-coverage", label: "Paging coverage" },
   { id: "onboarding-checklist", label: "Onboarding checklist" },
   { id: "github-star-prompt", label: "GitHub star prompt" },
+  { id: "acquisition-prompt", label: "Acquisition prompt" },
   { id: "magic-wand", label: "Magic wand" },
   { id: "ai-generation-progress", label: "AI generation progress" },
   { id: "http-timing-card", label: "HTTP timing card" },
@@ -432,6 +434,7 @@ function DesignReferencePage() {
       <PagingCoverageSection />
       <OnboardingChecklistSection />
       <GitHubStarPromptSection />
+      <AcquisitionPromptSection />
       <MagicWandSection />
       <AIGenerationProgressSection />
       <HttpTimingCardSection />
@@ -7778,6 +7781,36 @@ const emailOnly = useEmailOnlyUserUids(org);
         </div>
       </div>
       <CodeSnippet code={snippet} />
+    </Section>
+  );
+}
+
+function AcquisitionPromptSection() {
+  const snippet = `import { AcquisitionPrompt } from "@/components/dashboard/acquisition-prompt";
+
+// Container: decides from the public config, the user's role and the
+// user-global \`acquisition\` ui-state whether to show, stores the answer or
+// the dismissal, and posts the answer to the SolidPing contact service.
+<AcquisitionPrompt totalChecks={stats.total} onVisibleChange={setVisible} />
+
+// Presentation only:
+<AcquisitionPromptCard onSubmit={(source, other) => send(source, other)} onDismiss={dismiss} />`;
+
+  return (
+    <Section
+      id="acquisition-prompt"
+      title="Acquisition prompt"
+      description="Asks once, optionally, how the user heard about SolidPing. Shown on the dashboard home once the org has a check: to every user in SaaS mode, to organization admins only on a self-hosted instance, never in a demo session. One select, a free-text field for Other, and a close button; an answer or a dismissal is final. The GitHub star prompt waits while it is on screen."
+    >
+      <ExampleRow
+        preview={
+          <div className="max-w-2xl space-y-4">
+            <AcquisitionPromptCard />
+            <AcquisitionPromptCard initialSource="other" />
+          </div>
+        }
+        importLine={snippet}
+      />
     </Section>
   );
 }
