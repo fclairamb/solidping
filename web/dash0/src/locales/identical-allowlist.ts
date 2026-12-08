@@ -59,6 +59,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:http.httpVersion3": ["fr", "de", "es", "zh"], // "HTTP/3"
   "checks:history.versionLabel": ["fr", "de", "es", "zh"], // "v{{version}}"
   "checks:ai.secretsLabel": ["fr", "de"], // "Secrets"
+  "checks:ssl.signature": ["fr"], // "Signature"
   "checks:ai.scriptTitle": ["fr", "es"], // "3. Script"
   "checks:history.origins.mcp": ["fr", "de", "es", "zh"], // "MCP"
   "checks:history.versions": ["fr"], // "Versions"
