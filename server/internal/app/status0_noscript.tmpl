@@ -1,0 +1,51 @@
+{{/* The no-JS snapshot of a public status page (issue #1296), rendered by status0_noscript.go. */}}
+{{define "head"}}<noscript><meta http-equiv="refresh" content="{{.Refresh}}" /><style>
+.sp-nojs{max-width:48rem;margin:0 auto;padding:2rem 1rem;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a}
+html,body{background:#f5f9fc!important}
+.sp-nojs header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}
+.sp-nojs header img{max-height:2.5rem;max-width:10rem}
+.sp-nojs h1{font-size:1.5rem;margin:0}
+.sp-nojs h2{font-size:1rem;margin:1.5rem 0 .5rem}
+.sp-nojs p{margin:.25rem 0}
+.sp-nojs .banner{padding:1rem;border-radius:.5rem;font-weight:600;color:#fff;margin:1rem 0}
+.sp-nojs .card{background:#fff;border:1px solid #e2e8f0;border-radius:.5rem;margin:.5rem 0}
+.sp-nojs ul{list-style:none;margin:0;padding:0}
+.sp-nojs li{padding:.75rem 1rem;border-top:1px solid #e2e8f0}
+.sp-nojs .row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.sp-nojs .pct{color:#64748b;font-size:.85rem;margin-left:auto}
+.sp-nojs .bars{display:flex;gap:2px;height:1.75rem;margin-top:.5rem}
+.sp-nojs .bars span{flex:1;min-width:1px;border-radius:2px;background:#cbd5e1}
+.sp-nojs .bars .ok{background:#16a34a}.sp-nojs .bars .warn{background:#d97706}.sp-nojs .bars .down{background:#dc2626}
+.sp-nojs .axis{display:flex;justify-content:space-between;color:#64748b;font-size:.75rem;margin-top:.25rem}
+.sp-nojs .banner{display:flex;justify-content:space-between;gap:1rem}
+.sp-nojs li:first-child{border-top:0}
+.sp-nojs .st{font-weight:600;white-space:nowrap}
+.sp-nojs .item{padding:.75rem 1rem}
+.sp-nojs .update{white-space:pre-line;color:#475569}
+.sp-nojs .muted,.sp-nojs footer{color:#64748b;font-size:.85rem}
+.sp-nojs footer{margin-top:2rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.sp-nojs a{color:#2563eb}
+.sp-nojs .banner.ok{background:#16a34a}.sp-nojs .st.ok{color:#16a34a}
+.sp-nojs .banner.warn{background:#d97706}.sp-nojs .st.warn{color:#d97706}
+.sp-nojs .banner.down{background:#dc2626}.sp-nojs .st.down{color:#dc2626}
+.sp-nojs .banner.maint{background:#2563eb}.sp-nojs .st.maint{color:#2563eb}
+.sp-nojs .banner.unknown{background:#64748b}.sp-nojs .st.unknown{color:#64748b}
+@media (prefers-color-scheme:dark){html,body{background:#060a13!important}.sp-nojs{color:#e2e8f0}
+.sp-nojs .card{background:#0f172a;border-color:#1e293b}.sp-nojs li{border-color:#1e293b}.sp-nojs .bars span{background:#334155}
+.sp-nojs .update{color:#94a3b8}.sp-nojs a{color:#60a5fa}}
+</style></noscript>{{end}}
+{{define "body"}}<noscript><div class="sp-nojs" lang="{{.Lang}}">
+<header>{{if .Logo}}<img src="{{.Logo}}" alt="" />{{end}}<h1>{{.Name}}</h1></header>
+{{if .Description}}<p class="muted">{{.Description}}</p>{{end}}
+<div class="banner {{.Class}}"><span>{{.Overall}}</span>{{if .Uptime}}<span>{{.Uptime}} {{.L.Uptime}}</span>{{end}}</div>
+{{if .Incidents}}<h2>{{.L.ActiveIncidents}}</h2>{{range .Incidents}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.Started}}</p>{{if .Update}}<p class="update">{{.Update}}</p>{{end}}</div>{{end}}{{end}}
+{{if .Ongoing}}<h2>{{.L.MaintenanceOngoing}}</h2>{{range .Ongoing}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
+{{range .Sections}}<h2>{{.Name}}</h2><div class="card"><ul>{{range .Resources}}<li>
+<div class="row"><span>{{.Name}}</span>{{if .Uptime}}<span class="pct">{{.Uptime}}</span>{{end}}<span class="st {{.Class}}">{{.Status}}</span></div>
+{{if .Bars}}<div class="bars">{{range .Bars}}<span class="{{.Class}}" title="{{.Title}}"></span>{{end}}</div>
+<div class="axis"><span>{{.From}}</span><span>{{.To}}</span></div>{{end}}
+</li>{{end}}</ul></div>{{end}}
+{{if .Upcoming}}<h2>{{.L.MaintenanceUpcoming}}</h2>{{range .Upcoming}}<div class="card item"><p><strong>{{.Title}}</strong></p><p class="muted">{{.When}}</p></div>{{end}}{{end}}
+<footer><span>{{.L.NoJSNote}} {{.L.UpdatedAt}} {{.Updated}}.</span>{{if .FeedURL}}<a href="{{.FeedURL}}">{{.L.Feed}}</a>{{end}}{{if .ShowBrand}}<span>{{.L.PoweredBy}}</span>{{end}}</footer>
+<img src="{{.PixelURL}}" alt="" width="1" height="1" />
+</div></noscript>{{end}}
