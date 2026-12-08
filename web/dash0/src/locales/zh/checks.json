@@ -79,7 +79,9 @@
     "moveDown": "下移",
     "deleteGroup": "删除分组",
     "expandGroup": "展开分组",
-    "collapseGroup": "折叠分组"
+    "collapseGroup": "折叠分组",
+    "filterOnGroup": "仅显示此分组",
+    "showAllGroups": "显示所有分组"
   },
   "dialog": {
     "deleteTitle": "删除监控项",
