@@ -61,6 +61,10 @@ const (
 	EventIntegrationConnected = "integration_connected"
 	// EventStatusPagePublished fires when a status page is published.
 	EventStatusPagePublished = "status_page_published"
+	// EventStatusPageViewedWithoutJS fires when a visitor sees the no-JS
+	// snapshot of a public status page (issue #1296): it measures whether the
+	// fallback is used at all. Org UID only, no page or visitor data.
+	EventStatusPageViewedWithoutJS = "status_page_viewed_without_js"
 )
 
 // Event is a product event. It intentionally offers no free-text field: the

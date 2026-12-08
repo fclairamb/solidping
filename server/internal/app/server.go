@@ -2367,6 +2367,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	publicStatusPageRead.GET("/status-pages/:org/:slug/badge", statusPagesHandler.GetBadge)
 	// Public Atom/RSS feed of the status-update timeline.
 	publicStatusPageRead.GET("/status-pages/:org/:slug/feed.xml", statusSubscribersHandler.Feed)
+	// Pixel of the no-JS snapshot (issue #1296): counts the visitors who see
+	// the status page with JavaScript off.
+	publicStatusPageRead.GET("/status-pages/:org/:slug/nojs.gif", statusPagesHandler.NoScriptPixel)
 	// Public incident history (spec 2026-08-19-08). `?active=true` returns only
 	// the open ones; the default returns the page's history window.
 	publicStatusPageRead.GET("/status-pages/:org/:slug/incidents", incidentPublicationsHandler.ViewPublicIncidents)
@@ -3829,8 +3832,10 @@ func (s *Server) serveStatus0Static(writer http.ResponseWriter, req *http.Reques
 		return nil
 	}
 
-	if meta, ok := s.status0MetaForPath(req, reqPath); ok {
-		data = []byte(injectStatus0Meta(string(data), &meta))
+	if page, orgSlug, ok := s.status0PageForPath(req, reqPath); ok {
+		meta := status0MetaForPage(req, &page)
+		doc := injectStatus0Meta(string(data), &meta)
+		data = []byte(injectStatus0NoScript(req, doc, &page, orgSlug))
 	}
 
 	// The status-page policy (spec 2026-09-25-28): first-party fetches only,
