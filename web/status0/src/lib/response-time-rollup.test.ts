@@ -374,6 +374,27 @@ describe("buildCombinedRows availability summing", () => {
     ).toBeCloseTo(98.36, 1);
   });
 
+  test("sums the maintenance probes across the regions in one slot", () => {
+    const rows = buildCombinedRows(
+      twoRegions(
+        {
+          ...point("2026-08-26T10:00:00Z", 60, 60),
+          maintenanceChecks: 4,
+          maintenanceFailures: 3,
+        },
+        {
+          ...point("2026-08-26T10:00:05Z"),
+          maintenanceChecks: 2,
+          maintenanceFailures: 1,
+        },
+      ),
+    );
+
+    expect(rows[0].availMaint).toBe(6);
+    expect(rows[0].availMaintFailures).toBe(4);
+    expect(rows[1].availMaint).toBeUndefined();
+  });
+
   test("a point with no countable probe contributes nothing, not zero", () => {
     const rows = buildCombinedRows(
       twoRegions(

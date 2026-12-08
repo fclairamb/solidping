@@ -369,6 +369,7 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Show Availability | Display overall and per-day uptime percentages |
 | Show Response Time | Display per-check response-time history |
 | History Days | Size of the lookback window (default 90 days) |
+| Exclude planned maintenance | Leave probes run during an active maintenance window out of the bars and the uptime percentages (on by default, see below) |
 | Language | Locale used for date formatting on the public page |
 | Visibility | `Public`, `Private` (signed-in members only) or `Password protected` (see below) |
 | Logo / Favicon | Your own brand assets, replacing the SolidPing mark (see below) |
@@ -377,6 +378,14 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Auto-publish incidents | Turn monitoring incidents into public incidents automatically (see below) |
 | Publication delay | Debounce before an incident goes public (default 60 s) |
 | When the incident resolves | `always` / `if_untouched` / `never` |
+
+### Planned maintenance and availability
+
+By default, planned maintenance does not count as downtime on a status page. Probes recorded while an active [maintenance window](./maintenance-windows.md) covered the check are left out of every availability bar and every uptime percentage, including the page-level one. A bar whose failures all happened during maintenance, or that was measured only during maintenance, is drawn in the maintenance color (blue) and its tooltip says "Scheduled Maintenance", so the planned work stays visible. A real outage outside the window keeps its amber or red.
+
+This works for past windows too: every result recorded during a window is tagged when it is written, so a page reads the right numbers as soon as it is upgraded. To count maintenance like any other probe, turn off **Exclude planned maintenance** in the page's display options, or send `settings.availability.excludeMaintenance: false` through the API.
+
+Status badges and the uptime report still count maintenance. SLOs have their own `excludeMaintenance` option.
 
 ### Region names on the chart
 

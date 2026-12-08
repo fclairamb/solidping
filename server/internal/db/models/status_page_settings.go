@@ -131,6 +131,12 @@ type AvailabilitySettings struct {
 	// renders "degraded"; below it renders "down", subject to the
 	// small-bucket calibration guard). nil = 99.0.
 	ThresholdDegraded *float64 `json:"thresholdDegraded,omitempty"`
+	// ExcludeMaintenance leaves the probes recorded during an active
+	// maintenance window out of the page's availability: out of every bar
+	// color and every percentage, and a bar that failed only during
+	// maintenance renders "maintenance" instead of amber or red (spec
+	// 2026-12-08-06). nil = true: planned maintenance is not downtime.
+	ExcludeMaintenance *bool `json:"excludeMaintenance,omitempty"`
 }
 
 // EffectiveThresholds resolves the up/degraded thresholds for a (possibly
@@ -154,6 +160,22 @@ func (a *AvailabilitySettings) EffectiveThresholds() (float64, float64) {
 	}
 
 	return thresholdUp, thresholdDegraded
+}
+
+// EffectiveExcludeMaintenance resolves ExcludeMaintenance for a (possibly nil)
+// AvailabilitySettings: true unless explicitly set to false.
+func (a *AvailabilitySettings) EffectiveExcludeMaintenance() bool {
+	if a == nil || a.ExcludeMaintenance == nil {
+		return true
+	}
+
+	return *a.ExcludeMaintenance
+}
+
+// EffectiveExcludeMaintenance resolves whether the page leaves maintenance out
+// of its availability, nil-safe on the Availability section.
+func (s StatusPageSettings) EffectiveExcludeMaintenance() bool {
+	return s.Availability.EffectiveExcludeMaintenance()
 }
 
 // EffectiveThresholds resolves the page's effective availability thresholds,

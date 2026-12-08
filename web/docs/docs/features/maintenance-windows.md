@@ -73,6 +73,6 @@ appears where you pick it.
 
 ## Behavior
 
-When a check fails while a window covering it is active, SolidPing **skips incident processing entirely** — no incident is opened, escalated, or notified. Results are still recorded, so your history and uptime metrics remain accurate; you simply won't be paged.
+When a check fails while a window covering it is active, SolidPing **skips incident processing entirely** — no incident is opened, escalated, or notified. Results are still recorded, so your history and uptime metrics remain accurate; you simply won't be paged. Each result is tagged as recorded during maintenance: status pages leave those results out of their availability by default (see [Status pages](./status-pages.md#planned-maintenance-and-availability)), and an SLO can exclude them too.
 
 Windows can be listed by status (`active`, `upcoming`, `past`) from the dashboard or API, making it easy to see what is currently silenced and what is scheduled.

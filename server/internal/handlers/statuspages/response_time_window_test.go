@@ -434,7 +434,7 @@ func TestBuildResponseTimeSeries_NullRegionZeroMarkerYieldsNoSeries(t *testing.T
 		// Region nil — the NULL/legacy region bucket.
 	}
 
-	series := buildResponseTimeSeries(map[string][]*models.Result{"": {marker}}, 99.9, 99.0)
+	series := buildResponseTimeSeries(map[string][]*models.Result{"": {marker}}, 99.9, 99.0, false)
 	r.Empty(series, "a NULL-region 0 ms marker is not a series")
 }
 
@@ -459,7 +459,7 @@ func TestBuildResponseTimeData_LifecycleMarkerDropsItsDuration(t *testing.T) {
 		{UID: "real", PeriodType: models.PeriodTypeRaw, Duration: &probed, Status: &up},
 	}
 
-	points := buildResponseTimeData(rows, 99.9, 99.0)
+	points := buildResponseTimeData(rows, 99.9, 99.0, false)
 	r.Len(points, 2)
 	r.NotNil(points[0].DurationP95)
 	r.Nil(points[1].DurationP95,

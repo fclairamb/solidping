@@ -20,6 +20,8 @@ type responseTimeBinRow struct {
 	BinStart     int64    `bun:"bin_start"`
 	Total        int      `bun:"total"`
 	Up           int      `bun:"up"`
+	MaintTotal   int      `bun:"maint_total"`
+	MaintUp      int      `bun:"maint_up"`
 	DurationP95  *float32 `bun:"dur_p95"`
 	DurationP50  *float32 `bun:"dur_p50"`
 	DurationAvg  *float32 `bun:"dur_avg"`
@@ -78,7 +80,8 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			       result.region AS region,
 			       ` + resultBucketExpr() + ` AS bin,
 			       result.status AS status,
-			       result.duration AS duration
+			       result.duration AS duration,
+			       result.maintenance AS maintenance
 			FROM results AS result
 			WHERE result.organization_uid = ?
 			  AND result.check_uid IN (?)
@@ -88,7 +91,7 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			  AND result.status NOT IN (?)
 		),
 		ranked AS (
-			SELECT check_uid, region, bin, status, duration,
+			SELECT check_uid, region, bin, status, duration, maintenance,
 			       ROW_NUMBER() OVER (` + partition + ` ORDER BY duration NULLS LAST) AS rn,
 			       COUNT(duration) OVER (` + partition + `) AS cnt
 			FROM probes
@@ -97,6 +100,8 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			SELECT check_uid, region, bin,
 			       COUNT(*) AS total,
 			       SUM(CASE WHEN status IN (?) THEN 1 ELSE 0 END) AS up,
+			       SUM(CASE WHEN maintenance THEN 1 ELSE 0 END) AS maint_total,
+			       SUM(CASE WHEN maintenance AND status IN (?) THEN 1 ELSE 0 END) AS maint_up,
 			       CAST(AVG(duration) AS REAL) AS dur_avg,
 			       MIN(duration) AS dur_min,
 			       MAX(duration) AS dur_max,
@@ -115,6 +120,7 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 			GROUP BY 1, 2, 3
 		)
 		SELECT agg.check_uid, agg.region, agg.bin AS bin_start, agg.total, agg.up,
+		       agg.maint_total, agg.maint_up,
 		       agg.dur_p95, agg.dur_p50, agg.dur_avg, agg.dur_min, agg.dur_max, mix.status_counts
 		FROM agg
 		LEFT JOIN mix ON mix.check_uid = agg.check_uid
@@ -127,6 +133,7 @@ func responseTimeBinsSQL(filter *models.ResponseTimeBinFilter) (string, []any) {
 		bun.List(filter.CheckUIDs),
 		filter.Since,
 		bun.List(models.ExcludedFromAvailabilityStatuses()),
+		bun.List(models.CountsAsUpStatuses()),
 		bun.List(models.CountsAsUpStatuses()),
 	}
 
@@ -171,6 +178,8 @@ func (s *Service) AggregateResponseTimeBins(
 			BinStart:     time.Unix(row.BinStart, 0).UTC(),
 			Total:        row.Total,
 			Up:           row.Up,
+			MaintTotal:   row.MaintTotal,
+			MaintUp:      row.MaintUp,
 			DurationP95:  row.DurationP95,
 			DurationP50:  row.DurationP50,
 			DurationAvg:  row.DurationAvg,
