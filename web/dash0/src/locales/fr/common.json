@@ -242,5 +242,14 @@
     "submitForm": "Valider le formulaire",
     "help": "Afficher cette aide",
     "esc": "Échap"
+  },
+  "agentSystem": {
+    "column": "Système",
+    "unknown": "inconnu",
+    "os": "OS : {{value}}",
+    "kernel": "Noyau : {{value}}",
+    "cpus_one": "{{count}} CPU",
+    "cpus_other": "{{count}} CPU",
+    "go": "Go : {{value}}"
   }
 }

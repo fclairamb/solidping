@@ -9032,6 +9032,15 @@ export interface AgentInfo {
    * (SP_AGENT_SELF_UPDATE); `imageVersion` is its image's, still the old one. */
   selfUpdated?: boolean;
   imageVersion?: string | null;
+  /** Host the agent reports it runs on (spec 2026-12-09-01); `null` when never reported. */
+  system?: {
+    os?: string;
+    arch?: string;
+    kernel?: string;
+    osName?: string;
+    cpus?: number;
+    goVersion?: string;
+  } | null;
   /** Asked to upgrade by the server, came back on its old version. */
   upgradeIgnored?: boolean;
   /** Active and seen within the liveness window — the same rule the
