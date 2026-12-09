@@ -727,6 +727,9 @@ type AgentResponse struct {
 	// recreated.
 	SelfUpdated  bool    `json:"selfUpdated"`
 	ImageVersion *string `json:"imageVersion,omitempty"`
+	// System is the host the agent reports it runs on (spec 2026-12-09-01).
+	// Null when it never reported it.
+	System *AgentSystem `json:"system"`
 	// UpgradeIgnored is set when the server asked the agent to upgrade and it
 	// came back on its old version (its candidate row was asked at least once
 	// for a version it still does not run): the dashboard shows the
@@ -818,6 +821,7 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			Runtime:                      versions[row.UID].runtime,
 			SelfUpdated:                  versions[row.UID].selfUpdated,
 			ImageVersion:                 versions[row.UID].imageVersion,
+			System:                       versions[row.UID].system,
 			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
 			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, cutoff),
 		})
@@ -836,7 +840,31 @@ type agentVersion struct {
 	runtime        *string
 	selfUpdated    bool
 	imageVersion   *string
+	system         *AgentSystem
 	upgradeIgnored bool
+}
+
+// AgentSystem is an agent's host, as it reported it.
+type AgentSystem struct {
+	OS     string `json:"os"`
+	Arch   string `json:"arch"`
+	Kernel string `json:"kernel"`
+	OSName string `json:"osName"`
+	CPUs   int    `json:"cpus"`
+}
+
+// systemOf builds the API view of a worker's system column; nil when the
+// agent never reported it.
+func systemOf(worker *models.Worker) *AgentSystem {
+	if worker.AgentSystem == nil || *worker.AgentSystem == (models.AgentSystem{}) {
+		return nil
+	}
+
+	stored := worker.AgentSystem
+
+	return &AgentSystem{
+		OS: stored.OS, Arch: stored.Arch, Kernel: stored.Kernel, OSName: stored.OSName, CPUs: stored.CPUs,
+	}
 }
 
 // agentVersions resolves each agent's self-reported build version
@@ -881,6 +909,7 @@ func (s *Service) agentVersions(ctx context.Context, rows []*models.Agent) (map[
 				runtime:        worker.AgentRuntime,
 				selfUpdated:    worker.SelfUpdated,
 				imageVersion:   worker.ImageVersion,
+				system:         systemOf(worker),
 				upgradeIgnored: wasAsked && worker.Version != nil && *worker.Version != target,
 			}
 		}
@@ -970,6 +999,7 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 			Runtime:          versions[row.UID].runtime,
 			SelfUpdated:      versions[row.UID].selfUpdated,
 			ImageVersion:     versions[row.UID].imageVersion,
+			System:           versions[row.UID].system,
 			UpgradeIgnored:   versions[row.UID].upgradeIgnored,
 		})
 	}

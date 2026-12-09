@@ -242,5 +242,13 @@
     "submitForm": "Formular absenden",
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"
+  },
+  "agentSystem": {
+    "column": "System",
+    "unknown": "unbekannt",
+    "os": "Betriebssystem: {{value}}",
+    "kernel": "Kernel: {{value}}",
+    "cpus_one": "{{count}} CPU",
+    "cpus_other": "{{count}} CPUs"
   }
 }

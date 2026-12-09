@@ -8,6 +8,7 @@ import (
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	handleragents "github.com/fclairamb/solidping/server/internal/handlers/agents"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
 
@@ -266,6 +267,20 @@ func TestListAgentsSurfacesRuntimeAndSelfUpdate(t *testing.T) {
 	r.NoError(err)
 	r.True(fleet.Data[0].UpgradeIgnored)
 	r.Equal("docker", *fleet.Data[0].Runtime)
+	r.Nil(fleet.Data[0].System, "no system info reported")
+
+	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
+		Set("agent_system = ?", models.AgentSystem{OS: "linux", Arch: "arm64", Kernel: "6.1.0", CPUs: 8}).
+		Where("uid = ?", worker.UID).Exec(ctx)
+	r.NoError(err)
+
+	list, err = env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.Equal(&handleragents.AgentSystem{OS: "linux", Arch: "arm64", Kernel: "6.1.0", CPUs: 8}, list.Data[0].System)
+
+	fleet, err = env.svc.ListAllAgents(ctx)
+	r.NoError(err)
+	r.Equal("linux", fleet.Data[0].System.OS)
 
 	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
 		Set("version = ?", "0.18.0").Where("uid = ?", worker.UID).Exec(ctx)

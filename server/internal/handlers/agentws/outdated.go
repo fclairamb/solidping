@@ -58,7 +58,7 @@ func (h *Handler) SetOutdatedNotifier(notifier OutdatedNotifier) {
 
 // maybeNotifyOutdated runs the outdated-agent check for the connection, at most
 // once per outdatedRecheckInterval. Best effort: every failure is logged.
-func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, report versionReport) {
+func (h *Handler) maybeNotifyOutdated(ctx context.Context, state *connState, report *versionReport) {
 	now := time.Now()
 	if !state.outdatedCheckedAt.IsZero() && now.Sub(state.outdatedCheckedAt) < outdatedRecheckInterval {
 		return
@@ -125,7 +125,7 @@ func (h *Handler) updateWorker(ctx context.Context, state *connState, set, where
 // graceElapsed starts the drift clock on the first drifted report and says
 // whether the agent is due a notice: legacy agents at once, the others after
 // outdatedGrace.
-func (h *Handler) graceElapsed(ctx context.Context, state *connState, report versionReport, now time.Time) bool {
+func (h *Handler) graceElapsed(ctx context.Context, state *connState, report *versionReport, now time.Time) bool {
 	db := h.dbService.DB()
 
 	if _, err := db.NewUpdate().Model((*models.Worker)(nil)).
@@ -153,7 +153,7 @@ func (h *Handler) graceElapsed(ctx context.Context, state *connState, report ver
 
 // notifyOutdated writes the agent.outdated event and mails the org's admins.
 func (h *Handler) notifyOutdated(
-	ctx context.Context, agent *models.Agent, report versionReport, serverVersion string,
+	ctx context.Context, agent *models.Agent, report *versionReport, serverVersion string,
 ) {
 	orgUID := agent.OrgUID()
 	unsupported := !agents.VersionSupported(report.version)

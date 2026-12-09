@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { regionDisplayLabel } from "@/lib/region-label";
 import { useAllAgents, useRegions, useVersion, type AgentInfo } from "@/api/hooks";
+import { AgentSystemCell } from "@/components/shared/agent-system";
 import { AgentVersionCell } from "@/components/shared/agent-version";
 
 export const Route = createFileRoute("/orgs/$org/server/agents")({
@@ -74,6 +75,7 @@ function AgentsFleetPage() {
                   <TableHead>{t("server:agents.region")}</TableHead>
                   <TableHead>{t("server:agents.fingerprint")}</TableHead>
                   <TableHead>{t("server:agents.version")}</TableHead>
+<TableHead>{t("common:agentSystem.column")}</TableHead>
                   <TableHead>{t("server:agents.lastSeen")}</TableHead>
                   <TableHead>{t("server:agents.status")}</TableHead>
                 </TableRow>
@@ -116,6 +118,12 @@ function AgentsFleetPage() {
                           outdated={agent.outdated}
                           minVersion={agent.minVersion}
                           data-testid={`fleet-agent-version-${agent.uid}`}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <AgentSystemCell
+                          system={agent.system}
+                          data-testid={`fleet-agent-system-${agent.uid}`}
                         />
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
 
@@ -71,4 +72,9 @@ func TestRuntimeInfoOnFrames(t *testing.T) {
 	b.addRuntimeInfo(&frame)
 	require.True(t, frame.SelfUpdated)
 	require.Equal(t, "1.0.0", frame.ImageVersion)
+	require.Nil(t, frame.System)
+
+	b.runtimeInfo.System = &sysinfo.Info{OS: "linux", Arch: "amd64"}
+	b.addRuntimeInfo(&frame)
+	require.Equal(t, "linux", frame.System.OS)
 }
