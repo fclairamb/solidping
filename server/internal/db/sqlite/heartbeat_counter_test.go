@@ -318,3 +318,16 @@ func TestHeartbeatCounterSurvivesASoftDeletedStateEntry(t *testing.T) {
 		time.Now().Add(models.HeartbeatCounterTTL), *entry.ExpiresAt, time.Minute,
 	)
 }
+
+func TestGetOrgAvailability_ExcludeMaintenance(t *testing.T) {
+	t.Parallel()
+
+	svc, orgUID, _ := newCounterTestService(t)
+	now := time.Now().UTC()
+
+	for _, exclude := range []bool{false, true} {
+		got, err := svc.GetOrgAvailability(t.Context(), orgUID, now, []time.Duration{time.Hour, 24 * time.Hour}, exclude)
+		require.NoError(t, err)
+		require.Len(t, got, 2)
+	}
+}
