@@ -117,7 +117,7 @@ link or a view change:
 | Default depth | roots plus **3** levels of dependents; deeper children collapse into `+N hidden` |
 | **Expand all** | renders every node. When the filtered graph has more than **150** nodes it asks for confirmation; above **500** it is disabled and points you at the filters, search or focus instead |
 | **Collapse** | returns to the depth-limited view |
-| Focus mode | keeps the focused node's ancestors and descendants, **2 levels each way**, and removes unrelated nodes from the canvas; a "Focused on …" line names the pinned node |
+| Focus mode | keeps the focused node's ancestors and descendants, **2 levels each way**, and removes unrelated nodes from the canvas; a "Focused on …" line names the pinned node. To switch focus, hover a node (or tap it on a touch screen) and click the crosshair button on its top-right corner; on the focused node, which keeps its button visible, the same click clears focus |
 | **Show disconnected checks** | adds checks that participate in no dependency as edge-less nodes (off by default; a separate fetch with `?includeIsolated=true`) |
 | **Refresh** | refetches the graph immediately |
 
