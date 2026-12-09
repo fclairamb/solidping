@@ -24,6 +24,7 @@ open the app's logs in your platform to read it. You will be asked to change it.
 | Easypanel | **Templates**, search for **SolidPing** |
 | openmediavault | **Services > Compose > Files > Add from example**, pick **solidping** |
 | Portainer | add the [Lissy93 templates](https://github.com/Lissy93/portainer-templates) URL under **Settings > App Templates**, then search for **SolidPing** |
+| Home Assistant OS / Supervised | **Settings > Add-ons > Add-on Store**, menu **Repositories**, add `https://github.com/fclairamb/hassio-addons`, then install **SolidPing** ([repository](https://github.com/fclairamb/hassio-addons)) |
 | DietPi | `dietpi-software`, **System stats** section, select **SolidPing** |
 | Kubernetes | Helm chart at `oci://ghcr.io/fclairamb/charts/solidping`, see [Kubernetes](./kubernetes.md) |
 
