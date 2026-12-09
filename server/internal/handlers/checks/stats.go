@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
 // defaultCheckStatsTTL is how long a computed org stats snapshot is served
@@ -296,12 +297,12 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 
 	// The maintenance switch changes the numbers, so it is part of the cache
 	// key: toggling the org parameter never serves the other mode's percentages.
-	excludeMaintenance, err := s.excludeMaintenance(ctx, orgUID)
+	policy, err := uptimebar.OrgPolicy(ctx, s.db, orgUID)
 	if err != nil {
 		return [3]*float64{}, err
 	}
 
-	cacheKey := orgUID + availabilityCacheSuffix(excludeMaintenance)
+	cacheKey := orgUID + availabilityCacheSuffix(policy)
 
 	if cached, ok := s.availabilityCache.get(cacheKey, ttl); ok {
 		return cached, nil
@@ -316,12 +317,14 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 
 		counts, countErr := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
 			availability24hWindow, availability7dWindow, availability30dWindow,
-		}, excludeMaintenance)
+		})
 		if countErr != nil {
 			return [3]*float64{}, countErr
 		}
 
-		avail := [3]*float64{availabilityPct(counts[0]), availabilityPct(counts[1]), availabilityPct(counts[2])}
+		avail := [3]*float64{
+			availabilityPct(policy, counts[0]), availabilityPct(policy, counts[1]), availabilityPct(policy, counts[2]),
+		}
 		s.availabilityCache.put(cacheKey, avail)
 
 		return avail, nil
@@ -335,30 +338,19 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 	return avail, nil
 }
 
-// excludeMaintenance resolves the org's availability.exclude_maintenance
-// parameter (default on, spec 2026-12-09-01).
-func (s *Service) excludeMaintenance(ctx context.Context, orgUID string) (bool, error) {
-	param, err := s.db.GetOrgParameter(ctx, orgUID, models.ParamKeyAvailabilityExcludeMaintenance)
-	if err != nil {
-		return false, fmt.Errorf("get availability.exclude_maintenance: %w", err)
-	}
-
-	return models.ExcludeMaintenanceFromParam(param), nil
-}
-
 // availabilityCacheSuffix distinguishes the two modes of one org's cache entry.
-func availabilityCacheSuffix(excludeMaintenance bool) string {
-	if excludeMaintenance {
+func availabilityCacheSuffix(policy uptimebar.Policy) string {
+	if policy.ExcludeMaintenance {
 		return "|excl"
 	}
 
 	return "|raw"
 }
 
-// availabilityPct is the percentage of counts, nil when the window had no
-// countable data.
-func availabilityPct(counts models.AvailabilityCounts) *float64 {
-	pct, ok := counts.Pct()
+// availabilityPct is the percentage of counts under the org's policy, nil when
+// the window had no countable data.
+func availabilityPct(policy uptimebar.Policy, counts models.AvailabilityCounts) *float64 {
+	pct, ok := policy.Pct(uptimebar.FromCounts(counts))
 	if !ok {
 		return nil
 	}

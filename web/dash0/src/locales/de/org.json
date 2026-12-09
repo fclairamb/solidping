@@ -61,7 +61,7 @@
       "title": "Verfügbarkeit und Wartung",
       "description": "Legen Sie fest, ob Prüfungen während eines geplanten Wartungsfensters in die Verfügbarkeitszahlen einfließen.",
       "label": "Geplante Wartung ausschließen",
-      "help": "Standardmäßig aktiv, wie bei Statusseiten. Die Streifen und Kacheln des Dashboards sowie Streifen und Tabelle der Check-Seite lassen Wartungsprüfungen aus und färben eine nur während der Wartung gemessene Zelle blau. Badges und der Uptime-Bericht zählen sie weiterhin."
+      "help": "Standardmäßig aktiv, wie bei Statusseiten. Die Streifen und Kacheln des Dashboards sowie Streifen und Tabelle der Check-Seite lassen Wartungsprüfungen aus und färben eine nur während der Wartung gemessene Zelle blau. Badges und die Uptime-Bericht-E-Mail folgen derselben Einstellung. Statusseiten und SLOs behalten ihre eigene Einstellung."
     },
     "reminders": {
       "title": "Vorfall-Erinnerungen",

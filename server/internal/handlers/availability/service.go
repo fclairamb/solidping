@@ -86,15 +86,10 @@ func (s *Service) uptimebarHints(ctx context.Context) uptimebar.Hints {
 	}
 }
 
-// excludeMaintenance resolves the org's availability.exclude_maintenance
-// parameter: absent means on (spec 2026-12-09-01).
-func (s *Service) excludeMaintenance(ctx context.Context, orgUID string) (bool, error) {
-	param, err := s.db.GetOrgParameter(ctx, orgUID, models.ParamKeyAvailabilityExcludeMaintenance)
-	if err != nil {
-		return false, fmt.Errorf("get availability.exclude_maintenance: %w", err)
-	}
-
-	return models.ExcludeMaintenanceFromParam(param), nil
+// policy resolves the org's availability policy (uptimebar.OrgPolicy, spec
+// 2026-12-10-01).
+func (s *Service) policy(ctx context.Context, orgUID string) (uptimebar.Policy, error) {
+	return uptimebar.OrgPolicy(ctx, s.db, orgUID)
 }
 
 // PeriodIncidents is the confirmed-outage (wall-clock) block for one window —
@@ -184,7 +179,7 @@ func (s *Service) GetAvailability(
 	// spec whose whole point is removing per-request latency.
 	hints := s.uptimebarHints(ctx)
 
-	exclude, err := s.excludeMaintenance(ctx, org.UID)
+	policy, err := s.policy(ctx, org.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +194,7 @@ func (s *Service) GetAvailability(
 
 	for i := range windows {
 		errg.Go(func() error {
-			row, periodErr := s.computePeriod(errgCtx, org.UID, check, windows[i], now, hints, exclude)
+			row, periodErr := s.computePeriod(errgCtx, org.UID, check, windows[i], now, hints, policy)
 			if periodErr != nil {
 				return periodErr
 			}
@@ -227,7 +222,7 @@ type periodWindow struct {
 // computePeriod builds the DTO for one resolved window.
 func (s *Service) computePeriod(
 	ctx context.Context, orgUID string, check *models.Check, window periodWindow, now time.Time,
-	hints uptimebar.Hints, exclude bool,
+	hints uptimebar.Hints, policy uptimebar.Policy,
 ) (Period, error) {
 	monitored := monitoredDuration(window, check.CreatedAt.UTC(), now)
 
@@ -239,9 +234,7 @@ func (s *Service) computePeriod(
 	}
 
 	folded := stats[check.UID]
-	if exclude {
-		folded.Stats = folded.Stats.ExcludingMaintenance()
-	}
+	folded.Stats = policy.Apply(folded.Stats)
 
 	row := buildPeriodRow(window, folded.Stats, monitored, check.CreatedAt.UTC(), folded.Coverage)
 

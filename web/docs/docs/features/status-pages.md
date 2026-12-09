@@ -385,7 +385,7 @@ By default, planned maintenance does not count as downtime on a status page. Pro
 
 This works for past windows too: every result recorded during a window is tagged when it is written, so a page reads the right numbers as soon as it is upgraded. To count maintenance like any other probe, turn off **Exclude planned maintenance** in the page's display options, or send `settings.availability.excludeMaintenance: false` through the API.
 
-Status badges and the uptime report still count maintenance. SLOs have their own `excludeMaintenance` option.
+This page setting is independent of the organization's **Exclude planned maintenance** setting, which drives the dashboard, badges and the uptime report email (see [Maintenance windows](./maintenance-windows.md#dashboard-availability)). SLOs have their own `excludeMaintenance` option.
 
 ### Region names on the chart
 

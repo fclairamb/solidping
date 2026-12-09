@@ -61,7 +61,7 @@
       "title": "Disponibilidad y mantenimiento",
       "description": "Elige si las sondas registradas durante una ventana de mantenimiento planificado cuentan en las cifras de disponibilidad.",
       "label": "Excluir el mantenimiento programado",
-      "help": "Activado por defecto, como las páginas de estado. Las franjas y los indicadores del panel, y la franja y la tabla de la página del check, omiten las sondas de mantenimiento y pintan de azul una celda medida solo durante el mantenimiento. Las insignias y el informe de disponibilidad las siguen contando."
+      "help": "Activado por defecto, como las páginas de estado. Las franjas y los indicadores del panel, y la franja y la tabla de la página del check, omiten las sondas de mantenimiento y pintan de azul una celda medida solo durante el mantenimiento. Las insignias y el correo del informe de disponibilidad siguen el mismo ajuste. Las páginas de estado y los SLO conservan su propio ajuste."
     },
     "reminders": {
       "title": "Recordatorios de incidentes",

@@ -1315,12 +1315,11 @@ type Service interface {
 	// (folded in SQL with the same ExcludedFromAvailability/CountsAsUp
 	// predicate as models.RawAvailability, rather than loaded into Go).
 	//
-	// excludeMaintenance leaves probes tagged as recorded during an active
-	// maintenance window out of both counts (spec 2026-12-09-01): rollup rows
-	// subtract maintenance_successful_checks / maintenance_checks, raw rows with
-	// maintenance = true are skipped.
+	// The maintenance subset is returned alongside (MaintSuccess / MaintTotal),
+	// never subtracted: the caller applies its uptimebar.Policy (spec
+	// 2026-12-10-01), so this query stays the same for every policy.
 	GetOrgAvailability(
-		ctx context.Context, orgUID string, now time.Time, windows []time.Duration, excludeMaintenance bool,
+		ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
 	) ([]models.AvailabilityCounts, error)
 	// ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted
 	// member checks — the same member set GetCheckGroupStatusCounts rolls up, so

@@ -67,6 +67,7 @@
   "strip": {
     "label": "Disponibilidad diaria, {start} – {end} (UTC)",
     "legend": "{label}: verde ≥ {good}, ámbar ≥ {warn}, naranja ≥ {poor}, rojo por debajo. El gris indica que ese día no se registró nada, así que una comprobación creada a mitad del periodo aparece en gris, no en rojo.",
+    "maintenance": "El azul indica un mantenimiento planificado: las comprobaciones registradas durante una ventana de mantenimiento no cuentan en los porcentajes.",
     "budgetNote_one": "Las barras diarias solo se muestran para {count} comprobación, la de menor disponibilidad; el resto se omitió para que este correo no supere el tamaño a partir del cual los clientes de correo lo recortan.",
     "budgetNote_other": "Las barras diarias solo se muestran para las {count} comprobaciones con menor disponibilidad; el resto se omitió para que este correo no supere el tamaño a partir del cual los clientes de correo lo recortan."
   },

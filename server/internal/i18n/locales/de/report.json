@@ -67,6 +67,7 @@
   "strip": {
     "label": "Tägliche Verfügbarkeit, {start} – {end} (UTC)",
     "legend": "{label}: grün ≥ {good}, bernsteinfarben ≥ {warn}, orange ≥ {poor}, darunter rot. Grau bedeutet, dass an diesem Tag nichts aufgezeichnet wurde. Ein mitten im Zeitraum angelegter Check erscheint daher grau, nicht rot.",
+    "maintenance": "Blau steht für geplante Wartung: Messungen während eines Wartungsfensters fließen nicht in die Prozentwerte ein.",
     "budgetNote_one": "Tagesleisten werden nur für {count} Check angezeigt, den mit der niedrigsten Verfügbarkeit; die übrigen wurden weggelassen, damit diese E-Mail unter der Größe bleibt, ab der E-Mail-Programme sie kürzen.",
     "budgetNote_other": "Tagesleisten werden nur für die {count} Checks mit der niedrigsten Verfügbarkeit angezeigt; die übrigen wurden weggelassen, damit diese E-Mail unter der Größe bleibt, ab der E-Mail-Programme sie kürzen."
   },

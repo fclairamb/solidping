@@ -532,7 +532,7 @@ func TestAvailabilityBuckets_MaintenanceParamError(t *testing.T) {
 
 	require.NoError(t, f.db.Close())
 
-	_, err := f.svc.excludeMaintenance(ctx, f.org.UID)
+	_, err := f.svc.policy(ctx, f.org.UID)
 	require.Error(t, err)
 }
 

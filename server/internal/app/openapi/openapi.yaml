@@ -21864,11 +21864,12 @@ components:
         availabilityExcludeMaintenance:
           type: boolean
           description: >-
-            Whether the dashboard availability surfaces (glance strips, the
-            24h / 7d / 30d tiles, the check page strip and table) leave probes
-            recorded during an active maintenance window out. True when the
-            organization has never set it. Badges and the uptime report keep
-            counting maintenance probes.
+            Whether the organization's availability figures leave probes
+            recorded during an active maintenance window out: the dashboard
+            (glance strips, the 24h / 7d / 30d tiles, the check page strip and
+            table), the availability API, badges and the uptime report email.
+            True when the organization has never set it. Status pages and SLOs
+            keep their own setting.
         reminderIntervalSeconds:
           type: integer
           description: >-

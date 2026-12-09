@@ -204,6 +204,12 @@ func RawAvailability(results []*Result) (int, int) {
 type AvailabilityCounts struct {
 	Success int64
 	Total   int64
+	// MaintSuccess / MaintTotal are the subsets of Success / Total recorded
+	// during an active maintenance window. They are counted, never subtracted
+	// here: whether they count is the caller's availability policy
+	// (uptimebar.Policy, spec 2026-12-10-01).
+	MaintSuccess int64
+	MaintTotal   int64
 }
 
 // Pct returns 100*Success/Total and ok=true when Total > 0. ok=false means
