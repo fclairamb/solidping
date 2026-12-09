@@ -54,6 +54,24 @@ func TestSanitize(t *testing.T) {
 	r.Zero(huge.CPUs)
 }
 
+// TestSanitizeWrapper: the wrapper is cleaned and capped, and a version
+// without a name is dropped (spec 2026-12-09-02).
+func TestSanitizeWrapper(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	info := sysinfo.Info{Wrapper: sysinfo.Wrapper{Name: " android\n", Version: strings.Repeat("9", 100)}}
+	sysinfo.Sanitize(&info)
+	r.Equal("android", info.Wrapper.Name)
+	r.Len(info.Wrapper.Version, sysinfo.MaxWrapperLen)
+	r.False(info.IsZero())
+
+	orphan := sysinfo.Info{Wrapper: sysinfo.Wrapper{Version: "0.2.1"}}
+	sysinfo.Sanitize(&orphan)
+	r.True(orphan.IsZero(), "a version alone is not reported")
+}
+
 func TestOSNameFrom(t *testing.T) {
 	t.Parallel()
 

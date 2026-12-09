@@ -9050,6 +9050,8 @@ export interface AgentInfo {
     kernel?: string;
     osName?: string;
     cpus?: number;
+    /** The app that launched the binary (spec 2026-12-09-02); absent for a bare binary. */
+    wrapper?: { name: string; version?: string };
   } | null;
   /** Asked to upgrade by the server, came back on its old version. */
   upgradeIgnored?: boolean;

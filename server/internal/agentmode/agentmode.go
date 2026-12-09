@@ -190,6 +190,7 @@ func backendOptions(
 	cfg *config.Config, regionIdentities []string, agentRuntime runtimeenv.Runtime, updater *agentupdate.Updater,
 ) []backend.Option {
 	system := sysinfo.Collect()
+	applySystemOverrides(&system, cfg)
 
 	return []backend.Option{
 		// The agent's OWN `${env:}` allowlist: per-region secrets resolve
@@ -212,6 +213,18 @@ func backendOptions(
 		// crash counter.
 		backend.WithOnConnected(updater.MarkHealthy),
 	}
+}
+
+// applySystemOverrides adds what a wrapping app told the agent about itself
+// and its host (spec 2026-12-09-02): the app's name and version, and an OS
+// name the binary cannot read on its own (Android has no /etc/os-release).
+func applySystemOverrides(system *sysinfo.Info, cfg *config.Config) {
+	if cfg.Agent.OSName != "" {
+		system.OSName = cfg.Agent.OSName
+	}
+
+	system.Wrapper = sysinfo.Wrapper{Name: cfg.Agent.WrapperName, Version: cfg.Agent.WrapperVersion}
+	sysinfo.Sanitize(system)
 }
 
 // startSelfUpdate detects the runtime and, when self-update applies, runs a

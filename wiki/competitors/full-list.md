@@ -62,6 +62,12 @@ These services have full analysis documents in this directory:
     - Focus: Self-hosted Go all-in-one — container observability + HTTP/TCP + SSL + heartbeat + MCP
     - Pricing: Community (free, capped) / Pro €29/mo · €290/yr (AGPL-3.0 open-core), SQLite-only, <30 MB RAM
 
+12. **Phare** - [phare.md](phare.md)
+    - URL: https://phare.io
+    - Focus: European hosted uptime + heartbeats + incidents + status pages, one founder, closed source
+    - Pricing: Free (100,000 events) / €5 per month (500,000 events, then €0.00001 per event)
+    - Notable: public revenue page (92 paying customers, about €526/month, Dec 2026); free custom-domain status pages; first-party Terraform provider; OAuth MCP server; 12 regions
+
 ## Major Competitors (Tier 1)
 
 ### Enterprise & Full-Featured

@@ -250,6 +250,10 @@
     "os": "OS : {{value}}",
     "kernel": "Noyau : {{value}}",
     "cpus_one": "{{count}} CPU",
-    "cpus_other": "{{count}} CPU"
+    "cpus_other": "{{count}} CPU",
+    "app": "Application : {{value}}",
+    "wrappers": {
+      "android": "Application Android"
+    }
   }
 }
