@@ -664,6 +664,8 @@
     "callerRemoteAddr": "Source IP",
     "callerHttpMethod": "Method",
     "output": "Output",
+    "rawResult": "Raw result",
+    "rawResultSummary": "The result exactly as the API returns it.",
     "data": "Data",
     "viewAll": "View all results for this check",
     "fallback": {

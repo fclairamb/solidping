@@ -12,10 +12,23 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DnsblCard, DNSBL_OUTPUT_KEYS } from "@/components/checks/dnsbl-card";
 import { EmailDeliveryCard, EMAIL_DELIVERY_OUTPUT_KEYS } from "@/components/checks/email-delivery-card";
+import { SslChainCard } from "@/components/checks/ssl-chain-card";
+import { DockerRestartLoopCard } from "@/components/checks/docker-restart-loop-card";
+import { VendorStatusCard } from "@/components/checks/vendor-status-card";
+import {
+  BodyAssertionResultCard,
+  HeaderAssertionResultCard,
+  JsonAssertionResultCard,
+  BODY_ASSERTION_RESULT_OUTPUT_KEY,
+  HEADER_ASSERTION_RESULT_OUTPUT_KEY,
+  JSON_ASSERTION_RESULT_OUTPUT_KEY,
+} from "@/components/checks/json-assertion-result-card";
 import {
   EvaluationCard,
   EVALUATION_OUTPUT_KEYS,
@@ -38,6 +51,16 @@ export const Route = createFileRoute(
 });
 
 
+// Output keys rendered by a dedicated card below (as on the check page), and
+// therefore kept out of the raw Output dump.
+const RESULT_CARD_OUTPUT_KEYS = [
+  "chain",
+  "soonestExpiring",
+  JSON_ASSERTION_RESULT_OUTPUT_KEY,
+  BODY_ASSERTION_RESULT_OUTPUT_KEY,
+  HEADER_ASSERTION_RESULT_OUTPUT_KEY,
+] as const;
+
 function formatPercent(v?: number): string {
   if (v === undefined || v === null) return "-";
   return `${v.toFixed(2)} %`;
@@ -58,6 +81,22 @@ function formatMetric(name: string, value: unknown): string {
   if (isDuration) return `${value.toFixed(2)} ms`;
 
   return value.toFixed(2);
+}
+
+// One Output table cell: scalars read as text, nested values keep their JSON
+// shape so nothing is flattened away.
+function OutputValue({ value }: { value: unknown }) {
+  if (value === null || value === undefined) {
+    return <span className="text-muted-foreground">-</span>;
+  }
+  if (typeof value === "object") {
+    return (
+      <pre className="max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-2 font-mono text-xs">
+        {JSON.stringify(value, null, 2)}
+      </pre>
+    );
+  }
+  return <code className="font-mono break-all">{String(value)}</code>;
 }
 
 function formatDate(iso?: string): string {
@@ -174,10 +213,13 @@ function ResultDetailPage() {
   // EmailDeliveryCard; drop both from the raw JSON dump so nothing is shown
   // twice. On an evaluation row the EvaluationCard renders every key it owns
   // — `message` included — so those go too, which leaves the Output card with
-  // nothing to show and makes it disappear entirely.
+  // nothing to show and makes it disappear entirely. The SSL chain and the
+  // HTTP assertion trees get the same dedicated cards as on the check page,
+  // so they leave the dump too.
   const rawDump = Object.fromEntries(
     Object.entries(remainingOutput).filter(
       ([key]) =>
+        !(RESULT_CARD_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(DNSBL_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(EMAIL_DELIVERY_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(
@@ -425,6 +467,21 @@ function ResultDetailPage() {
         </Card>
       )}
 
+      {/* The same output cards as the check page renders for its last
+          result, so a single result reads the same way. */}
+      {check?.type === "ssl" && (
+        <SslChainCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      {check?.type === "docker" && (
+        <DockerRestartLoopCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      {check?.type === "vendor-status" && (
+        <VendorStatusCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      <JsonAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
+      <HeaderAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
+      <BodyAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
+
       <DnsblCard output={data.output as Record<string, unknown> | undefined} />
       <EmailDeliveryCard org={org} output={data.output as Record<string, unknown> | undefined} />
 
@@ -434,12 +491,35 @@ function ResultDetailPage() {
             <CardTitle className="text-base">{t("checks:resultDetail.output")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs" data-testid="result-output">
-              {JSON.stringify(rawDump, null, 2)}
-            </pre>
+            <Table data-testid="result-output">
+              <TableBody>
+                {Object.entries(rawDump).map(([key, value]) => (
+                  <TableRow key={key}>
+                    <TableCell className="w-1/3 align-top font-medium text-muted-foreground break-all">
+                      {key}
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <OutputValue value={value} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}
+
+      {/* The whole result as the API returns it, cards and filtering aside:
+          collapsed at the bottom, for when a card hides a detail. */}
+      <CollapsibleSection
+        title={t("checks:resultDetail.rawResult")}
+        summary={t("checks:resultDetail.rawResultSummary")}
+        data-testid="result-raw-toggle"
+      >
+        <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs" data-testid="result-raw">
+          {JSON.stringify(data, null, 2)}
+        </pre>
+      </CollapsibleSection>
     </div>
   );
 }
