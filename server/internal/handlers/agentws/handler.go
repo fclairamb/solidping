@@ -859,7 +859,7 @@ func (h *Handler) recordAgentEgress(
 		runtime: runtimeReportOf(frame),
 	}
 	h.noteAgentVersion(ctx, state, &report)
-	h.maybeNotifyOutdated(ctx, state, report)
+	h.maybeNotifyOutdated(ctx, state, &report)
 
 	now := time.Now()
 	if !state.egressWrittenAt.IsZero() && now.Sub(state.egressWrittenAt) < agentEgressReportInterval {
@@ -1047,7 +1047,7 @@ func (h *Handler) runAgentConnection(
 	// The enroll frame's version feeds the rolling upgrade (spec
 	// 2026-11-22-04); a reconnect reports its version on the first claim.
 	h.noteAgentVersion(ctx, state, enrollReport)
-	h.maybeNotifyOutdated(ctx, state, *enrollReport)
+	h.maybeNotifyOutdated(ctx, state, enrollReport)
 
 	// Publish the connection so the incident pipeline can reach this agent, and
 	// retire it on the way out. The registration is identity-checked on removal
