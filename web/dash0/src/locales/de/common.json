@@ -243,6 +243,7 @@
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"
   },
+  "scheduledMaintenance": "Geplante Wartung",
   "agentSystem": {
     "column": "System",
     "unknown": "unbekannt",

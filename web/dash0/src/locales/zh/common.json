@@ -243,6 +243,7 @@
     "help": "显示此帮助",
     "esc": "Esc"
   },
+  "scheduledMaintenance": "计划维护",
   "agentSystem": {
     "column": "系统",
     "unknown": "未知",

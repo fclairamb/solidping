@@ -54,6 +54,7 @@ describe("colour mapping", () => {
       "degraded",
       "down",
       "noData",
+      "maintenance",
     ];
     const cells = statuses.map(availabilityCellClass);
     expect(new Set(cells).size).toBe(statuses.length);
@@ -64,6 +65,18 @@ describe("colour mapping", () => {
 
     const dots = statuses.map(availabilityDotClass);
     expect(new Set(dots).size).toBe(statuses.length);
+  });
+});
+
+describe("maintenance status", () => {
+  it("is blue (primary), distinct from every fault colour", () => {
+    expect(availabilityCellClass("maintenance")).toBe("bg-primary");
+    expect(availabilityDotClass("maintenance")).toContain("bg-primary");
+    for (const other of ["up", "degraded", "down", "noData"] as const) {
+      expect(availabilityCellClass(other)).not.toBe(
+        availabilityCellClass("maintenance"),
+      );
+    }
   });
 });
 

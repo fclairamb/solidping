@@ -64,6 +64,7 @@ function SettingsPage() {
   const updateEscalationSettings = useUpdateOrgSettings(org);
   const updateDiagnosticsSettings = useUpdateOrgSettings(org);
   const updateEmbedSettings = useUpdateOrgSettings(org);
+  const updateAvailabilitySettings = useUpdateOrgSettings(org);
   const updateReminderSettings = useUpdateOrgSettings(org);
 
   const [defaultPolicyUid, setDefaultPolicyUid] = useState<string>(NO_DEFAULT);
@@ -74,6 +75,10 @@ function SettingsPage() {
   // load, matching the server's "absent means on" — a false initial value would
   // flash an unchecked switch for an org that is in fact tracing.
   const [tracerouteOnFailure, setTracerouteOnFailure] = useState(true);
+  // Availability excludes planned maintenance: "absent means on" server side.
+  const [excludeMaintenance, setExcludeMaintenance] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
+  const [availabilitySaved, setAvailabilitySaved] = useState(false);
   const [diagnosticsError, setDiagnosticsError] = useState<string | null>(null);
   const [diagnosticsSaved, setDiagnosticsSaved] = useState(false);
 
@@ -111,6 +116,7 @@ function SettingsPage() {
       );
       setDefaultPolicyUid(settings.defaultEscalationPolicyUid || NO_DEFAULT);
       setTracerouteOnFailure(settings.tracerouteOnFailure ?? true);
+      setExcludeMaintenance(settings.availabilityExcludeMaintenance ?? true);
       setReminderDefault(String(settings.reminderIntervalSeconds ?? 0));
       setEmbedOrigins((settings.statusPageAllowedEmbedOrigins ?? []).join("\n"));
     }
@@ -202,6 +208,25 @@ function SettingsPage() {
       setTimeout(() => setReminderSaved(false), 3000);
     } catch (err) {
       setReminderError(
+        err instanceof ApiError ? err.message : t("settings.unexpectedError"),
+      );
+    }
+  };
+
+  const handleSaveAvailability = async (enabled: boolean) => {
+    setAvailabilityError(null);
+    setAvailabilitySaved(false);
+    setExcludeMaintenance(enabled);
+
+    try {
+      await updateAvailabilitySettings.mutateAsync({
+        availabilityExcludeMaintenance: enabled,
+      });
+      setAvailabilitySaved(true);
+      setTimeout(() => setAvailabilitySaved(false), 3000);
+    } catch (err) {
+      setExcludeMaintenance(!enabled);
+      setAvailabilityError(
         err instanceof ApiError ? err.message : t("settings.unexpectedError"),
       );
     }
@@ -609,6 +634,48 @@ function SettingsPage() {
               onCheckedChange={handleSaveDiagnostics}
               disabled={updateDiagnosticsSettings.isPending || isLoading}
               data-testid="org-traceroute-toggle"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6" data-testid="org-availability-maintenance-card">
+        <CardHeader>
+          <CardTitle>{t("settings.availabilityMaintenance.title")}</CardTitle>
+          <CardDescription>
+            {t("settings.availabilityMaintenance.description")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {availabilityError && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{availabilityError}</AlertDescription>
+            </Alert>
+          )}
+
+          {availabilitySaved && (
+            <Alert>
+              <Check className="h-4 w-4" />
+              <AlertDescription>{t("settings.saved")}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <Label htmlFor="org-exclude-maintenance-toggle">
+                {t("settings.availabilityMaintenance.label")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t("settings.availabilityMaintenance.help")}
+              </p>
+            </div>
+            <Switch
+              id="org-exclude-maintenance-toggle"
+              checked={excludeMaintenance}
+              onCheckedChange={handleSaveAvailability}
+              disabled={updateAvailabilitySettings.isPending || isLoading}
+              data-testid="org-exclude-maintenance-toggle"
             />
           </div>
         </CardContent>

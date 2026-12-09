@@ -57,6 +57,12 @@
       "label": "Traceroute bei Netzwerkausfall",
       "help": "Gilt für jeden Check, der auf „übernehmen“ steht. Nur Erreichbarkeitsfehler lösen eine Aufzeichnung aus: Verbindungs-Timeouts, Ablehnungen, ICMP-Verlust, hängende TLS-Handshakes. Ein HTTP 5xx, ein fehlendes Schlüsselwort oder ein ablaufendes Zertifikat nie — der Server hat geantwortet. Traces laufen, nachdem das fehlgeschlagene Ergebnis bereits gemeldet wurde, und sind pro Organisation begrenzt: Sie verzögern nie einen Vorfall und überschwemmen keinen Massenausfall."
     },
+    "availabilityMaintenance": {
+      "title": "Verfügbarkeit und Wartung",
+      "description": "Legen Sie fest, ob Prüfungen während eines geplanten Wartungsfensters in die Verfügbarkeitszahlen einfließen.",
+      "label": "Geplante Wartung ausschließen",
+      "help": "Standardmäßig aktiv, wie bei Statusseiten. Die Streifen und Kacheln des Dashboards sowie Streifen und Tabelle der Check-Seite lassen Wartungsprüfungen aus und färben eine nur während der Wartung gemessene Zelle blau. Badges und der Uptime-Bericht zählen sie weiterhin."
+    },
     "reminders": {
       "title": "Vorfall-Erinnerungen",
       "description": "Die Kanäle eines Checks erneut benachrichtigen, solange einer seiner Vorfälle offen und unbestätigt ist.",

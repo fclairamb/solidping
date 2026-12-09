@@ -873,7 +873,8 @@
         "up": "Activo",
         "degraded": "Degradado",
         "down": "Caído",
-        "noData": "Sin datos"
+        "noData": "Sin datos",
+        "maintenance": "Mantenimiento programado"
       }
     },
     "placement": {

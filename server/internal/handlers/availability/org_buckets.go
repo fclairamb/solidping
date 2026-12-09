@@ -94,6 +94,11 @@ func (s *Service) GetOrgAvailabilityBuckets(
 		uids = append(uids, uid)
 	}
 
+	exclude, err := s.excludeMaintenance(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	stats, err := uptimebar.BucketAvailabilityInRegions(
 		ctx, s.db, org.UID, uids, nil, plan.width, plan.start, plan.count, s.uptimebarHints(ctx))
 	if err != nil {
@@ -106,7 +111,7 @@ func (s *Service) GetOrgAvailabilityBuckets(
 
 		for i := range plan.count {
 			cellStart := plan.start.Add(time.Duration(i) * plan.width)
-			cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width)))
+			cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
 		}
 
 		entry := CheckBuckets{Buckets: cells}
