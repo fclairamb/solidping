@@ -243,5 +243,13 @@
     "help": "Afficher cette aide",
     "esc": "Échap"
   },
-  "scheduledMaintenance": "Maintenance planifiée"
+  "scheduledMaintenance": "Maintenance planifiée",
+  "agentSystem": {
+    "column": "Système",
+    "unknown": "inconnu",
+    "os": "OS : {{value}}",
+    "kernel": "Noyau : {{value}}",
+    "cpus_one": "{{count}} CPU",
+    "cpus_other": "{{count}} CPU"
+  }
 }

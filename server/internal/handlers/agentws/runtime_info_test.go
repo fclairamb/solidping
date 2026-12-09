@@ -7,6 +7,7 @@ import (
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 )
 
 // workerRow reads the agent's workers row.
@@ -67,4 +68,55 @@ func TestAgentRuntimeIsStored(t *testing.T) {
 	r.Equal("kubernetes", *worker.AgentRuntime)
 	r.False(worker.SelfUpdated)
 	r.Nil(worker.ImageVersion, "the image version is kept only for a self-updated agent")
+}
+
+// TestAgentSystemInfoIsStored: the host report lands on the workers row,
+// sanitized, and a frame without it (an older agent) leaves it as it is
+// (spec 2026-12-09-01).
+func TestAgentSystemInfoIsStored(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnv(t)
+	drainOnCleanup(t, e)
+
+	conn, _, enrolled := e.enroll(e.mintToken(), "dc1-system")
+
+	before := workerRow(t, e, enrolled.AgentUID)
+	r.Nil(before.AgentSystem, "nothing reported yet")
+
+	system := &sysinfo.Info{
+		OS: "linux", Arch: "arm64", Kernel: "6.1.0\x00-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
+	}
+
+	resp := roundTrip(t, conn, agentcrypto.ClientFrame{
+		Type: agentcrypto.MsgTypeClaim, ID: "claim-1", MaxJobs: 1, Version: "1.3.0",
+		Runtime: "docker", System: system,
+	})
+	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
+
+	worker := workerRow(t, e, enrolled.AgentUID)
+	r.Equal(&models.AgentSystem{
+		OS: "linux", Arch: "arm64", Kernel: "6.1.0-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
+	}, worker.AgentSystem, "non-printable characters are dropped")
+
+	resp = roundTrip(t, conn, agentcrypto.ClientFrame{
+		Type: agentcrypto.MsgTypeClaim, ID: "claim-2", MaxJobs: 1, Version: "1.3.0",
+	})
+	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
+	r.Equal("linux", workerRow(t, e, enrolled.AgentUID).AgentSystem.OS, "an old frame keeps the row")
+
+	// Unchanged report: deduplicated, row untouched. Changed: rewritten, and a
+	// partial report replaces the whole value.
+	for _, report := range []*sysinfo.Info{system, {OS: "darwin", Arch: "arm64"}} {
+		resp = roundTrip(t, conn, agentcrypto.ClientFrame{
+			Type: agentcrypto.MsgTypeClaim, ID: "claim-3", MaxJobs: 1, Version: "1.3.0",
+			Runtime: "docker", System: report,
+		})
+		r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
+	}
+
+	worker = workerRow(t, e, enrolled.AgentUID)
+	r.Equal(&models.AgentSystem{OS: "darwin", Arch: "arm64"}, worker.AgentSystem,
+		"a partial report replaces the whole value")
 }

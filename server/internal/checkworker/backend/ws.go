@@ -27,6 +27,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/sealing"
 	"github.com/fclairamb/solidping/server/internal/secretref"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
 
@@ -247,6 +248,8 @@ type RuntimeInfo struct {
 	Runtime      string
 	SelfUpdated  bool
 	ImageVersion string
+	// System is the system info of the host, sent with the runtime report.
+	System *sysinfo.Info
 }
 
 // WithRuntimeInfo sets the runtime report sent with the agent's version.
@@ -1031,6 +1034,7 @@ func (b *WSBackend) activateConn(
 func (b *WSBackend) addRuntimeInfo(frame *agents.ClientFrame) {
 	frame.Runtime = b.runtimeInfo.Runtime
 	frame.SelfUpdated = b.runtimeInfo.SelfUpdated
+	frame.System = b.runtimeInfo.System
 
 	if b.runtimeInfo.SelfUpdated {
 		frame.ImageVersion = b.runtimeInfo.ImageVersion

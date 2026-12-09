@@ -243,5 +243,13 @@
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"
   },
-  "scheduledMaintenance": "Geplante Wartung"
+  "scheduledMaintenance": "Geplante Wartung",
+  "agentSystem": {
+    "column": "System",
+    "unknown": "unbekannt",
+    "os": "Betriebssystem: {{value}}",
+    "kernel": "Kernel: {{value}}",
+    "cpus_one": "{{count}} CPU",
+    "cpus_other": "{{count}} CPUs"
+  }
 }

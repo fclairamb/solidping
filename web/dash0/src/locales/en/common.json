@@ -243,5 +243,13 @@
     "help": "Show this help",
     "esc": "Esc"
   },
-  "scheduledMaintenance": "Scheduled maintenance"
+  "scheduledMaintenance": "Scheduled maintenance",
+  "agentSystem": {
+    "column": "System",
+    "unknown": "unknown",
+    "os": "OS: {{value}}",
+    "kernel": "Kernel: {{value}}",
+    "cpus_one": "{{count}} CPU",
+    "cpus_other": "{{count}} CPUs"
+  }
 }

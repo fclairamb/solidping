@@ -243,5 +243,13 @@
     "help": "显示此帮助",
     "esc": "Esc"
   },
-  "scheduledMaintenance": "计划维护"
+  "scheduledMaintenance": "计划维护",
+  "agentSystem": {
+    "column": "系统",
+    "unknown": "未知",
+    "os": "操作系统：{{value}}",
+    "kernel": "内核：{{value}}",
+    "cpus_one": "{{count}} 个 CPU",
+    "cpus_other": "{{count}} 个 CPU"
+  }
 }
