@@ -664,6 +664,8 @@
     "callerRemoteAddr": "来源 IP",
     "callerHttpMethod": "方法",
     "output": "输出",
+    "rawResult": "原始结果",
+    "rawResultSummary": "API 返回的原始结果。",
     "data": "数据",
     "viewAll": "查看此监控项的所有结果",
     "fallback": {
