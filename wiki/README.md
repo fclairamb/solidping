@@ -205,6 +205,7 @@ Market analysis of uptime monitoring services.
   - [pingdom/comparison.md](competitors/pingdom/comparison.md) — vs SolidPing, technical considerations, limitations, API design patterns
   - [pingdom/examples.md](competitors/pingdom/examples.md) — Integration examples (HTTP, TCP, DNS, SMTP, results, summary, maintenance)
   - [pingdom/sources.md](competitors/pingdom/sources.md) — Source URLs
+- [competitors/phare.md](competitors/phare.md) — Phare analysis (European hosted uptime SaaS, one founder; per-event pricing from €5, public revenue numbers, free custom-domain status pages, first-party Terraform provider, OAuth MCP server; side-by-side with SolidPing Cloud)
 - [competitors/pulsetic.md](competitors/pulsetic.md) — Pulsetic analysis (Designmodo; uptime + RUM + **dependency monitoring across 4,300+ third-party status pages**, white-label agency model, first-party MCP server, Team-plan-gated unversioned API)
 - [competitors/site24x7.md](competitors/site24x7.md) — Site24x7 analysis (Zoho/ManageEngine all-in-one, 100+ monitor types, AIOps)
 - [competitors/statuscake.md](competitors/statuscake.md) — StatusCake analysis (43 probe locations)
