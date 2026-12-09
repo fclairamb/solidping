@@ -917,7 +917,8 @@
         "up": "正常",
         "degraded": "降级",
         "down": "故障",
-        "noData": "无数据"
+        "noData": "无数据",
+        "maintenance": "计划维护"
       }
     },
     "placement": {

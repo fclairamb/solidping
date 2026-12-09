@@ -294,26 +294,35 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 		ttl = defaultAvailabilityStatsTTL
 	}
 
-	if cached, ok := s.availabilityCache.get(orgUID, ttl); ok {
+	// The maintenance switch changes the numbers, so it is part of the cache
+	// key: toggling the org parameter never serves the other mode's percentages.
+	excludeMaintenance, err := s.excludeMaintenance(ctx, orgUID)
+	if err != nil {
+		return [3]*float64{}, err
+	}
+
+	cacheKey := orgUID + availabilityCacheSuffix(excludeMaintenance)
+
+	if cached, ok := s.availabilityCache.get(cacheKey, ttl); ok {
 		return cached, nil
 	}
 
-	res, err, _ := s.availabilityCache.flight.Do(orgUID, func() (any, error) {
+	res, err, _ := s.availabilityCache.flight.Do(cacheKey, func() (any, error) {
 		// Detached from the caller: the result is shared with every waiter
 		// and cached, so one client going away must not fail the others.
 		// Bounded on its own instead.
 		computeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), availabilityComputeTimeout)
 		defer cancel()
 
-		counts, err := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
+		counts, countErr := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
 			availability24hWindow, availability7dWindow, availability30dWindow,
-		})
-		if err != nil {
-			return [3]*float64{}, err
+		}, excludeMaintenance)
+		if countErr != nil {
+			return [3]*float64{}, countErr
 		}
 
 		avail := [3]*float64{availabilityPct(counts[0]), availabilityPct(counts[1]), availabilityPct(counts[2])}
-		s.availabilityCache.put(orgUID, avail)
+		s.availabilityCache.put(cacheKey, avail)
 
 		return avail, nil
 	})
@@ -324,6 +333,26 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 	avail, _ := res.([3]*float64)
 
 	return avail, nil
+}
+
+// excludeMaintenance resolves the org's availability.exclude_maintenance
+// parameter (default on, spec 2026-12-09-01).
+func (s *Service) excludeMaintenance(ctx context.Context, orgUID string) (bool, error) {
+	param, err := s.db.GetOrgParameter(ctx, orgUID, models.ParamKeyAvailabilityExcludeMaintenance)
+	if err != nil {
+		return false, fmt.Errorf("get availability.exclude_maintenance: %w", err)
+	}
+
+	return models.ExcludeMaintenanceFromParam(param), nil
+}
+
+// availabilityCacheSuffix distinguishes the two modes of one org's cache entry.
+func availabilityCacheSuffix(excludeMaintenance bool) string {
+	if excludeMaintenance {
+		return "|excl"
+	}
+
+	return "|raw"
 }
 
 // availabilityPct is the percentage of counts, nil when the window had no

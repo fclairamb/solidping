@@ -180,6 +180,7 @@ function bucketsToUptime(
         // sample is never red) instead of classifying on the percentage alone.
         totalChecks: b.totalChecks,
         successfulChecks: b.successfulChecks,
+        status: b.status,
       })),
       latestDurationMs: entry.latestDurationMs,
     };

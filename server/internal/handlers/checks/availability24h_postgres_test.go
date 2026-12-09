@@ -95,3 +95,38 @@ func TestGetCheckStatsAvailability24h_Postgres(t *testing.T) {
 		})
 	}
 }
+
+// TestGetCheckStatsAvailability_ExcludeMaintenance_Postgres is the Postgres
+// twin of the maintenance-exclusion test (spec 2026-12-09-01): same seeded
+// raw + rollup rows, both modes of availability.exclude_maintenance.
+func TestGetCheckStatsAvailability_ExcludeMaintenance_Postgres(t *testing.T) {
+	t.Parallel()
+
+	dbSvc := newAvailability24hPostgresDB(t)
+	entSvc := entcore.NewService(dbSvc, entcore.DefaultsFor(config.DeploymentModeSelfHosted), 0)
+	r := require.New(t)
+	ctx := t.Context()
+
+	org := models.NewOrganization("pgavail-maint", "PG Availability Maintenance")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	svc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), disabledCreds(t), entSvc)
+	now := time.Now().UTC()
+	checks.SetRegionHealthNowForTest(svc, func() time.Time { return now })
+
+	check := models.NewCheck(org.UID, "pgavail-maint-check", "http")
+	r.NoError(dbSvc.CreateCheck(ctx, check))
+	seedMaintenanceMix(ctx, t, dbSvc, org.UID, check.UID, now)
+
+	stats, err := svc.GetCheckStats(ctx, org.Slug)
+	r.NoError(err)
+	r.NotNil(stats.Availability24h)
+	r.InDelta(100.0, *stats.Availability24h, 0.001)
+
+	r.NoError(dbSvc.SetOrgParameter(ctx, org.UID, models.ParamKeyAvailabilityExcludeMaintenance, false, false))
+
+	stats, err = svc.GetCheckStats(ctx, org.Slug)
+	r.NoError(err)
+	r.NotNil(stats.Availability24h)
+	r.InDelta(75.0, *stats.Availability24h, 0.001)
+}

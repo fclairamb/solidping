@@ -243,6 +243,7 @@
     "help": "Mostrar esta ayuda",
     "esc": "Esc"
   },
+  "scheduledMaintenance": "Mantenimiento programado",
   "agentSystem": {
     "column": "Sistema",
     "unknown": "desconocido",

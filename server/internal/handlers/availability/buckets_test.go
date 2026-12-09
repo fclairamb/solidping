@@ -455,43 +455,85 @@ func TestGetAvailabilityBuckets_RegionFilterReadsRollupsToo(t *testing.T) {
 	r.InDelta(50.0, *eu.Data[0].AvailabilityPct, 0.001)
 }
 
-// TestGetAvailabilityBuckets_MaintenanceCounted pins the decided semantics:
-// maintenance probes count exactly like any other probe, matching the
-// availability table sitting right below the strip. The positive control is the
-// pair — the maintenance-tagged failure moves the number just as much as an
-// untagged one would.
-func TestGetAvailabilityBuckets_MaintenanceCounted(t *testing.T) {
+// seedMaintenanceHour writes three plain successes and one failure that is
+// maintenance-tagged when maintenance is true, in one aligned hour.
+func seedMaintenanceHour(t *testing.T, f *bucketsFixture, hour time.Time, maintenance bool) {
+	t.Helper()
+
+	f.raw(t, hour.Add(time.Minute), models.ResultStatusUp, "", false)
+	f.raw(t, hour.Add(2*time.Minute), models.ResultStatusUp, "", false)
+	f.raw(t, hour.Add(3*time.Minute), models.ResultStatusUp, "", false)
+	f.raw(t, hour.Add(4*time.Minute), models.ResultStatusDown, "", maintenance)
+}
+
+// TestAvailabilityBuckets_MaintenanceSwitch pins spec 2026-12-09-01: with the
+// org parameter off (positive control) a maintenance-tagged failure counts like
+// any other probe; by default and when on, it leaves the counts and the cell is
+// "maintenance", on the check strip, its window fold and the org strips.
+func TestAvailabilityBuckets_MaintenanceSwitch(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
 	ctx := t.Context()
-
-	tagged := newBucketsFixture(t, "bkt-maint-on")
-	untagged := newBucketsFixture(t, "bkt-maint-off")
-
 	hour := time.Now().UTC().Truncate(time.Hour).Add(-time.Hour)
 
-	for _, f := range []*bucketsFixture{tagged, untagged} {
-		maintenance := f == tagged
+	raw := newBucketsFixture(t, "bkt-maint-off")
+	seedMaintenanceHour(t, raw, hour, true)
+	r.NoError(raw.db.SetOrgParameter(
+		ctx, raw.org.UID, models.ParamKeyAvailabilityExcludeMaintenance, false, false))
 
-		f.raw(t, hour.Add(time.Minute), models.ResultStatusUp, "", false)
-		f.raw(t, hour.Add(2*time.Minute), models.ResultStatusUp, "", false)
-		f.raw(t, hour.Add(3*time.Minute), models.ResultStatusUp, "", false)
-		// The one failure: maintenance-tagged on one fixture, plain on the other.
-		f.raw(t, hour.Add(4*time.Minute), models.ResultStatusDown, "", maintenance)
-	}
+	counted, err := raw.get(ctx, hour, hour.Add(time.Hour), time.Hour, "")
+	r.NoError(err)
+	r.Equal(4, counted.Data[0].TotalChecks, "switch off: the maintenance probe stays counted")
+	r.InDelta(75.0, *counted.Data[0].AvailabilityPct, 0.001)
+	r.Equal(uptimebar.StatusDegraded, counted.Data[0].Status)
+	r.Zero(counted.Data[0].MaintenanceChecks)
 
-	withMaint, err := tagged.get(ctx, hour, hour.Add(time.Hour), time.Hour, "")
+	excl := newBucketsFixture(t, "bkt-maint-on")
+	seedMaintenanceHour(t, excl, hour, true)
+
+	got, err := excl.get(ctx, hour, hour.Add(time.Hour), time.Hour, "")
+	r.NoError(err)
+	r.Equal(3, got.Data[0].TotalChecks)
+	r.InDelta(100.0, *got.Data[0].AvailabilityPct, 0.001)
+	r.Equal(uptimebar.StatusMaintenance, got.Data[0].Status)
+	r.Equal(1, got.Data[0].MaintenanceChecks)
+	r.Equal(1, got.Data[0].MaintenanceFailures)
+	r.Equal(uptimebar.StatusMaintenance, got.Window.Status)
+
+	orgResp, err := excl.svc.GetOrgAvailabilityBuckets(ctx, excl.org.Slug, &GetOrgAvailabilityBucketsOptions{
+		From: hour, To: hour.Add(time.Hour), Bucket: time.Hour, CheckUIDs: []string{excl.check.UID},
+	})
 	r.NoError(err)
 
-	without, err := untagged.get(ctx, hour, hour.Add(time.Hour), time.Hour, "")
-	r.NoError(err)
+	cell := orgResp.Data[excl.check.UID].Buckets[0]
+	r.Equal(uptimebar.StatusMaintenance, cell.Status)
+	r.Equal(3, cell.TotalChecks)
 
-	r.Equal(4, withMaint.Data[0].TotalChecks,
-		"a maintenance probe stays in the denominator — exclusion is SLO-only")
-	r.InDelta(75.0, *withMaint.Data[0].AvailabilityPct, 0.001)
-	r.InDelta(*without.Data[0].AvailabilityPct, *withMaint.Data[0].AvailabilityPct, 0.001,
-		"tagging a probe as maintenance must change NOTHING on this surface")
+	table, err := excl.svc.GetAvailability(ctx, excl.org.Slug, excl.check.UID, &GetAvailabilityOptions{
+		Periods: []string{"24h"},
+	})
+	r.NoError(err)
+	r.Equal(3, table.Data[0].TotalChecks)
+
+	tableRaw, err := raw.svc.GetAvailability(ctx, raw.org.Slug, raw.check.UID, &GetAvailabilityOptions{
+		Periods: []string{"24h"},
+	})
+	r.NoError(err)
+	r.Equal(4, tableRaw.Data[0].TotalChecks)
+}
+
+// TestAvailabilityBuckets_MaintenanceParamError surfaces a failing parameter read.
+func TestAvailabilityBuckets_MaintenanceParamError(t *testing.T) {
+	t.Parallel()
+
+	f := newBucketsFixture(t, "bkt-maint-err")
+	ctx := t.Context()
+
+	require.NoError(t, f.db.Close())
+
+	_, err := f.svc.excludeMaintenance(ctx, f.org.UID)
+	require.Error(t, err)
 }
 
 // TestGetAvailabilityBuckets_LifecycleAndAbandonedExcluded is the exclusion

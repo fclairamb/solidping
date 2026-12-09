@@ -293,3 +293,72 @@ func TestGetCheckStatsAvailability24hIsNullOnFreshOrg(t *testing.T) {
 	r.Nil(stats.Availability7d)
 	r.Nil(stats.Availability30d)
 }
+
+// seedMaintenanceMix writes, inside the trailing 24h: one up probe, one
+// maintenance-tagged down probe (raw tier) and an hour rollup of 10 checks /
+// 8 successes of which 4 / 2 ran under maintenance.
+func seedMaintenanceMix(
+	ctx context.Context, t *testing.T, dbSvc db.Service, orgUID, checkUID string, now time.Time,
+) {
+	t.Helper()
+
+	seedRawResult(ctx, t, dbSvc, orgUID, checkUID, models.ResultStatusUp, now.Add(-1*time.Hour))
+
+	down := models.NewResult(orgUID, checkUID, models.ResultStatusDown, 10)
+	down.PeriodStart = now.Add(-2 * time.Hour)
+	down.Maintenance = true
+	require.NoError(t, dbSvc.CreateResult(ctx, down))
+
+	total, success, maintTotal, maintUp := 10, 8, 4, 2
+	require.NoError(t, dbSvc.CreateResult(ctx, &models.Result{
+		UID:                         uuid.Must(uuid.NewV7()).String(),
+		OrganizationUID:             orgUID,
+		CheckUID:                    checkUID,
+		PeriodType:                  models.PeriodTypeHour,
+		PeriodStart:                 now.Add(-5 * time.Hour),
+		TotalChecks:                 &total,
+		SuccessfulChecks:            &success,
+		MaintenanceChecks:           &maintTotal,
+		MaintenanceSuccessfulChecks: &maintUp,
+		CreatedAt:                   time.Now(),
+	}))
+}
+
+// TestGetCheckStatsAvailability_ExcludeMaintenance covers spec 2026-12-09-01 on
+// the tiles: raw and rollup rows tagged maintenance are left out by default,
+// counted when availability.exclude_maintenance is false, and toggling the
+// parameter never serves the other mode's cached percentage.
+func TestGetCheckStatsAvailability_ExcludeMaintenance(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	svc, dbSvc, org := newStatsService(t, "avail-maint")
+	now := time.Now().UTC()
+	checks.SetRegionHealthNowForTest(svc, func() time.Time { return now })
+
+	check := models.NewCheck(org.UID, "avail-maint-check", "http")
+	r.NoError(dbSvc.CreateCheck(ctx, check))
+	seedMaintenanceMix(ctx, t, dbSvc, org.UID, check.UID, now)
+
+	// Default: raw up (1/1) + rollup (8-2)/(10-4) = 7/7 -> 100%.
+	stats, err := svc.GetCheckStats(ctx, org.Slug)
+	r.NoError(err)
+	r.NotNil(stats.Availability24h)
+	r.InDelta(100.0, *stats.Availability24h, 0.001)
+
+	// Switch off: raw 1/2 + rollup 8/10 = 9/12 -> 75%, immediately (no stale cache).
+	r.NoError(dbSvc.SetOrgParameter(ctx, org.UID, models.ParamKeyAvailabilityExcludeMaintenance, false, false))
+
+	stats, err = svc.GetCheckStats(ctx, org.Slug)
+	r.NoError(err)
+	r.NotNil(stats.Availability24h)
+	r.InDelta(75.0, *stats.Availability24h, 0.001)
+
+	// And back on.
+	r.NoError(dbSvc.SetOrgParameter(ctx, org.UID, models.ParamKeyAvailabilityExcludeMaintenance, true, false))
+
+	stats, err = svc.GetCheckStats(ctx, org.Slug)
+	r.NoError(err)
+	r.InDelta(100.0, *stats.Availability24h, 0.001)
+}

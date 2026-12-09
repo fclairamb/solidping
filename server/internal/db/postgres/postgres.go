@@ -7344,7 +7344,7 @@ func (s *Service) GetCheckStatusCounts(
 // rows it rolls up in the same transaction — so summing them never
 // double-counts.
 func (s *Service) GetOrgAvailability(
-	ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
+	ctx context.Context, orgUID string, now time.Time, windows []time.Duration, excludeMaintenance bool,
 ) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
@@ -7377,6 +7377,15 @@ func (s *Service) GetOrgAvailability(
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
+	// The maintenance columns are subsets of the counts by construction and
+	// NULL on rows written before the tagging existed.
+	upExpr, totalExpr := "successful_checks", "total_checks"
+	if excludeMaintenance {
+		raw = raw.Where("maintenance = ?", false)
+		upExpr = "(successful_checks - COALESCE(maintenance_successful_checks, 0))"
+		totalExpr = "(total_checks - COALESCE(maintenance_checks, 0))"
+	}
+
 	rollupDest := make([]any, 0, 2*len(windows))
 	rawDest := make([]any, 0, 2*len(windows))
 	rollupSums := make([]int64, 2*len(windows))
@@ -7386,8 +7395,8 @@ func (s *Service) GetOrgAvailability(
 		since := now.Add(-window)
 
 		rollup = rollup.
-			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN successful_checks ELSE 0 END), 0)", since).
-			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN total_checks ELSE 0 END), 0)", since)
+			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+upExpr+" ELSE 0 END), 0)", since).
+			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+totalExpr+" ELSE 0 END), 0)", since)
 
 		raw = raw.
 			ColumnExpr(

@@ -15689,15 +15689,27 @@ components:
           description: Probes counted as up (up + warning).
         status:
           type: string
-          enum: [up, degraded, down, noData]
+          enum: [up, degraded, down, noData, maintenance]
           description: >
             The shared availability colour vocabulary — the same classifier the
             public status page and the badge uptime bar use, including the
             small-bucket guard (a cell with exactly one failed sample is never
-            "down").
+            "down"). `maintenance` is a cell measured only during an active
+            maintenance window, or that failed only during it, while the
+            organization excludes maintenance (`availabilityExcludeMaintenance`).
         avgDurationMs:
           type: number
           description: Mean response time of the cell's probes; omitted when none carried one.
+        maintenanceChecks:
+          type: integer
+          description: >
+            Probes of the cell recorded during an active maintenance window.
+            Omitted when zero or when the organization does not exclude
+            maintenance; then totalChecks / successfulChecks / availabilityPct
+            already leave them out.
+        maintenanceFailures:
+          type: integer
+          description: How many of `maintenanceChecks` failed. Omitted when zero.
 
     AvailabilityPeriod:
       type: object
@@ -21822,7 +21834,7 @@ components:
 
     OrgSettingsResponse:
       type: object
-      required: [registrationEmailPattern, inheritingCheckCount, tracerouteOnFailure, statusPageAllowedEmbedOrigins, reminderIntervalSeconds]
+      required: [registrationEmailPattern, inheritingCheckCount, tracerouteOnFailure, availabilityExcludeMaintenance, statusPageAllowedEmbedOrigins, reminderIntervalSeconds]
       properties:
         registrationEmailPattern:
           type: string
@@ -21849,6 +21861,14 @@ components:
             Organization default for path-trace-on-failure. Applies to every
             check whose own `tracerouteOnFailure` is `inherit`. True when the
             organization has never set it.
+        availabilityExcludeMaintenance:
+          type: boolean
+          description: >-
+            Whether the dashboard availability surfaces (glance strips, the
+            24h / 7d / 30d tiles, the check page strip and table) leave probes
+            recorded during an active maintenance window out. True when the
+            organization has never set it. Badges and the uptime report keep
+            counting maintenance probes.
         reminderIntervalSeconds:
           type: integer
           description: >-
@@ -21886,6 +21906,11 @@ components:
           description: >-
             Sets the organization default for path-trace-on-failure. Omit to
             leave unchanged.
+        availabilityExcludeMaintenance:
+          type: boolean
+          description: >-
+            Sets whether the dashboard availability surfaces leave planned
+            maintenance probes out. Omit to leave unchanged.
         reminderIntervalSeconds:
           type: integer
           description: >-

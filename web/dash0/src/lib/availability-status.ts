@@ -18,8 +18,20 @@
  * exactly rather than inventing yet another green/amber/red mapping.
  */
 
-/** The shared wire vocabulary. Mirrors uptimebar's Status* constants. */
-export type AvailabilityStatus = "up" | "degraded" | "down" | "noData";
+/**
+ * The shared wire vocabulary. Mirrors uptimebar's Status* constants.
+ *
+ * `maintenance` (spec 2026-12-09-01) is a cell measured only during an active
+ * maintenance window, or that failed only during it, while the org excludes
+ * maintenance from availability (`availability.exclude_maintenance`, default on).
+ * The server decides it; there is nothing to compute client side.
+ */
+export type AvailabilityStatus =
+  | "up"
+  | "degraded"
+  | "down"
+  | "noData"
+  | "maintenance";
 
 /** Platform default thresholds — models.DefaultAvailabilityThreshold{Up,Degraded}. */
 export const AVAILABILITY_THRESHOLD_UP = 99.9;
@@ -64,6 +76,8 @@ export function availabilityCellClass(status: AvailabilityStatus): string {
       return "bg-status-error";
     case "noData":
       return "bg-muted-foreground/30";
+    case "maintenance":
+      return "bg-primary";
   }
 }
 
@@ -78,6 +92,8 @@ export function availabilityDotClass(status: AvailabilityStatus): string {
       return "bg-status-error/75";
     case "noData":
       return "bg-muted-foreground/50";
+    case "maintenance":
+      return "bg-primary/75";
   }
 }
 

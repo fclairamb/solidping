@@ -57,6 +57,12 @@
       "label": "Traceroute ante fallo de red",
       "help": "Se aplica a todos los checks configurados como «heredar». Solo los fallos de alcanzabilidad activan una captura: tiempos de conexión agotados, rechazos, pérdida ICMP, handshakes TLS colgados. Un HTTP 5xx, una palabra clave ausente o un certificado por caducar nunca lo hacen, porque el servidor respondió. Los trazados se ejecutan después de que el resultado fallido ya se haya reportado y están limitados por organización: nunca retrasan una incidencia ni inundan un apagón masivo."
     },
+    "availabilityMaintenance": {
+      "title": "Disponibilidad y mantenimiento",
+      "description": "Elige si las sondas registradas durante una ventana de mantenimiento planificado cuentan en las cifras de disponibilidad.",
+      "label": "Excluir el mantenimiento programado",
+      "help": "Activado por defecto, como las páginas de estado. Las franjas y los indicadores del panel, y la franja y la tabla de la página del check, omiten las sondas de mantenimiento y pintan de azul una celda medida solo durante el mantenimiento. Las insignias y el informe de disponibilidad las siguen contando."
+    },
     "reminders": {
       "title": "Recordatorios de incidentes",
       "description": "Volver a notificar a los canales de un check mientras uno de sus incidentes siga abierto y sin reconocer.",

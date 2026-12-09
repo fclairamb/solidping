@@ -4623,6 +4623,11 @@ type OrgSettingsResponse struct {
 	// "org-level default (on)". A nullable field here would make the settings
 	// page render an unchecked box for an org that is in fact tracing.
 	TracerouteOnFailure bool `json:"tracerouteOnFailure"`
+	// AvailabilityExcludeMaintenance is the ORG-LEVEL switch for whether the
+	// dash0 availability surfaces (dashboard strips and tiles, check page strip
+	// and table) leave probes recorded during maintenance out (spec
+	// 2026-12-09-01). ALWAYS PRESENT, true when never set.
+	AvailabilityExcludeMaintenance bool `json:"availabilityExcludeMaintenance"`
 	// StatusPageAllowedEmbedOrigins lists the scheme+host origins allowed to
 	// frame this org's public status pages (spec 2026-09-25-28). They are
 	// rendered into the status page's `frame-ancestors`, after 'self'. ALWAYS
@@ -4677,6 +4682,11 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 		return nil, err
 	}
 
+	maintParam, err := s.db.GetOrgParameter(ctx, org.UID, models.ParamKeyAvailabilityExcludeMaintenance)
+	if err != nil {
+		return nil, err
+	}
+
 	embedParam, err := s.db.GetOrgParameter(ctx, org.UID, models.ParamKeyStatusPageAllowedEmbedOrigins)
 	if err != nil {
 		return nil, err
@@ -4695,14 +4705,15 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 	}
 
 	return &OrgSettingsResponse{
-		BrowserSealingMode:            sealingMode,
-		ReminderIntervalSeconds:       reminderInterval,
-		RegistrationEmailPattern:      pattern,
-		SessionMaxDurationSeconds:     sessionMaxDurationSeconds,
-		DefaultEscalationPolicyUID:    org.DefaultEscalationPolicyUID,
-		InheritingCheckCount:          inheritingCount,
-		TracerouteOnFailure:           paramBoolDefaultTrue(traceParam),
-		StatusPageAllowedEmbedOrigins: EmbedOriginsFromParam(embedParam),
+		BrowserSealingMode:             sealingMode,
+		ReminderIntervalSeconds:        reminderInterval,
+		RegistrationEmailPattern:       pattern,
+		SessionMaxDurationSeconds:      sessionMaxDurationSeconds,
+		DefaultEscalationPolicyUID:     org.DefaultEscalationPolicyUID,
+		InheritingCheckCount:           inheritingCount,
+		TracerouteOnFailure:            paramBoolDefaultTrue(traceParam),
+		AvailabilityExcludeMaintenance: models.ExcludeMaintenanceFromParam(maintParam),
+		StatusPageAllowedEmbedOrigins:  EmbedOriginsFromParam(embedParam),
 	}, nil
 }
 
@@ -4758,6 +4769,10 @@ type UpdateOrgSettingsRequest struct {
 	// TracerouteOnFailure sets the org-level path-trace default (spec
 	// 2026-08-21-10). Omit to leave it unchanged.
 	TracerouteOnFailure *bool `json:"tracerouteOnFailure"`
+	// AvailabilityExcludeMaintenance sets whether the dash0 availability
+	// surfaces leave maintenance probes out (spec 2026-12-09-01). Omit to leave
+	// it unchanged.
+	AvailabilityExcludeMaintenance *bool `json:"availabilityExcludeMaintenance"`
 	// StatusPageAllowedEmbedOrigins replaces the status-page embed allowlist
 	// (spec 2026-09-25-28). Each entry must be a scheme+host origin such as
 	// https://intranet.acme.com; an empty array clears it. Omit to leave it
@@ -4866,6 +4881,10 @@ func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 		changed = append(changed, "traceroute_on_failure")
 	}
 
+	if req.AvailabilityExcludeMaintenance != nil {
+		changed = append(changed, "availability_exclude_maintenance")
+	}
+
 	if req.StatusPageAllowedEmbedOrigins != nil {
 		changed = append(changed, "status_page_allowed_embed_origins")
 	}
@@ -4892,6 +4911,14 @@ func (s *Service) updateOrgParameters(
 			ctx, orgUID, models.ParamKeyTracerouteEnabled, *req.TracerouteOnFailure, false,
 		); err != nil {
 			return fmt.Errorf("set traceroute default: %w", err)
+		}
+	}
+
+	if req.AvailabilityExcludeMaintenance != nil {
+		if err := s.db.SetOrgParameter(
+			ctx, orgUID, models.ParamKeyAvailabilityExcludeMaintenance, *req.AvailabilityExcludeMaintenance, false,
+		); err != nil {
+			return fmt.Errorf("set availability exclude maintenance: %w", err)
 		}
 	}
 

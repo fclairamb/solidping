@@ -60,6 +60,12 @@
       "label": "Traceroute on network failure",
       "help": "Applies to every check set to \"inherit\". Only reachability failures trigger a capture — connect timeouts, refusals, ICMP loss, stalled TLS handshakes. An HTTP 5xx, a keyword mismatch or an expiring certificate never does, because the server answered. Traces run after the failing result is already reported and are rate-limited per organization, so they never delay an incident or flood a mass outage."
     },
+    "availabilityMaintenance": {
+      "title": "Availability and maintenance",
+      "description": "Choose whether probes recorded during a planned maintenance window count in the availability figures.",
+      "label": "Exclude planned maintenance",
+      "help": "On by default, like status pages. The dashboard strips and tiles, and the check page strip and table leave maintenance probes out, and paint a cell measured only during maintenance in blue. Badges and the uptime report keep counting them."
+    },
     "reminders": {
       "title": "Incident reminders",
       "description": "Re-notify a check's channels while one of its incidents stays open and unacknowledged.",

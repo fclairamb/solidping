@@ -93,6 +93,29 @@ func ValidReminderIntervalSeconds(seconds int) bool {
 // handler writes it and the HTTP layer (internal/app) reads it.
 const ParamKeyStatusPageAllowedEmbedOrigins = "statuspage.allowed_embed_origins"
 
+// ParamKeyAvailabilityExcludeMaintenance is the ORG-scoped switch for whether
+// the dash0 availability surfaces (dashboard glance strips and tiles, check
+// page strip and table) leave probes recorded during an active maintenance
+// window out of their numbers (spec 2026-12-09-01). Absent means on, like the
+// status page default. Lives here because the org-settings handler writes it
+// while the availability and checks handlers read it.
+const ParamKeyAvailabilityExcludeMaintenance = "availability.exclude_maintenance"
+
+// ExcludeMaintenanceFromParam resolves the availability.exclude_maintenance
+// parameter: absent or non-boolean means on.
+func ExcludeMaintenanceFromParam(param *Parameter) bool {
+	if param == nil {
+		return true
+	}
+
+	value, ok := param.Value[ParameterValueKey].(bool)
+	if !ok {
+		return true
+	}
+
+	return value
+}
+
 // ParameterValue wraps a scalar into the JSON envelope parameters are stored
 // in.
 func ParameterValue(value any) JSONMap {
