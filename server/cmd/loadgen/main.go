@@ -38,6 +38,15 @@ import (
 // server-side client_golang emits.
 var nameValidationScheme = model.UTF8Validation
 
+// httpClient has its own transport: httptest.Server.Close calls
+// http.DefaultTransport.CloseIdleConnections, which would break in-flight
+// requests of other runs sharing the default transport.
+var httpClient = &http.Client{Transport: &http.Transport{
+	Proxy:               http.ProxyFromEnvironment,
+	MaxIdleConnsPerHost: 100,
+	IdleConnTimeout:     90 * time.Second,
+}}
+
 const (
 	defaultAPIURL    = "http://localhost:4000"
 	defaultChecks    = 100
@@ -195,7 +204,7 @@ func waitForHealth(ctx context.Context, apiURL string) error {
 		if err != nil {
 			return err
 		}
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := httpClient.Do(req)
 		if err == nil {
 			_, _ = io.Copy(io.Discard, resp.Body)
 			_ = resp.Body.Close()
@@ -216,7 +225,7 @@ func login(ctx context.Context, apiURL string) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -243,7 +252,7 @@ func deleteAllChecks(ctx context.Context, apiURL, token string) error {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -265,7 +274,7 @@ func bulkCreateChecks(ctx context.Context, apiURL, token string, count int, peri
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -292,7 +301,7 @@ func scrapeMetrics(ctx context.Context, apiURL, scrapeToken string) (*metricsSna
 	if scrapeToken != "" {
 		req.Header.Set("Authorization", "Bearer "+scrapeToken)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
