@@ -45,6 +45,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/integrations/tunnel"
 	"github.com/fclairamb/solidping/server/internal/rewraptask"
 	"github.com/fclairamb/solidping/server/internal/runtimeenv"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
 
@@ -188,6 +189,8 @@ func setUpRewrap(ctx context.Context, cfg *config.Config, logger *slog.Logger, w
 func backendOptions(
 	cfg *config.Config, regionIdentities []string, agentRuntime runtimeenv.Runtime, updater *agentupdate.Updater,
 ) []backend.Option {
+	system := sysinfo.Collect()
+
 	return []backend.Option{
 		// The agent's OWN `${env:}` allowlist: per-region secrets resolve
 		// only for names this agent's operator listed (spec 2026-10-16-03).
@@ -197,11 +200,13 @@ func backendOptions(
 		backend.WithRegionIdentities(regionIdentities),
 		// SP_AGENT_IGNORE_VERSION_DRIFT (spec 2026-11-22-04): stay on this image.
 		backend.WithIgnoreVersionDrift(cfg.Agent.IgnoreVersionDrift),
-		// Where it runs and whether it updated itself (spec 2026-12-01-05).
+		// Where it runs and whether it updated itself (spec 2026-12-01-05),
+		// and on what host (spec 2026-12-09-01).
 		backend.WithRuntimeInfo(backend.RuntimeInfo{
 			Runtime:      string(agentRuntime),
 			SelfUpdated:  updater.SelfUpdated(),
 			ImageVersion: updater.ImageVersion,
+			System:       &system,
 		}),
 		// A downloaded binary that reached its server is healthy: reset its
 		// crash counter.

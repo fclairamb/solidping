@@ -333,7 +333,7 @@ func (h *Handler) serveEnrollment(
 	// leaves the drift check for the first claim to perform, same as a bare
 	// reconnect.
 	// The enroll path already recorded the boot ID (awaitEnroll).
-	h.runAgentConnection(ctx, conn, live, agent, enrollReport, "")
+	h.runAgentConnection(ctx, conn, live, agent, &enrollReport, "")
 
 	return nil
 }
@@ -637,7 +637,7 @@ func (h *Handler) serveReconnect(
 	// false: a bare reconnect carries no frame at all, so the version-drift
 	// check has never had a chance to run yet — the first claim on this
 	// connection does it.
-	h.runAgentConnection(ctx, conn, live, agent, versionReport{}, req.Header.Get(agentcrypto.HeaderBootID))
+	h.runAgentConnection(ctx, conn, live, agent, &versionReport{}, req.Header.Get(agentcrypto.HeaderBootID))
 
 	return nil
 }
@@ -858,8 +858,8 @@ func (h *Handler) recordAgentEgress(
 		version: state.version, pinned: frame.VersionPinned(), legacy: frame.PredatesAutoUpgrade(),
 		runtime: runtimeReportOf(frame),
 	}
-	h.noteAgentVersion(ctx, state, report)
-	h.maybeNotifyOutdated(ctx, state, report)
+	h.noteAgentVersion(ctx, state, &report)
+	h.maybeNotifyOutdated(ctx, state, &report)
 
 	now := time.Now()
 	if !state.egressWrittenAt.IsZero() && now.Sub(state.egressWrittenAt) < agentEgressReportInterval {
@@ -1015,7 +1015,7 @@ func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFram
 
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
 func (h *Handler) runAgentConnection(
-	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport versionReport,
+	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport *versionReport,
 	bootID string,
 ) {
 	if !h.beginConnection() {

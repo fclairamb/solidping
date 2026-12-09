@@ -9,6 +9,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/plugins/protocol"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 	"github.com/fclairamb/solidping/server/internal/version"
 )
@@ -237,6 +238,10 @@ type ClientFrame struct {
 	// with Runtime.
 	SelfUpdated  bool   `json:"selfUpdated,omitempty"`
 	ImageVersion string `json:"imageVersion,omitempty"`
+	// System is the host the agent runs on (spec 2026-12-09-01), sent with
+	// Runtime. OPTIONAL: an older agent omits it and the server leaves the
+	// stored value as it is; an older server ignores it.
+	System *sysinfo.Info `json:"system,omitempty"`
 	// Plugins are the plugin check types the agent loaded, with their schema
 	// (spec 2026-10-17-05 §18). Sent on the first claim of each connection
 	// only; the server stores them per org so the form and the validation of

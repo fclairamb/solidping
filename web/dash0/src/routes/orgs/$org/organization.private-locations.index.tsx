@@ -66,6 +66,7 @@ import {
   BrowserCapabilityIcon,
   browserCapability,
 } from "@/components/shared/browser-capability";
+import { AgentSystemCell } from "@/components/shared/agent-system";
 import { AgentVersionCell, isAgentOutdated, isAgentUnsupported } from "@/components/shared/agent-version";
 import { LiveDurationAgo } from "@/components/shared/relative-time";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -561,7 +562,7 @@ function TokenRevealDialog({
 // ---------------------------------------------------------------------------
 
 function AgentsCard({ org }: { org: string }) {
-  const { t } = useTranslation(["org"]);
+  const { t } = useTranslation(["org", "common"]);
   const { data: agents, isLoading } = useAgents(org);
   const { data: versionData } = useVersion();
   const revokeAgent = useRevokeAgent(org);
@@ -613,6 +614,7 @@ function AgentsCard({ org }: { org: string }) {
                   <TableHead>{t("privateLocations.agents.region", "Region")}</TableHead>
                   <TableHead>{t("privateLocations.agents.fingerprint", "Fingerprint")}</TableHead>
                   <TableHead>{t("privateLocations.agents.version", "Version")}</TableHead>
+                  <TableHead>{t("common:agentSystem.column")}</TableHead>
                   <TableHead>{t("privateLocations.agents.lastSeen", "Last seen")}</TableHead>
                   <TableHead>{t("privateLocations.agents.status", "Status")}</TableHead>
                   <TableHead className="w-32 text-right">
@@ -661,6 +663,12 @@ function AgentsCard({ org }: { org: string }) {
                           outdated={agent.outdated}
                           minVersion={agent.minVersion}
                         data-testid={`agent-version-${agent.uid}`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <AgentSystemCell
+                        system={agent.system}
+                        data-testid={`agent-system-${agent.uid}`}
                       />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">

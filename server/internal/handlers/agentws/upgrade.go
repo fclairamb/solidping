@@ -149,14 +149,14 @@ func (h *Handler) upgradeTarget(reported string) (string, bool) {
 // upgrade ticker does the rest. Pinned, or older than the rolling upgrade, it
 // withdraws the agent from the rollout instead, so it never holds up the
 // other agents of its region.
-func (h *Handler) noteAgentVersion(ctx context.Context, state *connState, report versionReport) {
+func (h *Handler) noteAgentVersion(ctx context.Context, state *connState, report *versionReport) {
 	reported, pinned, legacy := report.version, report.pinned, report.legacy
 	if reported == "" {
 		return
 	}
 
 	h.recordVersionPin(ctx, state, pinned)
-	h.recordRuntimeInfo(ctx, state, report.runtime)
+	h.recordRuntimeInfo(ctx, state, &report.runtime)
 
 	if reported == state.upgrade.agentVersion && pinned == state.upgrade.pinned && legacy == state.upgrade.legacy {
 		return
