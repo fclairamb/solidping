@@ -172,9 +172,10 @@
     "body": "One optional answer helps us know where people find us.",
     "placeholder": "Choose an answer",
     "otherPlaceholder": "Where? (optional)",
+    "detailsPlaceholder": "Anything else you'd like to tell us? (optional)",
     "send": "Send",
     "close": "Close",
-    "privacy": "Your answer and your email address are sent to the SolidPing team.",
+    "privacy": "Your answer, what you write and your email address are sent to the SolidPing team. The address of this instance is not.",
     "sources": {
       "search": "A search engine",
       "github": "GitHub",

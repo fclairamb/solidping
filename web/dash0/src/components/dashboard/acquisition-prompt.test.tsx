@@ -84,7 +84,17 @@ describe("AcquisitionPromptCard", () => {
       target: { value: "a meetup" },
     });
     fireEvent.click(screen.getByTestId("acquisition-prompt-submit"));
-    expect(onSubmit).toHaveBeenCalledWith("other", "a meetup");
+    expect(onSubmit).toHaveBeenCalledWith("other", "a meetup", "");
+  });
+
+  it("sends the optional details", () => {
+    const onSubmit = vi.fn();
+    render(<AcquisitionPromptCard initialSource="github" onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByTestId("acquisition-prompt-details"), {
+      target: { value: "Looking for a Kuma replacement" },
+    });
+    fireEvent.click(screen.getByTestId("acquisition-prompt-submit"));
+    expect(onSubmit).toHaveBeenCalledWith("github", "", "Looking for a Kuma replacement");
   });
 
   it("cannot be sent without an answer", () => {

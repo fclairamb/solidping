@@ -5,6 +5,7 @@ import { useSetUiState, useUiState } from "@/api/hooks";
 import { useAcquisitionContactUrl, useDeploymentMode } from "@/api/public-config";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  ACQUISITION_DETAILS_MAX,
   ACQUISITION_OTHER_MAX,
   ACQUISITION_SOURCES,
   ACQUISITION_UI_STATE_KEY,
@@ -16,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -37,7 +39,8 @@ interface AcquisitionPromptProps {
  * mode, only organization admins on a self-hosted instance. The answer, or the
  * dismissal, is kept in the user-global `acquisition` ui-state entry so it is
  * never asked twice; the answer is also posted to the SolidPing contact
- * service, which emails it.
+ * service, which emails it. Only the source, the optional texts and the email
+ * are sent: never the page URL or host of the install.
  */
 export function AcquisitionPrompt({ totalChecks, onVisibleChange }: AcquisitionPromptProps) {
   const contactUrl = useAcquisitionContactUrl();
@@ -74,7 +77,7 @@ export function AcquisitionPrompt({ totalChecks, onVisibleChange }: AcquisitionP
 
   return (
     <AcquisitionPromptCard
-      onSubmit={(source, other) => {
+      onSubmit={(source, other, details) => {
         setHidden(true);
         const trimmed = source === "other" ? other.trim().slice(0, ACQUISITION_OTHER_MAX) : "";
         setState.mutate({ source, ...(trimmed ? { other: trimmed } : {}), at: at() });
@@ -83,8 +86,8 @@ export function AcquisitionPrompt({ totalChecks, onVisibleChange }: AcquisitionP
           deploymentMode,
           source,
           other: trimmed,
+          details,
           email: user?.email ?? "",
-          page: window.location.pathname,
         });
       }}
       onDismiss={() => {
@@ -96,7 +99,7 @@ export function AcquisitionPrompt({ totalChecks, onVisibleChange }: AcquisitionP
 }
 
 export interface AcquisitionPromptCardProps {
-  onSubmit?: (source: AcquisitionSource, other: string) => void;
+  onSubmit?: (source: AcquisitionSource, other: string, details: string) => void;
   onDismiss?: () => void;
   /** Preselected answer, for the design reference. */
   initialSource?: AcquisitionSource;
@@ -111,6 +114,7 @@ export function AcquisitionPromptCard({
   const { t } = useTranslation("dashboard");
   const [source, setSource] = useState<AcquisitionSource | undefined>(initialSource);
   const [other, setOther] = useState("");
+  const [details, setDetails] = useState("");
 
   return (
     <Card data-testid="acquisition-prompt">
@@ -121,7 +125,7 @@ export function AcquisitionPromptCard({
           className="min-w-0 flex-1 space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (source) onSubmit?.(source, other);
+            if (source) onSubmit?.(source, other, details);
           }}
         >
           <div className="space-y-0.5">
@@ -170,6 +174,16 @@ export function AcquisitionPromptCard({
               {t("acquisition.send")}
             </Button>
           </div>
+          <Textarea
+            className="w-full sm:max-w-xl"
+            rows={2}
+            value={details}
+            maxLength={ACQUISITION_DETAILS_MAX}
+            placeholder={t("acquisition.detailsPlaceholder")}
+            aria-label={t("acquisition.detailsPlaceholder")}
+            data-testid="acquisition-prompt-details"
+            onChange={(e) => setDetails(e.target.value)}
+          />
           <p className="text-xs text-muted-foreground">{t("acquisition.privacy")}</p>
         </form>
         <Button

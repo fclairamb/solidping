@@ -172,9 +172,10 @@
     "body": "Eine freiwillige Antwort hilft uns zu verstehen, wo man uns findet.",
     "placeholder": "Antwort auswählen",
     "otherPlaceholder": "Wo? (optional)",
+    "detailsPlaceholder": "Möchten Sie uns noch etwas mitteilen? (optional)",
     "send": "Senden",
     "close": "Schließen",
-    "privacy": "Ihre Antwort und Ihre E-Mail-Adresse werden an das SolidPing-Team gesendet.",
+    "privacy": "Ihre Antwort, Ihr Text und Ihre E-Mail-Adresse werden an das SolidPing-Team gesendet. Die Adresse dieser Instanz nicht.",
     "sources": {
       "search": "Eine Suchmaschine",
       "github": "GitHub",

@@ -172,9 +172,10 @@
     "body": "一个可选的回答能帮助我们了解大家从哪里找到我们。",
     "placeholder": "选择一个答案",
     "otherPlaceholder": "在哪里？（可选）",
+    "detailsPlaceholder": "还有什么想告诉我们的吗？（可选）",
     "send": "发送",
     "close": "关闭",
-    "privacy": "您的回答和电子邮件地址将发送给 SolidPing 团队。",
+    "privacy": "您的回答、您填写的内容和电子邮件地址将发送给 SolidPing 团队，本实例的地址不会发送。",
     "sources": {
       "search": "搜索引擎",
       "github": "GitHub",

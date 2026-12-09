@@ -47,8 +47,8 @@ describe("acquisitionFormBody", () => {
     deploymentMode: "saas" as const,
     source: "github" as const,
     other: "ignored",
+    details: "",
     email: "alice@acme.com",
-    page: "/d/orgs/acme",
   };
 
   it("files a SaaS answer under the solidping site and drops `other` unless chosen", () => {
@@ -56,7 +56,6 @@ describe("acquisitionFormBody", () => {
     expect(Object.fromEntries(body)).toEqual({
       site: "solidping",
       form: "acquisition",
-      page: "/d/orgs/acme",
       source: "github",
       email: "alice@acme.com",
     });
@@ -72,6 +71,18 @@ describe("acquisitionFormBody", () => {
     expect(body.get("site")).toBe("solidping-selfhosted");
     expect(body.get("other")).toBe("a meetup");
   });
+
+  it("never names the page or the host of the install", () => {
+    const body = acquisitionFormBody({ ...sub, deploymentMode: "self-hosted" });
+    expect(body.has("page")).toBe(false);
+    for (const value of body.values()) expect(value).not.toContain("/d/orgs");
+  });
+
+  it("sends the optional details as the message, trimmed and capped", () => {
+    expect(acquisitionFormBody(sub).has("message")).toBe(false);
+    const body = acquisitionFormBody({ ...sub, details: `  ${"x".repeat(3000)}  ` });
+    expect(body.get("message")).toBe("x".repeat(2000));
+  });
 });
 
 describe("submitAcquisition", () => {
@@ -80,8 +91,8 @@ describe("submitAcquisition", () => {
     deploymentMode: "saas" as const,
     source: "ai" as const,
     other: "",
+    details: "",
     email: "alice@acme.com",
-    page: "/d/orgs/acme",
   };
 
   it("posts to /api/submit asking for JSON", async () => {
@@ -92,6 +103,7 @@ describe("submitAcquisition", () => {
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ Accept: "application/json" });
     expect(init.credentials).toBe("omit");
+    expect(init.referrerPolicy).toBe("no-referrer");
   });
 
   it("never throws on a network failure", async () => {

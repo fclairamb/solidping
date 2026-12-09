@@ -172,9 +172,10 @@
     "body": "Une réponse facultative nous aide à savoir où l'on nous trouve.",
     "placeholder": "Choisissez une réponse",
     "otherPlaceholder": "Où ? (facultatif)",
+    "detailsPlaceholder": "Autre chose à nous dire ? (facultatif)",
     "send": "Envoyer",
     "close": "Fermer",
-    "privacy": "Votre réponse et votre adresse e-mail sont envoyées à l'équipe SolidPing.",
+    "privacy": "Votre réponse, ce que vous écrivez et votre adresse e-mail sont envoyés à l'équipe SolidPing. L'adresse de cette instance ne l'est pas.",
     "sources": {
       "search": "Un moteur de recherche",
       "github": "GitHub",
