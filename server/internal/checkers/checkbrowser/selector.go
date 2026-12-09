@@ -320,7 +320,10 @@ func (s *Session) tagAria(ctx context.Context, value, nonce string) error {
 			return fmt.Errorf("querying the accessibility tree: %w", err)
 		}
 
-		arg, _ := json.Marshal(nonce)
+		arg, err := json.Marshal(nonce)
+		if err != nil {
+			return fmt.Errorf("encoding the nonce: %w", err)
+		}
 
 		for _, node := range nodes {
 			if node.BackendDOMNodeID == 0 {

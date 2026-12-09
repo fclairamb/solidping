@@ -36,7 +36,8 @@ func TestStartPairing(t *testing.T) {
 		gotAppID.Store(body.AppID)
 		gotDevice.Store(body.DeviceName)
 
-		raw, _ := json.Marshal(freebox.AuthorizeResult{AppToken: "token-x", TrackID: 11})
+		raw, marshalErr := json.Marshal(freebox.AuthorizeResult{AppToken: "token-x", TrackID: 11})
+		assert.NoError(t, marshalErr)
 
 		if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 			t.Logf("encode envelope: %v", err)
@@ -83,7 +84,8 @@ func TestCheckPairingStatusMapsTerminalErrors(t *testing.T) {
 
 			mux := http.NewServeMux()
 			mux.HandleFunc("/api/v4/login/authorize/", func(w http.ResponseWriter, _ *http.Request) {
-				raw, _ := json.Marshal(freebox.PairingStatus{Status: tc.status})
+				raw, marshalErr := json.Marshal(freebox.PairingStatus{Status: tc.status})
+				assert.NoError(t, marshalErr)
 
 				if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 					t.Logf("encode envelope: %v", err)
@@ -125,14 +127,16 @@ func TestValidateConnectionOpensSession(t *testing.T) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v4/login/", func(w http.ResponseWriter, _ *http.Request) {
-		raw, _ := json.Marshal(freebox.LoginChallenge{Challenge: "ch"})
+		raw, marshalErr := json.Marshal(freebox.LoginChallenge{Challenge: "ch"})
+		assert.NoError(t, marshalErr)
 
 		if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 			t.Logf("encode envelope: %v", err)
 		}
 	})
 	mux.HandleFunc("/api/v4/login/session/", func(w http.ResponseWriter, _ *http.Request) {
-		raw, _ := json.Marshal(freebox.SessionResult{SessionToken: "ok"})
+		raw, marshalErr := json.Marshal(freebox.SessionResult{SessionToken: "ok"})
+		assert.NoError(t, marshalErr)
 
 		if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 			t.Logf("encode envelope: %v", err)

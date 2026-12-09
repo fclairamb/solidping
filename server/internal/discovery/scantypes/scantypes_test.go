@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
@@ -98,16 +99,19 @@ func fakeFreebox(t *testing.T) *httptest.Server {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v4/login/", func(w http.ResponseWriter, _ *http.Request) {
-		body, _ := json.Marshal(freebox.LoginChallenge{Challenge: "ch"})
-		_ = json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body})
+		body, marshalErr := json.Marshal(freebox.LoginChallenge{Challenge: "ch"})
+		assert.NoError(t, marshalErr)
+		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
 	})
 	mux.HandleFunc("/api/v4/login/session/", func(w http.ResponseWriter, _ *http.Request) {
-		body, _ := json.Marshal(freebox.SessionResult{SessionToken: "tok"})
-		_ = json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body})
+		body, marshalErr := json.Marshal(freebox.SessionResult{SessionToken: "tok"})
+		assert.NoError(t, marshalErr)
+		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
 	})
 	mux.HandleFunc("/api/v4/lan/browser/pub/", func(w http.ResponseWriter, _ *http.Request) {
-		body, _ := json.Marshal([]freebox.RawLanHost{})
-		_ = json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body})
+		body, marshalErr := json.Marshal([]freebox.RawLanHost{})
+		assert.NoError(t, marshalErr)
+		assert.NoError(t, json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: body}))
 	})
 
 	srv := httptest.NewServer(mux)

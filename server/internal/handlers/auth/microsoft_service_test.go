@@ -121,7 +121,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 				ExpiresIn:   3600,
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -133,7 +133,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 				UserPrincipalName: "test@example.onmicrosoft.com",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -160,7 +160,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 				ExpiresIn:   3600,
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -172,7 +172,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 				UserPrincipalName: "upn@example.onmicrosoft.com",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -348,7 +348,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			resp := MicrosoftTokenResponse{AccessToken: "mock-token", TokenType: "Bearer", ExpiresIn: 3600}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -361,7 +361,7 @@ func TestMicrosoftHandleCallback(t *testing.T) {
 				UserPrincipalName: "",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -503,15 +503,15 @@ func msRunCallback(
 
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(MicrosoftTokenResponse{
+		assert.NoError(t, json.NewEncoder(w).Encode(MicrosoftTokenResponse{
 			AccessToken: "mock-access-token", TokenType: "Bearer", ExpiresIn: 3600, IDToken: idToken,
-		})
+		}))
 	}))
 	t.Cleanup(tokenServer.Close)
 
 	userServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(userInfo)
+		assert.NoError(t, json.NewEncoder(w).Encode(userInfo))
 	}))
 	t.Cleanup(userServer.Close)
 

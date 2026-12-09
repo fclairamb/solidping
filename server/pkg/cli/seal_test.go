@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v3"
 
@@ -49,17 +50,17 @@ func TestSealCommand_SealsForTheServerRecipients(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/api/v1/orgs/acme/check-types" {
-			_ = json.NewEncoder(writer).Encode(map[string]any{
+			assert.NoError(t, json.NewEncoder(writer).Encode(map[string]any{
 				"data": []map[string]any{{"type": "http", "targetFields": []string{"tunnelCheckUid", "url"}}},
-			})
+			}))
 
 			return
 		}
 
 		gotPath, gotQuery, gotAuth = req.URL.Path, req.URL.Query().Get("region"), req.Header.Get("Authorization")
-		_ = json.NewEncoder(writer).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(writer).Encode(map[string]any{
 			"data": []map[string]string{{"recipient": recipient, "fingerprint": credentials.RecipientFingerprint(recipient)}},
-		})
+		}))
 	}))
 	t.Cleanup(server.Close)
 

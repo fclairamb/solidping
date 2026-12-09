@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -136,13 +137,15 @@ func startFakeFreebox(t *testing.T, appToken string, trackID int, status string)
 	mux.HandleFunc("/api/v4/login/authorize/", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodPost:
-			raw, _ := json.Marshal(freebox.AuthorizeResult{AppToken: appToken, TrackID: trackID})
+			raw, marshalErr := json.Marshal(freebox.AuthorizeResult{AppToken: appToken, TrackID: trackID})
+			assert.NoError(t, marshalErr)
 
 			if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 				t.Logf("encode envelope: %v", err)
 			}
 		case http.MethodGet:
-			raw, _ := json.Marshal(freebox.PairingStatus{Status: status})
+			raw, marshalErr := json.Marshal(freebox.PairingStatus{Status: status})
+			assert.NoError(t, marshalErr)
 
 			if err := json.NewEncoder(w).Encode(freebox.APIResponse{Success: true, Result: raw}); err != nil {
 				t.Logf("encode envelope: %v", err)

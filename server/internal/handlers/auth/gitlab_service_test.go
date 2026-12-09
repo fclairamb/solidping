@@ -124,14 +124,14 @@ func newFakeGitLab(t *testing.T, svc *GitLabOAuthService, profile map[string]any
 	mux := http.NewServeMux()
 	mux.HandleFunc("/oauth/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(GitLabTokenResponse{
+		assert.NoError(t, json.NewEncoder(w).Encode(GitLabTokenResponse{
 			AccessToken: "mock-access-token", TokenType: "Bearer", ExpiresIn: 7200,
 			Scope: "read_user openid email",
-		})
+		}))
 	})
 	mux.HandleFunc("/api/v4/user", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(fake.profile)
+		assert.NoError(t, json.NewEncoder(w).Encode(fake.profile))
 	})
 	mux.HandleFunc("/api/v4/user/emails", func(w http.ResponseWriter, _ *http.Request) {
 		fake.emailsHits++
@@ -141,7 +141,7 @@ func newFakeGitLab(t *testing.T, svc *GitLabOAuthService, profile map[string]any
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(fake.emails)
+		assert.NoError(t, json.NewEncoder(w).Encode(fake.emails))
 	})
 
 	fake.server = httptest.NewServer(mux)

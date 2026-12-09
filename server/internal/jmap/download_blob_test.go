@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/jmap"
@@ -20,12 +21,12 @@ func newBlobServer(t *testing.T, blob func(w http.ResponseWriter, r *http.Reques
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/jmap", func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"capabilities":    map[string]any{},
 			"primaryAccounts": map[string]string{jmap.CapabilityMail: "acc 1"},
 			"apiUrl":          srv.URL + "/api",
 			"downloadUrl":     srv.URL + "/dl/{accountId}/{blobId}/{name}?accept={type}",
-		})
+		}))
 	})
 	mux.HandleFunc("/dl/", blob)
 
@@ -99,12 +100,12 @@ func sessionClient(t *testing.T, downloadURL func(base string) string) (*jmap.Cl
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/jmap", func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"capabilities":    map[string]any{},
 			"primaryAccounts": map[string]string{jmap.CapabilityMail: "acc"},
 			"apiUrl":          srv.URL + "/api",
 			"downloadUrl":     downloadURL(srv.URL),
-		})
+		}))
 	})
 	mux.HandleFunc("/dl/", func(w http.ResponseWriter, _ *http.Request) {
 		// Promise more bytes than are sent, then hang up: a truncated body.
