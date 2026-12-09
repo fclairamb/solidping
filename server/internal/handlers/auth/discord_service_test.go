@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -72,15 +73,15 @@ func fakeDiscordEndpoints(
 
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/oauth2/token"):
-			_ = json.NewEncoder(w).Encode(DiscordTokenResponse{
+			assert.NoError(t, json.NewEncoder(w).Encode(DiscordTokenResponse{
 				AccessToken: "mock-access-token",
 				TokenType:   "Bearer",
 				ExpiresIn:   3600,
-			})
+			}))
 		case strings.HasSuffix(r.URL.Path, "/users/@me/guilds"):
-			_ = json.NewEncoder(w).Encode(guilds)
+			assert.NoError(t, json.NewEncoder(w).Encode(guilds))
 		case strings.HasSuffix(r.URL.Path, "/users/@me"):
-			_ = json.NewEncoder(w).Encode(user)
+			assert.NoError(t, json.NewEncoder(w).Encode(user))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

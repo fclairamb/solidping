@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -102,17 +103,17 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 
 	mux.HandleFunc("/oauth2/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(TokenResponse{
+		assert.NoError(t, json.NewEncoder(w).Encode(TokenResponse{
 			AccessToken: "fake-user-access-token",
 			TokenType:   "Bearer",
 			Scope:       botInstallScopes,
 			Guild:       &fake.guild,
-		})
+		}))
 	})
 
 	mux.HandleFunc("/users/@me", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(User{ID: fake.installerID, Username: "alice", Bot: false})
+		assert.NoError(t, json.NewEncoder(w).Encode(User{ID: fake.installerID, Username: "alice", Bot: false}))
 	})
 
 	mux.HandleFunc("/channels/", func(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +135,7 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 		fake.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(MessageResult{ID: "M-POSTED", ChannelID: channelID})
+		assert.NoError(t, json.NewEncoder(w).Encode(MessageResult{ID: "M-POSTED", ChannelID: channelID}))
 	})
 
 	mux.HandleFunc("/users/@me/channels", func(w http.ResponseWriter, r *http.Request) {
@@ -151,7 +152,7 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 		fake.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(ChannelInfo{ID: "DM-" + recipient, Type: ChannelTypeDM})
+		assert.NoError(t, json.NewEncoder(w).Encode(ChannelInfo{ID: "DM-" + recipient, Type: ChannelTypeDM}))
 	})
 
 	mux.HandleFunc("/interactions/", func(w http.ResponseWriter, r *http.Request) {
@@ -171,13 +172,13 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 	mux.HandleFunc("/guilds/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/channels") {
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(fake.channels)
+			assert.NoError(t, json.NewEncoder(w).Encode(fake.channels))
 
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(fake.guild)
+		assert.NoError(t, json.NewEncoder(w).Encode(fake.guild))
 	})
 
 	fake.server = httptest.NewServer(mux)

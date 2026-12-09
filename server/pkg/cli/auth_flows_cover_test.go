@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/stretchr/testify/assert"
 )
 
 // fakeAuthServer answers the login, device-authorization and /auth/me
@@ -29,7 +30,7 @@ func fakeAuthServer(t *testing.T, orgless bool) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		reply := func(status int, v any) {
 			w.WriteHeader(status)
-			_ = json.NewEncoder(w).Encode(v)
+			assert.NoError(t, json.NewEncoder(w).Encode(v))
 		}
 
 		switch r.URL.Path {

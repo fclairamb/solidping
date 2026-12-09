@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/app/services"
@@ -32,10 +33,12 @@ type pollAgent struct {
 	rpcHits int
 }
 
-func taskAnswer(task map[string]any) func(w http.ResponseWriter, id any) {
+func taskAnswer(t *testing.T, task map[string]any) func(w http.ResponseWriter, id any) {
+	t.Helper()
+
 	return func(w http.ResponseWriter, id any) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": id, "result": task})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": id, "result": task}))
 	}
 }
 
@@ -217,8 +220,8 @@ func TestA2ATaskPoll_WorkingThenCompleted(t *testing.T) {
 	r := require.New(t)
 
 	agent := newPollAgent(t,
-		taskAnswer(pollTask("TASK_STATE_WORKING", nil)),
-		taskAnswer(pollTask("TASK_STATE_COMPLETED", map[string]any{"artifacts": []any{map[string]any{
+		taskAnswer(t, pollTask("TASK_STATE_WORKING", nil)),
+		taskAnswer(t, pollTask("TASK_STATE_COMPLETED", map[string]any{"artifacts": []any{map[string]any{
 			"artifactId": "a1", "parts": []any{map[string]any{"text": "Root cause: expired TLS cert on acme.com"}},
 		}}})),
 	)
@@ -275,7 +278,7 @@ func TestA2ATaskPoll_SettledStatesRecordOneComment(t *testing.T) {
 				task["status"] = map[string]any{"state": tc.state, "message": status["message"]}
 			}
 
-			agent := newPollAgent(t, taskAnswer(task))
+			agent := newPollAgent(t, taskAnswer(t, task))
 			env := newPollEnv(t, agent.srv.URL)
 
 			env.run(t, env.config(2, time.Now().Add(time.Minute)))
@@ -298,7 +301,7 @@ func TestA2ATaskPoll_DeadlineStopsWithANote(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	agent := newPollAgent(t, taskAnswer(pollTask("TASK_STATE_WORKING", nil)))
+	agent := newPollAgent(t, taskAnswer(t, pollTask("TASK_STATE_WORKING", nil)))
 	env := newPollEnv(t, agent.srv.URL)
 
 	env.run(t, env.config(30, time.Now().Add(-time.Second)))
@@ -347,7 +350,7 @@ func TestA2ATaskPoll_DeletedIntegrationStopsSilently(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	agent := newPollAgent(t, taskAnswer(pollTask("TASK_STATE_COMPLETED", nil)))
+	agent := newPollAgent(t, taskAnswer(t, pollTask("TASK_STATE_COMPLETED", nil)))
 	env := newPollEnv(t, agent.srv.URL)
 	r.NoError(env.db.DeleteChannel(t.Context(), env.integration.UID))
 

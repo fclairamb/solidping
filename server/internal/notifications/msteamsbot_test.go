@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -49,7 +50,7 @@ func newBotFake(t *testing.T) *botFake {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/oauth/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 3600})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 3600}))
 	})
 	mux.HandleFunc("/v3/conversations/", func(w http.ResponseWriter, req *http.Request) {
 		body, _ := io.ReadAll(req.Body)
@@ -62,7 +63,7 @@ func newBotFake(t *testing.T) *botFake {
 		fake.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"id": "posted-activity-id"})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"id": "posted-activity-id"}))
 	})
 
 	fake.server = httptest.NewServer(mux)

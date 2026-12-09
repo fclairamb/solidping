@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -92,7 +93,8 @@ func newFakeTelegramAPI(t *testing.T) *fakeTelegramAPI {
 				"pending_update_count": 3,
 				"last_error_message":   lastError,
 			}
-			out, _ := json.Marshal(map[string]any{"ok": true, "result": info})
+			out, marshalErr := json.Marshal(map[string]any{"ok": true, "result": info})
+			assert.NoError(t, marshalErr)
 			_, _ = w.Write(out)
 		case "setWebhook":
 			_, _ = w.Write([]byte(`{"ok":true,"result":true}`))

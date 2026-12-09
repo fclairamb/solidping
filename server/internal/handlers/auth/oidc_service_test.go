@@ -73,14 +73,14 @@ func newFakeOIDCIdP(t *testing.T) *fakeOIDCIdP {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"issuer":                                idp.issuerURL(),
 			"authorization_endpoint":                idp.server.URL + "/authorize",
 			"token_endpoint":                        idp.server.URL + "/token",
 			"jwks_uri":                              idp.server.URL + "/jwks",
 			"userinfo_endpoint":                     idp.server.URL + "/userinfo",
 			"id_token_signing_alg_values_supported": []string{"RS256"},
-		})
+		}))
 	})
 	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
 		jwk := josejwk.JSONWebKey{
@@ -91,16 +91,16 @@ func newFakeOIDCIdP(t *testing.T) *fakeOIDCIdP {
 		}
 		set := josejwk.JSONWebKeySet{Keys: []josejwk.JSONWebKey{jwk}}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(set)
+		assert.NoError(t, json.NewEncoder(w).Encode(set))
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"access_token": "fake-access-token",
 			"token_type":   "Bearer",
 			"expires_in":   3600,
 			"id_token":     idp.nextIDToken,
-		})
+		}))
 	})
 
 	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, _ *http.Request) {
@@ -111,7 +111,7 @@ func newFakeOIDCIdP(t *testing.T) *fakeOIDCIdP {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(idp.userInfo)
+		assert.NoError(t, json.NewEncoder(w).Encode(idp.userInfo))
 	})
 
 	idp.server = httptest.NewServer(mux)

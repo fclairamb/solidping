@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/pquerna/otp/totp"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -590,17 +591,17 @@ func TestMicrosoftCallbackRefusesNonMatchingEmail(t *testing.T) {
 
 		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(MicrosoftTokenResponse{
+			assert.NoError(t, json.NewEncoder(w).Encode(MicrosoftTokenResponse{
 				AccessToken: "mock-access-token", TokenType: "Bearer", ExpiresIn: 3600,
-			})
+			}))
 		}))
 		t.Cleanup(tokenServer.Close)
 
 		userServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(MicrosoftUserInfo{
+			assert.NoError(t, json.NewEncoder(w).Encode(MicrosoftUserInfo{
 				ID: "ms-" + upn, DisplayName: "Callback User", Mail: mail, UserPrincipalName: upn,
-			})
+			}))
 		}))
 		t.Cleanup(userServer.Close)
 
@@ -672,18 +673,18 @@ func TestGoogleCallbackRefusesNonMatchingEmail(t *testing.T) {
 
 	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(GoogleTokenResponse{
+		assert.NoError(t, json.NewEncoder(w).Encode(GoogleTokenResponse{
 			AccessToken: "mock-token", TokenType: "Bearer", ExpiresIn: 3600,
-		})
+		}))
 	}))
 	defer tokenServer.Close()
 
 	userInfoServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(GoogleUserInfo{
+		assert.NoError(t, json.NewEncoder(w).Encode(GoogleUserInfo{
 			Sub: "google-outsider", Email: "outsider@gmail.example",
 			EmailVerified: true, Name: "Outsider",
-		})
+		}))
 	}))
 	defer userInfoServer.Close()
 

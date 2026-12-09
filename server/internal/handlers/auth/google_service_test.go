@@ -117,7 +117,7 @@ func TestGoogleHandleCallback(t *testing.T) {
 				ExpiresIn:   3600,
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -130,7 +130,7 @@ func TestGoogleHandleCallback(t *testing.T) {
 				Picture:       "https://example.com/photo.jpg",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userInfoServer.Close()
 
@@ -286,7 +286,7 @@ func TestGoogleHandleCallback(t *testing.T) {
 		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			resp := GoogleTokenResponse{AccessToken: "mock-token", TokenType: "Bearer", ExpiresIn: 3600}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -298,7 +298,7 @@ func TestGoogleHandleCallback(t *testing.T) {
 				Name:          "Unverified User",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userInfoServer.Close()
 

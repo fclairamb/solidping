@@ -11,6 +11,7 @@ import (
 
 	josejwk "github.com/go-jose/go-jose/v4"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -47,11 +48,11 @@ func newFakeBotFramework(t *testing.T) *fakeBotFramework {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/metadata", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"issuer":                                fake.issuer(),
 			"jwks_uri":                              fake.server.URL + "/keys",
 			"id_token_signing_alg_values_supported": []string{"RS256"},
-		})
+		}))
 	})
 	mux.HandleFunc("/keys", func(w http.ResponseWriter, _ *http.Request) {
 		set := josejwk.JSONWebKeySet{Keys: []josejwk.JSONWebKey{{
@@ -61,7 +62,7 @@ func newFakeBotFramework(t *testing.T) *fakeBotFramework {
 			Use:       "sig",
 		}}}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(set)
+		assert.NoError(t, json.NewEncoder(w).Encode(set))
 	})
 
 	fake.server = httptest.NewServer(mux)

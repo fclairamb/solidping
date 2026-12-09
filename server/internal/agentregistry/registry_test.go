@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/agentregistry"
@@ -47,7 +48,7 @@ func newFakeUpstream(t *testing.T) *fakeUpstream {
 	mux.HandleFunc("/token", func(w http.ResponseWriter, req *http.Request) {
 		up.tokenCalls.Add(1)
 		up.sawRepository.Store(req.URL.Query().Get("scope"))
-		_ = json.NewEncoder(w).Encode(map[string]string{"token": testToken})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]string{"token": testToken}))
 	})
 	mux.HandleFunc("/v2/acme/solidping/manifests/", func(w http.ResponseWriter, req *http.Request) {
 		if req.Header.Get("Authorization") != "Bearer "+testToken {

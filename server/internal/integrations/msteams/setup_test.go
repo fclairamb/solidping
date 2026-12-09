@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -132,10 +133,10 @@ func newFakeConnector(t *testing.T) *fakeConnector {
 		fake.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 			"access_token": "fake-bot-token",
 			"expires_in":   3600,
-		})
+		}))
 	})
 	mux.HandleFunc("/v3/conversations/", func(w http.ResponseWriter, req *http.Request) {
 		body, _ := io.ReadAll(req.Body)
@@ -159,7 +160,7 @@ func newFakeConnector(t *testing.T) *fakeConnector {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"id": "activity-" + activity.Type})
+		assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"id": "activity-" + activity.Type}))
 	})
 
 	fake.server = httptest.NewServer(mux)

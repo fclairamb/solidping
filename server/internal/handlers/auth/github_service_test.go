@@ -117,7 +117,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				Scope:       "user:email",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -130,7 +130,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				AvatarURL: "https://avatars.githubusercontent.com/u/12345",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -156,7 +156,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				Scope:       "user:email",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -170,7 +170,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				AvatarURL: "https://avatars.githubusercontent.com/u/67890",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -181,7 +181,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				{Email: "private@example.com", Primary: true, Verified: true},
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(emails)
+			assert.NoError(t, json.NewEncoder(w).Encode(emails))
 		}))
 		defer emailsServer.Close()
 
@@ -336,7 +336,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 		tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			resp := GitHubTokenResponse{AccessToken: "mock-token", TokenType: "bearer", Scope: "user:email"}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer tokenServer.Close()
 
@@ -349,7 +349,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				Email: "",
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(resp)
+			assert.NoError(t, json.NewEncoder(w).Encode(resp))
 		}))
 		defer userServer.Close()
 
@@ -359,7 +359,7 @@ func TestGitHubHandleCallback(t *testing.T) {
 				{Email: "unverified@example.com", Primary: true, Verified: false},
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(emails)
+			assert.NoError(t, json.NewEncoder(w).Encode(emails))
 		}))
 		defer emailsServer.Close()
 

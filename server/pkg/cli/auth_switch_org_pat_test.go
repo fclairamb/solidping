@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/urfave/cli/v3"
 )
 
@@ -26,14 +27,14 @@ func TestAuthSwitchOrgWithPATPrintsGuidance(t *testing.T) {
 
 		switch r.URL.Path {
 		case "/api/v1/auth/me":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 				"user":         map[string]any{"uid": smokeUID, "email": "alice@acme.com"},
 				"organization": map[string]any{"uid": smokeUID, "slug": "acme", "name": "Acme"},
-			})
+			}))
 		case "/api/v1/auth/switch-org":
 			switchCalls.Add(1)
 			w.WriteHeader(http.StatusForbidden)
-			_ = json.NewEncoder(w).Encode(map[string]any{"code": "PAT_FORBIDDEN"})
+			assert.NoError(t, json.NewEncoder(w).Encode(map[string]any{"code": "PAT_FORBIDDEN"}))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
