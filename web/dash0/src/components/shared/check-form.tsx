@@ -64,6 +64,7 @@ import { Switch } from "@/components/ui/switch";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LabelInput } from "@/components/shared/label-input";
+import { CheckGroupSelectItems } from "@/components/shared/check-group-select-items";
 import { NewCheckGroupDialog } from "@/components/shared/new-check-group-dialog";
 import { DocsLink } from "@/components/shared/docs-link";
 import { docsHrefForType } from "@/components/shared/check-type-docs-anchors";
@@ -2677,7 +2678,7 @@ const showSlugFromNameOffer =
                     <SelectTrigger className="flex-1" data-testid="check-group-select"><SelectValue placeholder={t("form.noGroup")} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">{t("form.noGroup")}</SelectItem>
-                      {availableGroups.map((g) => (<SelectItem key={g.uid} value={g.uid}>{g.name}</SelectItem>))}
+                      <CheckGroupSelectItems groups={availableGroups} testIdPrefix="check-group-option-" />
                     </SelectContent>
                   </Select>
                   {/* Creating a group is a write the demo allowlist refuses, so

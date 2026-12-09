@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { CheckGroupSelectItems } from "@/components/shared/check-group-select-items";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const NO_GROUP = "none";
@@ -71,11 +72,7 @@ export function MoveGroupBulkDialog({
             <SelectItem value={NO_GROUP} data-testid="move-group-option-none">
               {t("bulkSelection.move.none")}
             </SelectItem>
-            {groups.map((group) => (
-              <SelectItem key={group.uid} value={group.uid} data-testid={`move-group-option-${group.slug}`}>
-                {group.name}
-              </SelectItem>
-            ))}
+            <CheckGroupSelectItems groups={groups} testIdPrefix="move-group-option-" />
           </SelectContent>
         </Select>
         <AlertDialogFooter>
