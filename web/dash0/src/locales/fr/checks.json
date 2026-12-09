@@ -18,7 +18,9 @@
     "selected_one": "{{count}} sélectionné",
     "selected_other": "{{count}} sélectionnés",
     "group": "Groupe",
-    "ungrouped": "Sans groupe"
+    "ungrouped": "Sans groupe",
+    "typeSearchPlaceholder": "Filtrer par type…",
+    "groupSearchPlaceholder": "Filtrer par groupe…"
   },
   "resetFilters": "Réinitialiser",
   "resultCount_one": "{{count}} contrôle",

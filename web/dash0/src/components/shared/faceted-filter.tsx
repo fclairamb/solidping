@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterTrigger } from "@/components/shared/filter-trigger";
-import { facetedFilterBadges } from "@/lib/faceted-filter";
+import { facetedFilterBadges, filterFacetedOptions } from "@/lib/faceted-filter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -22,6 +23,14 @@ export interface FacetedFilterProps {
   title: string;
   /** data-testid on the trigger button, e.g. "status-filter". */
   testId?: string;
+  /**
+   * When set, the popover opens with a text input (this is its placeholder)
+   * that narrows the list as you type, like the label filter's "Filter by
+   * label…". Matches the label or the value, case-insensitively, as a
+   * substring (see `filterFacetedOptions`). Enter toggles the first match.
+   * Leave it unset for short fixed lists (status).
+   */
+  searchPlaceholder?: string;
 }
 
 // FacetedFilter is the checks-list multi-select popover: a trigger showing the
@@ -41,8 +50,12 @@ export function FacetedFilter({
   onChange,
   title,
   testId,
+  searchPlaceholder,
 }: FacetedFilterProps) {
   const { t } = useTranslation("checks");
+  const { t: tCommon } = useTranslation("common");
+  const [query, setQuery] = useState("");
+  const visible = searchPlaceholder ? filterFacetedOptions(options, query) : options;
   const selectedSet = new Set(selected);
   const badges = facetedFilterBadges(selected, options, (count) =>
     t("filters.selected", { count }),
@@ -57,7 +70,12 @@ export function FacetedFilter({
   };
 
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        // Start each opening with the full list.
+        if (!open) setQuery("");
+      }}
+    >
       <PopoverTrigger asChild>
         <FilterTrigger
           title={title}
@@ -66,9 +84,33 @@ export function FacetedFilter({
           data-testid={testId}
         />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 p-1">
-        <div className="flex max-h-72 flex-col overflow-y-auto">
-          {options.map((option) => {
+      <PopoverContent align="start" className={searchPlaceholder ? "w-64 p-0" : "w-56 p-1"}>
+        {searchPlaceholder && (
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && visible.length > 0) {
+                e.preventDefault();
+                toggle(visible[0].value);
+              }
+            }}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            className="w-full border-0 border-b border-border bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground"
+            data-testid={testId ? `${testId}-search` : undefined}
+          />
+        )}
+        <div
+          className={`flex max-h-72 flex-col overflow-y-auto${searchPlaceholder ? " p-1" : ""}`}
+        >
+          {visible.length === 0 && (
+            <p className="px-2 py-1.5 text-sm text-muted-foreground">
+              {tCommon("labelPicker.noMatches")}
+            </p>
+          )}
+          {visible.map((option) => {
             const checked = selectedSet.has(option.value);
             return (
               <label
