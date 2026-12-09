@@ -18,7 +18,9 @@
     "selected_one": "已选择 {{count}} 个",
     "selected_other": "已选择 {{count}} 个",
     "group": "分组",
-    "ungrouped": "未分组"
+    "ungrouped": "未分组",
+    "typeSearchPlaceholder": "按类型筛选…",
+    "groupSearchPlaceholder": "按分组筛选…"
   },
   "resetFilters": "重置",
   "resultCount_one": "{{count}} 个监控项",

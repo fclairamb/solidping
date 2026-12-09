@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  filterFacetedOptions,
   facetedFilterBadges,
   parseFacetedFilterParam,
   serializeFacetedFilterParam,
@@ -87,5 +88,33 @@ describe("facetedFilterBadges", () => {
       "Down",
       "Up",
     ]);
+  });
+});
+
+describe("filterFacetedOptions", () => {
+  const options = [
+    { value: "databases", label: "Databases" },
+    { value: "tcp", label: "TCP" },
+    { value: "http", label: "HTTP" },
+    { value: "pgsql", label: "PostgreSQL" },
+  ];
+
+  it("keeps every option for a blank query", () => {
+    expect(filterFacetedOptions(options, "")).toEqual(options);
+    expect(filterFacetedOptions(options, "   ")).toEqual(options);
+  });
+
+  it("matches the label case-insensitively, as a substring", () => {
+    expect(filterFacetedOptions(options, "Dat").map((o) => o.value)).toEqual(["databases"]);
+    expect(filterFacetedOptions(options, "tcp").map((o) => o.value)).toEqual(["tcp"]);
+    expect(filterFacetedOptions(options, "gres").map((o) => o.value)).toEqual(["pgsql"]);
+  });
+
+  it("matches the raw value too", () => {
+    expect(filterFacetedOptions(options, "PGSQL").map((o) => o.value)).toEqual(["pgsql"]);
+  });
+
+  it("returns nothing when no option matches", () => {
+    expect(filterFacetedOptions(options, "zzz")).toEqual([]);
   });
 });
