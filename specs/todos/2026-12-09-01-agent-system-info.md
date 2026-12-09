@@ -86,6 +86,11 @@ So the data is neither collected, sent, stored, nor shown.
    org admins run their own agents. Trade-off: one more column on an already wide table; keep it
    compact (`os/arch`, details in the tooltip).
 
+## Resolved open questions
+
+1. Report os, arch, kernel, OS name, CPU count and Go version. Leave hostname and total memory out. (autopilot: recommended answer)
+2. Show it on both the fleet agents page and the org's private locations page, as a compact `os/arch` column with the details in a tooltip. (autopilot: recommended answer)
+
 ## Closing the issue
 
 Cite `fclairamb/solidping-business#147` in the PR body (not `#147`, which points at this repo). The
