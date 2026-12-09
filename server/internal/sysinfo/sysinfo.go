@@ -1,6 +1,7 @@
 // Package sysinfo describes the host an agent runs on: the operating system,
 // architecture, kernel, distribution, CPU count (spec
-// 2026-12-09-01). Nothing identifying (no hostname) and no subprocess.
+// 2026-12-09-01), and the app that wraps the binary when there is one (spec
+// 2026-12-09-02). Nothing identifying (no hostname) and no subprocess.
 package sysinfo
 
 import (
@@ -22,7 +23,22 @@ type Info struct {
 	Kernel string `json:"kernel,omitempty"`
 	OSName string `json:"osName,omitempty"`
 	CPUs   int    `json:"cpus,omitempty"`
+	// Wrapper is the app that launched the binary and owns its lifecycle
+	// (spec 2026-12-09-02), e.g. the Android app. Zero for a binary run on
+	// its own.
+	Wrapper Wrapper `json:"wrapper,omitzero"`
 }
+
+// Wrapper names the app that wraps the binary and its version. The binary
+// never guesses it: the wrapper passes it (SP_AGENT_WRAPPER_NAME and
+// SP_AGENT_WRAPPER_VERSION).
+type Wrapper struct {
+	Name    string `json:"name,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
+// MaxWrapperLen caps the wrapper name and version.
+const MaxWrapperLen = 64
 
 // maxCPUs bounds a reported CPU count to something plausible.
 const maxCPUs = 100000
@@ -49,6 +65,13 @@ func Sanitize(info *Info) {
 	info.Arch = clean(info.Arch)
 	info.Kernel = clean(info.Kernel)
 	info.OSName = clean(info.OSName)
+	info.Wrapper.Name = capRunes(clean(info.Wrapper.Name), MaxWrapperLen)
+	info.Wrapper.Version = capRunes(clean(info.Wrapper.Version), MaxWrapperLen)
+
+	// A version without a name says nothing about what wraps the binary.
+	if info.Wrapper.Name == "" {
+		info.Wrapper = Wrapper{}
+	}
 
 	if info.CPUs < 0 || info.CPUs > maxCPUs {
 		info.CPUs = 0
@@ -67,9 +90,13 @@ func clean(value string) string {
 		return -1
 	}, value))
 
+	return capRunes(value, MaxLen)
+}
+
+func capRunes(value string, limit int) string {
 	runes := []rune(value)
-	if len(runes) > MaxLen {
-		value = strings.TrimSpace(string(runes[:MaxLen]))
+	if len(runes) > limit {
+		value = strings.TrimSpace(string(runes[:limit]))
 	}
 
 	return value

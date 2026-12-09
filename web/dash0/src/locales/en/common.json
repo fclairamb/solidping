@@ -250,6 +250,10 @@
     "os": "OS: {{value}}",
     "kernel": "Kernel: {{value}}",
     "cpus_one": "{{count}} CPU",
-    "cpus_other": "{{count}} CPUs"
+    "cpus_other": "{{count}} CPUs",
+    "app": "App: {{value}}",
+    "wrappers": {
+      "android": "Android app"
+    }
   }
 }
