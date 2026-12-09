@@ -117,5 +117,6 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	}
 
 	worker = workerRow(t, e, enrolled.AgentUID)
-	r.Equal(&models.AgentSystem{OS: "darwin", Arch: "arm64"}, worker.AgentSystem, "a partial report replaces the whole value")
+	r.Equal(&models.AgentSystem{OS: "darwin", Arch: "arm64"}, worker.AgentSystem,
+		"a partial report replaces the whole value")
 }

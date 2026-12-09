@@ -867,14 +867,6 @@ func systemOf(worker *models.Worker) *AgentSystem {
 	}
 }
 
-func deref(value *string) string {
-	if value == nil {
-		return ""
-	}
-
-	return *value
-}
-
 // agentVersions resolves each agent's self-reported build version
 // (workers.version) keyed by agent UID, via the deterministic worker slug
 // (agentcrypto.WorkerSlug) every enrolled agent's worker row uses — the

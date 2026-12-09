@@ -3,8 +3,12 @@ package models
 import (
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"fmt"
 )
+
+// ErrAgentSystemScanType is returned when AgentSystem.Scan gets an unsupported type.
+var ErrAgentSystemScanType = errors.New("unsupported type for AgentSystem.Scan")
 
 // AgentSystem is the host an agent runs on, as it reported it (spec
 // 2026-12-09-01), stored as one JSON column (workers.agent_system). An empty
@@ -31,17 +35,17 @@ func (s AgentSystem) Value() (driver.Value, error) {
 func (s *AgentSystem) Scan(value any) error {
 	var data []byte
 
-	switch v := value.(type) {
+	switch raw := value.(type) {
 	case nil:
 		*s = AgentSystem{}
 
 		return nil
 	case []byte:
-		data = v
+		data = raw
 	case string:
-		data = []byte(v)
+		data = []byte(raw)
 	default:
-		return fmt.Errorf("unsupported type for AgentSystem: %T", value)
+		return fmt.Errorf("%w: %T", ErrAgentSystemScanType, value)
 	}
 
 	if err := json.Unmarshal(data, s); err != nil {
