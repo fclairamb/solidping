@@ -589,7 +589,7 @@
     }
   },
   "accessRedirect": {
-    "toast": "你无权访问 {{requested}}，或该组织不存在，改为显示 {{shown}}。",
+    "toast": "你无权访问 {{requested}}，改为显示 {{shown}}。",
     "notFound": "组织 {{requested}} 不存在。",
     "notFoundShowing": "组织 {{requested}} 不存在，改为显示 {{shown}}。",
     "requestAccess": "申请访问",
