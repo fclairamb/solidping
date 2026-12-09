@@ -407,7 +407,7 @@ sidebar, a one-time prompt on the dashboard home, one startup log line and one C
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_APP_STARPROMPT` | `true` | Set to `false` to hide the sidebar link and the prompt and silence the log and CLI lines |
-| `SP_APP_ACQUISITIONPROMPT` | `true` | Asks once, after the first check, how the user heard about SolidPing. Every user is asked in SaaS mode, organization admins only on a self-hosted instance. The answer and the user's email are sent from the browser to `https://contact.solidping.io`. Set to `false` to never ask |
+| `SP_APP_ACQUISITIONPROMPT` | `true` | Asks once, after the first check, how the user heard about SolidPing. Every user is asked in SaaS mode, organization admins only on a self-hosted instance. The answer, an optional free text and the user's email are sent from the browser to `https://contact.solidping.io`, never the address of the instance. Set to `false` to never ask |
 
 ### Observability
 

@@ -7,6 +7,9 @@ import type { DeploymentMode } from "@/lib/marketing-url";
  * self-hosted instance only organization admins are, since they are the ones
  * who chose to install it. The answer is posted by the browser to the SolidPing
  * contact service, which emails it: no analytics is involved.
+ *
+ * Only the source, the optional free texts and the email are sent. Never the
+ * page URL or the host: on a self-hosted instance they name a private install.
  */
 
 /** User-global ui-state key keeping the answer or the dismissal. */
@@ -35,6 +38,9 @@ export interface AcquisitionUiState {
 
 /** Longest free-text answer kept (the contact service accepts far more). */
 export const ACQUISITION_OTHER_MAX = 200;
+
+/** Longest optional "more details" text sent (the contact service takes 10 000). */
+export const ACQUISITION_DETAILS_MAX = 2000;
 
 export interface AcquisitionPromptInput {
   /** Public config `acquisitionPrompt.enabled`. */
@@ -70,9 +76,9 @@ export interface AcquisitionSubmission {
   deploymentMode: DeploymentMode;
   source: AcquisitionSource;
   other: string;
+  /** Optional free text for users who want to tell more. */
+  details: string;
   email: string;
-  /** Path of the page the answer was given on. */
-  page: string;
 }
 
 /** The form body the contact service expects (`POST /api/submit`). */
@@ -80,11 +86,12 @@ export function acquisitionFormBody(sub: AcquisitionSubmission): URLSearchParams
   const body = new URLSearchParams();
   body.set("site", acquisitionSite(sub.deploymentMode));
   body.set("form", "acquisition");
-  body.set("page", sub.page);
   body.set("source", sub.source);
   if (sub.source === "other" && sub.other.trim()) {
     body.set("other", sub.other.trim().slice(0, ACQUISITION_OTHER_MAX));
   }
+  const details = sub.details.trim().slice(0, ACQUISITION_DETAILS_MAX);
+  if (details) body.set("message", details);
   body.set("email", sub.email);
 
   return body;
@@ -105,6 +112,8 @@ export async function submitAcquisition(
       headers: { Accept: "application/json" },
       body: acquisitionFormBody(sub),
       credentials: "omit",
+      // The Referer would name the install's host and page.
+      referrerPolicy: "no-referrer",
       mode: "cors",
     });
 

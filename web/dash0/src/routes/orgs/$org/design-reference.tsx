@@ -7860,7 +7860,7 @@ function AcquisitionPromptSection() {
 <AcquisitionPrompt totalChecks={stats.total} onVisibleChange={setVisible} />
 
 // Presentation only:
-<AcquisitionPromptCard onSubmit={(source, other) => send(source, other)} onDismiss={dismiss} />`;
+<AcquisitionPromptCard onSubmit={(source, other, details) => send(source, other, details)} onDismiss={dismiss} />`;
 
   return (
     <Section

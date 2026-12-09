@@ -172,9 +172,10 @@
     "body": "Una respuesta opcional nos ayuda a saber dónde nos encuentran.",
     "placeholder": "Elija una respuesta",
     "otherPlaceholder": "¿Dónde? (opcional)",
+    "detailsPlaceholder": "¿Algo más que quiera contarnos? (opcional)",
     "send": "Enviar",
     "close": "Cerrar",
-    "privacy": "Su respuesta y su dirección de correo se envían al equipo de SolidPing.",
+    "privacy": "Su respuesta, lo que escriba y su dirección de correo se envían al equipo de SolidPing. La dirección de esta instancia, no.",
     "sources": {
       "search": "Un buscador",
       "github": "GitHub",
