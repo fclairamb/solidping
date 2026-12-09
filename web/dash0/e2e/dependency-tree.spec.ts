@@ -411,6 +411,51 @@ test.describe("Dependency tree", () => {
     }
   });
 
+  test("hovering a node reveals a focus button that switches focus without opening the panel", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("nodefocus");
+
+    const parent = await createCheck(page, token, `${MARKER} nf parent`, UP_URL);
+    const child = await createCheck(page, token, `${MARKER} nf child`, UP_URL);
+    try {
+      await addDependency(page, token, child, parent);
+      await openDependencyTree(page, MARKER);
+
+      const childNode = page.locator(nodeLocator(child));
+      const childButton = childNode.getByTestId("dt-node-focus-button");
+      // Hidden until the node is hovered, so the graph stays uncluttered.
+      await expect(childButton).toBeHidden();
+      await childNode.hover();
+      await expect(childButton).toBeVisible();
+      await childButton.click();
+
+      await expect(page).toHaveURL(new RegExp(`focus=${child}`));
+      // Focusing from the node must not open the detail panel.
+      await expect(page).not.toHaveURL(/sel=/);
+      await expect(page.getByTestId("dependency-tree-panel")).toBeHidden();
+      await expect(page.getByTestId("dependency-tree-clear-focus")).toBeVisible();
+
+      // Switch focus straight to the other node.
+      const parentNode = page.locator(nodeLocator(parent));
+      await parentNode.hover();
+      await parentNode.getByTestId("dt-node-focus-button").click();
+      await expect(page).toHaveURL(new RegExp(`focus=${parent}`));
+
+      // The focused node keeps its button visible; clicking it clears focus.
+      await page.mouse.move(0, 0);
+      const parentButton = parentNode.getByTestId("dt-node-focus-button");
+      await expect(parentButton).toBeVisible();
+      await expect(parentButton).toHaveAttribute("data-focused", "true");
+      await parentButton.click();
+      await expect(page).not.toHaveURL(/focus=/);
+    } finally {
+      await deleteChecks(page, token, [parent, child]);
+    }
+  });
+
   test("the default depth hides deeper nodes behind the +N affordance; Expand all reveals them", async ({
     authenticatedPage,
   }) => {
