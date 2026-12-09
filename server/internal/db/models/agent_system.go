@@ -19,10 +19,20 @@ type AgentSystem struct {
 	Kernel string `json:"kernel,omitempty"`
 	OSName string `json:"osName,omitempty"`
 	CPUs   int    `json:"cpus,omitempty"`
+	// Wrapper is the app that launched the binary (spec 2026-12-09-02);
+	// zero when the binary runs on its own.
+	Wrapper AgentWrapper `json:"wrapper,omitzero"`
 }
 
-// Value implements the driver.Valuer interface for database storage.
-func (s AgentSystem) Value() (driver.Value, error) {
+// AgentWrapper names the app wrapping an agent's binary and its version.
+type AgentWrapper struct {
+	Name    string `json:"name,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
+// Value implements the driver.Valuer interface for database storage. A nil
+// column never reaches it: the field is nullzero.
+func (s *AgentSystem) Value() (driver.Value, error) {
 	data, err := json.Marshal(s)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal AgentSystem: %w", err)

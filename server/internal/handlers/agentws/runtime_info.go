@@ -72,9 +72,12 @@ func (h *Handler) recordRuntimeInfo(ctx context.Context, state *connState, repor
 	}
 
 	if !report.system.IsZero() {
-		query = query.Set("agent_system = ?", models.AgentSystem{
+		query = query.Set("agent_system = ?", &models.AgentSystem{
 			OS: report.system.OS, Arch: report.system.Arch, Kernel: report.system.Kernel,
 			OSName: report.system.OSName, CPUs: report.system.CPUs,
+			Wrapper: models.AgentWrapper{
+				Name: report.system.Wrapper.Name, Version: report.system.Wrapper.Version,
+			},
 		})
 	}
 

@@ -851,6 +851,15 @@ type AgentSystem struct {
 	Kernel string `json:"kernel"`
 	OSName string `json:"osName"`
 	CPUs   int    `json:"cpus"`
+	// Wrapper is the app that launched the binary (spec 2026-12-09-02),
+	// absent when the binary runs on its own.
+	Wrapper *AgentWrapper `json:"wrapper,omitempty"`
+}
+
+// AgentWrapper is the app wrapping an agent's binary, and its version.
+type AgentWrapper struct {
+	Name    string `json:"name"`
+	Version string `json:"version,omitempty"`
 }
 
 // systemOf builds the API view of a worker's system column; nil when the
@@ -862,9 +871,15 @@ func systemOf(worker *models.Worker) *AgentSystem {
 
 	stored := worker.AgentSystem
 
-	return &AgentSystem{
+	system := &AgentSystem{
 		OS: stored.OS, Arch: stored.Arch, Kernel: stored.Kernel, OSName: stored.OSName, CPUs: stored.CPUs,
 	}
+
+	if stored.Wrapper.Name != "" {
+		system.Wrapper = &AgentWrapper{Name: stored.Wrapper.Name, Version: stored.Wrapper.Version}
+	}
+
+	return system
 }
 
 // agentVersions resolves each agent's self-reported build version

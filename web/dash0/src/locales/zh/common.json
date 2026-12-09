@@ -250,6 +250,10 @@
     "os": "操作系统：{{value}}",
     "kernel": "内核：{{value}}",
     "cpus_one": "{{count}} 个 CPU",
-    "cpus_other": "{{count}} 个 CPU"
+    "cpus_other": "{{count}} 个 CPU",
+    "app": "应用：{{value}}",
+    "wrappers": {
+      "android": "Android 应用"
+    }
   }
 }

@@ -87,6 +87,7 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 
 	system := &sysinfo.Info{
 		OS: "linux", Arch: "arm64", Kernel: "6.1.0\x00-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
+		Wrapper: sysinfo.Wrapper{Name: "android", Version: "0.2.1"},
 	}
 
 	resp := roundTrip(t, conn, agentcrypto.ClientFrame{
@@ -98,6 +99,7 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	worker := workerRow(t, e, enrolled.AgentUID)
 	r.Equal(&models.AgentSystem{
 		OS: "linux", Arch: "arm64", Kernel: "6.1.0-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
+		Wrapper: models.AgentWrapper{Name: "android", Version: "0.2.1"},
 	}, worker.AgentSystem, "non-printable characters are dropped")
 
 	resp = roundTrip(t, conn, agentcrypto.ClientFrame{
