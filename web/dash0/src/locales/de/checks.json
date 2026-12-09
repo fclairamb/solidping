@@ -620,6 +620,8 @@
     "callerRemoteAddr": "Quell-IP",
     "callerHttpMethod": "Methode",
     "output": "Ausgabe",
+    "rawResult": "Rohergebnis",
+    "rawResultSummary": "Das Ergebnis genau so, wie die API es zurückgibt.",
     "data": "Daten",
     "viewAll": "Alle Ergebnisse dieses Checks anzeigen",
     "fallback": {
