@@ -28,6 +28,11 @@ Key properties:
   To keep the server from ever seeing them, seal them in your browser:
   [browser-sealed secrets](./browser-sealed-secrets.md).
 
+:::tip Run it on a phone
+The agent also ships as an Android app: a spare phone on your Wi-Fi, office LAN or mobile data
+becomes a private location. See [Android agent app](./android-agent.md).
+:::
+
 ## 1. Create a private location
 
 In the dashboard: **Organization → Private locations → Add location**. A
@@ -51,7 +56,10 @@ agent**, and expires after 24 hours by default.
 ## 3. Run the agent
 
 The agent is the standard SolidPing container in agent mode — no separate
-binary, no database:
+binary, no database. (On Android, install the [Android agent app](./android-agent.md)
+instead and paste the token there.)
+
+With Docker:
 
 ```bash
 docker run -d --name solidping-agent \
