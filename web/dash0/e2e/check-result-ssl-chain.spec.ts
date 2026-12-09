@@ -75,5 +75,14 @@ test.describe("Result detail output cards", () => {
     const dump = page.getByTestId("result-output");
     await expect(dump).toContainText("certificate valid");
     await expect(dump).not.toContainText("E2E Root CA");
+    // The Output is a key/value table, one row per remaining key.
+    await expect(dump.getByRole("row", { name: /chainVerified/ })).toContainText("true");
+
+    // The whole raw result stays reachable, collapsed at the bottom.
+    const raw = page.getByTestId("result-raw");
+    await expect(raw).toBeHidden();
+    await page.getByTestId("result-raw-toggle").click();
+    await expect(raw).toContainText("E2E Root CA");
+    await expect(raw).toContainText('"soonestExpiring"');
   });
 });

@@ -620,6 +620,8 @@
     "callerRemoteAddr": "IP de origen",
     "callerHttpMethod": "Método",
     "output": "Salida",
+    "rawResult": "Resultado sin procesar",
+    "rawResultSummary": "El resultado tal como lo devuelve la API.",
     "data": "Datos",
     "viewAll": "Ver todos los resultados de esta comprobación",
     "fallback": {
