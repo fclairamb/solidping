@@ -34,7 +34,6 @@ func TestCollect(t *testing.T) {
 	r.Equal(runtime.GOOS, info.OS)
 	r.Equal(runtime.GOARCH, info.Arch)
 	r.Positive(info.CPUs)
-	r.Equal(runtime.Version(), info.GoVersion)
 	r.False(info.IsZero())
 	zero := sysinfo.Info{}
 	r.True(zero.IsZero())

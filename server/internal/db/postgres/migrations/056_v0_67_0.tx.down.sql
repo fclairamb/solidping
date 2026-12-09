@@ -6,4 +6,3 @@ alter table workers drop column if exists agent_arch;
 alter table workers drop column if exists agent_kernel;
 alter table workers drop column if exists agent_os_name;
 alter table workers drop column if exists agent_cpus;
-alter table workers drop column if exists agent_go_version;

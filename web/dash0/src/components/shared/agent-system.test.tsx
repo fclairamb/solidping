@@ -26,7 +26,7 @@ describe("AgentSystemCell", () => {
   it("shows os/arch for a full report", () => {
     render(
       <AgentSystemCell
-        system={{ os: "linux", arch: "arm64", kernel: "6.1.0", osName: "Debian", cpus: 4, goVersion: "go1.27" }}
+        system={{ os: "linux", arch: "arm64", kernel: "6.1.0", osName: "Debian", cpus: 4 }}
         data-testid="sys"
       />
     );

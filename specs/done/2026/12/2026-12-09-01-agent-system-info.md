@@ -51,7 +51,7 @@ So the data is neither collected, sent, stored, nor shown.
      `/usr/lib/os-release`) on Linux; on macOS `sw_vers -productVersion` is NOT worth a subprocess:
      leave it empty. Inside a container this is the image's distro, which is still useful and
      honest (label it "OS", not "host OS").
-   - `cpus`: `runtime.NumCPU()`; `goVersion`: `runtime.Version()`.
+   - `cpus`: `runtime.NumCPU()`.
    - Collected once at startup (it does not change for the life of the process), each string trimmed
      and capped (e.g. 128 chars).
 2. **Wire**: add an optional `System *SystemInfo` (`json:"system,omitempty"`) to `ClientFrame`, sent
@@ -62,12 +62,12 @@ So the data is neither collected, sent, stored, nor shown.
    `agent_go_version`. Record them in `recordRuntimeInfo` (extend `runtimeReport` so the
    "once per connection, again on change" dedup covers them). Validate server side: drop non-printable
    characters and cap lengths; an absent report leaves the row unchanged.
-4. **API**: add `system: {os, arch, kernel, osName, cpus, goVersion} | null` to the agent response in
+4. **API**: add `system: {os, arch, kernel, osName, cpus} | null` to the agent response in
    `handlers/agents/service.go` (both org and system list), and to `openapi.yaml`. `null` = never
    reported.
 5. **UI**:
    - Fleet page (`server.agents.tsx`): a "System" column showing `linux/arm64` with a tooltip (or
-     second muted line) for the OS name, kernel, CPU count and Go version; "unknown" when `null`.
+     second muted line) for the OS name, kernel and CPU count; "unknown" when `null`.
      `data-testid="fleet-agent-system-<uid>"`.
    - Org private locations page: same compact cell.
    - i18n keys in every locale of `server` (and the org page's namespace).
@@ -90,6 +90,7 @@ So the data is neither collected, sent, stored, nor shown.
 
 1. Report os, arch, kernel, OS name, CPU count and Go version. Leave hostname and total memory out. (autopilot: recommended answer)
 2. Show it on both the fleet agents page and the org's private locations page, as a compact `os/arch` column with the details in a tooltip. (autopilot: recommended answer)
+3. Go version dropped on review (Florent, 2026-12-09): it is not reported, stored or shown.
 
 ## Closing the issue
 

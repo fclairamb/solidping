@@ -1,5 +1,5 @@
 // Package sysinfo describes the host an agent runs on: the operating system,
-// architecture, kernel, distribution, CPU count and Go version (spec
+// architecture, kernel, distribution, CPU count (spec
 // 2026-12-09-01). Nothing identifying (no hostname) and no subprocess.
 package sysinfo
 
@@ -17,12 +17,11 @@ const MaxLen = 128
 
 // Info is the system report an agent sends and the server stores.
 type Info struct {
-	OS        string `json:"os,omitempty"`
-	Arch      string `json:"arch,omitempty"`
-	Kernel    string `json:"kernel,omitempty"`
-	OSName    string `json:"osName,omitempty"`
-	CPUs      int    `json:"cpus,omitempty"`
-	GoVersion string `json:"goVersion,omitempty"`
+	OS     string `json:"os,omitempty"`
+	Arch   string `json:"arch,omitempty"`
+	Kernel string `json:"kernel,omitempty"`
+	OSName string `json:"osName,omitempty"`
+	CPUs   int    `json:"cpus,omitempty"`
 }
 
 // maxCPUs bounds a reported CPU count to something plausible.
@@ -32,12 +31,11 @@ const maxCPUs = 100000
 // process: call it once, at startup.
 func Collect() Info {
 	info := Info{
-		OS:        runtime.GOOS,
-		Arch:      runtime.GOARCH,
-		Kernel:    kernelRelease(),
-		OSName:    osName(),
-		CPUs:      runtime.NumCPU(),
-		GoVersion: runtime.Version(),
+		OS:     runtime.GOOS,
+		Arch:   runtime.GOARCH,
+		Kernel: kernelRelease(),
+		OSName: osName(),
+		CPUs:   runtime.NumCPU(),
 	}
 	Sanitize(&info)
 
@@ -51,7 +49,6 @@ func Sanitize(info *Info) {
 	info.Arch = clean(info.Arch)
 	info.Kernel = clean(info.Kernel)
 	info.OSName = clean(info.OSName)
-	info.GoVersion = clean(info.GoVersion)
 
 	if info.CPUs < 0 || info.CPUs > maxCPUs {
 		info.CPUs = 0

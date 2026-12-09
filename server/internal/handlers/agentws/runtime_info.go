@@ -76,8 +76,7 @@ func (h *Handler) recordRuntimeInfo(ctx context.Context, state *connState, repor
 			Set("agent_arch = ?", nullable(report.system.Arch)).
 			Set("agent_kernel = ?", nullable(report.system.Kernel)).
 			Set("agent_os_name = ?", nullable(report.system.OSName)).
-			Set("agent_cpus = ?", nullableInt(report.system.CPUs)).
-			Set("agent_go_version = ?", nullable(report.system.GoVersion))
+			Set("agent_cpus = ?", nullableInt(report.system.CPUs))
 	}
 
 	if _, err := query.Exec(ctx); err != nil {

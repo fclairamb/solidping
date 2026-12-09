@@ -13,7 +13,6 @@ export interface AgentSystemInfo {
   kernel?: string;
   osName?: string;
   cpus?: number;
-  goVersion?: string;
 }
 
 /** `linux/arm64`, or whichever half is known; "" when neither is. */
@@ -22,7 +21,7 @@ export function agentSystemLabel(system?: AgentSystemInfo | null): string {
 }
 
 /**
- * Compact `os/arch` cell with the details (OS name, kernel, CPUs, Go version)
+ * Compact `os/arch` cell with the details (OS name, kernel, CPUs)
  * in a tooltip. `null` (never reported) reads "unknown".
  */
 export function AgentSystemCell({
@@ -47,7 +46,6 @@ export function AgentSystemCell({
   if (system.osName) details.push(t("agentSystem.os", { value: system.osName }));
   if (system.kernel) details.push(t("agentSystem.kernel", { value: system.kernel }));
   if (system.cpus) details.push(t("agentSystem.cpus", { count: system.cpus }));
-  if (system.goVersion) details.push(t("agentSystem.go", { value: system.goVersion }));
 
   return (
     <TooltipProvider>

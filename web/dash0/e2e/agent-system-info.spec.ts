@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./fixtures";
 
 // Spec 2026-12-09-01: an agent reports its host (os/arch, OS name, kernel,
-// CPUs, Go version); the fleet agents page and the org's private locations
+// CPUs); the fleet agents page and the org's private locations
 // page show it as a compact `os/arch` cell, "unknown" when never reported.
 
 function agent(uid: string, system: unknown) {
@@ -35,7 +35,6 @@ async function mockAgents(page: Page, url: string) {
             kernel: "6.1.0",
             osName: "Debian GNU/Linux 12",
             cpus: 4,
-            goVersion: "go1.27.5",
           }),
           agent("never", null),
         ],
@@ -62,7 +61,6 @@ test.describe("Agent system info", () => {
     await expect(details).toContainText("Debian GNU/Linux 12");
     await expect(details).toContainText("6.1.0");
     await expect(details).toContainText("4 CPUs");
-    await expect(details).toContainText("go1.27.5");
   });
 
   test("the private locations page shows the same cell", async ({ authenticatedPage }) => {

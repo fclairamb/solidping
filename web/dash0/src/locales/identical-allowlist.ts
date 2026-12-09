@@ -121,7 +121,6 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
 "common:agentSystem.kernel": ["de", "es"], // "Kernel: {{value}}"
 "common:agentSystem.cpus_one": ["fr", "de", "es"], // "{{count}} CPU"
 "common:agentSystem.cpus_other": ["de"], // "{{count}} CPUs"
-"common:agentSystem.go": ["de", "es"], // "Go: {{value}}"
 "common:channels.whatsapp": ["fr", "de", "es", "zh"], // "WhatsApp"
   "common:channels.sms": ["fr", "de", "es", "zh"], // "SMS"
   "common:channels.msteams": ["fr", "de", "es"], // "Teams (webhook)"

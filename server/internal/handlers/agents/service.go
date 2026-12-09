@@ -846,12 +846,11 @@ type agentVersion struct {
 
 // AgentSystem is an agent's host, as it reported it.
 type AgentSystem struct {
-	OS        string `json:"os"`
-	Arch      string `json:"arch"`
-	Kernel    string `json:"kernel"`
-	OSName    string `json:"osName"`
-	CPUs      int    `json:"cpus"`
-	GoVersion string `json:"goVersion"`
+	OS     string `json:"os"`
+	Arch   string `json:"arch"`
+	Kernel string `json:"kernel"`
+	OSName string `json:"osName"`
+	CPUs   int    `json:"cpus"`
 }
 
 // systemOf builds the API view of a worker's system columns; nil when the
@@ -859,7 +858,7 @@ type AgentSystem struct {
 func systemOf(worker *models.Worker) *AgentSystem {
 	system := AgentSystem{
 		OS: deref(worker.AgentOS), Arch: deref(worker.AgentArch), Kernel: deref(worker.AgentKernel),
-		OSName: deref(worker.AgentOSName), GoVersion: deref(worker.AgentGoVersion),
+		OSName: deref(worker.AgentOSName),
 	}
 
 	if worker.AgentCPUs != nil {

@@ -88,7 +88,6 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 
 	system := &sysinfo.Info{
 		OS: "linux", Arch: "arm64", Kernel: "6.1.0\x00-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
-		GoVersion: "go1.27.5",
 	}
 
 	resp := roundTrip(t, conn, agentcrypto.ClientFrame{
@@ -103,7 +102,6 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	r.Equal("6.1.0-acme", *worker.AgentKernel, "non-printable characters are dropped")
 	r.Equal("Debian GNU/Linux 12", *worker.AgentOSName)
 	r.Equal(4, *worker.AgentCPUs)
-	r.Equal("go1.27.5", *worker.AgentGoVersion)
 
 	resp = roundTrip(t, conn, agentcrypto.ClientFrame{
 		Type: agentcrypto.MsgTypeClaim, ID: "claim-2", MaxJobs: 1, Version: "1.3.0",

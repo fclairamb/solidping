@@ -9039,7 +9039,6 @@ export interface AgentInfo {
     kernel?: string;
     osName?: string;
     cpus?: number;
-    goVersion?: string;
   } | null;
   /** Asked to upgrade by the server, came back on its old version. */
   upgradeIgnored?: boolean;

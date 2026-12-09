@@ -249,7 +249,6 @@
     "os": "SO: {{value}}",
     "kernel": "Kernel: {{value}}",
     "cpus_one": "{{count}} CPU",
-    "cpus_other": "{{count}} CPU",
-    "go": "Go: {{value}}"
+    "cpus_other": "{{count}} CPU"
   }
 }

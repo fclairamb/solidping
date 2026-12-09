@@ -6,4 +6,3 @@ alter table workers drop column agent_arch;
 alter table workers drop column agent_kernel;
 alter table workers drop column agent_os_name;
 alter table workers drop column agent_cpus;
-alter table workers drop column agent_go_version;

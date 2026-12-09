@@ -69,12 +69,11 @@ type Worker struct {
 	SelfUpdated  bool    `bun:"self_updated,notnull"`
 	ImageVersion *string `bun:"image_version"`
 	// The host the agent runs on (spec 2026-12-09-01). All NULL = never reported.
-	AgentOS        *string `bun:"agent_os"`
-	AgentArch      *string `bun:"agent_arch"`
-	AgentKernel    *string `bun:"agent_kernel"`
-	AgentOSName    *string `bun:"agent_os_name"`
-	AgentCPUs      *int    `bun:"agent_cpus"`
-	AgentGoVersion *string `bun:"agent_go_version"`
+	AgentOS     *string `bun:"agent_os"`
+	AgentArch   *string `bun:"agent_arch"`
+	AgentKernel *string `bun:"agent_kernel"`
+	AgentOSName *string `bun:"agent_os_name"`
+	AgentCPUs   *int    `bun:"agent_cpus"`
 	// VersionDriftedSince is when this agent first reported a version other
 	// than the server's (spec 2026-11-26-03); nil while it matches. The
 	// "still drifted 72 h later" rule of the outdated-agent notice reads it.
