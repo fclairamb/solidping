@@ -17,6 +17,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/agents"
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/sysinfo"
 )
 
 // newTestIdentity returns a freshly generated identity plus the base64 of its
@@ -260,4 +261,24 @@ func TestIdentityFile(t *testing.T) {
 	want, err := filepath.EvalSymlinks(dir)
 	require.NoError(t, err)
 	require.Equal(t, want, resolved, "only the fallback exists: next to it")
+}
+
+// TestApplySystemOverrides: a wrapping app adds itself and replaces the OS
+// name; a binary run on its own keeps what it collected (spec 2026-12-09-02).
+func TestApplySystemOverrides(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	system := sysinfo.Info{OS: "android", Arch: "arm64"}
+	applySystemOverrides(&system, &config.Config{})
+	r.Equal(sysinfo.Info{OS: "android", Arch: "arm64"}, system, "nothing to add")
+
+	cfg := &config.Config{}
+	cfg.Agent.WrapperName = "android"
+	cfg.Agent.WrapperVersion = "0.2.1"
+	cfg.Agent.OSName = "Android 14"
+	applySystemOverrides(&system, cfg)
+	r.Equal(sysinfo.Wrapper{Name: "android", Version: "0.2.1"}, system.Wrapper)
+	r.Equal("Android 14", system.OSName)
 }

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import "@/i18n";
-import { AgentSystemCell, agentSystemLabel } from "./agent-system";
+import { AgentSystemCell, agentSystemLabel, agentWrapperLabel } from "./agent-system";
 
 afterEach(cleanup);
 
@@ -22,7 +22,37 @@ describe("agentSystemLabel", () => {
   });
 });
 
+describe("agentWrapperLabel", () => {
+  const translate = (key: string) => (key === "agentSystem.wrappers.android" ? "Android app" : key);
+
+  it("translates a known wrapper and adds its version", () => {
+    expect(agentWrapperLabel({ name: "android", version: "0.2.1" }, translate)).toBe(
+      "Android app 0.2.1"
+    );
+  });
+
+  it("shows an unknown wrapper as reported", () => {
+    expect(agentWrapperLabel({ name: "acme-box" }, translate)).toBe("acme-box");
+  });
+
+  it("is empty without a wrapper", () => {
+    expect(agentWrapperLabel(null, translate)).toBe("");
+    expect(agentWrapperLabel(undefined, translate)).toBe("");
+  });
+});
+
 describe("AgentSystemCell", () => {
+  it("adds the wrapping app after os/arch", () => {
+    render(
+      <AgentSystemCell
+        system={{ os: "android", arch: "arm64", wrapper: { name: "android", version: "0.2.1" } }}
+        data-testid="sys"
+      />
+    );
+    expect(screen.getByTestId("sys").textContent).toBe("android/arm64 · Android app 0.2.1");
+    expect(screen.getByTestId("sys-wrapper").textContent).toBe(" · Android app 0.2.1");
+  });
+
   it("shows os/arch for a full report", () => {
     render(
       <AgentSystemCell

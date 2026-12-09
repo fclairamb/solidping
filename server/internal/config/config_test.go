@@ -2281,6 +2281,26 @@ func TestApplyAgentEnvSelfUpdate(t *testing.T) {
 	r.Equal("/data/updates", cfg.UpdateDir)
 }
 
+// TestApplyAgentEnvWrapper: a wrapping app passes its name, its version and
+// the OS name (spec 2026-12-09-02); unset for a binary run on its own.
+func TestApplyAgentEnvWrapper(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AgentConfig{}
+	applyAgentSecurityEnv(&cfg)
+	r.Empty(cfg.WrapperName)
+	r.Empty(cfg.WrapperVersion)
+	r.Empty(cfg.OSName)
+
+	t.Setenv("SP_AGENT_WRAPPER_NAME", " android ")
+	t.Setenv("SP_AGENT_WRAPPER_VERSION", "0.2.1")
+	t.Setenv("SP_AGENT_OS_NAME", "Android 14")
+	applyAgentSecurityEnv(&cfg)
+	r.Equal("android", cfg.WrapperName)
+	r.Equal("0.2.1", cfg.WrapperVersion)
+	r.Equal("Android 14", cfg.OSName)
+}
+
 // TestApplyAgentEnvPinnedOutsideImage: a binary agent cannot upgrade by
 // restarting, so it is pinned unless the operator opts in (issue #1110).
 func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {
