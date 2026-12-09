@@ -72,11 +72,10 @@ func (h *Handler) recordRuntimeInfo(ctx context.Context, state *connState, repor
 	}
 
 	if !report.system.IsZero() {
-		query = query.Set("agent_os = ?", nullable(report.system.OS)).
-			Set("agent_arch = ?", nullable(report.system.Arch)).
-			Set("agent_kernel = ?", nullable(report.system.Kernel)).
-			Set("agent_os_name = ?", nullable(report.system.OSName)).
-			Set("agent_cpus = ?", nullableInt(report.system.CPUs))
+		query = query.Set("agent_system = ?", models.AgentSystem{
+			OS: report.system.OS, Arch: report.system.Arch, Kernel: report.system.Kernel,
+			OSName: report.system.OSName, CPUs: report.system.CPUs,
+		})
 	}
 
 	if _, err := query.Exec(ctx); err != nil {
@@ -87,22 +86,4 @@ func (h *Handler) recordRuntimeInfo(ctx context.Context, state *connState, repor
 
 	stored := *report
 	state.runtimeStored = &stored
-}
-
-// nullable maps an empty string to NULL.
-func nullable(value string) *string {
-	if value == "" {
-		return nil
-	}
-
-	return &value
-}
-
-// nullableInt maps zero to NULL.
-func nullableInt(value int) *int {
-	if value == 0 {
-		return nil
-	}
-
-	return &value
 }

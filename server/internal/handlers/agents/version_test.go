@@ -270,8 +270,8 @@ func TestListAgentsSurfacesRuntimeAndSelfUpdate(t *testing.T) {
 	r.Nil(fleet.Data[0].System, "no system info reported")
 
 	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
-		Set("agent_os = ?", "linux").Set("agent_arch = ?", "arm64").Set("agent_cpus = ?", 8).
-		Set("agent_kernel = ?", "6.1.0").Where("uid = ?", worker.UID).Exec(ctx)
+		Set("agent_system = ?", models.AgentSystem{OS: "linux", Arch: "arm64", Kernel: "6.1.0", CPUs: 8}).
+		Where("uid = ?", worker.UID).Exec(ctx)
 	r.NoError(err)
 
 	list, err = env.svc.ListAgents(ctx, env.org.Slug)

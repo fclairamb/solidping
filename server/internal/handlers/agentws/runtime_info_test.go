@@ -83,8 +83,7 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	conn, _, enrolled := e.enroll(e.mintToken(), "dc1-system")
 
 	before := workerRow(t, e, enrolled.AgentUID)
-	r.Nil(before.AgentOS, "nothing reported yet")
-	r.Nil(before.AgentCPUs)
+	r.Nil(before.AgentSystem, "nothing reported yet")
 
 	system := &sysinfo.Info{
 		OS: "linux", Arch: "arm64", Kernel: "6.1.0\x00-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
@@ -97,20 +96,18 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
 
 	worker := workerRow(t, e, enrolled.AgentUID)
-	r.Equal("linux", *worker.AgentOS)
-	r.Equal("arm64", *worker.AgentArch)
-	r.Equal("6.1.0-acme", *worker.AgentKernel, "non-printable characters are dropped")
-	r.Equal("Debian GNU/Linux 12", *worker.AgentOSName)
-	r.Equal(4, *worker.AgentCPUs)
+	r.Equal(&models.AgentSystem{
+		OS: "linux", Arch: "arm64", Kernel: "6.1.0-acme", OSName: "Debian GNU/Linux 12", CPUs: 4,
+	}, worker.AgentSystem, "non-printable characters are dropped")
 
 	resp = roundTrip(t, conn, agentcrypto.ClientFrame{
 		Type: agentcrypto.MsgTypeClaim, ID: "claim-2", MaxJobs: 1, Version: "1.3.0",
 	})
 	r.Equal(agentcrypto.MsgTypeJobs, resp.Type)
-	r.Equal("linux", *workerRow(t, e, enrolled.AgentUID).AgentOS, "an old frame keeps the row")
+	r.Equal("linux", workerRow(t, e, enrolled.AgentUID).AgentSystem.OS, "an old frame keeps the row")
 
 	// Unchanged report: deduplicated, row untouched. Changed: rewritten, and a
-	// partial report stores NULL for what is missing.
+	// partial report replaces the whole value.
 	for _, report := range []*sysinfo.Info{system, {OS: "darwin", Arch: "arm64"}} {
 		resp = roundTrip(t, conn, agentcrypto.ClientFrame{
 			Type: agentcrypto.MsgTypeClaim, ID: "claim-3", MaxJobs: 1, Version: "1.3.0",
@@ -120,7 +117,5 @@ func TestAgentSystemInfoIsStored(t *testing.T) {
 	}
 
 	worker = workerRow(t, e, enrolled.AgentUID)
-	r.Equal("darwin", *worker.AgentOS)
-	r.Nil(worker.AgentKernel)
-	r.Nil(worker.AgentCPUs)
+	r.Equal(&models.AgentSystem{OS: "darwin", Arch: "arm64"}, worker.AgentSystem, "a partial report replaces the whole value")
 }

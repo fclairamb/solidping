@@ -36,7 +36,7 @@ So the data is neither collected, sent, stored, nor shown.
 
 ## Why a spec
 
-- A DB migration: new columns on `workers` (postgres and sqlite).
+- A DB migration: one new JSON column on `workers` (postgres and sqlite).
 - An API change: new fields on the agent resources and in `server/internal/app/openapi/openapi.yaml`.
 - A wire-protocol addition on the enroll/claim frames (backward compatible, but it touches agent and
   server).
@@ -57,9 +57,9 @@ So the data is neither collected, sent, stored, nor shown.
 2. **Wire**: add an optional `System *SystemInfo` (`json:"system,omitempty"`) to `ClientFrame`, sent
    with the runtime report (enroll frame and claims, same as `addRuntimeInfo`). Older agents omit it;
    older servers ignore it.
-3. **Store**: migration `NNN_v0_xx_0` (postgres + sqlite, `.tx.up/.down`) adding nullable columns on
-   `workers`: `agent_os`, `agent_arch`, `agent_kernel`, `agent_os_name`, `agent_cpus` (int),
-   `agent_go_version`. Record them in `recordRuntimeInfo` (extend `runtimeReport` so the
+3. **Store**: migration `NNN_v0_xx_0` (postgres + sqlite, `.tx.up/.down`) adding one nullable JSON
+   column on `workers`, `agent_system` (`jsonb` on postgres, `text` on sqlite), holding
+   `{os, arch, kernel, osName, cpus}`. Record them in `recordRuntimeInfo` (extend `runtimeReport` so the
    "once per connection, again on change" dedup covers them). Validate server side: drop non-printable
    characters and cap lengths; an absent report leaves the row unchanged.
 4. **API**: add `system: {os, arch, kernel, osName, cpus} | null` to the agent response in
@@ -91,6 +91,7 @@ So the data is neither collected, sent, stored, nor shown.
 1. Report os, arch, kernel, OS name, CPU count and Go version. Leave hostname and total memory out. (autopilot: recommended answer)
 2. Show it on both the fleet agents page and the org's private locations page, as a compact `os/arch` column with the details in a tooltip. (autopilot: recommended answer)
 3. Go version dropped on review (Florent, 2026-12-09): it is not reported, stored or shown.
+4. Stored as one JSON column, `workers.agent_system`, not one column per field (Florent, 2026-12-09).
 
 ## Closing the issue
 

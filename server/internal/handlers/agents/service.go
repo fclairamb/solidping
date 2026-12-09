@@ -853,23 +853,18 @@ type AgentSystem struct {
 	CPUs   int    `json:"cpus"`
 }
 
-// systemOf builds the API view of a worker's system columns; nil when the
-// agent never reported any.
+// systemOf builds the API view of a worker's system column; nil when the
+// agent never reported it.
 func systemOf(worker *models.Worker) *AgentSystem {
-	system := AgentSystem{
-		OS: deref(worker.AgentOS), Arch: deref(worker.AgentArch), Kernel: deref(worker.AgentKernel),
-		OSName: deref(worker.AgentOSName),
-	}
-
-	if worker.AgentCPUs != nil {
-		system.CPUs = *worker.AgentCPUs
-	}
-
-	if system == (AgentSystem{}) {
+	if worker.AgentSystem == nil || *worker.AgentSystem == (models.AgentSystem{}) {
 		return nil
 	}
 
-	return &system
+	stored := worker.AgentSystem
+
+	return &AgentSystem{
+		OS: stored.OS, Arch: stored.Arch, Kernel: stored.Kernel, OSName: stored.OSName, CPUs: stored.CPUs,
+	}
 }
 
 func deref(value *string) string {
