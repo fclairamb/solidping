@@ -664,6 +664,8 @@
     "callerRemoteAddr": "IP source",
     "callerHttpMethod": "Méthode",
     "output": "Sortie",
+    "rawResult": "Résultat brut",
+    "rawResultSummary": "Le résultat tel que l'API le renvoie.",
     "data": "Données",
     "viewAll": "Voir tous les résultats de ce contrôle",
     "fallback": {
