@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   collapseToDepth,
+  focusNeighborhood,
   layoutDependencyTree,
   rootsOf,
   sampleEdgePath,
@@ -315,5 +316,63 @@ describe("collapseToDepth", () => {
     const result = collapseToDepth(nodes, edges, 10);
     expect(result.nodes).toHaveLength(5);
     expect(result.hiddenByNode.size).toBe(0);
+  });
+});
+
+describe("collapseToDepth with expanded nodes", () => {
+  const nodes = ["a", "b", "c", "d", "e", "x"].map(node);
+  const edges = [edge("a", "b"), edge("b", "c"), edge("c", "d"), edge("d", "e"), edge("c", "x")];
+
+  it("shows the children of an expanded node beyond the depth", () => {
+    const result = collapseToDepth(nodes, edges, 2, new Set(["u-c"]));
+    expect(result.nodes.map((n) => n.uid).sort()).toEqual(["u-a", "u-b", "u-c", "u-d", "u-x"]);
+    expect(result.hiddenByNode.has("u-c")).toBe(false);
+    // d's own child stays hidden until d is expanded too.
+    expect(result.hiddenByNode.get("u-d")).toBe(1);
+  });
+
+  it("chains expansions: an expanded node revealed by another reveals its children", () => {
+    const result = collapseToDepth(nodes, edges, 2, new Set(["u-c", "u-d"]));
+    expect(result.nodes).toHaveLength(6);
+    expect(result.hiddenByNode.size).toBe(0);
+  });
+
+  it("ignores an expanded node that is itself hidden", () => {
+    const result = collapseToDepth(nodes, edges, 1, new Set(["u-d"]));
+    expect(result.nodes.map((n) => n.uid).sort()).toEqual(["u-a", "u-b"]);
+  });
+});
+
+describe("focusNeighborhood", () => {
+  // p1 → f → c1 → c2 → c3, and p1 → s (a sibling, unrelated to f).
+  const nodes = ["p0", "p1", "f", "c1", "c2", "c3", "s"].map(node);
+  const edges = [
+    edge("p0", "p1"),
+    edge("p1", "f"),
+    edge("p1", "s"),
+    edge("f", "c1"),
+    edge("c1", "c2"),
+    edge("c2", "c3"),
+  ];
+
+  it("keeps two levels each way and counts the hidden descendants", () => {
+    const result = focusNeighborhood(nodes, edges, "u-f", 2);
+    expect(result.nodes.map((n) => n.uid).sort()).toEqual(["u-c1", "u-c2", "u-f", "u-p0", "u-p1"]);
+    expect(result.hiddenByNode.get("u-c2")).toBe(1);
+    // The ancestor's other child is unrelated, not hidden by the limit.
+    expect(result.hiddenByNode.has("u-p1")).toBe(false);
+  });
+
+  it("keeps every ancestor and descendant without a level limit", () => {
+    const result = focusNeighborhood(nodes, edges, "u-f", Number.POSITIVE_INFINITY);
+    expect(result.nodes).toHaveLength(6);
+    expect(result.hiddenByNode.size).toBe(0);
+  });
+
+  it("expands a descendant but never an ancestor", () => {
+    const deep = focusNeighborhood(nodes, edges, "u-f", 2, new Set(["u-c2"]));
+    expect(deep.nodes.map((n) => n.uid)).toContain("u-c3");
+    const up = focusNeighborhood(nodes, edges, "u-f", 2, new Set(["u-p1"]));
+    expect(up.nodes.map((n) => n.uid)).not.toContain("u-s");
   });
 });

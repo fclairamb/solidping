@@ -43,6 +43,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import {
   collapseToDepth,
+  focusNeighborhood,
 } from "@/lib/dependency-tree-layout";
 
 // Dependency tree page (spec specs/done/2026/12/2026-12-06-01-dependency-tree.md,
@@ -121,47 +122,6 @@ export const Route = createFileRoute("/orgs/$org/dependency-tree")({
   },
 });
 
-// Focus mode (spec §"Scale and interaction model"): keep the focused node's
-// ancestors and descendants, up to `levels` each way.
-function focusNeighborhood(
-  edges: { parentCheckUid: string; childCheckUid: string }[],
-  focusUid: string,
-  levels: number,
-): Set<string> {
-  const out = new Set<string>([focusUid]);
-  const adjOut = new Map<string, string[]>();
-  const adjIn = new Map<string, string[]>();
-  const reach = (front: string[], adj: Map<string, string[]>) => {
-    for (let level = 0; level < levels; level++) {
-      const next: string[] = [];
-      for (const uid of front) {
-        for (const nb of adj.get(uid) ?? []) {
-          if (!out.has(nb)) {
-            out.add(nb);
-            next.push(nb);
-          }
-        }
-      }
-      front = next;
-    }
-  };
-  const pushEdge = (map: Map<string, string[]>, from: string, to: string) => {
-    const list = map.get(from);
-    if (list) {
-      if (!list.includes(to)) list.push(to);
-    } else {
-      map.set(from, [to]);
-    }
-  };
-  for (const e of edges) {
-    pushEdge(adjOut, e.parentCheckUid, e.childCheckUid);
-    pushEdge(adjIn, e.childCheckUid, e.parentCheckUid);
-  }
-  reach([focusUid], adjIn);
-  reach([focusUid], adjOut);
-  return out;
-}
-
 const CONFIRM_ABOVE = 150;
 const REFUSE_ABOVE = 500;
 
@@ -189,6 +149,13 @@ function DependencyTreePage() {
   // a transient zoom-out gesture, and re-deriving it from the URL would
   // fight the depth param. Everything else lives in the URL.
   const [expandedAll, setExpandedAll] = useState(false);
+  // Nodes whose "+N hidden" the user clicked: their direct children are shown
+  // on top of the depth limit. Transient for the same reason as expandedAll.
+  const [expandedNodes, setExpandedNodes] = useState<ReadonlySet<string>>(() => new Set());
+  const collapseAll = () => {
+    setExpandedAll(false);
+    setExpandedNodes(new Set());
+  };
 
   // Free-text search mirrors `?q=` in the URL with the same debounced
   // write-back pattern as checks.index.tsx: seed once from the URL via a
@@ -213,7 +180,7 @@ function DependencyTreePage() {
   };
 
   const clearFilters = () => {
-    setExpandedAll(false);
+    collapseAll();
     setQInput("");
     navigate({
       to: ".",
@@ -263,21 +230,30 @@ function DependencyTreePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered, search.focus, focusActive]);
 
+  // Expand/collapse applies in both views: the default one (roots + 3 levels)
+  // and focus mode (2 levels each way around the focused node). "Expand all"
+  // lifts the level limit; a click on a node's "+N hidden" shows that node's
+  // children only.
   const visible = useMemo(() => {
     if (!filtered) return undefined;
     if (focusActive && search.focus) {
-      const keep = focusNeighborhood(filtered.edges, search.focus, 2);
-      return {
-        nodes: filtered.nodes.filter((n) => keep.has(n.uid)),
-        edges: filtered.edges.filter(
-          (e) => keep.has(e.parentCheckUid) && keep.has(e.childCheckUid),
-        ),
-        hiddenByNode: new Map<string, number>(),
-      };
+      return focusNeighborhood(
+        filtered.nodes,
+        filtered.edges,
+        search.focus,
+        expandedAll ? Number.POSITIVE_INFINITY : 2,
+        expandedNodes,
+      );
     }
-    if (!expandedAll) return collapseToDepth(filtered.nodes, filtered.edges, search.depth ?? 3);
+    if (!expandedAll) {
+      return collapseToDepth(filtered.nodes, filtered.edges, search.depth ?? 3, expandedNodes);
+    }
     return { nodes: filtered.nodes, edges: filtered.edges, hiddenByNode: new Map<string, number>() };
-  }, [filtered, focusActive, search.focus, search.depth, expandedAll]);
+  }, [filtered, focusActive, search.focus, search.depth, expandedAll, expandedNodes]);
+
+  const expandNode = (uid: string) => {
+    setExpandedNodes((prev) => new Set(prev).add(uid));
+  };
 
   // ELK lays the graph out asynchronously (spec §"Layout engine"), so the
   // canvas renders the last finished layout while a new one is computed. The
@@ -330,6 +306,10 @@ function DependencyTreePage() {
   );
 
   const totalFiltered = filtered?.nodes.length ?? 0;
+  // Nothing hidden means "Expand all" would change nothing: say so instead
+  // of offering a button that looks broken.
+  const nothingHidden = (visible?.hiddenByNode.size ?? 0) === 0;
+  const showCollapse = expandedAll || (expandedNodes.size > 0 && nothingHidden);
   const expandDisabled = totalFiltered > REFUSE_ABOVE;
   const needsExpandConfirm = totalFiltered > CONFIRM_ABOVE;
   const filtersActive =
@@ -365,15 +345,22 @@ function DependencyTreePage() {
         className="flex-wrap"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {expandedAll ? (
+            {showCollapse ? (
               <Button
                 variant="outline"
-                onClick={() => {
-                  setExpandedAll(false);
-                }}
+                onClick={collapseAll}
                 data-testid="dependency-tree-collapse"
               >
                 {t("actions.collapse")}
+              </Button>
+            ) : nothingHidden ? (
+              <Button
+                variant="outline"
+                disabled
+                title={t("actions.nothingHiddenTitle")}
+                data-testid="dependency-tree-expand-all"
+              >
+                {t("actions.expandAll")}
               </Button>
             ) : expandDisabled ? (
               <Button
@@ -654,6 +641,7 @@ function DependencyTreePage() {
               selectedUid={search.sel}
               focusedUid={focusActive ? search.focus : undefined}
               hiddenByNode={visible.hiddenByNode}
+              onExpandNode={expandNode}
               onSelectNode={(uid) => setParam({ sel: uid ?? undefined })}
               onFocusNode={(uid) => setParam({ focus: uid ?? undefined })}
               groupNames={groupNames}
