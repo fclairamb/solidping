@@ -12,7 +12,9 @@
     "expandConfirmBody": "大图会比较慢。使用筛选或聚焦某个节点能更快地缩小显示范围。",
     "confirm": "仍然展开",
     "cancel": "取消",
-    "expandDisabledTitle": "节点太多，无法渲染——请使用筛选、搜索或聚焦。"
+    "expandDisabledTitle": "节点太多，无法渲染——请使用筛选、搜索或聚焦。",
+    "nothingHiddenTitle": "已显示全部内容。",
+    "showHidden": "显示 {{count}} 个隐藏的依赖项"
   },
   "filters": {
     "search": "搜索",

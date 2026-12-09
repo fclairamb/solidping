@@ -535,6 +535,25 @@ test.describe("Dependency tree", () => {
       await expect(page.locator(nodeLocator(uids[4]))).toContainText(
         new RegExp(`${MARKER} deep E`),
       );
+
+      // Collapse goes back to the depth limit; a click on the "+1 hidden"
+      // of D shows that one child, and Collapse is offered again.
+      await page.getByTestId("dependency-tree-collapse").click();
+      await expect(page.getByTestId("dt-node")).toHaveCount(4);
+      await page.locator(nodeLocator(uids[3])).getByTestId("dt-node-expand").click();
+      await expect(page.getByTestId("dt-node")).toHaveCount(5);
+      await expect(page.getByTestId("dependency-tree-collapse")).toBeVisible();
+
+      // Expand/collapse also applies while focused: focus mode keeps two
+      // levels each way, so focusing A hides D and E until "Expand all".
+      await page.getByTestId("dependency-tree-collapse").click();
+      await page.goto(
+        `orgs/test/dependency-tree?q=${encodeURIComponent(MARKER)}&focus=${uids[0]}`,
+      );
+      await expect(page.getByTestId("dt-node")).toHaveCount(3, { timeout: 15000 });
+      await expect(page.locator(nodeLocator(uids[2]))).toContainText(/\+1 hidden/);
+      await page.getByTestId("dependency-tree-expand-all").click();
+      await expect(page.getByTestId("dt-node")).toHaveCount(5);
     } finally {
       await deleteChecks(page, token, uids);
     }
