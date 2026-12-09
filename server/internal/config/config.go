@@ -292,6 +292,17 @@ type AgentConfig struct {
 	// (agentupdate.DefaultDir). Never a shared directory such as /tmp: the
 	// agent execs what it finds there. Read by hand in applyAgentSecurityEnv.
 	UpdateDir string `koanf:"-"`
+	// WrapperName and WrapperVersion are SP_AGENT_WRAPPER_NAME and
+	// SP_AGENT_WRAPPER_VERSION (spec 2026-12-09-02): the app that launched
+	// the binary and owns its lifecycle (e.g. "android" and the app's
+	// version), reported with the host info. Unset for a binary run on its
+	// own. Read by hand in applyAgentSecurityEnv.
+	WrapperName    string `koanf:"-"`
+	WrapperVersion string `koanf:"-"`
+	// OSName is SP_AGENT_OS_NAME (spec 2026-12-09-02): replaces the OS name
+	// the agent reports, for a host where the binary cannot read it (no
+	// /etc/os-release, e.g. Android). Read by hand in applyAgentSecurityEnv.
+	OSName string `koanf:"-"`
 }
 
 // AgentSelfUpdate is the SP_AGENT_SELF_UPDATE mode.
@@ -3247,6 +3258,10 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 	if v := strings.TrimSpace(os.Getenv("SP_AGENT_UPDATE_DIR")); v != "" {
 		cfg.UpdateDir = v
 	}
+
+	cfg.WrapperName = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_NAME"))
+	cfg.WrapperVersion = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_VERSION"))
+	cfg.OSName = strings.TrimSpace(os.Getenv("SP_AGENT_OS_NAME"))
 }
 
 // DefaultAgentServerURL is the server an agent connects to when

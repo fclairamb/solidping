@@ -270,7 +270,7 @@ func TestListAgentsSurfacesRuntimeAndSelfUpdate(t *testing.T) {
 	r.Nil(fleet.Data[0].System, "no system info reported")
 
 	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
-		Set("agent_system = ?", models.AgentSystem{OS: "linux", Arch: "arm64", Kernel: "6.1.0", CPUs: 8}).
+		Set("agent_system = ?", &models.AgentSystem{OS: "linux", Arch: "arm64", Kernel: "6.1.0", CPUs: 8}).
 		Where("uid = ?", worker.UID).Exec(ctx)
 	r.NoError(err)
 
@@ -281,6 +281,20 @@ func TestListAgentsSurfacesRuntimeAndSelfUpdate(t *testing.T) {
 	fleet, err = env.svc.ListAllAgents(ctx)
 	r.NoError(err)
 	r.Equal("linux", fleet.Data[0].System.OS)
+	r.Nil(fleet.Data[0].System.Wrapper, "no wrapper reported")
+
+	// A wrapping app (spec 2026-12-09-02) shows up as its own block.
+	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
+		Set("agent_system = ?", &models.AgentSystem{
+			OS: "android", Arch: "arm64", OSName: "Android 14",
+			Wrapper: models.AgentWrapper{Name: "android", Version: "0.2.1"},
+		}).
+		Where("uid = ?", worker.UID).Exec(ctx)
+	r.NoError(err)
+
+	list, err = env.svc.ListAgents(ctx, env.org.Slug)
+	r.NoError(err)
+	r.Equal(&handleragents.AgentWrapper{Name: "android", Version: "0.2.1"}, list.Data[0].System.Wrapper)
 
 	_, err = env.dbSvc.DB().NewUpdate().Model((*models.Worker)(nil)).
 		Set("version = ?", "0.18.0").Where("uid = ?", worker.UID).Exec(ctx)
