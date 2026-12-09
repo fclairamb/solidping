@@ -244,6 +244,38 @@ test.describe("Checks list — type faceted filter", () => {
     expect(new URL(page.url()).searchParams.get("type")).toBe("http");
     expect(new URL(page.url()).searchParams.has("status")).toBe(false);
   });
+  test("typing in the type filter narrows the options, and Enter ticks the first match", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const checks: MockCheck[] = [
+      { uid: "e2e-tys-http", name: "Search HTTP", status: "up", type: "http" },
+      { uid: "e2e-tys-tcp", name: "Search TCP", status: "up", type: "tcp" },
+    ];
+    await mockChecksIndex(page, { checks, checkTypes: ["http", "tcp", "dns"] });
+    await page.goto("orgs/test/checks");
+
+    await page.getByTestId("type-filter").click();
+    const search = page.getByTestId("type-filter-search");
+    await expect(search).toBeFocused();
+    await search.fill("tcp");
+    await expect(page.getByTestId("type-filter-option-tcp")).toBeVisible();
+    // Positive control above; the non-matching options are gone.
+    await expect(page.getByTestId("type-filter-option-http")).toHaveCount(0);
+    await expect(page.getByTestId("type-filter-option-dns")).toHaveCount(0);
+
+    await search.press("Enter");
+    await page.keyboard.press("Escape");
+    await page.waitForLoadState("networkidle");
+    expect(new URL(page.url()).searchParams.get("type")).toBe("tcp");
+    await expect(checkNameLocator(page, "Search TCP")).toBeVisible();
+    await expect(checkNameLocator(page, "Search HTTP")).not.toBeVisible();
+
+    // Reopening starts from the full list again.
+    await page.getByTestId("type-filter").click();
+    await expect(page.getByTestId("type-filter-search")).toHaveValue("");
+    await expect(page.getByTestId("type-filter-option-http")).toBeVisible();
+  });
 });
 
 test.describe("Checks list — validating status against the real backend", () => {
