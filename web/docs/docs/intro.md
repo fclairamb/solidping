@@ -54,7 +54,7 @@ System agents trade the direct database connection for a hardened, minimal proto
 - **Keys are generated on the agent, never by the server.** At enrollment (a one-time `spe_` token, seeded per region via `SP_SYSTEM_AGENT_ENROLLMENT_TOKENS` on the server) the agent creates its own Ed25519 identity locally and sends only the public key. After that there is no long-lived bearer credential to steal: every reconnection is signed, with timestamp and nonce checks to block replay.
 - **Checks-only by construction.** The protocol is exactly *claim jobs / submit results*. The server scopes every claim server-side, and check credentials are re-encrypted (age/X25519) to the claiming agent at claim time — a compromised agent can see only the jobs it was handed.
 
-It's the same binary: run it with `SP_NODE_ROLE=agent`, point `SP_AGENT_SERVER_URL` at your server, and pass the region's enrollment token. The same transport also powers customer-run [private locations](/features/private-locations), which monitor networks the platform can't reach at all.
+It's the same binary: run it with `SP_NODE_ROLE=agent`, point `SP_AGENT_SERVER_URL` at your server, and pass the region's enrollment token. The same transport also powers customer-run [private locations](/features/private-locations), which monitor networks the platform can't reach at all. A private location can also be an Android phone, with the [Android agent app](/features/android-agent).
 
 ## Try the live demo
 
