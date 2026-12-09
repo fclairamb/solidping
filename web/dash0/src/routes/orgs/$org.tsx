@@ -60,7 +60,9 @@ import {
   useSlo,
   useStatusPage,
   useStatusUpdate,
+  useOrgExists,
 } from "@/api/hooks";
+import { Button } from "@/components/ui/button";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { FeedbackDialog } from "@/components/feedback/FeedbackDialog";
 import { useFeedback } from "@/components/feedback/useFeedback";
@@ -68,10 +70,49 @@ import { LiveEventsProvider } from "@/contexts/LiveEventsContext";
 import { canRenderBareOutlet, isOrgPublicRoute } from "@/lib/org-public-routes";
 import { demoFlagFromLocation } from "@/lib/demo";
 import { readCachedDemoOrgSlug, useBugReportEnabled } from "@/api/public-config";
-import { pickAccessibleOrg } from "@/lib/accessible-org";
+import { pickAccessibleOrg, pickFallbackOrg } from "@/lib/accessible-org";
+import { requestOrgAccess } from "@/lib/request-org-access";
 import { needsOrgSwitch as needsOrgSwitchFor } from "@/lib/org-switch";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+
+/**
+ * Tells a non-member why they were moved from `requested` to `shown`, and
+ * offers to ask the admins of `requested` for access (solidping-business#150).
+ *
+ * The org-scoped routes answer a non-member the same 403 whether the org
+ * exists or not, so the message cannot tell the two apart up front. The
+ * membership request can: it answers 404 for an org that does not exist, and
+ * the toast that follows says so.
+ */
+function showAccessRedirectToast(requested: string, shown: string, t: TFunction<"org">) {
+  const id = `access-redirect-${requested}`;
+  toast.warning(t("accessRedirect.toast", { requested, shown }), {
+    id,
+    // Long enough to read the message and reach the button.
+    duration: 15000,
+    action: (
+      <Button
+        size="sm"
+        variant="outline"
+        className="ml-auto shrink-0"
+        data-testid="request-org-access-button"
+        onClick={() => {
+          toast.dismiss(id);
+          void requestOrgAccess(requested).then((outcome) => {
+            const message = t(`accessRedirect.request.${outcome}`, { org: requested });
+            if (outcome === "sent") toast.success(message);
+            else if (outcome === "pending" || outcome === "alreadyMember") toast.info(message);
+            else toast.error(message);
+          });
+        }}
+      >
+        {t("accessRedirect.requestAccess")}
+      </Button>
+    ),
+  });
+}
 
 /** Parses the `?from=` search param used by the notification detail route. */
 function parseNotificationFrom(
@@ -1163,9 +1204,7 @@ function OrgLayout() {
       navigate({ to: "/no-org", replace: true });
       return;
     }
-    toast.warning(
-      t("accessRedirect.toast", { requested: org, shown: accessibleOrg }),
-    );
+    showAccessRedirectToast(org, accessibleOrg, t);
     navigate({
       to: "/orgs/$org",
       params: { org: accessibleOrg },
@@ -1173,6 +1212,56 @@ function OrgLayout() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needsAccessibleOrgRedirect, org, accessibleOrg, routerSnapshotIsTorn]);
+
+  // The super-admin half of solidping-business#150: the URL names an org that
+  // does not exist. A non-member is already moved away above, but a super
+  // admin crosses orgs on their claims, so pickAccessibleOrg keeps the URL's
+  // org and every page rendered empty against a slug that resolves to nothing.
+  // Only orgs the super admin is not a member of are probed: a membership
+  // exists by definition.
+  const isSuperAdmin = auth.user?.isSuperAdmin === true;
+  const needsOrgExistenceProbe =
+    auth.isAuthenticated &&
+    !auth.isLoading &&
+    !isLoginPage &&
+    isSuperAdmin &&
+    !auth.organizations.some((o) => o.slug === org);
+  const orgExists = useOrgExists(org, needsOrgExistenceProbe);
+  const orgIsMissing = needsOrgExistenceProbe && orgExists.data === false;
+  const probingOrgExistence = needsOrgExistenceProbe && orgExists.isPending;
+  const missingOrgFallback = pickFallbackOrg({
+    org: auth.org,
+    organizations: auth.organizations,
+    isSuperAdmin,
+  });
+  const missingOrgRedirectRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!orgIsMissing) {
+      missingOrgRedirectRef.current = null;
+      return;
+    }
+    // Same guards as the non-member redirect above.
+    if (routerSnapshotIsTorn) return;
+    if (missingOrgRedirectRef.current === org) return;
+    if (isSwitchOrgInFlight()) return;
+    missingOrgRedirectRef.current = org;
+
+    if (missingOrgFallback === null) {
+      toast.warning(t("accessRedirect.notFound", { requested: org }));
+      navigate({ to: "/no-org", replace: true });
+      return;
+    }
+    toast.warning(
+      t("accessRedirect.notFoundShowing", { requested: org, shown: missingOrgFallback }),
+    );
+    navigate({
+      to: "/orgs/$org",
+      params: { org: missingOrgFallback },
+      replace: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgIsMissing, org, missingOrgFallback, routerSnapshotIsTorn]);
 
   // Login page should render without sidebar. The location may already be
   // the pending /login while the outlet still renders the page being left:
@@ -1221,7 +1310,7 @@ function OrgLayout() {
   // — so the user would collect a burst of 403s (and a 4403 WS close) on the
   // way OUT of an org they were never allowed into. No escape hatch is needed
   // here: unlike a switch, this decision is local and cannot fail.
-  if (needsAccessibleOrgRedirect) {
+  if (needsAccessibleOrgRedirect || probingOrgExistence || orgIsMissing) {
     return (
       <div className="flex items-center justify-center h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

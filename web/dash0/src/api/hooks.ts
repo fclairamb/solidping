@@ -5448,6 +5448,35 @@ export function useOrgSettings(org: string, options: { enabled?: boolean } = {})
   });
 }
 
+/**
+ * Whether the org named by the URL exists, for a super admin who is not a
+ * member of it (solidping-business#150). Super admins cross orgs on their
+ * claims, so nothing else stops them on a slug that resolves to nothing: every
+ * page would render empty. The org-scoped routes answer 404
+ * ORGANIZATION_NOT_FOUND to them (never to a non-member, who gets 403 either
+ * way), so one cheap list call settles it. Any other answer counts as "exists":
+ * a failed probe must not send anyone away.
+ */
+export function useOrgExists(org: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["org-exists", org],
+    queryFn: async () => {
+      try {
+        await apiFetch(`/api/v1/orgs/${org}/checks?limit=1`);
+        return true;
+      } catch (error) {
+        return !(
+          error instanceof ApiError &&
+          error.status === 404 &&
+          error.code === "ORGANIZATION_NOT_FOUND"
+        );
+      }
+    },
+    enabled,
+    retry: false,
+  });
+}
+
 export interface UpdateOrgSettingsRequest {
   registrationEmailPattern?: string;
   // A value <= 0 clears the override (org reverts to inheriting the

@@ -589,7 +589,19 @@
     }
   },
   "accessRedirect": {
-    "toast": "Vous n'avez pas accès à {{requested}} — voici {{shown}} à la place."
+    "toast": "Vous n'avez pas accès à {{requested}}, ou elle n'existe pas — voici {{shown}} à la place.",
+    "notFound": "L'organisation {{requested}} n'existe pas.",
+    "notFoundShowing": "L'organisation {{requested}} n'existe pas — voici {{shown}} à la place.",
+    "requestAccess": "Demander l'accès",
+    "request": {
+      "sent": "Accès à {{org}} demandé. Ses administrateurs vont examiner votre demande.",
+      "notFound": "L'organisation {{org}} n'existe pas.",
+      "pending": "Votre demande pour rejoindre {{org}} est déjà en attente.",
+      "notAccepted": "{{org}} n'accepte pas les demandes d'accès. Demandez une invitation à l'un de ses administrateurs.",
+      "cooldown": "Votre dernière demande pour rejoindre {{org}} a été refusée. Patientez avant de la renouveler.",
+      "alreadyMember": "Vous êtes déjà membre de {{org}}.",
+      "failed": "Impossible de demander l'accès à {{org}}. Réessayez."
+    }
   },
   "parameters": {
     "title": "Variables",

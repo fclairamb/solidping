@@ -21,8 +21,8 @@ import { test, API_BASE, uniqueStamp } from "./fixtures";
 const FOREIGN_ORG = "not-my-org";
 
 /**
- * Provisions a REAL ordinary (non-super-admin) member and seeds the browser
- * with its session.
+ * Provisions a REAL ordinary (non-super-admin) member and, unless `adopt` is
+ * false, seeds the browser with its session.
  *
  * The suite's shared `test@test.com` fixture cannot carry these tests: it is a
  * **superadmin** (server/test/testdata/testdata.go), and a superadmin crosses
@@ -37,7 +37,7 @@ const FOREIGN_ORG = "not-my-org";
  *
  * @returns the slug of the single org this session belongs to.
  */
-async function seedOrdinaryMember(page: Page): Promise<string> {
+async function seedOrdinaryMember(page: Page, adopt = true): Promise<string> {
   const stamp = uniqueStamp();
   const email = `accessible-org-${stamp}@unknown.example`;
   const password = "Strong-Pass-123!";
@@ -74,6 +74,8 @@ async function seedOrdinaryMember(page: Page): Promise<string> {
     expiresIn?: number;
   };
   expect(session.slug).toBe(slug);
+
+  if (!adopt) return slug;
 
   await page.addInitScript(
     ({ accessToken, refreshToken, expiresIn }) => {
@@ -173,18 +175,72 @@ base.describe("Redirect to an accessible org", () => {
   });
 });
 
+base.describe("Request access from the redirect (solidping-business#150)", () => {
+  base("requesting access to an org that exists files a membership request", async ({
+    page,
+  }) => {
+    // Someone else's org: it exists, this session is not a member.
+    const otherOrg = await seedOrdinaryMember(page, false);
+    const myOrg = await seedOrdinaryMember(page);
+
+    await page.goto(`orgs/${otherOrg}`);
+    await page.waitForURL(new RegExp(`/orgs/${myOrg}(/|$)`), { timeout: 20000 });
+
+    await page.getByTestId("request-org-access-button").click();
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      `Access to ${otherOrg} requested`,
+      { timeout: 10000 },
+    );
+  });
+
+  base("requesting access to an org that does not exist says it does not exist", async ({
+    page,
+  }) => {
+    const myOrg = await seedOrdinaryMember(page);
+
+    await page.goto(`orgs/${FOREIGN_ORG}`);
+    await page.waitForURL(new RegExp(`/orgs/${myOrg}(/|$)`), { timeout: 20000 });
+
+    await page.getByTestId("request-org-access-button").click();
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      `The organization ${FOREIGN_ORG} doesn't exist`,
+      { timeout: 10000 },
+    );
+    // Still on an org the session can use.
+    expect(page.url()).toContain(`/orgs/${myOrg}`);
+  });
+});
+
 test.describe("Redirect to an accessible org (super admin)", () => {
-  test("a super admin keeps the org the URL names", async ({
+  test("a super admin keeps an existing org the URL names, membership or not", async ({
     authenticatedPage: page,
   }) => {
     // `test@test.com` is a superadmin (testdata.go). Super admins cross orgs on
     // their claims alone, so the guard must leave them exactly where they
     // asked to be — including on an org they hold no membership in. This is
-    // the second half of the positive control: it proves the redirect keys on
-    // membership rather than firing for every unfamiliar slug.
-    await page.goto(`orgs/${FOREIGN_ORG}`);
+    // the positive control of the next test: it proves the missing-org
+    // redirect keys on existence rather than firing for every non-membership.
+    const otherOrg = await seedOrdinaryMember(page, false);
+
+    await page.goto(`orgs/${otherOrg}`);
     await page.waitForLoadState("networkidle");
 
-    expect(page.url()).toContain(FOREIGN_ORG);
+    expect(page.url()).toContain(`/orgs/${otherOrg}`);
+    await expect(page.getByTestId("sidebar-trigger")).toBeVisible({ timeout: 20000 });
+  });
+
+  test("a super admin on an org that does not exist is told so and sent to their own", async ({
+    authenticatedPage: page,
+  }) => {
+    // solidping-business#150: before, the super admin stayed on the missing
+    // org and every page rendered empty against it.
+    await page.goto(`orgs/${FOREIGN_ORG}/integrations`);
+
+    await page.waitForURL(/\/orgs\/test\/?$/, { timeout: 20000 });
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      `The organization ${FOREIGN_ORG} doesn't exist`,
+      { timeout: 10000 },
+    );
+    await expect(page.getByTestId("sidebar-trigger")).toBeVisible({ timeout: 20000 });
   });
 });
