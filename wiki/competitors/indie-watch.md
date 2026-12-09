@@ -23,8 +23,8 @@ community demand.
 ## Refresh log
 
 Dated refreshes (what was re-checked, what changed) live in
-[indie-watch-log.md](indie-watch-log.md). Latest: **2026-12-05**, Uptime Herald
-added; 2026-11-29 corrections to Uptime Kuma (34 monitor types, not 14),
+[indie-watch-log.md](indie-watch-log.md). Latest: **2026-12-09**, Statusfield
+added; 2026-12-05 Uptime Herald; 2026-11-29 corrections to Uptime Kuma (34 monitor types, not 14),
 OpenStatus, Gatus, Kuvasz and Maintenant.
 
 ---
@@ -290,6 +290,30 @@ on-call. Self-described "tired of the state of monitoring and ITSM tools" — fe
 breadth overlaps SolidPing's positioning very heavily; scope-wise one of the
 closest SaaS competitors seen. Cloudflare anti-bot blocks auto-scrape of pricing.
 Surfaced 2026-05-05 via an HN self-promo comment (item 47741527).
+
+### Statusfield — https://statusfield.com  (added 2026-12-09)
+Proprietary SaaS by Cuadrolabs LLC (US), launched 2026. Its core is **third-party
+vendor status monitoring**: a catalog of 7,000+ services (Microsoft 365, AWS,
+Azure, Cloudflare...) watched per component, plus HTTPS uptime, SSL expiry,
+domain expiry and heartbeat monitors and hosted status pages (public, unlisted,
+password-protected, private). Alerts by email, Slack, Teams, Discord, Telegram,
+webhooks, PagerDuty and Datadog; REST API and an MCP server; SOC 2 / ISO 27001
+evidence reports on Pro and Team. Pricing (statusfield.com/pricing, 2026-12-09):
+Basic $5/mo (5 monitors, 5-min interval, 1 page, 1 seat), Starter $20 (20
+monitors, 1 min, 2 pages, 2 seats), Pro $60 (40 monitors, 30 s, 5 pages, 4
+seats), Team $150 (90 monitors, 10 pages, 8 seats); about 17% off yearly. A
+vendor component and each uptime location each use one monitor unit. **No free
+plan for new customers** (30-day trial; AlternativeTo still lists an older free
+tier). No self-hosting.
+
+Versus SolidPing: SolidPing is open source and self-hostable, its free tier
+has 100 checks and 5 users, and Starter (EUR 5) has 1,000 checks, where
+Statusfield sells 5 to 90 monitors and 5 monitor types against SolidPing's 46+
+check types. Statusfield wins on vendor catalog breadth: SolidPing's
+`vendor-status` check has 48 catalog entries and 14 page formats, plus any
+custom URL. Surfaced 2026-12-08 as a founder self-promo comment in an
+r/sysadmin "internal IT status page" thread. `track: true`: it targets the same
+IT-team status page + third-party dependency buyer.
 
 ### Checkmk — https://checkmk.com
 Enterprise IT observability (servers, networks, cloud, K8s, DBs, IoT); 2000+

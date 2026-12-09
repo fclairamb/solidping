@@ -6,6 +6,18 @@ out of the catalog on 2026-11-29 to keep both files under the wiki size limit.
 An entry is a record of its date: later corrections are marked in place, not
 rewritten.
 
+### 2026-12-09 — Statusfield added (r/sysadmin thread)
+
+New SaaS entrant: **Statusfield** (statusfield.com, Cuadrolabs LLC, US,
+proprietary, launched 2026). Third-party vendor status monitoring over a
+7,000+ service catalog, plus uptime/SSL/domain/heartbeat monitors and status
+pages, $5 to $150 a month for 5 to 90 monitors, no free plan for new customers.
+Its founder pitched it in an r/sysadmin thread on internal IT status pages
+where SolidPing had also answered. Logged `track: true` in the catalog. The
+one dimension where it is clearly ahead is vendor catalog breadth (7,000+
+services against 48 catalog entries for SolidPing's `vendor-status` check).
+Facts from statusfield.com/pricing and its AlternativeTo page.
+
 ### 2026-12-05 — Uptime Herald added (Mastodon #selfhosted scan)
 
 New indie entrant surfaced by the replies run's Mastodon tag scan:
