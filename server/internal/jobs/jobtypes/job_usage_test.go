@@ -115,6 +115,9 @@ func TestUsageJob_Sends(t *testing.T) {
 
 	want, err := usage.Build(t.Context(), usage.Deps{DB: dbSvc, Config: jctx.AppConfig})
 	require.NoError(t, err)
+	// The process uptime ticks between the two builds: check it is close, then compare the rest.
+	require.InDelta(t, want.Metrics.ProcessUptimeSeconds, sent.Metrics.ProcessUptimeSeconds, 2)
+	want.Metrics.ProcessUptimeSeconds, sent.Metrics.ProcessUptimeSeconds = 0, 0
 	require.Equal(t, want.Metrics, sent.Metrics)
 	want.Context.Host, sent.Context.Host = usage.Host{}, usage.Host{} // host facts vary between builds
 	require.Equal(t, want.Version, sent.Version)
