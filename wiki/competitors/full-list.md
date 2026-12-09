@@ -566,7 +566,7 @@ These services have full analysis documents in this directory:
 **Incident Management**: BetterStack, PagerDuty, Opsgenie
 **Performance/RUM**: Datadog, New Relic, SpeedCurve, Calibre
 **API Monitoring**: Checkly, Assertible, Postman Monitors
-**Status Pages**: Statuspage, Instatus, Cachet
+**Status Pages**: Statuspage, Instatus, Cachet, Statusfield (2026 entrant, see [indie-watch.md](indie-watch.md))
 **Cron/Heartbeat**: Cronitor, Healthchecks.io
 **Infrastructure**: Nagios, Zabbix, Prometheus, Netdata
 
