@@ -75,4 +75,8 @@ appears where you pick it.
 
 When a check fails while a window covering it is active, SolidPing **skips incident processing entirely** — no incident is opened, escalated, or notified. Results are still recorded, so your history and uptime metrics remain accurate; you simply won't be paged. Each result is tagged as recorded during maintenance: status pages leave those results out of their availability by default (see [Status pages](./status-pages.md#planned-maintenance-and-availability)), and an SLO can exclude them too.
 
+### Dashboard availability
+
+The dashboard does the same by default: the glance strips, the 24h / 7d / 30d availability tiles, and the check page strip and availability table leave maintenance probes out. A cell measured only during maintenance, or that failed only during it, is painted blue and labelled "Scheduled maintenance", so a planned failure stays visible while an unplanned outage outside the window keeps its red. Turn it off with **Exclude planned maintenance** in the organization settings (`availabilityExcludeMaintenance` in `PATCH /api/v1/orgs/:org/settings`, stored as the `availability.exclude_maintenance` parameter) to see raw numbers. Badges and the uptime report keep counting maintenance probes either way.
+
 Windows can be listed by status (`active`, `upcoming`, `past`) from the dashboard or API, making it easy to see what is currently silenced and what is scheduled.

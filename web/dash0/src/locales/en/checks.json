@@ -917,7 +917,8 @@
         "up": "Up",
         "degraded": "Degraded",
         "down": "Down",
-        "noData": "No data"
+        "noData": "No data",
+        "maintenance": "Scheduled maintenance"
       }
     },
     "placement": {

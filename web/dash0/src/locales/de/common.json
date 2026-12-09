@@ -242,5 +242,6 @@
     "submitForm": "Formular absenden",
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"
-  }
+  },
+  "scheduledMaintenance": "Geplante Wartung"
 }

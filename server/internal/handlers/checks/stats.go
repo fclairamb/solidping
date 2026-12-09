@@ -314,11 +314,11 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 		computeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), availabilityComputeTimeout)
 		defer cancel()
 
-		counts, err := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
+		counts, countErr := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
 			availability24hWindow, availability7dWindow, availability30dWindow,
 		}, excludeMaintenance)
-		if err != nil {
-			return [3]*float64{}, err
+		if countErr != nil {
+			return [3]*float64{}, countErr
 		}
 
 		avail := [3]*float64{availabilityPct(counts[0]), availabilityPct(counts[1]), availabilityPct(counts[2])}

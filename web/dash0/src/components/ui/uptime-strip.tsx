@@ -9,6 +9,7 @@ import {
   availabilityDotClass,
   classifyAvailability,
   formatAvailabilityPct,
+  type AvailabilityStatus,
 } from "@/lib/availability-status";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,9 @@ export interface UptimeBucket {
    * satisfied. */
   totalChecks?: number;
   successfulChecks?: number;
+  /** The server's classification, when the source carries one. It wins over the
+   * local one so a `maintenance` cell (spec 2026-12-09-01) renders as such. */
+  status?: AvailabilityStatus;
 }
 
 interface UptimeStripProps {
@@ -71,11 +75,13 @@ function UptimeCell({
   // The SHARED classification (mirrors the server's uptimebar.Classify), not a
   // local 100/0/else mapping — this strip used to carry its own green/amber/red
   // rule that disagreed with the status page.
-  const status = classifyAvailability(
-    bucket.availabilityPct ?? null,
-    failuresOf(bucket),
-  );
-  const availLabel = formatAvailabilityPct(bucket.availabilityPct) ?? t("noData");
+  const status =
+    bucket.status === "maintenance"
+      ? "maintenance"
+      : classifyAvailability(bucket.availabilityPct ?? null, failuresOf(bucket));
+  const availLabel =
+    formatAvailabilityPct(bucket.availabilityPct) ??
+    (status === "maintenance" ? t("scheduledMaintenance") : t("noData"));
 
   return (
     <Tooltip>
@@ -114,6 +120,11 @@ function UptimeCell({
               )}
             />
             {availLabel}
+            {status === "maintenance" && bucket.availabilityPct !== undefined && (
+              <span className="text-muted-foreground font-normal">
+                {t("scheduledMaintenance")}
+              </span>
+            )}
           </p>
           <p className="text-muted-foreground tabular-nums">{hourStr}</p>
           {bucket.durationMs !== undefined && (

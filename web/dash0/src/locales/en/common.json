@@ -242,5 +242,6 @@
     "submitForm": "Submit the form",
     "help": "Show this help",
     "esc": "Esc"
-  }
+  },
+  "scheduledMaintenance": "Scheduled maintenance"
 }

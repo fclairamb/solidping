@@ -242,5 +242,6 @@
     "submitForm": "Enviar el formulario",
     "help": "Mostrar esta ayuda",
     "esc": "Esc"
-  }
+  },
+  "scheduledMaintenance": "Mantenimiento programado"
 }

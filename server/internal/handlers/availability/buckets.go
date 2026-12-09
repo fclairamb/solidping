@@ -335,15 +335,7 @@ func (s *Service) GetAvailabilityBuckets(
 		return nil, err
 	}
 
-	cells := make([]Bucket, 0, plan.count)
-
-	for i := range plan.count {
-		cellStart := plan.start.Add(time.Duration(i) * plan.width)
-		// A bucket absent from the map had no rows at all — bucketDTO turns the
-		// zero BucketStats into hasData=false / status noData, which is the
-		// truthful answer and NOT 100%.
-		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
-	}
+	cells := bucketCells(plan, byBucket, exclude)
 
 	return &ListAvailabilityBucketsResponse{
 		Data:          cells,
@@ -423,4 +415,19 @@ func (h *Handler) GetAvailabilityBuckets(writer http.ResponseWriter, req *http.R
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, resp)
+}
+
+// bucketCells turns the engine's per-bucket stats into the plan's ordered cells.
+// A bucket absent from the map had no rows at all: bucketDTO turns the zero
+// BucketStats into hasData=false / status noData, which is the truthful answer
+// and NOT 100%.
+func bucketCells(plan bucketPlan, byBucket map[time.Time]uptimebar.BucketStats, exclude bool) []Bucket {
+	cells := make([]Bucket, 0, plan.count)
+
+	for i := range plan.count {
+		cellStart := plan.start.Add(time.Duration(i) * plan.width)
+		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
+	}
+
+	return cells
 }

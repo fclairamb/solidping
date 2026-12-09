@@ -242,5 +242,6 @@
     "submitForm": "Valider le formulaire",
     "help": "Afficher cette aide",
     "esc": "Échap"
-  }
+  },
+  "scheduledMaintenance": "Maintenance planifiée"
 }

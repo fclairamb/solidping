@@ -242,5 +242,6 @@
     "submitForm": "提交表单",
     "help": "显示此帮助",
     "esc": "Esc"
-  }
+  },
+  "scheduledMaintenance": "计划维护"
 }

@@ -57,6 +57,12 @@
       "label": "Traceroute en cas de panne réseau",
       "help": "S'applique à tous les checks réglés sur « hériter ». Seuls les échecs d'accessibilité déclenchent une capture : timeouts de connexion, refus, perte ICMP, handshakes TLS bloqués. Un HTTP 5xx, un mot-clé absent ou un certificat qui expire, jamais — le serveur a répondu. Les traces s'exécutent après que le résultat en échec a déjà été rapporté et sont limitées par organisation : elles ne retardent jamais un incident et n'inondent pas une panne massive."
     },
+    "availabilityMaintenance": {
+      "title": "Disponibilité et maintenance",
+      "description": "Choisir si les sondes enregistrées pendant une fenêtre de maintenance planifiée comptent dans les chiffres de disponibilité.",
+      "label": "Exclure la maintenance planifiée",
+      "help": "Activé par défaut, comme les pages de statut. Les bandes et tuiles du tableau de bord, ainsi que la bande et le tableau de la page d'un check, ignorent les sondes de maintenance et colorent en bleu une cellule mesurée uniquement pendant la maintenance. Les badges et le rapport de disponibilité continuent de les compter."
+    },
     "reminders": {
       "title": "Relances d'incident",
       "description": "Notifier à nouveau les canaux d'un check tant qu'un de ses incidents reste ouvert et non acquitté.",

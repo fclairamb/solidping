@@ -14,6 +14,8 @@ recent activity.
 The selector in the page header switches the availability figures between the
 last 24 hours, 7 days and 30 days. The choice is saved on your account.
 
+Probes recorded during a planned [maintenance window](./maintenance-windows.md#dashboard-availability) are left out of the figures and of the glance strips by default (a setting in the organization settings).
+
 ## Checks at a glance
 
 The card lists the checks that need attention first (most recent change first),

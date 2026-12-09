@@ -2521,9 +2521,15 @@ export interface AvailabilityBucket {
   availabilityPct: number | null;
   totalChecks: number;
   successfulChecks: number;
-  status: "up" | "degraded" | "down" | "noData";
+  status: "up" | "degraded" | "down" | "noData" | "maintenance";
   /** Mean response time of the cell's probes; absent when none carried one. */
   avgDurationMs?: number;
+  /** Probes of the cell that ran during an active maintenance window, and how
+   * many of them failed. Set only while the org excludes maintenance
+   * (`availabilityExcludeMaintenance`, spec 2026-12-09-01); `totalChecks` /
+   * `successfulChecks` / `availabilityPct` then already leave them out. */
+  maintenanceChecks?: number;
+  maintenanceFailures?: number;
 }
 
 export interface CheckAvailabilityBucketsResponse {
@@ -5416,6 +5422,9 @@ export interface OrgSettings {
   // to every check whose own `tracerouteOnFailure` is `inherit`. Always
   // present, and true for an org that never set it.
   tracerouteOnFailure?: boolean;
+  // Whether the dash0 availability surfaces leave planned-maintenance probes
+  // out (spec 2026-12-09-01). Always present, true for an org that never set it.
+  availabilityExcludeMaintenance?: boolean;
   // Origins allowed to frame this org's public status pages (spec
   // 2026-09-25-28), rendered into the page's CSP frame-ancestors. Always
   // present; empty means only the SolidPing origin itself may frame them.
@@ -5449,6 +5458,8 @@ export interface UpdateOrgSettingsRequest {
   defaultEscalationPolicyUid?: string;
   // Org-level default for path-trace-on-failure; omit to leave it untouched.
   tracerouteOnFailure?: boolean;
+  // Availability excludes planned maintenance; omit to leave it untouched.
+  availabilityExcludeMaintenance?: boolean;
   // Replaces the status-page embed allowlist; [] clears it; omit to leave it
   // untouched. Each entry must be a scheme+host origin.
   statusPageAllowedEmbedOrigins?: string[];
