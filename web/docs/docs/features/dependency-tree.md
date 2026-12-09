@@ -197,8 +197,8 @@ There is no pinch or pan on phones: at 375×667 the list is the faster answer.
 | Key | Action |
 |---|---|
 | `Tab` / `Shift+Tab` | move through the nodes in layout order; while the panel is open, focus stays inside it |
-| `←` / `→` | previous / next layer, keeping the vertical slot |
-| `↑` / `↓` | previous / next node within the same layer |
+| `↑` / `↓` | previous / next layer, keeping the horizontal slot |
+| `←` / `→` | previous / next node within the same layer |
 | `Enter` or `Space` | open the panel for the focused node; press again to close it |
 | `F` | turn focus mode on or off for the focused node |
 | `+` | show the children behind the focused node's `+N hidden` |
