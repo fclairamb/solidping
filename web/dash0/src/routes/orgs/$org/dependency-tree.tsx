@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
+import { AlertTriangle, LocateFixed, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
 import { useCheckGroups, useDependencyGraph } from "@/api/hooks";
 import {
@@ -365,16 +365,6 @@ function DependencyTreePage() {
         className="flex-wrap"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {focusActive && (
-              <Button
-                variant="outline"
-                onClick={() => setParam({ focus: undefined })}
-                data-testid="dependency-tree-clear-focus"
-              >
-                <X className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t("actions.clearFocus")}</span>
-              </Button>
-            )}
             {expandedAll ? (
               <Button
                 variant="outline"
@@ -527,12 +517,33 @@ function DependencyTreePage() {
         </div>
       ) : (
         <>
+          {/* The focus is a view state the user must be able to see and undo
+              in one place: a highlighted bar naming the focused check, with
+              its clear button right next to it (not among the page actions). */}
           {focusActive && search.focus && (
-            <p className="text-sm text-muted-foreground">
-              {t("focusedOn", {
-                name: nodesByUid.get(search.focus)?.name ?? search.focus,
-              })}
-            </p>
+            <div
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2 text-sm"
+              data-testid="dependency-tree-focus"
+            >
+              <LocateFixed className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <p
+                className="min-w-0 flex-1 text-foreground"
+                data-testid="dependency-tree-focus-label"
+              >
+                {t("focusedOn", {
+                  name: nodesByUid.get(search.focus)?.name ?? search.focus,
+                })}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setParam({ focus: undefined })}
+                data-testid="dependency-tree-clear-focus"
+              >
+                <X className="mr-1 h-4 w-4" />
+                {t("actions.clearFocus")}
+              </Button>
+            </div>
           )}
 
           {/* Filter bar: all state stays in the URL. Status is multi-select

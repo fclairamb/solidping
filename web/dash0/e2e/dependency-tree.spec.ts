@@ -456,6 +456,49 @@ test.describe("Dependency tree", () => {
     }
   });
 
+  test("a deep-linked focus is shown with the focused check's name and can be removed", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("focus");
+
+    const parent = await createCheck(page, token, `${MARKER} focus parent`, UP_URL);
+    const child = await createCheck(page, token, `${MARKER} focus child`, UP_URL);
+    try {
+      await addDependency(page, token, child, parent);
+      await page.goto(
+        `orgs/test/dependency-tree?q=${encodeURIComponent(MARKER)}&focus=${child}`,
+      );
+
+      // The focus bar names the focused check and carries its own clear
+      // button, next to it rather than among the page actions.
+      const focusBar = page.getByTestId("dependency-tree-focus");
+      await expect(focusBar).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId("dependency-tree-focus-label")).toContainText(
+        `${MARKER} focus child`,
+      );
+      const clear = focusBar.getByTestId("dependency-tree-clear-focus");
+      await expect(clear).toBeVisible();
+
+      await clear.click();
+      await expect(focusBar).toBeHidden();
+      await expect(page).not.toHaveURL(/focus=/);
+      // Positive control: the rest of the view state survives the clear.
+      await expect(page).toHaveURL(/q=/);
+
+      // Focusing again from the detail panel brings the bar back.
+      await page.locator(nodeLocator(parent)).click();
+      await page.getByTestId("dependency-tree-panel-focus").click();
+      await expect(focusBar).toBeVisible();
+      await expect(page.getByTestId("dependency-tree-focus-label")).toContainText(
+        `${MARKER} focus parent`,
+      );
+    } finally {
+      await deleteChecks(page, token, [parent, child]);
+    }
+  });
+
   test("the default depth hides deeper nodes behind the +N affordance; Expand all reveals them", async ({
     authenticatedPage,
   }) => {
