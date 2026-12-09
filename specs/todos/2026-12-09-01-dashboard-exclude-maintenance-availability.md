@@ -106,6 +106,11 @@ read raw counts:
    blue, so planned failures stay visible and an unplanned outage outside the window keeps its
    red.
 
+## Resolved open questions
+
+1. Add one org parameter `availability.exclude_maintenance`, on by default, and apply it to every dash0 availability surface (dashboard strips and tiles, check page strip and table). (autopilot: recommended answer)
+2. Show maintenance cells in blue, like the status page, so an unplanned outage outside the window keeps its red. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1330. The implementing PR body **must** carry a `Closes #1330` line. When the
