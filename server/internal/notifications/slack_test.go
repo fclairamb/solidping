@@ -1591,7 +1591,7 @@ func (m *mockDBService) GetCheckStatusCounts(
 }
 
 func (m *mockDBService) GetOrgAvailability(
-	_ context.Context, _ string, _ time.Time, _ []time.Duration,
+	_ context.Context, _ string, _ time.Time, _ []time.Duration, _ bool,
 ) ([]models.AvailabilityCounts, error) {
 	panic("not implemented")
 }

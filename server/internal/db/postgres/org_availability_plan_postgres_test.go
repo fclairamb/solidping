@@ -73,7 +73,7 @@ func TestGetOrgAvailabilityUsesOrgPeriodIndexes_Postgres(t *testing.T) {
 	s.db.AddQueryHook(capture)
 
 	counts, err := s.GetOrgAvailability(ctx, target.UID, time.Now().UTC(),
-		[]time.Duration{24 * time.Hour, 7 * 24 * time.Hour, 30 * 24 * time.Hour})
+		[]time.Duration{24 * time.Hour, 7 * 24 * time.Hour, 30 * 24 * time.Hour}, false)
 	r.NoError(err)
 	r.Len(counts, 3)
 	r.Positive(counts[0].Total)

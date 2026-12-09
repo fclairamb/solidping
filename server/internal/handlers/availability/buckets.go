@@ -68,6 +68,14 @@ type Bucket struct {
 	// AvgDurationMs is the mean response time over the cell's contributing
 	// probes, omitted when none carried a duration.
 	AvgDurationMs *float64 `json:"avgDurationMs,omitempty"`
+	// MaintenanceChecks is how many of the cell's probes ran during an active
+	// maintenance window, and MaintenanceFailures how many of them failed. They
+	// are set only when the org excludes maintenance (the
+	// availability.exclude_maintenance parameter, spec 2026-12-09-01), in which
+	// case totalChecks / successfulChecks / availabilityPct already leave those
+	// probes out and status can be "maintenance".
+	MaintenanceChecks   int `json:"maintenanceChecks,omitempty"`
+	MaintenanceFailures int `json:"maintenanceFailures,omitempty"`
 }
 
 // ListAvailabilityBucketsResponse is the bucketed-availability payload. `data`
@@ -206,16 +214,27 @@ func planBuckets(from, until time.Time, requested time.Duration) (bucketPlan, er
 }
 
 // bucketDTO converts one folded BucketStats into the wire cell.
-func bucketDTO(stats uptimebar.BucketStats, start, end time.Time) Bucket {
+//
+// With excludeMaintenance the probes tagged as recorded during an active
+// maintenance window are removed from the counts and the percentage, and the
+// cell may be classified "maintenance" (uptimebar.ClassifyStatsExcludingMaintenance).
+func bucketDTO(stats uptimebar.BucketStats, start, end time.Time, excludeMaintenance bool) Bucket {
 	upThreshold, degradedThreshold := uptimebar.DefaultThresholds()
 
-	cell := Bucket{
-		PeriodStart:      start,
-		PeriodEnd:        end,
-		TotalChecks:      stats.Total,
-		SuccessfulChecks: stats.Up,
-		Status:           uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold),
+	cell := Bucket{PeriodStart: start, PeriodEnd: end}
+
+	if excludeMaintenance {
+		maintTotal := min(stats.MaintTotal, stats.Total)
+		cell.MaintenanceChecks = maintTotal
+		cell.MaintenanceFailures = maintTotal - min(min(stats.MaintUp, stats.Up), maintTotal)
+
+		stats, cell.Status = uptimebar.ClassifyStatsExcludingMaintenance(stats, upThreshold, degradedThreshold)
+	} else {
+		cell.Status = uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold)
 	}
+
+	cell.TotalChecks = stats.Total
+	cell.SuccessfulChecks = stats.Up
 
 	if pct, ok := stats.AvailabilityPct(); ok {
 		cell.HasData = true
@@ -238,11 +257,10 @@ func bucketDTO(stats uptimebar.BucketStats, start, end time.Time) Bucket {
 // abandoned attempts out of BOTH numerator and denominator, warning counts as
 // up) and drift from the availability table sitting right below the chart.
 //
-// Maintenance probes are counted like any other, matching the availability
-// table, status pages and badges. Maintenance exclusion is deliberately SLO-only
-// today (uptimebar.BucketStats.ExcludingMaintenance is never called here); a
-// strip that quietly disagreed with the table next to it would be worse than one
-// that counts maintenance.
+// Maintenance probes are left out when the org's availability.exclude_maintenance
+// parameter is on (the default, spec 2026-12-09-01), exactly like the status page
+// and the availability table next to this strip, so the three never disagree.
+// Badges and the uptime report keep counting them.
 func (s *Service) GetAvailabilityBuckets(
 	ctx context.Context, orgSlug, checkIdent string, opts *GetAvailabilityBucketsOptions,
 ) (*ListAvailabilityBucketsResponse, error) {
@@ -262,6 +280,11 @@ func (s *Service) GetAvailabilityBuckets(
 	}
 
 	hints := s.uptimebarHints(ctx)
+
+	exclude, err := s.excludeMaintenance(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
 
 	var regions []string
 	if opts.Region != "" {
@@ -319,12 +342,12 @@ func (s *Service) GetAvailabilityBuckets(
 		// A bucket absent from the map had no rows at all — bucketDTO turns the
 		// zero BucketStats into hasData=false / status noData, which is the
 		// truthful answer and NOT 100%.
-		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width)))
+		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
 	}
 
 	return &ListAvailabilityBucketsResponse{
 		Data:          cells,
-		Window:        bucketDTO(windowed, windowStart, windowEnd),
+		Window:        bucketDTO(windowed, windowStart, windowEnd, exclude),
 		BucketSeconds: int(plan.width.Seconds()),
 		WindowStart:   windowStart,
 		WindowEnd:     windowEnd,
