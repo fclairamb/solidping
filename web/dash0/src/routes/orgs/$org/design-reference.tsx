@@ -91,6 +91,7 @@ import { CheckMultiPicker } from "@/components/shared/check-multi-picker";
 import { CheckGroupPicker } from "@/components/shared/check-group-picker";
 import { NewCheckGroupDialog } from "@/components/shared/new-check-group-dialog";
 import { ParentGroupField } from "@/components/shared/parent-group-field";
+import { CheckGroupSelectItems } from "@/components/shared/check-group-select-items";
 import { RecipientsInput } from "@/components/shared/recipients-input";
 import { CommentBody } from "@/components/shared/comment-body";
 import { TokenChipsInput } from "@/components/shared/token-chips-input";
@@ -350,6 +351,7 @@ const SECTIONS: { id: string; label: string }[] = [
   { id: "check-group-picker", label: "Check group picker" },
   { id: "new-check-group-dialog", label: "New check group dialog" },
   { id: "parent-group-field", label: "Parent group field" },
+  { id: "check-group-select-items", label: "Group select (tree)" },
   { id: "token-chips-input", label: "Token chips input" },
   { id: "kpi-tiles", label: "KPI tiles" },
   { id: "clickable-status-banner", label: "Clickable status banner" },
@@ -423,6 +425,7 @@ function DesignReferencePage() {
       <CheckGroupPickerSection />
       <NewCheckGroupDialogSection />
       <ParentGroupFieldSection />
+      <CheckGroupSelectItemsSection />
       <TokenChipsInputSection />
       <TranslationsEditorSection />
       <JsonAssertionEditorSection />
@@ -7189,6 +7192,45 @@ function ParentGroupFieldSection() {
       </p>
       <div className="max-w-md">
         <ParentGroupField org={org} value={parent} onChange={setParent} id="design-reference-parent" />
+      </div>
+    </Section>
+  );
+}
+
+const DESIGN_REFERENCE_TREE_GROUPS = [
+  { uid: "platform", slug: "platform", name: "Platform", sortOrder: 0 },
+  { uid: "payments", slug: "payments", name: "Payments", sortOrder: 0, parentUid: "platform" },
+  { uid: "card-api", slug: "card-api", name: "Card API", sortOrder: 0, parentUid: "payments" },
+  { uid: "search", slug: "search", name: "Search", sortOrder: 1, parentUid: "platform" },
+  { uid: "marketing", slug: "marketing", name: "Marketing", sortOrder: 1 },
+];
+
+function CheckGroupSelectItemsSection() {
+  const [value, setValue] = useState("none");
+
+  return (
+    <Section
+      id="check-group-select-items"
+      title="Group select (tree)"
+      description="The options of a plain group Select (the check form's Group field, the bulk Move to group dialog): groups in tree order, each sub-group right under its parent and indented by its depth. The option text is the group's own name, so the closed trigger reads as before. Use CheckGroupPicker instead when the list needs search."
+    >
+      <p className="text-xs text-muted-foreground">
+        import {"{ CheckGroupSelectItems }"} from
+        "@/components/shared/check-group-select-items"
+      </p>
+      <div className="max-w-md">
+        <Select value={value} onValueChange={setValue}>
+          <SelectTrigger data-testid="design-reference-group-tree-select">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No group</SelectItem>
+            <CheckGroupSelectItems
+              groups={DESIGN_REFERENCE_TREE_GROUPS}
+              testIdPrefix="design-reference-group-tree-option-"
+            />
+          </SelectContent>
+        </Select>
       </div>
     </Section>
   );

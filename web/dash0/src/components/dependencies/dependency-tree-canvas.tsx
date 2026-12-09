@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Maximize, ZoomIn, ZoomOut } from "lucide-react";
+import { Crosshair, Maximize, ZoomIn, ZoomOut } from "lucide-react";
 import type { GraphNode } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -98,6 +98,9 @@ const ZOOM_STEP = 1.2;
 const NAME_MAX_CHARS = 24;
 // The subtitle is drawn at 11px, so a few more characters fit.
 const SUBTITLE_MAX_CHARS = 28;
+// On-node focus control: a round button straddling the node's top-right
+// corner, so it never covers the name, the status glyph or the "+N hidden".
+const FOCUS_BUTTON_R = 12;
 
 function truncate(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
@@ -355,7 +358,7 @@ export function DependencyTreeCanvas({
                 aria-label={t("node.label", { name: node.name, status: t(`status.${status}`) })}
                 aria-pressed={selected}
                 className={cn(
-                  "cursor-pointer outline-none focus-visible:[&_.dt-focus-ring]:block",
+                  "group/node cursor-pointer outline-none focus-visible:[&_.dt-focus-ring]:block",
                   selected && "[&_.dt-focus-ring]:block [&_.dt-focus-ring]:stroke-ring",
                 )}
                 onKeyDown={(e) => onKeyDown(e, box.uid)}
@@ -466,6 +469,49 @@ export function DependencyTreeCanvas({
                   // colour so it survives grayscale printing too.
                   <circle cx={box.x + 6} cy={box.y + 6} r={4} className="fill-ring" />
                 )}
+                {/* Switch focus straight from the node: shown on hover,
+                    keyboard focus and selection (taps on touch screens),
+                    and always on the focused node so it can be cleared.
+                    Keyboard users already have the F key, so it stays out
+                    of the tab order. */}
+                <g
+                  data-testid="dt-node-focus-button"
+                  data-focused={isFocused ? "true" : "false"}
+                  role="button"
+                  tabIndex={-1}
+                  aria-label={isFocused ? t("actions.clearFocus") : t("panel.focus")}
+                  className={cn(
+                    "cursor-pointer outline-none group-hover/node:block group-focus-visible/node:block",
+                    selected || isFocused ? "block" : "hidden",
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFocusNode(isFocused ? null : box.uid);
+                  }}
+                >
+                  <title>{isFocused ? t("actions.clearFocus") : t("panel.focus")}</title>
+                  <circle
+                    cx={box.x + box.width}
+                    cy={box.y}
+                    r={FOCUS_BUTTON_R}
+                    strokeWidth={1.5}
+                    className={cn(
+                      "stroke-ring",
+                      isFocused ? "fill-ring" : "fill-card hover:fill-accent",
+                    )}
+                  />
+                  <Crosshair
+                    x={box.x + box.width - 8}
+                    y={box.y - 8}
+                    width={16}
+                    height={16}
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none",
+                      isFocused ? "text-background" : "text-foreground",
+                    )}
+                  />
+                </g>
               </g>
             );
           })}
