@@ -20,6 +20,8 @@ type DependencyTreeCanvasProps = {
   hiddenByNode: Map<string, number>;
   onSelectNode: (uid: string | null) => void;
   onFocusNode: (uid: string | null) => void;
+  /** Shows the children behind a node's "+N hidden". */
+  onExpandNode?: (uid: string) => void;
   /** Forces the no-animation path even when the OS-level preference is off
    * (e.g. an embedded/replay context). */
   reducedMotion?: boolean;
@@ -90,17 +92,65 @@ const STATUS_STYLE: Record<
   },
 };
 
-const IDENTITY_VIEW = { zoom: 1, pan: { x: 0, y: 0 } };
+type View = { zoom: number; pan: { x: number; y: number } };
+const IDENTITY_VIEW: View = { zoom: 1, pan: { x: 0, y: 0 } };
 const MIN_ZOOM = 0.2;
-const MAX_ZOOM = 4;
+// Zoom is relative to "Fit", so a fixed cap fails exactly where zoom is
+// needed: a 60-node-wide rank fits at ~0.1 screen px per unit, and 4× that
+// still draws 13px names at 5px. The cap is therefore the larger of 4× fit
+// and MAX_SCREEN_SCALE screen pixels per layout unit (3× the card's natural
+// size), so any node can be read whatever the width of the graph.
+const MIN_MAX_ZOOM = 4;
+const MAX_SCREEN_SCALE = 3;
+// Below this many screen pixels per layout unit, names drop under ~9px and
+// stop being readable: focusing a node then zooms onto it instead of fitting.
+const READABLE_SCREEN_SCALE = 0.7;
 const ZOOM_STEP = 1.2;
-// Node boxes come from the layout at 180×56; text must fit inside that.
-const NAME_MAX_CHARS = 24;
+// Node boxes come from the layout at 180×56; the name must stop short of the
+// status glyph in the top-right corner (13px text, ~7px a character).
+const NAME_MAX_CHARS = 18;
 // The subtitle is drawn at 11px, so a few more characters fit.
 const SUBTITLE_MAX_CHARS = 28;
+// Room left beside the "+N hidden" pill, which sits on the subtitle's line.
+const SUBTITLE_WITH_PILL_MAX_CHARS = 16;
 // On-node focus control: a round button straddling the node's top-right
 // corner, so it never covers the name, the status glyph or the "+N hidden".
 const FOCUS_BUTTON_R = 12;
+
+type Size = { width: number; height: number };
+
+// Screen pixels per layout unit at zoom 1 (the "Fit" view): the viewBox is
+// the layout's bounding box drawn with preserveAspectRatio="xMidYMid meet".
+function fitScale(layout: LayoutResult, size: Size): number {
+  const w = Math.max(layout.width, 1);
+  const h = Math.max(layout.height, 1);
+  return Math.min(size.width / w, size.height / h);
+}
+
+function maxZoomFor(layout: LayoutResult, size: Size | null): number {
+  if (!size || size.width <= 0 || size.height <= 0) return MIN_MAX_ZOOM;
+  return Math.max(MIN_MAX_ZOOM, MAX_SCREEN_SCALE / fitScale(layout, size));
+}
+
+// The view a layout opens with: the whole graph ("Fit"), unless a node is
+// focused and the graph is so wide that Fit makes it unreadable. Then the
+// focused node is centred at its natural size, one screen pixel per unit.
+function initialView(layout: LayoutResult, size: Size | null, focusedUid?: string): View {
+  if (!size || !focusedUid) return IDENTITY_VIEW;
+  const scale = fitScale(layout, size);
+  if (!(scale > 0) || scale >= READABLE_SCREEN_SCALE) return IDENTITY_VIEW;
+  const box = layout.nodes.find((b) => b.uid === focusedUid);
+  if (!box) return IDENTITY_VIEW;
+  const zoom = Math.min(1 / scale, maxZoomFor(layout, size));
+  // The viewBox centre is the screen centre; put the node's centre there.
+  const cx = Math.max(layout.width, 1) / 2;
+  const cy = Math.max(layout.height, 1) / 2;
+  // Keep a little of what lies below (its dependents) in view: aim at a
+  // point a third of the way down from the node rather than at its centre.
+  const tx = box.x + box.width / 2;
+  const ty = Math.min(box.y + box.height / 2 + size.height / 3 / (scale * zoom), layout.height);
+  return { zoom, pan: { x: cx - tx * zoom, y: cy - ty * zoom } };
+}
 
 function truncate(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
@@ -108,10 +158,14 @@ function truncate(s: string, max: number): string {
 
 // "type · group name". The group uid is never shown: until the group names
 // resolve (or for a group the user cannot read) the subtitle is the type only.
-function nodeSubtitle(node: GraphNode, groupNames?: ReadonlyMap<string, string>): string {
-  if (!node.type) return truncate(node.slug, SUBTITLE_MAX_CHARS);
+function nodeSubtitle(
+  node: GraphNode,
+  groupNames?: ReadonlyMap<string, string>,
+  max = SUBTITLE_MAX_CHARS,
+): string {
+  if (!node.type) return truncate(node.slug, max);
   const group = node.checkGroupUid ? groupNames?.get(node.checkGroupUid) : undefined;
-  return truncate(group ? `${node.type} · ${group}` : node.type, SUBTITLE_MAX_CHARS);
+  return truncate(group ? `${node.type} · ${group}` : node.type, max);
 }
 
 export function DependencyTreeCanvas({
@@ -122,6 +176,7 @@ export function DependencyTreeCanvas({
   hiddenByNode,
   onSelectNode,
   onFocusNode,
+  onExpandNode,
   reducedMotion: reducedMotionProp,
   registerFit,
   groupNames,
@@ -132,7 +187,7 @@ export function DependencyTreeCanvas({
   // model"): it describes the operator's eyes, not the page's content.
   // One state for both: a zoom step must move zoom and pan together, and a
   // setter called inside another setter's updater runs twice under StrictMode.
-  const [view, setView] = useState(IDENTITY_VIEW);
+  const [view, setView] = useState<View>(IDENTITY_VIEW);
   const { zoom, pan } = view;
   const dragRef = useRef<{ pointerId: number; lastClient: { x: number; y: number } } | null>(null);
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -146,15 +201,34 @@ export function DependencyTreeCanvas({
     if (registerFit) registerFit(fit);
   }, [registerFit, fit]);
 
+  // The canvas size in screen pixels: the zoom cap and the zoom-to-focus
+  // view are both expressed in screen pixels per layout unit.
+  const [size, setSize] = useState<Size | null>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height },
+      );
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+  const maxZoom = maxZoomFor(layout, size);
+
   // New layout data (filter/focus/depth change) can leave the old view
-  // scrolled off — refit so the graph is always visible after a re-render.
-  // Adjusting state during render (React's documented "reset on prop
-  // change" pattern) avoids a cascading render through an effect.
-  const layoutKey = `${layout.width}x${layout.height}`;
+  // scrolled off — reset it so the graph is always visible after a
+  // re-render. Adjusting state during render (React's documented "reset on
+  // prop change" pattern) avoids a cascading render through an effect. The
+  // first measured size counts as a change, so a focused deep link opens
+  // zoomed on its node; later resizes do not reset the view.
+  const layoutKey = `${layout.width}x${layout.height}|${focusedUid ?? ""}|${size ? "sized" : ""}`;
   const [fittedKey, setFittedKey] = useState(layoutKey);
   if (fittedKey !== layoutKey) {
     setFittedKey(layoutKey);
-    setView(IDENTITY_VIEW);
+    setView(initialView(layout, size, focusedUid));
   }
 
   // clientPoint → root SVG user-space coordinates via getScreenCTM: exact
@@ -175,7 +249,7 @@ export function DependencyTreeCanvas({
   const zoomAt = useCallback(
     (factor: number, svgPoint: { x: number; y: number }) => {
       setView(({ zoom: k, pan: cur }) => {
-        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k * factor));
+        const next = Math.min(maxZoom, Math.max(MIN_ZOOM, k * factor));
         // Keep svgPoint fixed on screen: solve pan for
         // pan + k*p === pan' + k'*p.
         return {
@@ -187,7 +261,7 @@ export function DependencyTreeCanvas({
         };
       });
     },
-    [],
+    [maxZoom],
   );
 
   // React attaches wheel listeners passively, so preventDefault() must go
@@ -266,6 +340,10 @@ export function DependencyTreeCanvas({
     } else if (e.key.toLowerCase() === "f") {
       e.preventDefault();
       onFocusNode(focusedUid === uid ? null : uid);
+      return;
+    } else if (e.key === "+" && (hiddenByNode.get(uid) ?? 0) > 0) {
+      e.preventDefault();
+      onExpandNode?.(uid);
       return;
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -450,19 +528,49 @@ export function DependencyTreeCanvas({
                   fontSize={11}
                   className="fill-muted-foreground"
                 >
-                  {nodeSubtitle(node, groupNames)}
+                  {nodeSubtitle(
+                    node,
+                    groupNames,
+                    hidden > 0 ? SUBTITLE_WITH_PILL_MAX_CHARS : SUBTITLE_MAX_CHARS,
+                  )}
                 </text>
                 {hidden > 0 && (
-                  <text
-                    x={box.x + box.width - 10}
-                    y={box.y + box.height - 10}
-                    textAnchor="end"
-                    fontSize={11}
-                    fontWeight={600}
-                    className="fill-muted-foreground"
+                  // "+N hidden" is a control: a click shows those children.
+                  // Out of the tab order like the focus button; keyboard
+                  // users press "+" on the node.
+                  <g
+                    data-testid="dt-node-expand"
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={t("actions.showHidden", { count: hidden })}
+                    className={cn(onExpandNode && "cursor-pointer")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onExpandNode?.(box.uid);
+                    }}
                   >
-                    {t("hiddenCount", { count: hidden })}
-                  </text>
+                    <title>{t("actions.showHidden", { count: hidden })}</title>
+                    <rect
+                      x={box.x + box.width - 74}
+                      y={box.y + box.height - 22}
+                      width={66}
+                      height={17}
+                      rx={8.5}
+                      className="fill-muted stroke-border hover:fill-accent"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={box.x + box.width - 41}
+                      y={box.y + box.height - 13.5}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={10.5}
+                      fontWeight={600}
+                      className="pointer-events-none fill-foreground"
+                    >
+                      {t("hiddenCount", { count: hidden })}
+                    </text>
+                  </g>
                 )}
                 {isFocused && (
                   // Focus mode pins this node — mark it beyond the ring

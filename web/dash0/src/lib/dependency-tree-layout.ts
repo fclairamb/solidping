@@ -160,6 +160,11 @@ export async function layoutDependencyTree(
       "elk.edgeRouting": "ORTHOGONAL",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+      // A node with many dependents (a message broker, a database) would
+      // otherwise get one lane per edge: fifty parallel horizontal lines that
+      // read as a wall. Merged, the edges leave the parent as one trunk and
+      // split into a bus above the children, like an org chart.
+      "elk.layered.mergeEdges": "true",
       "elk.spacing.nodeNode": String(o.nodeGap),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(o.rankGap),
       "elk.spacing.edgeNode": String(o.edgeGap),
@@ -447,27 +452,87 @@ export function rootsOf(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): str
   return nodes.filter((n) => !children.has(n.uid)).map((n) => n.uid);
 }
 
+/** What the canvas draws after collapsing: the kept subgraph plus, per kept
+ * node, how many of its direct children were left out ("+N hidden"). */
+export interface CollapsedView {
+  nodes: LayoutInputNode[];
+  edges: LayoutInputEdge[];
+  hiddenByNode: Map<string, number>;
+}
+
+function adjacency(edges: LayoutInputEdge[]): {
+  childrenOf: Map<string, string[]>;
+  parentsOf: Map<string, string[]>;
+} {
+  const childrenOf = new Map<string, string[]>();
+  const parentsOf = new Map<string, string[]>();
+  const push = (map: Map<string, string[]>, from: string, to: string) => {
+    const list = map.get(from);
+    if (!list) map.set(from, [to]);
+    else if (!list.includes(to)) list.push(to);
+  };
+  for (const e of edges) {
+    push(childrenOf, e.parentCheckUid, e.childCheckUid);
+    push(parentsOf, e.childCheckUid, e.parentCheckUid);
+  }
+  return { childrenOf, parentsOf };
+}
+
+/**
+ * revealExpanded adds the direct children of every kept node the user
+ * expanded (a click on its "+N hidden"), until nothing changes: a revealed
+ * child that was itself expanded earlier reveals its own children too.
+ */
+function revealExpanded(
+  kept: Set<string>,
+  childrenOf: Map<string, string[]>,
+  expanded: ReadonlySet<string>,
+): void {
+  const queue = [...kept].filter((uid) => expanded.has(uid));
+  while (queue.length > 0) {
+    const uid = queue.pop() as string;
+    for (const child of childrenOf.get(uid) ?? []) {
+      if (kept.has(child)) continue;
+      kept.add(child);
+      if (expanded.has(child)) queue.push(child);
+    }
+  }
+}
+
+function finishView(
+  nodes: LayoutInputNode[],
+  edges: LayoutInputEdge[],
+  kept: Set<string>,
+  childrenOf: Map<string, string[]>,
+  countHidden: (uid: string) => boolean,
+): CollapsedView {
+  const hiddenByNode = new Map<string, number>();
+  for (const uid of kept) {
+    if (!countHidden(uid)) continue;
+    const dropped = (childrenOf.get(uid) ?? []).filter((c) => !kept.has(c)).length;
+    if (dropped > 0) hiddenByNode.set(uid, dropped);
+  }
+  return {
+    nodes: nodes.filter((n) => kept.has(n.uid)),
+    edges: edges.filter((e) => kept.has(e.parentCheckUid) && kept.has(e.childCheckUid)),
+    hiddenByNode,
+  };
+}
+
 /**
  * collapseToDepth keeps the nodes within `depth` levels of a root and reports,
  * per kept node, how many of its direct children were dropped — the "+N hidden"
  * affordance. Breadth-first from the roots, so the count is exact even when a
- * node is reachable by several paths.
+ * node is reachable by several paths. `expanded` lists the nodes whose hidden
+ * children the user asked to see.
  */
 export function collapseToDepth(
   nodes: LayoutInputNode[],
   edges: LayoutInputEdge[],
   depth: number,
-): {
-  nodes: LayoutInputNode[];
-  edges: LayoutInputEdge[];
-  hiddenByNode: Map<string, number>;
-} {
-  const childrenOf = new Map<string, string[]>();
-  for (const e of edges) {
-    const list = childrenOf.get(e.parentCheckUid) ?? [];
-    list.push(e.childCheckUid);
-    childrenOf.set(e.parentCheckUid, list);
-  }
+  expanded: ReadonlySet<string> = new Set(),
+): CollapsedView {
+  const { childrenOf } = adjacency(edges);
 
   const level = new Map<string, number>();
   const queue = rootsOf(nodes, edges).map((uid) => ({ uid, level: 0 }));
@@ -489,18 +554,53 @@ export function collapseToDepth(
   // Nodes unreachable from any root (a cycle broken elsewhere) are kept, so
   // collapsing never hides a check entirely.
   for (const n of nodes) if (!level.has(n.uid)) kept.add(n.uid);
+  revealExpanded(kept, childrenOf, expanded);
 
-  const hiddenByNode = new Map<string, number>();
-  for (const uid of kept) {
-    const dropped = (childrenOf.get(uid) ?? []).filter((c) => !kept.has(c)).length;
-    if (dropped > 0) hiddenByNode.set(uid, dropped);
-  }
+  return finishView(nodes, edges, kept, childrenOf, () => true);
+}
 
-  return {
-    nodes: nodes.filter((n) => kept.has(n.uid)),
-    edges: edges.filter((e) => kept.has(e.parentCheckUid) && kept.has(e.childCheckUid)),
-    hiddenByNode,
+/**
+ * focusNeighborhood is focus mode (spec §"Scale and interaction model"): the
+ * focused node, its ancestors and its descendants, up to `levels` each way
+ * (Infinity = all of them, which is what "Expand all" means while focused).
+ * Descendants cut off by the level limit show up as "+N hidden" on their
+ * parent, exactly as in the default view, and expand the same way. Ancestors'
+ * other children are not counted: they are unrelated to the focused node.
+ */
+export function focusNeighborhood(
+  nodes: LayoutInputNode[],
+  edges: LayoutInputEdge[],
+  focusUid: string,
+  levels: number,
+  expanded: ReadonlySet<string> = new Set(),
+): CollapsedView {
+  const { childrenOf, parentsOf } = adjacency(edges);
+  const kept = new Set<string>([focusUid]);
+  const descendants = new Set<string>([focusUid]);
+  const walk = (adj: Map<string, string[]>, side: Set<string> | null) => {
+    let front = [focusUid];
+    for (let level = 0; level < levels && front.length > 0; level++) {
+      const next: string[] = [];
+      for (const uid of front) {
+        for (const nb of adj.get(uid) ?? []) {
+          if (side) side.add(nb);
+          if (!kept.has(nb)) {
+            kept.add(nb);
+            next.push(nb);
+          }
+        }
+      }
+      front = next;
+    }
   };
+  walk(parentsOf, null);
+  walk(childrenOf, descendants);
+  // Expanding only ever reveals descendants of the focused node.
+  const before = new Set(kept);
+  revealExpanded(kept, childrenOf, new Set([...expanded].filter((uid) => descendants.has(uid))));
+  for (const uid of kept) if (!before.has(uid)) descendants.add(uid);
+
+  return finishView(nodes, edges, kept, childrenOf, (uid) => descendants.has(uid));
 }
 
 /** Exported for tests: the card size the caller asked for, resolved. */
