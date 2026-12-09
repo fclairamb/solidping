@@ -71,7 +71,7 @@ Other ways to run it:
 | Scoop | `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket` then `scoop install solidping` |
 | Chocolatey | `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping)) |
 | Kubernetes | [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes) |
-| TrueNAS, Unraid, Dokploy, Easypanel, openmediavault, Portainer, DietPi | [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores) |
+| TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi | [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
 
 **Coming from Uptime Kuma, Gatus, UptimeRobot or Better Stack?** The [migration guides](https://solidping.io/docs/features/migrate/) ([Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot), [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack)) convert your existing monitors into checks, with a preview before anything is written. From Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
