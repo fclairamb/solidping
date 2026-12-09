@@ -16,6 +16,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { QueryErrorView } from "@/components/shared/error-views";
 import { DnsblCard, DNSBL_OUTPUT_KEYS } from "@/components/checks/dnsbl-card";
 import { EmailDeliveryCard, EMAIL_DELIVERY_OUTPUT_KEYS } from "@/components/checks/email-delivery-card";
+import { SslChainCard } from "@/components/checks/ssl-chain-card";
+import { DockerRestartLoopCard } from "@/components/checks/docker-restart-loop-card";
+import { VendorStatusCard } from "@/components/checks/vendor-status-card";
+import {
+  BodyAssertionResultCard,
+  HeaderAssertionResultCard,
+  JsonAssertionResultCard,
+  BODY_ASSERTION_RESULT_OUTPUT_KEY,
+  HEADER_ASSERTION_RESULT_OUTPUT_KEY,
+  JSON_ASSERTION_RESULT_OUTPUT_KEY,
+} from "@/components/checks/json-assertion-result-card";
 import {
   EvaluationCard,
   EVALUATION_OUTPUT_KEYS,
@@ -37,6 +48,16 @@ export const Route = createFileRoute(
   component: ResultDetailPage,
 });
 
+
+// Output keys rendered by a dedicated card below (as on the check page), and
+// therefore kept out of the raw Output dump.
+const RESULT_CARD_OUTPUT_KEYS = [
+  "chain",
+  "soonestExpiring",
+  JSON_ASSERTION_RESULT_OUTPUT_KEY,
+  BODY_ASSERTION_RESULT_OUTPUT_KEY,
+  HEADER_ASSERTION_RESULT_OUTPUT_KEY,
+] as const;
 
 function formatPercent(v?: number): string {
   if (v === undefined || v === null) return "-";
@@ -174,10 +195,13 @@ function ResultDetailPage() {
   // EmailDeliveryCard; drop both from the raw JSON dump so nothing is shown
   // twice. On an evaluation row the EvaluationCard renders every key it owns
   // — `message` included — so those go too, which leaves the Output card with
-  // nothing to show and makes it disappear entirely.
+  // nothing to show and makes it disappear entirely. The SSL chain and the
+  // HTTP assertion trees get the same dedicated cards as on the check page,
+  // so they leave the dump too.
   const rawDump = Object.fromEntries(
     Object.entries(remainingOutput).filter(
       ([key]) =>
+        !(RESULT_CARD_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(DNSBL_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(EMAIL_DELIVERY_OUTPUT_KEYS as readonly string[]).includes(key) &&
         !(
@@ -424,6 +448,21 @@ function ResultDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* The same output cards as the check page renders for its last
+          result, so a single result reads the same way. */}
+      {check?.type === "ssl" && (
+        <SslChainCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      {check?.type === "docker" && (
+        <DockerRestartLoopCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      {check?.type === "vendor-status" && (
+        <VendorStatusCard output={data.output as Record<string, unknown> | undefined} />
+      )}
+      <JsonAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
+      <HeaderAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
+      <BodyAssertionResultCard output={data.output as Record<string, unknown> | undefined} />
 
       <DnsblCard output={data.output as Record<string, unknown> | undefined} />
       <EmailDeliveryCard org={org} output={data.output as Record<string, unknown> | undefined} />
