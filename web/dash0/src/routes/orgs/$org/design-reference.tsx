@@ -6645,12 +6645,16 @@ const selected = parseFacetedFilterParam(statusParam, new Set(["up", "down", …
   }
   title="Status"
   testId="status-filter"
-/>`;
+/>
+// Long lists (check types, groups): add searchPlaceholder for a text input
+// that narrows the options by label or value; Enter ticks the first match.
+<FacetedFilter options={typeOptions} selected={types} onChange={setTypes} title="Type"
+  searchPlaceholder={t("filters.typeSearchPlaceholder")} />`;
   return (
     <Section
       id="faceted-filter"
       title="Faceted filter"
-      description="Multi-select popover for a small, known option set — used for the checks-list status and check-type filters. A checkbox per option. The trigger is one shared look (FilterTrigger): dashed with a ⊕ and the dimension name when inactive, solid with a separator and accent value badges when active (up to two labels, then “N selected”; a count only below sm). The LabelFilter and the super-admin Scope filter use the same trigger. Reuse this instead of a single-value Select whenever several values can be picked at once; reuse LabelFilter instead when the facet is an open-ended key:value pair. Try it below — the first trigger starts on “Down”, the second shows the inactive look."
+      description="Multi-select popover for a small, known option set — used for the checks-list status and check-type filters. A checkbox per option. The trigger is one shared look (FilterTrigger): dashed with a ⊕ and the dimension name when inactive, solid with a separator and accent value badges when active (up to two labels, then “N selected”; a count only below sm). The LabelFilter and the super-admin Scope filter use the same trigger. Reuse this instead of a single-value Select whenever several values can be picked at once; reuse LabelFilter instead when the facet is an open-ended key:value pair. Long lists (type, group) get a search input with searchPlaceholder. Try it below — the first trigger starts on “Down”, the second shows the inactive look with search."
     >
       <ExampleRow
         preview={
@@ -6667,6 +6671,7 @@ const selected = parseFacetedFilterParam(statusParam, new Set(["up", "down", …
               selected={[]}
               onChange={() => {}}
               title="Type"
+              searchPlaceholder="Filter by type…"
             />
           </div>
         }

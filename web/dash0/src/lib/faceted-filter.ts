@@ -58,3 +58,20 @@ export function facetedFilterBadges(
   if (labels.length <= 2) return labels;
   return [selectedLabel(labels.length)];
 }
+
+/**
+ * Options of a searchable FacetedFilter that match `query`: a case-insensitive
+ * substring match on the displayed label or on the raw value, so "dat" finds
+ * the "Databases" group and "tcp" finds the TCP check type. A blank query
+ * keeps every option, in order.
+ */
+export function filterFacetedOptions<T extends { value: string; label: string }>(
+  options: T[],
+  query: string,
+): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return options;
+  return options.filter(
+    (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q),
+  );
+}

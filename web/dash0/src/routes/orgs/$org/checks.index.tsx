@@ -2121,6 +2121,7 @@ function ChecksIndexPage() {
               onChange={setTypeValues}
               title={t("filters.type")}
               testId="type-filter"
+              searchPlaceholder={t("filters.typeSearchPlaceholder")}
             />
             {(groups?.length ?? 0) > 0 && (
               <FacetedFilter
@@ -2133,6 +2134,7 @@ function ChecksIndexPage() {
                 }}
                 title={t("filters.group")}
                 testId="group-filter"
+                searchPlaceholder={t("filters.groupSearchPlaceholder")}
               />
             )}
             <LabelFilter
