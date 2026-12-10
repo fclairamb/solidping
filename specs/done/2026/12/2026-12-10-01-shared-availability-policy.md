@@ -38,7 +38,11 @@ tagged (`results.maintenance`, rolled up as `maintenance_checks` /
   may want to keep apart from its dashboard) and build a `Policy` from it.
 - `db.Service.GetOrgAvailability` no longer takes `excludeMaintenance`: it returns the
   maintenance subset alongside the totals (`AvailabilityCounts.MaintSuccess` / `MaintTotal`)
-  and the caller applies the policy. The SQL is the same for every policy.
+  and the caller applies the policy. The SQL is the same for every policy. On Postgres the
+  subset is read by two extra queries on new partial covering indexes (migration
+  `057_v0_67_0`, `results_raw_org_maint_idx` / `results_aggregated_org_maint_idx`), so the
+  four aggregates stay index-only scans; adding the maintenance columns to the existing two
+  queries would have turned the migration 048 index-only scans into heap scans.
 - Uptime report email: percentages and the period-over-period delta use the policy; a
   maintenance day in the daily strip is blue, and the legend explains it when one is shown.
 - Badges: the availability text and the uptime bar use the policy; a maintenance bucket is

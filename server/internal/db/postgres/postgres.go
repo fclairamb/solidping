@@ -7356,125 +7356,151 @@ func (s *Service) GetOrgAvailability(
 		widest = max(widest, window)
 	}
 
-	rollup := s.db.NewSelect().
-		TableExpr("results").
-		Where("organization_uid = ?", orgUID).
-		Where("period_type != ?", models.PeriodTypeRaw).
-		// Redundant for the sums (a row without checks adds 0) but it is what
-		// makes the partial results_aggregated_org_period_idx eligible.
-		Where("total_checks > 0").
-		Where("period_start >= ?", now.Add(-widest)).
-		Where("period_start < ?", now)
+	tiers := orgAvailabilityTiers(s.db, orgUID, now.Add(-widest), now)
 
-	raw := s.db.NewSelect().
-		TableExpr("results").
-		Where("organization_uid = ?", orgUID).
-		Where("period_type = ?", models.PeriodTypeRaw).
-		// Same rows the CASE sums below already skip; stated here so the partial
-		// results_raw_org_period_idx is eligible.
-		Where("status NOT IN (?, ?, ?)", int(models.ResultStatusCreated),
-			int(models.ResultStatusRunning), int(models.ResultStatusAbandoned)).
-		Where("period_start >= ?", now.Add(-widest)).
-		Where("period_start < ?", now)
-
-	// Four sums per window (availabilityWindowColumns). Whether the maintenance
-	// subset counts is the caller's uptimebar.Policy, not this query's (spec
-	// 2026-12-10-01).
-	const sumsPerWindow = 4
-
-	rollupDest := make([]any, 0, sumsPerWindow*len(windows))
-	rawDest := make([]any, 0, sumsPerWindow*len(windows))
-	rollupSums := make([]int64, sumsPerWindow*len(windows))
-	rawSums := make([]int64, sumsPerWindow*len(windows))
-
-	for idx, window := range windows {
+	for _, window := range windows {
 		since := now.Add(-window)
 
-		rollup, raw = availabilityWindowColumns(rollup, raw, since)
-
-		base := sumsPerWindow * idx
-		for offset := range sumsPerWindow {
-			rollupDest = append(rollupDest, &rollupSums[base+offset])
-			rawDest = append(rawDest, &rawSums[base+offset])
+		for i := range tiers {
+			tiers[i].query = tiers[i].addWindow(tiers[i].query, since)
 		}
 	}
 
-	if err := scanAvailabilityTiers(ctx, rollup, rollupDest, raw, rawDest); err != nil {
+	sums, err := scanAvailabilityTiers(ctx, tiers, len(windows))
+	if err != nil {
 		return nil, err
 	}
 
 	for idx := range windows {
-		base := sumsPerWindow * idx
+		lo, hi := 2*idx, 2*idx+1
 		out[idx] = models.AvailabilityCounts{
-			Success:      rollupSums[base] + rawSums[base],
-			Total:        rollupSums[base+1] + rawSums[base+1],
-			MaintSuccess: rollupSums[base+2] + rawSums[base+2],
-			MaintTotal:   rollupSums[base+3] + rawSums[base+3],
+			Success:      sums[tierRollup][lo] + sums[tierRaw][lo],
+			Total:        sums[tierRollup][hi] + sums[tierRaw][hi],
+			MaintSuccess: sums[tierRollupMaint][lo] + sums[tierRawMaint][lo],
+			MaintTotal:   sums[tierRollupMaint][hi] + sums[tierRawMaint][hi],
 		}
 	}
 
 	return out, nil
 }
 
-// availabilityWindowColumns adds GetOrgAvailability's four sums for the window
-// starting at since to each tier: (success, total) and their maintenance
-// subsets. The maintenance columns are NULL on rollup rows written before the
-// tagging existed, hence the inner COALESCE.
-func availabilityWindowColumns(
-	rollup, raw *bun.SelectQuery, since time.Time,
-) (*bun.SelectQuery, *bun.SelectQuery) {
-	upStatuses := []any{int(models.ResultStatusUp), int(models.ResultStatusWarning)}
-	counted := []any{
-		int(models.ResultStatusCreated), int(models.ResultStatusRunning), int(models.ResultStatusAbandoned),
-	}
+// The four aggregates behind GetOrgAvailability, in orgAvailabilityTiers order.
+const (
+	tierRollup = iota
+	tierRaw
+	tierRollupMaint
+	tierRawMaint
+)
 
-	rollup = rollup.
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN successful_checks ELSE 0 END), 0)", since).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN total_checks ELSE 0 END), 0)", since).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? "+
-			"THEN COALESCE(maintenance_successful_checks, 0) ELSE 0 END), 0)", since).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? "+
-			"THEN COALESCE(maintenance_checks, 0) ELSE 0 END), 0)", since)
-
-	raw = raw.
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND status IN (?, ?) THEN 1 ELSE 0 END), 0)",
-			append([]any{since}, upStatuses...)...).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND status NOT IN (?, ?, ?) THEN 1 ELSE 0 END), 0)",
-			append([]any{since}, counted...)...).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND maintenance = ? AND status IN (?, ?) "+
-			"THEN 1 ELSE 0 END), 0)", append([]any{since, true}, upStatuses...)...).
-		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND maintenance = ? AND status NOT IN (?, ?, ?) "+
-			"THEN 1 ELSE 0 END), 0)", append([]any{since, true}, counted...)...)
-
-	return rollup, raw
+// availabilityTier is one aggregate of GetOrgAvailability: its base query and
+// how it adds the (success, total) pair of one window.
+type availabilityTier struct {
+	name      string
+	query     *bun.SelectQuery
+	addWindow func(query *bun.SelectQuery, since time.Time) *bun.SelectQuery
 }
 
-// scanAvailabilityTiers runs GetOrgAvailability's two tier aggregates
-// concurrently. They are independent scans of `results`: on a large org each
-// takes seconds (fclairamb/solidping-business#140), and the wait is their max,
-// not their sum.
-func scanAvailabilityTiers(
-	ctx context.Context, rollup *bun.SelectQuery, rollupDest []any, raw *bun.SelectQuery, rawDest []any,
-) error {
+// orgAvailabilityTiers builds GetOrgAvailability's four aggregates over
+// [start, end). Each rides its own partial covering index, so each is an
+// index-only scan:
+//
+//   - rollup / raw: every countable row (results_aggregated_org_period_idx /
+//     results_raw_org_period_idx, migration 048);
+//   - rollup / raw maintenance: the subset recorded during an active
+//     maintenance window (results_aggregated_org_maint_idx /
+//     results_raw_org_maint_idx, migration 057), tiny next to the others.
+//
+// The maintenance subset is read by its own queries rather than as more sums
+// of the first two: those would need the maintenance columns, which the 048
+// indexes do not carry, and turn both index-only scans into heap scans. Whether
+// the subset counts is the caller's uptimebar.Policy (spec 2026-12-10-01).
+func orgAvailabilityTiers(db bun.IDB, orgUID string, start, end time.Time) []availabilityTier {
+	base := func(rawTier bool) *bun.SelectQuery {
+		query := db.NewSelect().
+			TableExpr("results").
+			Where("organization_uid = ?", orgUID).
+			Where("period_start >= ?", start).
+			Where("period_start < ?", end)
+
+		if rawTier {
+			// Same rows the CASE sums skip; stated so the partial index is eligible.
+			return query.Where("period_type = ?", models.PeriodTypeRaw).
+				Where("status NOT IN (?, ?, ?)", int(models.ResultStatusCreated),
+					int(models.ResultStatusRunning), int(models.ResultStatusAbandoned))
+		}
+
+		return query.Where("period_type != ?", models.PeriodTypeRaw)
+	}
+
+	rollupSums := func(success, total string) func(*bun.SelectQuery, time.Time) *bun.SelectQuery {
+		return func(query *bun.SelectQuery, since time.Time) *bun.SelectQuery {
+			return query.
+				ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+success+" ELSE 0 END), 0)", since).
+				ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+total+" ELSE 0 END), 0)", since)
+		}
+	}
+
+	rawSums := func(query *bun.SelectQuery, since time.Time) *bun.SelectQuery {
+		return query.
+			ColumnExpr(
+				"COALESCE(SUM(CASE WHEN period_start >= ? AND status IN (?, ?) THEN 1 ELSE 0 END), 0)",
+				since, int(models.ResultStatusUp), int(models.ResultStatusWarning),
+			).
+			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN 1 ELSE 0 END), 0)", since)
+	}
+
+	return []availabilityTier{
+		tierRollup: {
+			name: "rollup",
+			// Redundant for the sums (a row without checks adds 0) but it is what
+			// makes the partial results_aggregated_org_period_idx eligible.
+			query:     base(false).Where("total_checks > 0"),
+			addWindow: rollupSums("successful_checks", "total_checks"),
+		},
+		tierRaw: {name: "raw", query: base(true), addWindow: rawSums},
+		tierRollupMaint: {
+			name:      "rollup maintenance",
+			query:     base(false).Where("maintenance_checks > 0"),
+			addWindow: rollupSums("maintenance_successful_checks", "maintenance_checks"),
+		},
+		tierRawMaint: {
+			name:      "raw maintenance",
+			query:     base(true).Where("maintenance = ?", true),
+			addWindow: rawSums,
+		},
+	}
+}
+
+// scanAvailabilityTiers runs GetOrgAvailability's aggregates concurrently and
+// returns each one's sums (two per window). They are independent scans of
+// `results`: on a large org the first two take seconds
+// (fclairamb/solidping-business#140), and the wait is their max, not their sum.
+func scanAvailabilityTiers(ctx context.Context, tiers []availabilityTier, windows int) ([][]int64, error) {
+	sums := make([][]int64, len(tiers))
 	group, groupCtx := errgroup.WithContext(ctx)
 
-	group.Go(func() error {
-		if err := rollup.Scan(groupCtx, rollupDest...); err != nil {
-			return fmt.Errorf("get org rollup availability: %w", err)
+	for i := range tiers {
+		sums[i] = make([]int64, 2*windows)
+		dest := make([]any, 0, 2*windows)
+
+		for j := range sums[i] {
+			dest = append(dest, &sums[i][j])
 		}
 
-		return nil
-	})
+		group.Go(func() error {
+			if err := tiers[i].query.Scan(groupCtx, dest...); err != nil {
+				return fmt.Errorf("get org %s availability: %w", tiers[i].name, err)
+			}
 
-	group.Go(func() error {
-		if err := raw.Scan(groupCtx, rawDest...); err != nil {
-			return fmt.Errorf("get org raw availability: %w", err)
-		}
+			return nil
+		})
+	}
 
-		return nil
-	})
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
 
-	return group.Wait()
+	return sums, nil
 }
 
 // ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted

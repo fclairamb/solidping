@@ -66,7 +66,21 @@ func TestGetOrgAvailabilityUsesOrgPeriodIndexes_Postgres(t *testing.T) {
 		}
 	}
 
-	_, err := s.db.ExecContext(ctx, "VACUUM (ANALYZE) results")
+	// A few maintenance-tagged rows in the target org, so the maintenance
+	// queries read real rows from their own indexes (migration 057).
+	_, err := s.db.ExecContext(ctx,
+		`UPDATE results SET maintenance = true
+		 WHERE organization_uid = ? AND period_type = 'raw' AND period_start > now() - interval '1 hour'`,
+		target.UID)
+	r.NoError(err)
+
+	_, err = s.db.ExecContext(ctx,
+		`UPDATE results SET maintenance_checks = 60, maintenance_successful_checks = 30
+		 WHERE organization_uid = ? AND period_type = 'hour' AND period_start > now() - interval '3 hours'`,
+		target.UID)
+	r.NoError(err)
+
+	_, err = s.db.ExecContext(ctx, "VACUUM (ANALYZE) results")
 	r.NoError(err)
 
 	capture := &sqlCapture{}
@@ -77,39 +91,45 @@ func TestGetOrgAvailabilityUsesOrgPeriodIndexes_Postgres(t *testing.T) {
 	r.NoError(err)
 	r.Len(counts, 3)
 	r.Positive(counts[0].Total)
+	r.Positive(counts[0].MaintTotal)
+	r.Positive(counts[0].MaintSuccess)
 
 	capture.mu.Lock()
 	sqls := append([]string(nil), capture.sqls...)
 	capture.mu.Unlock()
 
-	r.Len(sqls, 2, "GetOrgAvailability issues one aggregate per tier")
+	r.Len(sqls, 4, "GetOrgAvailability issues one aggregate per tier, totals and maintenance")
 
-	wantIndex := map[string]string{
-		"period_type = 'raw'":  "results_raw_org_period_idx",
-		"period_type != 'raw'": "results_aggregated_org_period_idx",
-	}
+	seen := map[string]bool{}
 
 	for _, sql := range sqls {
+		index := orgAvailabilityIndexFor(sql)
+		r.NotEmpty(index, "unrecognized statement: %s", sql)
+
+		seen[index] = true
 		plan := explainSQL(ctx, t, s, sql)
 
 		r.NotContains(plan, "Seq Scan on results", "must not seq-scan results (plan:\n%s)", plan)
+		r.Contains(plan, index, "must ride %s (plan:\n%s)", index, plan)
+		r.Contains(plan, "Index Only Scan", "must be index-only (plan:\n%s)", plan)
+	}
 
-		matched := false
+	r.Len(seen, 4, "each aggregate rides its own index")
+}
 
-		for predicate, index := range wantIndex {
-			// "!=" contains no "=", so the raw predicate needs the bare form.
-			if predicate == "period_type = 'raw'" && strings.Contains(sql, "period_type != 'raw'") {
-				continue
-			}
-
-			if strings.Contains(sql, predicate) {
-				matched = true
-
-				r.Contains(plan, index, "must ride %s (plan:\n%s)", index, plan)
-				r.Contains(plan, "Index Only Scan", "must be index-only (plan:\n%s)", plan)
-			}
-		}
-
-		r.True(matched, "unrecognized statement: %s", sql)
+// orgAvailabilityIndexFor names the index a GetOrgAvailability statement must
+// ride, from the predicates only that statement states.
+func orgAvailabilityIndexFor(sql string) string {
+	switch {
+	case strings.Contains(sql, "maintenance_checks > 0"):
+		return "results_aggregated_org_maint_idx"
+	case strings.Contains(sql, "total_checks > 0"):
+		return "results_aggregated_org_period_idx"
+	case strings.Contains(sql, "period_type = 'raw'") && strings.Contains(sql, "maintenance = "):
+		return "results_raw_org_maint_idx"
+	case strings.Contains(sql, "period_type = 'raw'"):
+		return "results_raw_org_period_idx"
+	default:
+		return ""
 	}
 }
