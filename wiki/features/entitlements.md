@@ -143,7 +143,7 @@ after an upgrade or after deleting another agent.
 | Mode | maxChecks | maxUsers | maxChecksPerMinute | maxDeportedAgents | maxCustomDomains | maxSmsPerMonth | maxCallsPerMonth | maxWhatsappPerMonth | maxSlos | maxAiTokensPerDay | whiteLabel | Display identity |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Self-hosted | unlimited | 30 | unlimited | unlimited | unlimited | unlimited | unlimited | unlimited | unlimited | unlimited | **true** | 🏠 Self-hosted |
-| SaaS | 100 | 5 | 10 | 1 | 0 | 0 | 0 | 5 | 2 | 200000 | **false** | 🆓 Free |
+| SaaS | 100 | 5 | 10 | 1 | 1 | 0 | 0 | 5 | 2 | 200000 | **false** | 🆓 Free |
 
 Self-hosted gets `whiteLabel` unconditionally: an operator running their own
 instance should never have to pay to take our badge off their own status page.
@@ -153,9 +153,10 @@ locations" competitive positioning (see
 [deported-agents.md](deported-agents.md#competitive-position)). SaaS's `1`
 mirrors the Free SKU of the plan ladder (Free 1, Starter 3, Pro 6, Scale 9).
 
-SaaS's `maxCustomDomains`, `maxSmsPerMonth` and `maxCallsPerMonth` are all `0`
-on the Free plan — none of the three ship on Free, and billing raises them per
-paid plan. The plan ladder itself (which paid plan gets how many custom
+SaaS's `maxSmsPerMonth` and `maxCallsPerMonth` are `0` on the Free plan: neither
+ships on Free, and billing raises them per paid plan. `maxCustomDomains` is `1`
+on Free (one status page on a custom domain, since 2026-12-10) and billing
+raises it on the higher plans. The plan ladder itself (which paid plan gets how many custom
 domains, SMS, or calls) is owned by `solidping-billing`, not this repo — see
 its `plans` package for the authoritative numbers.
 

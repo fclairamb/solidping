@@ -53,11 +53,26 @@ export function pickAccessibleOrg(
 ): string | null {
   if (session.isSuperAdmin) return urlOrg;
 
-  const isMember = (slug: string | null): slug is string =>
-    slug !== null && session.organizations.some((o) => o.slug === slug);
+  if (session.organizations.some((o) => o.slug === urlOrg)) return urlOrg;
 
-  if (isMember(urlOrg)) return urlOrg;
-  if (isMember(session.org)) return session.org;
+  return pickFallbackOrg(session);
+}
+
+/**
+ * Steps 3 to 5 of {@link pickAccessibleOrg}: the org to show when the URL's org
+ * cannot be shown at all, whoever the user is. The session's org while it is
+ * still a membership, then the first membership, then `null` (no org at all:
+ * the caller sends the session to `/no-org`).
+ *
+ * Unlike pickAccessibleOrg it ignores super-admin status: OrgLayout calls it
+ * directly when the URL names an org that does not exist
+ * (solidping-business#150), which no claim can make usable.
+ */
+export function pickFallbackOrg(session: AccessibleOrgSession): string | null {
+  const org = session.org;
+  if (org !== null && session.organizations.some((o) => o.slug === org)) {
+    return org;
+  }
 
   return session.organizations[0]?.slug ?? null;
 }

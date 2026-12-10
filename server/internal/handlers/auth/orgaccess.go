@@ -15,9 +15,11 @@ type OrgAccessDenial int
 const (
 	// OrgAccessGranted means the user may access the organization.
 	OrgAccessGranted OrgAccessDenial = iota
-	// OrgAccessOrgNotFound means the organization slug does not resolve. Only
-	// reachable once the caller has already cleared the token-scope check (or
-	// is a super-admin), so it never leaks org existence to an unrelated user.
+	// OrgAccessOrgNotFound means the organization slug does not resolve. It is
+	// answered to every authenticated caller, member or not: whether an org
+	// exists is not a secret (the public login and membership-request routes
+	// already say it), and the dashboard needs it to tell "this org doesn't
+	// exist" from "you don't have access to it" (solidping-business#150).
 	OrgAccessOrgNotFound
 	// OrgAccessDenied means the user is authenticated but not authorized for
 	// this org (token scoped to a different org, or not a member).
@@ -48,9 +50,13 @@ const (
 //     elsewhere is still denied, matching the historical REST behavior.
 //   - Everyone else must be a member of the org.
 //
-// The token-scope check runs before the org is loaded so a user whose token is
-// not scoped to the org can't use the not-found-vs-denied distinction to probe
-// which org slugs exist.
+// The org is loaded first, so a slug that resolves to nothing is not-found for
+// everyone, whatever the token is scoped to. Org existence is deliberately not
+// hidden (solidping-business#150): `/orgs/:org/login` and
+// `POST /auth/membership-requests` already reveal it, and the dashboard uses
+// the distinction to send a user away from a missing org but offer a
+// membership request for an existing one. Only the org's DATA is protected,
+// by the token-scope and membership checks that follow.
 func AuthorizeOrgAccess(
 	ctx context.Context,
 	dbService db.Service,
@@ -58,12 +64,6 @@ func AuthorizeOrgAccess(
 	user *models.User,
 	orgSlug string,
 ) (*models.Organization, OrgAccessDenial) {
-	// Token-scope gate (super-admins by claim cross orgs freely). Checked
-	// before loading the org to avoid leaking org existence.
-	if !claims.IsSuperAdmin() && claims.OrgSlug != orgSlug {
-		return nil, OrgAccessDenied
-	}
-
 	org := ResolvedOrgFromContext(ctx, orgSlug)
 	if org == nil {
 		loaded, err := dbService.GetOrganizationBySlug(ctx, orgSlug)
@@ -72,6 +72,11 @@ func AuthorizeOrgAccess(
 		}
 
 		org = loaded
+	}
+
+	// Token-scope gate (super-admins by claim cross orgs freely).
+	if !claims.IsSuperAdmin() && claims.OrgSlug != orgSlug {
+		return nil, OrgAccessDenied
 	}
 
 	// Claims and DB super-admins skip the membership check.

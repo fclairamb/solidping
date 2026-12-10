@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pickAccessibleOrg, type AccessibleOrgSession } from "./accessible-org";
+import {
+  pickAccessibleOrg,
+  pickFallbackOrg,
+  type AccessibleOrgSession,
+} from "./accessible-org";
 import type { OrganizationSummary } from "@/contexts/AuthContext";
 
 const orgs = (...slugs: string[]): OrganizationSummary[] =>
@@ -98,5 +102,25 @@ describe("pickAccessibleOrg", () => {
     const first = pickAccessibleOrg("not-my-org", s);
     expect(first).toBe("acmetech");
     expect(pickAccessibleOrg(first as string, s)).toBe(first);
+  });
+});
+
+describe("pickFallbackOrg", () => {
+  // solidping-business#150: a super admin on an org that does not exist must
+  // be sent somewhere too, so the fallback ignores super-admin status.
+  it("sends a super admin to their session org", () => {
+    expect(
+      pickFallbackOrg(session({ org: "hq", organizations: orgs("newest", "hq"), isSuperAdmin: true })),
+    ).toBe("hq");
+  });
+
+  it("falls back to the first membership when the session org is gone", () => {
+    expect(
+      pickFallbackOrg(session({ org: "removed-from", organizations: orgs("newest", "older"), isSuperAdmin: true })),
+    ).toBe("newest");
+  });
+
+  it("is null for a super admin who belongs to no org", () => {
+    expect(pickFallbackOrg(session({ org: "hq", organizations: [], isSuperAdmin: true }))).toBeNull();
   });
 });

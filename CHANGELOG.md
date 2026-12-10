@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.67.0](https://github.com/fclairamb/solidping/compare/v0.66.0...v0.67.0) (2026-12-10)
+
+
+### Features
+
+* **availability:** planned maintenance no longer counts as downtime, on public status pages and on the dashboard, requested by [@dani](https://github.com/dani) ([#1317](https://github.com/fclairamb/solidping/issues/1317), [#1331](https://github.com/fclairamb/solidping/issues/1331)) ([2bf3534](https://github.com/fclairamb/solidping/commit/2bf353453690548738cc4e4d65303e4a7b331b39), [1d222f3](https://github.com/fclairamb/solidping/commit/1d222f35f3c14ff6bde975fdf708a6232a066114))
+* **dash:** check group selectors show the group tree, requested by [@dani](https://github.com/dani) ([#1327](https://github.com/fclairamb/solidping/issues/1327)) ([806b320](https://github.com/fclairamb/solidping/commit/806b320005565c6bca61cf9b408c20456841ea47))
+* **entitlements:** the Free plan includes one status page on a custom domain ([#1343](https://github.com/fclairamb/solidping/issues/1343)) ([b1471cd](https://github.com/fclairamb/solidping/commit/b1471cd883378ca4c9fad8c2e61ce0b8ec517b5f))
+* **agents:** agents report the host's system info (OS, architecture, kernel), shown on the agent page ([#1325](https://github.com/fclairamb/solidping/issues/1325)) ([f21151a](https://github.com/fclairamb/solidping/commit/f21151a0c109407dfbcd25f3ae54b87638dd7492))
+* **dash0:** the Type and Group filters of the checks list are searchable ([#1336](https://github.com/fclairamb/solidping/issues/1336)) ([ff0de61](https://github.com/fclairamb/solidping/commit/ff0de61aef8848fef7fe5d3f0620c103ef9b2e0c))
+* **dependency-tree:** focus the tree on a node from the node itself ([#1328](https://github.com/fclairamb/solidping/issues/1328)) ([11f437e](https://github.com/fclairamb/solidping/commit/11f437e631a4e870e82acafa8fefe8cc92a3a29d))
+
+
+### Bug Fixes
+
+* **dash0:** opening an organization you can't access says so, instead of "not found", and offers to request access ([#1338](https://github.com/fclairamb/solidping/issues/1338)) ([e6c53e6](https://github.com/fclairamb/solidping/commit/e6c53e6814d5b3ae4afeefefd15f4af129895f36))
+* **dependency-tree:** the current focus is shown and can be cleared, zoom stays readable and expand/collapse works ([#1324](https://github.com/fclairamb/solidping/issues/1324), [#1339](https://github.com/fclairamb/solidping/issues/1339)) ([af3328b](https://github.com/fclairamb/solidping/commit/af3328b389215533d56f8358891034ead10a2755), [a0d32b2](https://github.com/fclairamb/solidping/commit/a0d32b29a42b70b7f53022c949f820be762cf8fe))
+* **dash:** a check result's output is rendered with the same cards as the check page ([#1323](https://github.com/fclairamb/solidping/issues/1323)) ([6219f57](https://github.com/fclairamb/solidping/commit/6219f5745ae8feae57e19d58a455877ca479eef4))
+* **checks:** Esc clears the selection before the filters ([#1340](https://github.com/fclairamb/solidping/issues/1340)) ([17b12e9](https://github.com/fclairamb/solidping/commit/17b12e980872afeda6c0a5ab4184c82e15c610aa))
+* **dash0:** the "how did you hear about SolidPing" prompt never sends the install's URL ([#1332](https://github.com/fclairamb/solidping/issues/1332)) ([95d6fd5](https://github.com/fclairamb/solidping/commit/95d6fd5a25d59170b8036bbd8f2614bbf24433c6))
+* **deps:** Go dependency updates, including k8s.io v0.37.4 and grpc v1.85.1, and docusaurus-plugin-llms ^0.7.0 ([#1321](https://github.com/fclairamb/solidping/issues/1321), [#1329](https://github.com/fclairamb/solidping/issues/1329), [#1337](https://github.com/fclairamb/solidping/issues/1337)) ([32760ed](https://github.com/fclairamb/solidping/commit/32760edd5f60f998403e8fe18ed5b6bdfcb0590f), [a97413a](https://github.com/fclairamb/solidping/commit/a97413afe2b2dd618f6316c585052723aef15899), [b460f34](https://github.com/fclairamb/solidping/commit/b460f34a8fa3781ea86f97b9daae20a609f23bdb))
+
 ## [0.66.0](https://github.com/fclairamb/solidping/compare/v0.65.0...v0.66.0) (2026-12-08)
 
 
