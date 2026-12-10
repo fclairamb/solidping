@@ -1256,7 +1256,14 @@
     "saslUsernameOptional": "Nom d'utilisateur SASL (optionnel)",
     "saslPasswordOptional": "Mot de passe SASL (optionnel)",
     "testMessageProduction": "Tester la production de message (nécessite un sujet)",
-    "useTlsPort8883": "Utiliser TLS (port par défaut 8883)"
+    "useTlsPort8883": "Utiliser TLS (port par défaut 8883)",
+    "mqttSubscribeTopic": "Sujet à lire",
+    "mqttSubscribeMode": "Lire les messages d'un appareil",
+    "mqttSubscribeModeHelp": "Au lieu d'un aller-retour de test, attend un message sur le sujet (jokers acceptés) et le vérifie. Pour les objets connectés, comme une imprimante Bambu Lab.",
+    "mqttRequestTopic": "Sujet de la requête (optionnel)",
+    "mqttRequestPayload": "Contenu de la requête (optionnel)",
+    "mqttWaitForPath": "Attendre le chemin JSON (optionnel)",
+    "mqttWaitForPathHelp": "Les messages qui ne sont pas du JSON ou sans ce chemin sont ignorés : une mise à jour partielle ne décide pas du résultat."
   },
   "misc": {
     "serverNameSniOptional": "Nom de serveur (SNI, optionnel)",
@@ -1600,7 +1607,8 @@
     "systemdUnitInvalid": "Le nom de l'unité ne peut contenir que des lettres, des chiffres et :_.@- (256 caractères au plus, sans - au début)",
     "hostDiskPathInvalid": "Le chemin du disque doit être absolu",
     "hostPercentInvalid": "Le pourcentage doit être un nombre dans ]0, 100]",
-    "hostOrderInvalid": "L'avertissement doit être inférieur au seuil critique"
+    "hostOrderInvalid": "L'avertissement doit être inférieur au seuil critique",
+    "topicRequired": "Le sujet est requis"
   },
   "health": {
     "format": "Format de santé",

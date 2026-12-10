@@ -1256,7 +1256,14 @@
     "saslUsernameOptional": "SASL 用户名（可选）",
     "saslPasswordOptional": "SASL 密码（可选）",
     "testMessageProduction": "发送测试消息（需要主题）",
-    "useTlsPort8883": "使用 TLS（端口默认为 8883）"
+    "useTlsPort8883": "使用 TLS（端口默认为 8883）",
+    "mqttSubscribeTopic": "要读取的主题",
+    "mqttSubscribeMode": "读取设备的消息",
+    "mqttSubscribeModeHelp": "不做测试往返，而是等待主题上的消息（允许通配符）并检查它。适用于物联网设备，例如 Bambu Lab 打印机。",
+    "mqttRequestTopic": "请求主题（可选）",
+    "mqttRequestPayload": "请求内容（可选）",
+    "mqttWaitForPath": "等待 JSON 路径（可选）",
+    "mqttWaitForPathHelp": "不是 JSON 或缺少此路径的消息会被跳过，因此部分更新不会决定结果。"
   },
   "misc": {
     "serverNameSniOptional": "服务器名称（SNI，可选）",
@@ -1600,7 +1607,8 @@
     "systemdUnitInvalid": "单元名称只能包含字母、数字和 :_.@-（最多 256 个字符，且不能以 - 开头）",
     "hostDiskPathInvalid": "磁盘路径必须是绝对路径",
     "hostPercentInvalid": "百分比必须是 (0, 100] 范围内的数字",
-    "hostOrderInvalid": "警告阈值必须低于严重阈值"
+    "hostOrderInvalid": "警告阈值必须低于严重阈值",
+    "topicRequired": "主题为必填项"
   },
   "health": {
     "format": "健康检查格式",

@@ -1,0 +1,245 @@
+package checkmqtt_test
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"math/big"
+	"net"
+	"testing"
+	"time"
+
+	"github.com/eclipse/paho.mqtt.golang/packets"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+)
+
+const (
+	reportTopic  = "device/SN1/report"
+	requestTopic = "device/SN1/request"
+	pushall      = `{"pushing":{"sequence_id":"0","command":"pushall"}}`
+	deltaReport  = `{"print":{"command":"push_status","mc_percent":40}}`
+	fullOK       = `{"print":{"command":"push_status","gcode_state":"RUNNING","print_error":0,"mc_percent":40}}`
+	fullFailed   = `{"print":{"command":"push_status","gcode_state":"FAILED","print_error":0}}`
+	fullError    = `{"print":{"command":"push_status","gcode_state":"PAUSE","print_error":117473286}}`
+)
+
+// deviceBroker plays a device that publishes its state on reportTopic: the
+// retained messages right after SUBACK, the reply messages once the request
+// payload arrives on requestTopic.
+type deviceBroker struct {
+	retained []string
+	reply    []string
+	tls      bool
+}
+
+func (b *deviceBroker) start(t *testing.T) (string, int) {
+	t.Helper()
+
+	lis, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	if b.tls {
+		lis = tls.NewListener(lis, &tls.Config{
+			Certificates: []tls.Certificate{selfSignedCert(t)},
+			MinVersion:   tls.VersionTLS12,
+		})
+	}
+
+	t.Cleanup(func() { _ = lis.Close() })
+
+	go func() {
+		for {
+			conn, acceptErr := lis.Accept()
+			if acceptErr != nil {
+				return
+			}
+
+			go b.serve(conn)
+		}
+	}()
+
+	addr, ok := lis.Addr().(*net.TCPAddr)
+	require.True(t, ok)
+
+	return addr.IP.String(), addr.Port
+}
+
+func (b *deviceBroker) publish(conn net.Conn, payloads []string) {
+	for _, payload := range payloads {
+		out, _ := packets.NewControlPacket(packets.Publish).(*packets.PublishPacket)
+		out.TopicName = reportTopic
+		out.Payload = []byte(payload)
+		_ = out.Write(conn)
+	}
+}
+
+func (b *deviceBroker) serve(conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+
+	for {
+		pkt, err := packets.ReadPacket(conn)
+		if err != nil {
+			return
+		}
+
+		switch p := pkt.(type) {
+		case *packets.ConnectPacket:
+			ack, _ := packets.NewControlPacket(packets.Connack).(*packets.ConnackPacket)
+			_ = ack.Write(conn)
+		case *packets.SubscribePacket:
+			ack, _ := packets.NewControlPacket(packets.Suback).(*packets.SubackPacket)
+			ack.MessageID = p.MessageID
+			ack.ReturnCodes = []byte{0}
+			_ = ack.Write(conn)
+
+			b.publish(conn, b.retained)
+		case *packets.PublishPacket:
+			if p.TopicName == requestTopic && string(p.Payload) == pushall {
+				b.publish(conn, b.reply)
+			}
+		case *packets.PingreqPacket:
+			_ = packets.NewControlPacket(packets.Pingresp).Write(conn)
+		case *packets.DisconnectPacket:
+			return
+		}
+	}
+}
+
+func selfSignedCert(t *testing.T) tls.Certificate {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "SN1"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}
+}
+
+func printerAssertions() map[string]any {
+	return map[string]any{
+		"type": "and",
+		"children": []any{
+			map[string]any{"type": "assertion", "path": "$.print.gcode_state", "operator": "neq", "value": "FAILED"},
+			map[string]any{"type": "assertion", "path": "$.print.print_error", "operator": "eq", "value": "0"},
+		},
+	}
+}
+
+func printerConfig() map[string]any {
+	return map[string]any{
+		"mode":               "subscribe",
+		"topic":              reportTopic,
+		"requestTopic":       requestTopic,
+		"requestPayload":     pushall,
+		"waitForPath":        "$.print.gcode_state",
+		"jsonPathAssertions": printerAssertions(),
+	}
+}
+
+func TestSubscribeMode(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		broker     *deviceBroker
+		extra      map[string]any
+		wantStatus checkerdef.Status
+		wantError  string
+	}{
+		{
+			name:       "printer running, delta skipped",
+			broker:     &deviceBroker{reply: []string{deltaReport, fullOK}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusUp,
+		},
+		{
+			name:       "print failed",
+			broker:     &deviceBroker{reply: []string{fullFailed}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusDown, wantError: "JSON assertion failed",
+		},
+		{
+			name:       "paused on an error",
+			broker:     &deviceBroker{reply: []string{fullError}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusDown, wantError: "JSON assertion failed",
+		},
+		{
+			name:       "only deltas",
+			broker:     &deviceBroker{reply: []string{deltaReport}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusTimeout, wantError: "no matching message received on " + reportTopic,
+		},
+		{
+			name:       "no request: retained message is enough",
+			broker:     &deviceBroker{retained: []string{"online"}},
+			extra:      map[string]any{"mode": "subscribe", "topic": "device/+/report"},
+			wantStatus: checkerdef.StatusUp,
+		},
+		{
+			name:   "assertions on a non-JSON message",
+			broker: &deviceBroker{retained: []string{"online"}},
+			extra: map[string]any{
+				"mode": "subscribe", "topic": reportTopic, "jsonPathAssertions": printerAssertions(),
+			},
+			wantStatus: checkerdef.StatusDown, wantError: "not valid JSON",
+		},
+		{
+			name:       "TLS with a self-signed certificate, verification off",
+			broker:     &deviceBroker{tls: true, reply: []string{fullOK}},
+			extra:      withTLS(printerConfig(), false),
+			wantStatus: checkerdef.StatusUp,
+		},
+		{
+			name:       "TLS with a self-signed certificate, verification on",
+			broker:     &deviceBroker{tls: true, reply: []string{fullOK}},
+			extra:      withTLS(printerConfig(), true),
+			wantStatus: checkerdef.StatusDown, wantError: "connection failed",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			host, port := tt.broker.start(t)
+			result := executeMQTT(t, host, port, tt.extra)
+
+			r.Equal(tt.wantStatus, result.Status, "output: %v", result.Output)
+
+			if tt.wantError != "" {
+				r.Contains(result.Output[checkerdef.OutputKeyError], tt.wantError)
+
+				return
+			}
+
+			r.Contains(result.Metrics, "message_wait_ms")
+			r.NotEmpty(result.Output["message"])
+		})
+	}
+}
+
+func withTLS(cfg map[string]any, verify bool) map[string]any {
+	cfg["tls"] = true
+	if !verify {
+		cfg["verifySsl"] = false
+	}
+
+	return cfg
+}

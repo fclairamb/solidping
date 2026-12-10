@@ -1256,7 +1256,14 @@
     "saslUsernameOptional": "SASL-Benutzername (optional)",
     "saslPasswordOptional": "SASL-Passwort (optional)",
     "testMessageProduction": "Testnachricht produzieren (erfordert Topic)",
-    "useTlsPort8883": "TLS verwenden (Standardport 8883)"
+    "useTlsPort8883": "TLS verwenden (Standardport 8883)",
+    "mqttSubscribeTopic": "Zu lesendes Topic",
+    "mqttSubscribeMode": "Nachrichten eines Geräts lesen",
+    "mqttSubscribeModeHelp": "Statt eines Test-Roundtrips wird auf eine Nachricht im Topic (Platzhalter erlaubt) gewartet und diese geprüft. Für IoT-Geräte wie einen Bambu-Lab-Drucker.",
+    "mqttRequestTopic": "Anfrage-Topic (optional)",
+    "mqttRequestPayload": "Anfrage-Inhalt (optional)",
+    "mqttWaitForPath": "Auf JSON-Pfad warten (optional)",
+    "mqttWaitForPathHelp": "Nachrichten ohne JSON oder ohne diesen Pfad werden übersprungen, damit Teilaktualisierungen das Ergebnis nicht bestimmen."
   },
   "misc": {
     "serverNameSniOptional": "Servername (SNI, optional)",
@@ -1600,7 +1607,8 @@
     "systemdUnitInvalid": "Der Unit-Name darf nur Buchstaben, Ziffern und :_.@- enthalten (höchstens 256 Zeichen, nicht mit - beginnend)",
     "hostDiskPathInvalid": "Der Festplattenpfad muss absolut sein",
     "hostPercentInvalid": "Der Prozentwert muss eine Zahl in (0, 100] sein",
-    "hostOrderInvalid": "Warnung muss unter dem kritischen Wert liegen"
+    "hostOrderInvalid": "Warnung muss unter dem kritischen Wert liegen",
+    "topicRequired": "Topic ist erforderlich"
   },
   "health": {
     "format": "Health-Format",

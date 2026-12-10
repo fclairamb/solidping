@@ -292,6 +292,65 @@ func (c *HTTPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 				FollowRedirects: boolPtr(false),
 			}).GetConfig(),
 		},
+		moonrakerSample(),
+		octoPrintSample(),
+	}
+}
+
+// moonrakerSample watches a Klipper printer through Moonraker (spec
+// 2026-12-10-01): down when Klipper is not ready or the print is in error.
+func moonrakerSample() checkerdef.CheckSpec {
+	return checkerdef.CheckSpec{
+		Name:   "Klipper 3D printer (Moonraker)",
+		Slug:   "http-moonraker-printer",
+		Period: time.Minute,
+		Config: (&HTTPConfig{
+			URL:                 "http://192.168.1.51:7125/printer/objects/query?print_stats&webhooks",
+			Method:              methodGET,
+			ExpectedStatusCodes: []string{statusCodePattern2XX},
+			JSONPathAssertions: &AssertionNode{
+				Type: NodeTypeAnd,
+				Children: []AssertionNode{
+					{
+						Type: NodeTypeAssertion, Path: "$.result.status.webhooks.state",
+						Operator: opEq, Value: "ready",
+					},
+					{
+						Type: NodeTypeAssertion, Path: "$.result.status.print_stats.state",
+						Operator: opNeq, Value: "error",
+					},
+				},
+			},
+		}).GetConfig(),
+	}
+}
+
+// octoPrintSample watches an OctoPrint printer (spec 2026-12-10-01): down when
+// the printer is in error or disconnected. The API key is a placeholder.
+func octoPrintSample() checkerdef.CheckSpec {
+	return checkerdef.CheckSpec{
+		Name:   "OctoPrint 3D printer",
+		Slug:   "http-octoprint-printer",
+		Period: time.Minute,
+		Config: (&HTTPConfig{
+			URL:                 "http://192.168.1.52/api/job",
+			Method:              methodGET,
+			ExpectedStatusCodes: []string{statusCodePattern2XX},
+			SecretHeaders:       map[string]string{"X-Api-Key": "change-me"},
+			JSONPathAssertions: &AssertionNode{
+				Type: NodeTypeAnd,
+				Children: []AssertionNode{
+					{
+						Type: NodeTypeAssertion, Path: "$.state",
+						Operator: opNotContains, Value: "error", IgnoreCase: true,
+					},
+					{
+						Type: NodeTypeAssertion, Path: "$.state",
+						Operator: opNotContains, Value: "offline", IgnoreCase: true,
+					},
+				},
+			},
+		}).GetConfig(),
 	}
 }
 
