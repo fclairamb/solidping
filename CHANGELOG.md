@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.67.1](https://github.com/fclairamb/solidping/compare/v0.67.0...v0.67.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** Go dependency updates, including the AWS SDK, anthropic-sdk-go v2.20.0, goja, posthog-go and golang.org/x ([#1344](https://github.com/fclairamb/solidping/issues/1344)) ([06d6f0d](https://github.com/fclairamb/solidping/commit/06d6f0d73f01483fe08d5b0106b59329c490cd21))
+
 ## [0.67.0](https://github.com/fclairamb/solidping/compare/v0.66.0...v0.67.0) (2026-12-10)
 
 
