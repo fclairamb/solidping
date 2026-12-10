@@ -74,6 +74,14 @@ func TestBuildCountsAndSoftDeletes(t *testing.T) {
 		require.NoError(t, svc.CreateCheck(ctx, check))
 	}
 
+	workerCheck := models.NewCheck(org.UID, "int-checks-w1", "checkworker")
+	workerCheck.Internal = true
+	require.NoError(t, svc.CreateCheck(ctx, workerCheck))
+
+	jobsCheck := models.NewCheck(org.UID, "int-jobs-w1", "jobworker")
+	jobsCheck.Internal = true
+	require.NoError(t, svc.CreateCheck(ctx, jobsCheck))
+
 	deadCheck := models.NewCheck(org.UID, "dead", "http")
 	require.NoError(t, svc.CreateCheck(ctx, deadCheck))
 	require.NoError(t, svc.DeleteCheck(ctx, deadCheck.UID))
@@ -98,6 +106,9 @@ func TestBuildCountsAndSoftDeletes(t *testing.T) {
 	require.Equal(t, 1, report.Metrics.StatusPages)
 	require.Equal(t, 4, report.Metrics.Checks)
 	require.Equal(t, map[string]int{"http": 2, "tcp": 1, "other": 1}, report.Metrics.ChecksByType)
+	require.Equal(t, map[string]int{"checkworker": 1, "jobworker": 1}, report.Metrics.InternalChecksByType)
+	require.Equal(t, map[string]int{"seeded": 4}, report.Metrics.ChecksByOrigin)
+	require.Equal(t, 4, report.Metrics.ChecksWithoutNotification)
 	require.Equal(t, 2, report.Metrics.Integrations)
 	require.Equal(t, map[string]int{"slack": 1, "other": 1}, report.Metrics.IntegrationsByType)
 
@@ -287,5 +298,49 @@ func TestBuildBucketsLanguagesAndProviders(t *testing.T) {
 
 	require.Equal(t, map[string]int{"fr": 1, "de": 1, "other": 1, "unset": 1}, report.Metrics.UsersByLanguage)
 	require.Equal(t, map[string]int{"password": 1, "github": 1}, report.Metrics.IdentitiesByProvider)
+	require.NotContains(t, mustJSON(t, report), marker)
+}
+
+// TestBuildBucketsAgentReports keeps what an agent reported about itself
+// (runtime, wrapper app, version) to known values.
+//
+//nolint:paralleltest // sets the process-wide version
+func TestBuildBucketsAgentReports(t *testing.T) {
+	setVersion(t, "1.2.3")
+
+	ctx := t.Context()
+	svc := newDB(t)
+	now := time.Now() // the census reads the database against the real clock
+
+	for i, agent := range []struct{ runtime, wrapper, version string }{
+		{"docker", "", "1.2.3"},
+		{"kubernetes", "android", "v1.2.3"},
+		{"runtime-" + marker, "wrapper-" + marker, "9.9.9"},
+		{"", "", ""},
+	} {
+		worker := models.NewWorker(models.AgentWorkerSlugPrefix+"agent"+strconv.Itoa(i), "agent")
+		worker.LastActiveAt = &now
+		worker.Capabilities = []string{models.CapabilityIPv6}
+
+		if agent.runtime != "" {
+			worker.AgentRuntime = &agent.runtime
+		}
+
+		if agent.version != "" {
+			worker.Version = &agent.version
+		}
+
+		worker.AgentSystem = &models.AgentSystem{OS: "linux", Wrapper: models.AgentWrapper{Name: agent.wrapper}}
+		require.NoError(t, svc.CreateWorker(ctx, worker))
+	}
+
+	report := build(t, usage.Deps{DB: svc, Config: testConfig()})
+	agents := report.Metrics.Agents
+
+	require.Equal(t, map[string]int{"docker": 1, "kubernetes": 1, "other": 1, "unknown": 1}, agents.ByRuntime24h)
+	require.Equal(t, map[string]int{"none": 2, "android": 1, "other": 1}, agents.ByWrapper24h)
+	require.Equal(t, map[string]int{"current": 2, "other": 1, "unknown": 1}, agents.ByVersion24h)
+	require.Equal(t, map[string]int{"agent": 4}, report.Metrics.Workers.ByKind)
+	require.Equal(t, map[string]int{"ipv6": 4}, report.Metrics.Workers.Capabilities24h)
 	require.NotContains(t, mustJSON(t, report), marker)
 }
