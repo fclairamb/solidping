@@ -429,12 +429,10 @@ func TestIncidentDashboardClickFlow(t *testing.T) {
 	})
 	r.Equal(http.StatusOK, status, "resolve should succeed; got body=%v", body)
 
-	// Unknown org: the non-super-admin's token is scoped to TestOrgSlug, so
-	// RequireOrgAccess denies the foreign org (403) before the handler's
-	// org-resolution runs — returning 404 would leak org existence to any
-	// member (spec 2026-07-15-01).
+	// Unknown org: 404 for every authenticated caller, whatever the token is
+	// scoped to (org existence is not a secret, solidping-business#150).
 	status, _ = doIncidentAction(ctx, t, testServer, token, "no-such-org", testIncidentUID1, "ack", nil)
-	r.Equal(http.StatusForbidden, status, "ack on unknown org should be 403 (token scoped elsewhere)")
+	r.Equal(http.StatusNotFound, status, "ack on unknown org should be 404")
 
 	// Unknown incident returns 404 (exercises the GetIncident branch).
 	status, _ = doIncidentAction(ctx, t, testServer, token, TestOrgSlug,
