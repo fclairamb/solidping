@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.67.1](https://github.com/fclairamb/solidping/compare/v0.67.0...v0.67.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** update go dependencies (non-major) ([#1344](https://github.com/fclairamb/solidping/issues/1344)) ([06d6f0d](https://github.com/fclairamb/solidping/commit/06d6f0d73f01483fe08d5b0106b59329c490cd21))
+
 ## [0.67.0](https://github.com/fclairamb/solidping/compare/v0.66.0...v0.67.0) (2026-12-10)
 
 
