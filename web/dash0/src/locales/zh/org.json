@@ -589,7 +589,19 @@
     }
   },
   "accessRedirect": {
-    "toast": "你无权访问 {{requested}}，改为显示 {{shown}}。"
+    "toast": "你无权访问 {{requested}}，改为显示 {{shown}}。",
+    "notFound": "组织 {{requested}} 不存在。",
+    "notFoundShowing": "组织 {{requested}} 不存在，改为显示 {{shown}}。",
+    "requestAccess": "申请访问",
+    "request": {
+      "sent": "已申请访问 {{org}}，其管理员将审核你的申请。",
+      "notFound": "组织 {{org}} 不存在。",
+      "pending": "你加入 {{org}} 的申请已在等待审核。",
+      "notAccepted": "{{org}} 不接受访问申请，请向其管理员索取邀请。",
+      "cooldown": "你上次加入 {{org}} 的申请被拒绝，请稍后再试。",
+      "alreadyMember": "你已经是 {{org}} 的成员。",
+      "failed": "无法申请访问 {{org}}，请重试。"
+    }
   },
   "parameters": {
     "title": "变量",
