@@ -82,9 +82,10 @@ const (
 	// wiki/features/deported-agents.md). Self-hosted stays unlimited
 	// (nil) — no const needed, the field is simply left unset below.
 	defaultMaxDeportedAgentsSaaS = 1
-	// defaultMaxCustomDomainsSaaS is 0: the Free plan ships no custom domains;
-	// billing raises it per paid plan. Self-hosted stays unlimited (nil).
-	defaultMaxCustomDomainsSaaS = 0
+	// defaultMaxCustomDomainsSaaS is 1: the Free plan includes one status page
+	// on a custom domain; billing raises it per paid plan. Self-hosted stays
+	// unlimited (nil).
+	defaultMaxCustomDomainsSaaS = 1
 	// defaultMaxSmsPerMonthSaaS / defaultMaxCallsPerMonthSaaS are 0: the Free
 	// plan ships no SMS/voice; billing raises them per paid plan. Self-hosted
 	// stays unlimited (nil) — the operator's own credentials pay, whether those

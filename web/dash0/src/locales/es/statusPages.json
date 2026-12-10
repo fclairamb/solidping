@@ -283,8 +283,8 @@
     "saveFailed": "Error al guardar el dominio personalizado",
     "invalid": "Eso no parece un nombre de dominio válido.",
     "taken": "Ese dominio ya está en uso por otra página de estado.",
-    "quotaTitle": "Los dominios personalizados no están disponibles en tu plan",
-    "quotaDescription": "Mejora tu plan para servir páginas de estado en tu propio dominio.",
+    "quotaTitle": "Has alcanzado el límite de dominios personalizados de tu plan",
+    "quotaDescription": "Mejora tu plan para servir más páginas de estado en tu propio dominio.",
     "viewUsage": "Ver plan y uso",
     "removeConfirmTitle": "¿Eliminar el dominio personalizado?",
     "removeConfirmDescription": "La página de estado dejará de servirse en este dominio."
