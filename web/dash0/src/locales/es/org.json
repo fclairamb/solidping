@@ -589,7 +589,7 @@
     }
   },
   "accessRedirect": {
-    "toast": "No tienes acceso a {{requested}}, o no existe: se muestra {{shown}} en su lugar.",
+    "toast": "No tienes acceso a {{requested}}: se muestra {{shown}} en su lugar.",
     "notFound": "La organización {{requested}} no existe.",
     "notFoundShowing": "La organización {{requested}} no existe: se muestra {{shown}} en su lugar.",
     "requestAccess": "Solicitar acceso",

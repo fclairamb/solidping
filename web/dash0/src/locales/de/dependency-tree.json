@@ -12,7 +12,9 @@
     "expandConfirmBody": "Große Graphen werden langsam. Filter oder der Fokus auf einen Knoten reduzieren die Darstellung schneller.",
     "confirm": "Trotzdem aufklappen",
     "cancel": "Abbrechen",
-    "expandDisabledTitle": "Zu viele Knoten für die Darstellung — nutzen Sie Filter, Suche oder Fokus."
+    "expandDisabledTitle": "Zu viele Knoten für die Darstellung — nutzen Sie Filter, Suche oder Fokus.",
+    "nothingHiddenTitle": "Es wird bereits alles angezeigt.",
+    "showHidden": "Die {{count}} ausgeblendeten abhängigen Checks anzeigen"
   },
   "filters": {
     "search": "Suche",

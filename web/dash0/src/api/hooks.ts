@@ -5449,13 +5449,12 @@ export function useOrgSettings(org: string, options: { enabled?: boolean } = {})
 }
 
 /**
- * Whether the org named by the URL exists, for a super admin who is not a
- * member of it (solidping-business#150). Super admins cross orgs on their
- * claims, so nothing else stops them on a slug that resolves to nothing: every
- * page would render empty. The org-scoped routes answer 404
- * ORGANIZATION_NOT_FOUND to them (never to a non-member, who gets 403 either
- * way), so one cheap list call settles it. Any other answer counts as "exists":
- * a failed probe must not send anyone away.
+ * Whether the org named by the URL exists, for a session that is not a member
+ * of it (solidping-business#150). The org-scoped routes answer 404
+ * ORGANIZATION_NOT_FOUND for a slug that resolves to nothing, whoever asks,
+ * and 403 for an existing org the session can't use, so one cheap list call
+ * settles it. Any answer but that 404 counts as "exists": a failed probe must
+ * not tell anyone their org is gone.
  */
 export function useOrgExists(org: string, enabled: boolean) {
   return useQuery({

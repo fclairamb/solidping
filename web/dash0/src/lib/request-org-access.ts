@@ -17,9 +17,8 @@ export type OrgAccessRequestOutcome =
  * Maps the answer of `POST /api/v1/auth/membership-requests` to an outcome.
  * `null` is a success; anything else is the thrown error.
  *
- * This is also how a non-member learns that the org does not exist: the
- * org-scoped routes answer the same 403 to a non-member whether the org exists
- * or not, while this endpoint answers 404 ORGANIZATION_NOT_FOUND.
+ * The button is only offered for an org that exists, but the org can be
+ * deleted in between: the endpoint then answers 404 ORGANIZATION_NOT_FOUND.
  */
 export function membershipRequestOutcome(error: unknown): OrgAccessRequestOutcome {
   if (error === null) return "sent";

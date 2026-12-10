@@ -51,8 +51,10 @@ the only signal — every status also carries a glyph:
 Two more node decorations:
 
 - A **disabled** check (`enabled: false`) is drawn at reduced opacity.
-- A node whose children are collapsed by the current depth shows `+N hidden`:
-  the number of its *direct* children that are not drawn.
+- A node whose children are collapsed by the current depth (or by the focus
+  mode's level limit) shows `+N hidden`: the number of its *direct* children
+  that are not drawn. Click it (or press `+` on the node) to draw those
+  children; **Collapse** hides them again.
 
 ### The two incident rings
 
@@ -79,9 +81,11 @@ check is `down`, unless the operating system asks for reduced motion.
 Every edge runs from the **parent above to the dependent child below**: read it
 as "the child depends on the parent". There is no arrowhead — the top-to-bottom
 layering carries the direction. Edges are drawn as right-angle lines that route around
-the cards, so a line never runs across a check box and bundled dependencies
-don't collapse onto one shared line (the layout engine is ELK's layered
-algorithm, loaded only by this page). Layout is deterministic: the same graph
+the cards, so a line never runs across a check box. The edges leaving one
+parent share a single trunk that splits into a bus above its dependents, like
+an org chart, so a check with dozens of dependents reads as one line rather
+than dozens (the layout engine is ELK's layered algorithm, loaded only by this
+page). Layout is deterministic: the same graph
 renders in the same order every time.
 
 Each node's second line shows its check type and check group UID
@@ -112,12 +116,12 @@ link or a view change:
 | Control | Behaviour |
 |---|---|
 | Pan | drag the canvas background |
-| Zoom | mouse wheel or trackpad over the canvas, or the zoom-in / zoom-out buttons (20 %–400 %) |
+| Zoom | mouse wheel or trackpad over the canvas, or the zoom-in / zoom-out buttons. You can zoom out to 20 % of the fitted view, and in until a card is drawn at three times its natural size (at least 400 % of the fitted view), so any node is readable however wide the graph is |
 | **Fit** | resets zoom and pan so the whole graph is visible. A filter, focus or depth change that produces a different layout refits it |
 | Default depth | roots plus **3** levels of dependents; deeper children collapse into `+N hidden` |
-| **Expand all** | renders every node. When the filtered graph has more than **150** nodes it asks for confirmation; above **500** it is disabled and points you at the filters, search or focus instead |
-| **Collapse** | returns to the depth-limited view |
-| Focus mode | keeps the focused node's ancestors and descendants, **2 levels each way**, and removes unrelated nodes from the canvas; a "Focused on …" line names the pinned node. To switch focus, hover a node (or tap it on a touch screen) and click the crosshair button on its top-right corner; on the focused node, which keeps its button visible, the same click clears focus |
+| **Expand all** | renders every node (in focus mode: every ancestor and descendant of the focused node). It is disabled when nothing is hidden. When the filtered graph has more than **150** nodes it asks for confirmation; above **500** it is disabled and points you at the filters, search or focus instead |
+| **Collapse** | returns to the depth-limited view, and hides the children revealed through `+N hidden` |
+| Focus mode | keeps the focused node's ancestors and descendants, **2 levels each way**, and removes unrelated nodes from the canvas; a "Focused on …" line names the pinned node. On a graph too wide to read when fitted, focusing a node opens the view zoomed onto it; **Fit** shows the whole neighbourhood. To switch focus, hover a node (or tap it on a touch screen) and click the crosshair button on its top-right corner; on the focused node, which keeps its button visible, the same click clears focus |
 | **Show disconnected checks** | adds checks that participate in no dependency as edge-less nodes (off by default; a separate fetch with `?includeIsolated=true`) |
 | **Refresh** | refetches the graph immediately |
 
@@ -193,10 +197,11 @@ There is no pinch or pan on phones: at 375×667 the list is the faster answer.
 | Key | Action |
 |---|---|
 | `Tab` / `Shift+Tab` | move through the nodes in layout order; while the panel is open, focus stays inside it |
-| `←` / `→` | previous / next layer, keeping the vertical slot |
-| `↑` / `↓` | previous / next node within the same layer |
+| `↑` / `↓` | previous / next layer, keeping the horizontal slot |
+| `←` / `→` | previous / next node within the same layer |
 | `Enter` or `Space` | open the panel for the focused node; press again to close it |
 | `F` | turn focus mode on or off for the focused node |
+| `+` | show the children behind the focused node's `+N hidden` |
 | `Esc` | close the panel; on the canvas, also clear focus mode |
 
 The focus ring is always visible, and it is drawn separately from the status

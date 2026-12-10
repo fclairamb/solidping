@@ -186,28 +186,39 @@ base.describe("Request access from the redirect (solidping-business#150)", () =>
     await page.goto(`orgs/${otherOrg}`);
     await page.waitForURL(new RegExp(`/orgs/${myOrg}(/|$)`), { timeout: 20000 });
 
+    // It exists: the toast says the user lacks access, and only that.
+    const toaster = page.locator("[data-sonner-toaster]");
+    await expect(toaster).toContainText(
+      `You don't have access to ${otherOrg} — showing ${myOrg} instead.`,
+      { timeout: 10000 },
+    );
+    await expect(toaster).not.toContainText("doesn't exist");
+
     await page.getByTestId("request-org-access-button").click();
-    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+    await expect(toaster).toContainText(
       `Access to ${otherOrg} requested`,
       { timeout: 10000 },
     );
   });
 
-  base("requesting access to an org that does not exist says it does not exist", async ({
+  base("an org that does not exist is reported as missing, with nothing to request", async ({
     page,
   }) => {
+    // The org exists or it doesn't, and the user is told which: no "you don't
+    // have access, or it doesn't exist", and no Request access button for an
+    // org nobody could approve.
     const myOrg = await seedOrdinaryMember(page);
 
     await page.goto(`orgs/${FOREIGN_ORG}`);
     await page.waitForURL(new RegExp(`/orgs/${myOrg}(/|$)`), { timeout: 20000 });
 
-    await page.getByTestId("request-org-access-button").click();
-    await expect(page.locator("[data-sonner-toaster]")).toContainText(
-      `The organization ${FOREIGN_ORG} doesn't exist`,
+    const toaster = page.locator("[data-sonner-toaster]");
+    await expect(toaster).toContainText(
+      `The organization ${FOREIGN_ORG} doesn't exist — showing ${myOrg} instead.`,
       { timeout: 10000 },
     );
-    // Still on an org the session can use.
-    expect(page.url()).toContain(`/orgs/${myOrg}`);
+    await expect(toaster).not.toContainText("don't have access");
+    await expect(page.getByTestId("request-org-access-button")).toHaveCount(0);
   });
 });
 

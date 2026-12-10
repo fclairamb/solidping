@@ -12,7 +12,9 @@
     "expandConfirmBody": "Les grands graphes ralentissent. Les filtres, ou le focus sur un nœud, sont plus efficaces pour réduire l'affichage.",
     "confirm": "Déplier quand même",
     "cancel": "Annuler",
-    "expandDisabledTitle": "Trop de nœuds à afficher — utilisez les filtres, la recherche ou le focus."
+    "expandDisabledTitle": "Trop de nœuds à afficher — utilisez les filtres, la recherche ou le focus.",
+    "nothingHiddenTitle": "Tout est déjà affiché.",
+    "showHidden": "Afficher les {{count}} dépendants masqués"
   },
   "filters": {
     "search": "Recherche",

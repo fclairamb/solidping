@@ -12,7 +12,9 @@
     "expandConfirmBody": "Los gráficos grandes se vuelven lentos. Los filtros, o enfocar un nodo, reducen la vista más rápido.",
     "confirm": "Expandir igualmente",
     "cancel": "Cancelar",
-    "expandDisabledTitle": "Demasiados nodos para mostrar — use los filtros, la búsqueda o el foco."
+    "expandDisabledTitle": "Demasiados nodos para mostrar — use los filtros, la búsqueda o el foco.",
+    "nothingHiddenTitle": "Ya se muestra todo.",
+    "showHidden": "Mostrar los {{count}} dependientes ocultos"
   },
   "filters": {
     "search": "Búsqueda",

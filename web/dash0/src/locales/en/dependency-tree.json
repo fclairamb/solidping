@@ -12,7 +12,9 @@
     "expandConfirmBody": "Large graphs get slow. Filters, or focusing a node, are faster ways to cut this down.",
     "confirm": "Expand anyway",
     "cancel": "Cancel",
-    "expandDisabledTitle": "Too many nodes to render — use the filters, search or focus instead."
+    "expandDisabledTitle": "Too many nodes to render — use the filters, search or focus instead.",
+    "nothingHiddenTitle": "Everything is already shown.",
+    "showHidden": "Show the {{count}} hidden dependents"
   },
   "filters": {
     "search": "Search",
