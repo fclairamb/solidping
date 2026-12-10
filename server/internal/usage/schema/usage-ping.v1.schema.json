@@ -98,14 +98,41 @@
         "usersByLanguage", "activeUsers7d", "activeUsers30d", "identitiesByProvider",
         "workers", "agents", "checksEnabled", "checksByPeriod", "multiRegionChecks",
         "checkRunsPerDay", "incidents7d", "notificationsSent7dByType", "features",
-        "overdueJobs", "processUptimeSeconds"
+        "overdueJobs", "processUptimeSeconds", "internalChecksByType", "checksByStatus",
+        "checksByPlacement", "checksByOrigin", "checksWithoutNotification",
+        "notificationsFailed7dByType"
       ],
       "properties": {
         "users": { "$ref": "#/$defs/count" },
         "orgs": { "$ref": "#/$defs/count" },
         "statusPages": { "$ref": "#/$defs/count" },
-        "checks": { "$ref": "#/$defs/count" },
+        "checks": { "description": "Checks users see. The internal checks of worker processes are not counted here.", "$ref": "#/$defs/count" },
         "checksByType": { "$ref": "#/$defs/countByType" },
+        "internalChecksByType": {
+          "description": "The internal checks each worker process creates to record its own stats, by type. They are not in checks.",
+          "type": "object",
+          "propertyNames": { "enum": ["checkworker", "jobworker", "other"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "checksByStatus": {
+          "description": "Checks by current status.",
+          "type": "object",
+          "propertyNames": { "enum": ["created", "up", "down", "validating", "degraded", "warning", "stale", "unknown"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "checksByPlacement": {
+          "description": "Checks by placement: pinned to the regions a user chose, or placed automatically.",
+          "type": "object",
+          "propertyNames": { "enum": ["pinned", "auto"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "checksByOrigin": {
+          "description": "Checks by origin: created by a user, or seeded (no creator: the sample checks of a new install, and checks older than the creator column).",
+          "type": "object",
+          "propertyNames": { "enum": ["user", "seeded"] },
+          "additionalProperties": { "$ref": "#/$defs/count" }
+        },
+        "checksWithoutNotification": { "description": "Enabled checks that would notify nobody: no enabled integration attached and no escalation policy on the check or its group.", "$ref": "#/$defs/count" },
         "integrations": { "$ref": "#/$defs/count" },
         "integrationsByType": { "$ref": "#/$defs/countByType" },
         "archiveEnabled": {
@@ -125,18 +152,31 @@
           "description": "Check workers. Region names are never sent, only how many distinct ones exist.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["total", "active24h", "regions"],
+          "required": ["total", "active24h", "regions", "byKind", "stale7d", "capabilities24h"],
           "properties": {
             "total": { "$ref": "#/$defs/count" },
             "active24h": { "description": "Seen in the last 24 hours.", "$ref": "#/$defs/count" },
-            "regions": { "description": "Distinct regions.", "$ref": "#/$defs/count" }
+            "regions": { "description": "Distinct regions.", "$ref": "#/$defs/count" },
+            "byKind": {
+              "description": "The worker of a server process, or the worker of a deported agent.",
+              "type": "object",
+              "propertyNames": { "enum": ["server", "agent"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            },
+            "stale7d": { "description": "Not seen in the last 7 days, or never.", "$ref": "#/$defs/count" },
+            "capabilities24h": {
+              "description": "Among the workers seen in the last 24 hours, how many report each capability.",
+              "type": "object",
+              "propertyNames": { "enum": ["ipv4", "ipv6", "icmp", "browser", "discovery"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            }
           }
         },
         "agents": {
           "description": "Enrolled agents.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["byKind", "byStatus", "seen24h"],
+          "required": ["byKind", "byStatus", "seen24h", "byRuntime24h", "byWrapper24h", "byVersion24h"],
           "properties": {
             "byKind": {
               "description": "By kind.",
@@ -150,7 +190,25 @@
               "propertyNames": { "enum": ["active", "revoked", "other"] },
               "additionalProperties": { "$ref": "#/$defs/count" }
             },
-            "seen24h": { "description": "Seen in the last 24 hours.", "$ref": "#/$defs/count" }
+            "seen24h": { "description": "Seen in the last 24 hours.", "$ref": "#/$defs/count" },
+            "byRuntime24h": {
+              "description": "Agents seen in the last 24 hours, by the runtime they reported.",
+              "type": "object",
+              "propertyNames": { "enum": ["kubernetes", "docker", "podman", "binary", "unknown", "other"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            },
+            "byWrapper24h": {
+              "description": "Agents seen in the last 24 hours, by the app that runs their binary (none when it runs on its own).",
+              "type": "object",
+              "propertyNames": { "enum": ["none", "android", "other"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            },
+            "byVersion24h": {
+              "description": "Agents seen in the last 24 hours: running the server's version, another one, or not reporting one.",
+              "type": "object",
+              "propertyNames": { "enum": ["current", "other", "unknown"] },
+              "additionalProperties": { "$ref": "#/$defs/count" }
+            }
           }
         },
         "checksEnabled": { "description": "Live checks that are enabled.", "$ref": "#/$defs/count" },
@@ -164,6 +222,7 @@
         "checkRunsPerDay": { "description": "Expected check executions per day: each enabled check, once per period, in each of its regions.", "$ref": "#/$defs/count" },
         "incidents7d": { "description": "Incidents started in the last 7 days.", "$ref": "#/$defs/count" },
         "notificationsSent7dByType": { "description": "Notifications sent in the last 7 days, by channel type.", "$ref": "#/$defs/countByType" },
+        "notificationsFailed7dByType": { "description": "Notifications that failed in the last 7 days, by channel type.", "$ref": "#/$defs/countByType" },
         "features": {
           "description": "How many of each optional object exist.",
           "type": "object",

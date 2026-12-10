@@ -54,14 +54,17 @@ type Context struct {
 // Metrics holds the census and the archive switch. Type keys are only ever
 // built-in type names or "other".
 type Metrics struct {
-	Users              int            `json:"users"`
-	Orgs               int            `json:"orgs"`
-	StatusPages        int            `json:"statusPages"`
-	Checks             int            `json:"checks"`
-	ChecksByType       map[string]int `json:"checksByType"`
-	Integrations       int            `json:"integrations"`
-	IntegrationsByType map[string]int `json:"integrationsByType"`
-	ArchiveEnabled     bool           `json:"archiveEnabled"`
+	Users        int            `json:"users"`
+	Orgs         int            `json:"orgs"`
+	StatusPages  int            `json:"statusPages"`
+	Checks       int            `json:"checks"`
+	ChecksByType map[string]int `json:"checksByType"`
+	// InternalChecksByType counts the checks each worker process creates for
+	// its own stats; they are not in Checks.
+	InternalChecksByType map[string]int `json:"internalChecksByType"`
+	Integrations         int            `json:"integrations"`
+	IntegrationsByType   map[string]int `json:"integrationsByType"`
+	ArchiveEnabled       bool           `json:"archiveEnabled"`
 
 	UsersByLanguage      map[string]int `json:"usersByLanguage"`
 	ActiveUsers7d        int            `json:"activeUsers7d"`
@@ -76,8 +79,14 @@ type Metrics struct {
 	MultiRegionChecks int            `json:"multiRegionChecks"`
 	CheckRunsPerDay   int            `json:"checkRunsPerDay"`
 
-	Incidents7d               int            `json:"incidents7d"`
-	NotificationsSent7dByType map[string]int `json:"notificationsSent7dByType"`
+	ChecksByStatus            map[string]int `json:"checksByStatus"`
+	ChecksByPlacement         map[string]int `json:"checksByPlacement"`
+	ChecksByOrigin            map[string]int `json:"checksByOrigin"`
+	ChecksWithoutNotification int            `json:"checksWithoutNotification"`
+
+	Incidents7d                 int            `json:"incidents7d"`
+	NotificationsSent7dByType   map[string]int `json:"notificationsSent7dByType"`
+	NotificationsFailed7dByType map[string]int `json:"notificationsFailed7dByType"`
 
 	Features map[string]int `json:"features"`
 
@@ -91,13 +100,26 @@ type Workers struct {
 	Total     int `json:"total"`
 	Active24h int `json:"active24h"`
 	Regions   int `json:"regions"`
+	// ByKind splits Total between the workers of a server process and the
+	// rows of deported agents.
+	ByKind map[string]int `json:"byKind"`
+	// Stale7d counts workers not seen in the last 7 days.
+	Stale7d int `json:"stale7d"`
+	// Capabilities24h counts the workers seen in the last day that report
+	// each built-in capability.
+	Capabilities24h map[string]int `json:"capabilities24h"`
 }
 
-// Agents counts the enrolled agents by built-in kind and status.
+// Agents counts the enrolled agents by built-in kind and status. The *24h
+// maps cover the agents seen in the last day, by what they reported.
 type Agents struct {
 	ByKind   map[string]int `json:"byKind"`
 	ByStatus map[string]int `json:"byStatus"`
 	Seen24h  int            `json:"seen24h"`
+
+	ByRuntime24h map[string]int `json:"byRuntime24h"`
+	ByWrapper24h map[string]int `json:"byWrapper24h"`
+	ByVersion24h map[string]int `json:"byVersion24h"`
 }
 
 // Host holds host facts; one that cannot be read is omitted.
@@ -110,6 +132,21 @@ type Host struct {
 	MemoryTotalBytes uint64 `json:"memoryTotalBytes,omitempty"`
 	MemoryUsedBytes  uint64 `json:"memoryUsedBytes,omitempty"`
 }
+
+// noneType is the wrapper key of an agent binary that runs on its own.
+const noneType = "none"
+
+// unknownType is the key of a value the agent did not report.
+const unknownType = "unknown"
+
+// Agent version keys: the server's own version, another one.
+const (
+	versionCurrent = "current"
+	versionOther   = "other"
+)
+
+// knownWrappers are the apps known to wrap the agent binary.
+func knownWrappers() []string { return []string{"android"} }
 
 // unsetType is the language key of a user who never picked one.
 const unsetType = "unset"
@@ -159,7 +196,7 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 			Runtime:        string(runtimeenv.Detect()),
 			Host:           hostFn(ctx),
 		},
-		Metrics: buildMetrics(counts, deps.Config, info.UptimeSeconds),
+		Metrics: buildMetrics(counts, deps.Config, info),
 	}
 
 	if identity != nil {
@@ -177,16 +214,17 @@ func Build(ctx context.Context, deps Deps) (*Report, error) {
 
 // buildMetrics turns the raw census into the reported metrics: every type key
 // that is not built in is summed under "other".
-func buildMetrics(counts *models.UsageCounts, cfg *config.Config, uptimeSeconds int64) Metrics {
+func buildMetrics(counts *models.UsageCounts, cfg *config.Config, info version.Info) Metrics {
 	return Metrics{
-		Users:              counts.Users,
-		Orgs:               counts.Orgs,
-		StatusPages:        counts.StatusPages,
-		Checks:             counts.Checks,
-		ChecksByType:       bucketTypes(counts.ChecksByType, builtinCheckTypes()),
-		Integrations:       counts.Integrations,
-		IntegrationsByType: bucketTypes(counts.IntegrationsByType, builtinIntegrationTypes()),
-		ArchiveEnabled:     cfg.Archive.Enabled,
+		Users:                counts.Users,
+		Orgs:                 counts.Orgs,
+		StatusPages:          counts.StatusPages,
+		Checks:               counts.Checks,
+		ChecksByType:         bucketTypes(counts.ChecksByType, builtinCheckTypes()),
+		InternalChecksByType: bucketTypes(counts.InternalChecksByType, internalCheckTypes()),
+		Integrations:         counts.Integrations,
+		IntegrationsByType:   bucketTypes(counts.IntegrationsByType, builtinIntegrationTypes()),
+		ArchiveEnabled:       cfg.Archive.Enabled,
 
 		UsersByLanguage:      usersByLanguage(counts.UsersByLocale),
 		ActiveUsers7d:        counts.ActiveUsers7d,
@@ -194,14 +232,20 @@ func buildMetrics(counts *models.UsageCounts, cfg *config.Config, uptimeSeconds 
 		IdentitiesByProvider: identitiesByProvider(counts),
 
 		Workers: Workers{
-			Total:     counts.Workers,
-			Active24h: counts.WorkersActive24h,
-			Regions:   counts.WorkerRegions,
+			Total:           counts.Workers,
+			Active24h:       counts.WorkersActive24h,
+			Regions:         counts.WorkerRegions,
+			ByKind:          nonNil(counts.WorkersByKind),
+			Stale7d:         counts.WorkersStale7d,
+			Capabilities24h: nonNil(counts.WorkerCapabilities24h),
 		},
 		Agents: Agents{
-			ByKind:   bucketTypes(counts.AgentsByKind, []string{models.AgentKindOrg, models.AgentKindSystem}),
-			ByStatus: bucketTypes(counts.AgentsByStatus, []string{models.AgentStatusActive, models.AgentStatusRevoked}),
-			Seen24h:  counts.AgentsSeen24h,
+			ByKind:       bucketTypes(counts.AgentsByKind, []string{models.AgentKindOrg, models.AgentKindSystem}),
+			ByStatus:     bucketTypes(counts.AgentsByStatus, []string{models.AgentStatusActive, models.AgentStatusRevoked}),
+			Seen24h:      counts.AgentsSeen24h,
+			ByRuntime24h: bucketReported(counts.AgentsByRuntime24h, agentRuntimes(), unknownType),
+			ByWrapper24h: bucketReported(counts.AgentsByWrapper24h, knownWrappers(), noneType),
+			ByVersion24h: agentsByVersion(counts.AgentsByVersion24h, info.Version),
 		},
 
 		ChecksEnabled:     counts.ChecksEnabled,
@@ -209,13 +253,19 @@ func buildMetrics(counts *models.UsageCounts, cfg *config.Config, uptimeSeconds 
 		MultiRegionChecks: counts.MultiRegionChecks,
 		CheckRunsPerDay:   counts.CheckRunsPerDay,
 
-		Incidents7d:               counts.Incidents7d,
-		NotificationsSent7dByType: bucketTypes(counts.NotificationsSent7dByType, builtinIntegrationTypes()),
+		ChecksByStatus:            nonNil(counts.ChecksByStatus),
+		ChecksByPlacement:         nonNil(counts.ChecksByPlacement),
+		ChecksByOrigin:            nonNil(counts.ChecksByOrigin),
+		ChecksWithoutNotification: counts.ChecksWithoutNotification,
+
+		Incidents7d:                 counts.Incidents7d,
+		NotificationsSent7dByType:   bucketTypes(counts.NotificationsSent7dByType, builtinIntegrationTypes()),
+		NotificationsFailed7dByType: bucketTypes(counts.NotificationsFailed7dByType, builtinIntegrationTypes()),
 
 		Features: nonNil(counts.Features),
 
 		OverdueJobs:          counts.OverdueJobs,
-		ProcessUptimeSeconds: uptimeSeconds,
+		ProcessUptimeSeconds: info.UptimeSeconds,
 	}
 }
 
@@ -262,6 +312,56 @@ func bucketTypes(byType map[string]int, builtin []string) map[string]int {
 			out[name] += n
 		} else {
 			out[otherType] += n
+		}
+	}
+
+	return out
+}
+
+// internalCheckTypes are the types of the checks a worker process creates for
+// its own stats (checkworker.createInternalCheck, jobworker.createInternalCheck).
+func internalCheckTypes() []string { return []string{"checkworker", "jobworker"} }
+
+func agentRuntimes() []string {
+	return []string{
+		string(runtimeenv.Kubernetes), string(runtimeenv.Docker),
+		string(runtimeenv.Podman), string(runtimeenv.Binary),
+	}
+}
+
+// bucketReported buckets a value an agent reported: a known value keeps its
+// name, an empty one (not reported) is named empty, anything else is "other".
+func bucketReported(byValue map[string]int, known []string, empty string) map[string]int {
+	out := make(map[string]int, len(byValue))
+
+	for value, n := range byValue {
+		switch {
+		case value == "":
+			out[empty] += n
+		case slices.Contains(known, value):
+			out[value] += n
+		default:
+			out[otherType] += n
+		}
+	}
+
+	return out
+}
+
+// agentsByVersion compares each agent's version with the server's own:
+// "current", "other", or "unknown" when the agent did not report one.
+func agentsByVersion(byVersion map[string]int, serverVersion string) map[string]int {
+	out := make(map[string]int, len(byVersion))
+	serverVersion = strings.TrimPrefix(serverVersion, "v")
+
+	for agentVersion, n := range byVersion {
+		switch strings.TrimPrefix(agentVersion, "v") {
+		case "":
+			out[unknownType] += n
+		case serverVersion:
+			out[versionCurrent] += n
+		default:
+			out[versionOther] += n
 		}
 	}
 

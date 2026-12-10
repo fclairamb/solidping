@@ -38,16 +38,25 @@ That signal decides what gets built and what gets kept.
   "metrics": {
     "users": 3, "orgs": 1, "statusPages": 2,
     "checks": 14, "checksByType": { "http": 10, "tcp": 4 },
+    "internalChecksByType": { "checkworker": 1, "jobworker": 1 },
     "integrations": 3, "integrationsByType": { "slack": 1, "email": 2 },
     "archiveEnabled": false,
     "usersByLanguage": { "en": 2, "unset": 1 },
     "activeUsers7d": 2, "activeUsers30d": 3,
     "identitiesByProvider": { "password": 2, "google": 1 },
-    "workers": { "total": 1, "active24h": 1, "regions": 1 },
-    "agents": { "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1 },
+    "workers": { "total": 2, "active24h": 2, "regions": 2,
+      "byKind": { "server": 1, "agent": 1 }, "stale7d": 0,
+      "capabilities24h": { "ipv4": 2, "ipv6": 1, "icmp": 2 } },
+    "agents": { "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1,
+      "byRuntime24h": { "docker": 1 }, "byWrapper24h": { "none": 1 },
+      "byVersion24h": { "current": 1 } },
     "checksEnabled": 13, "checksByPeriod": { "le1m": 10, "le5m": 4 },
     "multiRegionChecks": 2, "checkRunsPerDay": 21600,
+    "checksByStatus": { "up": 12, "down": 1, "created": 1 },
+    "checksByPlacement": { "pinned": 12, "auto": 2 },
+    "checksByOrigin": { "user": 9, "seeded": 5 }, "checksWithoutNotification": 3,
     "incidents7d": 4, "notificationsSent7dByType": { "slack": 6, "email": 3 },
+    "notificationsFailed7dByType": { "email": 1 },
     "features": { "checkGroups": 2, "labels": 5, "apiTokens": 1, "...": 0 },
     "overdueJobs": 0, "processUptimeSeconds": 86400
   }
@@ -69,21 +78,33 @@ That signal decides what gets built and what gets kept.
 - `metrics`: how many users, organizations, status pages, checks and
   integrations exist (deleted ones are not counted), and how many checks and
   integrations of each built-in type. A type that is not built in (a plugin can
-  name its own) is summed under `other`. `archiveEnabled` tells whether the
+  name its own) is summed under `other`. Each worker process creates internal
+  checks to record its own stats: they are not in `checks` but in
+  `internalChecksByType` (`checkworker`, `jobworker`). `archiveEnabled` tells whether the
   result archive is on. The rest are counts too:
   - Users by the language they picked (`unset` when they never picked one),
     users active in the last 7 and 30 days, and how they sign in: `password`
     for a local password, then linked identities by provider type (`google`,
     `oidc`, `ldap`...).
-  - Workers: how many, how many were seen in the last 24 hours and how many
-    distinct regions they cover. Region names are not sent.
+  - Workers: how many, how many were seen in the last 24 hours, how many were
+    not seen for 7 days, how many distinct regions they cover, how many belong
+    to a server process or to a deported agent, and how many of those seen in
+    the last 24 hours can use IPv4, IPv6, ICMP, a browser or LAN discovery.
+    Region and worker names are not sent.
   - Agents by kind (`org`, `system`) and status (`active`, `revoked`), and how
-    many were seen in the last 24 hours.
+    many were seen in the last 24 hours. For those, the runtime they reported
+    (`docker`, `kubernetes`...), whether an app wraps their binary (`android`,
+    `none`, `other`), and whether they run the server's version (`current`,
+    `other`, `unknown`). The version itself is not sent.
   - Enabled checks, checks by period (up to 30 seconds, 1 minute, 5 minutes,
     longer), checks running from more than one region, and the expected number
     of check runs per day.
-  - Incidents started in the last 7 days, and notifications sent in the last 7
-    days by channel type.
+  - Checks by status (`up`, `down`, `stale`...), by placement (`pinned`,
+    `auto`), by origin (`user` when a user created them, `seeded` for the
+    sample checks of a new install and checks older than that information), and
+    the enabled checks that would notify nobody.
+  - Incidents started in the last 7 days, and notifications sent and failed in
+    the last 7 days by channel type.
   - How many check groups, labels, maintenance windows, escalation policies,
     on-call schedules, SLOs, check dependencies, status page subscribers,
     verified custom domains and personal access tokens exist.
