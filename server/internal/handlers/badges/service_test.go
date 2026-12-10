@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
 func TestAvailabilityColor(t *testing.T) {
@@ -741,7 +742,7 @@ func TestBuildBarSegments(t *testing.T) {
 		bucketStart.Add(2 * bucketDuration): 97.0,
 	}
 
-	segs := buildBarSegments(availMap, bucketStart, 3, bucketDuration)
+	segs := buildBarSegments(availMap, nil, bucketStart, 3, bucketDuration)
 	r.Len(segs, 3)
 	r.Equal(ColorGreen, segs[0]) // 100% → green
 	r.Equal(ColorGray, segs[1])  // missing bucket → gray
@@ -821,7 +822,7 @@ func TestFetchBucketData_MixesRawAndRollup(t *testing.T) {
 	hourRow.DurationAvg = &avgDur
 	r.NoError(svc.dbSvc.CreateResult(ctx, hourRow))
 
-	availMap, durationMap, _, err := svc.fetchBucketData(ctx, org.UID, check.UID, "24h")
+	availMap, _, durationMap, _, err := svc.fetchBucketData(ctx, org.UID, check.UID, "24h", uptimebar.Policy{})
 	r.NoError(err)
 
 	r.InDelta(90.0, availMap[currentHour], 0.001)
@@ -854,11 +855,12 @@ func TestFetchBucketData_WarningCountsAsUp(t *testing.T) {
 	insert(models.ResultStatusCreated, 4*time.Minute) // lifecycle → excluded
 	insert(models.ResultStatusRunning, 5*time.Minute) // lifecycle → excluded
 
-	availMap, _, _, err := svc.fetchBucketData(ctx, org.UID, check.UID, "24h")
+	availMap, maintenance, _, _, err := svc.fetchBucketData(ctx, org.UID, check.UID, "24h", uptimebar.Policy{})
 	r.NoError(err)
 
 	// 2 up/warning of 3 countable = 66.67%.
 	r.InDelta(66.6667, availMap[currentHour], 0.01)
+	r.Empty(maintenance, "no maintenance-tagged probe, no maintenance bucket")
 }
 
 func TestComputeUptimeBarLabels7d(t *testing.T) {
@@ -1098,7 +1100,7 @@ func TestComputeUptimeBarTooltips(t *testing.T) {
 			bucketStart.Add(2 * day): 98.6,
 		}
 
-		tooltips := computeUptimeBarTooltips(availMap, bucketStart, 3, day)
+		tooltips := computeUptimeBarTooltips(availMap, nil, bucketStart, 3, day)
 		r.Equal([]string{"Wed Jan 7: 100%", "Thu Jan 8: no data", "Fri Jan 9: 98.6%"}, tooltips)
 	})
 
@@ -1108,7 +1110,7 @@ func TestComputeUptimeBarTooltips(t *testing.T) {
 		bucketStart := time.Date(2026, 1, 7, 13, 0, 0, 0, time.UTC)
 		availMap := map[time.Time]float64{bucketStart: 99.5}
 
-		tooltips := computeUptimeBarTooltips(availMap, bucketStart, 2, time.Hour)
+		tooltips := computeUptimeBarTooltips(availMap, nil, bucketStart, 2, time.Hour)
 		r.Equal([]string{"Jan 7, 13:00: 99.5%", "Jan 7, 14:00: no data"}, tooltips)
 	})
 }

@@ -61,7 +61,7 @@
       "title": "Disponibilité et maintenance",
       "description": "Choisir si les sondes enregistrées pendant une fenêtre de maintenance planifiée comptent dans les chiffres de disponibilité.",
       "label": "Exclure la maintenance planifiée",
-      "help": "Activé par défaut, comme les pages de statut. Les bandes et tuiles du tableau de bord, ainsi que la bande et le tableau de la page d'un check, ignorent les sondes de maintenance et colorent en bleu une cellule mesurée uniquement pendant la maintenance. Les badges et le rapport de disponibilité continuent de les compter."
+      "help": "Activé par défaut, comme les pages de statut. Les bandes et tuiles du tableau de bord, ainsi que la bande et le tableau de la page d'un check, ignorent les sondes de maintenance et colorent en bleu une cellule mesurée uniquement pendant la maintenance. Les badges et l'e-mail de rapport de disponibilité suivent le même réglage. Les pages de statut et les SLO gardent leur propre réglage."
     },
     "reminders": {
       "title": "Relances d'incident",

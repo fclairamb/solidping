@@ -64,7 +64,7 @@
       "title": "Availability and maintenance",
       "description": "Choose whether probes recorded during a planned maintenance window count in the availability figures.",
       "label": "Exclude planned maintenance",
-      "help": "On by default, like status pages. The dashboard strips and tiles, and the check page strip and table leave maintenance probes out, and paint a cell measured only during maintenance in blue. Badges and the uptime report keep counting them."
+      "help": "On by default, like status pages. The dashboard strips and tiles, and the check page strip and table leave maintenance probes out, and paint a cell measured only during maintenance in blue. Badges and the uptime report email follow the same setting. Status pages and SLOs keep their own setting."
     },
     "reminders": {
       "title": "Incident reminders",

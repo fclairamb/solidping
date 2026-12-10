@@ -84,7 +84,7 @@
         {{end}}
     </table>
     {{if .DayStripLabel}}{{/* The thresholds are uptimereport's dayStripColor ones. */}}
-    <p class="meta">{{t "report.strip.legend" "label" .DayStripLabel "good" (pct 99.9 1) "warn" (pct 99 0) "poor" (pct 95 0)}}{{if .ShowStripBudgetNote}} {{.StripBudgetNote}}{{end}}</p>
+    <p class="meta">{{t "report.strip.legend" "label" .DayStripLabel "good" (pct 99.9 1) "warn" (pct 99 0) "poor" (pct 95 0)}}{{if .ShowMaintenanceNote}} {{t "report.strip.maintenance"}}{{end}}{{if .ShowStripBudgetNote}} {{.StripBudgetNote}}{{end}}</p>
     {{end}}
     {{end}}
 

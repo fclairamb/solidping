@@ -84,6 +84,7 @@ func (p dayStripPlan) label(loc i18n.Locale) string {
 // ships without strips rather than not shipping at all.
 func (b *Builder) dayStrips(
 	ctx context.Context, orgUID string, checkUIDs []string, plan dayStripPlan, hints uptimebar.Hints,
+	policy uptimebar.Policy,
 ) map[string][]DayCell {
 	if plan.days == 0 || len(checkUIDs) == 0 {
 		return nil
@@ -106,7 +107,7 @@ func (b *Builder) dayStrips(
 
 		colors := make([]string, 0, plan.days)
 		for day := range plan.days {
-			colors = append(colors, dayStripColor(buckets[plan.start.AddDate(0, 0, day)]))
+			colors = append(colors, dayStripCellColor(buckets[plan.start.AddDate(0, 0, day)], policy))
 		}
 
 		out[checkUID] = encodeDayCells(colors)

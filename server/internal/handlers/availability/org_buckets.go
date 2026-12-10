@@ -94,7 +94,7 @@ func (s *Service) GetOrgAvailabilityBuckets(
 		uids = append(uids, uid)
 	}
 
-	exclude, err := s.excludeMaintenance(ctx, org.UID)
+	policy, err := s.policy(ctx, org.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (s *Service) GetOrgAvailabilityBuckets(
 
 		for i := range plan.count {
 			cellStart := plan.start.Add(time.Duration(i) * plan.width)
-			cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
+			cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), policy))
 		}
 
 		entry := CheckBuckets{Buckets: cells}

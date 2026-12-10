@@ -7303,7 +7303,7 @@ func (s *Service) GetCheckStatusCounts(
 // rows it rolls up in the same transaction — so summing them never
 // double-counts.
 func (s *Service) GetOrgAvailability(
-	ctx context.Context, orgUID string, now time.Time, windows []time.Duration, excludeMaintenance bool,
+	ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
@@ -7329,40 +7329,26 @@ func (s *Service) GetOrgAvailability(
 		Where("period_start >= ?", now.Add(-widest)).
 		Where("period_start < ?", now)
 
-	// The maintenance columns are subsets of the counts by construction and
-	// NULL on rows written before the tagging existed.
-	upExpr, totalExpr := "successful_checks", "total_checks"
-	if excludeMaintenance {
-		raw = raw.Where("maintenance = ?", false)
-		upExpr = "(successful_checks - COALESCE(maintenance_successful_checks, 0))"
-		totalExpr = "(total_checks - COALESCE(maintenance_checks, 0))"
-	}
+	// Four sums per window (availabilityWindowColumns). Whether the maintenance
+	// subset counts is the caller's uptimebar.Policy, not this query's (spec
+	// 2026-12-10-01).
+	const sumsPerWindow = 4
 
-	rollupDest := make([]any, 0, 2*len(windows))
-	rawDest := make([]any, 0, 2*len(windows))
-	rollupSums := make([]int64, 2*len(windows))
-	rawSums := make([]int64, 2*len(windows))
+	rollupDest := make([]any, 0, sumsPerWindow*len(windows))
+	rawDest := make([]any, 0, sumsPerWindow*len(windows))
+	rollupSums := make([]int64, sumsPerWindow*len(windows))
+	rawSums := make([]int64, sumsPerWindow*len(windows))
 
 	for idx, window := range windows {
 		since := now.Add(-window)
 
-		rollup = rollup.
-			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+upExpr+" ELSE 0 END), 0)", since).
-			ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN "+totalExpr+" ELSE 0 END), 0)", since)
+		rollup, raw = availabilityWindowColumns(rollup, raw, since)
 
-		raw = raw.
-			ColumnExpr(
-				"COALESCE(SUM(CASE WHEN period_start >= ? AND status IN (?, ?) THEN 1 ELSE 0 END), 0)",
-				since, int(models.ResultStatusUp), int(models.ResultStatusWarning),
-			).
-			ColumnExpr(
-				"COALESCE(SUM(CASE WHEN period_start >= ? AND status NOT IN (?, ?, ?) THEN 1 ELSE 0 END), 0)",
-				since, int(models.ResultStatusCreated), int(models.ResultStatusRunning),
-				int(models.ResultStatusAbandoned),
-			)
-
-		rollupDest = append(rollupDest, &rollupSums[2*idx], &rollupSums[2*idx+1])
-		rawDest = append(rawDest, &rawSums[2*idx], &rawSums[2*idx+1])
+		base := sumsPerWindow * idx
+		for offset := range sumsPerWindow {
+			rollupDest = append(rollupDest, &rollupSums[base+offset])
+			rawDest = append(rawDest, &rawSums[base+offset])
+		}
 	}
 
 	if err := rollup.Scan(ctx, rollupDest...); err != nil {
@@ -7374,13 +7360,49 @@ func (s *Service) GetOrgAvailability(
 	}
 
 	for idx := range windows {
+		base := sumsPerWindow * idx
 		out[idx] = models.AvailabilityCounts{
-			Success: rollupSums[2*idx] + rawSums[2*idx],
-			Total:   rollupSums[2*idx+1] + rawSums[2*idx+1],
+			Success:      rollupSums[base] + rawSums[base],
+			Total:        rollupSums[base+1] + rawSums[base+1],
+			MaintSuccess: rollupSums[base+2] + rawSums[base+2],
+			MaintTotal:   rollupSums[base+3] + rawSums[base+3],
 		}
 	}
 
 	return out, nil
+}
+
+// availabilityWindowColumns adds GetOrgAvailability's four sums for the window
+// starting at since to each tier: (success, total) and their maintenance
+// subsets. The maintenance columns are NULL on rollup rows written before the
+// tagging existed, hence the inner COALESCE.
+func availabilityWindowColumns(
+	rollup, raw *bun.SelectQuery, since time.Time,
+) (*bun.SelectQuery, *bun.SelectQuery) {
+	upStatuses := []any{int(models.ResultStatusUp), int(models.ResultStatusWarning)}
+	counted := []any{
+		int(models.ResultStatusCreated), int(models.ResultStatusRunning), int(models.ResultStatusAbandoned),
+	}
+
+	rollup = rollup.
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN successful_checks ELSE 0 END), 0)", since).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? THEN total_checks ELSE 0 END), 0)", since).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? "+
+			"THEN COALESCE(maintenance_successful_checks, 0) ELSE 0 END), 0)", since).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? "+
+			"THEN COALESCE(maintenance_checks, 0) ELSE 0 END), 0)", since)
+
+	raw = raw.
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND status IN (?, ?) THEN 1 ELSE 0 END), 0)",
+			append([]any{since}, upStatuses...)...).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND status NOT IN (?, ?, ?) THEN 1 ELSE 0 END), 0)",
+			append([]any{since}, counted...)...).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND maintenance = ? AND status IN (?, ?) "+
+			"THEN 1 ELSE 0 END), 0)", append([]any{since, true}, upStatuses...)...).
+		ColumnExpr("COALESCE(SUM(CASE WHEN period_start >= ? AND maintenance = ? AND status NOT IN (?, ?, ?) "+
+			"THEN 1 ELSE 0 END), 0)", append([]any{since, true}, counted...)...)
+
+	return rollup, raw
 }
 
 // ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted

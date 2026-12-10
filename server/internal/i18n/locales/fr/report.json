@@ -67,6 +67,7 @@
   "strip": {
     "label": "Disponibilité quotidienne, {start} – {end} (UTC)",
     "legend": "{label} : vert ≥ {good}, ambre ≥ {warn}, orange ≥ {poor}, rouge en dessous. Le gris signifie que rien n'a été enregistré ce jour-là : un contrôle créé en cours de période apparaît en gris, pas en rouge.",
+    "maintenance": "Le bleu signale une maintenance planifiée : les mesures prises pendant une fenêtre de maintenance ne comptent pas dans les pourcentages.",
     "budgetNote_one": "Les barres quotidiennes ne sont affichées que pour {count} contrôle, celui à la plus faible disponibilité ; celles des autres contrôles ont été omises pour que cet e-mail ne dépasse pas la taille au-delà de laquelle les messageries le tronquent.",
     "budgetNote_other": "Les barres quotidiennes ne sont affichées que pour les {count} contrôles à la plus faible disponibilité ; celles des autres contrôles ont été omises pour que cet e-mail ne dépasse pas la taille au-delà de laquelle les messageries le tronquent."
   },
