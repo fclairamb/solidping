@@ -9,7 +9,7 @@ export default defineRailway(() => {
   const data = volume("solidping-data");
 
   const solidping = service("solidping", {
-    source: image("ghcr.io/fclairamb/solidping:0.66"),
+    source: image("ghcr.io/fclairamb/solidping:0.67"),
     env: {
       // Railway mounts volumes owned by root and the image runs as the
       // distroless nonroot user, which then cannot write the SQLite file.
