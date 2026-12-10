@@ -31,8 +31,11 @@ Measured on an enrolled agent with no check, behind a byte-counting proxy, stead
   only to a server that lists the name: an older server closes the connection with 4400 on any
   frame type it does not know.
 - **Clamp and store.** The server clamps the value to 25 s (the legacy cadence) to 30 min, 0
-  meaning none, and stores it in `agents.max_idle_seconds` (copied to the agent's worker row,
-  `workers.max_idle_seconds`, migration 058). The next connection starts with it, and the agent
+  meaning none, and stores it in `agents.parameters` (copied to the agent's worker row,
+  `workers.parameters`, migration 058). The column is JSON (`{"maxIdleSeconds":180}`, `jsonb` on
+  Postgres) so a later parameter needs no migration; the Go side reads it into a typed struct
+  (`models.AgentParameters`), so every value is validated and nothing unknown is stored. The next
+  connection starts with it, and the agent
   API returns it (`maxIdleSeconds`, `offlineAfterSeconds`).
 - **Go agent.** `SP_AGENT_MAX_IDLE` (duration or seconds) is the window it wants. After the hello
   it sends `set-parameter` when the stored value differs (unset means 0, which clears a stored

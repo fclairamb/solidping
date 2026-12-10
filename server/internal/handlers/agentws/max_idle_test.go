@@ -118,13 +118,13 @@ func TestSetParameterStoresTheIdleWindow(t *testing.T) {
 
 	agent, err := e.dbSvc.GetAgent(t.Context(), enrolled.AgentUID)
 	r.NoError(err)
-	r.NotNil(agent.MaxIdleSeconds)
-	r.Equal(180, *agent.MaxIdleSeconds)
+	r.NotNil(agent.MaxIdleSeconds())
+	r.Equal(180, *agent.MaxIdleSeconds())
 
 	worker, err := e.dbSvc.GetWorkerBySlug(t.Context(), agentcrypto.WorkerSlug(enrolled.AgentUID))
 	r.NoError(err)
-	r.NotNil(worker.MaxIdleSeconds)
-	r.Equal(180, *worker.MaxIdleSeconds)
+	r.NotNil(worker.MaxIdleSeconds())
+	r.Equal(180, *worker.MaxIdleSeconds())
 
 	_ = conn.Close(websocket.StatusNormalClosure, "bye")
 

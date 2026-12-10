@@ -1057,7 +1057,7 @@ func (m *mockDBService) ListActiveAgentsByRegion(
 	panic("not implemented")
 }
 
-func (m *mockDBService) SetAgentMaxIdle(_ context.Context, _, _ string, _ *int) error {
+func (m *mockDBService) SetAgentParameters(_ context.Context, _, _ string, _ *models.AgentParameters) error {
 	return nil
 }
 

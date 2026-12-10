@@ -830,9 +830,9 @@ func (s *Service) ListAgents(ctx context.Context, orgSlug string) (*ListAgentsRe
 			ImageVersion:                 versions[row.UID].imageVersion,
 			System:                       versions[row.UID].system,
 			UpgradeIgnored:               versions[row.UID].upgradeIgnored,
-			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, row.MaxIdleSeconds, now),
-			MaxIdleSeconds:               row.MaxIdleSeconds,
-			OfflineAfterSeconds:          offlineAfterSeconds(row.MaxIdleSeconds),
+			Online:                       regions.IsAgentLive(row.Status, row.LastSeenAt, row.MaxIdleSeconds(), now),
+			MaxIdleSeconds:               row.MaxIdleSeconds(),
+			OfflineAfterSeconds:          offlineAfterSeconds(row.MaxIdleSeconds()),
 		})
 
 		hybridKeyState(&data[len(data)-1], row, windows)
@@ -1025,8 +1025,8 @@ func (s *Service) ListAllAgents(ctx context.Context) (*ListAgentsResponse, error
 			ImageVersion:        versions[row.UID].imageVersion,
 			System:              versions[row.UID].system,
 			UpgradeIgnored:      versions[row.UID].upgradeIgnored,
-			MaxIdleSeconds:      row.MaxIdleSeconds,
-			OfflineAfterSeconds: offlineAfterSeconds(row.MaxIdleSeconds),
+			MaxIdleSeconds:      row.MaxIdleSeconds(),
+			OfflineAfterSeconds: offlineAfterSeconds(row.MaxIdleSeconds()),
 		})
 	}
 
@@ -1287,7 +1287,7 @@ func onlineAgents(active []*models.Agent, now time.Time) int {
 	online := 0
 
 	for _, agent := range active {
-		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			online++
 		}
 	}

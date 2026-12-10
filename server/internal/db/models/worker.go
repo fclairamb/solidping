@@ -17,10 +17,10 @@ type Worker struct {
 	Name         string     `bun:"name,notnull"`
 	Region       *string    `bun:"region"`
 	LastActiveAt *time.Time `bun:"last_active_at"`
-	// MaxIdleSeconds copies agents.max_idle_seconds on an agent's worker row,
-	// so that worker liveness follows the agent's idle window
-	// (regions.IsWorkerLive). Nil for every other worker.
-	MaxIdleSeconds *int `bun:"max_idle_seconds"`
+	// Parameters copies agents.parameters on an agent's worker row, so that
+	// worker liveness follows the agent's idle window (regions.IsWorkerLive).
+	// Nil for every other worker.
+	Parameters *AgentParameters `bun:"parameters,type:jsonb"`
 	// Capabilities is the worker's self-reported capability set — the names of
 	// the things it CAN do — refreshed alongside last_active_at (specs
 	// 2026-08-15-11, 2026-08-16-02). One generic set rather than a column per

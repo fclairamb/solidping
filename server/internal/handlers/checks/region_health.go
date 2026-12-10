@@ -131,11 +131,16 @@ type RegionJob struct {
 // orgAgentRow is the narrow projection RegionHealth scans off `agents` — only
 // the columns private-region liveness needs.
 type orgAgentRow struct {
-	OrganizationUID string     `bun:"organization_uid"`
-	Region          string     `bun:"region"`
-	Status          string     `bun:"status"`
-	LastSeenAt      *time.Time `bun:"last_seen_at"`
-	MaxIdleSeconds  *int       `bun:"max_idle_seconds"`
+	OrganizationUID string                  `bun:"organization_uid"`
+	Region          string                  `bun:"region"`
+	Status          string                  `bun:"status"`
+	LastSeenAt      *time.Time              `bun:"last_seen_at"`
+	Parameters      *models.AgentParameters `bun:"parameters,type:jsonb"`
+}
+
+// MaxIdleSeconds is the agent's idle window, nil when none.
+func (row *orgAgentRow) MaxIdleSeconds() *int {
+	return row.Parameters.IdleSeconds()
 }
 
 // orgSlugRow is the narrow projection RegionHealth scans off `organizations`
@@ -448,7 +453,7 @@ func (s *Service) orgAgentsForRegionHealth(ctx context.Context) ([]orgAgentRow, 
 
 	if err := s.db.DB().NewSelect().
 		TableExpr("agents").
-		ColumnExpr("organization_uid, region, status, last_seen_at, max_idle_seconds").
+		ColumnExpr("organization_uid, region, status, last_seen_at, parameters").
 		Where("organization_uid IS NOT NULL").
 		Where("deleted_at IS NULL").
 		Scan(ctx, &rows); err != nil {
@@ -623,7 +628,7 @@ func agentCoverageForKey(agents []orgAgentRow, key regionKey, now time.Time) (in
 			lastSeen = agent.LastSeenAt
 		}
 
-		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			liveWorkers++
 		}
 	}

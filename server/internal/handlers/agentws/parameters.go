@@ -14,8 +14,8 @@ import (
 // may set with set-parameter and their stored values (0: none set).
 func connectionParameters(agent *models.Agent) map[string]int {
 	stored := 0
-	if agent.MaxIdleSeconds != nil {
-		stored = *agent.MaxIdleSeconds
+	if seconds := agent.MaxIdleSeconds(); seconds != nil {
+		stored = *seconds
 	}
 
 	return map[string]int{agentcrypto.ParamMaxIdleSeconds: stored}
@@ -27,15 +27,16 @@ func (h *Handler) pingerScheduleFor(maxIdleSeconds *int) pingerSchedule {
 	return pingerSchedule{interval: h.pingInterval}.withMaxIdle(h.pingerWindow(maxIdleSeconds))
 }
 
-// syncWorkerMaxIdle copies the agent's stored idle window onto its worker row
-// when it has one, so the row's liveness follows it from the first heartbeat.
-func (h *Handler) syncWorkerMaxIdle(ctx context.Context, agent *models.Agent, workerUID string) {
-	if agent.MaxIdleSeconds == nil {
+// syncWorkerParameters copies the agent's stored parameters onto its worker
+// row when it has any, so the row's liveness follows them from the first
+// heartbeat.
+func (h *Handler) syncWorkerParameters(ctx context.Context, agent *models.Agent, workerUID string) {
+	if agent.Parameters.IsEmpty() {
 		return
 	}
 
-	if err := h.dbService.SetAgentMaxIdle(ctx, agent.UID, workerUID, agent.MaxIdleSeconds); err != nil {
-		h.logger.WarnContext(ctx, "failed to copy the idle window to the worker row",
+	if err := h.dbService.SetAgentParameters(ctx, agent.UID, workerUID, agent.Parameters); err != nil {
+		h.logger.WarnContext(ctx, "failed to copy the agent parameters to the worker row",
 			"agent", agent.UID, "error", err)
 	}
 }
@@ -63,14 +64,22 @@ func (h *Handler) handleSetParameter(
 	stored := agentcrypto.MaxIdleSecondsOf(
 		agentcrypto.ClampMaxIdle(requested, agentcrypto.MinMaxIdle, agentcrypto.MaxMaxIdle))
 
-	if err := h.dbService.SetAgentMaxIdle(ctx, state.agent.UID, state.workerUID, stored); err != nil {
+	// Keep the other parameters: copy, then change this one.
+	params := models.AgentParameters{}
+	if state.agent.Parameters != nil {
+		params = *state.agent.Parameters
+	}
+
+	params.MaxIdleSeconds = stored
+
+	if err := h.dbService.SetAgentParameters(ctx, state.agent.UID, state.workerUID, &params); err != nil {
 		h.logger.ErrorContext(ctx, "failed to store the agent idle window", "agent", state.agent.UID, "error", err)
 		parameterErr(ctx, conn, frame.ID, "INTERNAL_ERROR", "could not store the parameter")
 
 		return
 	}
 
-	state.agent.MaxIdleSeconds = stored
+	state.agent.Parameters = &params
 
 	// Latest schedule wins: replace one the pinger has not taken yet.
 	schedule := h.pingerScheduleFor(stored)

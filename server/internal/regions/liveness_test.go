@@ -61,7 +61,7 @@ func TestLiveWorkersJudgesEachByItsWindow(t *testing.T) {
 	lister := &fakeLister{workers: []*models.Worker{
 		{Slug: "fresh", LastActiveAt: &oneMinAgo},
 		{Slug: "silent", LastActiveAt: &tenMinAgo},
-		{Slug: "idle-agent", LastActiveAt: &tenMinAgo, MaxIdleSeconds: intPtr(180)},
+		{Slug: "idle-agent", LastActiveAt: &tenMinAgo, Parameters: &models.AgentParameters{MaxIdleSeconds: intPtr(180)}},
 	}}
 
 	live, err := regions.LiveWorkers(t.Context(), lister, now)

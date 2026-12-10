@@ -1,9 +1,9 @@
 -- v0.68.0 — sqlite migration.
 --
---   SECTION: agent-idle-window   agents.max_idle_seconds, workers.max_idle_seconds (spec 2026-12-10-02)
+--   SECTION: agent-parameters   agents.parameters, workers.parameters (spec 2026-12-10-02)
 
 -- ==========================================================================
--- SECTION: agent-idle-window
+-- SECTION: agent-parameters
 -- ==========================================================================
-alter table agents add column max_idle_seconds integer; -- set_parameter maxIdleSeconds. NULL = none
-alter table workers add column max_idle_seconds integer; -- copy for an agent's worker row. NULL = none
+alter table agents add column parameters text; -- JSON, set-parameter frame, e.g. {"maxIdleSeconds":180}. NULL = none
+alter table workers add column parameters text; -- copy of agents.parameters for an agent's worker row. NULL = none

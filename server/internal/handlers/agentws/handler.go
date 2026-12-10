@@ -1072,9 +1072,9 @@ func (h *Handler) runAgentConnection(
 		schedules: make(chan pingerSchedule, 1),
 	}
 
-	// The worker row carries the agent's idle window too (liveness of the
-	// row): a row recreated since the agent set it starts without it.
-	h.syncWorkerMaxIdle(ctx, agent, workerUID)
+	// The worker row carries the agent's parameters too (liveness of the
+	// row): a row recreated since the agent set them starts without them.
+	h.syncWorkerParameters(ctx, agent, workerUID)
 
 	// The enroll frame's version feeds the rolling upgrade (spec
 	// 2026-11-22-04); a reconnect reports its version on the first claim.
@@ -1128,7 +1128,7 @@ func (h *Handler) runAgentConnection(
 	// An agent that set an idle window is probed only after that much
 	// silence; any other keeps the fixed legacy cadence. A set-parameter frame
 	// changes the schedule through state.schedules.
-	go runPinger(loopCtx, conn, live, h.pingerScheduleFor(agent.MaxIdleSeconds), state.schedules, probes)
+	go runPinger(loopCtx, conn, live, h.pingerScheduleFor(agent.MaxIdleSeconds()), state.schedules, probes)
 
 	upgradeTick, stopUpgradeTick := h.upgradeTicker()
 	defer stopUpgradeTick()

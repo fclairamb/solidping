@@ -51,7 +51,7 @@ func IsAgentLive(status string, lastSeenAt *time.Time, maxIdleSeconds *int, now 
 // window (an agent's worker row carries the agent's idle window).
 func IsWorkerLive(worker *models.Worker, now time.Time) bool {
 	return worker.DeletedAt == nil && worker.LastActiveAt != nil &&
-		!worker.LastActiveAt.Before(LivenessCutoff(now, worker.MaxIdleSeconds))
+		!worker.LastActiveAt.Before(LivenessCutoff(now, worker.MaxIdleSeconds()))
 }
 
 // LiveWorkerLister is the read LiveWorkers needs (db.Service has it).

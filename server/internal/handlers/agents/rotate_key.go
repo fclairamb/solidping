@@ -74,7 +74,7 @@ func (s *Service) RotateSealingKey(ctx context.Context, orgSlug, uid string) err
 		return fmt.Errorf("%w: %s", ErrAgentNotFound, uid)
 	}
 
-	if s.rotation == nil || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, s.now()) {
+	if s.rotation == nil || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), s.now()) {
 		return ErrAgentOffline
 	}
 

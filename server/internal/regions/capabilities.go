@@ -431,7 +431,7 @@ func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capabili
 	now := time.Now()
 
 	for _, agent := range orgAgents {
-		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
+		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			continue
 		}
 

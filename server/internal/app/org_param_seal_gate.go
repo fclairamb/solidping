@@ -69,7 +69,7 @@ func directWorkerOrgSealGate(store workerLister, serverVersion string, now func(
 
 // blocksOrgSeal reports whether worker holds the seal back.
 func blocksOrgSeal(worker *models.Worker, serverVersion string, now time.Time) bool {
-	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(regions.LivenessCutoff(now, worker.MaxIdleSeconds)) {
+	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(regions.LivenessCutoff(now, worker.MaxIdleSeconds())) {
 		return false
 	}
 

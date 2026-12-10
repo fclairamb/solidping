@@ -231,7 +231,7 @@ healthy agents every few minutes. Metrics: `solidping_agent_ws_conn_stale_total`
 sets the longest silence it wants on the link with a `set-parameter` frame
 (`{"type":"set-parameter","id":"7","name":"maxIdleSeconds","value":180}`), at any
 point of the connection and as often as it likes. The server clamps it to 25 s to
-30 min, stores it on the agent row (`agents.max_idle_seconds`, copied to its
+30 min, stores it on the agent row (`agents.parameters`, a JSON column, copied to its
 worker row), applies it at once and answers
 `{"type":"parameter","id":"7","name":"maxIdleSeconds","value":180}`; 0 goes back
 to the legacy cadence, an unknown name or a bad value gets an error frame, never

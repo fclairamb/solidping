@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -274,16 +275,30 @@ func (s *Service) ListActiveAgentsByRegion(
 	return agents, nil
 }
 
-// SetAgentMaxIdle stores an agent's idle window on its agent row and, when
-// workerUID is set, on its worker row.
-func (s *Service) SetAgentMaxIdle(ctx context.Context, agentUID, workerUID string, seconds *int) error {
+// SetAgentParameters stores an agent's connection parameters on its agent
+// row and, when workerUID is set, on its worker row. Nil or empty stores NULL.
+func (s *Service) SetAgentParameters(
+	ctx context.Context, agentUID, workerUID string, params *models.AgentParameters,
+) error {
+	var stored *string
+
+	if !params.IsEmpty() {
+		encoded, err := json.Marshal(params)
+		if err != nil {
+			return fmt.Errorf("failed to encode agent parameters: %w", err)
+		}
+
+		value := string(encoded)
+		stored = &value
+	}
+
 	if _, err := s.db.NewUpdate().
 		Model((*models.Agent)(nil)).
-		Set("max_idle_seconds = ?", seconds).
+		Set("parameters = ?::jsonb", stored).
 		Where("uid = ?", agentUID).
 		Where("deleted_at IS NULL").
 		Exec(ctx); err != nil {
-		return fmt.Errorf("failed to update agent max_idle_seconds: %w", err)
+		return fmt.Errorf("failed to update agent parameters: %w", err)
 	}
 
 	if workerUID == "" {
@@ -292,10 +307,10 @@ func (s *Service) SetAgentMaxIdle(ctx context.Context, agentUID, workerUID strin
 
 	if _, err := s.db.NewUpdate().
 		Model((*models.Worker)(nil)).
-		Set("max_idle_seconds = ?", seconds).
+		Set("parameters = ?::jsonb", stored).
 		Where("uid = ?", workerUID).
 		Exec(ctx); err != nil {
-		return fmt.Errorf("failed to update worker max_idle_seconds: %w", err)
+		return fmt.Errorf("failed to update worker parameters: %w", err)
 	}
 
 	return nil

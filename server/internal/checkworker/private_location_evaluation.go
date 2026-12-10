@@ -173,7 +173,7 @@ func tallyLocationAgents(
 
 		active = append(active, agent)
 
-		if !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
+		if !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			offline = append(offline, agent)
 		}
 	}

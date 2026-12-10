@@ -564,7 +564,7 @@ func (s *Server) pickAgent(
 		}
 
 		for _, agent := range agents {
-			if filter.skips(agent.UID) || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
+			if filter.skips(agent.UID) || !regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 				continue
 			}
 
