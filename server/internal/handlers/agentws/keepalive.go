@@ -190,15 +190,15 @@ type pingerSchedule struct {
 	// interval is the probe cadence (legacy), or the idle window.
 	interval time.Duration
 	// idleAware probes only after interval of silence from the agent, instead
-	// of every interval whatever the traffic. Set when the agent declared an
-	// idle window (agentcrypto.HeaderMaxIdle): its own frames then keep the
+	// of every interval whatever the traffic. Set when the agent set an idle
+	// window (agentcrypto.ParamMaxIdleSeconds): its own frames then keep the
 	// link observed, and an idle agent sends one claim per window and gets no
 	// ping at all.
 	idleAware bool
 }
 
-// withMaxIdle switches the schedule to the agent's idle window. 0 (the agent
-// asked for none) keeps the legacy fixed cadence.
+// withMaxIdle switches the schedule to the agent's idle window. 0 (none set)
+// keeps the legacy fixed cadence.
 func (s pingerSchedule) withMaxIdle(maxIdle time.Duration) pingerSchedule {
 	if maxIdle <= 0 {
 		return s
@@ -228,7 +228,9 @@ var errPongTimeout = errors.New("keepalive probe unanswered within half an inter
 // On the legacy schedule it probes every interval. On an idle-aware one it
 // wakes when the agent has been silent for interval and probes only then: a
 // wake that finds the agent heard from within the window reports a skipped
-// probe and sleeps until that observation is interval old.
+// probe and sleeps until that observation is interval old. A schedule received
+// on schedules replaces the current one at once (the agent changed its idle
+// window); nil keeps the first one for the whole connection.
 //
 // A probe is unanswered when no pong arrives within interval/2, but its ping
 // keeps running on its own goroutine with pingWriteBudget (see there): the
@@ -236,7 +238,8 @@ var errPongTimeout = errors.New("keepalive probe unanswered within half an inter
 // arrives later is still observed by the sensor. In-flight pings are bounded
 // by pingWriteBudget/interval + 1.
 func runPinger(
-	ctx context.Context, conn *websocket.Conn, sensor *liveness, schedule pingerSchedule, probes chan<- probeResult,
+	ctx context.Context, conn *websocket.Conn, sensor *liveness, schedule pingerSchedule,
+	schedules <-chan pingerSchedule, probes chan<- probeResult,
 ) {
 	interval := schedule.interval
 
@@ -247,6 +250,15 @@ func runPinger(
 		select {
 		case <-ctx.Done():
 			return
+		case next := <-schedules:
+			// Restart the wait on the new schedule: the next wake re-checks
+			// the silence against the new window.
+			schedule, interval = next, next.interval
+
+			timer.Stop()
+			timer.Reset(interval)
+
+			continue
 		case <-timer.C:
 		}
 

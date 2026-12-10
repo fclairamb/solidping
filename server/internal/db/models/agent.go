@@ -70,11 +70,16 @@ type Agent struct {
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
 	LastSeenAt  *time.Time `bun:"last_seen_at"`
-	EnrolledAt  time.Time  `bun:"enrolled_at,notnull,default:current_timestamp"`
-	RevokedAt   *time.Time `bun:"revoked_at"`
-	CreatedAt   time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt   time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt   *time.Time `bun:"deleted_at"`
+	// MaxIdleSeconds is the idle window the agent set with the set_parameter
+	// frame (agents.ParamMaxIdleSeconds): the longest silence it wants on its
+	// connection. Nil: none, the legacy keepalive. Liveness follows it
+	// (regions.LivenessWindow).
+	MaxIdleSeconds *int       `bun:"max_idle_seconds"`
+	EnrolledAt     time.Time  `bun:"enrolled_at,notnull,default:current_timestamp"`
+	RevokedAt      *time.Time `bun:"revoked_at"`
+	CreatedAt      time.Time  `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt      time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt      *time.Time `bun:"deleted_at"`
 }
 
 // IsSystem reports whether this is a platform-operated agent (no owning org,

@@ -153,9 +153,9 @@ type Handler struct {
 	// field rather than a constant only so tests can run probe cycles in
 	// milliseconds; see SetPingInterval.
 	pingInterval time.Duration
-	// maxIdleMin and maxIdleMax bound the idle window an agent may ask for
-	// (agentcrypto.HeaderMaxIdle; MinMaxIdle and MaxMaxIdle). Fields only so
-	// tests can run idle cycles in milliseconds; see SetMaxIdleBounds.
+	// maxIdleMin and maxIdleMax bound the idle window the pinger applies
+	// (agentcrypto.ParamMaxIdleSeconds; MinMaxIdle and MaxMaxIdle). Fields
+	// only so tests can run idle cycles in milliseconds; see SetMaxIdleBounds.
 	maxIdleMin time.Duration
 	maxIdleMax time.Duration
 	// legacyWarn throttles the v1 reconnect deprecation WARN to one line per
@@ -252,9 +252,9 @@ func (h *Handler) SetPingInterval(d time.Duration) {
 	}
 }
 
-// SetMaxIdleBounds overrides the bounds of the idle window an agent may ask
-// for (agentcrypto.MinMaxIdle and MaxMaxIdle by default), for connections
-// accepted afterwards. It exists for tests, which run idle cycles in
+// SetMaxIdleBounds overrides the bounds of the idle window the pinger applies
+// (agentcrypto.MinMaxIdle and MaxMaxIdle by default). The stored value keeps
+// the protocol bounds. It exists for tests, which run idle cycles in
 // milliseconds.
 func (h *Handler) SetMaxIdleBounds(lo, hi time.Duration) {
 	if lo > 0 && hi >= lo {
@@ -262,11 +262,10 @@ func (h *Handler) SetMaxIdleBounds(lo, hi time.Duration) {
 	}
 }
 
-// maxIdleOf is the idle window the agent asked for in its dial request,
-// clamped to the server's bounds; 0 when it asked for none (legacy cadence).
-func (h *Handler) maxIdleOf(req *http.Request) time.Duration {
-	return agentcrypto.ClampMaxIdle(
-		agentcrypto.ParseMaxIdle(req.Header.Get(agentcrypto.HeaderMaxIdle)), h.maxIdleMin, h.maxIdleMax)
+// pingerWindow is the idle window the pinger applies for a stored value
+// (nil: none, the legacy cadence).
+func (h *Handler) pingerWindow(maxIdleSeconds *int) time.Duration {
+	return agentcrypto.ClampMaxIdle(agentcrypto.MaxIdleOf(maxIdleSeconds), h.maxIdleMin, h.maxIdleMax)
 }
 
 // SetNonceGuard swaps the reconnect-replay guard. It exists for tests and for
@@ -357,7 +356,7 @@ func (h *Handler) serveEnrollment(
 	// leaves the drift check for the first claim to perform, same as a bare
 	// reconnect.
 	// The enroll path already recorded the boot ID (awaitEnroll).
-	h.runAgentConnection(ctx, conn, live, agent, &enrollReport, "", h.maxIdleOf(req))
+	h.runAgentConnection(ctx, conn, live, agent, &enrollReport, "")
 
 	return nil
 }
@@ -661,8 +660,7 @@ func (h *Handler) serveReconnect(
 	// false: a bare reconnect carries no frame at all, so the version-drift
 	// check has never had a chance to run yet — the first claim on this
 	// connection does it.
-	h.runAgentConnection(ctx, conn, live, agent, &versionReport{}, req.Header.Get(agentcrypto.HeaderBootID),
-		h.maxIdleOf(req))
+	h.runAgentConnection(ctx, conn, live, agent, &versionReport{}, req.Header.Get(agentcrypto.HeaderBootID))
 
 	return nil
 }
@@ -828,6 +826,9 @@ type connState struct {
 	// rotationRequested is set once a rotate-key-request went down this
 	// connection: the rotation that follows is the admin's.
 	rotationRequested bool
+	// schedules hands the pinger a new schedule when the agent changes its
+	// idle window (parameters.go). Buffered 1: the latest schedule wins.
+	schedules chan pingerSchedule
 }
 
 // agentEgressReportInterval bounds how often a claim frame refreshes the
@@ -1007,9 +1008,8 @@ func isDevBuild(v string) bool {
 	return v == "" || v == "dev"
 }
 
-// identityHello is the hello greeting an identified agent. maxIdle is the
-// idle window applied to the connection (0: the agent asked for none).
-func identityHello(agent *models.Agent, workerUID string, maxIdle time.Duration) agentcrypto.ServerFrame {
+// identityHello is the hello greeting an identified agent.
+func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
 	return agentcrypto.ServerFrame{
 		Type:       agentcrypto.MsgTypeHello,
 		Protocol:   agentcrypto.ProtocolVersion,
@@ -1022,7 +1022,7 @@ func identityHello(agent *models.Agent, workerUID string, maxIdle time.Duration)
 		ServerVersion:       version.Get().Version,
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
-		MaxIdleSeconds:      int(maxIdle / time.Second),   // the window applied (agentcrypto.HeaderMaxIdle).
+		Parameters:          connectionParameters(agent),  // parameters.go
 		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
 		SealingKinds:        credentials.SupportedSealingKinds(),
 	}
@@ -1041,12 +1041,9 @@ func identityHello(agent *models.Agent, workerUID string, maxIdle time.Duration)
 //
 // bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
-//
-// maxIdle is the idle window the agent asked for, clamped (maxIdleOf): 0
-// keeps the legacy keepalive cadence.
 func (h *Handler) runAgentConnection(
 	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport *versionReport,
-	bootID string, maxIdle time.Duration,
+	bootID string,
 ) {
 	if !h.beginConnection() {
 		_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
@@ -1072,7 +1069,12 @@ func (h *Handler) runAgentConnection(
 		// ensureWorkerRow stored the enroll frame's version already.
 		version:   enrollReport.version,
 		keepalive: keepalive{sensor: live},
+		schedules: make(chan pingerSchedule, 1),
 	}
+
+	// The worker row carries the agent's idle window too (liveness of the
+	// row): a row recreated since the agent set it starts without it.
+	h.syncWorkerMaxIdle(ctx, agent, workerUID)
 
 	// The enroll frame's version feeds the rolling upgrade (spec
 	// 2026-11-22-04); a reconnect reports its version on the first claim.
@@ -1101,7 +1103,7 @@ func (h *Handler) runAgentConnection(
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
-	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID, maxIdle)); err != nil {
+	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID)); err != nil {
 		return
 	}
 
@@ -1123,9 +1125,10 @@ func (h *Handler) runAgentConnection(
 	go readFrames(loopCtx, conn, live, frames, readErr)
 
 	probes := make(chan probeResult)
-	// An agent that declared an idle window is probed only after that much
-	// silence; any other keeps the fixed legacy cadence.
-	go runPinger(loopCtx, conn, live, pingerSchedule{interval: h.pingInterval}.withMaxIdle(maxIdle), probes)
+	// An agent that set an idle window is probed only after that much
+	// silence; any other keeps the fixed legacy cadence. A set-parameter frame
+	// changes the schedule through state.schedules.
+	go runPinger(loopCtx, conn, live, h.pingerScheduleFor(agent.MaxIdleSeconds), state.schedules, probes)
 
 	upgradeTick, stopUpgradeTick := h.upgradeTicker()
 	defer stopUpgradeTick()
@@ -1390,6 +1393,10 @@ func (h *Handler) handleFrame(
 		return true
 	case agentcrypto.MsgTypeRotateKeyProof:
 		h.handleRotateKeyProof(ctx, conn, state, frame)
+
+		return true
+	case agentcrypto.MsgTypeSetParameter:
+		h.handleSetParameter(ctx, conn, state, frame)
 
 		return true
 	default:

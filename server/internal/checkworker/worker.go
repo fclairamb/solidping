@@ -840,7 +840,7 @@ const fallbackPollInterval = time.Minute
 
 // fallbackPoller is implemented by a backend that wants a longer fallback
 // poll: the agent's WSBackend once the server applied its idle window
-// (agents.HeaderMaxIdle), so that an idle agent claims once per window.
+// (agents.ParamMaxIdleSeconds), so that an idle agent claims once per window.
 type fallbackPoller interface {
 	// FallbackPollInterval returns the fallback poll, 0 for the default.
 	FallbackPollInterval() time.Duration

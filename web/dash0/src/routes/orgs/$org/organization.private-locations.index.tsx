@@ -73,6 +73,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { RegionKeyCell } from "@/components/shared/region-key-cell";
 import { SecretText } from "@/components/ui/secret-text";
 import { agentImage } from "@/lib/agent-image";
+import { formatDuration } from "@/lib/period-estimate";
 
 export const Route = createFileRoute("/orgs/$org/organization/private-locations/")({
   component: PrivateLocationsPage,
@@ -694,6 +695,20 @@ function AgentsCard({ org }: { org: string }) {
                           )}
                         </span>
                       </div>
+                      {agent.maxIdleSeconds ? (
+                        <div
+                          className="mt-1 text-xs"
+                          data-testid={`agent-idle-window-${agent.uid}`}
+                          title={t("privateLocations.agents.idleWindowHint", {
+                            window: formatDuration(agent.maxIdleSeconds),
+                          })}
+                        >
+                          {t("privateLocations.agents.idleWindow", {
+                            window: formatDuration(agent.maxIdleSeconds),
+                            offline: formatDuration(agent.offlineAfterSeconds ?? 5 * agent.maxIdleSeconds),
+                          })}
+                        </div>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <Badge variant={agent.status === "active" ? "default" : "destructive"}>

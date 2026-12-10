@@ -305,10 +305,12 @@ type AgentConfig struct {
 	OSName string `koanf:"-"`
 	// MaxIdle is SP_AGENT_MAX_IDLE: the longest silence the agent wants on
 	// its connection to the server, a Go duration ("4m") or a number of
-	// seconds ("240"). Empty keeps the legacy keepalive cadence. The server
-	// clamps it (25 s to 4 min) and both sides then only talk when there is
-	// something to say or the window ran out (agents.HeaderMaxIdle). Read by
-	// hand in applyAgentSecurityEnv; parsed by MaxIdleWindow.
+	// seconds ("240"). Empty keeps the legacy keepalive cadence (and clears a
+	// window an earlier run stored). The agent sets it with a set-parameter
+	// frame (agents.ParamMaxIdleSeconds); the server clamps it (25 s to 30
+	// min), stores it, and both sides then only talk when there is something
+	// to say or the window ran out. Read by hand in applyAgentSecurityEnv;
+	// parsed by MaxIdleWindow.
 	MaxIdle string `koanf:"-"`
 }
 

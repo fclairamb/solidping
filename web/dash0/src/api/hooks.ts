@@ -9087,6 +9087,12 @@ export interface AgentInfo {
    * location's liveness monitor uses, computed server-side (spec
    * 2026-09-25-05). */
   online?: boolean;
+  /** Idle window the agent set (set-parameter, spec 2026-12-10-02): the
+   * longest silence it wants on its connection. Null when none. */
+  maxIdleSeconds?: number | null;
+  /** How long the agent may stay silent before it counts as offline:
+   * max(5 min, 5 x maxIdleSeconds). */
+  offlineAfterSeconds?: number;
 }
 
 export interface EnrollmentToken {

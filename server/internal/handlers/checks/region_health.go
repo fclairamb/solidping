@@ -135,6 +135,7 @@ type orgAgentRow struct {
 	Region          string     `bun:"region"`
 	Status          string     `bun:"status"`
 	LastSeenAt      *time.Time `bun:"last_seen_at"`
+	MaxIdleSeconds  *int       `bun:"max_idle_seconds"`
 }
 
 // orgSlugRow is the narrow projection RegionHealth scans off `organizations`
@@ -224,7 +225,7 @@ func (s *Service) RegionHealthWithJobs(ctx context.Context) (*RegionHealthReport
 		workers:           workers,
 		agents:            agents,
 		orgSlugs:          orgSlugs,
-		liveCutoff:        regions.LivenessCutoff(now),
+		now:               now,
 	})
 
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -273,7 +274,7 @@ type regionHealthInputs struct {
 	workers           []*models.Worker
 	agents            []orgAgentRow
 	orgSlugs          map[string]string
-	liveCutoff        time.Time
+	now               time.Time
 }
 
 // buildRegionHealthRows folds the scans into one row per region key, and
@@ -295,9 +296,9 @@ func buildRegionHealthRows(inputs *regionHealthInputs) ([]RegionHealthRow, int) 
 		}
 
 		if key.orgUID == "" {
-			row.LiveWorkers, row.LastWorkerSeenAt = workerCoverageForSlug(inputs.workers, key.slug, inputs.liveCutoff)
+			row.LiveWorkers, row.LastWorkerSeenAt = workerCoverageForSlug(inputs.workers, key.slug, inputs.now)
 		} else {
-			row.LiveWorkers, row.LastWorkerSeenAt = agentCoverageForKey(inputs.agents, key, inputs.liveCutoff)
+			row.LiveWorkers, row.LastWorkerSeenAt = agentCoverageForKey(inputs.agents, key, inputs.now)
 			row.Organization = orgSlugOrUID(inputs.orgSlugs, key.orgUID)
 		}
 
@@ -447,7 +448,7 @@ func (s *Service) orgAgentsForRegionHealth(ctx context.Context) ([]orgAgentRow, 
 
 	if err := s.db.DB().NewSelect().
 		TableExpr("agents").
-		ColumnExpr("organization_uid, region, status, last_seen_at").
+		ColumnExpr("organization_uid, region, status, last_seen_at, max_idle_seconds").
 		Where("organization_uid IS NOT NULL").
 		Where("deleted_at IS NULL").
 		Scan(ctx, &rows); err != nil {
@@ -573,7 +574,7 @@ func regionKeyUniverse(
 // worker's announced region must have slug as a prefix — mirrors
 // checkjobsvc.applyCloudRegionScope's `? LIKE region || '%'` and
 // system.Service.LaneLoad's strings.HasPrefix(workerRegion, jobRegion).
-func workerCoverageForSlug(workers []*models.Worker, slug string, liveCutoff time.Time) (int, *time.Time) {
+func workerCoverageForSlug(workers []*models.Worker, slug string, now time.Time) (int, *time.Time) {
 	liveWorkers := 0
 
 	var lastSeen *time.Time
@@ -587,7 +588,7 @@ func workerCoverageForSlug(workers []*models.Worker, slug string, liveCutoff tim
 			lastSeen = worker.LastActiveAt
 		}
 
-		if worker.DeletedAt == nil && worker.LastActiveAt != nil && !worker.LastActiveAt.Before(liveCutoff) {
+		if regions.IsWorkerLive(worker, now) {
 			liveWorkers++
 		}
 	}
@@ -602,8 +603,8 @@ func workerCoverageForSlug(workers []*models.Worker, slug string, liveCutoff tim
 // Matching is EXACT region equality within the same org — the predicate
 // ClaimJobsForAgent claims with — never the cloud prefix rule. Live means
 // status active (a revoked agent can no longer authenticate, let alone claim)
-// and last_seen_at within the liveness window, inclusive.
-func agentCoverageForKey(agents []orgAgentRow, key regionKey, liveCutoff time.Time) (int, *time.Time) {
+// and last_seen_at within its liveness window, inclusive.
+func agentCoverageForKey(agents []orgAgentRow, key regionKey, now time.Time) (int, *time.Time) {
 	liveWorkers := 0
 
 	var lastSeen *time.Time
@@ -622,7 +623,7 @@ func agentCoverageForKey(agents []orgAgentRow, key regionKey, liveCutoff time.Ti
 			lastSeen = agent.LastSeenAt
 		}
 
-		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, liveCutoff) {
+		if regions.IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds, now) {
 			liveWorkers++
 		}
 	}

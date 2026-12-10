@@ -60,7 +60,7 @@ type Loop struct {
 }
 
 // IdleDelayer is implemented by a client that wants a longer idle delay than
-// the default (an agent with an idle window, agents.HeaderMaxIdle). 0 keeps
+// the default (an agent with an idle window, agents.ParamMaxIdleSeconds). 0 keeps
 // IdleDelay.
 type IdleDelayer interface {
 	IdleDelay() time.Duration

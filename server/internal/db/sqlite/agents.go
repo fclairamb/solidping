@@ -274,6 +274,33 @@ func (s *Service) ListActiveAgentsByRegion(
 	return agents, nil
 }
 
+// SetAgentMaxIdle stores an agent's idle window on its agent row and, when
+// workerUID is set, on its worker row.
+func (s *Service) SetAgentMaxIdle(ctx context.Context, agentUID, workerUID string, seconds *int) error {
+	if _, err := s.db.NewUpdate().
+		Model((*models.Agent)(nil)).
+		Set("max_idle_seconds = ?", seconds).
+		Where("uid = ?", agentUID).
+		Where("deleted_at IS NULL").
+		Exec(ctx); err != nil {
+		return fmt.Errorf("failed to update agent max_idle_seconds: %w", err)
+	}
+
+	if workerUID == "" {
+		return nil
+	}
+
+	if _, err := s.db.NewUpdate().
+		Model((*models.Worker)(nil)).
+		Set("max_idle_seconds = ?", seconds).
+		Where("uid = ?", workerUID).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("failed to update worker max_idle_seconds: %w", err)
+	}
+
+	return nil
+}
+
 // UpdateAgentLastSeen sets an agent's last_seen_at.
 func (s *Service) UpdateAgentLastSeen(ctx context.Context, uid string, at time.Time) error {
 	_, err := s.db.NewUpdate().

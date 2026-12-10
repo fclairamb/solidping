@@ -2,6 +2,7 @@ package agentws_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -14,68 +15,129 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkworker/backend"
 )
 
-// TestIdentityHelloEchoesTheClampedIdleWindow: the identity hello carries the
-// idle window the server applies, which is the agent's request clamped to
-// [MinMaxIdle, MaxMaxIdle]. An agent that asks for none (or for nonsense) gets
-// no window, so it keeps the legacy cadence.
-func TestIdentityHelloEchoesTheClampedIdleWindow(t *testing.T) {
-	t.Parallel()
+// reconnectWithHello dials a signed reconnect and returns the connection and its
+// identity hello.
+func (e *env) reconnectWithHello(
+	keys *agentcrypto.AgentKeys, agentUID, nonce string,
+) (*websocket.Conn, agentcrypto.ServerFrame) {
+	e.t.Helper()
+	r := require.New(e.t)
 
-	e := newEnv(t)
+	timestamp := time.Now().UTC().Format(time.RFC3339)
+	signature, err := keys.Sign(http.MethodGet, "/api/v1/agent/ws", timestamp, nonce)
+	r.NoError(err)
 
-	conn, keys, enrolled := e.enroll(e.mintToken(), "dc1-agent")
-	_ = conn.Close(websocket.StatusNormalClosure, "bye")
+	headers := http.Header{}
+	headers.Set("X-Sp-Agent-Uid", agentUID)
+	headers.Set("X-Sp-Timestamp", timestamp)
+	headers.Set("X-Sp-Nonce", nonce)
+	headers.Set("X-Sp-Signature", signature)
 
-	for i, tc := range []struct {
-		header string
-		want   int
-	}{
-		{header: "", want: 0},
-		{header: "junk", want: 0},
-		{header: "-5", want: 0},
-		{header: "90", want: 90},
-		{header: "5", want: int(agentcrypto.MinMaxIdle / time.Second)},
-		{header: "86400", want: int(agentcrypto.MaxMaxIdle / time.Second)},
-	} {
-		r := require.New(t)
+	conn, _, err := e.dial(headers)
+	r.NoError(err)
+	e.t.Cleanup(func() { _ = conn.CloseNow() })
 
-		timestamp := time.Now().UTC().Format(time.RFC3339)
-		nonce := "nonce-" + string(rune('a'+i))
+	var hello agentcrypto.ServerFrame
+	r.NoError(wsjson.Read(e.t.Context(), conn, &hello))
+	r.Equal(agentcrypto.MsgTypeHello, hello.Type)
 
-		signature, err := keys.Sign(http.MethodGet, "/api/v1/agent/ws", timestamp, nonce)
-		r.NoError(err)
+	return conn, hello
+}
 
-		headers := http.Header{}
-		headers.Set("X-Sp-Agent-Uid", enrolled.AgentUID)
-		headers.Set("X-Sp-Timestamp", timestamp)
-		headers.Set("X-Sp-Nonce", nonce)
-		headers.Set("X-Sp-Signature", signature)
+// setParameter sends one set-parameter frame and returns the answer.
+func setParameter(t *testing.T, conn *websocket.Conn, id, name, value string) agentcrypto.ServerFrame {
+	t.Helper()
+	r := require.New(t)
 
-		if tc.header != "" {
-			headers.Set(agentcrypto.HeaderMaxIdle, tc.header)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	r.NoError(wsjson.Write(ctx, conn, agentcrypto.ClientFrame{
+		Type: agentcrypto.MsgTypeSetParameter, ID: id, Name: name, Value: json.RawMessage(value),
+	}))
+
+	for {
+		var answer agentcrypto.ServerFrame
+		r.NoError(wsjson.Read(ctx, conn, &answer))
+
+		if answer.ID == id {
+			return answer
 		}
-
-		agentConn, _, err := e.dial(headers)
-		r.NoError(err)
-
-		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-
-		var hello agentcrypto.ServerFrame
-		r.NoError(wsjson.Read(ctx, agentConn, &hello))
-		cancel()
-
-		r.Equal(agentcrypto.MsgTypeHello, hello.Type)
-		r.Equal(tc.want, hello.MaxIdleSeconds, "header %q", tc.header)
-
-		_ = agentConn.Close(websocket.StatusNormalClosure, "bye")
 	}
 }
 
-// TestWSBackendNegotiatesTheIdleWindow: an agent built WithMaxIdle asks for it
-// on enrollment, learns the window the server applied, and stretches its
-// fallback claim and its task poll to it. Without the option (positive
-// control of the legacy path) nothing changes.
-func TestWSBackendNegotiatesTheIdleWindow(t *testing.T) {
+// TestSetParameterStoresTheIdleWindow: set-parameter validates and clamps the
+// idle window, answers with the value applied, stores it on the agent and its
+// worker row, and the next connection's hello carries it. A refused frame gets
+// an error frame and the connection stays open.
+func TestSetParameterStoresTheIdleWindow(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	e := newEnv(t)
+
+	enrollConn, keys, enrolled := e.enroll(e.mintToken(), "dc1-agent")
+	_ = enrollConn.Close(websocket.StatusNormalClosure, "bye")
+
+	conn, hello := e.reconnectWithHello(keys, enrolled.AgentUID, "nonce-a")
+	r.Equal(map[string]int{agentcrypto.ParamMaxIdleSeconds: 0}, hello.Parameters,
+		"the hello lists the parameter, nothing stored yet")
+
+	for i, tc := range []struct {
+		value string
+		want  int
+	}{
+		{value: `90`, want: 90},
+		{value: `5`, want: int(agentcrypto.MinMaxIdle / time.Second)},
+		{value: `86400`, want: int(agentcrypto.MaxMaxIdle / time.Second)},
+		{value: `0`, want: 0},
+		{value: `180`, want: 180},
+	} {
+		answer := setParameter(t, conn, string(rune('a'+i)), agentcrypto.ParamMaxIdleSeconds, tc.value)
+		r.Equal(agentcrypto.MsgTypeParameter, answer.Type, tc.value)
+		r.Equal(agentcrypto.ParamMaxIdleSeconds, answer.ParameterName)
+		r.NotNil(answer.ParameterValue)
+		r.Equal(tc.want, *answer.ParameterValue, tc.value)
+	}
+
+	for _, tc := range []struct {
+		name, value, code string
+	}{
+		{name: "nope", value: `1`, code: agentcrypto.UnknownParameterCode},
+		{name: agentcrypto.ParamMaxIdleSeconds, value: `-1`, code: agentcrypto.InvalidParameterCode},
+		{name: agentcrypto.ParamMaxIdleSeconds, value: `"90"`, code: agentcrypto.InvalidParameterCode},
+	} {
+		answer := setParameter(t, conn, "err-"+tc.name+tc.value, tc.name, tc.value)
+		r.Equal(agentcrypto.MsgTypeError, answer.Type, tc.value)
+		r.Equal(tc.code, answer.Code, tc.value)
+	}
+
+	// Still open after the refusals, and the refusals changed nothing.
+	answer := setParameter(t, conn, "last", agentcrypto.ParamMaxIdleSeconds, `180`)
+	r.Equal(180, *answer.ParameterValue)
+
+	agent, err := e.dbSvc.GetAgent(t.Context(), enrolled.AgentUID)
+	r.NoError(err)
+	r.NotNil(agent.MaxIdleSeconds)
+	r.Equal(180, *agent.MaxIdleSeconds)
+
+	worker, err := e.dbSvc.GetWorkerBySlug(t.Context(), agentcrypto.WorkerSlug(enrolled.AgentUID))
+	r.NoError(err)
+	r.NotNil(worker.MaxIdleSeconds)
+	r.Equal(180, *worker.MaxIdleSeconds)
+
+	_ = conn.Close(websocket.StatusNormalClosure, "bye")
+
+	_, hello = e.reconnectWithHello(keys, enrolled.AgentUID, "nonce-b")
+	r.Equal(map[string]int{agentcrypto.ParamMaxIdleSeconds: 180}, hello.Parameters,
+		"the next connection starts with the stored window")
+}
+
+// TestWSBackendSetsTheIdleWindow: an agent built WithMaxIdle sets it after the
+// hello, learns the window the server applied, and stretches its fallback
+// claim and its task poll to it. Without the option (positive control of the
+// legacy path) nothing changes.
+func TestWSBackendSetsTheIdleWindow(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -114,9 +176,16 @@ func TestWSBackendNegotiatesTheIdleWindow(t *testing.T) {
 			_, err = wsBackend.Register(t.Context(), nil)
 			r.NoError(err)
 
-			r.Equal(tc.wantWindow, wsBackend.IdleWindow())
+			r.Eventually(func() bool { return wsBackend.IdleWindow() == tc.wantWindow },
+				10*time.Second, 10*time.Millisecond)
 			r.Equal(tc.wantFallback, wsBackend.FallbackPollInterval())
 			r.Equal(tc.wantWindow, wsBackend.TaskClient().IdleDelay())
+
+			// Changed on the live connection, as the Android app will do.
+			applied, err := wsBackend.SetMaxIdle(t.Context(), 120)
+			r.NoError(err)
+			r.Equal(2*time.Minute, applied)
+			r.Equal(2*time.Minute, wsBackend.IdleWindow())
 		})
 	}
 }

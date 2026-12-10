@@ -16,7 +16,7 @@ import (
 
 // TestWSBackendIdleWindowPingsOnlyASilentServer: with an idle window, the
 // agent does not ping a server it keeps hearing from, pings one it has not
-// heard from for one and a half windows, and asks for the window on its dial.
+// heard from for one and a half windows, and sets the window after the hello.
 func TestWSBackendIdleWindowPingsOnlyASilentServer(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -24,7 +24,7 @@ func TestWSBackendIdleWindowPingsOnlyASilentServer(t *testing.T) {
 	const window = time.Second
 
 	fake := newFakeAgentServer(t, "@acme/dc1")
-	fake.maxIdleSeconds = int(window / time.Second)
+	fake.parameters = true
 
 	talking := make(chan struct{})
 
@@ -51,8 +51,8 @@ func TestWSBackendIdleWindowPingsOnlyASilentServer(t *testing.T) {
 
 	_, err := wsBackend.Register(t.Context(), nil)
 	r.NoError(err)
-	r.Equal(window, wsBackend.IdleWindow())
-	r.Equal([]string{"1"}, fake.seenMaxIdleHeaders())
+	r.Eventually(func() bool { return wsBackend.IdleWindow() == window }, 5*time.Second, 10*time.Millisecond)
+	r.Equal([]string{"1"}, fake.seenSetParameters())
 
 	time.Sleep(3 * window)
 	r.Zero(fake.agentPingCount(), "a server heard from within the window is never pinged")
@@ -74,6 +74,9 @@ func TestWSBackendIdleWindowStillDetectsAHalfOpenLink(t *testing.T) {
 
 	logs := newCapturingHandler()
 	fake := newFakeAgentServer(t, "@acme/dc1")
+	// Stored already: the first connection, which never reads, gets no
+	// set-parameter to answer.
+	fake.parameters = true
 	fake.maxIdleSeconds = int(window / time.Second)
 
 	silent := make(chan struct{})
@@ -113,8 +116,9 @@ func TestWSBackendIdleWindowStillDetectsAHalfOpenLink(t *testing.T) {
 	r.True(logs.hasWarn("agent connection lost"))
 }
 
-// TestWSBackendWithoutIdleWindowFromServer: an older server echoes no window,
-// so the agent keeps the legacy cadence even though it asked for one.
+// TestWSBackendWithoutIdleWindowFromServer: an older server lists no
+// parameters, so the agent sends no set-parameter (that server would close the
+// connection) and keeps the legacy cadence.
 func TestWSBackendWithoutIdleWindowFromServer(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -127,22 +131,62 @@ func TestWSBackendWithoutIdleWindowFromServer(t *testing.T) {
 	_, err := wsBackend.Register(t.Context(), nil)
 	r.NoError(err)
 
-	r.Equal([]string{"240"}, fake.seenMaxIdleHeaders(), "the agent asks")
+	time.Sleep(200 * time.Millisecond)
+	r.Empty(fake.seenSetParameters(), "nothing sent to an older server")
+	r.True(wsBackend.Connected())
 	r.Zero(wsBackend.IdleWindow())
 	r.Zero(wsBackend.FallbackPollInterval(), "the fetcher keeps its default poll")
 	r.Zero(wsBackend.TaskClient().IdleDelay(), "the task loop keeps its default delay")
 }
 
-// TestWSBackendSendsNoIdleHeaderByDefault: an agent without WithMaxIdle asks
-// for nothing.
-func TestWSBackendSendsNoIdleHeaderByDefault(t *testing.T) {
+// TestWSBackendIdleWindowFollowsTheConfiguration: the agent sets nothing when
+// the server already stores its window, and clears a stored window it is no
+// longer configured with.
+func TestWSBackendIdleWindowFollowsTheConfiguration(t *testing.T) {
 	t.Parallel()
-	r := require.New(t)
 
-	fake := newFakeAgentServer(t, "@acme/dc1")
-	fake.handle(func(_ int, conn *websocket.Conn) { fake.serveReads(conn) })
+	for _, tc := range []struct {
+		name   string
+		stored int
+		opts   []backend.Option
+		want   []string
+		window time.Duration
+	}{
+		{name: "nothing stored, nothing set"},
+		{
+			name: "already stored", stored: 240, opts: []backend.Option{backend.WithMaxIdle(4 * time.Minute)},
+			window: 4 * time.Minute,
+		},
+		{name: "stored but not configured", stored: 240, want: []string{"0"}},
+		{
+			name: "stored another one", stored: 60, opts: []backend.Option{backend.WithMaxIdle(4 * time.Minute)},
+			want: []string{"240"}, window: 4 * time.Minute,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
 
-	_, err := newWSBackend(t, fake).Register(t.Context(), nil)
-	r.NoError(err)
-	r.Equal([]string{""}, fake.seenMaxIdleHeaders())
+			fake := newFakeAgentServer(t, "@acme/dc1")
+			fake.parameters = true
+			fake.maxIdleSeconds = tc.stored
+			fake.handle(func(_ int, conn *websocket.Conn) { fake.serveReads(conn) })
+
+			wsBackend := newWSBackend(t, fake, tc.opts...)
+
+			_, err := wsBackend.Register(t.Context(), nil)
+			r.NoError(err)
+
+			r.Eventually(func() bool {
+				return len(fake.seenSetParameters()) == len(tc.want) && wsBackend.IdleWindow() == tc.window
+			}, 5*time.Second, 10*time.Millisecond)
+
+			time.Sleep(100 * time.Millisecond)
+			r.Len(fake.seenSetParameters(), len(tc.want))
+
+			if len(tc.want) > 0 {
+				r.Equal(tc.want, fake.seenSetParameters())
+			}
+		})
+	}
 }

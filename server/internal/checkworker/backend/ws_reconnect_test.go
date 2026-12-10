@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -33,13 +34,16 @@ type fakeAgentServer struct {
 	// sealingFingerprints are the agent's sealing keys announced on the
 	// identity hellos (nil: a server predating rotations, issue #1177 part B).
 	sealingFingerprints *agents.SealingFingerprints
-	// maxIdleSeconds is the idle window announced on the identity hellos
-	// (0: a server that applies none).
+	// parameters makes the identity hellos list the maxIdleSeconds
+	// parameter (false: a server predating set-parameter).
+	parameters bool
+	// maxIdleSeconds is the stored idle window the hellos announce, updated
+	// by set-parameter frames. Guarded by mu.
 	maxIdleSeconds int
 
 	mu sync.Mutex
-	// maxIdleHeaders is the agents.HeaderMaxIdle of each dial, in order.
-	maxIdleHeaders []string
+	// setParameters is the value of each set-parameter frame, in order.
+	setParameters []string
 	// agentPings counts the pings the agent sent.
 	agentPings int
 	conns      int
@@ -106,11 +110,12 @@ func (f *fakeAgentServer) agentPingCount() int {
 	return f.agentPings
 }
 
-func (f *fakeAgentServer) seenMaxIdleHeaders() []string {
+// seenSetParameters is the value of every set-parameter frame received.
+func (f *fakeAgentServer) seenSetParameters() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return append([]string(nil), f.maxIdleHeaders...)
+	return append([]string(nil), f.setParameters...)
 }
 
 func (f *fakeAgentServer) claimCount() int {
@@ -121,10 +126,6 @@ func (f *fakeAgentServer) claimCount() int {
 }
 
 func (f *fakeAgentServer) serve(writer http.ResponseWriter, req *http.Request) {
-	f.mu.Lock()
-	f.maxIdleHeaders = append(f.maxIdleHeaders, req.Header.Get(agents.HeaderMaxIdle))
-	f.mu.Unlock()
-
 	conn, err := websocket.Accept(writer, req, &websocket.AcceptOptions{
 		CompressionMode: websocket.CompressionDisabled,
 		OnPingReceived: func(context.Context, []byte) bool {
@@ -172,7 +173,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
-			MaxIdleSeconds: f.maxIdleSeconds,
+			Parameters: f.helloParameters(),
 		}) == nil
 	}
 
@@ -206,7 +207,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
-		MaxIdleSeconds: f.maxIdleSeconds,
+		Parameters: f.helloParameters(),
 	}) == nil
 }
 
@@ -229,6 +230,8 @@ func (f *fakeAgentServer) serveReads(conn *websocket.Conn) {
 			_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{Type: agents.MsgTypeJobs, ID: frame.ID})
 		case agents.MsgTypeResult:
 			_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{Type: agents.MsgTypeAck, ID: frame.ID})
+		case agents.MsgTypeSetParameter:
+			f.answerSetParameter(conn, &frame)
 		default:
 		}
 	}
@@ -474,4 +477,34 @@ func TestWSBackendEnrollsWithTheKeyKindTheServerSeals(t *testing.T) {
 		require.Len(t, identity.SealingIdentities, 1)
 		require.Equal(t, keys[0], identity.X25519Recipient)
 	}
+}
+
+// helloParameters is the parameters list of the fake's identity hellos.
+func (f *fakeAgentServer) helloParameters() map[string]int {
+	if !f.parameters {
+		return nil
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return map[string]int{agents.ParamMaxIdleSeconds: f.maxIdleSeconds}
+}
+
+// answerSetParameter stores a maxIdleSeconds set-parameter as is (no clamp)
+// and answers it.
+func (f *fakeAgentServer) answerSetParameter(conn *websocket.Conn, frame *agents.ClientFrame) {
+	value, err := strconv.Atoi(string(frame.Value))
+	if err != nil {
+		return
+	}
+
+	f.mu.Lock()
+	f.setParameters = append(f.setParameters, string(frame.Value))
+	f.maxIdleSeconds = value
+	f.mu.Unlock()
+
+	_ = wsjson.Write(context.Background(), conn, agents.ServerFrame{
+		Type: agents.MsgTypeParameter, ID: frame.ID, ParameterName: frame.Name, ParameterValue: &value,
+	})
 }

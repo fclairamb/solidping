@@ -72,7 +72,7 @@ func TestIdleAwarePingerProbesOnlyASilentAgent(t *testing.T) {
 					}
 				}()
 
-				go runPinger(ctx, conn, live, tc.schedule, probes)
+				go runPinger(ctx, conn, live, tc.schedule, nil, probes)
 
 				if err := <-readErr; err != nil {
 					return // the client closed: the test is over

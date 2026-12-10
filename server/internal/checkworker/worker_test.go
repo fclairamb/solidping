@@ -2306,7 +2306,7 @@ func TestNextPollDelay(t *testing.T) {
 	r.Equal(fallback, nextPollDelay(fallback, fallback), "an exactly-fallback hint stays the fallback")
 	r.Equal(5*time.Second, nextPollDelay(5*time.Second, fallback), "a sub-minute hint is honored as-is")
 	r.Equal(minPollDelay, nextPollDelay(time.Millisecond, fallback), "a tiny hint is floored so the fetcher cannot spin")
-	// An agent with an idle window (agents.HeaderMaxIdle) polls less often.
+	// An agent with an idle window (agents.ParamMaxIdleSeconds) polls less often.
 	r.Equal(4*time.Minute, nextPollDelay(0, 4*time.Minute), "no hint waits the agent's longer fallback")
 	r.Equal(2*time.Minute, nextPollDelay(2*time.Minute, 4*time.Minute), "a hint inside it is honored")
 }
