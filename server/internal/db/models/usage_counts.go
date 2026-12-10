@@ -6,13 +6,17 @@ import "time"
 // numbers and database-side type keys; the caller decides which type keys may
 // be reported by name.
 type UsageCounts struct {
-	Users              int
-	Orgs               int
-	StatusPages        int
-	Checks             int
-	ChecksByType       map[string]int
-	Integrations       int
-	IntegrationsByType map[string]int
+	Users       int
+	Orgs        int
+	StatusPages int
+	// Checks and ChecksByType count the live checks users see. The internal
+	// checks each worker process creates for its own stats are left out: they
+	// are counted in InternalChecksByType.
+	Checks               int
+	ChecksByType         map[string]int
+	InternalChecksByType map[string]int
+	Integrations         int
+	IntegrationsByType   map[string]int
 	// OldestOrgCreatedAt is nil when no live organization exists.
 	OldestOrgCreatedAt *time.Time
 
@@ -34,12 +38,28 @@ type UsageCounts struct {
 	Workers          int
 	WorkersActive24h int
 	WorkerRegions    int
+	// WorkersByKind counts live workers by WorkerKind* key.
+	WorkersByKind map[string]int
+	// WorkersStale7d counts live workers not seen in the last 7 days (or
+	// never seen): the rows a recreated container leaves behind.
+	WorkersStale7d int
+	// WorkerCapabilities24h counts, among the workers seen in the last day,
+	// those reporting each capability. Only the Capability* names of the
+	// worker model are keys; per-check-type capabilities are not counted.
+	WorkerCapabilities24h map[string]int
 
 	// AgentsByKind and AgentsByStatus count live (not deleted) agents.
 	AgentsByKind   map[string]int
 	AgentsByStatus map[string]int
 	// AgentsSeen24h counts live agents seen in the last day.
 	AgentsSeen24h int
+	// The agents seen in the last day, read from their workers row, by the raw
+	// value they reported: runtime, name of the app wrapping their binary and
+	// version ("" when not reported). The caller buckets them before they
+	// leave the instance.
+	AgentsByRuntime24h map[string]int
+	AgentsByWrapper24h map[string]int
+	AgentsByVersion24h map[string]int
 
 	// ChecksEnabled counts live checks that are enabled.
 	ChecksEnabled int
@@ -51,12 +71,25 @@ type UsageCounts struct {
 	// CheckRunsPerDay is the expected number of check executions per day:
 	// every enabled check, once per period, in each of its regions.
 	CheckRunsPerDay int
+	// ChecksByStatus counts live checks by CheckStatus.String().
+	ChecksByStatus map[string]int
+	// ChecksByPlacement counts live checks by placement intent (pinned, auto).
+	ChecksByPlacement map[string]int
+	// ChecksByOrigin counts live checks by CheckOrigin* key.
+	ChecksByOrigin map[string]int
+	// ChecksWithoutNotification counts enabled checks that would notify
+	// nobody: no live, enabled integration attached and no escalation policy
+	// on the check or its group.
+	ChecksWithoutNotification int
 
 	// Incidents7d counts incidents started in the last 7 days.
 	Incidents7d int
 	// NotificationsSent7dByType counts notifications sent in the last 7 days,
 	// by channel type.
 	NotificationsSent7dByType map[string]int
+	// NotificationsFailed7dByType counts notifications that failed in the
+	// last 7 days, by channel type.
+	NotificationsFailed7dByType map[string]int
 
 	// Features counts the live rows behind optional features (see the
 	// UsageFeature* keys).
@@ -72,6 +105,23 @@ const (
 	CheckPeriodBucket1m     = "le1m"
 	CheckPeriodBucket5m     = "le5m"
 	CheckPeriodBucketLonger = "gt5m"
+)
+
+// Worker kinds of UsageCounts.WorkersByKind.
+const (
+	// WorkerKindServer is a worker running inside a server process.
+	WorkerKindServer = "server"
+	// WorkerKindAgent is the workers row of a deported agent.
+	WorkerKindAgent = "agent"
+)
+
+// Check origins of UsageCounts.ChecksByOrigin.
+const (
+	// CheckOriginUser is a check a user created (CreatedBy is set).
+	CheckOriginUser = "user"
+	// CheckOriginSeeded is a check nobody created: a seeded sample, or a
+	// check older than the created_by column.
+	CheckOriginSeeded = "seeded"
 )
 
 // Feature keys of UsageCounts.Features.

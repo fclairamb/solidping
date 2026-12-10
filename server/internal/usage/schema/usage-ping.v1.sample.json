@@ -24,6 +24,7 @@
     "statusPages": 2,
     "checks": 14,
     "checksByType": { "http": 10, "tcp": 4 },
+    "internalChecksByType": { "checkworker": 1, "jobworker": 1 },
     "integrations": 3,
     "integrationsByType": { "slack": 1, "email": 2 },
     "archiveEnabled": false,
@@ -31,14 +32,25 @@
     "activeUsers7d": 2,
     "activeUsers30d": 3,
     "identitiesByProvider": { "password": 2, "google": 1 },
-    "workers": { "total": 1, "active24h": 1, "regions": 1 },
-    "agents": { "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1 },
+    "workers": {
+      "total": 2, "active24h": 2, "regions": 2, "byKind": { "server": 1, "agent": 1 }, "stale7d": 0,
+      "capabilities24h": { "ipv4": 2, "ipv6": 1, "icmp": 2 }
+    },
+    "agents": {
+      "byKind": { "org": 1 }, "byStatus": { "active": 1 }, "seen24h": 1,
+      "byRuntime24h": { "docker": 1 }, "byWrapper24h": { "none": 1 }, "byVersion24h": { "current": 1 }
+    },
     "checksEnabled": 13,
     "checksByPeriod": { "le1m": 10, "le5m": 4 },
     "multiRegionChecks": 2,
     "checkRunsPerDay": 21600,
+    "checksByStatus": { "up": 12, "down": 1, "created": 1 },
+    "checksByPlacement": { "pinned": 12, "auto": 2 },
+    "checksByOrigin": { "user": 9, "seeded": 5 },
+    "checksWithoutNotification": 3,
     "incidents7d": 4,
     "notificationsSent7dByType": { "slack": 6, "email": 3 },
+    "notificationsFailed7dByType": { "email": 1 },
     "features": {
       "checkGroups": 2, "labels": 5, "maintenanceWindows": 0, "escalationPolicies": 0,
       "onCallSchedules": 0, "slos": 0, "checkDependencies": 0, "statusPageSubscribers": 0,

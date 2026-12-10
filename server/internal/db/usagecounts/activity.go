@@ -3,6 +3,8 @@ package usagecounts
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -87,33 +89,93 @@ func queryUsers(ctx context.Context, db *bun.DB, now time.Time, counts *models.U
 	return nil
 }
 
+// workerCapabilities are the worker capabilities the usage ping counts: the
+// fixed names, never the per-check-type or per-region ones.
+func workerCapabilities() []string {
+	return []string{
+		models.CapabilityIPv4, models.CapabilityIPv6, models.CapabilityICMP,
+		models.CapabilityBrowser, models.CapabilityDiscovery,
+	}
+}
+
 func queryWorkers(ctx context.Context, db *bun.DB, now time.Time, counts *models.UsageCounts) error {
 	var workers []*models.Worker
 
 	if err := db.NewSelect().Model(&workers).
-		Column("region", "last_active_at").
+		Column("slug", "region", "last_active_at", "capabilities", "version", "agent_runtime", "agent_system").
 		Where("deleted_at IS NULL").
 		Scan(ctx); err != nil {
 		return fmt.Errorf("read workers: %w", err)
 	}
 
 	regions := map[string]struct{}{}
+	counts.WorkersByKind = map[string]int{}
+	counts.WorkerCapabilities24h = map[string]int{}
+	counts.AgentsByRuntime24h = map[string]int{}
+	counts.AgentsByWrapper24h = map[string]int{}
+	counts.AgentsByVersion24h = map[string]int{}
 
 	for _, worker := range workers {
 		counts.Workers++
 
-		if worker.LastActiveAt != nil && now.Sub(*worker.LastActiveAt) <= day {
-			counts.WorkersActive24h++
+		isAgent := strings.HasPrefix(worker.Slug, models.AgentWorkerSlugPrefix)
+		if isAgent {
+			counts.WorkersByKind[models.WorkerKindAgent]++
+		} else {
+			counts.WorkersByKind[models.WorkerKindServer]++
 		}
 
 		if worker.Region != nil && *worker.Region != "" {
 			regions[*worker.Region] = struct{}{}
+		}
+
+		if worker.LastActiveAt == nil || now.Sub(*worker.LastActiveAt) > 7*day {
+			counts.WorkersStale7d++
+		}
+
+		if worker.LastActiveAt == nil || now.Sub(*worker.LastActiveAt) > day {
+			continue
+		}
+
+		counts.WorkersActive24h++
+
+		for _, capability := range workerCapabilities() {
+			if slices.Contains(worker.Capabilities, capability) {
+				counts.WorkerCapabilities24h[capability]++
+			}
+		}
+
+		if isAgent {
+			countAgentWorker(worker, counts)
 		}
 	}
 
 	counts.WorkerRegions = len(regions)
 
 	return nil
+}
+
+// countAgentWorker adds what an agent seen in the last day reported about
+// itself, raw: the caller decides which values may leave the instance.
+func countAgentWorker(worker *models.Worker, counts *models.UsageCounts) {
+	runtime := ""
+	if worker.AgentRuntime != nil {
+		runtime = *worker.AgentRuntime
+	}
+
+	wrapper := ""
+	if worker.AgentSystem != nil {
+		wrapper = worker.AgentSystem.Wrapper.Name
+	}
+
+	version := ""
+	if worker.Version != nil {
+		version = *worker.Version
+	}
+
+	counts.AgentsByRuntime24h[runtime]++
+	counts.AgentsByWrapper24h[wrapper]++
+	counts.AgentsByVersion24h[version]++
 }
 
 func queryAgents(ctx context.Context, db *bun.DB, now time.Time, counts *models.UsageCounts) error {
@@ -145,15 +207,28 @@ func queryCheckActivity(ctx context.Context, db *bun.DB, _ time.Time, counts *mo
 	var checks []*models.Check
 
 	if err := db.NewSelect().Model(&checks).
-		Column("enabled", "period", "regions", "region_count").
+		Column("enabled", "period", "regions", "region_count", "status", "placement", "created_by").
 		Where("deleted_at IS NULL").
+		Where("internal = ?", false).
 		Scan(ctx); err != nil {
 		return fmt.Errorf("read checks: %w", err)
 	}
 
 	counts.ChecksByPeriod = map[string]int{}
+	counts.ChecksByStatus = map[string]int{}
+	counts.ChecksByPlacement = map[string]int{}
+	counts.ChecksByOrigin = map[string]int{}
 
 	for _, check := range checks {
+		counts.ChecksByStatus[check.Status.String()]++
+		counts.ChecksByPlacement[check.EffectivePlacement()]++
+
+		if check.CreatedBy != nil {
+			counts.ChecksByOrigin[models.CheckOriginUser]++
+		} else {
+			counts.ChecksByOrigin[models.CheckOriginSeeded]++
+		}
+
 		period := time.Duration(check.Period)
 		counts.ChecksByPeriod[periodBucket(period)]++
 
@@ -214,6 +289,49 @@ func queryIncidents(ctx context.Context, db *bun.DB, now time.Time, counts *mode
 	}
 
 	counts.NotificationsSent7dByType = sent
+
+	failed, err := groupCount(ctx, db.NewSelect().TableExpr("incident_notifications").
+		Where("status = ?", models.IncidentNotificationStatusFailed).
+		Where("created_at >= ?", since), "channel_type")
+	if err != nil {
+		return fmt.Errorf("group failed notifications: %w", err)
+	}
+
+	counts.NotificationsFailed7dByType = failed
+
+	return nil
+}
+
+// queryNotificationCoverage counts the enabled checks that would notify
+// nobody: no live, enabled integration attached, and no escalation policy on
+// the check or on its group.
+func queryNotificationCoverage(ctx context.Context, db *bun.DB, _ time.Time, counts *models.UsageCounts) error {
+	n, err := db.NewSelect().TableExpr("checks AS c").
+		Where("c.deleted_at IS NULL").
+		Where("c.internal = ?", false).
+		Where("c.enabled = ?", true).
+		Where("NOT EXISTS (?)", db.NewSelect().TableExpr("check_channels AS cc").
+			ColumnExpr("1").
+			Join("JOIN integrations AS i ON i.uid = cc.integration_uid").
+			Where("cc.check_uid = c.uid").
+			Where("i.deleted_at IS NULL").
+			Where("i.enabled = ?", true)).
+		Where("NOT EXISTS (?)", db.NewSelect().TableExpr("escalation_policies AS ep").
+			ColumnExpr("1").
+			Where("ep.uid = c.escalation_policy_uid").
+			Where("ep.deleted_at IS NULL")).
+		Where("NOT EXISTS (?)", db.NewSelect().TableExpr("check_groups AS g").
+			ColumnExpr("1").
+			Join("JOIN escalation_policies AS gep ON gep.uid = g.escalation_policy_uid").
+			Where("g.uid = c.check_group_uid").
+			Where("g.deleted_at IS NULL").
+			Where("gep.deleted_at IS NULL")).
+		Count(ctx)
+	if err != nil {
+		return fmt.Errorf("count checks without notification: %w", err)
+	}
+
+	counts.ChecksWithoutNotification = n
 
 	return nil
 }
