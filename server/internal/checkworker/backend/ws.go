@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -154,6 +155,15 @@ type WSBackend struct {
 
 	// pingInterval is the keepalive cadence (overridable in tests).
 	pingInterval time.Duration
+	// maxIdle is the idle window this agent asks for on every dial
+	// (agents.HeaderMaxIdle; SP_AGENT_MAX_IDLE). 0 asks for none.
+	maxIdle time.Duration
+	// idleWindow is the window the server applied, from the last identity
+	// hello (0: legacy cadence, also against an older server). Guarded by mu.
+	idleWindow time.Duration
+	// lastInbound is when the agent last heard from the server (unix nanos):
+	// any frame, ping or pong. The idle-aware ping loop reads it.
+	lastInbound atomic.Int64
 
 	// upgradeRequested is closed (once, upgradeOnce) when the server sends an
 	// upgrade frame (spec 2026-11-22-04, ws_upgrade.go).
@@ -222,6 +232,15 @@ type Option func(*WSBackend)
 // WithLogger overrides the default logger (used in tests to capture output).
 func WithLogger(logger *slog.Logger) Option {
 	return func(b *WSBackend) { b.logger = logger }
+}
+
+// WithMaxIdle asks the server for an idle window of d on every connection
+// (agents.HeaderMaxIdle): the longest silence the agent accepts on its link.
+// When the server applies it, the agent claims just inside the window, pings
+// only after one and a half windows without hearing from the server, and
+// polls worker tasks once per window. 0 keeps the legacy cadence.
+func WithMaxIdle(d time.Duration) Option {
+	return func(b *WSBackend) { b.maxIdle = d }
 }
 
 // WithPingInterval overrides the keepalive ping cadence (used in tests to force
@@ -1007,13 +1026,16 @@ func (b *WSBackend) activateConn(
 	b.workerUID = workerUID
 	b.noWorkerTasks = hello.NoWorkerTasks
 	b.reportsOnce = hello.ReportsOnce
+	b.idleWindow = time.Duration(hello.MaxIdleSeconds) * time.Second
 	b.conn = conn
 	b.connectedAt = time.Now()
 	b.sealingFingerprints = hello.SealingFingerprints
 	b.serverSealsHybrid = slices.Contains(hello.SealingKinds, agents.SealingKindHybrid)
 	b.mu.Unlock()
 
+	b.noteInbound()
 	b.warnIfBelowMinimum(ctx, hello.MinAgentVersion)
+	b.logIdleWindow(ctx, hello.MaxIdleSeconds)
 
 	go b.readPump(pumpCtx, conn)
 	go b.pingLoop(pumpCtx, conn)
@@ -1091,8 +1113,20 @@ func (b *WSBackend) dial(ctx context.Context, headers http.Header) (*websocket.C
 	dialCtx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 
+	if value := agents.FormatMaxIdle(b.maxIdle); value != "" {
+		headers.Set(agents.HeaderMaxIdle, value)
+	}
+
 	conn, resp, err := websocket.Dial(dialCtx, b.serverURL+wsPath, &websocket.DialOptions{
 		HTTPHeader: headers,
+		// The server's pings and pongs are proof it is there: the idle-aware
+		// ping loop (pingLoop) only pings a server it has not heard from.
+		OnPingReceived: func(context.Context, []byte) bool {
+			b.noteInbound()
+
+			return true // keep the automatic pong
+		},
+		OnPongReceived: func(context.Context, []byte) { b.noteInbound() },
 	})
 	if resp != nil && resp.Body != nil {
 		_ = resp.Body.Close()
@@ -1140,6 +1174,8 @@ func (b *WSBackend) readPump(ctx context.Context, conn *websocket.Conn) {
 
 			return
 		}
+
+		b.noteInbound()
 
 		switch {
 		case frame.Type == agents.MsgTypeJobsAvailable:
@@ -1200,22 +1236,48 @@ func (b *WSBackend) dispatchUnsolicited(ctx context.Context, frame *agents.Serve
 	return true
 }
 
-// pingLoop keepalives one connection: a ping every pingInterval with a short
-// timeout. A failed ping means a half-open link — retire the conn and let the
-// supervisor reconnect. Bounds detection latency to seconds instead of the OS
-// TCP timeout. Ends when the conn is no longer the active one.
+// pingLoop keepalives one connection. A failed ping means a half-open link:
+// retire the conn and let the supervisor reconnect. Bounds detection latency
+// to seconds instead of the OS TCP timeout. Ends when the conn is no longer
+// the active one.
+//
+// Legacy cadence: a ping every pingInterval with a pingInterval/2 timeout.
+// With an idle window from the server: a ping only after one and a half
+// windows without hearing from it (the server probes a silent agent after one
+// window, and the agent's own claims are answered inside it, so a healthy link
+// never gets there), with a timeout of half a window capped at
+// requestTimeout.
 func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
-	ticker := time.NewTicker(b.pingInterval)
-	defer ticker.Stop()
+	b.mu.Lock()
+	window := b.idleWindow
+	b.mu.Unlock()
+
+	interval, timeout := b.pingInterval, b.pingInterval/2
+	if window > 0 {
+		interval, timeout = window+window/2, min(window/2, requestTimeout)
+	}
+
+	timer := time.NewTimer(interval)
+	defer timer.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-timer.C:
 		}
 
-		pingCtx, cancel := context.WithTimeout(ctx, b.pingInterval/2)
+		if window > 0 {
+			if quiet := time.Since(b.lastInboundAt()); quiet < interval {
+				timer.Reset(interval - quiet)
+
+				continue
+			}
+		}
+
+		timer.Reset(interval)
+
+		pingCtx, cancel := context.WithTimeout(ctx, timeout)
 		err := conn.Ping(pingCtx)
 
 		cancel()
@@ -1235,6 +1297,60 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 		}
 	}
 }
+
+// noteInbound records that the server was just heard from.
+func (b *WSBackend) noteInbound() {
+	b.lastInbound.Store(time.Now().UnixNano())
+}
+
+// lastInboundAt is when the server was last heard from.
+func (b *WSBackend) lastInboundAt() time.Time {
+	return time.Unix(0, b.lastInbound.Load())
+}
+
+// logIdleWindow logs, once per connection, the idle window the server applied
+// when this agent asked for one.
+func (b *WSBackend) logIdleWindow(ctx context.Context, appliedSeconds int) {
+	if b.maxIdle <= 0 {
+		return
+	}
+
+	if appliedSeconds <= 0 {
+		b.logger.InfoContext(ctx, "server applies no idle window (older server): legacy keepalive cadence",
+			"requested", b.maxIdle)
+
+		return
+	}
+
+	b.logger.InfoContext(ctx, "idle window applied",
+		"requested", b.maxIdle, "applied", time.Duration(appliedSeconds)*time.Second)
+}
+
+// IdleWindow is the idle window the server applied to the current
+// connection, 0 when none (legacy cadence).
+func (b *WSBackend) IdleWindow() time.Duration {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	return b.idleWindow
+}
+
+// FallbackPollInterval is how long the check fetcher may sleep without a
+// next-eligible hint: just inside the idle window, so that the claim is what
+// keeps an idle link observed and the server never needs to ping it. 0 (no
+// window) leaves the fetcher's default. Never under that default, a minute:
+// a shorter window is kept alive by the cheaper pings.
+func (b *WSBackend) FallbackPollInterval() time.Duration {
+	window := b.IdleWindow()
+	if window <= 0 {
+		return 0
+	}
+
+	return max(window-window/10, defaultFallbackPoll)
+}
+
+// defaultFallbackPoll mirrors the check fetcher's own fallback poll.
+const defaultFallbackPoll = time.Minute
 
 // retire tears down conn: it is idempotent per connection (it acts only while
 // conn is still the active one). It logs the loss at Warn with the uptime, wakes

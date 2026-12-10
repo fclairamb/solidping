@@ -382,6 +382,11 @@ type ServerFrame struct {
 	// them on its first claim, then the set again only when it changes.
 	// Absent from old servers, so the agent keeps sending both on every claim.
 	ReportsOnce bool `json:"reportsOnce,omitempty"`
+	// MaxIdleSeconds, on the identity hello, is the idle window the server
+	// applies to this connection (see HeaderMaxIdle): the agent's request,
+	// clamped. Omitted when the agent asked for none, and by older servers:
+	// the agent then keeps the legacy keepalive cadence.
+	MaxIdleSeconds int `json:"maxIdleSeconds,omitempty"`
 	// ServerVersion is the server's build version (version.Get().Version),
 	// carried on every hello (spec 2026-11-22-04). Informational: older
 	// agents ignore it, older servers omit it.

@@ -53,6 +53,12 @@ func (c *HTTPTaskClient) TasksAllowed() bool {
 	return !c.backend.noWorkerTasks
 }
 
+// IdleDelay implements tasks.IdleDelayer: the idle window the server applied
+// to the agent's connection, 0 (the loop's default) without one.
+func (c *HTTPTaskClient) IdleDelay() time.Duration {
+	return c.backend.IdleWindow()
+}
+
 // Claim implements tasks.Client: nil on 204, tasks.ErrNotSupported on 404.
 func (c *HTTPTaskClient) Claim(ctx context.Context, kinds []string) (*workertasks.Claim, error) {
 	body, err := json.Marshal(workertasks.ClaimRequest{Kinds: kinds})

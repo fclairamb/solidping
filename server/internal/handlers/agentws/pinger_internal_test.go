@@ -118,7 +118,7 @@ func TestSlowPingWriteIsAnUnansweredProbeNotAClosedSocket(t *testing.T) {
 
 		// The pinger needs the server's reader running: pongs are read there.
 		readCtx := conn.CloseRead(req.Context())
-		runPinger(readCtx, conn, newLiveness(), interval, probes)
+		runPinger(readCtx, conn, newLiveness(), pingerSchedule{interval: interval}, probes)
 	}))
 	srv.Listener = &gatedListener{Listener: srv.Listener, gate: gate}
 	srv.Start()

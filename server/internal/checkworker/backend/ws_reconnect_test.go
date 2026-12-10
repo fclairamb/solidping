@@ -33,11 +33,18 @@ type fakeAgentServer struct {
 	// sealingFingerprints are the agent's sealing keys announced on the
 	// identity hellos (nil: a server predating rotations, issue #1177 part B).
 	sealingFingerprints *agents.SealingFingerprints
+	// maxIdleSeconds is the idle window announced on the identity hellos
+	// (0: a server that applies none).
+	maxIdleSeconds int
 
-	mu     sync.Mutex
-	conns  int
-	claims int
-	onConn func(idx int, conn *websocket.Conn)
+	mu sync.Mutex
+	// maxIdleHeaders is the agents.HeaderMaxIdle of each dial, in order.
+	maxIdleHeaders []string
+	// agentPings counts the pings the agent sent.
+	agentPings int
+	conns      int
+	claims     int
+	onConn     func(idx int, conn *websocket.Conn)
 	// bootIDs is the boot ID of each handshake, in order: the enroll frame's
 	// or the reconnect header's (spec 2026-11-14-03).
 	bootIDs []string
@@ -92,6 +99,20 @@ func (f *fakeAgentServer) handle(fn func(idx int, conn *websocket.Conn)) {
 	f.mu.Unlock()
 }
 
+func (f *fakeAgentServer) agentPingCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.agentPings
+}
+
+func (f *fakeAgentServer) seenMaxIdleHeaders() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.maxIdleHeaders...)
+}
+
 func (f *fakeAgentServer) claimCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -100,8 +121,19 @@ func (f *fakeAgentServer) claimCount() int {
 }
 
 func (f *fakeAgentServer) serve(writer http.ResponseWriter, req *http.Request) {
+	f.mu.Lock()
+	f.maxIdleHeaders = append(f.maxIdleHeaders, req.Header.Get(agents.HeaderMaxIdle))
+	f.mu.Unlock()
+
 	conn, err := websocket.Accept(writer, req, &websocket.AcceptOptions{
 		CompressionMode: websocket.CompressionDisabled,
+		OnPingReceived: func(context.Context, []byte) bool {
+			f.mu.Lock()
+			f.agentPings++
+			f.mu.Unlock()
+
+			return true
+		},
 	})
 	if err != nil {
 		return
@@ -140,6 +172,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 			SealingKinds: f.sealingKinds(),
 			AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 			NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
+			MaxIdleSeconds: f.maxIdleSeconds,
 		}) == nil
 	}
 
@@ -173,6 +206,7 @@ func (f *fakeAgentServer) handshake(ctx context.Context, conn *websocket.Conn, i
 		SealingKinds: f.sealingKinds(),
 		AgentUID:     "agent-1", WorkerUID: "worker-1", Region: f.region,
 		NoWorkerTasks: f.noWorkerTasks, SealingFingerprints: f.sealingFingerprints,
+		MaxIdleSeconds: f.maxIdleSeconds,
 	}) == nil
 }
 

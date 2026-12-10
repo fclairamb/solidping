@@ -225,6 +225,22 @@ parked the reader behind any frame sent just before a pong and killed busy,
 healthy agents every few minutes. Metrics: `solidping_agent_ws_conn_stale_total`,
 `solidping_agent_ws_conn_closed_total{reason}`, `solidping_agent_ws_reconnects_total`.
 
+**Idle window** (`SP_AGENT_MAX_IDLE`, spec
+[`2026-12-10-02`](../../specs/done/2026/12/2026-12-10-02-agent-idle-window.md),
+[`agents/maxidle.go`](../../server/internal/agents/maxidle.go)). An agent may
+declare at dial time (`X-Sp-Agent-Max-Idle`, whole seconds, enroll and reconnect
+alike) the longest silence it wants on the link. The server clamps it to 25 s to
+4 min (under the 5-minute worker liveness window, which the agent's claims keep
+fresh) and echoes the value it applies as `maxIdleSeconds` on the identity hello.
+With a window, the server pinger only probes after a window of silence from the
+agent (a wake that finds recent traffic is a `skipped` probe that still refreshes
+`last_seen_at` and re-checks revocation); the agent claims at 90% of the window
+(never more often than once a minute), pings only after 1.5 windows without
+hearing from the server, and polls worker tasks once per window. An idle agent
+then exchanges one claim and its answer per window. No header, or a server that
+echoes nothing, keeps the legacy cadence on both sides. Measured on an idle
+agent: from about 290 sends an hour to about 15 at `4m`.
+
 ### 4. Worker tasks (discovery and crawl)
 
 Beyond check jobs, an agent can pull **worker tasks** (spec
@@ -313,6 +329,7 @@ No separate binary. Same container, different role:
 | `SP_AGENT_WRAPPER_NAME` | unset | Set by an app that launches the agent binary and owns its lifecycle, such as the Android app (`android`). Shown next to the agent's system on the agents pages. Leave it unset for a binary, container or service you run yourself |
 | `SP_AGENT_WRAPPER_VERSION` | unset | That app's own version (not the agent's), shown with its name. Ignored without `SP_AGENT_WRAPPER_NAME` |
 | `SP_AGENT_OS_NAME` | the distribution's `PRETTY_NAME` (Linux) | Replaces the OS name the agent reports, for a host where it cannot read it (Android has no `/etc/os-release`) |
+| `SP_AGENT_MAX_IDLE` | unset | The longest silence the agent wants on its connection, as a duration (`4m`) or seconds (`240`). The server applies 25 s to 4 min. When set, the agent and the server only exchange traffic when there is something to say or the window ran out: an idle agent sends one claim per window instead of pings every 25 s, a claim every minute and a task poll every 15 s. New jobs still reach it at once (the server pushes a hint), but a missed hint or a new worker task can wait up to one window. Meant for agents on metered or battery-powered links, such as a phone |
 | `SP_AGENT_PRINT_KEYS` | `false` | **Prints private key material to stdout** — opt-in bootstrap only, honoured on every start; unset it again afterwards |
 
 > These are read by a hand-rolled reader rather than koanf, because koanf

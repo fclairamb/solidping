@@ -153,6 +153,11 @@ type Handler struct {
 	// field rather than a constant only so tests can run probe cycles in
 	// milliseconds; see SetPingInterval.
 	pingInterval time.Duration
+	// maxIdleMin and maxIdleMax bound the idle window an agent may ask for
+	// (agentcrypto.HeaderMaxIdle; MinMaxIdle and MaxMaxIdle). Fields only so
+	// tests can run idle cycles in milliseconds; see SetMaxIdleBounds.
+	maxIdleMin time.Duration
+	maxIdleMax time.Duration
 	// legacyWarn throttles the v1 reconnect deprecation WARN to one line per
 	// agent per interval (nil: every reconnect logs).
 	legacyWarn *agentcrypto.DeprecationThrottle
@@ -224,6 +229,8 @@ func NewHandler(
 		conns:        newConnRegistry(),
 		logger:       slog.Default().With("component", "agent_ws"),
 		pingInterval: defaultPingInterval,
+		maxIdleMin:   agentcrypto.MinMaxIdle,
+		maxIdleMax:   agentcrypto.MaxMaxIdle,
 		rotationTTL:  agentcrypto.RotationChallengeTTL,
 		keyStrength:  credentials.SealingKeyStrength,
 		legacyWarn:   agentcrypto.NewDeprecationThrottle(agentcrypto.DefaultDeprecationLogInterval),
@@ -243,6 +250,23 @@ func (h *Handler) SetPingInterval(d time.Duration) {
 	if d > 0 {
 		h.pingInterval = d
 	}
+}
+
+// SetMaxIdleBounds overrides the bounds of the idle window an agent may ask
+// for (agentcrypto.MinMaxIdle and MaxMaxIdle by default), for connections
+// accepted afterwards. It exists for tests, which run idle cycles in
+// milliseconds.
+func (h *Handler) SetMaxIdleBounds(lo, hi time.Duration) {
+	if lo > 0 && hi >= lo {
+		h.maxIdleMin, h.maxIdleMax = lo, hi
+	}
+}
+
+// maxIdleOf is the idle window the agent asked for in its dial request,
+// clamped to the server's bounds; 0 when it asked for none (legacy cadence).
+func (h *Handler) maxIdleOf(req *http.Request) time.Duration {
+	return agentcrypto.ClampMaxIdle(
+		agentcrypto.ParseMaxIdle(req.Header.Get(agentcrypto.HeaderMaxIdle)), h.maxIdleMin, h.maxIdleMax)
 }
 
 // SetNonceGuard swaps the reconnect-replay guard. It exists for tests and for
@@ -333,7 +357,7 @@ func (h *Handler) serveEnrollment(
 	// leaves the drift check for the first claim to perform, same as a bare
 	// reconnect.
 	// The enroll path already recorded the boot ID (awaitEnroll).
-	h.runAgentConnection(ctx, conn, live, agent, &enrollReport, "")
+	h.runAgentConnection(ctx, conn, live, agent, &enrollReport, "", h.maxIdleOf(req))
 
 	return nil
 }
@@ -637,7 +661,8 @@ func (h *Handler) serveReconnect(
 	// false: a bare reconnect carries no frame at all, so the version-drift
 	// check has never had a chance to run yet — the first claim on this
 	// connection does it.
-	h.runAgentConnection(ctx, conn, live, agent, &versionReport{}, req.Header.Get(agentcrypto.HeaderBootID))
+	h.runAgentConnection(ctx, conn, live, agent, &versionReport{}, req.Header.Get(agentcrypto.HeaderBootID),
+		h.maxIdleOf(req))
 
 	return nil
 }
@@ -982,20 +1007,9 @@ func isDevBuild(v string) bool {
 	return v == "" || v == "dev"
 }
 
-// runAgentConnection sends hello (for reconnects) and serves frames until the
-// connection ends.
-//
-// enrollReport is the version (and pin) the enroll frame reported. Non-empty means the
-// caller (serveEnrollment, via awaitEnroll) already ran the version-drift WARN
-// for this connection off the enroll frame; empty for a bare reconnect (serveReconnect), which carries no frame
-// at all and so has never had the chance. Either way this function's own
-// ensureWorkerRow call reports no version ("") — the enroll path already
-// wrote it, and a reconnect has nothing new to report — so it can never
-// clobber what the enroll frame (or a subsequent claim) already stored.
-//
-// bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
-// identityHello is the hello greeting an identified agent.
-func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
+// identityHello is the hello greeting an identified agent. maxIdle is the
+// idle window applied to the connection (0: the agent asked for none).
+func identityHello(agent *models.Agent, workerUID string, maxIdle time.Duration) agentcrypto.ServerFrame {
 	return agentcrypto.ServerFrame{
 		Type:       agentcrypto.MsgTypeHello,
 		Protocol:   agentcrypto.ProtocolVersion,
@@ -1008,15 +1022,31 @@ func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFram
 		ServerVersion:       version.Get().Version,
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		MaxIdleSeconds:      int(maxIdle / time.Second),   // the window applied (agentcrypto.HeaderMaxIdle).
 		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
 		SealingKinds:        credentials.SupportedSealingKinds(),
 	}
 }
 
+// runAgentConnection sends hello (for reconnects) and serves frames until the
+// connection ends.
+//
+// enrollReport is the version (and pin) the enroll frame reported. Non-empty means the
+// caller (serveEnrollment, via awaitEnroll) already ran the version-drift WARN
+// for this connection off the enroll frame; empty for a bare reconnect (serveReconnect), which carries no frame
+// at all and so has never had the chance. Either way this function's own
+// ensureWorkerRow call reports no version ("") — the enroll path already
+// wrote it, and a reconnect has nothing new to report — so it can never
+// clobber what the enroll frame (or a subsequent claim) already stored.
+//
+// bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
+//
+// maxIdle is the idle window the agent asked for, clamped (maxIdleOf): 0
+// keeps the legacy keepalive cadence.
 func (h *Handler) runAgentConnection(
 	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport *versionReport,
-	bootID string,
+	bootID string, maxIdle time.Duration,
 ) {
 	if !h.beginConnection() {
 		_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
@@ -1071,7 +1101,7 @@ func (h *Handler) runAgentConnection(
 	// Reconnects have not seen a hello-with-identity yet; enrollment
 	// connections got theirs in the enrolled frame — a second hello echoing
 	// the identity is harmless and keeps the protocol uniform.
-	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID)); err != nil {
+	if err := wsjson.Write(ctx, conn, identityHello(agent, workerUID, maxIdle)); err != nil {
 		return
 	}
 
@@ -1093,7 +1123,9 @@ func (h *Handler) runAgentConnection(
 	go readFrames(loopCtx, conn, live, frames, readErr)
 
 	probes := make(chan probeResult)
-	go runPinger(loopCtx, conn, live, h.pingInterval, probes)
+	// An agent that declared an idle window is probed only after that much
+	// silence; any other keeps the fixed legacy cadence.
+	go runPinger(loopCtx, conn, live, pingerSchedule{interval: h.pingInterval}.withMaxIdle(maxIdle), probes)
 
 	upgradeTick, stopUpgradeTick := h.upgradeTicker()
 	defer stopUpgradeTick()

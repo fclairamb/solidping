@@ -303,6 +303,40 @@ type AgentConfig struct {
 	// the agent reports, for a host where the binary cannot read it (no
 	// /etc/os-release, e.g. Android). Read by hand in applyAgentSecurityEnv.
 	OSName string `koanf:"-"`
+	// MaxIdle is SP_AGENT_MAX_IDLE: the longest silence the agent wants on
+	// its connection to the server, a Go duration ("4m") or a number of
+	// seconds ("240"). Empty keeps the legacy keepalive cadence. The server
+	// clamps it (25 s to 4 min) and both sides then only talk when there is
+	// something to say or the window ran out (agents.HeaderMaxIdle). Read by
+	// hand in applyAgentSecurityEnv; parsed by MaxIdleWindow.
+	MaxIdle string `koanf:"-"`
+}
+
+// ErrInvalidAgentMaxIdle is returned for an SP_AGENT_MAX_IDLE that is neither
+// a positive Go duration nor a positive number of seconds.
+var ErrInvalidAgentMaxIdle = errors.New("invalid SP_AGENT_MAX_IDLE: use a duration such as 4m, or seconds")
+
+// MaxIdleWindow parses MaxIdle: 0 when unset.
+func (a *AgentConfig) MaxIdleWindow() (time.Duration, error) {
+	raw := strings.TrimSpace(a.MaxIdle)
+	if raw == "" {
+		return 0, nil
+	}
+
+	if seconds, err := strconv.Atoi(raw); err == nil {
+		if seconds <= 0 {
+			return 0, fmt.Errorf("%w: %q", ErrInvalidAgentMaxIdle, raw)
+		}
+
+		return time.Duration(seconds) * time.Second, nil
+	}
+
+	d, err := time.ParseDuration(raw)
+	if err != nil || d < time.Second {
+		return 0, fmt.Errorf("%w: %q", ErrInvalidAgentMaxIdle, raw)
+	}
+
+	return d, nil
 }
 
 // AgentSelfUpdate is the SP_AGENT_SELF_UPDATE mode.
@@ -3262,6 +3296,7 @@ func applyAgentSecurityEnv(cfg *AgentConfig) {
 	cfg.WrapperName = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_NAME"))
 	cfg.WrapperVersion = strings.TrimSpace(os.Getenv("SP_AGENT_WRAPPER_VERSION"))
 	cfg.OSName = strings.TrimSpace(os.Getenv("SP_AGENT_OS_NAME"))
+	cfg.MaxIdle = strings.TrimSpace(os.Getenv("SP_AGENT_MAX_IDLE"))
 }
 
 // DefaultAgentServerURL is the server an agent connects to when
@@ -4304,6 +4339,10 @@ func (c *Config) validateNodeConfig() error {
 
 	if roles.Has(NodeRoleAgent) {
 		if err := c.Agent.checkServerTransport(); err != nil {
+			return err
+		}
+
+		if _, err := c.Agent.MaxIdleWindow(); err != nil {
 			return err
 		}
 	}

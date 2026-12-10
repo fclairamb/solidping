@@ -54,6 +54,16 @@ type Loop struct {
 	// DefaultHeartbeatEvery.
 	IdleDelay      time.Duration
 	HeartbeatEvery time.Duration
+	// IdleDelayFunc, when set and positive, replaces IdleDelay at each sleep:
+	// an agent's idle window, known only once it is connected.
+	IdleDelayFunc func() time.Duration
+}
+
+// IdleDelayer is implemented by a client that wants a longer idle delay than
+// the default (an agent with an idle window, agents.HeaderMaxIdle). 0 keeps
+// IdleDelay.
+type IdleDelayer interface {
+	IdleDelay() time.Duration
 }
 
 // Run starts one claim loop per executor slot and blocks until ctx is done.
@@ -105,7 +115,14 @@ func (l *Loop) claimLoop(ctx context.Context, executor Executor) {
 // sleep waits IdleDelay plus up to 20% jitter, so agents restarted together
 // do not claim in lockstep.
 func (l *Loop) sleep(ctx context.Context) {
-	delay := l.IdleDelay + time.Duration(rand.Int64N(int64(l.IdleDelay)/5+1))
+	idle := l.IdleDelay
+	if l.IdleDelayFunc != nil {
+		if d := l.IdleDelayFunc(); d > 0 {
+			idle = d
+		}
+	}
+
+	delay := idle + time.Duration(rand.Int64N(int64(idle)/5+1))
 
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
