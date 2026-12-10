@@ -127,6 +127,12 @@ Valid `source` values are `gatus`, `betterstack`, `uptime-kuma` and
 `uptimerobot`. Drop `dryRun=true` to apply. The response carries the `created`
 and `updated` counts and the full warning list.
 
+## Leaving SolidPing
+
+The way out is documented too: everything exports to one plain file, and your
+checks export to a ready-to-use Gatus config. See
+[Leaving SolidPing](./leaving-solidping.md).
+
 ## Your tool is not listed?
 
 This is where an [AI agent](#recommended-let-an-ai-agent-do-the-translation)

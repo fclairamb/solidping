@@ -304,6 +304,11 @@ func checksExportAction(ctx context.Context, cmd *cli.Command) error {
 		if err != nil {
 			return cli.Exit(fmt.Sprintf("Error: cannot render yaml: %v", err), 5)
 		}
+	case exportFormatGatus:
+		rendered, err = renderGatusExport(doc)
+		if err != nil {
+			return cli.Exit(fmt.Sprintf("Error: cannot render the gatus config: %v", err), 5)
+		}
 	default:
 		// Pretty-print the JSON document.
 		rendered = doc
