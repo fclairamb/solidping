@@ -18,10 +18,17 @@ under `/data`, so a single mounted volume is enough:
 ```bash
 docker run -d \
   --name solidping \
+  --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
   ghcr.io/fclairamb/solidping:latest
 ```
+
+`--hostname` keeps the worker's name the same when the container is recreated
+(on each upgrade). Without it, the name is the container ID: each recreate
+registers a new worker, and the old one is removed after 7 days without
+activity. `SP_NODE_NAME` does the same
+([configuration](../configuration/index.md)).
 
 ### With PostgreSQL (Recommended for Production)
 
@@ -31,6 +38,7 @@ default to `/data/files`, so keep mounting `/data`:
 ```bash
 docker run -d \
   --name solidping \
+  --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
   -e SP_DB_TYPE=postgres \
@@ -46,6 +54,7 @@ the URL host empty: the socket **directory** goes in the `host` parameter.
 ```bash
 docker run -d \
   --name solidping \
+  --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
   -v /var/run/postgresql:/var/run/postgresql \
