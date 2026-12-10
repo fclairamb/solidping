@@ -474,8 +474,8 @@ func GetCommands() []*cli.Command {
 						},
 						&cli.StringFlag{
 							Name: flagFormat,
-							Usage: "Output format: yaml or json (default: inferred from --file's " +
-								"extension, else json)",
+							Usage: "Output format: yaml, json, or gatus (a ready-to-use Gatus config.yaml) " +
+								"(default: inferred from --file's extension, else json)",
 						},
 						&cli.BoolFlag{
 							Name: "all-kinds",

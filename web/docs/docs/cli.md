@@ -171,7 +171,7 @@ sp checks import --from uptime-kuma-db ./data/kuma.db            # preview only
 sp checks import --from uptime-kuma-db ./data/kuma.db --apply    # create/update
 ```
 
-`sp checks export` picks its output format from `--format yaml|json`, defaulting to the `--file` extension (`.yaml`/`.yml` → YAML, everything else including stdout → JSON). YAML output preserves the document's field order — two exports of unchanged live state produce byte-identical files, so diffs in version control only ever show real changes.
+`sp checks export` picks its output format from `--format yaml|json`, defaulting to the `--file` extension (`.yaml`/`.yml` → YAML, everything else including stdout → JSON). YAML output preserves the document's field order — two exports of unchanged live state produce byte-identical files, so diffs in version control only ever show real changes. `--format gatus` writes a ready-to-use Gatus `config.yaml` instead: see [Leaving SolidPing](./features/migrate/leaving-solidping.md).
 
 ## Secrets: parameters and references
 
