@@ -80,7 +80,32 @@ test.describe("Keyboard shortcuts", () => {
     }
   });
 
-  test("Esc with status and labels facets clears both", async ({ authenticatedPage: page }) => {
+  // solidping-business#152: Esc clears the row selection first, the facet
+  // filters only on the next press.
+  test("Esc clears the selection first, then the filters", async ({ authenticatedPage: page }) => {
+    const token = await getAuthToken(page);
+    const name = `kbd-sel-${Date.now()}`;
+    const uid = await createCheck(page, token, name);
+    try {
+      await page.goto(`orgs/test/checks?group=none&q=${name}`);
+      await expect(page.getByTestId("check-row")).toHaveCount(1);
+      await page.getByTestId("check-row-checkbox").click();
+      await expect(page.getByTestId("checks-bulk-bar")).toContainText("1 selected");
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("checks-bulk-bar")).toBeHidden();
+      await expect(page).toHaveURL(/group=none/);
+      await expect(page.getByTestId("reset-filters")).toBeVisible();
+
+      await page.keyboard.press("Escape");
+      await expect(page).not.toHaveURL(/group=/);
+      await expect(page.getByTestId("reset-filters")).toBeHidden();
+    } finally {
+      await deleteCheck(page, token, uid);
+    }
+  });
+
+  test("Esc with status and labels facets clears both",async ({ authenticatedPage: page }) => {
     await page.goto("orgs/test/checks?status=up&labels=env:prod");
     await expect(page.getByTestId("reset-filters")).toBeVisible();
     await page.keyboard.press("Escape");
