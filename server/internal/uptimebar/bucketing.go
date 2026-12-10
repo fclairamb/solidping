@@ -72,11 +72,9 @@ type BucketStats struct {
 	// bucket recorded while an active maintenance window covered the check
 	// (spec 2026-08-20-01).
 	//
-	// They are carried alongside rather than pre-subtracted precisely so that
-	// AvailabilityPct — what badges, status pages and the availability API all
-	// read — is byte-identical to what it was before this feature existed.
-	// Only ExcludingMaintenance() subtracts them, and only the SLO read path
-	// calls it.
+	// They are carried alongside rather than pre-subtracted: whether they count
+	// is the reading surface's Policy (policy.go, spec 2026-12-10-01), applied
+	// with Policy.Apply / Policy.Classify after the fetch, never by the fetch.
 	MaintUp    int
 	MaintTotal int
 

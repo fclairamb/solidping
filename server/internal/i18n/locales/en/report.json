@@ -67,6 +67,7 @@
   "strip": {
     "label": "Daily availability, {start} – {end} (UTC)",
     "legend": "{label}: green ≥ {good}, amber ≥ {warn}, orange ≥ {poor}, red below. Gray means nothing was recorded that day, so a check created mid-period reads gray, not red.",
+    "maintenance": "Blue means planned maintenance: probes recorded during a maintenance window are left out of the percentages.",
     "budgetNote_one": "Daily strips are shown for {count} check only, the one with the lowest uptime; the rest were left out to keep this email under the size mail clients truncate at.",
     "budgetNote_other": "Daily strips are shown for the {count} lowest-uptime checks; the rest were left out to keep this email under the size mail clients truncate at."
   },

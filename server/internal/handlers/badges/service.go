@@ -162,8 +162,14 @@ func (s *Service) GenerateBadge(
 	// 5. Split tokens into row-1 text tokens and bar/graph rows.
 	textTokens, hasBar, hasGraph := splitTokens(tokens)
 
-	// 6. Fetch row-1 data.
+	// 6. Fetch row-1 data, and the org's availability policy (whether planned
+	// maintenance counts, spec 2026-12-10-01) every availability figure follows.
 	results, err := s.fetchResults(ctx, org.UID, check.UID, textTokens, opts.Period)
+	if err != nil {
+		return "", err
+	}
+
+	policy, err := uptimebar.OrgPolicy(ctx, s.dbSvc, org.UID)
 	if err != nil {
 		return "", err
 	}
@@ -183,8 +189,8 @@ func (s *Service) GenerateBadge(
 	// 2026-09-25-02). Availability and response time describe a past window
 	// and are left alone.
 	noData := check.Status == models.CheckStatusStale || check.IsDataStale(time.Now())
-	value := s.composeValue(textTokens, results, noData)
-	color := resolveColor(textTokens, results, noData)
+	value := s.composeValue(textTokens, results, noData, policy)
+	color := resolveColor(textTokens, results, noData, policy)
 	rows := []string{renderBadgeRow(opts.Label, value, color, opts.Style, width, 0)}
 
 	totalHeight := rowHeightText
@@ -192,7 +198,7 @@ func (s *Service) GenerateBadge(
 	// 9. Fetch bucket data and append bar/graph rows.
 	if hasBar || hasGraph {
 		rows, totalHeight, err = s.appendRowFragments(
-			ctx, org.UID, check.UID, opts, width, hasBar, hasGraph, rows, totalHeight,
+			ctx, org.UID, check.UID, opts, policy, width, hasBar, hasGraph, rows, totalHeight,
 		)
 		if err != nil {
 			return "", err
@@ -235,21 +241,21 @@ func splitTokens(tokens []string) ([]string, bool, bool) {
 // appendRowFragments fetches the shared bucket data and appends the bar and
 // graph row fragments. It returns the updated rows slice and total height.
 func (s *Service) appendRowFragments(
-	ctx context.Context, orgUID, checkUID string, opts BadgeOptions,
+	ctx context.Context, orgUID, checkUID string, opts BadgeOptions, policy uptimebar.Policy,
 	width int, hasBar, hasGraph bool, rows []string, totalHeight int,
 ) ([]string, int, error) {
-	availMap, durationMap, win, err := s.fetchBucketData(
-		ctx, orgUID, checkUID, opts.Period,
+	availMap, maintenance, durationMap, win, err := s.fetchBucketData(
+		ctx, orgUID, checkUID, opts.Period, policy,
 	)
 	if err != nil {
 		return rows, totalHeight, err
 	}
 
 	if hasBar {
-		segments := buildBarSegments(availMap, win.bucketStart, win.n, win.bucketDuration)
+		segments := buildBarSegments(availMap, maintenance, win.bucketStart, win.n, win.bucketDuration)
 		labels := computeUptimeBarLabels(win.bucketStart, win.n, win.bucketDuration)
 		barValues := computeUptimeBarValues(availMap, win.bucketStart, win.n, win.bucketDuration, width)
-		tooltips := computeUptimeBarTooltips(availMap, win.bucketStart, win.n, win.bucketDuration)
+		tooltips := computeUptimeBarTooltips(availMap, maintenance, win.bucketStart, win.n, win.bucketDuration)
 		yOffset := totalHeight + rowGap
 		rows = append(rows, renderUptimeBarRow(
 			segments, labels, barValues, tooltips, width, rowHeightBar, yOffset, opts.Style,
@@ -314,20 +320,28 @@ func (s *Service) bucketStatsForPeriod(
 
 // fetchBucketData returns per-bucket availability and average-duration maps for
 // the uptime bar plus the window anchor, projected from the shared per-bucket
-// stats.
+// stats under the org's availability policy. maintenance holds the buckets the
+// policy classifies uptimebar.StatusMaintenance (measured only during planned
+// maintenance, or failed only during it): they render blue, whatever their
+// remaining percentage.
 func (s *Service) fetchBucketData(
-	ctx context.Context, orgUID, checkUID, period string,
-) (map[time.Time]float64, map[time.Time]*float64, barWindow, error) {
+	ctx context.Context, orgUID, checkUID, period string, policy uptimebar.Policy,
+) (map[time.Time]float64, map[time.Time]bool, map[time.Time]*float64, barWindow, error) {
 	byBucket, win, err := s.bucketStatsForPeriod(ctx, orgUID, checkUID, period)
 	if err != nil {
-		return nil, nil, barWindow{}, err
+		return nil, nil, nil, barWindow{}, err
 	}
 
 	availMap := make(map[time.Time]float64, win.n)
+	maintenance := make(map[time.Time]bool)
 	durationMap := make(map[time.Time]*float64, win.n)
+	upThreshold, degradedThreshold := uptimebar.DefaultThresholds()
 
 	for bucket := range byBucket {
-		stats := byBucket[bucket]
+		stats, status := policy.Classify(byBucket[bucket], upThreshold, degradedThreshold)
+		if status == uptimebar.StatusMaintenance {
+			maintenance[bucket] = true
+		}
 
 		if pct, ok := stats.AvailabilityPct(); ok {
 			availMap[bucket] = pct
@@ -339,7 +353,7 @@ func (s *Service) fetchBucketData(
 		}
 	}
 
-	return availMap, durationMap, win, nil
+	return availMap, maintenance, durationMap, win, nil
 }
 
 // BucketAvailabilityForPeriod returns the badge's per-bucket availability stats
@@ -359,14 +373,19 @@ func BucketAvailabilityForPeriod(
 }
 
 // buildBarSegments resolves the colored segments for the uptime bar row.
+// A bucket in maintenance renders blue, the color of planned maintenance on
+// status pages and the dashboard.
 func buildBarSegments(
-	availMap map[time.Time]float64, bucketStart time.Time, n int, bucketDuration time.Duration,
+	availMap map[time.Time]float64, maintenance map[time.Time]bool,
+	bucketStart time.Time, n int, bucketDuration time.Duration,
 ) []string {
 	segments := make([]string, n)
 
 	for i := range n {
 		t := bucketStart.Add(time.Duration(i) * bucketDuration)
-		if pct, ok := availMap[t]; ok {
+		if maintenance[t] {
+			segments[i] = ColorBlue
+		} else if pct, ok := availMap[t]; ok {
 			segments[i] = uptimeBarColor(pct)
 		} else {
 			segments[i] = ColorGray
@@ -464,14 +483,17 @@ func formatBucketTime(t time.Time, bucketDuration time.Duration) string {
 // segment width): "<time>: <pct>" for buckets with data, "<time>: no data"
 // otherwise. This is a pure function (no DB access).
 func computeUptimeBarTooltips(
-	availMap map[time.Time]float64, bucketStart time.Time, n int, bucketDuration time.Duration,
+	availMap map[time.Time]float64, maintenance map[time.Time]bool,
+	bucketStart time.Time, n int, bucketDuration time.Duration,
 ) []string {
 	tooltips := make([]string, n)
 
 	for i := range n {
 		t := bucketStart.Add(time.Duration(i) * bucketDuration)
 		label := formatBucketTime(t, bucketDuration)
-		if pct, ok := availMap[t]; ok {
+		if maintenance[t] {
+			tooltips[i] = label + ": maintenance"
+		} else if pct, ok := availMap[t]; ok {
 			tooltips[i] = label + ": " + formatBarPercent(pct)
 		} else {
 			tooltips[i] = label + ": no data"
@@ -660,7 +682,9 @@ func (s *Service) fetchResults(
 // composeValue builds the badge value string from the selected tokens.
 // noData replaces the status with "no data" and drops the "↑ 3d" duration,
 // which would otherwise count from a reading that is no longer current.
-func (s *Service) composeValue(tokens []string, results []*models.Result, noData bool) string {
+func (s *Service) composeValue(
+	tokens []string, results []*models.Result, noData bool, policy uptimebar.Policy,
+) string {
 	parts := make([]string, 0, len(tokens))
 
 	for _, token := range tokens {
@@ -672,7 +696,7 @@ func (s *Service) composeValue(tokens []string, results []*models.Result, noData
 				parts = append(parts, formatStatus(results))
 			}
 		case componentAvailability:
-			parts = append(parts, formatAvailability(calculateAvailability(results)))
+			parts = append(parts, formatAvailability(calculateAvailability(results, policy)))
 		case componentDuration:
 			if noData {
 				continue
@@ -732,7 +756,7 @@ func formatStatus(results []*models.Result) string {
 }
 
 // resolveColor returns the badge color based on component precedence.
-func resolveColor(tokens []string, results []*models.Result, noData bool) string {
+func resolveColor(tokens []string, results []*models.Result, noData bool, policy uptimebar.Policy) string {
 	hasStatus := false
 	hasAvailability := false
 
@@ -762,7 +786,7 @@ func resolveColor(tokens []string, results []*models.Result, noData bool) string
 	}
 
 	if hasAvailability {
-		return availabilityColor(calculateAvailability(results))
+		return availabilityColor(calculateAvailability(results, policy))
 	}
 
 	return ColorGray
@@ -880,13 +904,19 @@ func parsePeriod(period string) time.Duration {
 // up+warning as success), so badges agree with the status page and the
 // aggregation job. Warning now counts as up — a deliberate cross-surface
 // alignment (see spec 2026-06-30-02).
-func calculateAvailability(results []*models.Result) float64 {
-	upCount, total := models.RawAvailability(results)
-	if total == 0 {
+func calculateAvailability(results []*models.Result, policy uptimebar.Policy) float64 {
+	var stats uptimebar.BucketStats
+
+	for _, result := range results {
+		stats.Add(uptimebar.StatsForResult(result))
+	}
+
+	pct, ok := policy.Pct(stats)
+	if !ok {
 		return 0
 	}
 
-	return float64(upCount) / float64(total) * 100
+	return pct
 }
 
 // availabilityColor stays on the global default thresholds — see

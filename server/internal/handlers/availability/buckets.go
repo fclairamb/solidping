@@ -215,23 +215,19 @@ func planBuckets(from, until time.Time, requested time.Duration) (bucketPlan, er
 
 // bucketDTO converts one folded BucketStats into the wire cell.
 //
-// With excludeMaintenance the probes tagged as recorded during an active
+// With a policy that excludes maintenance the probes tagged as recorded during an active
 // maintenance window are removed from the counts and the percentage, and the
 // cell may be classified "maintenance" (uptimebar.ClassifyStatsExcludingMaintenance).
-func bucketDTO(stats uptimebar.BucketStats, start, end time.Time, excludeMaintenance bool) Bucket {
+func bucketDTO(stats uptimebar.BucketStats, start, end time.Time, policy uptimebar.Policy) Bucket {
 	upThreshold, degradedThreshold := uptimebar.DefaultThresholds()
 
 	cell := Bucket{PeriodStart: start, PeriodEnd: end}
 
-	if excludeMaintenance {
-		maintTotal := min(stats.MaintTotal, stats.Total)
-		cell.MaintenanceChecks = maintTotal
-		cell.MaintenanceFailures = maintTotal - min(min(stats.MaintUp, stats.Up), maintTotal)
-
-		stats, cell.Status = uptimebar.ClassifyStatsExcludingMaintenance(stats, upThreshold, degradedThreshold)
-	} else {
-		cell.Status = uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold)
+	if policy.ExcludeMaintenance {
+		cell.MaintenanceChecks, cell.MaintenanceFailures = stats.MaintenanceCounts()
 	}
+
+	stats, cell.Status = policy.Classify(stats, upThreshold, degradedThreshold)
 
 	cell.TotalChecks = stats.Total
 	cell.SuccessfulChecks = stats.Up
@@ -281,7 +277,7 @@ func (s *Service) GetAvailabilityBuckets(
 
 	hints := s.uptimebarHints(ctx)
 
-	exclude, err := s.excludeMaintenance(ctx, org.UID)
+	policy, err := s.policy(ctx, org.UID)
 	if err != nil {
 		return nil, err
 	}
@@ -335,11 +331,11 @@ func (s *Service) GetAvailabilityBuckets(
 		return nil, err
 	}
 
-	cells := bucketCells(plan, byBucket, exclude)
+	cells := bucketCells(plan, byBucket, policy)
 
 	return &ListAvailabilityBucketsResponse{
 		Data:          cells,
-		Window:        bucketDTO(windowed, windowStart, windowEnd, exclude),
+		Window:        bucketDTO(windowed, windowStart, windowEnd, policy),
 		BucketSeconds: int(plan.width.Seconds()),
 		WindowStart:   windowStart,
 		WindowEnd:     windowEnd,
@@ -421,12 +417,12 @@ func (h *Handler) GetAvailabilityBuckets(writer http.ResponseWriter, req *http.R
 // A bucket absent from the map had no rows at all: bucketDTO turns the zero
 // BucketStats into hasData=false / status noData, which is the truthful answer
 // and NOT 100%.
-func bucketCells(plan bucketPlan, byBucket map[time.Time]uptimebar.BucketStats, exclude bool) []Bucket {
+func bucketCells(plan bucketPlan, byBucket map[time.Time]uptimebar.BucketStats, policy uptimebar.Policy) []Bucket {
 	cells := make([]Bucket, 0, plan.count)
 
 	for i := range plan.count {
 		cellStart := plan.start.Add(time.Duration(i) * plan.width)
-		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), exclude))
+		cells = append(cells, bucketDTO(byBucket[cellStart], cellStart, cellStart.Add(plan.width), policy))
 	}
 
 	return cells
