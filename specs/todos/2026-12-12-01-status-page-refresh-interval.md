@@ -105,6 +105,11 @@ and the CLI (`server/pkg/cli/statuspages.go`) expose none.
    integer, but it keeps the cache math and the UI select simple; a free value can be added later without a
    migration.
 
+## Resolved open questions
+
+1. "Off" does not stop TV mode polling: TV mode keeps its adaptive interval when the page is set to off; off only applies to the normal page and the no-JS snapshot. (autopilot: recommended answer)
+2. Use the fixed value list `0, 15, 30, 60, 300`. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1375. The implementing PR body **must** carry one `Closes #1375` line so the squash-merge
