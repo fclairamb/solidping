@@ -6424,6 +6424,10 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 		query = query.Set("show_response_time = ?", *update.ShowResponseTime)
 	}
 
+	if update.RefreshIntervalSeconds != nil {
+		query = query.Set("refresh_interval_seconds = ?", *update.RefreshIntervalSeconds)
+	}
+
 	if update.HistoryDays != nil {
 		query = query.Set("history_days = ?", *update.HistoryDays)
 	}

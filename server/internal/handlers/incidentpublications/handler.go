@@ -222,7 +222,7 @@ func (h *Handler) ViewPublicIncidents(writer http.ResponseWriter, req *http.Requ
 		return h.handlePublicError(writer, req, err)
 	}
 
-	statuspagecache.Apply(writer.Header(), view.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), view.Visibility, statuspagecache.PageMaxAgeFor(view.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{keyData: view.Incidents})
 }

@@ -39,6 +39,7 @@ const (
 	flagHideAvailability = "hide-availability"
 	flagShowResponseTime = "show-response-time"
 	flagHideResponseTime = "hide-response-time"
+	flagRefreshInterval  = "refresh-interval"
 	flagPosition         = "position"
 	flagPublicName       = "public-name"
 	flagExplanation      = "explanation"
@@ -359,16 +360,17 @@ func statusPagesCreateAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	body := client.CreateStatusPageJSONRequestBody{
-		Name:             name,
-		Slug:             &slug,
-		Description:      optString(cmd, flagDescription),
-		Visibility:       optEnum[client.CreateStatusPageRequestVisibility](cmd, flagVisibility),
-		Language:         optString(cmd, flagLanguage),
-		CustomCss:        customCSS,
-		HistoryPeriod:    optString(cmd, flagHistoryPeriod),
-		HistoryDays:      optInt(cmd, flagHistoryDays),
-		ShowAvailability: boolPair(cmd, flagShowAvailability, flagHideAvailability),
-		ShowResponseTime: boolPair(cmd, flagShowResponseTime, flagHideResponseTime),
+		Name:                   name,
+		Slug:                   &slug,
+		Description:            optString(cmd, flagDescription),
+		Visibility:             optEnum[client.CreateStatusPageRequestVisibility](cmd, flagVisibility),
+		Language:               optString(cmd, flagLanguage),
+		CustomCss:              customCSS,
+		HistoryPeriod:          optString(cmd, flagHistoryPeriod),
+		HistoryDays:            optInt(cmd, flagHistoryDays),
+		ShowAvailability:       boolPair(cmd, flagShowAvailability, flagHideAvailability),
+		ShowResponseTime:       boolPair(cmd, flagShowResponseTime, flagHideResponseTime),
+		RefreshIntervalSeconds: optInt(cmd, flagRefreshInterval),
 	}
 
 	if cmd.Bool(flagDefault) {
@@ -472,18 +474,19 @@ func statusPagesUpdateAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	body := client.UpdateStatusPageJSONRequestBody{
-		Name:             optString(cmd, flagName),
-		Slug:             optString(cmd, keySlug),
-		Description:      optString(cmd, flagDescription),
-		Visibility:       optEnum[client.UpdateStatusPageRequestVisibility](cmd, flagVisibility),
-		Language:         optString(cmd, flagLanguage),
-		CustomCss:        customCSS,
-		HistoryPeriod:    optString(cmd, flagHistoryPeriod),
-		HistoryDays:      optInt(cmd, flagHistoryDays),
-		IsDefault:        boolPair(cmd, flagDefault, flagNoDefault),
-		Enabled:          boolPair(cmd, flagEnabled, flagDisabled),
-		ShowAvailability: boolPair(cmd, flagShowAvailability, flagHideAvailability),
-		ShowResponseTime: boolPair(cmd, flagShowResponseTime, flagHideResponseTime),
+		Name:                   optString(cmd, flagName),
+		Slug:                   optString(cmd, keySlug),
+		Description:            optString(cmd, flagDescription),
+		Visibility:             optEnum[client.UpdateStatusPageRequestVisibility](cmd, flagVisibility),
+		Language:               optString(cmd, flagLanguage),
+		CustomCss:              customCSS,
+		HistoryPeriod:          optString(cmd, flagHistoryPeriod),
+		HistoryDays:            optInt(cmd, flagHistoryDays),
+		IsDefault:              boolPair(cmd, flagDefault, flagNoDefault),
+		Enabled:                boolPair(cmd, flagEnabled, flagDisabled),
+		ShowAvailability:       boolPair(cmd, flagShowAvailability, flagHideAvailability),
+		ShowResponseTime:       boolPair(cmd, flagShowResponseTime, flagHideResponseTime),
+		RefreshIntervalSeconds: optInt(cmd, flagRefreshInterval),
 	}
 
 	apiClient, err := cliCtx.APIHelper.GetClient(ctx)

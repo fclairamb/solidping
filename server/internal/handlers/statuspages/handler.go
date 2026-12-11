@@ -624,7 +624,7 @@ func (h *Handler) ViewStatusPage(writer http.ResponseWriter, req *http.Request) 
 		return h.handlePublicError(writer, req, err)
 	}
 
-	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAgeFor(page.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, page)
 }
@@ -643,7 +643,7 @@ func (h *Handler) ViewDefaultStatusPage(writer http.ResponseWriter, req *http.Re
 		return h.handlePublicError(writer, req, err)
 	}
 
-	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAgeFor(page.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, page)
 }
@@ -706,7 +706,7 @@ func (h *Handler) ViewStatusPageSummary(writer http.ResponseWriter, req *http.Re
 		GeneratedAt: time.Now().UTC(),
 	}
 
-	statuspagecache.Apply(writer.Header(), summary.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), summary.Visibility, statuspagecache.PageMaxAgeFor(summary.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, response)
 }
@@ -943,6 +943,10 @@ func (h *Handler) handleCreatePageError(writer http.ResponseWriter, request *htt
 		return h.WriteValidationError(writer, "Invalid auto-publish delay", []base.ValidationErrorField{
 			{Name: "autoPublishDelaySeconds", Message: "Must be between 0 and 86400"},
 		})
+	case errors.Is(err, ErrInvalidRefreshInterval):
+		return h.WriteValidationError(writer, "Invalid refresh interval", []base.ValidationErrorField{
+			{Name: "refreshIntervalSeconds", Message: "Must be one of: 0, 15, 30, 60, 300"},
+		})
 	case errors.Is(err, ErrInvalidMaintenanceDays):
 		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
 			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
@@ -1003,6 +1007,10 @@ func (h *Handler) handleUpdatePageError(writer http.ResponseWriter, request *htt
 	case errors.Is(err, ErrInvalidAutoPublishDelay):
 		return h.WriteValidationError(writer, "Invalid auto-publish delay", []base.ValidationErrorField{
 			{Name: "autoPublishDelaySeconds", Message: "Must be between 0 and 86400"},
+		})
+	case errors.Is(err, ErrInvalidRefreshInterval):
+		return h.WriteValidationError(writer, "Invalid refresh interval", []base.ValidationErrorField{
+			{Name: "refreshIntervalSeconds", Message: "Must be one of: 0, 15, 30, 60, 300"},
 		})
 	case errors.Is(err, ErrInvalidMaintenanceDays):
 		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
