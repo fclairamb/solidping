@@ -30,7 +30,6 @@ export function CapacityBanner({ org }: { org: string }) {
   const location = useLocation();
   const isSuperAdmin = Boolean(user?.isSuperAdmin) && !user?.impersonation;
   const { data: last } = useLastSchedulingReview(isSuperAdmin);
-  const { data: regionsData } = useRegions(org);
   const [dismissed, setDismissed] = useState<string | null>(readDismissed);
 
   if (!isSuperAdmin || !last) {
@@ -81,9 +80,7 @@ export function CapacityBanner({ org }: { org: string }) {
         <ul className="list-disc pl-4">
           {flagged.map((r) => (
             <li key={r.region}>
-              {t(`server:capacity.banner.${r.verdict === "add" ? "regionAdd" : "regionRemove"}`, {
-                region: capacityRegionLabel(t, regionsData?.regions, r.region),
-              })}
+              <FlaggedRegion org={org} region={r.region} add={r.verdict === "add"} />
             </li>
           ))}
         </ul>
@@ -97,5 +94,22 @@ export function CapacityBanner({ org }: { org: string }) {
         </Link>
       </AlertDescription>
     </Alert>
+  );
+}
+
+// FlaggedRegion names one flagged region. It holds the region-definitions
+// query so that the query only mounts while the banner shows: mounted on every
+// page from the org layout, it kept a cached copy alive that pages creating
+// regions then read stale.
+function FlaggedRegion({ org, region, add }: { org: string; region: string; add: boolean }) {
+  const { t } = useTranslation(["server"]);
+  const { data: regionsData } = useRegions(org);
+
+  return (
+    <>
+      {t(`server:capacity.banner.${add ? "regionAdd" : "regionRemove"}`, {
+        region: capacityRegionLabel(t, regionsData?.regions, region),
+      })}
+    </>
   );
 }
