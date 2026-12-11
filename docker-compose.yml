@@ -1,10 +1,13 @@
 # Production install: SolidPing + PostgreSQL, released image, persistent volumes.
 #
 #   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+#   echo "SP_ADMIN_PASSWORD=choose-a-password" >> .env
 #   docker compose up -d
 #
 # Then open http://localhost:4000 and sign in as admin@solidping.io with the
-# password printed once at the first start:
+# SP_ADMIN_PASSWORD value; the first login asks for a new password. Without
+# SP_ADMIN_PASSWORD, the password is generated and printed once at the first
+# start:
 #   docker compose logs solidping | grep "First login"
 #
 # No credential has a default: `docker compose up` refuses to start until .env
@@ -59,6 +62,9 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/solidping?sslmode=disable
+      # First password of admin@solidping.io, read when the account is created
+      # (and to recover it until it is changed). Empty: generated and logged.
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
       # Encrypts stored secrets. Keep it stable: a different key cannot read them.
       # A key set in .env wins; otherwise the server generates one in the file.
       SP_ENCRYPTION_MASTER_KEY: ${SP_ENCRYPTION_MASTER_KEY:-}

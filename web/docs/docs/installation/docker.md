@@ -21,8 +21,13 @@ docker run -d \
   --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
+  -e SP_ADMIN_PASSWORD='choose-a-password' \
   ghcr.io/fclairamb/solidping:latest
 ```
+
+`SP_ADMIN_PASSWORD` is the password of the first login (see
+[Accessing the Dashboard](#accessing-the-dashboard)). Leave it out and one is
+generated and printed in the logs instead.
 
 `--hostname` keeps the worker's name the same when the container is recreated
 (on each upgrade). Without it, the name is the container ID: each recreate
@@ -43,6 +48,7 @@ docker run -d \
   -v solidping-data:/data \
   -e SP_DB_TYPE=postgres \
   -e SP_DB_URL="postgresql://user:password@host:5432/solidping" \
+  -e SP_ADMIN_PASSWORD='choose-a-password' \
   ghcr.io/fclairamb/solidping:latest
 ```
 
@@ -100,6 +106,7 @@ Fix it in one of three ways:
 
 | Variable | Image default | Bare-binary default | Description |
 |----------|---------|---------|-------------|
+| `SP_ADMIN_PASSWORD` | - | - | First password of `admin@solidping.io`, asked to change at the first login. Unset: generated and printed once in the logs |
 | `SP_DB_TYPE` | `sqlite` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory` |
 | `SP_DB_URL` | - | - | PostgreSQL connection string (required if `SP_DB_TYPE=postgres`) |
 | `SP_DB_DIR` | `/data` | `.` | Directory for SQLite database file |
@@ -144,6 +151,7 @@ services:
     environment:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://solidping:solidping@postgres:5432/solidping?sslmode=disable
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
     volumes:
       - solidping-data:/data
     depends_on:
@@ -155,10 +163,12 @@ volumes:
   solidping-data:
 ```
 
-Start the services:
+Choose the first admin password in a `.env` file next to it, then start the
+services:
 
 ```bash
-docker-compose up -d
+echo "SP_ADMIN_PASSWORD=choose-a-password" > .env
+docker compose up -d
 ```
 
 ## Accessing the Dashboard
@@ -167,12 +177,13 @@ Once running, access the dashboard at [http://localhost:4000](http://localhost:4
 
 **First login:**
 - Email: `admin@solidping.io`
-- Password: generated at the first start and printed once in the logs:
-  `docker logs <container> 2>&1 | grep "First login"` (Compose:
-  `docker compose logs solidping | grep "First login"`)
+- Password: the value of `SP_ADMIN_PASSWORD`
 
-To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first
-start. Lost the generated one? Restart with `SP_ADMIN_PASSWORD` set: see
+`SP_ADMIN_PASSWORD` is read when the account is created, on the first start.
+Without it, SolidPing generates a password and prints it once in the logs:
+`docker logs <container> 2>&1 | grep "First login"` (Compose:
+`docker compose logs solidping | grep "First login"`). Lost it? Restart with
+`SP_ADMIN_PASSWORD` set: see
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning First login sets a new password

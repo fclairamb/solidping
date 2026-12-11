@@ -39,6 +39,8 @@ services:
       SP_DB_TYPE: postgres
       SP_DB_URL: postgresql://postgres:postgres@postgres:5432/postgres?sslmode=disable
       SP_LOG_LEVEL: debug
+      # Password of the first login as admin@solidping.io.
+      SP_ADMIN_PASSWORD: choose-a-password
     volumes:
       - solidping-data:/data
     depends_on:
@@ -69,8 +71,14 @@ volumes, no default credential). From a clone:
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+echo "SP_ADMIN_PASSWORD=choose-a-password" >> .env
 docker compose up -d
 ```
+
+Then open [http://localhost:4000](http://localhost:4000) and sign in as
+`admin@solidping.io` with the `SP_ADMIN_PASSWORD` value. The first login asks
+for a new password. Without `SP_ADMIN_PASSWORD` in `.env`, the password is
+generated and printed once: `docker compose logs solidping | grep "First login"`.
 
 `docker compose up` refuses to start until `.env` sets the password. Every
 secret SolidPing stores (check credentials, integration tokens, the JWT signing
@@ -118,6 +126,7 @@ services:
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
       SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
       SP_ENCRYPTION_GENERATE_KEY: "true"
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
       SP_EMAIL_ENABLED: "true"
       SP_EMAIL_HOST: ${SMTP_HOST}
       SP_EMAIL_PORT: "587"
@@ -213,6 +222,7 @@ services:
       SP_DB_URL: postgresql://solidping:${POSTGRES_PASSWORD}@postgres:5432/solidping?sslmode=disable
       SP_ENCRYPTION_MASTER_KEY_FILE: /data/encryption.key
       SP_ENCRYPTION_GENERATE_KEY: "true"
+      SP_ADMIN_PASSWORD: ${SP_ADMIN_PASSWORD:-}
     volumes:
       - solidping-data:/data
     labels:
