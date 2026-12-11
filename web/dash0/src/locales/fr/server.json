@@ -22,6 +22,13 @@
     "activation": "Activation",
     "usage": "Utilisation"
   },
+  "tabGroups": {
+    "general": "Général",
+    "security": "Sécurité",
+    "integrations": "Intégrations",
+    "runtime": "Exécution",
+    "business": "Commercial"
+  },
   "aggregation": {
     "title": "Agrégation",
     "description": "Configurez la durée de conservation des résultats bruts et agrégés avant leur compaction dans le palier suivant. Ces fenêtres sont globales, à l'échelle du système. Les modifications prennent effet au prochain passage du job d'agrégation — aucun redémarrage nécessaire.",

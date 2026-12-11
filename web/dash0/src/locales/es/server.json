@@ -22,6 +22,13 @@
     "activation": "Activación",
     "usage": "Uso"
   },
+  "tabGroups": {
+    "general": "General",
+    "security": "Seguridad",
+    "integrations": "Integraciones",
+    "runtime": "Ejecución",
+    "business": "Negocio"
+  },
   "aggregation": {
     "title": "Agregación",
     "description": "Configura cuánto tiempo se conservan los resultados en bruto y agregados antes de compactarse al siguiente nivel. Estas ventanas son globales, de todo el sistema. Los cambios se aplican en la próxima ejecución del trabajo de agregación, sin necesidad de reiniciar.",

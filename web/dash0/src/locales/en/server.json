@@ -22,6 +22,13 @@
     "activation": "Activation",
     "usage": "Usage"
   },
+  "tabGroups": {
+    "general": "General",
+    "security": "Security",
+    "integrations": "Integrations",
+    "runtime": "Runtime",
+    "business": "Business"
+  },
   "aggregation": {
     "title": "Aggregation",
     "description": "Configure how long raw and rolled-up check results are kept before being compacted into the next tier. These are global, system-wide windows. Changes take effect on the aggregation job's next run — no restart required.",
