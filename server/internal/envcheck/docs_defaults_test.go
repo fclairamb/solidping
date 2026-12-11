@@ -93,6 +93,9 @@ func splitRow(line string) []string {
 var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_SERVER_CHECK_WORKER_NB": intOf(func(c *config.Config) int { return c.Server.CheckWorker.Nb }),
 	"SP_SERVER_JOB_WORKER_NB":   intOf(func(c *config.Config) int { return c.Server.JobWorker.Nb }),
+	"SP_SCHEDULING_FAST_LANE_RESERVED": intOf(func(c *config.Config) int {
+		return c.Server.Scheduling.FastLaneReserved
+	}),
 	"SP_SCHEDULING_REVIEW_APPLY_SPREAD": boolOf(func(c *config.Config) bool {
 		return c.Server.Scheduling.ReviewApplySpread
 	}),
