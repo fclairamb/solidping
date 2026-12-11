@@ -103,7 +103,10 @@ One table, `knowledge_entries`, versioned:
     matches; otherwise listed by title so the agent can fetch it.
   - `note`: a learned fact, short ("happens on the 1st of the month when the backup runs"). Written
     by humans or agents.
-- `status`: `active`, `proposed` (written by an agent, awaiting human review, Q4), `archived`.
+- `status`: `active` or `archived`. An entry written by an agent is `active` at once but carries
+  `validated_at` / `validated_by` empty until a human validates it (decision Q4): the agent and
+  the preview show it as "unvalidated, written by an agent", and the Knowledge tab lists it in a
+  review queue where a human validates, edits or archives it.
 - `author_type` (`user`, `agent`) + `author_uid` (user, or the A2A integration / token).
 - `body` capped (e.g. 16 KB for context, 32 KB for a runbook), `title`, timestamps, soft delete.
 - `knowledge_entry_versions`: every edit keeps the previous body, author and time; revert = a new
@@ -223,11 +226,11 @@ rule that decided. Never the command output beyond the truncated result.
 ### 9. Surfaces
 
 - Dashboard: a **Knowledge** tab on the check group and check pages (context editor in Markdown,
-  runbooks list, notes with "proposed by agent" review queue), an **Autonomy** card (level badge,
+  runbooks list, notes with an "unvalidated, by agent" review queue), an **Autonomy** card (level badge,
   inherited from where, allow / never lists), the "What the agent sees" preview, and approval
   cards on the incident page.
-- MCP: `get_ops_context`, `list_knowledge`, `write_note` (creates `proposed` unless the human
-  token can edit), `request_action`, `get_action_request`, `report_action_result`.
+- MCP: `get_ops_context`, `list_knowledge`, `write_note` (an agent's note is active but
+  unvalidated until a human validates it), `request_action`, `get_action_request`, `report_action_result`.
 - REST + OpenAPI for all of it; config as code: knowledge and policies exported and applied with
   the checks (`sp apply`, Terraform), so teams can keep runbooks in git.
 - Docs: one page "AI agents: knowledge and autonomy", including the enforcement limit.
@@ -242,26 +245,48 @@ rule that decided. Never the command output beyond the truncated result.
 
 Each phase is its own spec and PR once the open questions are answered.
 
+## Decisions (Florent, 2026-12-11)
+
+- **Q1**: a check group is the host or system. No host entity.
+- **Q4**: agent notes do not wait for approval to be used, but human validation is wanted: they
+  are active at once, marked unvalidated until a human validates them (section 2).
+- **Q5**: only admins raise a scope above `propose` or raise the org ceiling, for now.
+
 ## Open questions for Florent
 
-- **Q1. Host entity.** Is "a check group is the host" enough, or do you want a first-class host
+- ~~Q1~~ answered. **Q1. Host entity.** Is "a check group is the host" enough, or do you want a first-class host
   (name, addresses, OS, owner) that checks and groups point to? Recommended: groups plus an
   optional `kind` hint; revisit if people ask.
 - **Q2. Naming.** "Knowledge", "Runbooks", "Ops notes", "Context"? Recommended: tab "Knowledge",
   entries "Context", "Runbooks", "Notes".
 - **Q3. Structure of context.** Pure Markdown, or a few typed fields too (owner, access method,
   log location, criticality)? Recommended: Markdown plus 3-4 optional fields the UI prompts for.
-- **Q4. Agent writes.** Should agent notes land as `proposed` (human accepts) or `active` with a
+- ~~Q4~~ answered. **Q4. Agent writes.** Should agent notes land as `proposed` (human accepts) or `active` with a
   visible "by agent" badge and one-click revert? Recommended: `proposed` by default, per-org switch
   to auto-accept.
-- **Q5. Who may raise autonomy.** Admin only above `propose`, or also a team with edit on the
+- ~~Q5~~ answered. **Q5. Who may raise autonomy.** Admin only above `propose`, or also a team with edit on the
   group? Recommended: admin only; teams can only lower it or add never rules.
 - **Q6. Action vocabulary.** Fixed list of verbs with risk classes, or free-form with a risk
   chosen by the agent? Recommended: fixed list, free-form treated as disruptive.
-- **Q7. Enforced execution.** Do we want SolidPing to *perform* some actions (a predefined HTTP
-  call or webhook per runbook step, signed like the outbound integrations), so the policy is
-  enforced rather than declared? Running commands through deported agents is not recommended: it
-  breaks their "can only run checks" guarantee.
+- **Q7. Enforced execution.** Proposal: **actions** declared in SolidPing by humans, which
+  SolidPing performs itself, so the policy is enforced instead of declared.
+  - An action belongs to a scope (org, group, check): name, verb and risk class (section 4), and an
+    outbound HTTP call: method, URL, headers, body template, secrets sealed like check secrets.
+    The target is the customer's own automation: a script endpoint on the host, a CI workflow
+    dispatch, a job runner, a Kubernetes or cloud API, the ntfy topic a script listens on.
+  - Parameters are a fixed, typed list (`service: nginx|php-fpm`), never free text pasted into a
+    command, so an agent cannot turn "restart" into anything else.
+  - The agent calls `run_action` (MCP) or the REST twin. The policy is evaluated exactly as in the
+    broker; if allowed or approved, SolidPing makes the call through the egress guard, records the
+    response, then runs the check again to verify. The agent never holds the credential, so it
+    cannot run the action without SolidPing, or run anything SolidPing does not offer.
+  - Humans get the same actions as buttons on the incident page and in chat ("Restart nginx"),
+    useful with no AI at all, and the runbook steps can point to them.
+  - Not proposed: running commands through deported agents (they can only run checks, which is
+    their security promise) or proxying other MCP servers through SolidPing (heavy, and every
+    downstream tool would need its own risk class).
+  - Fits after phase 3, as phase 4; the broker of section 5 stays for actions the agent runs with
+    its own tools.
 - **Q8. Agent-first paging.** Is delaying the human page while the agent works acceptable for
   your users, and what default (off, or 5 min)? Recommended: off by default.
 - **Q9. Import from git.** Sync runbooks from a repo folder (one Markdown file per group slug)
