@@ -1256,7 +1256,14 @@
     "saslUsernameOptional": "SASL Username (optional)",
     "saslPasswordOptional": "SASL Password (optional)",
     "testMessageProduction": "Test message production (requires topic)",
-    "useTlsPort8883": "Use TLS (port defaults to 8883)"
+    "useTlsPort8883": "Use TLS (port defaults to 8883)",
+    "mqttSubscribeTopic": "Topic to read",
+    "mqttSubscribeMode": "Read a device's messages",
+    "mqttSubscribeModeHelp": "Instead of a test round trip, wait for a message on the topic (wildcards allowed) and check it. Use it for IoT devices such as a Bambu Lab printer.",
+    "mqttRequestTopic": "Request topic (optional)",
+    "mqttRequestPayload": "Request payload (optional)",
+    "mqttWaitForPath": "Wait for JSON path (optional)",
+    "mqttWaitForPathHelp": "Messages that are not JSON or lack this path are skipped, so partial updates do not decide the result."
   },
   "misc": {
     "serverNameSniOptional": "Server Name (SNI, optional)",
@@ -1600,7 +1607,8 @@
     "systemdUnitInvalid": "Unit name may only contain letters, digits and :_.@- (at most 256 characters, not starting with -)",
     "hostDiskPathInvalid": "Disk path must be absolute",
     "hostPercentInvalid": "Percent must be a number in (0, 100]",
-    "hostOrderInvalid": "Warning must be below critical"
+    "hostOrderInvalid": "Warning must be below critical",
+    "topicRequired": "Topic is required"
   },
   "health": {
     "format": "Health format",

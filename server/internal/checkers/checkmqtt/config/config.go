@@ -13,7 +13,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ohler55/ojg/jp"
+
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	httpconfig "github.com/fclairamb/solidping/server/internal/checkers/checkhttp/config"
 )
 
 const (
@@ -26,6 +29,21 @@ const (
 	// exported so the parent checker package can alias it.
 	DefaultTimeout = 10 * time.Second
 	maxTimeout     = 30 * time.Second
+
+	// ModeRoundtrip publishes a test message and waits for it back (default).
+	ModeRoundtrip = "roundtrip"
+	// ModeSubscribe reads a device's own messages on `topic` and asserts on them.
+	ModeSubscribe = "subscribe"
+
+	// MaxRequestPayload caps `requestPayload`.
+	MaxRequestPayload = 64 * 1024
+
+	keyMode               = "mode"
+	keyRequestTopic       = "requestTopic"
+	keyRequestPayload     = "requestPayload"
+	keyWaitForPath        = "waitForPath"
+	keyJSONPathAssertions = "jsonPathAssertions"
+	keyVerifySsl          = "verifySsl"
 )
 
 // MQTTConfig holds the configuration for MQTT broker health checks.
@@ -37,6 +55,31 @@ type MQTTConfig struct {
 	Topic    string        `json:"topic,omitempty"`
 	TLS      bool          `json:"tls,omitempty"`
 	Timeout  time.Duration `json:"timeout,omitempty"`
+
+	// Mode is ModeRoundtrip ("" means roundtrip) or ModeSubscribe.
+	Mode string `json:"mode,omitempty"`
+	// RequestTopic and RequestPayload (subscribe mode) are published once the
+	// subscription is in place, to make a device send its state.
+	RequestTopic   string `json:"requestTopic,omitempty"`
+	RequestPayload string `json:"requestPayload,omitempty"`
+	// WaitForPath (subscribe mode) is a JSONPath: a message that is not JSON or
+	// lacks it is skipped, so partial updates do not decide the verdict.
+	WaitForPath string `json:"waitForPath,omitempty"`
+	// JSONPathAssertions (subscribe mode) is the http check's assertion tree,
+	// applied to the accepted message.
+	JSONPathAssertions *httpconfig.AssertionNode `json:"jsonPathAssertions,omitempty"`
+	// VerifySsl at false skips TLS certificate verification (nil verifies).
+	VerifySsl *bool `json:"verifySsl,omitempty"`
+}
+
+// IsSubscribe reports whether the check reads messages instead of a round trip.
+func (c *MQTTConfig) IsSubscribe() bool {
+	return c.Mode == ModeSubscribe
+}
+
+// SkipTLSVerify reports whether certificate verification is turned off.
+func (c *MQTTConfig) SkipTLSVerify() bool {
+	return c.VerifySsl != nil && !*c.VerifySsl
 }
 
 // FromMap populates the configuration from a map.
@@ -92,6 +135,44 @@ func (c *MQTTConfig) FromMap(configMap map[string]any) error {
 		return checkerdef.NewConfigError("timeout", "must be a string")
 	}
 
+	return c.subscribeFromMap(configMap)
+}
+
+// subscribeFromMap reads the subscribe-mode keys and verifySsl.
+func (c *MQTTConfig) subscribeFromMap(configMap map[string]any) error {
+	strFields := []struct {
+		key string
+		dst *string
+	}{
+		{keyMode, &c.Mode},
+		{keyRequestTopic, &c.RequestTopic},
+		{keyRequestPayload, &c.RequestPayload},
+		{keyWaitForPath, &c.WaitForPath},
+	}
+
+	for _, f := range strFields {
+		if v, ok := configMap[f.key].(string); ok {
+			*f.dst = v
+		} else if configMap[f.key] != nil {
+			return checkerdef.NewConfigError(f.key, "must be a string")
+		}
+	}
+
+	if v, ok := configMap[keyVerifySsl].(bool); ok {
+		c.VerifySsl = &v
+	} else if configMap[keyVerifySsl] != nil {
+		return checkerdef.NewConfigError(keyVerifySsl, "must be a boolean")
+	}
+
+	if raw := configMap[keyJSONPathAssertions]; raw != nil {
+		node, err := httpconfig.ParseAssertionNode(raw)
+		if err != nil {
+			return checkerdef.NewConfigError(keyJSONPathAssertions, err.Error())
+		}
+
+		c.JSONPathAssertions = node
+	}
+
 	return nil
 }
 
@@ -125,7 +206,39 @@ func (c *MQTTConfig) GetConfig() map[string]any {
 		cfg["timeout"] = c.Timeout.String()
 	}
 
+	c.addSubscribeConfig(cfg)
+
 	return cfg
+}
+
+// addSubscribeConfig writes the subscribe-mode keys and verifySsl, each only
+// when set, so an untouched roundtrip config never gains a key.
+func (c *MQTTConfig) addSubscribeConfig(cfg map[string]any) {
+	if c.Mode != "" && c.Mode != ModeRoundtrip {
+		cfg[keyMode] = c.Mode
+	}
+
+	if c.RequestTopic != "" {
+		cfg[keyRequestTopic] = c.RequestTopic
+	}
+
+	if c.RequestPayload != "" {
+		cfg[keyRequestPayload] = c.RequestPayload
+	}
+
+	if c.WaitForPath != "" {
+		cfg[keyWaitForPath] = c.WaitForPath
+	}
+
+	if c.JSONPathAssertions != nil {
+		if m, ok := httpconfig.AssertionToMap(c.JSONPathAssertions); ok {
+			cfg[keyJSONPathAssertions] = m
+		}
+	}
+
+	if c.SkipTLSVerify() {
+		cfg[keyVerifySsl] = false
+	}
 }
 
 // Validate checks if the configuration is valid.
@@ -144,8 +257,71 @@ func (c *MQTTConfig) Validate() error {
 		)
 	}
 
-	if c.Topic != "" && (strings.Contains(c.Topic, "#") || strings.Contains(c.Topic, "+")) {
+	switch c.Mode {
+	case "", ModeRoundtrip:
+		return c.validateRoundtrip()
+	case ModeSubscribe:
+		return c.validateSubscribe()
+	default:
+		return checkerdef.NewConfigErrorf(keyMode, "must be %q or %q", ModeRoundtrip, ModeSubscribe)
+	}
+}
+
+func hasWildcard(topic string) bool {
+	return strings.Contains(topic, "#") || strings.Contains(topic, "+")
+}
+
+func (c *MQTTConfig) validateRoundtrip() error {
+	if c.Topic != "" && hasWildcard(c.Topic) {
 		return checkerdef.NewConfigError("topic", "must not contain wildcards (# or +)")
+	}
+
+	subscribeOnly := []struct {
+		key string
+		set bool
+	}{
+		{keyRequestTopic, c.RequestTopic != ""},
+		{keyRequestPayload, c.RequestPayload != ""},
+		{keyWaitForPath, c.WaitForPath != ""},
+		{keyJSONPathAssertions, c.JSONPathAssertions != nil},
+	}
+
+	for _, f := range subscribeOnly {
+		if f.set {
+			return checkerdef.NewConfigErrorf(f.key, "only applies with mode %q", ModeSubscribe)
+		}
+	}
+
+	return nil
+}
+
+func (c *MQTTConfig) validateSubscribe() error {
+	if c.Topic == "" {
+		return checkerdef.NewRequiredConfigError("topic")
+	}
+
+	if c.RequestTopic != "" && hasWildcard(c.RequestTopic) {
+		return checkerdef.NewConfigError(keyRequestTopic, "must not contain wildcards (# or +)")
+	}
+
+	if c.RequestPayload != "" && c.RequestTopic == "" {
+		return checkerdef.NewConfigError(keyRequestPayload, "needs requestTopic")
+	}
+
+	if len(c.RequestPayload) > MaxRequestPayload {
+		return checkerdef.NewConfigErrorf(keyRequestPayload, "must be at most %d bytes", MaxRequestPayload)
+	}
+
+	if c.WaitForPath != "" {
+		if _, err := jp.ParseString(c.WaitForPath); err != nil {
+			return checkerdef.NewConfigErrorf(keyWaitForPath, "invalid JSONPath: %s", err)
+		}
+	}
+
+	if c.JSONPathAssertions != nil {
+		if err := c.JSONPathAssertions.Validate(); err != nil {
+			return checkerdef.NewConfigError(keyJSONPathAssertions, err.Error())
+		}
 	}
 
 	return nil

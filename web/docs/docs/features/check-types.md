@@ -1387,6 +1387,23 @@ mqtts://hostname:8883  # With TLS
 | Host | MQTT broker | `mqtt.example.com` |
 | Port | MQTT port | `1883` |
 | Timeout | Connection timeout | `10s` |
+| TLS | Connect over TLS (port defaults to 8883) | `true` |
+| Verify TLS certificate (`verifySsl`) | `false` accepts a self-signed certificate | `false` |
+
+By default the check publishes a test message on `topic` and waits for it to come back.
+
+**Subscribe mode** (`mode: subscribe`) reads a device's own messages instead: it subscribes to
+`topic` (wildcards allowed), publishes `requestPayload` on `requestTopic` if set, and judges the
+first message it accepts.
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `requestTopic` / `requestPayload` | Sent once subscribed, to make the device publish its state | `device/SN/request` |
+| `waitForPath` | Skip messages that are not JSON or lack this JSONPath | `$.print.gcode_state` |
+| `jsonPathAssertions` | The HTTP check's assertion tree, applied to the message | `$.state` eq `online` |
+
+No accepted message before the timeout is a timeout; a failed assertion is down. See
+[3D printers](./3d-printers.md) for a complete example.
 
 ## Telephony
 
