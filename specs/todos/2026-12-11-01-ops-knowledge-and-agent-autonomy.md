@@ -251,22 +251,30 @@ Each phase is its own spec and PR once the open questions are answered.
 - **Q4**: agent notes do not wait for approval to be used, but human validation is wanted: they
   are active at once, marked unvalidated until a human validates them (section 2).
 - **Q5**: only admins raise a scope above `propose` or raise the org ceiling, for now.
+- **Q2**: the dashboard tab is "Knowledge"; entries are "Context", "Runbooks" and "Notes".
+- **Q3**: context is Markdown plus a few optional typed fields the UI prompts for: owner, access
+  method, log location, criticality.
+- **Q6**: a fixed verb list with risk classes; any other verb is accepted and treated as
+  `disruptive`.
+- **Q8**: the agent-first window is optional per escalation step and off by default.
+- **Q9**: no git sync in v1; knowledge goes through `sp apply` and Terraform. Revisit if asked.
+- **Q10**: every plan gets everything for now, self-hosted and SaaS; no new entitlement field.
 
 ## Open questions for Florent
 
 - ~~Q1~~ answered. **Q1. Host entity.** Is "a check group is the host" enough, or do you want a first-class host
   (name, addresses, OS, owner) that checks and groups point to? Recommended: groups plus an
   optional `kind` hint; revisit if people ask.
-- **Q2. Naming.** "Knowledge", "Runbooks", "Ops notes", "Context"? Recommended: tab "Knowledge",
+- ~~Q2~~ answered. **Q2. Naming.** "Knowledge", "Runbooks", "Ops notes", "Context"? Recommended: tab "Knowledge",
   entries "Context", "Runbooks", "Notes".
-- **Q3. Structure of context.** Pure Markdown, or a few typed fields too (owner, access method,
+- ~~Q3~~ answered. **Q3. Structure of context.** Pure Markdown, or a few typed fields too (owner, access method,
   log location, criticality)? Recommended: Markdown plus 3-4 optional fields the UI prompts for.
 - ~~Q4~~ answered. **Q4. Agent writes.** Should agent notes land as `proposed` (human accepts) or `active` with a
   visible "by agent" badge and one-click revert? Recommended: `proposed` by default, per-org switch
   to auto-accept.
 - ~~Q5~~ answered. **Q5. Who may raise autonomy.** Admin only above `propose`, or also a team with edit on the
   group? Recommended: admin only; teams can only lower it or add never rules.
-- **Q6. Action vocabulary.** Fixed list of verbs with risk classes, or free-form with a risk
+- ~~Q6~~ answered. **Q6. Action vocabulary.** Fixed list of verbs with risk classes, or free-form with a risk
   chosen by the agent? Recommended: fixed list, free-form treated as disruptive.
 - **Q7. Enforced execution.** Proposal: **actions** declared in SolidPing by humans, which
   SolidPing performs itself, so the policy is enforced instead of declared.
@@ -287,9 +295,9 @@ Each phase is its own spec and PR once the open questions are answered.
     downstream tool would need its own risk class).
   - Fits after phase 3, as phase 4; the broker of section 5 stays for actions the agent runs with
     its own tools.
-- **Q8. Agent-first paging.** Is delaying the human page while the agent works acceptable for
+- ~~Q8~~ answered. **Q8. Agent-first paging.** Is delaying the human page while the agent works acceptable for
   your users, and what default (off, or 5 min)? Recommended: off by default.
-- **Q9. Import from git.** Sync runbooks from a repo folder (one Markdown file per group slug)
+- ~~Q9~~ answered. **Q9. Import from git.** Sync runbooks from a repo folder (one Markdown file per group slug)
   in addition to `sp apply`? Recommended: later, if asked.
-- **Q10. Plans.** Free on self-hosted; on SaaS, which tier gets autonomy level 3-4 and the
+- ~~Q10~~ answered. **Q10. Plans.** Free on self-hosted; on SaaS, which tier gets autonomy level 3-4 and the
   broker? (Billing entitlements would need a new field on both sides.)
