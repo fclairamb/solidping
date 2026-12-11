@@ -1,5 +1,5 @@
 ---
-status: draft (design, open questions for Florent before implementation)
+status: design agreed (Florent, 2026-12-11); implemented by the four phase specs below
 ---
 
 # Ops knowledge shared by humans and AI agents, and how far an agent may act
@@ -237,13 +237,17 @@ rule that decided. Never the command output beyond the truncated result.
 
 ## Phasing
 
-1. **Context and effective context** (sections 1-3, `context` and `note` written by humans,
-   MCP `get_ops_context`, A2A embedding, preview). Valuable without any agent.
-2. **Runbooks with triggers, agent notes with review queue, agent token kind.**
-3. **Autonomy policy and approval broker** (sections 4-5, 8), chat buttons, verification run.
-4. **Agent-first escalation window**, and possibly SolidPing-executed actions (Q7).
+This document is the design. Each phase is its own spec and PR, in this order:
 
-Each phase is its own spec and PR once the open questions are answered.
+1. [`2026-12-11-02-knowledge-context`](2026-12-11-02-knowledge-context.md): Context and Notes on
+   the org, groups and checks, the effective context, MCP and A2A, the "What the agent sees"
+   preview. Valuable without any agent.
+2. [`2026-12-11-03-runbooks-and-agent-notes`](2026-12-11-03-runbooks-and-agent-notes.md):
+   runbooks with triggers, the agent token kind, agent notes with the validation queue.
+3. [`2026-12-11-04-agent-autonomy-and-approvals`](2026-12-11-04-agent-autonomy-and-approvals.md):
+   autonomy policy, approval broker, chat buttons, verification run, agent-first window.
+4. [`2026-12-11-05-knowledge-actions`](2026-12-11-05-knowledge-actions.md): HTTP actions SolidPing
+   runs itself, offered to agents and as buttons to humans.
 
 ## Decisions (Florent, 2026-12-11)
 
@@ -259,6 +263,7 @@ Each phase is its own spec and PR once the open questions are answered.
 - **Q8**: the agent-first window is optional per escalation step and off by default.
 - **Q9**: no git sync in v1; knowledge goes through `sp apply` and Terraform. Revisit if asked.
 - **Q10**: every plan gets everything for now, self-hosted and SaaS; no new entitlement field.
+- **Q7**: yes, SolidPing runs predefined HTTP actions itself, as phase 4 (after the broker).
 
 ## Open questions for Florent
 
@@ -276,7 +281,7 @@ Each phase is its own spec and PR once the open questions are answered.
   group? Recommended: admin only; teams can only lower it or add never rules.
 - ~~Q6~~ answered. **Q6. Action vocabulary.** Fixed list of verbs with risk classes, or free-form with a risk
   chosen by the agent? Recommended: fixed list, free-form treated as disruptive.
-- **Q7. Enforced execution.** Proposal: **actions** declared in SolidPing by humans, which
+- ~~Q7~~ answered. **Q7. Enforced execution.** Proposal: **actions** declared in SolidPing by humans, which
   SolidPing performs itself, so the policy is enforced instead of declared.
   - An action belongs to a scope (org, group, check): name, verb and risk class (section 4), and an
     outbound HTTP call: method, URL, headers, body template, secrets sealed like check secrets.
