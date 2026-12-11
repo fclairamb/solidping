@@ -124,6 +124,7 @@ var docsDefaultAccessors = map[string]func(*config.Config) string{
 	"SP_ENCRYPTION_AUTO_MIGRATE":   boolOf(func(c *config.Config) bool { return c.Encryption.AutoMigrate }),
 	"SP_ENCRYPTION_GENERATE_KEY":   boolOf(func(c *config.Config) bool { return c.Encryption.GenerateKey }),
 	"SP_POSTHOG_HOST":              fixed(config.DefaultPostHogHost),
+	"SP_POSTHOG_REQUIRE_CONSENT":   boolOf(func(c *config.Config) bool { return c.PostHog.RequireConsent }),
 	"SP_RUNTIME_AUTO_MEMORY_LIMIT": boolOf(func(c *config.Config) bool { return c.Runtime.AutoMemoryLimit }),
 	"SP_RUNTIME_MEMORY_LIMIT_RATIO": func(c *config.Config) string {
 		return strconv.FormatFloat(c.Runtime.MemoryLimitRatio, 'f', -1, 64)
