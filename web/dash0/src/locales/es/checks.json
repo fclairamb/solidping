@@ -1256,7 +1256,14 @@
     "saslUsernameOptional": "Usuario SASL (opcional)",
     "saslPasswordOptional": "Contraseña SASL (opcional)",
     "testMessageProduction": "Probar la producción de mensajes (requiere tema)",
-    "useTlsPort8883": "Usar TLS (puerto predeterminado 8883)"
+    "useTlsPort8883": "Usar TLS (puerto predeterminado 8883)",
+    "mqttSubscribeTopic": "Tema a leer",
+    "mqttSubscribeMode": "Leer los mensajes de un dispositivo",
+    "mqttSubscribeModeHelp": "En lugar de un viaje de ida y vuelta de prueba, espera un mensaje en el tema (se admiten comodines) y lo comprueba. Para dispositivos IoT como una impresora Bambu Lab.",
+    "mqttRequestTopic": "Tema de la solicitud (opcional)",
+    "mqttRequestPayload": "Contenido de la solicitud (opcional)",
+    "mqttWaitForPath": "Esperar la ruta JSON (opcional)",
+    "mqttWaitForPathHelp": "Los mensajes que no son JSON o no tienen esta ruta se omiten, para que una actualización parcial no decida el resultado."
   },
   "misc": {
     "serverNameSniOptional": "Nombre del servidor (SNI, opcional)",
@@ -1600,7 +1607,8 @@
     "systemdUnitInvalid": "El nombre de la unidad solo puede contener letras, dígitos y :_.@- (256 caracteres como máximo, sin - al principio)",
     "hostDiskPathInvalid": "La ruta del disco debe ser absoluta",
     "hostPercentInvalid": "El porcentaje debe ser un número en (0, 100]",
-    "hostOrderInvalid": "La advertencia debe ser inferior al umbral crítico"
+    "hostOrderInvalid": "La advertencia debe ser inferior al umbral crítico",
+    "topicRequired": "El tema es obligatorio"
   },
   "health": {
     "format": "Formato de salud",

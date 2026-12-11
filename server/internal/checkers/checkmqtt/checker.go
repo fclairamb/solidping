@@ -84,8 +84,13 @@ func (c *MQTTChecker) Execute(
 
 	delete(connectResult.Output, "_client")
 
-	// Publish/subscribe roundtrip
-	rtResult := c.roundtrip(ctx, client, cfg, timeout)
+	// Publish/subscribe roundtrip, or read the device's own messages
+	var rtResult checkerdef.Result
+	if cfg.IsSubscribe() {
+		rtResult = c.subscribe(client, cfg, timeout)
+	} else {
+		rtResult = c.roundtrip(ctx, client, cfg, timeout)
+	}
 	for k, v := range rtResult.Metrics {
 		metrics[k] = v
 	}
@@ -128,8 +133,16 @@ func (c *MQTTChecker) connect(
 	// through the guard (the broker URI is only ever tcp:// or ssl://).
 	if dialer := checkerdef.OutboundDialer(ctx); dialer != nil {
 		host := cfg.Host
+		skipVerify := cfg.SkipTLSVerify()
 		opts.SetCustomOpenConnectionFn(func(uri *url.URL, _ mqtt.ClientOptions) (net.Conn, error) {
-			return dialTunnelledBroker(ctx, dialer, uri, host)
+			return dialTunnelledBroker(ctx, dialer, uri, host, skipVerify)
+		})
+	} else if cfg.SkipTLSVerify() {
+		// verifySsl: false, for devices with a self-signed or private-CA
+		// certificate (a Bambu Lab printer's CN is its serial number).
+		opts.SetTLSConfig(&tls.Config{
+			InsecureSkipVerify: true, // Opt-in by the check's verifySsl: false
+			MinVersion:         tls.VersionTLS12,
 		})
 	}
 
@@ -246,7 +259,7 @@ func (c *MQTTChecker) roundtrip(
 // default dial path, which the custom func replaces). serverName verifies the
 // certificate against the configured host, matching the untunneled default.
 func dialTunnelledBroker(
-	ctx context.Context, dialer checkerdef.ContextDialer, uri *url.URL, serverName string,
+	ctx context.Context, dialer checkerdef.ContextDialer, uri *url.URL, serverName string, skipVerify bool,
 ) (net.Conn, error) {
 	conn, err := dialer.DialContext(ctx, "tcp", uri.Host)
 	if err != nil {
@@ -255,7 +268,11 @@ func dialTunnelledBroker(
 
 	switch uri.Scheme {
 	case "ssl", "tls", "mqtts", "wss":
-		tlsConn := tls.Client(conn, &tls.Config{ServerName: serverName, MinVersion: tls.VersionTLS12})
+		tlsConn := tls.Client(conn, &tls.Config{
+			ServerName:         serverName,
+			MinVersion:         tls.VersionTLS12,
+			InsecureSkipVerify: skipVerify, // Opt-in by the check's verifySsl: false
+		})
 		if err := tlsConn.HandshakeContext(ctx); err != nil {
 			_ = conn.Close()
 

@@ -6,6 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  JsonAssertionEditor,
+  type AssertionNode,
+} from "@/components/checks/json-assertion-editor";
 import { getFieldError } from "@/hooks/use-check-validation";
 import type { CheckTypeModule } from "./index";
 import type { CheckConfig, CheckTypeFieldsProps, FieldErrors } from "./common";
@@ -548,11 +553,38 @@ export interface MqttState {
   password: string;
   topic: string;
   tls: boolean;
+  // Subscribe mode (spec 2026-12-10-01): read a device's own messages
+  // instead of the publish/subscribe round trip.
+  subscribe: boolean;
+  requestTopic: string;
+  requestPayload: string;
+  waitForPath: string;
+  jsonPathAssertions: AssertionNode | null;
+  verifySsl: boolean;
+}
+
+function seedMqttAssertions(config: CheckConfig): AssertionNode | null {
+  const raw = config.jsonPathAssertions;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  return raw as AssertionNode;
 }
 
 export const mqttModule: CheckTypeModule<MqttState> = {
   types: ["mqtt"],
-  ownedKeys: ["host", "port", "username", "password", "topic", "tls"],
+  ownedKeys: [
+    "host",
+    "port",
+    "username",
+    "password",
+    "topic",
+    "tls",
+    "mode",
+    "requestTopic",
+    "requestPayload",
+    "waitForPath",
+    "jsonPathAssertions",
+    "verifySsl",
+  ],
   fromConfig: (config) => ({
     host: getConfigField(config, "host"),
     port: getConfigField(config, "port"),
@@ -560,6 +592,12 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     password: getConfigField(config, "password"),
     topic: getConfigField(config, "topic"),
     tls: getConfigField(config, "tls") === "true",
+    subscribe: getConfigField(config, "mode") === "subscribe",
+    requestTopic: getConfigField(config, "requestTopic"),
+    requestPayload: getConfigField(config, "requestPayload"),
+    waitForPath: getConfigField(config, "waitForPath"),
+    jsonPathAssertions: seedMqttAssertions(config),
+    verifySsl: config.verifySsl !== false,
   }),
   toConfig: (state) => {
     const cfg: CheckConfig = {};
@@ -569,7 +607,26 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     if (state.password) cfg.password = state.password;
     if (state.topic) cfg.topic = state.topic;
     if (state.tls) cfg.tls = true;
-    return { config: cfg, errors: hostRequired(state.host) };
+    if (state.tls && !state.verifySsl) cfg.verifySsl = false;
+    const errors = hostRequired(state.host);
+    if (state.subscribe) {
+      cfg.mode = "subscribe";
+      if (state.requestTopic) cfg.requestTopic = state.requestTopic;
+      if (state.requestTopic && state.requestPayload) {
+        cfg.requestPayload = state.requestPayload;
+      }
+      if (state.waitForPath) cfg.waitForPath = state.waitForPath;
+      if (state.jsonPathAssertions) {
+        cfg.jsonPathAssertions = state.jsonPathAssertions;
+      }
+      if (!state.topic) {
+        errors.push({
+          name: "topic",
+          message: validationMessage("topicRequired"),
+        });
+      }
+    }
+    return { config: cfg, errors };
   },
   Fields: MqttFields,
 };
@@ -641,11 +698,17 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
         </div>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="topic">{t("messaging.topicOptional")}</Label>
+        <Label htmlFor="topic">
+          {state.subscribe
+            ? t("messaging.mqttSubscribeTopic")
+            : t("messaging.topicOptional")}
+        </Label>
         <Input
           id="topic"
           type="text"
-          placeholder="solidping/healthcheck"
+          placeholder={
+            state.subscribe ? "device/SERIAL/report" : "solidping/healthcheck"
+          }
           value={state.topic}
           onChange={(e) => onChange({ ...state, topic: e.target.value })}
           className={cn(getFieldError(errors, "topic") && "border-destructive")}
@@ -666,6 +729,102 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
           />
           <span className="text-sm">{t("messaging.useTlsPort8883")}</span>
         </label>
+        {state.tls && (
+          <div className="flex items-center gap-2">
+            <Switch
+              id="mqtt-verify-ssl"
+              checked={state.verifySsl}
+              onCheckedChange={(verifySsl) => onChange({ ...state, verifySsl })}
+              data-testid="check-mqtt-verify-ssl-switch"
+            />
+            <Label htmlFor="mqtt-verify-ssl">
+              {t("form.verifyTlsCertificate")}
+            </Label>
+          </div>
+        )}
+        {state.tls && !state.verifySsl && (
+          <p className="text-xs text-yellow-700 dark:text-yellow-400">
+            {t("grpc.tlsSkipVerifyWarning")}
+          </p>
+        )}
+      </div>
+      <div className="space-y-3 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id="mqtt-subscribe"
+            checked={state.subscribe}
+            onCheckedChange={(subscribe) => onChange({ ...state, subscribe })}
+            data-testid="check-mqtt-subscribe-switch"
+          />
+          <Label htmlFor="mqtt-subscribe">
+            {t("messaging.mqttSubscribeMode")}
+          </Label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("messaging.mqttSubscribeModeHelp")}
+        </p>
+        {state.subscribe && (
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="mqtt-request-topic">
+                {t("messaging.mqttRequestTopic")}
+              </Label>
+              <Input
+                id="mqtt-request-topic"
+                type="text"
+                placeholder="device/SERIAL/request"
+                value={state.requestTopic}
+                onChange={(e) =>
+                  onChange({ ...state, requestTopic: e.target.value })
+                }
+                data-testid="check-mqtt-request-topic-input"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mqtt-request-payload">
+                {t("messaging.mqttRequestPayload")}
+              </Label>
+              <Textarea
+                id="mqtt-request-payload"
+                rows={3}
+                className="font-mono text-xs"
+                value={state.requestPayload}
+                onChange={(e) =>
+                  onChange({ ...state, requestPayload: e.target.value })
+                }
+                data-testid="check-mqtt-request-payload-input"
+                data-secret-input
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mqtt-wait-for-path">
+                {t("messaging.mqttWaitForPath")}
+              </Label>
+              <Input
+                id="mqtt-wait-for-path"
+                type="text"
+                placeholder="$.print.gcode_state"
+                value={state.waitForPath}
+                onChange={(e) =>
+                  onChange({ ...state, waitForPath: e.target.value })
+                }
+                data-testid="check-mqtt-wait-for-path-input"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("messaging.mqttWaitForPathHelp")}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>{t("jsonAssertions")}</Label>
+              <JsonAssertionEditor
+                value={state.jsonPathAssertions}
+                onChange={(jsonPathAssertions) =>
+                  onChange({ ...state, jsonPathAssertions })
+                }
+              />
+            </div>
+          </>
+        )}
       </div>
     </>
   );
