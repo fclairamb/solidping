@@ -82,9 +82,7 @@ const CREDENTIAL_HEADERS = new Set([
   "set-cookie",
 ]);
 
-const credentialParams = new Set(
-  CREDENTIAL_QUERY_PARAMS.map((p) => p.toLowerCase()),
-);
+const credentialParams = new Set(CREDENTIAL_QUERY_PARAMS.map((p) => p.toLowerCase()));
 
 const credentialPathRe = new RegExp(
   `(^|/)(${CREDENTIAL_PATH_SEGMENTS.map((s) => s.replace(/[\\-]/g, "\\$&")).join("|")})/([^/?#]+)`,
@@ -125,8 +123,7 @@ function redactParamString(params: string): string {
       const decoded = safeDecode(rawValue);
       if (decoded !== rawValue) {
         const redacted = redactUrl(decoded);
-        if (redacted !== decoded)
-          return `${rawKey}=${encodeURIComponent(redacted)}`;
+        if (redacted !== decoded) return `${rawKey}=${encodeURIComponent(redacted)}`;
       }
       return segment;
     })
@@ -243,18 +240,14 @@ export interface CapturedRequestLike {
  * not a licence to turn capture back on: enabling body capture needs a real
  * body scrubber first.
  */
-export function redactCapturedNetworkRequest<T extends CapturedRequestLike>(
-  request: T,
-): T {
+export function redactCapturedNetworkRequest<T extends CapturedRequestLike>(request: T): T {
   if (!request || typeof request !== "object") return request;
 
   const out: CapturedRequestLike = { ...request };
   if (typeof out.name === "string") out.name = redactUrl(out.name);
   if (typeof out.url === "string") out.url = redactUrl(out.url);
-  if (out.requestHeaders)
-    out.requestHeaders = redactHeaders(out.requestHeaders);
-  if (out.responseHeaders)
-    out.responseHeaders = redactHeaders(out.responseHeaders);
+  if (out.requestHeaders) out.requestHeaders = redactHeaders(out.requestHeaders);
+  if (out.responseHeaders) out.responseHeaders = redactHeaders(out.responseHeaders);
   // Bodies fail closed. Supplying maskCapturedNetworkRequestFn turns OFF
   // posthog-js's built-in body scrubber (scrubPayloads), and a key-name
   // filter here would miss things like `recoveryCodes`, `signingSecret` or a
@@ -408,9 +401,7 @@ function redactExceptionList(list: unknown): unknown {
  * for `$exception` events (see {@link redactExceptionList}). Never drops an
  * event. Keep it first in the `before_send` array (see the module header).
  */
-export function redactCredentialsBeforeSend<T extends CaptureResultLike>(
-  event: T | null,
-): T | null {
+export function redactCredentialsBeforeSend<T extends CaptureResultLike>(event: T | null): T | null {
   if (!event) return event;
   const out: CaptureResultLike = { ...event };
   if (out.properties) {
