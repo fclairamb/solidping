@@ -78,6 +78,14 @@ async function stubPostHog(page: Page): Promise<{ payloads: string[]; urls: stri
     Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
   });
 
+  // Analytics loads only after consent (lib/analytics-consent.ts): say yes.
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "solidping_analytics_consent",
+      JSON.stringify({ value: "granted", at: new Date().toISOString() }),
+    );
+  });
+
   await page.route("**/api/v1/config", async (route) => {
     const response = await route.fetch();
     const json = await response.json();

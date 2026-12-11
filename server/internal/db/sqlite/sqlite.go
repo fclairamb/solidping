@@ -1033,6 +1033,23 @@ func setUserJSONColumns(query *bun.UpdateQuery, update *models.UserUpdate) (*bun
 	return query.Set("preferences = ?", string(prefsJSON)), nil
 }
 
+// ListOrganizationsDeletedBefore returns soft-deleted organizations past their grace period.
+func (s *Service) ListOrganizationsDeletedBefore(
+	ctx context.Context, before time.Time, limit int,
+) ([]*models.Organization, error) {
+	return db.ListOrganizationsDeletedBefore(ctx, s.db, before, limit)
+}
+
+// PurgeOrganization hard-deletes a soft-deleted organization. See db.PurgeOrganization.
+func (s *Service) PurgeOrganization(ctx context.Context, orgUID string) error {
+	return db.PurgeOrganization(ctx, s.db, orgUID)
+}
+
+// AnonymizeUser erases a deleted account's personal data. See db.AnonymizeUser.
+func (s *Service) AnonymizeUser(ctx context.Context, uid string, now time.Time) error {
+	return db.AnonymizeUser(ctx, s.db, uid, now)
+}
+
 func (s *Service) DeleteUser(ctx context.Context, uid string) error {
 	_, err := s.db.NewUpdate().
 		Model((*models.User)(nil)).

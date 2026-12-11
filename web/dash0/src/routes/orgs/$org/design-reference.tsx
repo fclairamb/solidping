@@ -279,6 +279,7 @@ import { CodeTextarea } from "@/components/ui/code-textarea";
 import { KeyValueRows, type KeyValueRow } from "@/components/ui/key-value-rows";
 import { SecretKeyValueRows } from "@/components/ui/secret-key-value-rows";
 import { SecretText } from "@/components/ui/secret-text";
+import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";
 import { UptimeStrip } from "@/components/ui/uptime-strip";
 import { AvailabilityStrip } from "@/components/ui/availability-strip";
 import { useIsDarkTheme } from "@/hooks/use-is-dark-theme";
@@ -409,6 +410,7 @@ function DesignReferencePage() {
       <CopyableCodeSection />
       <CopyableInlineSection />
       <SecretTextSection />
+      <AnalyticsConsentBannerSection />
       <DnsRecordRowSection />
       <CollapsibleCodeSection />
       <EvidenceImageSection />
@@ -4563,7 +4565,7 @@ function SecretTextSection() {
     <Section
       id="secret-text"
       title="Secret text"
-      description="Every secret shown to the user as text goes through this: a shown-once token, a generated key, a signing secret, recovery codes, a command line that embeds one. It renders a <code> (or a pre, div or span through the as prop) that always carries ph-no-capture and data-secret-text, so the unmasked PostHog session replay and autocapture never record it. A secret in a CopyableCode or CopyableInline takes their secret prop; a text-type secret input takes data-secret-input. The ESLint rule secret-local/require-secret-text flags a <code>/<pre> rendering a secret-named value without it. That rule cannot see a value passed under a generic name, so a generic config renderer (CheckConfigView) must wrap the keys the check response lists in redactedConfigKeys (the heartbeat/email token, the SMTP delivery_to) in SecretText and leave the other rows readable. Lives in the region key and enrollment token dialogs."
+      description="Every secret shown to the user as text goes through this: a shown-once token, a generated key, a signing secret, recovery codes, a command line that embeds one. It renders a <code> (or a pre, div or span through the as prop) that always carries ph-no-capture and data-secret-text, so PostHog session replay (which keeps page text, only typed values are masked) and autocapture never record it. A secret in a CopyableCode or CopyableInline takes their secret prop; a text-type secret input takes data-secret-input. The ESLint rule secret-local/require-secret-text flags a <code>/<pre> rendering a secret-named value without it. That rule cannot see a value passed under a generic name, so a generic config renderer (CheckConfigView) must wrap the keys the check response lists in redactedConfigKeys (the heartbeat/email token, the SMTP delivery_to) in SecretText and leave the other rows readable. Lives in the region key and enrollment token dialogs."
     >
       <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <div className="min-w-0 space-y-2">
@@ -4579,6 +4581,23 @@ function SecretTextSection() {
         </div>
         <CodeSnippet
           code={`import { SecretText } from "@/components/ui/secret-text";\n\n// Every secret shown to the user as text goes through this.\n<SecretText className="text-xs" data-testid="minted-token">{minted.token}</SecretText>\n<SecretText as="pre">{dockerRunCommand(origin, minted.token)}</SecretText>\n\n// A credential in a copyable block:\n<CopyableCode secret code={dockerRun} />`}
+        />
+      </div>
+    </Section>
+  );
+}
+
+function AnalyticsConsentBannerSection() {
+  return (
+    <Section
+      id="analytics-consent-banner"
+      title="Analytics consent banner"
+      description="The one question asked before product analytics (PostHog) loads, mounted by AnalyticsProvider in the bottom corner, only where PostHog is configured, never when the browser sends Do Not Track or Global Privacy Control. Refuse and Accept are the same outline button side by side: refusing must be as easy as accepting. The answer lasts 6 months and is changed in Account > Profile. Shown here inline (inline prop, buttons inert)."
+    >
+      <div className="grid gap-3 rounded-md border bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+        <AnalyticsConsentBanner hosted inline />
+        <CodeSnippet
+          code={`import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";\n\n// Mounted by AnalyticsProvider; do not mount it elsewhere.\n<AnalyticsConsentBanner hosted={deploymentMode === "saas"} />`}
         />
       </div>
     </Section>

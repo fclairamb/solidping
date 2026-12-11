@@ -378,5 +378,23 @@
     "demo": "Sprache und Zeitzone der E-Mails dieses Kontos. Sie können in der Demo nicht geändert werden.",
     "saved": "E-Mail-Sprache gespeichert.",
     "failed": "Ihre E-Mail-Sprache konnte nicht gespeichert werden."
+  },
+  "personalData": {
+    "title": "Ihre Daten",
+    "subtitle": "Laden Sie die personenbezogenen Daten Ihres Kontos als JSON-Datei herunter: Profil, Organisationen, Kontakte, Anmeldemethoden und Sitzungen. Checks und Vorfälle Ihrer Organisationen werden über die Organisation exportiert.",
+    "download": "Meine Daten herunterladen",
+    "failed": "Ihre Daten konnten nicht heruntergeladen werden."
+  },
+  "deleteAccount": {
+    "title": "Konto löschen",
+    "description": "Ihr Konto und seine personenbezogenen Daten endgültig löschen.",
+    "help": "Ihre Kontakte, Anmeldemethoden, Sitzungen und Mitgliedschaften werden sofort gelöscht, Ihr Name und Ihre E-Mail-Adresse werden entfernt. Vorfälle und Verlauf, an denen Sie beteiligt waren, bleiben ohne Ihren Namen bei der jeweiligen Organisation. Wenn Sie der einzige Eigentümer einer Organisation sind, löschen Sie sie zuerst oder machen Sie jemand anderen zum Eigentümer.",
+    "button": "Mein Konto löschen",
+    "confirmTitle": "Ihr Konto löschen?",
+    "confirmBody": "Dies kann nicht rückgängig gemacht werden. Sie werden überall abgemeldet.",
+    "confirmInputLabel": "Geben Sie {{email}} zur Bestätigung ein",
+    "confirmAction": "Mein Konto löschen",
+    "deleted": "Ihr Konto wurde gelöscht.",
+    "failed": "Ihr Konto konnte nicht gelöscht werden."
   }
 }

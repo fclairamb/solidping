@@ -377,6 +377,7 @@ func manualReaderPlatformEnvVars() []string {
 		// and come from the reflection set; these two have snake_case segments.
 		"SP_POSTHOG_PROJECT_API_KEY",
 		"SP_POSTHOG_PERSONAL_API_KEY",
+		"SP_POSTHOG_REQUIRE_CONSENT",
 		// applySentryEnv — sentry.dsn / sentry.environment / sentry.debug are
 		// koanf-reachable (single-word segments) and come from the reflection
 		// set; only traces_sample_rate has a snake_case segment.

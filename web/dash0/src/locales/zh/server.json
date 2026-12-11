@@ -330,6 +330,8 @@
     "statusOffHelp": "未配置项目 API 密钥，因此不会采集任何数据，浏览器也不会加载分析代码。",
     "enabled": "启用分析",
     "enabledHelp": "总开关。仅开启此项不会启用任何功能，还需要项目 API 密钥。",
+    "requireConsent": "征求访客同意",
+    "requireConsentHelp": "显示同意横幅，访客接受后才加载产品分析。关闭后默认加载：用户仍可在个人资料中退出，并遵守 Do Not Track / Global Privacy Control。面向欧盟的公开服务请保持开启。",
     "projectApiKey": "项目 API 密钥",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "公开的 PostHog 浏览器密钥。它会被有意发送到仪表盘。留空则保持分析完全禁用。",

@@ -751,6 +751,13 @@ type PostHogConfig struct {
 	// and never reaches the browser. When empty the backend captures with the
 	// project key.
 	PersonalAPIKey string `koanf:"personal_api_key"`
+	// RequireConsent makes the dashboard ask each visitor before it loads
+	// posthog-js (SP_POSTHOG_REQUIRE_CONSENT, default true). Turned off, the
+	// consent banner is skipped and analytics load by default: a visitor can
+	// still opt out from their profile, and Do Not Track / Global Privacy
+	// Control are still honored. Meant for self-hosted or internal
+	// deployments; a public service in the EU needs the banner.
+	RequireConsent bool `koanf:"require_consent"`
 }
 
 // DefaultPostHogHost is the upstream ingestion endpoint used when none is
@@ -2763,7 +2770,7 @@ func Load() (*Config, error) {
 		// never have unless the operator sets one. Host is left empty on purpose
 		// so the dashboard captures through the first-party PostHogProxyPath; see
 		// BrowserAPIHost.
-		PostHog: PostHogConfig{Enabled: true},
+		PostHog: PostHogConfig{Enabled: true, RequireConsent: true},
 		Usage:   UsageConfig{URL: DefaultUsageURL},
 		// TracesSampleRate defaults to 0.0, explicitly (not a leftover Go zero
 		// value). SolidPing already ships OpenTelemetry tracing behind
@@ -3999,6 +4006,12 @@ func applyPostHogEnv(cfg *PostHogConfig) {
 
 	if v := os.Getenv("SP_POSTHOG_PERSONAL_API_KEY"); v != "" {
 		cfg.PersonalAPIKey = strings.TrimSpace(v)
+	}
+
+	if v := strings.TrimSpace(os.Getenv("SP_POSTHOG_REQUIRE_CONSENT")); v != "" {
+		if parsed, err := strconv.ParseBool(v); err == nil {
+			cfg.RequireConsent = parsed
+		}
 	}
 }
 

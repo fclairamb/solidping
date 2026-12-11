@@ -163,6 +163,22 @@ func TestGetConfigDefaultsToFirstPartyProxy(t *testing.T) {
 	r.Equal(config.DefaultPostHogUIHost, block["uiHost"])
 }
 
+// TestGetConfigExposesRequireConsent checks posthog.require_consent reaches
+// the dashboard both ways, so it can skip the consent banner when it is off.
+func TestGetConfigExposesRequireConsent(t *testing.T) {
+	t.Parallel()
+
+	for _, required := range []bool{true, false} {
+		block := posthogBlock(t, serve(t, &config.Config{PostHog: config.PostHogConfig{
+			Enabled:        true,
+			ProjectAPIKey:  "phc_public_key",
+			RequireConsent: required,
+		}}))
+
+		require.Equal(t, required, block["requireConsent"])
+	}
+}
+
 // TestBuildIsNilSafe guards the handler against a nil config (defensive: the
 // endpoint is public and must never panic).
 func TestBuildIsNilSafe(t *testing.T) {

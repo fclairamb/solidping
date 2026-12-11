@@ -330,6 +330,8 @@
     "statusOffHelp": "No project API key is configured, so nothing is captured and no analytics code is loaded in the browser.",
     "enabled": "Enable analytics",
     "enabledHelp": "Kill switch. Turning this on does not enable anything on its own — a project API key is also required.",
+    "requireConsent": "Ask visitors for consent",
+    "requireConsentHelp": "Shows the consent banner and loads analytics only after a visitor accepts. Turned off, analytics load by default: visitors can still opt out from their profile, and Do Not Track / Global Privacy Control are honored. Keep it on for a public service in the EU.",
     "projectApiKey": "Project API key",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "The public PostHog browser key. It is intentionally sent to the dashboard. Leave empty to keep analytics fully disabled.",

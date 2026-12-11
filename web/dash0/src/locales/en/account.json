@@ -378,5 +378,23 @@
     "demo": "The language and timezone of this account's emails. They cannot be changed in the demo.",
     "saved": "Email language saved.",
     "failed": "Could not save your email language."
+  },
+  "personalData": {
+    "title": "Your data",
+    "subtitle": "Download the personal data we hold about your account as a JSON file: profile, organizations, contacts, sign-in methods and sessions. Your organizations' checks and incidents are exported from the organization.",
+    "download": "Download my data",
+    "failed": "Could not download your data."
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "description": "Permanently delete your account and its personal data.",
+    "help": "Your contacts, sign-in methods, sessions and memberships are deleted at once, and your name and email are erased. Incidents and history you took part in stay with each organization, without your name. If you are the only owner of an organization, delete it or make someone else owner first.",
+    "button": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "This cannot be undone. You will be signed out everywhere.",
+    "confirmInputLabel": "Type {{email}} to confirm",
+    "confirmAction": "Delete my account",
+    "deleted": "Your account was deleted.",
+    "failed": "Could not delete your account."
   }
 }
