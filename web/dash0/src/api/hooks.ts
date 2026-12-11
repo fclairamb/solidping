@@ -3887,6 +3887,8 @@ export interface StatusPage {
   showResponseTime: boolean;
   historyDays: number;
   historyPeriod: StatusPagePeriod;
+  /** How often the public page refreshes, in seconds; 0 = off. */
+  refreshIntervalSeconds: number;
   /** The page's own language (en, fr, de, es, zh); absent means English. */
   language?: string;
   /**
@@ -4079,6 +4081,7 @@ export interface CreateStatusPageRequest {
   showResponseTime?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
+  refreshIntervalSeconds?: number;
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
@@ -4113,6 +4116,7 @@ export interface UpdateStatusPageRequest {
   showResponseTime?: boolean;
   historyDays?: number;
   historyPeriod?: StatusPagePeriod;
+  refreshIntervalSeconds?: number;
   autoPublish?: boolean;
   autoPublishDelaySeconds?: number;
   autoResolve?: "always" | "if_untouched" | "never";
