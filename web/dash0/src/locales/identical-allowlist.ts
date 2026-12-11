@@ -167,6 +167,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "org:privateLocations.regions.ipv6": ["fr", "de", "es", "zh"], // "IPv6"
   "server:tabs.slack": ["fr", "de", "es", "zh"], // "Slack"
   "server:tabs.discord": ["fr", "de", "es", "zh"], // "Discord"
+  "server:tabGroups.general": ["es"], // "General"
   "server:mail.authOptions.plain": ["fr", "de", "es", "zh"], // "Plain"
   "server:mail.authOptions.login": ["fr", "de", "es", "zh"], // "Login"
   "server:mail.authOptions.cramMd5": ["fr", "de", "es", "zh"], // "CRAM-MD5"

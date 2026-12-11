@@ -21,6 +21,13 @@
     "activation": "上手进度",
     "usage": "使用情况"
   },
+  "tabGroups": {
+    "general": "常规",
+    "security": "安全",
+    "integrations": "集成",
+    "runtime": "运行",
+    "business": "业务"
+  },
   "aggregation": {
     "title": "聚合",
     "description": "配置原始监控结果和汇总监控结果在压缩到下一层级之前保留多长时间。这些都是全局的、系统级的保留窗口。更改会在聚合任务下次运行时生效，无需重启。",

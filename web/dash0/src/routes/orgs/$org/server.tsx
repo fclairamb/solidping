@@ -13,26 +13,38 @@ function ServerLayout() {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
 
+  // Grouped so the phone picker can show 17 sections under headings; the tab
+  // row follows the same order.
+  const general = t("tabGroups.general");
+  const security = t("tabGroups.security");
+  const integrations = t("tabGroups.integrations");
+  const runtime = t("tabGroups.runtime");
+  const business = t("tabGroups.business");
   const tabs = [
-    { label: t("tabs.web"), path: "/orgs/$org/server/web" },
-    { label: t("tabs.mail"), path: "/orgs/$org/server/mail" },
-    { label: t("tabs.emailInbox"), path: "/orgs/$org/server/email-inbox" },
-    { label: t("tabs.authentication"), path: "/orgs/$org/server/auth" },
-    { label: t("tabs.hashing"), path: "/orgs/$org/server/hashing" },
-    { label: t("tabs.slack"), path: "/orgs/$org/server/slack" },
-    { label: t("tabs.discord", "Discord"), path: "/orgs/$org/server/discord" },
-    { label: t("tabs.performance"), path: "/orgs/$org/server/performance" },
-    { label: t("tabs.agents"), path: "/orgs/$org/server/agents" },
-    { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation" },
-    { label: t("tabs.activation", "Activation"), path: "/orgs/$org/server/activation" },
-    { label: t("tabs.analytics"), path: "/orgs/$org/server/analytics" },
-    { label: t("tabs.usage", "Usage"), path: "/orgs/$org/server/usage" },
-    { label: t("tabs.entitlements"), path: "/orgs/$org/server/entitlements" },
-    { label: t("tabs.users"), path: "/orgs/$org/server/users" },
+    { label: t("tabs.web"), path: "/orgs/$org/server/web", group: general },
+    { label: t("tabs.mail"), path: "/orgs/$org/server/mail", group: general },
+    { label: t("tabs.emailInbox"), path: "/orgs/$org/server/email-inbox", group: general },
     {
       label: t("tabs.notifications", "Notifications"),
       path: "/orgs/$org/server/notifications",
+      group: general,
     },
+    { label: t("tabs.authentication"), path: "/orgs/$org/server/auth", group: security },
+    { label: t("tabs.hashing"), path: "/orgs/$org/server/hashing", group: security },
+    { label: t("tabs.users"), path: "/orgs/$org/server/users", group: security },
+    { label: t("tabs.slack"), path: "/orgs/$org/server/slack", group: integrations },
+    { label: t("tabs.discord", "Discord"), path: "/orgs/$org/server/discord", group: integrations },
+    { label: t("tabs.performance"), path: "/orgs/$org/server/performance", group: runtime },
+    { label: t("tabs.agents"), path: "/orgs/$org/server/agents", group: runtime },
+    { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation", group: runtime },
+    {
+      label: t("tabs.activation", "Activation"),
+      path: "/orgs/$org/server/activation",
+      group: business,
+    },
+    { label: t("tabs.analytics"), path: "/orgs/$org/server/analytics", group: business },
+    { label: t("tabs.usage", "Usage"), path: "/orgs/$org/server/usage", group: business },
+    { label: t("tabs.entitlements"), path: "/orgs/$org/server/entitlements", group: business },
   ];
 
   if (isLoading) {
