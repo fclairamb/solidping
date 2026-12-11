@@ -326,33 +326,36 @@ test.describe("Account > Organizations", () => {
     expect(storedOrg).toBe(org2Slug);
   });
 
-  test("the account tab bar scrolls horizontally instead of squashing on a narrow screen", async ({
+  test("the account tabs become a section picker on a narrow screen", async ({
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
 
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("orgs/test/account/profile");
     await page.waitForLoadState("networkidle");
 
+    // Desktop: the tab row, and every tab fits, so it must not need to scroll.
     const nav = page.getByTestId("tab-nav");
     await expect(nav).toBeVisible();
-    const organizationsTab = nav.getByRole("link", { name: "Organizations" });
-    await expect(organizationsTab).toBeVisible();
-
-    // Desktop: every tab fits, so the nav must not need to scroll.
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByTestId("tab-nav-picker")).toBeHidden();
+    await expect(page.getByTestId("tab-nav-link-organizations")).toBeVisible();
     const desktopOverflow = await nav.evaluate(
       (el) => el.scrollWidth > el.clientWidth + 1,
     );
     expect(desktopOverflow).toBe(false);
+    await expect(page.getByTestId("tab-nav-fade-right")).toHaveCount(0);
 
-    // Narrow: the extra tab no longer fits, so the row must become
-    // horizontally scrollable rather than wrapping/squashing — every tab
-    // link stays on a single row (same offsetTop).
+    // Phone: the row gives way to a picker that lists every section and
+    // navigates on selection.
     await page.setViewportSize({ width: 375, height: 812 });
-    const tops = await nav
-      .getByRole("link")
-      .evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetTop));
-    expect(new Set(tops).size).toBe(1);
+    await expect(nav).toBeHidden();
+    const picker = page.getByTestId("tab-nav-picker");
+    await expect(picker).toBeVisible();
+    await expect(picker).toContainText("Profile");
+    await picker.click();
+    await page.getByTestId("tab-nav-option-organizations").click();
+    await expect(page).toHaveURL(/\/account\/organizations/);
+    await expect(picker).toContainText("Organizations");
   });
 });

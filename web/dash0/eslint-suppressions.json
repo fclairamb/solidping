@@ -294,11 +294,6 @@
       "count": 6
     }
   },
-  "src/components/shared/tab-nav.tsx": {
-    "testid-local/require-testid-on-interactive": {
-      "count": 1
-    }
-  },
   "src/components/slos/alerting-section.tsx": {
     "testid-local/require-testid-on-interactive": {
       "count": 2

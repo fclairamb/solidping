@@ -21,6 +21,13 @@
     "activation": "Aktivierung",
     "usage": "Nutzung"
   },
+  "tabGroups": {
+    "general": "Allgemein",
+    "security": "Sicherheit",
+    "integrations": "Integrationen",
+    "runtime": "Laufzeit",
+    "business": "Geschäft"
+  },
   "aggregation": {
     "title": "Aggregation",
     "description": "Legen Sie fest, wie lange Roh- und aggregierte Check-Ergebnisse aufbewahrt werden, bevor sie in die nächste Stufe verdichtet werden. Diese Fenster gelten global, systemweit. Änderungen werden beim nächsten Lauf des Aggregations-Jobs wirksam — kein Neustart erforderlich.",
