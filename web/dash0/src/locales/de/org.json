@@ -450,6 +450,8 @@
       "status": "Status",
       "actions": "Aktionen",
       "never": "nie",
+      "idleWindow": "Ruhefenster {{window}}, offline nach {{offline}}",
+      "idleWindowHint": "Der Agent darf bis zu {{window}} schweigen: Der Server pingt ihn erst nach dieser Stille an und betrachtet ihn nach dem Fünffachen (mindestens 5 min) als offline.",
       "revoke": "Agent widerrufen",
       "remove": "Agent entfernen",
       "removeTitle": "Diesen Agenten entfernen?",

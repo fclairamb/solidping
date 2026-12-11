@@ -450,6 +450,8 @@
       "status": "Statut",
       "actions": "Actions",
       "never": "jamais",
+      "idleWindow": "Fenêtre d'inactivité {{window}}, hors ligne après {{offline}}",
+      "idleWindowHint": "L'agent a demandé à rester silencieux jusqu'à {{window}} : le serveur ne le sonde qu'après ce silence, et le compte hors ligne après 5 fois cette durée (5 min au moins).",
       "revoke": "Révoquer l'agent",
       "remove": "Retirer l'agent",
       "removeTitle": "Retirer cet agent ?",

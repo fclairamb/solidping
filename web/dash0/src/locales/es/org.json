@@ -450,6 +450,8 @@
       "status": "Estado",
       "actions": "Acciones",
       "never": "nunca",
+      "idleWindow": "Ventana de inactividad {{window}}, desconectado tras {{offline}}",
+      "idleWindowHint": "El agente pidió permanecer en silencio hasta {{window}}: el servidor solo lo sondea tras ese silencio y lo considera desconectado tras 5 veces ese tiempo (5 min como mínimo).",
       "revoke": "Revocar agente",
       "remove": "Eliminar agente",
       "removeTitle": "¿Eliminar este agente?",

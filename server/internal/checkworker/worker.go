@@ -349,6 +349,11 @@ func (r *CheckWorker) startTasks(ctx context.Context) {
 		InfoLogs:  r.config.IsAgentMode(),
 	}
 
+	// An agent with an idle window polls tasks once per window.
+	if idler, ok := r.taskClient.(tasks.IdleDelayer); ok {
+		loop.IdleDelayFunc = idler.IdleDelay
+	}
+
 	r.wg.Add(1)
 
 	go func() {
@@ -801,7 +806,7 @@ func (r *CheckWorker) fetcherLoop(ctx context.Context) {
 			// A runner completed a job, capacity available
 		case <-checkCreatedChan:
 			// New check created, might be ready to execute
-		case <-time.After(nextPollDelay(nextIn)):
+		case <-time.After(nextPollDelay(nextIn, r.fallbackPoll())):
 			// The claim's next-eligible hint, or the fallback poll
 		}
 	}
@@ -833,6 +838,25 @@ func isClaimTimeout(err error) bool {
 // older server on the agent path, or a claim skipped for lack of runners).
 const fallbackPollInterval = time.Minute
 
+// fallbackPoller is implemented by a backend that wants a longer fallback
+// poll: the agent's WSBackend once the server applied its idle window
+// (agents.ParamMaxIdleSeconds), so that an idle agent claims once per window.
+type fallbackPoller interface {
+	// FallbackPollInterval returns the fallback poll, 0 for the default.
+	FallbackPollInterval() time.Duration
+}
+
+// fallbackPoll is the fetcher's re-poll without a next-eligible hint.
+func (r *CheckWorker) fallbackPoll() time.Duration {
+	if poller, ok := r.backend.(fallbackPoller); ok {
+		if d := poller.FallbackPollInterval(); d > 0 {
+			return d
+		}
+	}
+
+	return fallbackPollInterval
+}
+
 // minPollDelay floors a hint-driven wake so a hint at (or past) the
 // eligibility boundary can never spin the fetcher hot.
 const minPollDelay = 100 * time.Millisecond
@@ -842,9 +866,12 @@ const minPollDelay = 100 * time.Millisecond
 // fallback, so on an idle worker a 10s-period job — claimable just 5s
 // (period/2) before it is due — was never claimable at wake time and ran
 // once per minute (spec 2026-07-20-03).
-func nextPollDelay(nextEligibleIn time.Duration) time.Duration {
-	if nextEligibleIn <= 0 || nextEligibleIn >= fallbackPollInterval {
-		return fallbackPollInterval
+//
+// fallback is the re-poll without a hint (fallbackPollInterval, or longer
+// for an agent with an idle window, see fallbackPoll).
+func nextPollDelay(nextEligibleIn, fallback time.Duration) time.Duration {
+	if nextEligibleIn <= 0 || nextEligibleIn >= fallback {
+		return fallback
 	}
 
 	if nextEligibleIn < minPollDelay {
