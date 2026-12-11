@@ -153,6 +153,10 @@ first 15 characters, or not slug-legal:
 SP_NODE_NAME=solidping-eu2
 ```
 
+A node's worker that stays silent for 7 days is removed, with its internal
+checks: that is what a recreated container leaves behind under its old
+container ID. A node that comes back later registers again.
+
 Two cases where it is required rather than nice to have:
 
 - **Kubernetes with `hostNetwork: true`.** The pod shares the host UTS

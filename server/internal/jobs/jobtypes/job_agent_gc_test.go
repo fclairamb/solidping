@@ -410,3 +410,80 @@ func TestAgentGCRescheduleDefaultConfigStaysEmpty(t *testing.T) {
 		Scan(ctx))
 	r.Empty(followUp.Config, "the default config must stay an empty map")
 }
+
+// TestAgentGCRetiresStaleServerWorkers: a recreated container leaves its old
+// worker and internal checks behind. The sweep retires the server workers
+// silent for 7 days, with their internal checks, and leaves alone a live
+// worker, a silent agent's worker row and the checks users created.
+func TestAgentGCRetiresStaleServerWorkers(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+	jctx, dbSvc, orgUID := newAgentGCTestContext(t)
+
+	now := time.Now()
+	old := now.Add(-8 * 24 * time.Hour)
+	recent := now.Add(-time.Hour)
+
+	worker := func(slug string, lastActive *time.Time) *models.Worker {
+		w := models.NewWorker(slug, slug)
+		w.LastActiveAt = lastActive
+		r.NoError(dbSvc.CreateWorker(ctx, w))
+
+		return w
+	}
+
+	internalCheck := func(slug, typ string) *models.Check {
+		c := models.NewCheck(orgUID, slug, typ)
+		c.Internal = true
+		c.Enabled = false
+		r.NoError(dbSvc.CreateCheck(ctx, c))
+
+		return c
+	}
+
+	gone := worker("0a1b2c3d4e5f", &old)
+	goneChecks := internalCheck("int-checks-0a1b2c3d4e5f", "checkworker")
+	goneJobs := internalCheck("int-jobs-0a1b2c3d4e5f", "jobworker")
+
+	live := worker("9f8e7d6c5b4a", &recent)
+	liveChecks := internalCheck("int-checks-9f8e7d6c5b4a", "checkworker")
+
+	silentAgent := worker(agentcrypto.WorkerSlug("11111111-2222-3333-4444-555555555555"), &old)
+
+	userCheck := models.NewCheck(orgUID, "int-checks-mine", "http")
+	r.NoError(dbSvc.CreateCheck(ctx, userCheck))
+
+	runner, err := (&jobtypes.AgentGCJobDefinition{}).CreateJobRun(nil)
+	r.NoError(err)
+	r.NoError(runner.Run(ctx, jctx))
+
+	liveWorker := func(uid string) bool {
+		var w models.Worker
+		r.NoError(dbSvc.DB().NewSelect().Model(&w).Where("uid = ?", uid).Scan(ctx))
+
+		return w.DeletedAt == nil
+	}
+
+	liveCheck := func(uid string) bool {
+		var c models.Check
+		r.NoError(dbSvc.DB().NewSelect().Model(&c).Where("uid = ?", uid).Scan(ctx))
+
+		return c.DeletedAt == nil
+	}
+
+	r.False(liveWorker(gone.UID), "silent for 8 days: retired")
+	r.False(liveCheck(goneChecks.UID))
+	r.False(liveCheck(goneJobs.UID))
+
+	r.True(liveWorker(live.UID), "positive control: a live worker stays")
+	r.True(liveCheck(liveChecks.UID))
+	r.True(liveWorker(silentAgent.UID), "an agent's row follows its agent, not this pass")
+	r.True(liveCheck(userCheck.UID), "a user's check is never touched")
+
+	// A worker that comes back registers again under its slug.
+	back, err := dbSvc.RegisterOrUpdateWorker(ctx, models.NewWorker(gone.Slug, gone.Name))
+	r.NoError(err)
+	r.NotEqual(gone.UID, back.UID)
+}
