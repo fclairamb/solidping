@@ -417,6 +417,10 @@ type Service interface {
 	// ListActiveAgentsByRegion returns the active agents bound to a fully-qualified
 	// private region — the recipients credentials are sealed to.
 	ListActiveAgentsByRegion(ctx context.Context, orgUID, region string) ([]*models.Agent, error)
+	// SetAgentParameters stores an agent's connection parameters (nil or
+	// empty: none, NULL) on its agent row and on its worker row (workerUID;
+	// empty skips it).
+	SetAgentParameters(ctx context.Context, agentUID, workerUID string, params *models.AgentParameters) error
 	// UpdateAgentLastSeen sets an agent's last_seen_at.
 	UpdateAgentLastSeen(ctx context.Context, uid string, at time.Time) error
 	// RevokeAgent marks an agent revoked (it can no longer authenticate).

@@ -2301,6 +2301,35 @@ func TestApplyAgentEnvWrapper(t *testing.T) {
 	r.Equal("Android 14", cfg.OSName)
 }
 
+// TestApplyAgentEnvMaxIdle: SP_AGENT_MAX_IDLE takes a duration or seconds;
+// unset asks for no idle window, anything else fails validation.
+func TestApplyAgentEnvMaxIdle(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AgentConfig{}
+	applyAgentSecurityEnv(&cfg)
+	window, err := cfg.MaxIdleWindow()
+	r.NoError(err)
+	r.Zero(window)
+
+	t.Setenv("SP_AGENT_MAX_IDLE", " 4m ")
+	applyAgentSecurityEnv(&cfg)
+	window, err = cfg.MaxIdleWindow()
+	r.NoError(err)
+	r.Equal(4*time.Minute, window)
+
+	for value, want := range map[string]time.Duration{"240": 4 * time.Minute, "90s": 90 * time.Second} {
+		window, err = (&AgentConfig{MaxIdle: value}).MaxIdleWindow()
+		r.NoError(err)
+		r.Equal(want, window, value)
+	}
+
+	for _, value := range []string{"0", "-3", "soon", "10ms"} {
+		_, err = (&AgentConfig{MaxIdle: value}).MaxIdleWindow()
+		r.ErrorIs(err, ErrInvalidAgentMaxIdle, value)
+	}
+}
+
 // TestApplyAgentEnvPinnedOutsideImage: a binary agent cannot upgrade by
 // restarting, so it is pinned unless the operator opts in (issue #1110).
 func TestApplyAgentEnvPinnedOutsideImage(t *testing.T) {

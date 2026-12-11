@@ -46,12 +46,12 @@ func directWorkerOrgSealGate(store workerLister, serverVersion string, now func(
 			return nil, fmt.Errorf("list workers: %w", err)
 		}
 
-		cutoff := regions.LivenessCutoff(now())
+		at := now()
 
 		var blockers []string
 
 		for _, worker := range workers {
-			if worker == nil || !blocksOrgSeal(worker, serverVersion, cutoff) {
+			if worker == nil || !blocksOrgSeal(worker, serverVersion, at) {
 				continue
 			}
 
@@ -68,8 +68,8 @@ func directWorkerOrgSealGate(store workerLister, serverVersion string, now func(
 }
 
 // blocksOrgSeal reports whether worker holds the seal back.
-func blocksOrgSeal(worker *models.Worker, serverVersion string, liveCutoff time.Time) bool {
-	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(liveCutoff) {
+func blocksOrgSeal(worker *models.Worker, serverVersion string, now time.Time) bool {
+	if worker.LastActiveAt == nil || worker.LastActiveAt.Before(regions.LivenessCutoff(now, worker.MaxIdleSeconds())) {
 		return false
 	}
 

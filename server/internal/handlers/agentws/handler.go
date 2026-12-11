@@ -153,6 +153,11 @@ type Handler struct {
 	// field rather than a constant only so tests can run probe cycles in
 	// milliseconds; see SetPingInterval.
 	pingInterval time.Duration
+	// maxIdleMin and maxIdleMax bound the idle window the pinger applies
+	// (agentcrypto.ParamMaxIdleSeconds; MinMaxIdle and MaxMaxIdle). Fields
+	// only so tests can run idle cycles in milliseconds; see SetMaxIdleBounds.
+	maxIdleMin time.Duration
+	maxIdleMax time.Duration
 	// legacyWarn throttles the v1 reconnect deprecation WARN to one line per
 	// agent per interval (nil: every reconnect logs).
 	legacyWarn *agentcrypto.DeprecationThrottle
@@ -224,6 +229,8 @@ func NewHandler(
 		conns:        newConnRegistry(),
 		logger:       slog.Default().With("component", "agent_ws"),
 		pingInterval: defaultPingInterval,
+		maxIdleMin:   agentcrypto.MinMaxIdle,
+		maxIdleMax:   agentcrypto.MaxMaxIdle,
 		rotationTTL:  agentcrypto.RotationChallengeTTL,
 		keyStrength:  credentials.SealingKeyStrength,
 		legacyWarn:   agentcrypto.NewDeprecationThrottle(agentcrypto.DefaultDeprecationLogInterval),
@@ -243,6 +250,22 @@ func (h *Handler) SetPingInterval(d time.Duration) {
 	if d > 0 {
 		h.pingInterval = d
 	}
+}
+
+// SetMaxIdleBounds overrides the bounds of the idle window the pinger applies
+// (agentcrypto.MinMaxIdle and MaxMaxIdle by default). The stored value keeps
+// the protocol bounds. It exists for tests, which run idle cycles in
+// milliseconds.
+func (h *Handler) SetMaxIdleBounds(lo, hi time.Duration) {
+	if lo > 0 && hi >= lo {
+		h.maxIdleMin, h.maxIdleMax = lo, hi
+	}
+}
+
+// pingerWindow is the idle window the pinger applies for a stored value
+// (nil: none, the legacy cadence).
+func (h *Handler) pingerWindow(maxIdleSeconds *int) time.Duration {
+	return agentcrypto.ClampMaxIdle(agentcrypto.MaxIdleOf(maxIdleSeconds), h.maxIdleMin, h.maxIdleMax)
 }
 
 // SetNonceGuard swaps the reconnect-replay guard. It exists for tests and for
@@ -803,6 +826,9 @@ type connState struct {
 	// rotationRequested is set once a rotate-key-request went down this
 	// connection: the rotation that follows is the admin's.
 	rotationRequested bool
+	// schedules hands the pinger a new schedule when the agent changes its
+	// idle window (parameters.go). Buffered 1: the latest schedule wins.
+	schedules chan pingerSchedule
 }
 
 // agentEgressReportInterval bounds how often a claim frame refreshes the
@@ -982,18 +1008,6 @@ func isDevBuild(v string) bool {
 	return v == "" || v == "dev"
 }
 
-// runAgentConnection sends hello (for reconnects) and serves frames until the
-// connection ends.
-//
-// enrollReport is the version (and pin) the enroll frame reported. Non-empty means the
-// caller (serveEnrollment, via awaitEnroll) already ran the version-drift WARN
-// for this connection off the enroll frame; empty for a bare reconnect (serveReconnect), which carries no frame
-// at all and so has never had the chance. Either way this function's own
-// ensureWorkerRow call reports no version ("") — the enroll path already
-// wrote it, and a reconnect has nothing new to report — so it can never
-// clobber what the enroll frame (or a subsequent claim) already stored.
-//
-// bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
 // identityHello is the hello greeting an identified agent.
 func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFrame {
 	return agentcrypto.ServerFrame{
@@ -1008,11 +1022,24 @@ func identityHello(agent *models.Agent, workerUID string) agentcrypto.ServerFram
 		ServerVersion:       version.Get().Version,
 		MinAgentVersion:     agentcrypto.MinAgentVersion,
 		ReportsOnce:         true,                         // connState keeps the agent's capability set and version.
+		Parameters:          connectionParameters(agent),  // parameters.go
 		SealingFingerprints: sealingFingerprintsOf(agent), // rotate.go
 		SealingKinds:        credentials.SupportedSealingKinds(),
 	}
 }
 
+// runAgentConnection sends hello (for reconnects) and serves frames until the
+// connection ends.
+//
+// enrollReport is the version (and pin) the enroll frame reported. Non-empty means the
+// caller (serveEnrollment, via awaitEnroll) already ran the version-drift WARN
+// for this connection off the enroll frame; empty for a bare reconnect (serveReconnect), which carries no frame
+// at all and so has never had the chance. Either way this function's own
+// ensureWorkerRow call reports no version ("") — the enroll path already
+// wrote it, and a reconnect has nothing new to report — so it can never
+// clobber what the enroll frame (or a subsequent claim) already stored.
+//
+// bootID is the reconnecting agent's process ID (agents.HeaderBootID), empty
 // on the enroll path, which already recorded it (spec 2026-11-14-03).
 func (h *Handler) runAgentConnection(
 	ctx context.Context, conn *websocket.Conn, live *liveness, agent *models.Agent, enrollReport *versionReport,
@@ -1042,7 +1069,12 @@ func (h *Handler) runAgentConnection(
 		// ensureWorkerRow stored the enroll frame's version already.
 		version:   enrollReport.version,
 		keepalive: keepalive{sensor: live},
+		schedules: make(chan pingerSchedule, 1),
 	}
+
+	// The worker row carries the agent's parameters too (liveness of the
+	// row): a row recreated since the agent set them starts without them.
+	h.syncWorkerParameters(ctx, agent, workerUID)
 
 	// The enroll frame's version feeds the rolling upgrade (spec
 	// 2026-11-22-04); a reconnect reports its version on the first claim.
@@ -1093,7 +1125,10 @@ func (h *Handler) runAgentConnection(
 	go readFrames(loopCtx, conn, live, frames, readErr)
 
 	probes := make(chan probeResult)
-	go runPinger(loopCtx, conn, live, h.pingInterval, probes)
+	// An agent that set an idle window is probed only after that much
+	// silence; any other keeps the fixed legacy cadence. A set-parameter frame
+	// changes the schedule through state.schedules.
+	go runPinger(loopCtx, conn, live, h.pingerScheduleFor(agent.MaxIdleSeconds()), state.schedules, probes)
 
 	upgradeTick, stopUpgradeTick := h.upgradeTicker()
 	defer stopUpgradeTick()
@@ -1358,6 +1393,10 @@ func (h *Handler) handleFrame(
 		return true
 	case agentcrypto.MsgTypeRotateKeyProof:
 		h.handleRotateKeyProof(ctx, conn, state, frame)
+
+		return true
+	case agentcrypto.MsgTypeSetParameter:
+		h.handleSetParameter(ctx, conn, state, frame)
 
 		return true
 	default:
