@@ -545,7 +545,9 @@ func TestServe_ForeignOrgClosesForbidden(t *testing.T) {
 
 	fx := newWSFixture(t, wsFixtureOpts{})
 	// Seed a user in a *different* org than the one the socket connects to
-	// ("test", baked into wsURL); the member's own org is "other".
+	// ("test", baked into wsURL); the member's own org is "other". "test" must
+	// exist: a missing org closes 4410 for everyone (solidping-business#150).
+	r.NoError(fx.dbSvc.CreateOrganization(t.Context(), models.NewOrganization("test", "Test Org")))
 	org := models.NewOrganization("other", "Other Org")
 	r.NoError(fx.dbSvc.CreateOrganization(t.Context(), org))
 	user := models.NewUser("outsider@example.com")

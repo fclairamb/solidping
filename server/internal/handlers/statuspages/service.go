@@ -4736,19 +4736,20 @@ func buildResponseTimeData(
 		// abandoned attempts leave both numerator and denominator alone, and
 		// warning counts as up.
 		stats := uptimebar.StatsForResult(recentResult)
-		availabilityStatus := uptimebar.ClassifyStats(stats, upThreshold, degradedThreshold)
 
 		// On a page that excludes maintenance (spec 2026-12-08-06) the counts
 		// the strip shows are the ones left once the maintenance probes are
 		// removed, and the maintenance subset travels alongside so the client
-		// can classify a merged multi-region slot by the same rule.
+		// can classify a merged multi-region slot by the same rule. The page's
+		// own setting is its uptimebar.Policy (spec 2026-12-10-01).
+		policy := uptimebar.Policy{ExcludeMaintenance: excludeMaintenance}
+
 		var maintTotal, maintFailures int
-		if excludeMaintenance && stats.MaintTotal > 0 {
-			maintTotal = min(stats.MaintTotal, stats.Total)
-			maintFailures = maintTotal - min(stats.MaintUp, stats.Up, maintTotal)
-			stats, availabilityStatus = uptimebar.ClassifyStatsExcludingMaintenance(
-				stats, upThreshold, degradedThreshold)
+		if policy.ExcludeMaintenance {
+			maintTotal, maintFailures = stats.MaintenanceCounts()
 		}
+
+		stats, availabilityStatus := policy.Classify(stats, upThreshold, degradedThreshold)
 
 		point := ResponseTimePoint{
 			Time:                recentResult.PeriodStart.UTC().Format(time.RFC3339),
@@ -4833,13 +4834,11 @@ func fillAvailabilityPoint(
 	point *AvailabilityPoint, stats uptimebar.BucketStats,
 	upThreshold, degradedThreshold float64, excludeMaintenance bool,
 ) (float64, int) {
-	if excludeMaintenance {
-		var status string
+	policy := uptimebar.Policy{ExcludeMaintenance: excludeMaintenance}
 
-		stats, status = uptimebar.ClassifyStatsExcludingMaintenance(stats, upThreshold, degradedThreshold)
-		if status == statusMaintenance {
-			point.Status = status
-		}
+	stats, status := policy.Classify(stats, upThreshold, degradedThreshold)
+	if status == statusMaintenance {
+		point.Status = status
 	}
 
 	pct, hasData := stats.AvailabilityPct()

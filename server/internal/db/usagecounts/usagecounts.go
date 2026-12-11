@@ -49,12 +49,19 @@ func QueryAt(ctx context.Context, db *bun.DB, now time.Time) (*models.UsageCount
 
 	var err error
 
-	counts.ChecksByType, counts.Checks, err = groupByType(ctx, db, (*models.Check)(nil))
+	// Each worker process creates internal checks for its own stats: they are
+	// not checks anyone set up, so they are counted apart.
+	counts.ChecksByType, counts.Checks, err = groupByType(ctx, db, (*models.Check)(nil), "internal = ?", false)
 	if err != nil {
 		return nil, fmt.Errorf("count checks: %w", err)
 	}
 
-	counts.IntegrationsByType, counts.Integrations, err = groupByType(ctx, db, (*models.Integration)(nil))
+	counts.InternalChecksByType, _, err = groupByType(ctx, db, (*models.Check)(nil), "internal = ?", true)
+	if err != nil {
+		return nil, fmt.Errorf("count internal checks: %w", err)
+	}
+
+	counts.IntegrationsByType, counts.Integrations, err = groupByType(ctx, db, (*models.Integration)(nil), "")
 	if err != nil {
 		return nil, fmt.Errorf("count integrations: %w", err)
 	}
@@ -82,6 +89,7 @@ func QueryAt(ctx context.Context, db *bun.DB, now time.Time) (*models.UsageCount
 		{"workers", queryWorkers},
 		{"agents", queryAgents},
 		{"check activity", queryCheckActivity},
+		{"notification coverage", queryNotificationCoverage},
 		{"incidents", queryIncidents},
 		{"features", queryFeatures},
 		{"overdue jobs", queryOverdueJobs},
@@ -94,15 +102,20 @@ func QueryAt(ctx context.Context, db *bun.DB, now time.Time) (*models.UsageCount
 	return counts, nil
 }
 
-func groupByType(ctx context.Context, db *bun.DB, model any) (map[string]int, int, error) {
+// groupByType counts the live rows of model by type; where, when not empty, is
+// one more condition with its arguments.
+func groupByType(ctx context.Context, db *bun.DB, model any, where string, args ...any) (map[string]int, int, error) {
 	var rows []typeRow
 
-	if err := db.NewSelect().Model(model).
+	query := db.NewSelect().Model(model).
 		ColumnExpr("type").
 		ColumnExpr("COUNT(*) AS n").
-		Where("deleted_at IS NULL").
-		GroupExpr("type").
-		Scan(ctx, &rows); err != nil {
+		Where("deleted_at IS NULL")
+	if where != "" {
+		query = query.Where(where, args...)
+	}
+
+	if err := query.GroupExpr("type").Scan(ctx, &rows); err != nil {
 		return nil, 0, fmt.Errorf("group by type: %w", err)
 	}
 

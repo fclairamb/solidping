@@ -243,6 +243,9 @@ type Data struct {
 	StripsShown         int    `json:"StripsShown"`
 	ShowStripBudgetNote bool   `json:"ShowStripBudgetNote"`
 	StripBudgetNote     string `json:"StripBudgetNote,omitempty"`
+	// ShowMaintenanceNote is set when a rendered strip has a maintenance day,
+	// so the legend explains the blue cells.
+	ShowMaintenanceNote bool `json:"ShowMaintenanceNote"`
 	// Truncated and friends surface the maxCheckRows cap instead of silently
 	// dropping rows. The table is sorted worst-first, so what survives the cap
 	// is the lowest-uptime checks.
@@ -390,18 +393,12 @@ func (b *Builder) measure(
 		checkUIDs = append(checkUIDs, check.UID)
 	}
 
-	rawHours, hourDays := systemconfig.ResolveReadSideRetention(ctx, b.db, b.cfg)
-	hints := uptimebar.Hints{
-		RetentionRawHours: rawHours,
-		RetentionHourDays: hourDays,
-	}
-
-	byCheck, err := uptimebar.WindowAvailability(ctx, b.db, org.UID, checkUIDs, window.Start, window.End, hints)
+	byCheck, hints, policy, err := b.readWindow(ctx, org.UID, checkUIDs, window)
 	if err != nil {
-		return nil, fmt.Errorf("window availability: %w", err)
+		return nil, err
 	}
 
-	overall := b.applyCheckTable(ctx, data, org, checks, byCheck, checkUIDs, window, hints, baseURL)
+	overall := b.applyCheckTable(ctx, data, org, checks, byCheck, checkUIDs, window, hints, policy, baseURL)
 
 	applyOverall(data, overall, checks)
 
@@ -417,7 +414,7 @@ func (b *Builder) measure(
 	}
 
 	if trendErr := b.applyPreviousPeriod(
-		ctx, org.UID, schedule, checkUIDs, window, now, hints, data, overall, incidents.Count,
+		ctx, org.UID, schedule, checkUIDs, window, now, hints, policy, data, overall, incidents.Count,
 	); trendErr != nil {
 		return nil, trendErr
 	}
@@ -434,16 +431,42 @@ func (b *Builder) measure(
 	return data, nil
 }
 
+// readWindow reads the period's per-check stats under the org's availability
+// policy, and returns the retention hints and the policy the rest of the
+// report reads with. Whether planned maintenance counts is the org's policy,
+// the same one the dashboard and the badges follow (spec 2026-12-10-01).
+func (b *Builder) readWindow(
+	ctx context.Context, orgUID string, checkUIDs []string, window slo.Window,
+) (map[string]uptimebar.BucketStats, uptimebar.Hints, uptimebar.Policy, error) {
+	rawHours, hourDays := systemconfig.ResolveReadSideRetention(ctx, b.db, b.cfg)
+	hints := uptimebar.Hints{
+		RetentionRawHours: rawHours,
+		RetentionHourDays: hourDays,
+	}
+
+	policy, err := uptimebar.OrgPolicy(ctx, b.db, orgUID)
+	if err != nil {
+		return nil, hints, policy, err
+	}
+
+	byCheck, err := uptimebar.WindowAvailability(ctx, b.db, orgUID, checkUIDs, window.Start, window.End, hints)
+	if err != nil {
+		return nil, hints, policy, fmt.Errorf("window availability: %w", err)
+	}
+
+	return policy.ApplyAll(byCheck), hints, policy, nil
+}
+
 // applyCheckTable builds the per-check rows (with their day strips), orders
 // them worst-first, applies both caps, and returns the scope-level aggregate
 // they sum to.
 func (b *Builder) applyCheckTable(
 	ctx context.Context, data *Data, org *models.Organization, checks []*models.Check,
 	byCheck map[string]uptimebar.BucketStats, checkUIDs []string,
-	window slo.Window, hints uptimebar.Hints, baseURL string,
+	window slo.Window, hints uptimebar.Hints, policy uptimebar.Policy, baseURL string,
 ) uptimebar.BucketStats {
 	plan := planDayStrip(window)
-	strips := b.dayStrips(ctx, org.UID, checkUIDs, plan, hints)
+	strips := b.dayStrips(ctx, org.UID, checkUIDs, plan, hints, policy)
 
 	overall, rows := buildCheckRows(checks, byCheck, strips, baseURL, org.Slug)
 
@@ -471,6 +494,7 @@ func (b *Builder) applyCheckTable(
 	// strip its neighbors have reads as a broken email, not as a deliberate
 	// limit.
 	data.ShowStripBudgetNote = stripsWanted > stripsShown
+	data.ShowMaintenanceNote = anyMaintenanceDay(rows)
 
 	return overall
 }
@@ -653,7 +677,7 @@ func downAllPeriodCheck(checks []*models.Check) string {
 // as a first-ever run does — no delta at all.
 func (b *Builder) applyPreviousPeriod(
 	ctx context.Context, orgUID string, schedule *models.ReportSchedule, checkUIDs []string,
-	window slo.Window, now time.Time, hints uptimebar.Hints,
+	window slo.Window, now time.Time, hints uptimebar.Hints, policy uptimebar.Policy,
 	data *Data, current uptimebar.BucketStats, currentIncidents int,
 ) error {
 	loc, err := slo.LoadLocation(schedule.Timezone)
@@ -673,6 +697,8 @@ func (b *Builder) applyPreviousPeriod(
 
 		return nil
 	}
+
+	byCheck = policy.ApplyAll(byCheck)
 
 	var previousOverall uptimebar.BucketStats
 

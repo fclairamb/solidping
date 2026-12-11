@@ -319,15 +319,54 @@ func TestHeartbeatCounterSurvivesASoftDeletedStateEntry(t *testing.T) {
 	)
 }
 
-func TestGetOrgAvailability_ExcludeMaintenance(t *testing.T) {
+// TestGetOrgAvailability_MaintenanceCounters pins the counters the policy
+// layer needs: the maintenance subset is returned alongside the totals, from raw
+// rows and rollups alike, and never subtracted by the query (spec 2026-12-10-01).
+func TestGetOrgAvailability_MaintenanceCounters(t *testing.T) {
 	t.Parallel()
 
-	svc, orgUID, _ := newCounterTestService(t)
+	ctx := t.Context()
+	r := require.New(t)
+	svc, orgUID, checkUID := newCounterTestService(t)
 	now := time.Now().UTC()
 
-	for _, exclude := range []bool{false, true} {
-		got, err := svc.GetOrgAvailability(t.Context(), orgUID, now, []time.Duration{time.Hour, 24 * time.Hour}, exclude)
-		require.NoError(t, err)
-		require.Len(t, got, 2)
+	raw := func(status models.ResultStatus, ago time.Duration, maintenance bool) {
+		code := int(status)
+		r.NoError(svc.CreateResult(ctx, &models.Result{
+			UID:             models.NewResult(orgUID, checkUID, status, 0).UID,
+			OrganizationUID: orgUID,
+			CheckUID:        checkUID,
+			PeriodType:      models.PeriodTypeRaw,
+			PeriodStart:     now.Add(-ago),
+			Status:          &code,
+			Maintenance:     maintenance,
+		}))
 	}
+
+	raw(models.ResultStatusUp, time.Minute, false)
+	raw(models.ResultStatusDown, 2*time.Minute, true)
+	raw(models.ResultStatusUp, 3*time.Minute, true)
+	raw(models.ResultStatusRunning, 4*time.Minute, true) // lifecycle marker: never counted
+
+	count := func(value int) *int { return &value }
+	r.NoError(svc.CreateResult(ctx, &models.Result{
+		UID:                         models.NewResult(orgUID, checkUID, models.ResultStatusUp, 0).UID,
+		OrganizationUID:             orgUID,
+		CheckUID:                    checkUID,
+		PeriodType:                  models.PeriodTypeHour,
+		PeriodStart:                 now.Add(-5 * time.Hour).Truncate(time.Hour),
+		TotalChecks:                 count(60),
+		SuccessfulChecks:            count(50),
+		MaintenanceChecks:           count(10),
+		MaintenanceSuccessfulChecks: count(2),
+	}))
+
+	got, err := svc.GetOrgAvailability(ctx, orgUID, now, []time.Duration{time.Hour, 24 * time.Hour})
+	r.NoError(err)
+	r.Len(got, 2)
+
+	r.Equal(models.AvailabilityCounts{Success: 2, Total: 3, MaintSuccess: 1, MaintTotal: 2}, got[0],
+		"1h window: raw rows only")
+	r.Equal(models.AvailabilityCounts{Success: 52, Total: 63, MaintSuccess: 3, MaintTotal: 12}, got[1],
+		"24h window: raw rows plus the hour rollup")
 }

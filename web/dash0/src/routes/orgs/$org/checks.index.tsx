@@ -1344,9 +1344,13 @@ function ChecksIndexPage() {
     });
   };
 
+  // Explicit row selection (spec 2026-11-21-03): kept across pagination.
+  const [selectedUids, setSelectedUids] = useState<Set<string>>(() => new Set());
+
   // Page shortcuts (spec 2026-11-25-06). Esc is layered: Radix layers and the
   // Cmd+K menu consume it first (defaultPrevented), then the search box
-  // (clear, then blur), then the facet reset. Search text is kept by the reset.
+  // (clear, then blur), then the row selection (solidping-business#152), then
+  // the facet reset. Search text is kept by the reset.
   const searchInputRef = useRef<HTMLInputElement>(null);
   useHotkey(
     "Escape",
@@ -1358,6 +1362,10 @@ function ChecksIndexPage() {
         return;
       }
       if (isEditableTarget(e.target)) return;
+      if (selectedUids.size > 0) {
+        setSelectedUids(new Set());
+        return;
+      }
       if (hasActiveFacets) resetFilters();
     },
     { allowInEditable: true },
@@ -1598,8 +1606,6 @@ function ChecksIndexPage() {
   const [moveGroupOpen, setMoveGroupOpen] = useState(false);
   const [setPeriodOpen, setSetPeriodOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
-  // Explicit row selection (spec 2026-11-21-03): kept across pagination.
-  const [selectedUids, setSelectedUids] = useState<Set<string>>(() => new Set());
   const selection = useMemo(
     () => ({
       selected: selectedUids,

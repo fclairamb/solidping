@@ -5448,6 +5448,34 @@ export function useOrgSettings(org: string, options: { enabled?: boolean } = {})
   });
 }
 
+/**
+ * Whether the org named by the URL exists, for a session that is not a member
+ * of it (solidping-business#150). The org-scoped routes answer 404
+ * ORGANIZATION_NOT_FOUND for a slug that resolves to nothing, whoever asks,
+ * and 403 for an existing org the session can't use, so one cheap list call
+ * settles it. Any answer but that 404 counts as "exists": a failed probe must
+ * not tell anyone their org is gone.
+ */
+export function useOrgExists(org: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["org-exists", org],
+    queryFn: async () => {
+      try {
+        await apiFetch(`/api/v1/orgs/${org}/checks?limit=1`);
+        return true;
+      } catch (error) {
+        return !(
+          error instanceof ApiError &&
+          error.status === 404 &&
+          error.code === "ORGANIZATION_NOT_FOUND"
+        );
+      }
+    },
+    enabled,
+    retry: false,
+  });
+}
+
 export interface UpdateOrgSettingsRequest {
   registrationEmailPattern?: string;
   // A value <= 0 clears the override (org reverts to inheriting the

@@ -64,7 +64,7 @@
       "title": "Availability and maintenance",
       "description": "Choose whether probes recorded during a planned maintenance window count in the availability figures.",
       "label": "Exclude planned maintenance",
-      "help": "On by default, like status pages. The dashboard strips and tiles, and the check page strip and table leave maintenance probes out, and paint a cell measured only during maintenance in blue. Badges and the uptime report keep counting them."
+      "help": "On by default, like status pages. The dashboard strips and tiles, and the check page strip and table leave maintenance probes out, and paint a cell measured only during maintenance in blue. Badges and the uptime report email follow the same setting. Status pages and SLOs keep their own setting."
     },
     "reminders": {
       "title": "Incident reminders",
@@ -589,7 +589,19 @@
     }
   },
   "accessRedirect": {
-    "toast": "You don't have access to {{requested}} — showing {{shown}} instead."
+    "toast": "You don't have access to {{requested}} — showing {{shown}} instead.",
+    "notFound": "The organization {{requested}} doesn't exist.",
+    "notFoundShowing": "The organization {{requested}} doesn't exist — showing {{shown}} instead.",
+    "requestAccess": "Request access",
+    "request": {
+      "sent": "Access to {{org}} requested. Its admins will review your request.",
+      "notFound": "The organization {{org}} doesn't exist.",
+      "pending": "Your request to join {{org}} is already pending.",
+      "notAccepted": "{{org}} doesn't accept access requests. Ask one of its admins for an invitation.",
+      "cooldown": "Your last request to join {{org}} was declined. Please wait before asking again.",
+      "alreadyMember": "You are already a member of {{org}}.",
+      "failed": "Could not request access to {{org}}. Please try again."
+    }
   },
   "parameters": {
     "title": "Variables",

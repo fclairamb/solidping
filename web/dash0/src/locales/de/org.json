@@ -61,7 +61,7 @@
       "title": "Verfügbarkeit und Wartung",
       "description": "Legen Sie fest, ob Prüfungen während eines geplanten Wartungsfensters in die Verfügbarkeitszahlen einfließen.",
       "label": "Geplante Wartung ausschließen",
-      "help": "Standardmäßig aktiv, wie bei Statusseiten. Die Streifen und Kacheln des Dashboards sowie Streifen und Tabelle der Check-Seite lassen Wartungsprüfungen aus und färben eine nur während der Wartung gemessene Zelle blau. Badges und der Uptime-Bericht zählen sie weiterhin."
+      "help": "Standardmäßig aktiv, wie bei Statusseiten. Die Streifen und Kacheln des Dashboards sowie Streifen und Tabelle der Check-Seite lassen Wartungsprüfungen aus und färben eine nur während der Wartung gemessene Zelle blau. Badges und die Uptime-Bericht-E-Mail folgen derselben Einstellung. Statusseiten und SLOs behalten ihre eigene Einstellung."
     },
     "reminders": {
       "title": "Vorfall-Erinnerungen",
@@ -589,7 +589,19 @@
     }
   },
   "accessRedirect": {
-    "toast": "Sie haben keinen Zugriff auf {{requested}} — stattdessen wird {{shown}} angezeigt."
+    "toast": "Sie haben keinen Zugriff auf {{requested}} — stattdessen wird {{shown}} angezeigt.",
+    "notFound": "Die Organisation {{requested}} existiert nicht.",
+    "notFoundShowing": "Die Organisation {{requested}} existiert nicht — stattdessen wird {{shown}} angezeigt.",
+    "requestAccess": "Zugriff anfragen",
+    "request": {
+      "sent": "Zugriff auf {{org}} angefragt. Die Administratoren prüfen Ihre Anfrage.",
+      "notFound": "Die Organisation {{org}} existiert nicht.",
+      "pending": "Ihre Anfrage, {{org}} beizutreten, ist bereits offen.",
+      "notAccepted": "{{org}} nimmt keine Zugriffsanfragen an. Bitten Sie einen Administrator um eine Einladung.",
+      "cooldown": "Ihre letzte Anfrage für {{org}} wurde abgelehnt. Bitte warten Sie, bevor Sie erneut anfragen.",
+      "alreadyMember": "Sie sind bereits Mitglied von {{org}}.",
+      "failed": "Zugriff auf {{org}} konnte nicht angefragt werden. Bitte versuchen Sie es erneut."
+    }
   },
   "parameters": {
     "title": "Variablen",

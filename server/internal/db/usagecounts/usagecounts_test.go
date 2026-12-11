@@ -18,6 +18,7 @@ func TestQueryFailsOnBrokenDatabase(t *testing.T) {
 	for _, table := range []string{
 		"status_pages", "organizations", "users", "checks", "integrations", "jobs",
 		"user_providers", "workers", "agents", "incidents", "incident_notifications", "labels", "slos",
+		"check_channels",
 	} {
 		t.Run(table, func(t *testing.T) {
 			t.Parallel()
@@ -130,6 +131,16 @@ func TestQueryActivityAndFeatures(t *testing.T) {
 		r.NoError(database.CreateWorker(ctx, worker))
 	}
 
+	// The workers row of an agent, seen recently, that reported about itself.
+	agentWorker := models.NewWorker(models.AgentWorkerSlugPrefix+"0123456789ab", "agent")
+	agentWorker.LastActiveAt = &now
+	agentWorker.Capabilities = []string{models.CapabilityIPv4, models.CapabilityICMP, "check-type-http"}
+	agentVersion, agentRuntime := "1.2.3", "docker"
+	agentWorker.Version = &agentVersion
+	agentWorker.AgentRuntime = &agentRuntime
+	agentWorker.AgentSystem = &models.AgentSystem{OS: "linux", Wrapper: models.AgentWrapper{Name: "android"}}
+	r.NoError(database.CreateWorker(ctx, agentWorker))
+
 	// Agents: one org agent seen recently, one revoked.
 	seen := models.NewAgent(org.UID, "home", "a1", "pub1", "seal1", "fp1")
 	seen.LastSeenAt = &now
@@ -154,6 +165,27 @@ func TestQueryActivityAndFeatures(t *testing.T) {
 	slow.Enabled = false
 	r.NoError(database.CreateCheck(ctx, slow))
 
+	// The internal check of a worker process: counted apart, never as a check.
+	internal := models.NewCheck(org.UID, "int-checks-w-eu", "checkworker")
+	internal.Internal = true
+	internal.Enabled = false
+	r.NoError(database.CreateCheck(ctx, internal))
+
+	// The 1m check was created by a user and notifies through an integration;
+	// the 30s one notifies nobody.
+	creator := "user-uid"
+	_, err := database.DB().NewUpdate().Model((*models.Check)(nil)).
+		Set("created_by = ?", creator).Set("status = ?", models.CheckStatusUp).
+		Where("slug = ?", "minute").Exec(ctx)
+	r.NoError(err)
+
+	minute, err := database.GetCheckByUidOrSlug(ctx, org.UID, "minute")
+	r.NoError(err)
+
+	hook := models.NewIntegration(org.UID, models.ConnectionTypeWebhook, "hook")
+	r.NoError(database.CreateChannel(ctx, hook))
+	r.NoError(database.CreateCheckConnection(ctx, models.NewCheckConnection(minute.UID, hook.UID, org.UID)))
+
 	// Incidents: one this week, one older.
 	incident := models.NewIncident(org.UID, fast.UID, recent, "down")
 	r.NoError(database.CreateIncident(ctx, incident))
@@ -167,6 +199,11 @@ func TestQueryActivityAndFeatures(t *testing.T) {
 	sent.Status = models.IncidentNotificationStatusSent
 	sent.SentAt = &recent
 	r.NoError(database.CreateIncidentNotification(ctx, sent))
+
+	failed := models.NewIncidentNotificationForUser(
+		org.UID, incident.UID, "opened", "escalation", users[0].UID, "email", nil, nil)
+	failed.Status = models.IncidentNotificationStatusFailed
+	r.NoError(database.CreateIncidentNotification(ctx, failed))
 
 	r.NoError(database.CreateCheckGroup(ctx, models.NewCheckGroup(org.UID, "Group", "group")))
 
@@ -183,9 +220,15 @@ func TestQueryActivityAndFeatures(t *testing.T) {
 	r.Equal(1, counts.UsersWithPassword)
 	r.Equal(map[string]int{"google": 1}, counts.IdentitiesByProvider)
 
-	r.Equal(2, counts.Workers)
-	r.Equal(1, counts.WorkersActive24h)
+	r.Equal(3, counts.Workers)
+	r.Equal(2, counts.WorkersActive24h)
 	r.Equal(2, counts.WorkerRegions)
+	r.Equal(map[string]int{models.WorkerKindServer: 2, models.WorkerKindAgent: 1}, counts.WorkersByKind)
+	r.Equal(1, counts.WorkersStale7d)
+	r.Equal(map[string]int{models.CapabilityIPv4: 1, models.CapabilityICMP: 1}, counts.WorkerCapabilities24h)
+	r.Equal(map[string]int{"docker": 1}, counts.AgentsByRuntime24h)
+	r.Equal(map[string]int{"android": 1}, counts.AgentsByWrapper24h)
+	r.Equal(map[string]int{"1.2.3": 1}, counts.AgentsByVersion24h)
 
 	r.Equal(map[string]int{models.AgentKindOrg: 2}, counts.AgentsByKind)
 	r.Equal(map[string]int{models.AgentStatusActive: 1, models.AgentStatusRevoked: 1}, counts.AgentsByStatus)
@@ -197,6 +240,15 @@ func TestQueryActivityAndFeatures(t *testing.T) {
 	}, counts.ChecksByPeriod)
 	r.Equal(1, counts.MultiRegionChecks)
 	r.Equal(2880*2+1440, counts.CheckRunsPerDay)
+
+	r.Equal(3, counts.Checks)
+	r.Equal(map[string]int{"http": 3}, counts.ChecksByType)
+	r.Equal(map[string]int{"checkworker": 1}, counts.InternalChecksByType)
+	r.Equal(map[string]int{"up": 1, "created": 2}, counts.ChecksByStatus)
+	r.Equal(map[string]int{models.PlacementPinned: 3}, counts.ChecksByPlacement)
+	r.Equal(map[string]int{models.CheckOriginUser: 1, models.CheckOriginSeeded: 2}, counts.ChecksByOrigin)
+	r.Equal(1, counts.ChecksWithoutNotification, "the 30s check: the 1m one has an integration, the 10m one is off")
+	r.Equal(map[string]int{"email": 1}, counts.NotificationsFailed7dByType)
 
 	r.Equal(1, counts.Incidents7d)
 	r.Equal(map[string]int{"email": 1}, counts.NotificationsSent7dByType)

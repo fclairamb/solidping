@@ -283,8 +283,8 @@
     "saveFailed": "Échec de l'enregistrement du domaine personnalisé",
     "invalid": "Cela ne ressemble pas à un nom de domaine valide.",
     "taken": "Ce domaine est déjà utilisé par une autre page de statut.",
-    "quotaTitle": "Les domaines personnalisés ne sont pas disponibles dans votre offre",
-    "quotaDescription": "Passez à une offre supérieure pour servir vos pages de statut sur votre propre domaine.",
+    "quotaTitle": "Vous avez atteint la limite de domaines personnalisés de votre offre",
+    "quotaDescription": "Passez à une offre supérieure pour servir davantage de pages de statut sur votre propre domaine.",
     "viewUsage": "Voir l'offre et l'utilisation",
     "removeConfirmTitle": "Supprimer le domaine personnalisé ?",
     "removeConfirmDescription": "La page de statut ne sera plus servie sur ce domaine."

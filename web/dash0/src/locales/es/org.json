@@ -61,7 +61,7 @@
       "title": "Disponibilidad y mantenimiento",
       "description": "Elige si las sondas registradas durante una ventana de mantenimiento planificado cuentan en las cifras de disponibilidad.",
       "label": "Excluir el mantenimiento programado",
-      "help": "Activado por defecto, como las páginas de estado. Las franjas y los indicadores del panel, y la franja y la tabla de la página del check, omiten las sondas de mantenimiento y pintan de azul una celda medida solo durante el mantenimiento. Las insignias y el informe de disponibilidad las siguen contando."
+      "help": "Activado por defecto, como las páginas de estado. Las franjas y los indicadores del panel, y la franja y la tabla de la página del check, omiten las sondas de mantenimiento y pintan de azul una celda medida solo durante el mantenimiento. Las insignias y el correo del informe de disponibilidad siguen el mismo ajuste. Las páginas de estado y los SLO conservan su propio ajuste."
     },
     "reminders": {
       "title": "Recordatorios de incidentes",
@@ -589,7 +589,19 @@
     }
   },
   "accessRedirect": {
-    "toast": "No tienes acceso a {{requested}}: se muestra {{shown}} en su lugar."
+    "toast": "No tienes acceso a {{requested}}: se muestra {{shown}} en su lugar.",
+    "notFound": "La organización {{requested}} no existe.",
+    "notFoundShowing": "La organización {{requested}} no existe: se muestra {{shown}} en su lugar.",
+    "requestAccess": "Solicitar acceso",
+    "request": {
+      "sent": "Acceso a {{org}} solicitado. Sus administradores revisarán tu solicitud.",
+      "notFound": "La organización {{org}} no existe.",
+      "pending": "Tu solicitud para unirte a {{org}} ya está pendiente.",
+      "notAccepted": "{{org}} no acepta solicitudes de acceso. Pide una invitación a uno de sus administradores.",
+      "cooldown": "Tu última solicitud para unirte a {{org}} fue rechazada. Espera antes de volver a pedirlo.",
+      "alreadyMember": "Ya eres miembro de {{org}}.",
+      "failed": "No se pudo solicitar acceso a {{org}}. Inténtalo de nuevo."
+    }
   },
   "parameters": {
     "title": "Variables",

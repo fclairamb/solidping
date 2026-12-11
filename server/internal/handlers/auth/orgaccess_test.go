@@ -80,9 +80,11 @@ func TestAuthorizeOrgAccess_TwoOrgMemberMatrix(t *testing.T) {
 		// Token scoped to a non-existent org, accessing it -> not-found (the
 		// scope check passes, then the load fails).
 		{"dual token=missing target=missing", dual, "missing", "user", "missing", auth.OrgAccessOrgNotFound},
-		// Scope mismatch to a non-existent target is denied BEFORE the load, so
-		// existence never leaks.
-		{"dual token=default target=missing", dual, "default", "admin", "missing", auth.OrgAccessDenied},
+		// A non-existent target is not-found whatever the token is scoped to:
+		// existence is not a secret (solidping-business#150), the dashboard
+		// needs it to tell a missing org from one the user can't access.
+		{"dual token=default target=missing", dual, "default", "admin", "missing", auth.OrgAccessOrgNotFound},
+		{"stranger token=default target=missing", stranger, "default", "user", "missing", auth.OrgAccessOrgNotFound},
 		// Super-admin crosses orgs freely; a missing org still resolves to
 		// not-found for them.
 		{"super target=default", super, "default", auth.RoleSuperAdmin, "default", auth.OrgAccessGranted},

@@ -728,12 +728,12 @@ func TestListOrgResults_InvalidOrg(t *testing.T) {
 		t.Fatalf("failed to list results: %v", err)
 	}
 
-	// A non-super-admin's token is scoped to TestOrgSlug, so RequireOrgAccess
-	// denies the foreign org before it is ever loaded — 403, not 404. This is
-	// deliberate: returning 404 here would let any member probe which org slugs
-	// exist (spec 2026-07-15-01). Super-admins, who cross orgs, still get 404.
-	if resp.StatusCode() != http.StatusForbidden {
-		t.Errorf("expected 403 Forbidden, got %d", resp.StatusCode())
+	// A non-existent org is 404 for every authenticated caller, whatever the
+	// token is scoped to: org existence is not a secret and the dashboard
+	// needs it to tell a missing org from one the user can't access
+	// (solidping-business#150). An existing foreign org is still 403.
+	if resp.StatusCode() != http.StatusNotFound {
+		t.Errorf("expected 404 Not Found, got %d", resp.StatusCode())
 	}
 }
 

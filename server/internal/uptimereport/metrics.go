@@ -168,7 +168,38 @@ const (
 	dayWarnColor   = "#b45309"
 	dayPoorColor   = "#c2410c"
 	dayBadColor    = "#b91c1c"
+	// dayMaintenanceColor is planned maintenance, the blue of the status page
+	// and dashboard strips.
+	dayMaintenanceColor = "#3b82f6"
 )
+
+// dayStripCellColor colors one day under the org's availability policy: a day
+// the policy classifies as maintenance (measured only during planned
+// maintenance, or failing only during it) is blue, any other day is colored
+// from the stats left once the policy is applied.
+func dayStripCellColor(stats uptimebar.BucketStats, policy uptimebar.Policy) string {
+	upThreshold, degradedThreshold := uptimebar.DefaultThresholds()
+
+	effective, status := policy.Classify(stats, upThreshold, degradedThreshold)
+	if status == uptimebar.StatusMaintenance {
+		return dayMaintenanceColor
+	}
+
+	return dayStripColor(effective)
+}
+
+// anyMaintenanceDay reports whether a rendered strip shows a maintenance day.
+func anyMaintenanceDay(rows []CheckRow) bool {
+	for i := range rows {
+		for j := range rows[i].Days {
+			if rows[i].Days[j].Color == dayMaintenanceColor {
+				return true
+			}
+		}
+	}
+
+	return false
+}
 
 // dayStripFloor is the availability below which a day cell reads fully red,
 // matching availabilityTextColor's red floor.

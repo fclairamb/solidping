@@ -283,8 +283,8 @@
     "saveFailed": "保存自定义域名失败",
     "invalid": "这看起来不是有效的域名。",
     "taken": "该域名已被其他状态页使用。",
-    "quotaTitle": "你的套餐不支持自定义域名",
-    "quotaDescription": "升级套餐即可在自己的域名上提供状态页。",
+    "quotaTitle": "你已达到套餐的自定义域名上限",
+    "quotaDescription": "升级套餐即可在自己的域名上提供更多状态页。",
     "viewUsage": "查看套餐和用量",
     "removeConfirmTitle": "移除自定义域名？",
     "removeConfirmDescription": "状态页将停止在此域名上提供。"
