@@ -10,6 +10,7 @@
     "authentication": "Authentication",
     "hashing": "Password Hashing",
     "performance": "Performance",
+    "capacity": "Capacity",
     "agents": "Agents",
     "aggregation": "Aggregation",
     "slack": "Slack",
@@ -591,5 +592,56 @@
       "copy": "Copy payload"
     },
     "loadError": "Could not load the usage ping details."
+  },
+  "capacity": {
+    "title": "Worker capacity",
+    "description": "Whether the check workers of each region keep up with the load. This is the daily scheduling review run now as an estimate: nothing is changed. The page refreshes every minute.",
+    "summary_one": "{{count}} check reviewed, {{movable}} movable. The next daily review would move {{moves}} to spread the load.",
+    "summary_other": "{{count}} checks reviewed, {{movable}} movable. The next daily review would move {{moves}} to spread the load.",
+    "lastReview": "Last daily review: {{date}}.",
+    "noLastReview": "No daily review has run yet.",
+    "empty": "No enabled check to review yet.",
+    "anyRegion": "Any region",
+    "workers": "Workers",
+    "runners": "Runners",
+    "fastLaneHint_one": "{{count}} reserved for fast checks",
+    "fastLaneHint_other": "{{count}} reserved for fast checks",
+    "avgBusy": "Average busy runners",
+    "peakBusy": "Peak busy runners",
+    "ofUsable": "{{percent}} % of usable runners",
+    "delayP95": "Start delay (p95)",
+    "ms": "{{value}} ms",
+    "recommended": "Recommended runners",
+    "utilization": "Peak use of the usable runners",
+    "target": "Target: {{percent}} %",
+    "overHour": "Load over the hour",
+    "overHourHelp": "Busiest second of each minute, in busy runners. The dashed line is the usable runners: a bar above it means checks wait to start.",
+    "minuteLoad": "Minute {{minute}}: {{load}} runners",
+    "busiestSeconds": "Busiest seconds",
+    "busiestSecondsHelp": "Seconds of the hour where the most checks start together. The daily review moves checks away from them.",
+    "secondLoad": "{{second}}: {{load}} runners",
+    "verdict": {
+      "add": "Needs more capacity",
+      "remove": "Over-provisioned",
+      "ok": "Right-sized",
+      "unknown": "Unknown"
+    },
+    "advice": {
+      "noWorker": "No live worker serves this region.",
+      "poolUnreported": "A worker of this region did not report its pool size (a deported agent or an older version), so no verdict can be given.",
+      "raisePool_one": "Raise SP_SERVER_CHECK_WORKER_NB to {{pool}} on the worker: its host has the memory for it.",
+      "raisePool_other": "Raise SP_SERVER_CHECK_WORKER_NB to {{pool}} on each of the {{count}} workers: their hosts have the memory for it.",
+      "addWorker": "Add a worker, for about {{runners}} runners in total.",
+      "removeWorker": "One worker can go: the others keep {{remaining}} runners for a need of {{needed}}.",
+      "ok": "The workers fit the load. Nothing to do."
+    },
+    "banner": {
+      "titleAdd": "Check workers are short of capacity",
+      "titleRemove": "Check workers have capacity to spare",
+      "regionAdd": "{{region}}: needs more runners",
+      "regionRemove": "{{region}}: one worker can go",
+      "open": "Open worker capacity",
+      "dismiss": "Hide until the next daily review"
+    }
   }
 }

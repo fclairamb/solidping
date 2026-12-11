@@ -30,11 +30,18 @@ node:
 
 Where to look:
 
+- Dashboard, Server > Capacity (super-admin): the review run now as a dry run,
+  per region: verdict and advice, workers and runners, average and peak busy
+  runners against the 70 % target, p95 start delay, the load over the hour and
+  the busiest seconds.
+- A banner on every org page for super admins when the last daily review said
+  `add` or `remove` for a region (`GET /api/mgmt/scheduling/review/last`).
+  Dismissing it hides it until the next daily review.
 - `GET /api/mgmt/scheduling/review` (super-admin): the review run now as a dry run.
 - Logs: `Scheduling review: spread` and one `Scheduling review: region` line per region.
 - Gauges: `solidping_region_check_capacity`, `solidping_region_check_peak_busy`,
   `solidping_region_check_load_peak_ratio`, `solidping_region_sizing_verdict`
   (-1 remove, 0 ok, 1 add, NaN unknown). Alert on `== 1`.
 
-Not done yet: an operator notice when the verdict changes, and placing new
+Not done yet: an operator notice (email, Slack) when the verdict changes, and placing new
 checks in the quiet seconds at creation.

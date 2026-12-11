@@ -84,6 +84,14 @@ func (r *SchedulingReviewJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 	LogSchedulingReview(ctx, jctx, report)
 	ExportSchedulingReview(report)
 
+	// The dashboard banner reads the verdicts of the last scheduled review. A
+	// forced dry run is an operator's test: it does not replace them.
+	if !r.config.DryRun && jctx.DBService != nil {
+		if saveErr := review.SaveLast(ctx, jctx.DBService, report); saveErr != nil {
+			jctx.Logger.WarnContext(ctx, "Failed to store the scheduling review", "error", saveErr)
+		}
+	}
+
 	return nil
 }
 

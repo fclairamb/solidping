@@ -10,6 +10,7 @@
     "authentication": "认证",
     "hashing": "密码哈希",
     "performance": "性能",
+    "capacity": "容量",
     "agents": "代理",
     "aggregation": "聚合",
     "slack": "Slack",
@@ -591,5 +592,56 @@
       "copy": "复制内容"
     },
     "loadError": "无法加载使用情况上报详情。"
+  },
+  "capacity": {
+    "title": "Worker 容量",
+    "description": "显示每个区域的检查 worker 是否跟得上负载。这是每日调度评审的即时估算：不会更改任何内容。页面每分钟刷新一次。",
+    "summary_one": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
+    "summary_other": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
+    "lastReview": "上次每日评审：{{date}}。",
+    "noLastReview": "尚未运行过每日评审。",
+    "empty": "暂无可评审的已启用检查。",
+    "anyRegion": "任意区域",
+    "workers": "Worker 数",
+    "runners": "执行槽",
+    "fastLaneHint_one": "其中 {{count}} 个预留给快速检查",
+    "fastLaneHint_other": "其中 {{count}} 个预留给快速检查",
+    "avgBusy": "平均占用执行槽",
+    "peakBusy": "峰值占用执行槽",
+    "ofUsable": "占可用执行槽的 {{percent}} %",
+    "delayP95": "启动延迟（p95）",
+    "ms": "{{value}} 毫秒",
+    "recommended": "建议执行槽数",
+    "utilization": "可用执行槽的峰值使用率",
+    "target": "目标：{{percent}} %",
+    "overHour": "一小时内的负载",
+    "overHourHelp": "每分钟最繁忙的一秒，以占用的执行槽计。虚线表示可用执行槽：柱子超过虚线说明有检查在等待启动。",
+    "minuteLoad": "第 {{minute}} 分钟：{{load}} 个执行槽",
+    "busiestSeconds": "最繁忙的秒",
+    "busiestSecondsHelp": "一小时中同时启动检查最多的秒。每日评审会把检查从这些秒移开。",
+    "secondLoad": "{{second}}：{{load}} 个执行槽",
+    "verdict": {
+      "add": "容量不足",
+      "remove": "容量过剩",
+      "ok": "容量合适",
+      "unknown": "未知"
+    },
+    "advice": {
+      "noWorker": "没有在线的 worker 服务此区域。",
+      "poolUnreported": "此区域有 worker 未上报其池大小（外部代理或旧版本），因此无法给出结论。",
+      "raisePool_one": "在该 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：其主机内存足够。",
+      "raisePool_other": "在全部 {{count}} 个 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：它们的主机内存足够。",
+      "addWorker": "增加一个 worker，总共约 {{runners}} 个执行槽。",
+      "removeWorker": "可以移除一个 worker：其余 worker 保留 {{remaining}} 个执行槽，需求为 {{needed}} 个。",
+      "ok": "worker 能够承载当前负载，无需操作。"
+    },
+    "banner": {
+      "titleAdd": "检查 worker 容量不足",
+      "titleRemove": "检查 worker 容量有富余",
+      "regionAdd": "{{region}}：需要更多执行槽",
+      "regionRemove": "{{region}}：可以移除一个 worker",
+      "open": "查看 worker 容量",
+      "dismiss": "隐藏至下一次每日评审"
+    }
   }
 }

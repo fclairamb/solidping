@@ -2723,6 +2723,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// the fast/slow-lane go/no-go decision (spec 2026-07-01-01).
 	mgmtAdmin.GET("/scheduling/cost-distribution", s.getCostDistribution)
 	mgmtAdmin.GET("/scheduling/review", s.getSchedulingReview)
+	mgmtAdmin.GET("/scheduling/review/last", s.getLastSchedulingReview)
 
 	// Prometheus metrics endpoint (spec 2026-09-25-25): gated behind a bearer
 	// scrape token read at REQUEST time, never captured here. Registration

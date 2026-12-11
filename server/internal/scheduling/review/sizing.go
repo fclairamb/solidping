@@ -21,6 +21,30 @@ const (
 	VerdictUnknown Verdict = "unknown"
 )
 
+// AdviceCode names the advice of a region, so a client can word it in its own
+// language. Advice keeps the English sentence for logs and API users.
+type AdviceCode string
+
+// Advice codes.
+const (
+	// AdviceNoWorker: no live worker serves the region.
+	AdviceNoWorker AdviceCode = "no_worker"
+	// AdvicePoolUnreported: a worker of the region did not report its pool.
+	AdvicePoolUnreported AdviceCode = "pool_unreported"
+	// AdviceRaisePool: raise the pool to PoolPerWorker on each worker.
+	AdviceRaisePool AdviceCode = "raise_pool"
+	// AdviceAddWorker: add a worker, for RecommendedCapacity runners in total.
+	AdviceAddWorker AdviceCode = "add_worker"
+	// AdviceRemoveWorker: one worker can go, leaving CapacityWithoutLargest
+	// runners for a need of NeededWithoutLargest.
+	AdviceRemoveWorker AdviceCode = "remove_worker"
+	// AdviceOK: nothing to do.
+	AdviceOK AdviceCode = "ok"
+)
+
+// BusiestSecondsCount is how many of the busiest seconds a region reports.
+const BusiestSecondsCount = 5
+
 // Sizing thresholds (spec 2026-12-08-01, Part 2).
 const (
 	// TargetUtilization is the share of the usable runners the peak may use.
@@ -62,6 +86,19 @@ type RegionSizing struct {
 	RecommendedCapacity int `json:"recommendedCapacity"`
 	// Advice says what to do, in a sentence an operator can act on.
 	Advice string `json:"advice"`
+	// AdviceCode is Advice as a code, with the numbers it needs below.
+	AdviceCode AdviceCode `json:"adviceCode"`
+	// PoolPerWorker is the pool each worker should get (AdviceRaisePool).
+	PoolPerWorker int `json:"poolPerWorker,omitempty"`
+	// CapacityWithoutLargest and NeededWithoutLargest are the runners left and
+	// needed once the largest worker is gone (AdviceRemoveWorker).
+	CapacityWithoutLargest int `json:"capacityWithoutLargest,omitempty"`
+	NeededWithoutLargest   int `json:"neededWithoutLargest,omitempty"`
+	// BusiestSeconds are the most loaded seconds of the hour, busiest first.
+	BusiestSeconds []SecondLoad `json:"busiestSeconds"`
+	// MinutePeaks is the busiest second of each minute of the hour (60 values),
+	// enough to draw the load over the hour.
+	MinutePeaks []float64 `json:"minutePeaks"`
 }
 
 // Size computes the sizing report of every job region (spec 2026-12-08-01,
@@ -97,10 +134,12 @@ func Size(checks []CheckInput, profiles map[string]Profile, workers []WorkerCapa
 
 	for _, region := range regions {
 		sizing := RegionSizing{
-			Region:     region,
-			AvgBusy:    round2(avg[region]),
-			PeakBusy:   round2(profiles[region].Stats(DefaultPeakRatio).Peak),
-			DelayP95Ms: round2(percentile(delays[region], 0.95)),
+			Region:         region,
+			AvgBusy:        round2(avg[region]),
+			PeakBusy:       round2(profiles[region].Stats(DefaultPeakRatio).Peak),
+			DelayP95Ms:     round2(percentile(delays[region], 0.95)),
+			BusiestSeconds: profiles[region].Busiest(BusiestSecondsCount),
+			MinutePeaks:    profiles[region].MinutePeaks(),
 		}
 
 		decide(&sizing, serving(region, workers))
@@ -136,6 +175,7 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 
 	if len(workers) == 0 {
 		sizing.Verdict = VerdictUnknown
+		sizing.AdviceCode = AdviceNoWorker
 		sizing.Advice = "No live worker serves this region."
 
 		return
@@ -148,6 +188,7 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 		worker := &workers[wi]
 		if worker.PoolSize == nil {
 			sizing.Verdict = VerdictUnknown
+			sizing.AdviceCode = AdvicePoolUnreported
 			sizing.Advice = "A worker of this region did not report its pool size (a deported agent or an older version)."
 
 			return
@@ -185,14 +226,24 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 		sizing.Advice = addAdvice(sizing, hints)
 	case sizing.PeakBusy < LowUtilization*float64(sizing.Capacity) && sizing.DelayP95Ms < LowDelayMs &&
 		sizing.Workers > 1 && remaining >= neededWithout:
-		sizing.Verdict = VerdictRemove
-		sizing.Advice = fmt.Sprintf(
-			"Peak load is %.1f runners out of %d: one worker can go, the others keep %d runners for a need of %d.",
-			sizing.PeakBusy, sizing.Capacity, remaining, neededWithout)
+		removeAdvice(sizing, remaining, neededWithout)
 	default:
 		sizing.Verdict = VerdictOK
+		sizing.AdviceCode = AdviceOK
 		sizing.Advice = fmt.Sprintf("Peak load is %.1f runners out of %d.", sizing.PeakBusy, sizing.Capacity)
 	}
+}
+
+// removeAdvice fills the verdict and advice of a region that can lose its
+// largest worker and still have remaining runners for a need of needed.
+func removeAdvice(sizing *RegionSizing, remaining, needed int) {
+	sizing.Verdict = VerdictRemove
+	sizing.AdviceCode = AdviceRemoveWorker
+	sizing.CapacityWithoutLargest = remaining
+	sizing.NeededWithoutLargest = needed
+	sizing.Advice = fmt.Sprintf(
+		"Peak load is %.1f runners out of %d: one worker can go, the others keep %d runners for a need of %d.",
+		sizing.PeakBusy, sizing.Capacity, remaining, needed)
 }
 
 // addAdvice says whether raising the pool on the existing workers is enough,
@@ -201,11 +252,16 @@ func addAdvice(sizing *RegionSizing, hints []int) string {
 	perWorker := int(math.Ceil(float64(sizing.RecommendedCapacity) / float64(sizing.Workers)))
 
 	if len(hints) == sizing.Workers && slices.Min(hints) >= perWorker {
+		sizing.AdviceCode = AdviceRaisePool
+		sizing.PoolPerWorker = perWorker
+
 		return fmt.Sprintf(
 			"Peak load is %.1f runners out of %d (p95 start delay %.0f ms): "+
 				"raise SP_SERVER_CHECK_WORKER_NB to %d on each of the %d workers.",
 			sizing.PeakBusy, sizing.Capacity, sizing.DelayP95Ms, perWorker, sizing.Workers)
 	}
+
+	sizing.AdviceCode = AdviceAddWorker
 
 	return fmt.Sprintf(
 		"Peak load is %.1f runners out of %d (p95 start delay %.0f ms): add a worker, for about %d runners in total.",

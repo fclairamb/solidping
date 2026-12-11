@@ -248,36 +248,40 @@ func TestSize(t *testing.T) {
 		workers []review.WorkerCapacity
 		verdict review.Verdict
 		advice  string
+		code    review.AdviceCode
 	}{
-		{name: "no worker", peak: 10, verdict: review.VerdictUnknown},
+		{name: "no worker", code: review.AdviceNoWorker, peak: 10, verdict: review.VerdictUnknown},
 		{
-			name: "unreported pool", peak: 10,
+			name: "unreported pool", code: review.AdvicePoolUnreported, peak: 10,
 			workers: []review.WorkerCapacity{eu(25, nil), {Region: "eu"}}, verdict: review.VerdictUnknown,
 		},
-		{name: "fits", peak: 10, workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictOK},
 		{
-			name: "peak over 70 % of the usable runners, memory to spare", peak: 20,
+			name: "fits", code: review.AdviceOK, peak: 10,
+			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictOK,
+		},
+		{
+			name: "peak over 70 % of the usable runners, memory to spare", code: review.AdviceRaisePool, peak: 20,
 			workers: []review.WorkerCapacity{eu(25, ptr(100))}, verdict: review.VerdictAdd,
 			advice: "raise SP_SERVER_CHECK_WORKER_NB",
 		},
 		{
-			name: "peak over 70 %, no memory to spare", peak: 20,
+			name: "peak over 70 %, no memory to spare", code: review.AdviceAddWorker, peak: 20,
 			workers: []review.WorkerCapacity{eu(25, ptr(25))}, verdict: review.VerdictAdd, advice: "add a worker",
 		},
 		{
-			name: "start delay too high", peak: 1, delayMs: 3000,
+			name: "start delay too high", code: review.AdviceAddWorker, peak: 1, delayMs: 3000,
 			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictAdd,
 		},
 		{
-			name: "oversized, N+1 holds", peak: 3,
+			name: "oversized, N+1 holds", code: review.AdviceRemoveWorker, peak: 3,
 			workers: []review.WorkerCapacity{eu(25, nil), eu(25, nil)}, verdict: review.VerdictRemove,
 		},
 		{
-			name: "oversized but a single worker", peak: 1,
+			name: "oversized but a single worker", code: review.AdviceOK, peak: 1,
 			workers: []review.WorkerCapacity{eu(100, nil)}, verdict: review.VerdictOK,
 		},
 		{
-			name: "low use but losing a worker breaks N+1", peak: 3,
+			name: "low use but losing a worker breaks N+1", code: review.AdviceOK, peak: 3,
 			workers: []review.WorkerCapacity{eu(8, nil), eu(8, nil)}, verdict: review.VerdictOK,
 		},
 	}
@@ -290,6 +294,18 @@ func TestSize(t *testing.T) {
 			rs := sizingFor(tc.peak, tc.delayMs, tc.workers...)
 			r.Equal(tc.verdict, rs.Verdict, rs.Advice)
 			r.Contains(rs.Advice, tc.advice)
+			r.Equal(tc.code, rs.AdviceCode)
+
+			switch rs.AdviceCode {
+			case review.AdviceRaisePool:
+				r.Positive(rs.PoolPerWorker)
+			case review.AdviceRemoveWorker:
+				r.Equal(25, rs.CapacityWithoutLargest)
+				r.Positive(rs.NeededWithoutLargest)
+			case review.AdviceNoWorker, review.AdvicePoolUnreported, review.AdviceAddWorker, review.AdviceOK:
+				r.Zero(rs.PoolPerWorker)
+				r.Zero(rs.CapacityWithoutLargest)
+			}
 		})
 	}
 }
@@ -331,4 +347,41 @@ func abs(v int) int {
 	}
 
 	return v
+}
+
+func TestProfileBusiestAndMinutePeaks(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	p := review.NewProfile()
+	p[10] = 3
+	p[70] = 5
+	p[71] = 3
+	p[3599] = 1.234
+
+	r.Equal([]review.SecondLoad{{Second: 70, Load: 5}, {Second: 10, Load: 3}}, p.Busiest(2))
+	r.Equal([]review.SecondLoad{
+		{Second: 70, Load: 5}, {Second: 10, Load: 3}, {Second: 71, Load: 3}, {Second: 3599, Load: 1.23},
+	}, p.Busiest(10), "ties keep the earliest second first, empty seconds are left out")
+	r.Empty(review.NewProfile().Busiest(5))
+
+	peaks := p.MinutePeaks()
+	r.Len(peaks, 60)
+	r.InDelta(3.0, peaks[0], 1e-9)
+	r.InDelta(5.0, peaks[1], 1e-9)
+	r.InDelta(1.23, peaks[59], 1e-9)
+	r.Zero(peaks[2])
+}
+
+func TestSizeReportsTheLoadShape(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	rs := sizingFor(10, 0)
+	r.Len(rs.MinutePeaks, 60)
+	r.NotEmpty(rs.BusiestSeconds)
+	r.LessOrEqual(len(rs.BusiestSeconds), review.BusiestSecondsCount)
+	r.InDelta(rs.PeakBusy, rs.BusiestSeconds[0].Load, 0.01)
 }

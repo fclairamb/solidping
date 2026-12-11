@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { CredentialsEncryptionBanner } from "@/components/shared/credentials-encryption-banner";
+import { CapacityBanner } from "@/components/shared/capacity-banner";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { ImpersonationBanner } from "@/components/shared/impersonation-banner";
 import { CommandMenu, CommandMenuTrigger } from "@/components/CommandMenu";
@@ -1384,6 +1385,8 @@ function OrgLayout() {
             <ImpersonationBanner />
             {/* Super admins only: no master key, secrets in plaintext. */}
             <CredentialsEncryptionBanner />
+            {/* Super admins only: a region has too few or too many workers. */}
+            <CapacityBanner org={org} />
             <Outlet />
           </div>
         </div>

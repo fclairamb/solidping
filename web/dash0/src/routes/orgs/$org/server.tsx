@@ -22,6 +22,7 @@ function ServerLayout() {
     { label: t("tabs.slack"), path: "/orgs/$org/server/slack" },
     { label: t("tabs.discord", "Discord"), path: "/orgs/$org/server/discord" },
     { label: t("tabs.performance"), path: "/orgs/$org/server/performance" },
+    { label: t("tabs.capacity"), path: "/orgs/$org/server/capacity" },
     { label: t("tabs.agents"), path: "/orgs/$org/server/agents" },
     { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation" },
     { label: t("tabs.activation", "Activation"), path: "/orgs/$org/server/activation" },

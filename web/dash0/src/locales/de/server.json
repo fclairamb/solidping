@@ -10,6 +10,7 @@
     "authentication": "Authentifizierung",
     "hashing": "Passwort-Hashing",
     "performance": "Leistung",
+    "capacity": "Kapazität",
     "agents": "Agenten",
     "aggregation": "Aggregation",
     "slack": "Slack",
@@ -591,5 +592,56 @@
       "copy": "Inhalt kopieren"
     },
     "loadError": "Die Details des Nutzungs-Pings konnten nicht geladen werden."
+  },
+  "capacity": {
+    "title": "Worker-Kapazität",
+    "description": "Zeigt, ob die Check-Worker jeder Region mit der Last mithalten. Dies ist die tägliche Planungsprüfung, jetzt als Schätzung ausgeführt: Es wird nichts geändert. Die Seite aktualisiert sich jede Minute.",
+    "summary_one": "{{count}} Check geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
+    "summary_other": "{{count}} Checks geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
+    "lastReview": "Letzte tägliche Prüfung: {{date}}.",
+    "noLastReview": "Es wurde noch keine tägliche Prüfung ausgeführt.",
+    "empty": "Noch kein aktiver Check zu prüfen.",
+    "anyRegion": "Beliebige Region",
+    "workers": "Worker",
+    "runners": "Ausführungsplätze",
+    "fastLaneHint_one": "{{count}} für schnelle Checks reserviert",
+    "fastLaneHint_other": "{{count}} für schnelle Checks reserviert",
+    "avgBusy": "Durchschnittlich belegte Plätze",
+    "peakBusy": "Belegte Plätze in der Spitze",
+    "ofUsable": "{{percent}} % der nutzbaren Plätze",
+    "delayP95": "Startverzögerung (p95)",
+    "ms": "{{value}} ms",
+    "recommended": "Empfohlene Plätze",
+    "utilization": "Spitzenauslastung der nutzbaren Plätze",
+    "target": "Ziel: {{percent}} %",
+    "overHour": "Last über die Stunde",
+    "overHourHelp": "Die meistbelastete Sekunde jeder Minute, in belegten Plätzen. Die gestrichelte Linie zeigt die nutzbaren Plätze: Ein Balken darüber bedeutet, dass Checks auf ihren Start warten.",
+    "minuteLoad": "Minute {{minute}}: {{load}} Plätze",
+    "busiestSeconds": "Meistbelastete Sekunden",
+    "busiestSecondsHelp": "Sekunden der Stunde, in denen die meisten Checks gleichzeitig starten. Die tägliche Prüfung verschiebt Checks von dort weg.",
+    "secondLoad": "{{second}}: {{load}} Plätze",
+    "verdict": {
+      "add": "Zu wenig Kapazität",
+      "remove": "Überdimensioniert",
+      "ok": "Passend dimensioniert",
+      "unknown": "Unbekannt"
+    },
+    "advice": {
+      "noWorker": "Kein aktiver Worker bedient diese Region.",
+      "poolUnreported": "Ein Worker dieser Region hat seine Poolgröße nicht gemeldet (ausgelagerter Agent oder ältere Version), daher ist kein Urteil möglich.",
+      "raisePool_one": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf dem Worker auf {{pool}}: Sein Host hat genug Speicher dafür.",
+      "raisePool_other": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf jedem der {{count}} Worker auf {{pool}}: Ihre Hosts haben genug Speicher dafür.",
+      "addWorker": "Fügen Sie einen Worker hinzu, für insgesamt etwa {{runners}} Plätze.",
+      "removeWorker": "Ein Worker kann entfernt werden: Die anderen behalten {{remaining}} Plätze bei einem Bedarf von {{needed}}.",
+      "ok": "Die Worker bewältigen die Last. Nichts zu tun."
+    },
+    "banner": {
+      "titleAdd": "Den Check-Workern fehlt Kapazität",
+      "titleRemove": "Die Check-Worker haben Kapazität übrig",
+      "regionAdd": "{{region}}: braucht mehr Plätze",
+      "regionRemove": "{{region}}: ein Worker kann entfernt werden",
+      "open": "Worker-Kapazität öffnen",
+      "dismiss": "Bis zur nächsten täglichen Prüfung ausblenden"
+    }
   }
 }

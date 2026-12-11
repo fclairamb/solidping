@@ -240,6 +240,29 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/mgmt/scheduling/review/last:
+    get:
+      tags: [Management]
+      summary: Last daily scheduling review
+      description: >
+        The region sizing verdicts of the last daily scheduling review, as the
+        job stored them. Runs nothing, so it is cheap to poll. `data` is null
+        until a daily review has run. Super-admin guarded.
+      operationId: getLastSchedulingReview
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Last scheduling review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LastSchedulingReviewResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/mgmt/limits:
     get:
       tags: [Management]
@@ -12826,6 +12849,70 @@ components:
           type: integer
         advice:
           type: string
+        adviceCode:
+          $ref: "#/components/schemas/SchedulingAdviceCode"
+        poolPerWorker:
+          type: integer
+          description: Pool each worker should get (adviceCode raise_pool).
+        capacityWithoutLargest:
+          type: integer
+          description: Runners left once the largest worker is gone (adviceCode remove_worker).
+        neededWithoutLargest:
+          type: integer
+          description: Runners still needed once the largest worker is gone (adviceCode remove_worker).
+        busiestSeconds:
+          type: array
+          description: The most loaded seconds of the hour, busiest first.
+          items:
+            type: object
+            properties:
+              second:
+                type: integer
+                description: Second of the hour, 0 to 3599.
+              load:
+                type: number
+                description: Busy runners during that second.
+        minutePeaks:
+          type: array
+          description: The busiest second of each minute of the hour (60 values).
+          items:
+            type: number
+
+    SchedulingAdviceCode:
+      type: string
+      description: The advice of a region as a code, for a client to word it.
+      enum: [no_worker, pool_unreported, raise_pool, add_worker, remove_worker, ok]
+
+    LastSchedulingReviewResponse:
+      type: object
+      properties:
+        data:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/LastSchedulingReview"
+
+    LastSchedulingReview:
+      type: object
+      description: The region verdicts of the last daily scheduling review.
+      properties:
+        at:
+          type: string
+          format: date-time
+        regions:
+          type: array
+          items:
+            type: object
+            properties:
+              region:
+                type: string
+                description: Job region; empty for region-less jobs.
+              verdict:
+                type: string
+                enum: [add, remove, ok, unknown]
+              adviceCode:
+                $ref: "#/components/schemas/SchedulingAdviceCode"
+              advice:
+                type: string
 
     LimitsRateLimit:
       type: object
