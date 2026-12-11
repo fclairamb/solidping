@@ -255,5 +255,19 @@
     "wrappers": {
       "android": "Application Android"
     }
+  },
+  "analyticsConsent": {
+    "title": "Nous aider à améliorer SolidPing ?",
+    "body": "Avec votre accord, nous mesurons l'utilisation du tableau de bord et enregistrons des rejeux de session, où ce que vous saisissez est masqué. Cela dépose des cookies de mesure. Refuser ne change rien au tableau de bord.",
+    "policy": "Politique de cookies",
+    "refuse": "Refuser",
+    "accept": "Accepter",
+    "settingsTitle": "Mesure d'utilisation",
+    "settingsDescription": "Mesure d'utilisation et rejeux de session du tableau de bord, avec les saisies masquées. Vous pouvez changer d'avis à tout moment.",
+    "stateGranted": "Autorisée",
+    "stateDenied": "Non autorisée",
+    "stateBrowser": "Désactivée : votre navigateur envoie Do Not Track ou Global Privacy Control.",
+    "allow": "Autoriser la mesure",
+    "withdraw": "Désactiver la mesure"
   }
 }

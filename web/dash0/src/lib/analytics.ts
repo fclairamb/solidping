@@ -11,15 +11,21 @@
  * no request to any PostHog host. There is deliberately no `<script>` tag in
  * `index.html`.
  *
- * # No field obfuscation, but no credentials either
+ * # Only with consent
  *
- * Autocapture, session replay and event properties are all captured in the
- * clear — no text masking, no input masking, no URL templating. A masked
- * or scrubbed event stream is not readable: reconstructing what a session
- * actually did from a redacted `elements_chain` or a templated pathname costs
- * more than the analytics are worth.
+ * PostHog sets cookies and records session replays, so it only loads once the
+ * visitor accepted it and the browser sends neither Do Not Track nor Global
+ * Privacy Control (`./analytics-consent`, checked by `AnalyticsProvider`
+ * before {@link initAnalytics} is called).
  *
- * That decision is about UI content. It never covered credentials: session
+ * # Typed values masked, no credentials
+ *
+ * Replays keep layout, cursor, scroll, clicks and the page's own text, but
+ * every value typed into a form field is masked (`maskAllInputs`): a field can
+ * hold a colleague's email, a phone number or a monitored URL, and the replay
+ * does not need them to show where someone got stuck.
+ *
+ * Credentials are covered separately: session
  * tokens, one-time codes and single-use links in URLs are replaced with
  * `REDACTED` by the hooks in `./analytics-redaction` (spec 2026-09-25-11),
  * and network header/body capture is pinned off, both wired in
@@ -60,6 +66,11 @@ export interface PostHogPublicConfig {
   projectApiKey?: string;
   host?: string;
   uiHost?: string;
+  /**
+   * Whether the visitor must be asked before posthog-js loads
+   * (posthog.require_consent). Absent means true.
+   */
+  requireConsent?: boolean;
 }
 
 /**
@@ -212,6 +223,7 @@ interface PostHogLike {
   sessionRecordingStarted?: () => boolean;
   stopSessionRecording?: () => void;
   startSessionRecording?: () => void;
+  opt_out_capturing?: () => void;
 }
 
 let client: PostHogLike | null = null;
@@ -351,14 +363,9 @@ export async function initAnalytics(config: PublicConfig | null | undefined): Pr
             capture_unhandled_rejections: true,
             capture_console_errors: true,
           },
-          // Session replay, fully unmasked. It exists for ONE question the
-          // event stream cannot answer — where a first-run user stalls before
-          // their first check — and the 2026-09-09 signup is why:
-          // reconstructing six clicks from a masked, redacted replay took an
-          // evening of decoding `elements_chain`, and the three minutes he sat
-          // still stayed dark. A masked replay is not a usable tool, so this
-          // records layout, cursor, scroll, typed values and clicked text
-          // as-is.
+          // Session replay, with typed values masked (see the file header):
+          // it exists to see where a first-run user stalls before their
+          // first check, which layout, clicks and page text answer.
           disable_session_recording: false,
           // ...except credentials. The replay network plugin records the
           // document's navigation entry with its ORIGINAL URL, so the OAuth
@@ -373,6 +380,7 @@ export async function initAnalytics(config: PublicConfig | null | undefined): Pr
             // must never be recorded unless a real scrubber is added first.
             recordHeaders: false,
             recordBody: false,
+            maskAllInputs: true,
           },
           // Same filter on URL-shaped event properties, so a clean
           // `$current_url` does not depend on main.tsx running first, AND on
@@ -437,6 +445,22 @@ export function identifyAnalytics(orgUid?: string | null, userUid?: string | nul
   // replayed by initAnalytics — if analytics turns out to be off, initAnalytics
   // discards it and nothing is ever sent.
   pendingIdentity = id;
+}
+
+/**
+ * Stops analytics for the rest of the page's life after consent is withdrawn:
+ * PostHog stops capturing and forgets the session. The caller clears the
+ * browser storage and reloads.
+ */
+export function shutdownAnalytics(): void {
+  pendingIdentity = null;
+  pendingEvents.length = 0;
+  if (!client) return;
+  client.opt_out_capturing?.();
+  client.stopSessionRecording?.();
+  client.reset();
+  client = null;
+  loading = null;
 }
 
 /** Clears the identified session on logout. No-op when analytics is off. */

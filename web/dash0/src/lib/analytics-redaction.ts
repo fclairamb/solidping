@@ -1,9 +1,8 @@
 /**
  * Credential redaction for everything the dashboard sends to PostHog.
  *
- * Replay and events stay unmasked on purpose (see the header of
- * `analytics.ts`): typed values, clicked text and layout are recorded as-is.
- * This module is NOT a return to masking. It is a credentials filter: session
+ * Replay keeps page text and layout (only typed values are masked, see the
+ * header of `analytics.ts`). This module is a credentials filter: session
  * tokens, one-time codes and single-use links must never reach PostHog,
  * whatever page they happen to ride on.
  *

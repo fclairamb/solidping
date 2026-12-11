@@ -378,5 +378,23 @@
     "demo": "La langue et le fuseau horaire des e-mails de ce compte. Ils ne peuvent pas être modifiés dans la démo.",
     "saved": "Langue des e-mails enregistrée.",
     "failed": "Impossible d'enregistrer la langue de vos e-mails."
+  },
+  "personalData": {
+    "title": "Vos données",
+    "subtitle": "Téléchargez les données personnelles de votre compte dans un fichier JSON : profil, organisations, contacts, méthodes de connexion et sessions. Les contrôles et incidents de vos organisations s'exportent depuis l'organisation.",
+    "download": "Télécharger mes données",
+    "failed": "Impossible de télécharger vos données."
+  },
+  "deleteAccount": {
+    "title": "Supprimer le compte",
+    "description": "Supprimer définitivement votre compte et ses données personnelles.",
+    "help": "Vos contacts, méthodes de connexion, sessions et adhésions sont supprimés immédiatement, et votre nom et votre e-mail sont effacés. Les incidents et l'historique auxquels vous avez participé restent dans chaque organisation, sans votre nom. Si vous êtes le seul propriétaire d'une organisation, supprimez-la ou nommez un autre propriétaire d'abord.",
+    "button": "Supprimer mon compte",
+    "confirmTitle": "Supprimer votre compte ?",
+    "confirmBody": "Cette action est irréversible. Vous serez déconnecté partout.",
+    "confirmInputLabel": "Saisissez {{email}} pour confirmer",
+    "confirmAction": "Supprimer mon compte",
+    "deleted": "Votre compte a été supprimé.",
+    "failed": "Impossible de supprimer votre compte."
   }
 }

@@ -255,5 +255,19 @@
     "wrappers": {
       "android": "App de Android"
     }
+  },
+  "analyticsConsent": {
+    "title": "¿Nos ayuda a mejorar SolidPing?",
+    "body": "Con su permiso, medimos cómo se usa el panel y grabamos reproducciones de sesión, con lo que escribe enmascarado. Esto instala cookies de análisis. Rechazar no cambia nada en el panel.",
+    "policy": "Política de cookies",
+    "refuse": "Rechazar",
+    "accept": "Aceptar",
+    "settingsTitle": "Análisis del producto",
+    "settingsDescription": "Medición de uso y reproducciones de sesión del panel, con los valores escritos enmascarados. Puede cambiar su respuesta en cualquier momento.",
+    "stateGranted": "Permitido",
+    "stateDenied": "No permitido",
+    "stateBrowser": "Desactivado: su navegador envía Do Not Track o Global Privacy Control.",
+    "allow": "Permitir el análisis",
+    "withdraw": "Desactivar el análisis"
   }
 }

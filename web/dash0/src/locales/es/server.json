@@ -330,6 +330,8 @@
     "statusOffHelp": "No hay ninguna clave de API de proyecto configurada, por lo que no se captura nada ni se carga código de analítica en el navegador.",
     "enabled": "Activar analítica",
     "enabledHelp": "Interruptor de apagado. Activarlo no habilita nada por sí solo: también se requiere una clave de API de proyecto.",
+    "requireConsent": "Pedir el consentimiento a los visitantes",
+    "requireConsentHelp": "Muestra el aviso de consentimiento y solo carga la analítica cuando el visitante acepta. Desactivado, se carga por defecto: cada usuario puede rechazarla desde su perfil, y se respetan Do Not Track / Global Privacy Control. Mantenlo activado para un servicio público en la UE.",
     "projectApiKey": "Clave de API de proyecto",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "Clave pública de PostHog para el navegador. Se envía al panel de forma intencionada. Déjala vacía para mantener la analítica totalmente desactivada.",

@@ -388,6 +388,7 @@ nothing and the dashboard loads no analytics code whatsoever.
 | `SP_POSTHOG_HOST` | – (first-party proxy) | PostHog ingestion endpoint. Empty: the dashboard captures through the built-in first-party proxy, which forwards to `https://eu.i.posthog.com` |
 | `SP_POSTHOG_PERSONAL_API_KEY` | - | Optional server-side key (stored as a secret, never sent to the browser) |
 | `SP_POSTHOG_ENABLED` | `true` | Kill switch — never enables anything on its own |
+| `SP_POSTHOG_REQUIRE_CONSENT` | `true` | Ask each dashboard visitor before loading PostHog. `false` skips the consent banner (DNT/GPC and profile opt-out still honored) |
 
 See [Product Analytics](/configuration/analytics) for exactly what is and is not sent.
 

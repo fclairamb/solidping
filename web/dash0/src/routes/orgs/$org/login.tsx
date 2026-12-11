@@ -68,6 +68,7 @@ import {
   type LoginNotice,
 } from "@/lib/login-destination";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
+import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
 import { ProviderIcon } from "@/components/auth/provider-icon";
 import { PromotedMethodButton } from "@/components/auth/promoted-method-button";
 import { refreshAccessToken } from "@/lib/token-refresh";
@@ -944,6 +945,7 @@ function LoginPage() {
             </div>
           )}
 
+          <SignupLegalNotice />
         </CardContent>
       </Card>
 

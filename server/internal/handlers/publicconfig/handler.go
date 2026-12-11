@@ -42,6 +42,9 @@ type PostHogPublicConfig struct {
 	// proxy path so toolbar and "view in PostHog" links still resolve to the
 	// PostHog app. Absent when disabled or when an operator set an explicit host.
 	UIHost string `json:"uiHost,omitempty"`
+	// RequireConsent tells the dashboard to ask the visitor before loading
+	// posthog-js (posthog.require_consent). Absent when disabled.
+	RequireConsent *bool `json:"requireConsent,omitempty"`
 }
 
 // WhatsAppPublicConfig is the browser-safe view of the instance's WhatsApp
@@ -236,11 +239,13 @@ func Build(cfg *config.Config) Response {
 	resp := Response{GitHubStar: GitHubStarPublicConfig{Enabled: true}}
 
 	if cfg != nil && cfg.PostHog.Active() {
+		requireConsent := cfg.PostHog.RequireConsent
 		resp.PostHog = PostHogPublicConfig{
-			Enabled:       true,
-			ProjectAPIKey: cfg.PostHog.ProjectAPIKey,
-			Host:          cfg.PostHog.BrowserAPIHost(),
-			UIHost:        cfg.PostHog.BrowserUIHost(),
+			Enabled:        true,
+			ProjectAPIKey:  cfg.PostHog.ProjectAPIKey,
+			Host:           cfg.PostHog.BrowserAPIHost(),
+			UIHost:         cfg.PostHog.BrowserUIHost(),
+			RequireConsent: &requireConsent,
 		}
 	}
 

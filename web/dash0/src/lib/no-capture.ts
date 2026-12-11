@@ -2,7 +2,7 @@
  * The class posthog-js reads to keep an element out of analytics: session
  * replay blocks it (rrweb `blockClass`, the element becomes an empty
  * placeholder of the same size) and autocapture skips it and its children.
- * dash0 records sessions unmasked on purpose (see lib/analytics.ts), so this
+ * dash0 replays keep page text (only typed values are masked, see lib/analytics.ts), so this
  * class is the only thing that keeps a credential rendered as page text out of
  * the PostHog project (GHSA-c9qq-4m99-c7f6, spec 2026-11-11-05).
  */

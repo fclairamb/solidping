@@ -378,5 +378,23 @@
     "demo": "El idioma y la zona horaria de los correos de esta cuenta. No se pueden cambiar en la demo.",
     "saved": "Idioma de los correos guardado.",
     "failed": "No se pudo guardar el idioma de tus correos."
+  },
+  "personalData": {
+    "title": "Sus datos",
+    "subtitle": "Descargue los datos personales de su cuenta en un archivo JSON: perfil, organizaciones, contactos, métodos de inicio de sesión y sesiones. Las comprobaciones e incidentes de sus organizaciones se exportan desde la organización.",
+    "download": "Descargar mis datos",
+    "failed": "No se pudieron descargar sus datos."
+  },
+  "deleteAccount": {
+    "title": "Eliminar la cuenta",
+    "description": "Eliminar definitivamente su cuenta y sus datos personales.",
+    "help": "Sus contactos, métodos de inicio de sesión, sesiones y membresías se eliminan de inmediato, y su nombre y su correo se borran. Los incidentes y el historial en los que participó quedan en cada organización, sin su nombre. Si es el único propietario de una organización, elimínela o nombre a otro propietario primero.",
+    "button": "Eliminar mi cuenta",
+    "confirmTitle": "¿Eliminar su cuenta?",
+    "confirmBody": "Esto no se puede deshacer. Se cerrará su sesión en todas partes.",
+    "confirmInputLabel": "Escriba {{email}} para confirmar",
+    "confirmAction": "Eliminar mi cuenta",
+    "deleted": "Su cuenta fue eliminada.",
+    "failed": "No se pudo eliminar su cuenta."
   }
 }

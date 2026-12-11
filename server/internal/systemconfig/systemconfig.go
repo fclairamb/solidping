@@ -222,6 +222,7 @@ const (
 	KeyPostHogProjectAPIKey  ParameterKey = "posthog.project_api_key"
 	KeyPostHogHost           ParameterKey = "posthog.host"
 	KeyPostHogPersonalAPIKey ParameterKey = "posthog.personal_api_key"
+	KeyPostHogRequireConsent ParameterKey = "posthog.require_consent"
 
 	// KeyEgressAllowPrivateTargets lets this deployment's check workers reach
 	// non-public addresses (spec 2026-09-25-19). Unset means "derived": allowed
@@ -272,6 +273,7 @@ const (
 	EnvPostHogProjectAPIKey  = "SP_POSTHOG_PROJECT_API_KEY"
 	EnvPostHogHost           = "SP_POSTHOG_HOST"
 	EnvPostHogPersonalAPIKey = "SP_POSTHOG_PERSONAL_API_KEY"
+	EnvPostHogRequireConsent = "SP_POSTHOG_REQUIRE_CONSENT"
 )
 
 // EnvVarForKey returns the SP_* environment variable bound to a system
@@ -860,6 +862,17 @@ func getKnownParameters() []ParameterDefinition {
 				if v, ok := value.(string); ok {
 					cfg.PostHog.PersonalAPIKey = strings.TrimSpace(v)
 				}
+			},
+		},
+		{
+			// Whether the dashboard asks each visitor before loading
+			// posthog-js. Defaults to true; false skips the consent banner
+			// (opt-out model, DNT/GPC still honored).
+			Key:    KeyPostHogRequireConsent,
+			EnvVar: EnvPostHogRequireConsent,
+			Secret: false,
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.PostHog.RequireConsent = parseBool(value, cfg.PostHog.RequireConsent)
 			},
 		},
 		{

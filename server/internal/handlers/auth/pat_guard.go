@@ -76,6 +76,9 @@ var patForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPost, ImpersonationPatternContactVerifyConfirm},
 	// Impersonation mints a token acting as someone else.
 	{http.MethodPost, ImpersonationPatternImpersonate},
+	// Deleting the account erases every credential of the owner: a token
+	// bound to one organization must not be able to do that.
+	{http.MethodDelete, ImpersonationPathMe},
 }
 
 // IsPATAllowed reports whether a personal access token may perform this

@@ -255,5 +255,19 @@
     "wrappers": {
       "android": "Android app"
     }
+  },
+  "analyticsConsent": {
+    "title": "Help us improve SolidPing?",
+    "body": "With your permission, we measure how the dashboard is used and record anonymised session replays, with what you type masked. This sets analytics cookies. Refusing changes nothing in the dashboard.",
+    "policy": "Cookie policy",
+    "refuse": "Refuse",
+    "accept": "Accept",
+    "settingsTitle": "Product analytics",
+    "settingsDescription": "Usage measurement and session replays of the dashboard, with typed values masked. You can change your answer at any time.",
+    "stateGranted": "Allowed",
+    "stateDenied": "Not allowed",
+    "stateBrowser": "Off: your browser sends Do Not Track or Global Privacy Control.",
+    "allow": "Allow analytics",
+    "withdraw": "Turn off analytics"
   }
 }
