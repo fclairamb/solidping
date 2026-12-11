@@ -596,6 +596,7 @@
   "capacity": {
     "title": "Capacité des workers",
     "description": "Indique si les workers de chaque région suivent la charge des checks. C'est la revue quotidienne de planification, lancée maintenant comme estimation : rien n'est modifié. La page se rafraîchit chaque minute.",
+    "docs": "Pourquoi bien dimensionner",
     "summary_one": "{{count}} check examiné, {{movable}} déplaçables. La prochaine revue quotidienne en déplacerait {{moves}} pour étaler la charge.",
     "summary_other": "{{count}} checks examinés, {{movable}} déplaçables. La prochaine revue quotidienne en déplacerait {{moves}} pour étaler la charge.",
     "lastReview": "Dernière revue quotidienne : {{date}}.",
@@ -622,7 +623,7 @@
     "secondLoad": "{{second}} : {{load}} exécuteurs",
     "verdict": {
       "add": "Capacité insuffisante",
-      "remove": "Surdimensionné",
+      "oversized": "Surdimensionné",
       "ok": "Bien dimensionné",
       "unknown": "Inconnu"
     },

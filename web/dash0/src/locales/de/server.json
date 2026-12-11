@@ -596,6 +596,7 @@
   "capacity": {
     "title": "Worker-Kapazität",
     "description": "Zeigt, ob die Check-Worker jeder Region mit der Last mithalten. Dies ist die tägliche Planungsprüfung, jetzt als Schätzung ausgeführt: Es wird nichts geändert. Die Seite aktualisiert sich jede Minute.",
+    "docs": "Warum die Dimensionierung wichtig ist",
     "summary_one": "{{count}} Check geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
     "summary_other": "{{count}} Checks geprüft, {{movable}} verschiebbar. Die nächste tägliche Prüfung würde {{moves}} verschieben, um die Last zu verteilen.",
     "lastReview": "Letzte tägliche Prüfung: {{date}}.",
@@ -622,7 +623,7 @@
     "secondLoad": "{{second}}: {{load}} Plätze",
     "verdict": {
       "add": "Zu wenig Kapazität",
-      "remove": "Überdimensioniert",
+      "oversized": "Überdimensioniert",
       "ok": "Passend dimensioniert",
       "unknown": "Unbekannt"
     },

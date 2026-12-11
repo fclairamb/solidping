@@ -596,6 +596,7 @@
   "capacity": {
     "title": "Worker 容量",
     "description": "显示每个区域的检查 worker 是否跟得上负载。这是每日调度评审的即时估算：不会更改任何内容。页面每分钟刷新一次。",
+    "docs": "为什么容量规划很重要",
     "summary_one": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
     "summary_other": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
     "lastReview": "上次每日评审：{{date}}。",
@@ -622,7 +623,7 @@
     "secondLoad": "{{second}}：{{load}} 个执行槽",
     "verdict": {
       "add": "容量不足",
-      "remove": "容量过剩",
+      "oversized": "容量过剩",
       "ok": "容量合适",
       "unknown": "未知"
     },

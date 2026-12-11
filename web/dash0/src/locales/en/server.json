@@ -596,6 +596,7 @@
   "capacity": {
     "title": "Worker capacity",
     "description": "Whether the check workers of each region keep up with the load. This is the daily scheduling review run now as an estimate: nothing is changed. The page refreshes every minute.",
+    "docs": "Why sizing matters",
     "summary_one": "{{count}} check reviewed, {{movable}} movable. The next daily review would move {{moves}} to spread the load.",
     "summary_other": "{{count}} checks reviewed, {{movable}} movable. The next daily review would move {{moves}} to spread the load.",
     "lastReview": "Last daily review: {{date}}.",
@@ -622,7 +623,7 @@
     "secondLoad": "{{second}}: {{load}} runners",
     "verdict": {
       "add": "Needs more capacity",
-      "remove": "Over-provisioned",
+      "oversized": "Over-sized",
       "ok": "Right-sized",
       "unknown": "Unknown"
     },

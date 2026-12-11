@@ -25,7 +25,9 @@ import {
   formatSecondOfHour,
   peakUtilization,
   usableRunners,
-  verdictVariant,
+  WORKER_SIZING_DOCS,
+  capacityStatus,
+  statusVariant,
 } from "@/lib/capacity";
 
 export const Route = createFileRoute("/orgs/$org/server/capacity")({
@@ -73,7 +75,16 @@ function CapacityPage() {
       <Card>
         <CardHeader>
           <CardTitle>{t("server:capacity.title")}</CardTitle>
-          <CardDescription>{t("server:capacity.description")}</CardDescription>
+          <CardDescription>
+            {t("server:capacity.description")}{" "}
+            <a
+              href={WORKER_SIZING_DOCS}
+              className="underline"
+              data-testid="capacity-docs-link"
+            >
+              {t("server:capacity.docs")}
+            </a>
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-1 text-sm text-muted-foreground">
           <p data-testid="capacity-summary">
@@ -158,10 +169,10 @@ function RegionCard({
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle>{capacityRegionLabel(t, regions, sizing.region)}</CardTitle>
           <Badge
-            variant={verdictVariant(sizing.verdict)}
+            variant={statusVariant(capacityStatus(sizing))}
             data-testid={`capacity-verdict-${slug}`}
           >
-            {t(`server:capacity.verdict.${sizing.verdict}`)}
+            {t(`server:capacity.verdict.${capacityStatus(sizing)}`)}
           </Badge>
         </div>
         <CardDescription data-testid={`capacity-advice-${slug}`}>

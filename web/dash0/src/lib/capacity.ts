@@ -1,6 +1,5 @@
 import type { TFunction } from "i18next";
 import type {
-  CapacityVerdict,
   RegionCapacity,
   RegionDefinition,
 } from "@/api/hooks";
@@ -19,14 +18,31 @@ export function capacityRegionLabel(
   return slug === "" ? t("server:capacity.anyRegion") : regionDisplayLabel(regions, slug);
 }
 
-/** Badge variant of a verdict. */
-export function verdictVariant(
-  verdict: CapacityVerdict,
+/** What the badge of a region says. */
+export type CapacityStatus = "add" | "oversized" | "ok" | "unknown";
+
+/**
+ * The status shown for a region: "oversized" covers both a worker that can go
+ * (verdict remove) and a pool far above the need (advice lower_pool, whose
+ * verdict stays ok so that it never raises the banner).
+ */
+export function capacityStatus(
+  sizing: Pick<RegionCapacity, "verdict" | "adviceCode">,
+): CapacityStatus {
+  if (sizing.verdict === "remove" || sizing.adviceCode === "lower_pool") {
+    return "oversized";
+  }
+  return sizing.verdict;
+}
+
+/** Badge variant of a status. */
+export function statusVariant(
+  status: CapacityStatus,
 ): "warning" | "default" | "success" | "secondary" {
-  switch (verdict) {
+  switch (status) {
     case "add":
       return "warning";
-    case "remove":
+    case "oversized":
       return "default";
     case "ok":
       return "success";
@@ -34,6 +50,9 @@ export function verdictVariant(
       return "secondary";
   }
 }
+
+/** The docs page on right-sizing workers. */
+export const WORKER_SIZING_DOCS = "/docs/configuration/worker-sizing";
 
 /** Runners left to normal checks once the fast lane has its reserve. */
 export function usableRunners(sizing: Pick<RegionCapacity, "capacity" | "fastLaneReserved">): number {

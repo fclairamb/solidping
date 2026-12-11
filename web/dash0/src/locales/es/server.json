@@ -596,6 +596,7 @@
   "capacity": {
     "title": "Capacidad de los workers",
     "description": "Indica si los workers de cada región siguen el ritmo de la carga de checks. Es la revisión diaria de planificación ejecutada ahora como estimación: no se cambia nada. La página se actualiza cada minuto.",
+    "docs": "Por qué importa el dimensionamiento",
     "summary_one": "{{count}} check revisado, {{movable}} movibles. La próxima revisión diaria movería {{moves}} para repartir la carga.",
     "summary_other": "{{count}} checks revisados, {{movable}} movibles. La próxima revisión diaria movería {{moves}} para repartir la carga.",
     "lastReview": "Última revisión diaria: {{date}}.",
@@ -622,7 +623,7 @@
     "secondLoad": "{{second}}: {{load}} ejecutores",
     "verdict": {
       "add": "Falta capacidad",
-      "remove": "Sobredimensionado",
+      "oversized": "Sobredimensionado",
       "ok": "Bien dimensionado",
       "unknown": "Desconocido"
     },

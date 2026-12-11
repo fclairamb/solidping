@@ -7,7 +7,8 @@ import {
   formatSecondOfHour,
   peakUtilization,
   usableRunners,
-  verdictVariant,
+  capacityStatus,
+  statusVariant,
 } from "./capacity";
 
 // A fake t that shows the key and its options, so the tests read what was asked.
@@ -33,11 +34,19 @@ describe("capacity helpers", () => {
     expect(capacityRegionLabel(t, [], "eu")).toBe("eu");
   });
 
-  it("maps every verdict to a badge variant", () => {
-    expect(verdictVariant("add")).toBe("warning");
-    expect(verdictVariant("remove")).toBe("default");
-    expect(verdictVariant("ok")).toBe("success");
-    expect(verdictVariant("unknown")).toBe("secondary");
+  it("shows a removable worker and a pool far above the need as over-sized", () => {
+    expect(capacityStatus({ verdict: "remove", adviceCode: "remove_worker" })).toBe("oversized");
+    expect(capacityStatus({ verdict: "ok", adviceCode: "lower_pool" })).toBe("oversized");
+    expect(capacityStatus({ verdict: "ok", adviceCode: "ok" })).toBe("ok");
+    expect(capacityStatus({ verdict: "add" })).toBe("add");
+    expect(capacityStatus({ verdict: "unknown" })).toBe("unknown");
+  });
+
+  it("maps every status to a badge variant", () => {
+    expect(statusVariant("add")).toBe("warning");
+    expect(statusVariant("oversized")).toBe("default");
+    expect(statusVariant("ok")).toBe("success");
+    expect(statusVariant("unknown")).toBe("secondary");
   });
 
   it("computes the use of the usable runners", () => {
