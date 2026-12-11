@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -45,7 +46,9 @@ func TestSetAgentParameters_Postgres(t *testing.T) {
 	r.NoError(err)
 
 	now := time.Now()
-	worker, err := s.RegisterOrUpdateWorker(ctx, &models.Worker{Slug: "agent-params", Name: "agent-params"})
+	worker, err := s.RegisterOrUpdateWorker(ctx, &models.Worker{
+		UID: uuid.New().String(), Slug: "agent-params", Name: "agent-params",
+	})
 	r.NoError(err)
 
 	seconds := 180
