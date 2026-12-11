@@ -251,7 +251,8 @@ function UtilizationBar({ utilization }: { utilization: number }) {
 }
 
 // MinuteChart: the busiest second of each minute of the hour, as bars, with
-// the usable runners as a line. A bar above the line queues checks.
+// the usable runners as a line. A bar above the line queues checks. With no
+// reported runners (usable 0) there is no line and nothing to compare with.
 function MinuteChart({ peaks, usable }: { peaks: number[]; usable: number }) {
   const { t } = useTranslation(["server"]);
   const top = Math.max(usable, ...peaks, 1);
@@ -271,7 +272,7 @@ function MinuteChart({ peaks, usable }: { peaks: number[]; usable: number }) {
             key={minute}
             className={cn(
               "flex-1 rounded-t-sm",
-              peak > usable ? "bg-status-warning" : "bg-primary/70",
+              usable > 0 && peak > usable ? "bg-status-warning" : "bg-primary/70",
             )}
             style={{ height: `${(peak / top) * 100}%` }}
             title={t("server:capacity.minuteLoad", {
