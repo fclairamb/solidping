@@ -15,7 +15,8 @@ const JWT =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." +
   "eyJzdWIiOiJ1c2VyLXVpZCIsIm9yZyI6ImFjbWUiLCJleHAiOjE3OTAwMDAwMDB9." +
   "Zm9vYmFyLXNpZ25hdHVyZS1ub3QtcmVhbA";
-const REFRESH = "rt_9f3c1a7e5b2d4c6f8a0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a";
+const REFRESH =
+  "rt_9f3c1a7e5b2d4c6f8a0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c6e8b0d1f3a";
 
 // A shorter stand-in credential for the exception/free-text redaction tests
 // below — a real JWT would work identically, this is just easier to read
@@ -36,6 +37,15 @@ describe("redactUrl", () => {
     }
   });
 
+  it("redacts the status-page kiosk token and leaves other params alone", () => {
+    expect(redactUrl("https://status.acme.com/tv?kiosk=abc&theme=dark")).toBe(
+      `https://status.acme.com/tv?kiosk=${REDACTED}&theme=dark`,
+    );
+    expect(redactUrl("https://status.acme.com/tv?page=2")).toBe(
+      "https://status.acme.com/tv?page=2",
+    );
+  });
+
   it("strips the OAuth handoff tokens but keeps the rest of the URL intact", () => {
     const out = redactUrl(ORG_REDIRECT);
     expect(out).toBe(
@@ -53,7 +63,9 @@ describe("redactUrl", () => {
   it("matches keys case-insensitively and through percent-encoding", () => {
     expect(redactUrl("/x?TempToken=abc")).toBe(`/x?TempToken=${REDACTED}`);
     expect(redactUrl("/x?temptoken=abc")).toBe(`/x?temptoken=${REDACTED}`);
-    expect(redactUrl("/x?access%5Ftoken=abc")).toBe(`/x?access%5Ftoken=${REDACTED}`);
+    expect(redactUrl("/x?access%5Ftoken=abc")).toBe(
+      `/x?access%5Ftoken=${REDACTED}`,
+    );
   });
 
   it("redacts repeated params", () => {
@@ -73,7 +85,9 @@ describe("redactUrl", () => {
   });
 
   it("leaves a plain fragment untouched", () => {
-    expect(redactUrl("/d/docs?org=acme#section-2")).toBe("/d/docs?org=acme#section-2");
+    expect(redactUrl("/d/docs?org=acme#section-2")).toBe(
+      "/d/docs?org=acme#section-2",
+    );
     expect(redactUrl("/d/#/orgs/acme")).toBe("/d/#/orgs/acme");
     // A credential-looking word in a plain fragment is not a param.
     expect(redactUrl("/d/x#token")).toBe("/d/x#token");
@@ -86,26 +100,35 @@ describe("redactUrl", () => {
     expect(out).toBe(
       `https://solidping.example/d/cb#access_token=${REDACTED}&refresh_token=${REDACTED}&token_type=bearer`,
     );
-    expect(redactUrl("/d/#/login?token=abc&x=1")).toBe(`/d/#/login?token=${REDACTED}&x=1`);
+    expect(redactUrl("/d/#/login?token=abc&x=1")).toBe(
+      `/d/#/login?token=${REDACTED}&x=1`,
+    );
     // Query and fragment both carry one.
-    expect(redactUrl("/x?code=a#id_token=b")).toBe(`/x?code=${REDACTED}#id_token=${REDACTED}`);
+    expect(redactUrl("/x?code=a#id_token=b")).toBe(
+      `/x?code=${REDACTED}#id_token=${REDACTED}`,
+    );
   });
 
   it("redacts one-time codes and CSRF state from provider callbacks", () => {
-    expect(redactUrl("/d/auth/slack/complete?code=4f8a.b9c1&state=nonce123")).toBe(
-      `/d/auth/slack/complete?code=${REDACTED}&state=${REDACTED}`,
-    );
+    expect(
+      redactUrl("/d/auth/slack/complete?code=4f8a.b9c1&state=nonce123"),
+    ).toBe(`/d/auth/slack/complete?code=${REDACTED}&state=${REDACTED}`);
     // Spec 2026-09-25-12's one-time handoff code, in the exact shapes the
     // provider callbacks redirect to (join_policy.go handoffRedirect).
-    expect(redactUrl("/d/auth/complete?code=hc_abc123")).toBe(`/d/auth/complete?code=${REDACTED}`);
-    const handoff = "https://solidping.example/d/auth/complete?code=Zm9vYmFyYmF6cXV4LWJhc2U2NHVybC1jb2RlLTQzY2hhcnM&membershipPending=acme";
+    expect(redactUrl("/d/auth/complete?code=hc_abc123")).toBe(
+      `/d/auth/complete?code=${REDACTED}`,
+    );
+    const handoff =
+      "https://solidping.example/d/auth/complete?code=Zm9vYmFyYmF6cXV4LWJhc2U2NHVybC1jb2RlLTQzY2hhcnM&membershipPending=acme";
     expect(redactUrl(handoff)).toBe(
       `https://solidping.example/d/auth/complete?code=${REDACTED}&membershipPending=acme`,
     );
   });
 
   it("redacts a token-bearing URL nested, percent-encoded, in a harmless param", () => {
-    const nested = encodeURIComponent(`/d/orgs/acme?access_token=${JWT}&org=acme`);
+    const nested = encodeURIComponent(
+      `/d/orgs/acme?access_token=${JWT}&org=acme`,
+    );
     const out = redactUrl(`/d/login?returnTo=${nested}`);
     expect(out).not.toContain(JWT);
     expect(decodeURIComponent(out)).toContain(`access_token=${REDACTED}`);
@@ -113,10 +136,12 @@ describe("redactUrl", () => {
   });
 
   it("redacts single-use tokens carried in the path", () => {
-    expect(redactUrl("https://solidping.example/d/reset-password/rp_abc123")).toBe(
-      `https://solidping.example/d/reset-password/${REDACTED}`,
+    expect(
+      redactUrl("https://solidping.example/d/reset-password/rp_abc123"),
+    ).toBe(`https://solidping.example/d/reset-password/${REDACTED}`);
+    expect(redactUrl("/d/invite/inv_abc123?x=1")).toBe(
+      `/d/invite/${REDACTED}?x=1`,
     );
-    expect(redactUrl("/d/invite/inv_abc123?x=1")).toBe(`/d/invite/${REDACTED}?x=1`);
     expect(redactUrl("/api/v1/auth/invite/inv_abc123/accept")).toBe(
       `/api/v1/auth/invite/${REDACTED}/accept`,
     );
@@ -161,18 +186,28 @@ describe("redactCapturedNetworkRequest", () => {
     expect(out.name).not.toContain(REFRESH);
     expect(out.name).toContain("org=acme");
     // Everything else about the entry is kept.
-    expect(out).toMatchObject({ entryType: "navigation", duration: 120, isInitial: true });
+    expect(out).toMatchObject({
+      entryType: "navigation",
+      duration: 120,
+      isInitial: true,
+    });
     // The input is not mutated.
     expect(navigationEntry.name).toBe(ORG_REDIRECT);
   });
 
   it("handles the partial `{ name }` posthog-js passes for replay Meta hrefs", () => {
-    expect(redactCapturedNetworkRequest({ name: NO_ORG_REDIRECT }).name).not.toContain(JWT);
-    expect(redactCapturedNetworkRequest({ url: ORG_REDIRECT }).url).not.toContain(REFRESH);
+    expect(
+      redactCapturedNetworkRequest({ name: NO_ORG_REDIRECT }).name,
+    ).not.toContain(JWT);
+    expect(
+      redactCapturedNetworkRequest({ url: ORG_REDIRECT }).url,
+    ).not.toContain(REFRESH);
   });
 
   it("never drops a request (returning nullish would remove it from the replay)", () => {
-    const out = redactCapturedNetworkRequest({ name: "/api/v1/orgs/acme/checks" });
+    const out = redactCapturedNetworkRequest({
+      name: "/api/v1/orgs/acme/checks",
+    });
     expect(out).toEqual({ name: "/api/v1/orgs/acme/checks" });
   });
 
@@ -184,7 +219,10 @@ describe("redactCapturedNetworkRequest", () => {
         Cookie: `access_token=${JWT}`,
         "Content-Type": "application/json",
       },
-      responseHeaders: { "set-cookie": `access_token=${JWT}`, "x-request-id": "r1" },
+      responseHeaders: {
+        "set-cookie": `access_token=${JWT}`,
+        "x-request-id": "r1",
+      },
     });
     expect(out.requestHeaders).toEqual({ "Content-Type": "application/json" });
     expect(out.responseHeaders).toEqual({ "x-request-id": "r1" });
@@ -203,7 +241,8 @@ describe("redactCapturedNetworkRequest", () => {
         accessToken: JWT,
         recoveryCodes: ["a1b2-c3d4"],
         signingSecret: "whsec_x",
-        heartbeatUrl: "https://solidping.example/api/v1/heartbeat/acme/h?token=hb_x",
+        heartbeatUrl:
+          "https://solidping.example/api/v1/heartbeat/acme/h?token=hb_x",
       }),
     });
     expect(out.requestBody).toBeUndefined();
@@ -230,7 +269,10 @@ describe("redactCredentialsBeforeSend", () => {
         checkType: "http",
       },
       $set: { $current_url: ORG_REDIRECT },
-      $set_once: { $initial_current_url: ORG_REDIRECT, $initial_referrer: "$direct" },
+      $set_once: {
+        $initial_current_url: ORG_REDIRECT,
+        $initial_referrer: "$direct",
+      },
     };
 
     const out = redactCredentialsBeforeSend(event)!;
@@ -246,7 +288,10 @@ describe("redactCredentialsBeforeSend", () => {
   });
 
   it("never drops an event, and passes null through", () => {
-    const event = { event: "check_created", properties: { $current_url: "/d/orgs/acme" } };
+    const event = {
+      event: "check_created",
+      properties: { $current_url: "/d/orgs/acme" },
+    };
     expect(redactCredentialsBeforeSend(event)).toEqual(event);
     expect(redactCredentialsBeforeSend(null)).toBeNull();
     expect(redactCredentialsBeforeSend({ event: "x" })).toEqual({ event: "x" });
@@ -268,9 +313,11 @@ describe("redactCredentialsInText", () => {
 
   it("redacts every listed credential param found in text, wherever it sits", () => {
     for (const param of CREDENTIAL_QUERY_PARAMS) {
-      expect(redactCredentialsInText(`TypeError: bad response for ${param}=abc123 request`)).toBe(
-        `TypeError: bad response for ${param}=${REDACTED} request`,
-      );
+      expect(
+        redactCredentialsInText(
+          `TypeError: bad response for ${param}=abc123 request`,
+        ),
+      ).toBe(`TypeError: bad response for ${param}=${REDACTED} request`);
     }
   });
 
@@ -327,12 +374,14 @@ describe("redactCredentialsBeforeSend — $exception events", () => {
 
     const out = redactCredentialsBeforeSend(event)!;
     const list = out.properties!.$exception_list as Array<{ value: string }>;
-    expect(list[0].value).toBe(`Failed to fetch: /d/auth/complete?code=${REDACTED}&org=acme`);
+    expect(list[0].value).toBe(
+      `Failed to fetch: /d/auth/complete?code=${REDACTED}&org=acme`,
+    );
     expect(JSON.stringify(out)).not.toContain(JWT_PLACEHOLDER);
     // The input is not mutated.
-    expect((event.properties.$exception_list[0] as { value: string }).value).toContain(
-      JWT_PLACEHOLDER,
-    );
+    expect(
+      (event.properties.$exception_list[0] as { value: string }).value,
+    ).toContain(JWT_PLACEHOLDER);
   });
 
   it("redacts credential-bearing stack frame filename/abs_path", () => {
@@ -362,11 +411,17 @@ describe("redactCredentialsBeforeSend — $exception events", () => {
     const out = redactCredentialsBeforeSend(event)!;
     const frame = (
       out.properties!.$exception_list as Array<{
-        stacktrace: { frames: Array<{ filename: string; abs_path: string; lineno: number }> };
+        stacktrace: {
+          frames: Array<{ filename: string; abs_path: string; lineno: number }>;
+        };
       }>
     )[0].stacktrace.frames[0];
-    expect(frame.filename).toBe("https://solidping.example/d/auth/complete?code=REDACTED");
-    expect(frame.abs_path).toBe("https://solidping.example/d/reset-password/REDACTED");
+    expect(frame.filename).toBe(
+      "https://solidping.example/d/auth/complete?code=REDACTED",
+    );
+    expect(frame.abs_path).toBe(
+      "https://solidping.example/d/reset-password/REDACTED",
+    );
     expect(frame.lineno).toBe(12);
   });
 
@@ -383,7 +438,12 @@ describe("redactCredentialsBeforeSend — $exception events", () => {
             mechanism: { handled: true, type: "generic", synthetic: false },
             stacktrace: {
               type: "raw",
-              frames: [{ filename: "https://solidping.example/assets/index-abc.js", lineno: 3 }],
+              frames: [
+                {
+                  filename: "https://solidping.example/assets/index-abc.js",
+                  lineno: 3,
+                },
+              ],
             },
           },
         ],
