@@ -38,9 +38,17 @@ const (
 	// AdviceRemoveWorker: one worker can go, leaving CapacityWithoutLargest
 	// runners for a need of NeededWithoutLargest.
 	AdviceRemoveWorker AdviceCode = "remove_worker"
+	// AdviceLowerPool: the verdict is OK, but the pool is more than
+	// OversizeFactor times the need and could go down to PoolPerWorker on each
+	// worker. A hint only: an idle runner costs next to nothing.
+	AdviceLowerPool AdviceCode = "lower_pool"
 	// AdviceOK: nothing to do.
 	AdviceOK AdviceCode = "ok"
 )
+
+// OversizeFactor is how many times the recommended capacity a region's pool
+// must exceed for AdviceLowerPool.
+const OversizeFactor = 2
 
 // BusiestSecondsCount is how many of the busiest seconds a region reports.
 const BusiestSecondsCount = 5
@@ -228,9 +236,7 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 		sizing.Workers > 1 && remaining >= neededWithout:
 		removeAdvice(sizing, remaining, neededWithout)
 	default:
-		sizing.Verdict = VerdictOK
-		sizing.AdviceCode = AdviceOK
-		sizing.Advice = fmt.Sprintf("Peak load is %.1f runners out of %d.", sizing.PeakBusy, sizing.Capacity)
+		okAdvice(sizing, workers)
 	}
 }
 
@@ -244,6 +250,36 @@ func removeAdvice(sizing *RegionSizing, remaining, needed int) {
 	sizing.Advice = fmt.Sprintf(
 		"Peak load is %.1f runners out of %d: one worker can go, the others keep %d runners for a need of %d.",
 		sizing.PeakBusy, sizing.Capacity, remaining, needed)
+}
+
+// okAdvice fills the verdict and advice of a region that needs no change,
+// with a hint when its pool is far above the need.
+func okAdvice(sizing *RegionSizing, workers []WorkerCapacity) {
+	sizing.Verdict = VerdictOK
+	sizing.AdviceCode = AdviceOK
+	sizing.Advice = fmt.Sprintf("Peak load is %.1f runners out of %d.", sizing.PeakBusy, sizing.Capacity)
+
+	if sizing.Capacity <= OversizeFactor*sizing.RecommendedCapacity {
+		return
+	}
+
+	// Each worker keeps one runner above its own fast-lane reserve.
+	perWorker := int(math.Ceil(float64(sizing.RecommendedCapacity) / float64(len(workers))))
+	for wi := range workers {
+		if reserved := workers[wi].FastLaneReserved; reserved != nil {
+			perWorker = max(perWorker, *reserved+1)
+		}
+	}
+
+	if perWorker*len(workers) >= sizing.Capacity {
+		return
+	}
+
+	sizing.AdviceCode = AdviceLowerPool
+	sizing.PoolPerWorker = perWorker
+	sizing.Advice = fmt.Sprintf(
+		"Peak load is %.1f runners out of %d: SP_SERVER_CHECK_WORKER_NB could go down to %d on each worker.",
+		sizing.PeakBusy, sizing.Capacity, perWorker)
 }
 
 // addAdvice says whether raising the pool on the existing workers is enough,

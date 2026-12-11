@@ -633,6 +633,7 @@
       "raisePool_other": "在全部 {{count}} 个 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：它们的主机内存足够。",
       "addWorker": "增加一个 worker，总共约 {{runners}} 个执行槽。",
       "removeWorker": "可以移除一个 worker：其余 worker 保留 {{remaining}} 个执行槽，需求为 {{needed}} 个。",
+      "lowerPool": "worker 能承载当前负载且有富余：每个 worker 上的 SP_SERVER_CHECK_WORKER_NB 可以降到 {{pool}}。空闲执行槽几乎没有开销，因此这一步可选。",
       "ok": "worker 能够承载当前负载，无需操作。"
     },
     "banner": {

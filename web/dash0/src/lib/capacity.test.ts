@@ -55,6 +55,9 @@ describe("capacity helpers", () => {
   it("words the advice from its code, and keeps the server text without one", () => {
     expect(adviceText(t, base)).toBe(base.advice);
     expect(adviceText(t, { ...base, adviceCode: "ok" })).toBe("server:capacity.advice.ok");
+    expect(adviceText(t, { ...base, adviceCode: "lower_pool", poolPerWorker: 6 })).toBe(
+      'server:capacity.advice.lowerPool {"pool":6}',
+    );
     expect(adviceText(t, { ...base, adviceCode: "no_worker" })).toBe(
       "server:capacity.advice.noWorker",
     );

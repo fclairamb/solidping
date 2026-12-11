@@ -5840,6 +5840,7 @@ export type CapacityAdviceCode =
   | "raise_pool"
   | "add_worker"
   | "remove_worker"
+  | "lower_pool"
   | "ok";
 
 export interface RegionCapacity {

@@ -633,6 +633,7 @@
       "raisePool_other": "Sube SP_SERVER_CHECK_WORKER_NB a {{pool}} en cada uno de los {{count}} workers: sus hosts tienen memoria suficiente.",
       "addWorker": "Añade un worker, para unos {{runners}} ejecutores en total.",
       "removeWorker": "Se puede quitar un worker: los demás conservan {{remaining}} ejecutores para una necesidad de {{needed}}.",
+      "lowerPool": "Los workers siguen la carga con margen: SP_SERVER_CHECK_WORKER_NB podría bajar a {{pool}} en cada worker. Un ejecutor inactivo apenas cuesta nada, así que es opcional.",
       "ok": "Los workers siguen la carga. No hay nada que hacer."
     },
     "banner": {

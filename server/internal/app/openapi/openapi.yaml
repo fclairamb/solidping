@@ -12853,7 +12853,7 @@ components:
           $ref: "#/components/schemas/SchedulingAdviceCode"
         poolPerWorker:
           type: integer
-          description: Pool each worker should get (adviceCode raise_pool).
+          description: Pool each worker should get (adviceCode raise_pool or lower_pool).
         capacityWithoutLargest:
           type: integer
           description: Runners left once the largest worker is gone (adviceCode remove_worker).
@@ -12881,7 +12881,7 @@ components:
     SchedulingAdviceCode:
       type: string
       description: The advice of a region as a code, for a client to word it.
-      enum: [no_worker, pool_unreported, raise_pool, add_worker, remove_worker, ok]
+      enum: [no_worker, pool_unreported, raise_pool, add_worker, remove_worker, lower_pool, ok]
 
     LastSchedulingReviewResponse:
       type: object

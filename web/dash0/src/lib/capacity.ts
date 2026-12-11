@@ -77,6 +77,10 @@ export function adviceText(t: TFunction, sizing: RegionCapacity): string {
         remaining: sizing.capacityWithoutLargest ?? 0,
         needed: sizing.neededWithoutLargest ?? 0,
       });
+    case "lower_pool":
+      return t("server:capacity.advice.lowerPool", {
+        pool: sizing.poolPerWorker ?? sizing.recommendedCapacity,
+      });
     case "ok":
       return t("server:capacity.advice.ok");
     default:

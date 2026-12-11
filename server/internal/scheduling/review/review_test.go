@@ -256,6 +256,10 @@ func TestSize(t *testing.T) {
 			workers: []review.WorkerCapacity{eu(25, nil), {Region: "eu"}}, verdict: review.VerdictUnknown,
 		},
 		{
+			name: "fits, pool over twice the need", code: review.AdviceLowerPool, peak: 1,
+			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictOK,
+		},
+		{
 			name: "fits", code: review.AdviceOK, peak: 10,
 			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictOK,
 		},
@@ -277,7 +281,7 @@ func TestSize(t *testing.T) {
 			workers: []review.WorkerCapacity{eu(25, nil), eu(25, nil)}, verdict: review.VerdictRemove,
 		},
 		{
-			name: "oversized but a single worker", code: review.AdviceOK, peak: 1,
+			name: "oversized but a single worker", code: review.AdviceLowerPool, peak: 1,
 			workers: []review.WorkerCapacity{eu(100, nil)}, verdict: review.VerdictOK,
 		},
 		{
@@ -299,6 +303,9 @@ func TestSize(t *testing.T) {
 			switch rs.AdviceCode {
 			case review.AdviceRaisePool:
 				r.Positive(rs.PoolPerWorker)
+			case review.AdviceLowerPool:
+				r.Less(rs.PoolPerWorker, rs.Capacity)
+				r.Greater(rs.PoolPerWorker, rs.FastLaneReserved)
 			case review.AdviceRemoveWorker:
 				r.Equal(25, rs.CapacityWithoutLargest)
 				r.Positive(rs.NeededWithoutLargest)

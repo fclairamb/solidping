@@ -25,7 +25,10 @@ node:
    more than 70 % of the non-reserved runners or the p95 start delay is above
    2 s; `remove` when the peak is under 20 %, the delay under 500 ms, and the
    region would still fit with its largest worker gone; `unknown` when a worker
-   (a deported agent) did not report its pool. Nothing is changed: the verdict
+   (a deported agent) did not report its pool. An `ok` region whose pool is
+   more than twice the recommended runners gets the advice code `lower_pool`
+   (a page hint only, no banner: an idle runner costs next to nothing, and the
+   default pool of 25 would flag most small installs). Nothing is changed: the verdict
    is logged and exported.
 
 Where to look:

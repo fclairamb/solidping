@@ -633,6 +633,7 @@
       "raisePool_other": "Passez SP_SERVER_CHECK_WORKER_NB à {{pool}} sur chacun des {{count}} workers : leurs hôtes ont la mémoire nécessaire.",
       "addWorker": "Ajoutez un worker, pour environ {{runners}} exécuteurs au total.",
       "removeWorker": "Un worker peut être retiré : les autres gardent {{remaining}} exécuteurs pour un besoin de {{needed}}.",
+      "lowerPool": "Les workers suivent la charge, avec de la marge : SP_SERVER_CHECK_WORKER_NB pourrait descendre à {{pool}} sur chaque worker. Un exécuteur inactif ne coûte presque rien, c'est donc facultatif.",
       "ok": "Les workers suivent la charge. Rien à faire."
     },
     "banner": {

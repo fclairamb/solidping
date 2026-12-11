@@ -633,6 +633,7 @@
       "raisePool_other": "Erhöhen Sie SP_SERVER_CHECK_WORKER_NB auf jedem der {{count}} Worker auf {{pool}}: Ihre Hosts haben genug Speicher dafür.",
       "addWorker": "Fügen Sie einen Worker hinzu, für insgesamt etwa {{runners}} Plätze.",
       "removeWorker": "Ein Worker kann entfernt werden: Die anderen behalten {{remaining}} Plätze bei einem Bedarf von {{needed}}.",
+      "lowerPool": "Die Worker bewältigen die Last mit Reserve: SP_SERVER_CHECK_WORKER_NB könnte auf jedem Worker auf {{pool}} sinken. Ein untätiger Platz kostet fast nichts, das ist also optional.",
       "ok": "Die Worker bewältigen die Last. Nichts zu tun."
     },
     "banner": {

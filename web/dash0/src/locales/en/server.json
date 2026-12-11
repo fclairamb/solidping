@@ -633,6 +633,7 @@
       "raisePool_other": "Raise SP_SERVER_CHECK_WORKER_NB to {{pool}} on each of the {{count}} workers: their hosts have the memory for it.",
       "addWorker": "Add a worker, for about {{runners}} runners in total.",
       "removeWorker": "One worker can go: the others keep {{remaining}} runners for a need of {{needed}}.",
+      "lowerPool": "The workers fit the load, with room to spare: SP_SERVER_CHECK_WORKER_NB could go down to {{pool}} on each worker. An idle runner costs next to nothing, so this is optional.",
       "ok": "The workers fit the load. Nothing to do."
     },
     "banner": {
