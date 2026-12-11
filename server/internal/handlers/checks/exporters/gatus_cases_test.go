@@ -45,7 +45,7 @@ func TestGatusExportCases(t *testing.T) {
 				"[BODY].e <= 1", "has([BODY].f) == true", "[BODY].g == pat(*x*)", "[BODY].h != pat(*y*)",
 				"[BODY].i == pat(a*b)",
 			},
-			warning: `JSONPath assertion on "$.j" (regex) dropped`,
+			warning: `JSONPath assertion on "$.j" ("regex") dropped`,
 		},
 		{
 			name: "or assertion and bad status",
@@ -88,7 +88,7 @@ func TestGatusExportCases(t *testing.T) {
 				"extra": []any{}, "more": map[string]any{}, "nil": nil, "n": 3, "list": []any{"a"},
 			}},
 			url:     "tcp://db:5432",
-			warning: "settings with no Gatus equivalent were dropped: list, n, send_data",
+			warning: `settings with no Gatus equivalent were dropped: "list", "n", "send_data"`,
 		},
 		{
 			name:       "icmp with timeout",
