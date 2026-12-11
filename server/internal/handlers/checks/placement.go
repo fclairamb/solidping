@@ -291,9 +291,9 @@ func (s *Service) loadPlacementEnv(ctx context.Context, orgUID string) (*placeme
 func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[string]bool, error) {
 	now := s.now()
 
-	workers, err := s.db.ListLiveWorkers(ctx, regions.LivenessCutoff(now))
+	workers, err := regions.LiveWorkers(ctx, s.db, now)
 	if err != nil {
-		return nil, fmt.Errorf("list live workers: %w", err)
+		return nil, err
 	}
 
 	markers, err := regionoutage.List(ctx, s.db)
@@ -301,7 +301,6 @@ func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[st
 		return nil, err
 	}
 
-	cutoff := regions.LivenessCutoff(now)
 	healthy := make(map[string]bool, len(slugs))
 
 	for _, slug := range slugs {
@@ -309,7 +308,7 @@ func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[st
 			continue
 		}
 
-		if live, _ := workerCoverageForSlug(workers, slug, cutoff); live > 0 {
+		if live, _ := workerCoverageForSlug(workers, slug, now); live > 0 {
 			healthy[slug] = true
 		}
 	}

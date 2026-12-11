@@ -192,6 +192,9 @@ func backendOptions(
 	system := sysinfo.Collect()
 	applySystemOverrides(&system, cfg)
 
+	// Validated at startup (config.Validate), so the error cannot happen here.
+	maxIdle, _ := cfg.Agent.MaxIdleWindow()
+
 	return []backend.Option{
 		// The agent's OWN `${env:}` allowlist: per-region secrets resolve
 		// only for names this agent's operator listed (spec 2026-10-16-03).
@@ -212,6 +215,8 @@ func backendOptions(
 		// A downloaded binary that reached its server is healthy: reset its
 		// crash counter.
 		backend.WithOnConnected(updater.MarkHealthy),
+		// SP_AGENT_MAX_IDLE: as little traffic as possible on an idle link.
+		backend.WithMaxIdle(maxIdle),
 	}
 }
 

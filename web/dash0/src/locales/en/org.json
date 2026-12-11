@@ -450,6 +450,8 @@
       "status": "Status",
       "actions": "Actions",
       "never": "never",
+      "idleWindow": "Idle window {{window}}, offline after {{offline}}",
+      "idleWindowHint": "The agent asked to stay silent up to {{window}}: the server pings it only after that much silence, and counts it offline after 5 times that (at least 5 min).",
       "revoke": "Revoke agent",
       "remove": "Remove agent",
       "removeTitle": "Remove this agent?",

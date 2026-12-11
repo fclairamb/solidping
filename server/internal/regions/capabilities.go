@@ -214,16 +214,11 @@ func hasCheckTypeCapability(capabilities []string) bool {
 	})
 }
 
-// liveWorkers loads every worker that has checked in inside the liveness
+// liveWorkers loads every worker that has checked in inside its liveness
 // window. One query serves both the cloud and the private aggregation below;
 // the table holds one row per executor, so this is small by construction.
 func (s *Service) liveWorkers(ctx context.Context) ([]*models.Worker, error) {
-	workers, err := s.db.ListLiveWorkers(ctx, time.Now().Add(-WorkerLivenessWindow))
-	if err != nil {
-		return nil, fmt.Errorf("failed to list live workers: %w", err)
-	}
-
-	return workers, nil
+	return LiveWorkers(ctx, s.db, time.Now())
 }
 
 // AnnotateGlobalCapabilities fills in Capabilities on cloud region definitions,
@@ -433,10 +428,10 @@ func (s *Service) HasLiveAgentWith(ctx context.Context, orgUID, region, capabili
 		bySlug[worker.Slug] = worker
 	}
 
-	cutoff := LivenessCutoff(time.Now())
+	now := time.Now()
 
 	for _, agent := range orgAgents {
-		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, cutoff) {
+		if agent.IsSystem() || !IsAgentLive(agent.Status, agent.LastSeenAt, agent.MaxIdleSeconds(), now) {
 			continue
 		}
 

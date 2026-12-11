@@ -1057,6 +1057,10 @@ func (m *mockDBService) ListActiveAgentsByRegion(
 	panic("not implemented")
 }
 
+func (m *mockDBService) SetAgentParameters(_ context.Context, _, _ string, _ *models.AgentParameters) error {
+	return nil
+}
+
 func (m *mockDBService) UpdateAgentLastSeen(_ context.Context, _ string, _ time.Time) error {
 	panic("not implemented")
 }

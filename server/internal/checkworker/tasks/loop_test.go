@@ -229,6 +229,42 @@ func TestLoopOldServerSleeps(t *testing.T) {
 	r.GreaterOrEqual(time.Since(started), 20*time.Millisecond, "it slept between claims")
 }
 
+// TestLoopIdleDelayFunc: an agent's idle window replaces the idle delay once
+// known; 0 keeps IdleDelay.
+func TestLoopIdleDelayFunc(t *testing.T) {
+	t.Parallel()
+
+	executor := fakeExecutor{run: func(context.Context, *workertasks.Claim, tasks.Reporter) error { return nil }}
+
+	for _, tc := range []struct {
+		name    string
+		window  time.Duration
+		claimed func(r *require.Assertions, claims int32)
+	}{
+		{name: "no window", window: 0, claimed: func(r *require.Assertions, claims int32) {
+			r.Greater(claims, int32(5), "the 10ms idle delay polls often")
+		}},
+		{name: "window", window: time.Hour, claimed: func(r *require.Assertions, claims int32) {
+			r.Equal(int32(1), claims, "one claim, then a sleep of the window")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			client := &fakeClient{}
+			loop := newLoop(client, executor)
+			loop.IdleDelayFunc = func() time.Duration { return tc.window }
+
+			ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+			defer cancel()
+
+			loop.Run(ctx)
+			tc.claimed(r, client.claims.Load())
+		})
+	}
+}
+
 func TestRegistryCapabilities(t *testing.T) {
 	t.Parallel()
 

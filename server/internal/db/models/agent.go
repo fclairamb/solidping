@@ -70,11 +70,14 @@ type Agent struct {
 	Fingerprint string     `bun:"fingerprint,notnull"`
 	Status      string     `bun:"status,notnull"`
 	LastSeenAt  *time.Time `bun:"last_seen_at"`
-	EnrolledAt  time.Time  `bun:"enrolled_at,notnull,default:current_timestamp"`
-	RevokedAt   *time.Time `bun:"revoked_at"`
-	CreatedAt   time.Time  `bun:"created_at,notnull,default:current_timestamp"`
-	UpdatedAt   time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
-	DeletedAt   *time.Time `bun:"deleted_at"`
+	// Parameters are the connection parameters the agent set with the
+	// set-parameter frame (agent_parameters.go). Nil: none.
+	Parameters *AgentParameters `bun:"parameters,type:jsonb"`
+	EnrolledAt time.Time        `bun:"enrolled_at,notnull,default:current_timestamp"`
+	RevokedAt  *time.Time       `bun:"revoked_at"`
+	CreatedAt  time.Time        `bun:"created_at,notnull,default:current_timestamp"`
+	UpdatedAt  time.Time        `bun:"updated_at,notnull,default:current_timestamp"`
+	DeletedAt  *time.Time       `bun:"deleted_at"`
 }
 
 // IsSystem reports whether this is a platform-operated agent (no owning org,
