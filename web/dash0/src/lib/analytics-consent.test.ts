@@ -3,6 +3,7 @@ import {
   ANALYTICS_CONSENT_KEY,
   CONSENT_MAX_AGE_MS,
   analyticsConsentGiven,
+  analyticsNotRefused,
   browserRefusesTracking,
   readAnalyticsConsent,
   shouldAskAnalyticsConsent,
@@ -50,6 +51,15 @@ describe("analytics consent", () => {
       expect(shouldAskAnalyticsConsent(memoryStorage(), nav)).toBe(false);
     }
     expect(browserRefusesTracking(plainBrowser)).toBe(false);
+  });
+
+  it("loads by default when consent is not required, unless opted out or DNT/GPC", () => {
+    const storage = memoryStorage();
+    expect(analyticsNotRefused(storage, plainBrowser)).toBe(true);
+    writeAnalyticsConsent("denied", storage);
+    expect(analyticsNotRefused(storage, plainBrowser)).toBe(false);
+    expect(analyticsNotRefused(memoryStorage(), { doNotTrack: "1" })).toBe(false);
+    expect(analyticsNotRefused(memoryStorage(), { globalPrivacyControl: true })).toBe(false);
   });
 
   it("expires the answer after six months", () => {

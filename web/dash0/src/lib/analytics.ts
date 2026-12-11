@@ -66,6 +66,11 @@ export interface PostHogPublicConfig {
   projectApiKey?: string;
   host?: string;
   uiHost?: string;
+  /**
+   * Whether the visitor must be asked before posthog-js loads
+   * (posthog.require_consent). Absent means true.
+   */
+  requireConsent?: boolean;
 }
 
 /**

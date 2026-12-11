@@ -50,6 +50,7 @@ dashboard.
 | `SP_POSTHOG_HOST` | – (first-party proxy) | no | Ingestion endpoint. Leave it empty to capture through the built-in first-party proxy (see below). Set it to point the dashboard directly at a self-hosted PostHog or your own reverse proxy. |
 | `SP_POSTHOG_PERSONAL_API_KEY` | – | **yes** | Optional server-side key. Stored as a secret, never returned by any API and never sent to the browser. When unset, the backend captures with the project key. |
 | `SP_POSTHOG_ENABLED` | `true` | no | Kill switch. Set to `false` to disable analytics even while a key is configured. |
+| `SP_POSTHOG_REQUIRE_CONSENT` | `true` | no | Whether the dashboard asks each visitor before loading PostHog. Set to `false` to skip the consent banner (see below). |
 
 ### Dashboard
 
@@ -102,6 +103,18 @@ nothing and sets no analytics cookie.
   reloads the page.
 - Session replay masks every input field (`maskAllInputs`), on top of the
   secrets that are always excluded.
+
+### Skipping the consent banner
+
+On a self-hosted or internal deployment you can turn the question off with
+`SP_POSTHOG_REQUIRE_CONSENT=false` (or `posthog.require_consent` under
+**Server > Analytics**). The dashboard then loads PostHog without showing the
+banner. A browser that sends Do Not Track or Global Privacy Control still loads
+nothing, and users can still opt out under **Account > Profile > Product
+analytics**.
+
+Keep the banner on for a service open to the public in the EU: session replay
+and analytics cookies need the visitor's prior consent there.
 
 Server-side events (the table below) do not depend on this browser choice: they
 carry pseudonymous ids only.

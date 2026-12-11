@@ -330,6 +330,8 @@
     "statusOffHelp": "Aucune clé d'API projet n'est configurée : rien n'est collecté et aucun code d'analytique n'est chargé dans le navigateur.",
     "enabled": "Activer l'analytique",
     "enabledHelp": "Interrupteur d'arrêt. L'activer ne suffit pas : une clé d'API projet est également requise.",
+    "requireConsent": "Demander le consentement des visiteurs",
+    "requireConsentHelp": "Affiche le bandeau de consentement et ne charge la mesure d'utilisation qu'après l'accord du visiteur. Désactivé, elle est chargée par défaut : chacun peut la refuser depuis son profil, et Do Not Track / Global Privacy Control sont respectés. À laisser activé pour un service public dans l'UE.",
     "projectApiKey": "Clé d'API projet",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "Clé publique PostHog pour le navigateur. Elle est volontairement transmise au tableau de bord. Laissez vide pour garder l'analytique entièrement désactivée.",

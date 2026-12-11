@@ -110,6 +110,20 @@ export function analyticsConsentGiven(
   return readAnalyticsConsent(storage, now) === "granted";
 }
 
+/**
+ * Whether analytics may load on a deployment that does not require consent
+ * (posthog.require_consent = false): yes unless the visitor opted out from
+ * their profile or the browser sends Do Not Track / Global Privacy Control.
+ */
+export function analyticsNotRefused(
+  storage: StorageLike | null = defaultStorage(),
+  nav: NavigatorLike | null = defaultNavigator(),
+  now: number = Date.now(),
+): boolean {
+  if (browserRefusesTracking(nav)) return false;
+  return readAnalyticsConsent(storage, now) !== "denied";
+}
+
 /** Whether the consent question should be shown (no answer yet, no DNT/GPC). */
 export function shouldAskAnalyticsConsent(
   storage: StorageLike | null = defaultStorage(),

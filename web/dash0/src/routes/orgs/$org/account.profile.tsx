@@ -504,7 +504,9 @@ function AnalyticsPreferenceCard() {
   }
 
   const blockedByBrowser = browserRefusesTracking();
-  const granted = consent === "granted" && !blockedByBrowser;
+  // Without posthog.require_consent no answer means analytics are on.
+  const optOut = config?.posthog?.requireConsent === false;
+  const granted = (consent === "granted" || (optOut && consent === null)) && !blockedByBrowser;
   let state = t("analyticsConsent.stateDenied");
   if (blockedByBrowser) {
     state = t("analyticsConsent.stateBrowser");

@@ -330,6 +330,8 @@
     "statusOffHelp": "Es ist kein Projekt-API-Schlüssel konfiguriert, daher wird nichts erfasst und im Browser kein Analyse-Code geladen.",
     "enabled": "Analyse aktivieren",
     "enabledHelp": "Notausschalter. Das Einschalten allein aktiviert nichts — zusätzlich ist ein Projekt-API-Schlüssel erforderlich.",
+    "requireConsent": "Besucher um Einwilligung bitten",
+    "requireConsentHelp": "Zeigt das Einwilligungsbanner und lädt die Produktanalyse erst nach Zustimmung. Ausgeschaltet wird sie standardmäßig geladen: Nutzer können im Profil widersprechen, und Do Not Track / Global Privacy Control werden beachtet. Für einen öffentlichen Dienst in der EU eingeschaltet lassen.",
     "projectApiKey": "Projekt-API-Schlüssel",
     "projectApiKeyPlaceholder": "phc_...",
     "projectApiKeyHelp": "Der öffentliche PostHog-Browser-Schlüssel. Er wird bewusst an das Dashboard ausgeliefert. Leer lassen, um die Analyse vollständig deaktiviert zu halten.",

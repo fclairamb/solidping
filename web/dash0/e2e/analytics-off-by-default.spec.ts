@@ -114,7 +114,12 @@ async function grantAnalyticsConsent(page: Page): Promise<void> {
   }, CONSENT_KEY);
 }
 
-async function stubPostHogConfig(page: Page, host: string, consent = true): Promise<void> {
+async function stubPostHogConfig(
+  page: Page,
+  host: string,
+  consent = true,
+  requireConsent?: boolean,
+): Promise<void> {
   if (consent) {
     await grantAnalyticsConsent(page);
   }
@@ -127,6 +132,7 @@ async function stubPostHogConfig(page: Page, host: string, consent = true): Prom
           enabled: true,
           projectApiKey: "phc_e2e_positive_control",
           host,
+          requireConsent,
         },
       }),
     });
@@ -291,6 +297,40 @@ test.describe("product analytics waits for consent", () => {
       Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true });
     });
     await stubPostHogConfig(page, INGEST_PATH, false);
+
+    const requests = collectRequests(page);
+
+    await page.goto("orgs/test/login");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("analytics-consent-banner")).toBeHidden();
+    expect(requests.map((r) => r.url()).filter((u) => POSTHOG_CHUNK_RE.test(u))).toHaveLength(0);
+  });
+
+  test("posthog.require_consent off skips the banner and loads analytics", async ({ page }) => {
+    await stubPostHogConfig(page, INGEST_PATH, false, false);
+    await page.route(
+      (url) => url.pathname.startsWith(`${INGEST_PATH}/`),
+      async (route) => {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 1 }) });
+      },
+    );
+
+    const requests = collectRequests(page);
+    const chunks = () => requests.map((r) => r.url()).filter((u) => POSTHOG_CHUNK_RE.test(u)).length;
+
+    await page.goto("orgs/test/login");
+    await expect
+      .poll(chunks, { message: "analytics load without asking", timeout: 15000 })
+      .toBeGreaterThan(0);
+    await expect(page.getByTestId("analytics-consent-banner")).toBeHidden();
+  });
+
+  test("posthog.require_consent off still honours an opt-out", async ({ page }) => {
+    await page.addInitScript((key) => {
+      window.localStorage.setItem(key, JSON.stringify({ value: "denied", at: new Date().toISOString() }));
+    }, CONSENT_KEY);
+    await stubPostHogConfig(page, INGEST_PATH, false, false);
 
     const requests = collectRequests(page);
 

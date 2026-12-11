@@ -3,6 +3,7 @@ import { fetchPublicConfig, initAnalytics, isAnalyticsEnabled } from "@/lib/anal
 import {
   ANALYTICS_CONSENT_EVENT,
   analyticsConsentGiven,
+  analyticsNotRefused,
   shouldAskAnalyticsConsent,
 } from "@/lib/analytics-consent";
 import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";
@@ -17,6 +18,8 @@ import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-ba
  * consent banner; refusing leaves the dashboard unchanged. On a deployment
  * with no PostHog credentials this component performs exactly one same-origin
  * request and nothing else: no banner, no analytics chunk, no third-party host.
+ * With `posthog.require_consent` off the banner is skipped and analytics load
+ * unless the visitor opted out from their profile or sends DNT/GPC.
  */
 export function AnalyticsProvider() {
   const [configured, setConfigured] = useState(false);
@@ -35,6 +38,12 @@ export function AnalyticsProvider() {
       }
       setConfigured(true);
       setHosted(config?.deploymentMode === "saas");
+      if (config?.posthog?.requireConsent === false) {
+        // The operator turned the question off: analytics load unless the
+        // visitor opted out from their profile or sends DNT/GPC.
+        if (analyticsNotRefused()) await initAnalytics(config);
+        return;
+      }
       if (analyticsConsentGiven()) {
         await initAnalytics(config);
         return;
