@@ -65,6 +65,9 @@ var impersonationForbiddenRoutes = []demoAllowedRoute{
 	{http.MethodPost, ImpersonationPathChangePassword},
 	// The profile update carries the sign-in email (spec 2026-09-30-08).
 	{http.MethodPatch, ImpersonationPathMe},
+	// Account deletion (GDPR art. 17) is the user's own decision, never an
+	// impersonating admin's.
+	{http.MethodDelete, ImpersonationPathMe},
 	// A super-admin route (RequireSuperAdmin refuses it already) that changes
 	// another user's sign-in email.
 	{http.MethodPatch, ImpersonationPatternSystemUser},

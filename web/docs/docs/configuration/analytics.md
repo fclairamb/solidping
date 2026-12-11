@@ -86,6 +86,26 @@ even though `api_host` is a local path.
 Set `SP_POSTHOG_HOST` to opt out: the dashboard then captures directly against
 that host and the built-in proxy is unused.
 
+## Consent in the dashboard
+
+A configured key is not enough for the dashboard to load PostHog: each browser
+asks first. The dashboard shows a banner with two equal choices, **Refuse** and
+**Accept**, and downloads `posthog-js` only after **Accept**. Until then it sends
+nothing and sets no analytics cookie.
+
+- A browser that sends **Do Not Track** or **Global Privacy Control** counts as a
+  refusal: no banner, nothing loads.
+- The answer is stored in the browser (`solidping_analytics_consent` in local
+  storage) and asked again after six months.
+- Users change their answer under **Account > Profile > Product analytics**.
+  Withdrawing stops the recording, clears the PostHog storage and cookies, and
+  reloads the page.
+- Session replay masks every input field (`maskAllInputs`), on top of the
+  secrets that are always excluded.
+
+Server-side events (the table below) do not depend on this browser choice: they
+carry pseudonymous ids only.
+
 ## Exactly what is sent
 
 When (and only when) analytics is enabled, SolidPing captures a deliberately

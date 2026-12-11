@@ -156,6 +156,10 @@ type Service interface {
 	// Organization operations
 	CreateOrganization(ctx context.Context, org *models.Organization) error
 	GetOrganization(ctx context.Context, uid string) (*models.Organization, error)
+	// ListOrganizationsDeletedBefore returns up to limit organizations soft-deleted before `before`.
+	ListOrganizationsDeletedBefore(ctx context.Context, before time.Time, limit int) ([]*models.Organization, error)
+	// PurgeOrganization hard-deletes a soft-deleted organization and all it owns; see db.PurgeOrganization.
+	PurgeOrganization(ctx context.Context, orgUID string) error
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
 	ListOrganizations(ctx context.Context) ([]*models.Organization, error)
 	UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error
@@ -207,6 +211,8 @@ type Service interface {
 	SearchUsers(ctx context.Context, filter models.UserSearchFilter) ([]*models.User, int, error)
 	UpdateUser(ctx context.Context, uid string, update *models.UserUpdate) error
 	DeleteUser(ctx context.Context, uid string) error
+	// AnonymizeUser erases a deleted account's personal data (GDPR art. 17); see db.AnonymizeUser.
+	AnonymizeUser(ctx context.Context, uid string, now time.Time) error
 
 	// UserProvider operations
 	CreateUserProvider(ctx context.Context, provider *models.UserProvider) error

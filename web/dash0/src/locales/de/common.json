@@ -255,5 +255,19 @@
     "wrappers": {
       "android": "Android-App"
     }
+  },
+  "analyticsConsent": {
+    "title": "Helfen Sie uns, SolidPing zu verbessern?",
+    "body": "Mit Ihrer Zustimmung messen wir, wie das Dashboard genutzt wird, und zeichnen Sitzungswiedergaben auf, in denen Ihre Eingaben maskiert sind. Dabei werden Analyse-Cookies gesetzt. Eine Ablehnung ändert nichts am Dashboard.",
+    "policy": "Cookie-Richtlinie",
+    "refuse": "Ablehnen",
+    "accept": "Akzeptieren",
+    "settingsTitle": "Produktanalyse",
+    "settingsDescription": "Nutzungsmessung und Sitzungswiedergaben des Dashboards, mit maskierten Eingaben. Sie können Ihre Entscheidung jederzeit ändern.",
+    "stateGranted": "Erlaubt",
+    "stateDenied": "Nicht erlaubt",
+    "stateBrowser": "Aus: Ihr Browser sendet Do Not Track oder Global Privacy Control.",
+    "allow": "Analyse erlauben",
+    "withdraw": "Analyse ausschalten"
   }
 }

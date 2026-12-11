@@ -1,31 +1,62 @@
-import { useEffect } from "react";
-import { fetchPublicConfig, initAnalytics } from "@/lib/analytics";
+import { useEffect, useState } from "react";
+import { fetchPublicConfig, initAnalytics, isAnalyticsEnabled } from "@/lib/analytics";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  analyticsConsentGiven,
+  shouldAskAnalyticsConsent,
+} from "@/lib/analytics-consent";
+import { AnalyticsConsentBanner } from "@/components/shared/analytics-consent-banner";
 
 /**
  * Boots product analytics.
  *
  * Mounted once from the root route. It reads `GET /api/v1/config` and, ONLY if
- * that reports PostHog as enabled, dynamically imports and initializes
- * `posthog-js`. On a deployment with no PostHog credentials this component
- * performs exactly one same-origin request and nothing else: no analytics chunk
- * is downloaded and no third-party host is contacted.
- *
- * Renders nothing.
+ * that reports PostHog as enabled AND the visitor accepted analytics (no Do
+ * Not Track / Global Privacy Control, see `lib/analytics-consent`), dynamically
+ * imports and initializes `posthog-js`. Without an answer yet it shows the
+ * consent banner; refusing leaves the dashboard unchanged. On a deployment
+ * with no PostHog credentials this component performs exactly one same-origin
+ * request and nothing else: no banner, no analytics chunk, no third-party host.
  */
 export function AnalyticsProvider() {
+  const [configured, setConfigured] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const [hosted, setHosted] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
 
-    void (async () => {
+    const boot = async () => {
       const config = await fetchPublicConfig();
       if (cancelled) return;
-      await initAnalytics(config);
-    })();
+      if (!isAnalyticsEnabled(config)) {
+        await initAnalytics(config);
+        return;
+      }
+      setConfigured(true);
+      setHosted(config?.deploymentMode === "saas");
+      if (analyticsConsentGiven()) {
+        await initAnalytics(config);
+        return;
+      }
+      setAsk(shouldAskAnalyticsConsent());
+    };
+
+    const onConsent = (event: Event) => {
+      setAsk(false);
+      if ((event as CustomEvent).detail === "granted") void boot();
+    };
+
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, onConsent);
+    void boot();
 
     return () => {
       cancelled = true;
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, onConsent);
     };
   }, []);
 
-  return null;
+  if (!configured || !ask) return null;
+
+  return <AnalyticsConsentBanner hosted={hosted} />;
 }

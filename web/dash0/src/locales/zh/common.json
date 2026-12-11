@@ -255,5 +255,19 @@
     "wrappers": {
       "android": "Android 应用"
     }
+  },
+  "analyticsConsent": {
+    "title": "帮助我们改进 SolidPing？",
+    "body": "经您同意，我们会统计控制台的使用情况并录制会话回放，您输入的内容会被遮盖。这会设置分析 Cookie。拒绝不会影响控制台的任何功能。",
+    "policy": "Cookie 政策",
+    "refuse": "拒绝",
+    "accept": "接受",
+    "settingsTitle": "产品分析",
+    "settingsDescription": "控制台的使用统计和会话回放，输入内容会被遮盖。您可以随时更改选择。",
+    "stateGranted": "已允许",
+    "stateDenied": "未允许",
+    "stateBrowser": "已关闭：您的浏览器发送了 Do Not Track 或 Global Privacy Control。",
+    "allow": "允许分析",
+    "withdraw": "关闭分析"
   }
 }

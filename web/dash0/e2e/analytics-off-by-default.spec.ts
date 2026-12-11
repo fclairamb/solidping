@@ -104,7 +104,20 @@ test.describe("product analytics is inert when not configured", () => {
 /** The first-party PostHog proxy path (config.PostHogProxyPath). */
 const INGEST_PATH = "/ingest";
 
-async function stubPostHogConfig(page: Page, host: string): Promise<void> {
+/** The answer the consent banner stores (lib/analytics-consent.ts). */
+const CONSENT_KEY = "solidping_analytics_consent";
+
+/** Stores a "yes" to the analytics question before the page loads. */
+async function grantAnalyticsConsent(page: Page): Promise<void> {
+  await page.addInitScript((key) => {
+    window.localStorage.setItem(key, JSON.stringify({ value: "granted", at: new Date().toISOString() }));
+  }, CONSENT_KEY);
+}
+
+async function stubPostHogConfig(page: Page, host: string, consent = true): Promise<void> {
+  if (consent) {
+    await grantAnalyticsConsent(page);
+  }
   await page.route("**/api/v1/config", async (route) => {
     await route.fulfill({
       status: 200,
@@ -227,5 +240,64 @@ test.describe("product analytics loads once configured", () => {
       .toBeGreaterThan(0);
 
     expect(escaped, "no request may reach a host the server CSP does not allow").toEqual([]);
+  });
+});
+
+test.describe("product analytics waits for consent", () => {
+  test("configured analytics asks first and loads nothing until accepted", async ({ page }) => {
+    await stubPostHogConfig(page, INGEST_PATH, false);
+    await page.route(
+      (url) => url.pathname.startsWith(`${INGEST_PATH}/`),
+      async (route) => {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 1 }) });
+      },
+    );
+
+    const requests = collectRequests(page);
+    const chunks = () => requests.map((r) => r.url()).filter((u) => POSTHOG_CHUNK_RE.test(u)).length;
+
+    await page.goto("orgs/test/login");
+    const banner = page.getByTestId("analytics-consent-banner");
+    await expect(banner).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(chunks(), "no analytics code before an answer").toBe(0);
+
+    await page.getByTestId("analytics-consent-accept").click();
+    await expect(banner).toBeHidden();
+    await expect
+      .poll(chunks, { message: "accepting loads posthog-js", timeout: 15000 })
+      .toBeGreaterThan(0);
+  });
+
+  test("refusing keeps analytics off and is remembered", async ({ page }) => {
+    await stubPostHogConfig(page, INGEST_PATH, false);
+
+    const requests = collectRequests(page);
+    const chunks = () => requests.map((r) => r.url()).filter((u) => POSTHOG_CHUNK_RE.test(u)).length;
+
+    await page.goto("orgs/test/login");
+    await page.getByTestId("analytics-consent-refuse").click();
+    await expect(page.getByTestId("analytics-consent-banner")).toBeHidden();
+
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("analytics-consent-banner")).toBeHidden();
+    expect(chunks(), "a refusal loads no analytics code").toBe(0);
+  });
+
+  test("Global Privacy Control counts as a refusal", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true });
+    });
+    await stubPostHogConfig(page, INGEST_PATH, false);
+
+    const requests = collectRequests(page);
+
+    await page.goto("orgs/test/login");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("analytics-consent-banner")).toBeHidden();
+    expect(requests.map((r) => r.url()).filter((u) => POSTHOG_CHUNK_RE.test(u))).toHaveLength(0);
   });
 });

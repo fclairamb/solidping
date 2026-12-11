@@ -1155,6 +1155,74 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+    delete:
+      tags: [Authentication]
+      summary: Delete the authenticated user's account
+      operationId: deleteMe
+      description: |
+        Deletes the caller's own account (GDPR right to erasure). The body
+        re-types the account's email to confirm. In one transaction the
+        notification contacts, identity-provider links, passkeys, tokens and
+        memberships are deleted, and the account's email, name, avatar,
+        password hash, 2FA material, preferences and signup attribution are
+        erased. Every session ends. Incidents and audit events that name the
+        user keep pointing at the now anonymous account.
+
+        Refusals: `400 VALIDATION_ERROR` when the email does not match,
+        `409 CONFLICT` while the user is the only owner of an organization
+        (the message names them: delete them or make someone else owner
+        first), `403` for a personal access token, an impersonation token or
+        the shared demo account.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  description: The account's email, typed again to confirm.
+      responses:
+        "204":
+          description: Account deleted
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/auth/me/export:
+    get:
+      tags: [Authentication]
+      summary: Download the authenticated user's personal data
+      operationId: exportMe
+      description: |
+        Returns the personal data held about the caller as JSON, served as a
+        file download (GDPR rights of access and portability): profile,
+        organizations and roles, notification contacts, linked identity
+        providers, passkeys, tokens and their dates, preferences and signup
+        attribution. Never includes a secret: no password hash, 2FA seed,
+        recovery code, passkey public key or token value. The data of an
+        organization (checks, incidents...) is exported by the organization.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The account's personal data
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /api/v1/auth/providers:
     get:

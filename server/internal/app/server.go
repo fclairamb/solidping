@@ -896,6 +896,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	rootAuthProtected.POST("/switch-org", authHandler.SwitchOrg)
 	rootAuthProtected.GET("/me", authHandler.Me)
 	rootAuthProtected.PATCH("/me", authHandler.UpdateMe)
+	// Self-service GDPR rights: delete one's own account (art. 17) and
+	// download one's personal data (art. 15/20).
+	rootAuthProtected.DELETE("/me", authHandler.DeleteMe)
+	rootAuthProtected.GET("/me/export", authHandler.ExportMe)
 	// Authenticated password rotation (and the SSO-only "set a password"
 	// case). The unauthenticated /reset-password above stays for the
 	// forgotten-password flow; this one needs no email round-trip.

@@ -230,6 +230,20 @@ func (m *mockDBService) UpdateUser(_ context.Context, _ string, _ *models.UserUp
 	panic("not implemented")
 }
 func (m *mockDBService) DeleteUser(_ context.Context, _ string) error { panic("not implemented") }
+func (m *mockDBService) AnonymizeUser(_ context.Context, _ string, _ time.Time) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListOrganizationsDeletedBefore(
+	_ context.Context, _ time.Time, _ int,
+) ([]*models.Organization, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) PurgeOrganization(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CreateUserProvider(_ context.Context, _ *models.UserProvider) error {
 	panic("not implemented")
 }

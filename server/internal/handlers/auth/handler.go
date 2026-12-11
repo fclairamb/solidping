@@ -1623,3 +1623,62 @@ func extractBearerToken(req *http.Request) string {
 
 	return ""
 }
+
+// DeleteMe handles DELETE /api/v1/auth/me: the caller deletes their own
+// account (GDPR art. 17). The body re-types the account's email to confirm.
+func (h *Handler) DeleteMe(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	var delReq DeleteAccountRequest
+	if err := json.NewDecoder(req.Body).Decode(&delReq); err != nil {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	err := h.svc.DeleteAccount(req.Context(), claims.UserUID, delReq)
+	if err != nil {
+		var soleOwner *SoleOwnerError
+
+		switch {
+		case errors.Is(err, ErrAccountEmailConfirmationMismatch):
+			return h.WriteValidationError(writer, "Email confirmation does not match",
+				[]base.ValidationErrorField{
+					{Name: "email", Message: "Type the account's email exactly to confirm deletion"},
+				})
+		case errors.As(err, &soleOwner):
+			return h.WriteErrorErr(writer, req, http.StatusConflict, base.ErrorCodeConflict,
+				"You are the only owner of: "+strings.Join(soleOwner.OrgSlugs, ", ")+
+					". Delete these organizations or make someone else owner first.", err)
+		default:
+			return h.handleUserInfoError(writer, req, err)
+		}
+	}
+
+	h.clearAuthCookie(writer, req)
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
+}
+
+// ExportMe handles GET /api/v1/auth/me/export: the caller's personal data as
+// JSON (GDPR art. 15 and 20), served as a file download.
+func (h *Handler) ExportMe(writer http.ResponseWriter, req *http.Request) error {
+	claims, ok := getClaimsFromContext(req)
+	if !ok {
+		return h.WriteError(writer, http.StatusUnauthorized, base.ErrorCodeUnauthorized, "Authentication required")
+	}
+
+	export, err := h.svc.ExportAccount(req.Context(), claims.UserUID)
+	if err != nil {
+		return h.handleUserInfoError(writer, req, err)
+	}
+
+	writer.Header().Set("Content-Disposition", `attachment; filename="solidping-account.json"`)
+	writer.Header().Set("Cache-Control", "no-store")
+
+	return h.WriteJSON(writer, http.StatusOK, export)
+}
