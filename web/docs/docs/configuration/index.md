@@ -56,7 +56,7 @@ the right place.
 |----------|---------|-------------|
 | `SP_SERVER_LISTEN` | `:4000` | Listen address (e.g., `:4000`, `0.0.0.0:8080`) |
 | `SP_SERVER_JOB_WORKER_NB` | `2` | Maximum concurrent background jobs (notifications, emails, aggregation). Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the job runners |
-| `SP_SERVER_CHECK_WORKER_NB` | `25` | Maximum concurrent checks. Idle runners cost a few KB each, so a higher value is cheap. Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the check runners |
+| `SP_SERVER_CHECK_WORKER_NB` | `25` | Maximum concurrent checks. Idle runners cost a few KB each, so a higher value is cheap. Can also be set from the dashboard (Server, Performance); the env var takes precedence. `0` disables the check runners. See [Worker Sizing](./worker-sizing.md) |
 | `SP_SCHEDULING_REVIEW_APPLY_SPREAD` | `true` | The daily scheduling review moves checks that run in the same second by a few seconds, to spread the load. `false` makes it a dry run: it logs the moves it would make and writes nothing |
 | `SP_SCHEDULING_REVIEW_PEAK_RATIO` | `1.5` | A second is crowded when its check load is above this multiple of the average |
 | `SP_SCHEDULING_REVIEW_MAX_MOVES_PERCENT` | `2` | At most this percentage of the checks is moved by one daily review |

@@ -65,8 +65,18 @@ The daily scheduling review (spec 2026-12-08-01) run now as a dry run: per
 region, how crowded the per-second check load is (`spread.before`), the checks
 the next review would move and the load after (`spread.moves`,
 `spread.after`), and the sizing verdict (`sizing[]`: `add`, `remove`, `ok` or
-`unknown`, with the recommended runner total and a one-line advice). Nothing is
-written. Auth: super-admin
+`unknown`, with the recommended runner total and a one-line advice). Each
+region also carries `adviceCode` (with `poolPerWorker`,
+`capacityWithoutLargest`, `neededWithoutLargest` for the client to word the
+advice), its 5 busiest seconds (`busiestSeconds`) and the busiest second of each
+minute (`minutePeaks`, 60 values). Nothing is written. Auth: super-admin
+
+### GET /api/mgmt/scheduling/review/last
+The region verdicts of the last daily review, stored by the job in the global
+state entry `scheduling.review.last` (`{ at, regions: [{ region, verdict,
+adviceCode, advice }] }`). Runs nothing, so the dashboard polls it for its
+capacity banner. `data` is null until a daily review ran; a forced dry run does
+not replace it. Auth: super-admin
 
 ### GET /api/mgmt/email-preview
 List every previewable email template, wrapped as `{ "data": [...] }`. Each row

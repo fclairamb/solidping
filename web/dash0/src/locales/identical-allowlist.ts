@@ -32,6 +32,10 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:shortcuts.esc": ["de", "es", "zh"], // "Esc"
   // Brand, product, protocol and format names: never translated.
   "statusPages:appearance.theme.presetNames.graphite": ["fr"], // "Graphite"
+  // SI symbol, and the worker process name the French and Spanish help texts
+  // keep untranslated.
+  "server:capacity.ms": ["fr", "de", "es"], // "{{value}} ms"
+  "server:capacity.workers": ["fr", "es"], // "Workers"
   // Same word in French.
   "statusPages:form.maintenanceTitle": ["fr"], // "Maintenance"
   "checks:regionCapability.ipv6.label.yes": ["fr", "de", "es", "zh"], // "IPv6"

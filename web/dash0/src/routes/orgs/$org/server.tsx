@@ -13,7 +13,7 @@ function ServerLayout() {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
 
-  // Grouped so the phone picker can show 17 sections under headings; the tab
+  // Grouped so the phone picker can show 18 sections under headings; the tab
   // row follows the same order.
   const general = t("tabGroups.general");
   const security = t("tabGroups.security");
@@ -35,6 +35,7 @@ function ServerLayout() {
     { label: t("tabs.slack"), path: "/orgs/$org/server/slack", group: integrations },
     { label: t("tabs.discord", "Discord"), path: "/orgs/$org/server/discord", group: integrations },
     { label: t("tabs.performance"), path: "/orgs/$org/server/performance", group: runtime },
+    { label: t("tabs.capacity"), path: "/orgs/$org/server/capacity", group: runtime },
     { label: t("tabs.agents"), path: "/orgs/$org/server/agents", group: runtime },
     { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation", group: runtime },
     {

@@ -10,6 +10,7 @@
     "authentication": "Authentification",
     "hashing": "Hachage des mots de passe",
     "performance": "Performances",
+    "capacity": "Capacité",
     "agents": "Agents",
     "aggregation": "Agrégation",
     "slack": "Slack",
@@ -598,5 +599,58 @@
       "copy": "Copier le contenu"
     },
     "loadError": "Impossible de charger les détails du ping d'utilisation."
+  },
+  "capacity": {
+    "title": "Capacité des workers",
+    "description": "Indique si les workers de chaque région suivent la charge des checks. C'est la revue quotidienne de planification, lancée maintenant comme estimation : rien n'est modifié. La page se rafraîchit chaque minute.",
+    "docs": "Pourquoi bien dimensionner",
+    "summary_one": "{{count}} check examiné, {{movable}} déplaçables. La prochaine revue quotidienne en déplacerait {{moves}} pour étaler la charge.",
+    "summary_other": "{{count}} checks examinés, {{movable}} déplaçables. La prochaine revue quotidienne en déplacerait {{moves}} pour étaler la charge.",
+    "lastReview": "Dernière revue quotidienne : {{date}}.",
+    "noLastReview": "Aucune revue quotidienne n'a encore tourné.",
+    "empty": "Aucun check actif à examiner pour l'instant.",
+    "anyRegion": "Toute région",
+    "workers": "Workers",
+    "runners": "Exécuteurs",
+    "fastLaneHint_one": "{{count}} réservé aux checks rapides",
+    "fastLaneHint_other": "{{count}} réservés aux checks rapides",
+    "avgBusy": "Exécuteurs occupés en moyenne",
+    "peakBusy": "Exécuteurs occupés au pic",
+    "ofUsable": "{{percent}} % des exécuteurs utilisables",
+    "delayP95": "Délai de démarrage (p95)",
+    "ms": "{{value}} ms",
+    "recommended": "Exécuteurs recommandés",
+    "utilization": "Utilisation au pic des exécuteurs utilisables",
+    "target": "Cible : {{percent}} %",
+    "overHour": "Charge sur l'heure",
+    "overHourHelp": "Seconde la plus chargée de chaque minute, en exécuteurs occupés. La ligne pointillée représente les exécuteurs utilisables : une barre au-dessus signifie que des checks attendent pour démarrer.",
+    "minuteLoad": "Minute {{minute}} : {{load}} exécuteurs",
+    "busiestSeconds": "Secondes les plus chargées",
+    "busiestSecondsHelp": "Secondes de l'heure où le plus de checks démarrent ensemble. La revue quotidienne en éloigne des checks.",
+    "secondLoad": "{{second}} : {{load}} exécuteurs",
+    "verdict": {
+      "add": "Capacité insuffisante",
+      "oversized": "Surdimensionné",
+      "ok": "Bien dimensionné",
+      "unknown": "Inconnu"
+    },
+    "advice": {
+      "noWorker": "Aucun worker actif ne sert cette région.",
+      "poolUnreported": "Un worker de cette région n'a pas indiqué la taille de son pool (agent déporté ou ancienne version) : aucun verdict possible.",
+      "raisePool_one": "Passez SP_SERVER_CHECK_WORKER_NB à {{pool}} sur le worker : son hôte a la mémoire nécessaire.",
+      "raisePool_other": "Passez SP_SERVER_CHECK_WORKER_NB à {{pool}} sur chacun des {{count}} workers : leurs hôtes ont la mémoire nécessaire.",
+      "addWorker": "Ajoutez un worker, pour environ {{runners}} exécuteurs au total.",
+      "removeWorker": "Un worker peut être retiré : les autres gardent {{remaining}} exécuteurs pour un besoin de {{needed}}.",
+      "lowerPool": "Les workers suivent la charge, avec de la marge : SP_SERVER_CHECK_WORKER_NB pourrait descendre à {{pool}} sur chaque worker. Un exécuteur inactif ne coûte presque rien, c'est donc facultatif.",
+      "ok": "Les workers suivent la charge. Rien à faire."
+    },
+    "banner": {
+      "titleAdd": "Les workers manquent de capacité",
+      "titleRemove": "Les workers ont de la capacité en trop",
+      "regionAdd": "{{region}} : il faut plus d'exécuteurs",
+      "regionRemove": "{{region}} : un worker peut être retiré",
+      "open": "Voir la capacité des workers",
+      "dismiss": "Masquer jusqu'à la prochaine revue quotidienne"
+    }
   }
 }

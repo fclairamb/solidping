@@ -85,6 +85,7 @@ import { Route as OrgsOrgServerMailRouteImport } from './routes/orgs/$org/server
 import { Route as OrgsOrgServerHashingRouteImport } from './routes/orgs/$org/server.hashing'
 import { Route as OrgsOrgServerEmailInboxRouteImport } from './routes/orgs/$org/server.email-inbox'
 import { Route as OrgsOrgServerDiscordRouteImport } from './routes/orgs/$org/server.discord'
+import { Route as OrgsOrgServerCapacityRouteImport } from './routes/orgs/$org/server.capacity'
 import { Route as OrgsOrgServerAuthRouteImport } from './routes/orgs/$org/server.auth'
 import { Route as OrgsOrgServerAnalyticsRouteImport } from './routes/orgs/$org/server.analytics'
 import { Route as OrgsOrgServerAggregationRouteImport } from './routes/orgs/$org/server.aggregation'
@@ -566,6 +567,11 @@ const OrgsOrgServerEmailInboxRoute = OrgsOrgServerEmailInboxRouteImport.update({
 const OrgsOrgServerDiscordRoute = OrgsOrgServerDiscordRouteImport.update({
   id: '/discord',
   path: '/discord',
+  getParentRoute: () => OrgsOrgServerRoute,
+} as any)
+const OrgsOrgServerCapacityRoute = OrgsOrgServerCapacityRouteImport.update({
+  id: '/capacity',
+  path: '/capacity',
   getParentRoute: () => OrgsOrgServerRoute,
 } as any)
 const OrgsOrgServerAuthRoute = OrgsOrgServerAuthRouteImport.update({
@@ -1167,6 +1173,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
+  '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
   '/orgs/$org/server/email-inbox': typeof OrgsOrgServerEmailInboxRoute
   '/orgs/$org/server/hashing': typeof OrgsOrgServerHashingRoute
@@ -1310,6 +1317,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
+  '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
   '/orgs/$org/server/email-inbox': typeof OrgsOrgServerEmailInboxRoute
   '/orgs/$org/server/hashing': typeof OrgsOrgServerHashingRoute
@@ -1476,6 +1484,7 @@ export interface FileRoutesById {
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
+  '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
   '/orgs/$org/server/email-inbox': typeof OrgsOrgServerEmailInboxRoute
   '/orgs/$org/server/hashing': typeof OrgsOrgServerHashingRoute
@@ -1646,6 +1655,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/auth'
+    | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
     | '/orgs/$org/server/email-inbox'
     | '/orgs/$org/server/hashing'
@@ -1789,6 +1799,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/auth'
+    | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
     | '/orgs/$org/server/email-inbox'
     | '/orgs/$org/server/hashing'
@@ -1954,6 +1965,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
     | '/orgs/$org/server/auth'
+    | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
     | '/orgs/$org/server/email-inbox'
     | '/orgs/$org/server/hashing'
@@ -2586,6 +2598,13 @@ declare module '@tanstack/react-router' {
       path: '/discord'
       fullPath: '/orgs/$org/server/discord'
       preLoaderRoute: typeof OrgsOrgServerDiscordRouteImport
+      parentRoute: typeof OrgsOrgServerRoute
+    }
+    '/orgs/$org/server/capacity': {
+      id: '/orgs/$org/server/capacity'
+      path: '/capacity'
+      fullPath: '/orgs/$org/server/capacity'
+      preLoaderRoute: typeof OrgsOrgServerCapacityRouteImport
       parentRoute: typeof OrgsOrgServerRoute
     }
     '/orgs/$org/server/auth': {
@@ -3634,6 +3653,7 @@ interface OrgsOrgServerRouteChildren {
   OrgsOrgServerAggregationRoute: typeof OrgsOrgServerAggregationRoute
   OrgsOrgServerAnalyticsRoute: typeof OrgsOrgServerAnalyticsRoute
   OrgsOrgServerAuthRoute: typeof OrgsOrgServerAuthRoute
+  OrgsOrgServerCapacityRoute: typeof OrgsOrgServerCapacityRoute
   OrgsOrgServerDiscordRoute: typeof OrgsOrgServerDiscordRoute
   OrgsOrgServerEmailInboxRoute: typeof OrgsOrgServerEmailInboxRoute
   OrgsOrgServerHashingRoute: typeof OrgsOrgServerHashingRoute
@@ -3656,6 +3676,7 @@ const OrgsOrgServerRouteChildren: OrgsOrgServerRouteChildren = {
   OrgsOrgServerAggregationRoute: OrgsOrgServerAggregationRoute,
   OrgsOrgServerAnalyticsRoute: OrgsOrgServerAnalyticsRoute,
   OrgsOrgServerAuthRoute: OrgsOrgServerAuthRoute,
+  OrgsOrgServerCapacityRoute: OrgsOrgServerCapacityRoute,
   OrgsOrgServerDiscordRoute: OrgsOrgServerDiscordRoute,
   OrgsOrgServerEmailInboxRoute: OrgsOrgServerEmailInboxRoute,
   OrgsOrgServerHashingRoute: OrgsOrgServerHashingRoute,

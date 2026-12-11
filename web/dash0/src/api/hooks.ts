@@ -5830,6 +5830,97 @@ export function useSchedulingLaneLoad() {
   });
 }
 
+// Worker capacity (super-admin): the daily scheduling review's per-region
+// sizing, run now as a dry run, and the verdicts of the last daily review.
+export type CapacityVerdict = "add" | "remove" | "ok" | "unknown";
+
+export type CapacityAdviceCode =
+  | "no_worker"
+  | "pool_unreported"
+  | "raise_pool"
+  | "add_worker"
+  | "remove_worker"
+  | "lower_pool"
+  | "ok";
+
+export interface RegionCapacity {
+  region: string;
+  workers: number;
+  capacity: number;
+  fastLaneReserved: number;
+  avgBusy: number;
+  peakBusy: number;
+  delayP95Ms: number;
+  verdict: CapacityVerdict;
+  recommendedCapacity: number;
+  advice: string;
+  adviceCode?: CapacityAdviceCode;
+  poolPerWorker?: number;
+  capacityWithoutLargest?: number;
+  neededWithoutLargest?: number;
+  busiestSeconds?: { second: number; load: number }[];
+  minutePeaks?: number[];
+}
+
+export interface SchedulingLoadStats {
+  mean: number;
+  peak: number;
+  peakRatio: number;
+  excess: number;
+  crowdedSeconds: number;
+}
+
+export interface SchedulingReview {
+  at: string;
+  checks: number;
+  movableChecks: number;
+  dryRun: boolean;
+  spread: {
+    moves: { checkUid: string; from: number; to: number; delta: number }[] | null;
+    before: Record<string, SchedulingLoadStats>;
+    after: Record<string, SchedulingLoadStats>;
+    dropped: boolean;
+  };
+  sizing: RegionCapacity[] | null;
+}
+
+export interface LastSchedulingReview {
+  at: string;
+  regions: {
+    region: string;
+    verdict: CapacityVerdict;
+    adviceCode?: CapacityAdviceCode;
+    advice: string;
+  }[];
+}
+
+export function useSchedulingReview() {
+  return useQuery({
+    queryKey: ["mgmt-scheduling-review"],
+    queryFn: async () => {
+      const response = await apiFetch<{ data: SchedulingReview }>(
+        "/api/mgmt/scheduling/review",
+      );
+      return response.data;
+    },
+    refetchInterval: 60000,
+  });
+}
+
+export function useLastSchedulingReview(enabled: boolean) {
+  return useQuery({
+    queryKey: ["mgmt-scheduling-review-last"],
+    queryFn: async () => {
+      const response = await apiFetch<{ data: LastSchedulingReview | null }>(
+        "/api/mgmt/scheduling/review/last",
+      );
+      return response.data;
+    },
+    enabled,
+    staleTime: 15 * 60 * 1000,
+  });
+}
+
 export function useSetSystemParameter() {
   const queryClient = useQueryClient();
   return useMutation({
