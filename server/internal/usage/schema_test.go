@@ -82,6 +82,9 @@ func TestSchemaRejects(t *testing.T) {
 		"unknown metrics field": func(s map[string]any) { section(s, "metrics")["checkNames"] = 3 },
 		"unknown runtime":       func(s map[string]any) { section(s, "context")["runtime"] = "acme" },
 		"negative count":        func(s map[string]any) { section(s, "metrics")["users"] = -1 },
+		"unknown agent wrapper": func(s map[string]any) {
+			section(section(s, "metrics"), "agents")["byWrapper24h"] = map[string]any{"acme": 1}
+		},
 		"type key typed by a user": func(s map[string]any) {
 			section(s, "metrics")["checksByType"] = map[string]any{"My Check": 1}
 		},

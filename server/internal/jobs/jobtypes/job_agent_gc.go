@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
@@ -30,6 +31,12 @@ const defaultAgentStaleAfter = 7 * 24 * time.Hour
 // enough for an admin to notice and act on a mistaken revocation, short
 // enough that the fleet list stays meaningful (spec 2026-08-16-03).
 const defaultRevokedPurgeAfter = 2 * 24 * time.Hour
+
+// defaultServerWorkerStaleAfter is how long the worker of a server process may
+// stay silent before its row and internal checks are retired. A recreated
+// container leaves its old worker behind under the old container ID; a worker
+// that is merely down comes back by registering again.
+const defaultServerWorkerStaleAfter = 7 * 24 * time.Hour
 
 // agentNonceRetention is how long a consumed reconnect nonce is kept before the
 // sweep prunes it. The per-agent prune on insert already covers agents that keep
@@ -56,6 +63,10 @@ type AgentGCJobConfig struct {
 	// system) stays listed before being purged. Zero (the seeded default)
 	// means defaultRevokedPurgeAfter.
 	RevokedPurgeAfterSeconds int `json:"revokedPurgeAfterSeconds,omitempty"`
+	// ServerWorkerStaleAfterSeconds overrides how long the worker of a
+	// server process may stay silent before being retired. Zero (the seeded
+	// default) means defaultServerWorkerStaleAfter.
+	ServerWorkerStaleAfterSeconds int `json:"serverWorkerStaleAfterSeconds,omitempty"`
 }
 
 // CreateJobRun builds an executable instance.
@@ -145,6 +156,8 @@ func (r *AgentGCJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 			"purged", purged, "candidates", len(revoked), "revokedPurgeAfter", r.revokedPurgeAfter().String())
 	}
 
+	r.retireStaleServerWorkers(ctx, jctx, now)
+
 	if pruned, pruneErr := jctx.DBService.PruneAgentNonces(ctx, now.Add(-agentNonceRetention)); pruneErr != nil {
 		// Nonce rows are bounded by the per-agent prune on insert, so a failed
 		// global sweep is a housekeeping miss, not a correctness problem: it
@@ -157,6 +170,24 @@ func (r *AgentGCJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error 
 	r.rescheduleSelf(ctx, jctx)
 
 	return nil
+}
+
+// retireStaleServerWorkers retires the workers of server processes silent for
+// longer than the window, with their internal checks.
+// Like the nonce prune, a failure is a housekeeping miss: it is logged and the
+// next sweep tries again.
+func (r *AgentGCJobRun) retireStaleServerWorkers(ctx context.Context, jctx *jobdef.JobContext, now time.Time) {
+	retired, err := db.RetireStaleServerWorkers(ctx, jctx.DBService.DB(), now.Add(-r.serverWorkerStaleAfter()), now)
+	if err != nil {
+		jctx.Logger.WarnContext(ctx, "Failed to retire stale server workers", "error", err)
+
+		return
+	}
+
+	if retired > 0 {
+		jctx.Logger.InfoContext(ctx, "Retired stale server workers",
+			"retired", retired, "staleAfter", r.serverWorkerStaleAfter().String())
+	}
 }
 
 // retire revokes+soft-deletes one system agent and soft-deletes the workers row
@@ -229,6 +260,16 @@ func (r *AgentGCJobRun) revokedPurgeAfter() time.Duration {
 	}
 
 	return defaultRevokedPurgeAfter
+}
+
+// serverWorkerStaleAfter resolves the server worker silence window from the
+// job config, falling back to the package default.
+func (r *AgentGCJobRun) serverWorkerStaleAfter() time.Duration {
+	if r.config.ServerWorkerStaleAfterSeconds > 0 {
+		return time.Duration(r.config.ServerWorkerStaleAfterSeconds) * time.Second
+	}
+
+	return defaultServerWorkerStaleAfter
 }
 
 func (r *AgentGCJobRun) rescheduleSelf(ctx context.Context, jctx *jobdef.JobContext) {

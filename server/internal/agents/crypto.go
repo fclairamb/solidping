@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
 // EnrollmentTokenPrefix is prepended to a minted enrollment token so it is
@@ -423,7 +424,7 @@ func WorkerSlug(agentUID string) string {
 }
 
 // workerSlugPrefix starts the workers.slug of every enrolled agent's row.
-const workerSlugPrefix = "ag-"
+const workerSlugPrefix = models.AgentWorkerSlugPrefix
 
 // IsWorkerSlug reports whether a workers.slug is an enrolled agent's (see
 // WorkerSlug). Such a worker gets its jobs over the agent protocol, with every

@@ -109,6 +109,10 @@ type Worker struct {
 	DeletedAt        *time.Time `bun:"deleted_at"`
 }
 
+// AgentWorkerSlugPrefix starts the workers.slug of every enrolled agent's row
+// (agents.WorkerSlug); a server's own worker never has it.
+const AgentWorkerSlugPrefix = "ag-"
+
 // Capability names, as stored verbatim in workers.capabilities and re-exported
 // by internal/regions. They live here because they are the values the column
 // holds, and because a producer (the worker self-probe, the agent claim path)
