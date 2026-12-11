@@ -25,6 +25,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 [![Docs](https://img.shields.io/badge/docs-solidping.io%2Fdocs-informational?logo=readthedocs&logoColor=white)](https://solidping.io/docs/)
 [![Container](https://img.shields.io/badge/ghcr.io-fclairamb%2Fsolidping-blue?logo=docker&logoColor=white)](https://github.com/fclairamb/solidping/pkgs/container/solidping)
 [![Slack](https://img.shields.io/badge/slack-join%20us-4A154B?logo=slack&logoColor=white)](https://app.slack.com/t/solidping/join/KrZm7v8PkWB)
+[![Discord](https://img.shields.io/badge/discord-join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
 
 </div>
 
