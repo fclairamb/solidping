@@ -48,7 +48,8 @@ export const REDACTED = "REDACTED";
 
 /**
  * Query (and param-shaped fragment) keys whose value is a credential. Matched
- * case-insensitively.
+ * case-insensitively. Mirrors credentialParams in server/internal/scrub/scrub.go:
+ * keep the two lists in sync. `kiosk` is the status-page TV-mode token.
  */
 export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "access_token",
@@ -58,6 +59,7 @@ export const CREDENTIAL_QUERY_PARAMS: readonly string[] = [
   "state",
   "tempToken",
   "id_token",
+  "kiosk",
 ];
 
 /**

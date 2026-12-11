@@ -59,6 +59,13 @@ func TestScrubSentryEvent(t *testing.T) {
 			rawBefore: []string{"nonce"},
 		},
 		{
+			name:      "status-page kiosk token",
+			target:    "/api/v1/status-pages/acme/main?kiosk=" + refresh + "&theme=dark",
+			secrets:   []string{refresh},
+			kept:      []string{"theme=dark"},
+			rawBefore: []string{refresh},
+		},
+		{
 			// Positive control: nothing credential-shaped, nothing touched.
 			name:   "ordinary query is left alone",
 			target: "/api/v1/orgs/acme/checks?limit=20&q=code+review&status=down",
