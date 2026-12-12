@@ -110,7 +110,7 @@ func judgeMessage(cfg *MQTTConfig, waitFor jp.Expr, msg receivedMessage) (checke
 		return checkerdef.Result{Status: checkerdef.StatusUp, Output: output}, true
 	}
 
-	// Defence in depth: paho already refuses packets over maxIncomingPacket, but
+	// Defense in depth: paho already refuses packets over maxIncomingPacket, but
 	// decoding into `any` costs several times the payload size.
 	if len(msg.payload) > maxIncomingPacket {
 		if waitFor != nil {

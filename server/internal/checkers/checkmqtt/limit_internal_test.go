@@ -14,6 +14,11 @@ import (
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
+var (
+	errBoom = errors.New("boom")
+	errEOF  = errors.New("EOF")
+)
+
 func TestClientOptionsCapIncomingPackets(t *testing.T) {
 	t.Parallel()
 
@@ -27,7 +32,6 @@ func TestClientOptionsCapIncomingPackets(t *testing.T) {
 	require.False(t, opts.AutoReconnect)
 
 	// The connection-lost handler forwards the error, and never blocks.
-	errBoom := errors.New("boom")
 	opts.OnConnectionLost(nil, errBoom)
 	opts.OnConnectionLost(nil, errBoom)
 	require.ErrorIs(t, <-lost, errBoom)
@@ -44,7 +48,7 @@ func TestLostResult(t *testing.T) {
 		want string
 	}{
 		{name: "packet too large", err: tooLarge, want: errPacketTooLarge},
-		{name: "other error", err: errors.New("EOF"), want: "connection lost: EOF"},
+		{name: "other error", err: errEOF, want: "connection lost: EOF"},
 		{name: "no error", err: nil, want: "connection lost"},
 	}
 
@@ -80,7 +84,9 @@ func TestJudgeMessageSkipsDecodingOversizedPayloads(t *testing.T) {
 		require.True(t, done)
 		require.Equal(t, checkerdef.StatusDown, res.Status)
 		require.Equal(t, errPacketTooLarge, res.Output[checkerdef.OutputKeyError])
-		require.LessOrEqual(t, len(res.Output[outputKeyMessage].(string)), maxOutputMessage+len("…"))
+		stored, ok := res.Output[outputKeyMessage].(string)
+		require.True(t, ok)
+		require.LessOrEqual(t, len(stored), maxOutputMessage+len("…"))
 	})
 
 	t.Run("with waitForPath", func(t *testing.T) {

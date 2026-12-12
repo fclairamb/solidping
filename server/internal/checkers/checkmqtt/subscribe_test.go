@@ -259,7 +259,9 @@ func TestSubscribeMode(t *testing.T) {
 			}
 
 			r.Contains(result.Metrics, "message_wait_ms")
-			r.LessOrEqual(len(result.Output["message"].(string)), 8*1024+len("…"))
+			stored, ok := result.Output["message"].(string)
+			r.True(ok)
+			r.LessOrEqual(len(stored), 8*1024+len("…"))
 			r.NotEmpty(result.Output["message"])
 		})
 	}
