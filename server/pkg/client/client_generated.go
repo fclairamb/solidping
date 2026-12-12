@@ -4517,6 +4517,24 @@ func (e GetBadgeParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for GetOrgDependencyGraphParamsFormat.
+const (
+	GetOrgDependencyGraphParamsFormatJson    GetOrgDependencyGraphParamsFormat = "json"
+	GetOrgDependencyGraphParamsFormatMermaid GetOrgDependencyGraphParamsFormat = "mermaid"
+)
+
+// Valid indicates whether the value is a known member of the GetOrgDependencyGraphParamsFormat enum.
+func (e GetOrgDependencyGraphParamsFormat) Valid() bool {
+	switch e {
+	case GetOrgDependencyGraphParamsFormatJson:
+		return true
+	case GetOrgDependencyGraphParamsFormatMermaid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListEventsParamsOrder.
 const (
 	ListEventsParamsOrderAsc  ListEventsParamsOrder = "asc"
@@ -11956,7 +11974,16 @@ type GetOrgResultParams struct {
 type GetOrgDependencyGraphParams struct {
 	// IncludeIsolated When true, checks with no dependency edges are included as edge-less nodes. Default false.
 	IncludeIsolated *bool `form:"includeIsolated,omitempty" json:"includeIsolated,omitempty"`
+
+	// Format Response format. `json` (default) or `mermaid` (a Mermaid flowchart as `text/plain`).
+	Format *GetOrgDependencyGraphParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Status With `format=mermaid`, adds Mermaid classes for down, degraded, open-incident and disabled checks. Default false: pasted text is a snapshot, and a status in it goes stale.
+	Status *bool `form:"status,omitempty" json:"status,omitempty"`
 }
+
+// GetOrgDependencyGraphParamsFormat defines parameters for GetOrgDependencyGraph.
+type GetOrgDependencyGraphParamsFormat string
 
 // DismissDiscoveredGroupParams defines parameters for DismissDiscoveredGroup.
 type DismissDiscoveredGroupParams struct {
@@ -13581,6 +13608,9 @@ type ClientInterface interface {
 	// attribution. Never includes a secret: no password hash, 2FA seed,
 	// recovery code, passkey public key or token value. The data of an
 	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
 	//
 	// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
 	ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14573,6 +14603,10 @@ type ClientInterface interface {
 	// GetOrgDependencyGraph Org-wide check dependency graph
 	//
 	// Returns every check (node) and every dependency edge in the organization.
+	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 	GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16501,6 +16535,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// StatusPageManifest Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ViewStatusPageSummary Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -17748,6 +17789,9 @@ func (c *Client) UpdateMe(ctx context.Context, body UpdateMeJSONRequestBody, req
 // attribution. Never includes a secret: no password hash, 2FA seed,
 // recovery code, passkey public key or token value. The data of an
 // organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
 //
 // Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
 func (c *Client) ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -19958,6 +20002,10 @@ func (c *Client) UpsertCheck(ctx context.Context, org OrgPath, slug string, body
 // GetOrgDependencyGraph Org-wide check dependency graph
 //
 // Returns every check (node) and every dependency edge in the organization.
+//
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -24466,6 +24514,23 @@ func (c *Client) StatusPageFeed(ctx context.Context, org OrgPath, slug string, r
 // Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 func (c *Client) ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewViewPublicStatusPageIncidentsRequest(c.Server, org, slug, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// StatusPageManifest Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *Client) StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStatusPageManifestRequest(c.Server, org, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -31046,6 +31111,30 @@ func NewGetOrgDependencyGraphRequest(server string, org OrgPath, params *GetOrgD
 		if params.IncludeIsolated != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "includeIsolated", *params.IncludeIsolated, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -41341,6 +41430,47 @@ func NewViewPublicStatusPageIncidentsRequest(server string, org OrgPath, slug st
 	return req, nil
 }
 
+// NewStatusPageManifestRequest constructs an http.Request for the StatusPageManifest method
+func NewStatusPageManifestRequest(server string, org OrgPath, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/status-pages/" + pathParam0 + "/" + pathParam1 + "/manifest.webmanifest"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewViewStatusPageSummaryRequest constructs an http.Request for the ViewStatusPageSummary method
 func NewViewStatusPageSummaryRequest(server string, org OrgPath, slug string, params *ViewStatusPageSummaryParams) (*http.Request, error) {
 	var err error
@@ -43478,6 +43608,9 @@ type ClientWithResponsesInterface interface {
 	// attribution. Never includes a secret: no password hash, 2FA seed,
 	// recovery code, passkey public key or token value. The data of an
 	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -44590,6 +44723,10 @@ type ClientWithResponsesInterface interface {
 	// GetOrgDependencyGraphWithResponse Org-wide check dependency graph
 	//
 	// Returns every check (node) and every dependency edge in the organization.
+	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -46770,6 +46907,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidentsWithResponse(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*ViewPublicStatusPageIncidentsResult, error)
 
+	// StatusPageManifestWithResponse Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error)
+
 	// ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -48625,6 +48771,8 @@ type ExportMeResult struct {
 	JSON200 *map[string]any
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -48635,6 +48783,11 @@ func (r ExportMeResult) GetJSON200() *map[string]any {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r ExportMeResult) GetJSON401() *Unauthorized {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ExportMeResult) GetJSON403() *Forbidden {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -53895,6 +54048,8 @@ type GetOrgDependencyGraphResult struct {
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -53910,6 +54065,11 @@ func (r GetOrgDependencyGraphResult) GetJSON401() *Unauthorized {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r GetOrgDependencyGraphResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetOrgDependencyGraphResult) GetJSON422() *ValidationError {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -65222,6 +65382,87 @@ func (r ViewPublicStatusPageIncidentsResult) ContentType() string {
 	return ""
 }
 
+type StatusPageManifestResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationmanifestJSON200 the response for an HTTP 200 `application/manifest+json` response
+	ApplicationmanifestJSON200 *struct {
+		BackgroundColor *string `json:"background_color,omitempty"`
+		Description     *string `json:"description,omitempty"`
+		Display         *string `json:"display,omitempty"`
+		Icons           *[]struct {
+			Purpose *string `json:"purpose,omitempty"`
+			Sizes   *string `json:"sizes,omitempty"`
+			Src     *string `json:"src,omitempty"`
+			Type    *string `json:"type,omitempty"`
+		} `json:"icons,omitempty"`
+		Name       *string `json:"name,omitempty"`
+		ShortName  *string `json:"short_name,omitempty"`
+		ThemeColor *string `json:"theme_color,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *StatusPageLocked
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetApplicationmanifestJSON200 returns the response for an HTTP 200 `application/manifest+json` response
+func (r StatusPageManifestResult) GetApplicationmanifestJSON200() *struct {
+	BackgroundColor *string `json:"background_color,omitempty"`
+	Description     *string `json:"description,omitempty"`
+	Display         *string `json:"display,omitempty"`
+	Icons           *[]struct {
+		Purpose *string `json:"purpose,omitempty"`
+		Sizes   *string `json:"sizes,omitempty"`
+		Src     *string `json:"src,omitempty"`
+		Type    *string `json:"type,omitempty"`
+	} `json:"icons,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	ShortName  *string `json:"short_name,omitempty"`
+	ThemeColor *string `json:"theme_color,omitempty"`
+} {
+	return r.ApplicationmanifestJSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r StatusPageManifestResult) GetJSON401() *StatusPageLocked {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r StatusPageManifestResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r StatusPageManifestResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StatusPageManifestResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StatusPageManifestResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StatusPageManifestResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ViewStatusPageSummaryResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -68184,6 +68425,9 @@ func (c *ClientWithResponses) UpdateMeWithResponse(ctx context.Context, body Upd
 // attribution. Never includes a secret: no password hash, 2FA seed,
 // recovery code, passkey public key or token value. The data of an
 // organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -70027,6 +70271,10 @@ func (c *ClientWithResponses) UpsertCheckWithResponse(ctx context.Context, org O
 // GetOrgDependencyGraphWithResponse Org-wide check dependency graph
 //
 // Returns every check (node) and every dependency edge in the organization.
+//
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -73761,6 +74009,21 @@ func (c *ClientWithResponses) ViewPublicStatusPageIncidentsWithResponse(ctx cont
 	return ParseViewPublicStatusPageIncidentsResult(rsp)
 }
 
+// StatusPageManifestWithResponse Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *ClientWithResponses) StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error) {
+	rsp, err := c.StatusPageManifest(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStatusPageManifestResult(rsp)
+}
+
 // ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 //
 // Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -75590,6 +75853,13 @@ func ParseExportMeResult(rsp *http.Response) (*ExportMeResult, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	}
 
@@ -79458,6 +79728,16 @@ func ParseGetOrgDependencyGraphResult(rsp *http.Response) (*GetOrgDependencyGrap
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/plain) unsupported
 
 	}
 
@@ -87904,6 +88184,59 @@ func ParseViewPublicStatusPageIncidentsResult(rsp *http.Response) (*ViewPublicSt
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest StatusPageLocked
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStatusPageManifestResult parses an HTTP response from a StatusPageManifestWithResponse call
+func ParseStatusPageManifestResult(rsp *http.Response) (*StatusPageManifestResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StatusPageManifestResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BackgroundColor *string `json:"background_color,omitempty"`
+			Description     *string `json:"description,omitempty"`
+			Display         *string `json:"display,omitempty"`
+			Icons           *[]struct {
+				Purpose *string `json:"purpose,omitempty"`
+				Sizes   *string `json:"sizes,omitempty"`
+				Src     *string `json:"src,omitempty"`
+				Type    *string `json:"type,omitempty"`
+			} `json:"icons,omitempty"`
+			Name       *string `json:"name,omitempty"`
+			ShortName  *string `json:"short_name,omitempty"`
+			ThemeColor *string `json:"theme_color,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationmanifestJSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest StatusPageLocked

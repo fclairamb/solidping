@@ -216,6 +216,16 @@ describe("no old-palette literals", () => {
     expect(manifest.background_color).toBe("#f5f9fc");
   });
 
+  // Issue #1397: a start_url sends every home-screen icon to one fixed URL
+  // (it was /status0/, a retired prefix). Without it the browser opens the
+  // page the visitor saved.
+  test("the static manifest has no start_url", () => {
+    const manifest = JSON.parse(
+      read(status0, "public", "manifest.webmanifest"),
+    ) as Record<string, unknown>;
+    expect(manifest).not.toHaveProperty("start_url");
+  });
+
   test("the TV shell reads the tokens instead of the old slate", () => {
     const tv = read(status0, "src", "components", "tv", "tv-route.tsx");
     expect(tv).not.toContain("oklch(0.19_0.01_250)");
