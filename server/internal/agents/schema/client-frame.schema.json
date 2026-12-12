@@ -1,0 +1,292 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://solidping.io/schemas/agent-protocol/client-frame.schema.json",
+  "$ref": "#/$defs/ClientFrame",
+  "$defs": {
+    "ClientFrame": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "ed25519PublicKey": {
+          "type": "string"
+        },
+        "x25519PublicKey": {
+          "type": "string"
+        },
+        "bootId": {
+          "type": "string"
+        },
+        "value": true,
+        "newSealingPublicKey": {
+          "type": "string"
+        },
+        "currentAnswer": {
+          "type": "string"
+        },
+        "newAnswer": {
+          "type": "string"
+        },
+        "maxJobs": {
+          "type": "integer"
+        },
+        "checkUid": {
+          "type": "string"
+        },
+        "capabilities": {
+          "oneOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "type": "string"
+        },
+        "autoUpgrade": {
+          "type": "boolean"
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "selfUpdated": {
+          "type": "boolean"
+        },
+        "imageVersion": {
+          "type": "string"
+        },
+        "system": {
+          "$ref": "#/$defs/Info"
+        },
+        "plugins": {
+          "items": {
+            "$ref": "#/$defs/TypeManifest"
+          },
+          "type": "array"
+        },
+        "jobUid": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "duration": {
+          "type": "number"
+        },
+        "metrics": {
+          "type": "object"
+        },
+        "output": {
+          "type": "object"
+        },
+        "diagnostics": {
+          "$ref": "#/$defs/Diagnostics"
+        },
+        "execStart": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "configPatch": {
+          "type": "object"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type"
+      ]
+    },
+    "Diagnostics": {
+      "properties": {
+        "failureResponse": {
+          "$ref": "#/$defs/FailureResponse"
+        },
+        "screenshot": {
+          "$ref": "#/$defs/Screenshot"
+        },
+        "screenshotError": {
+          "type": "string"
+        },
+        "networkFailure": {
+          "$ref": "#/$defs/NetworkFailure"
+        }
+      },
+      "type": "object"
+    },
+    "FailureResponse": {
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "statusLine": {
+          "type": "string"
+        },
+        "statusCode": {
+          "type": "integer"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "body": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "contentLength": {
+          "type": "integer"
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "bodyBytes": {
+          "type": "integer"
+        },
+        "bodySha256": {
+          "type": "string"
+        },
+        "binary": {
+          "type": "boolean"
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "remoteAddr": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Info": {
+      "properties": {
+        "os": {
+          "type": "string"
+        },
+        "arch": {
+          "type": "string"
+        },
+        "kernel": {
+          "type": "string"
+        },
+        "osName": {
+          "type": "string"
+        },
+        "cpus": {
+          "type": "integer"
+        },
+        "wrapper": {
+          "$ref": "#/$defs/Wrapper"
+        }
+      },
+      "type": "object"
+    },
+    "NetworkFailure": {
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Screenshot": {
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "captureId": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "onDemand": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "TypeManifest": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "minPeriod": {
+          "type": "string"
+        },
+        "defaultPeriod": {
+          "type": "string"
+        },
+        "maxPeriod": {
+          "type": "string"
+        },
+        "schema": true
+      },
+      "type": "object"
+    },
+    "Wrapper": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "SolidPing agent protocol: worker to server frame",
+  "description": "Every frame a worker sends on GET /api/v1/agent/ws. `type` selects the frame; fields that do not belong to it are omitted. Generated from agents.ClientFrame: see https://solidping.io/docs/features/agent-protocol for which fields each frame carries."
+}
