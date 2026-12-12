@@ -317,7 +317,7 @@ their checks. The API node must also reach the service, since it calls
 - `exec`, `nagios` and `http` types are always `unsafe`, whatever the manifest
   says.
   On a SaaS deployment they are off on the cloud nodes unless the operator
-  lists them in `SP_CHECKERS_ENABLED`; private-location agents run them.
+  lists them in `SP_CHECKERS_ENABLED` (see [Check Types](/configuration#check-types)); private-location agents run them.
 - A plugin-type job only goes to a worker that loaded the plugin: workers add
   their plugin types to their capability report. Saving a plugin check in a
   region where no live worker has the plugin returns a warning, and the check
