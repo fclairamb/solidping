@@ -146,12 +146,24 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
   types) so the answer is cacheable, and returned byte for byte with ghcr's
   `Content-Type` and `Docker-Content-Digest`. The body's sha256 must match the
   announced digest (and the asked digest), else 502. Cached by digest; a tag's
-  resolution for 5 min.
+  resolution for 5 min. A network failure upstream is retried once after 500 ms.
+  When the upstream still fails (anything but a 404), a tag resolved before is
+  served from its last digest (release tags are immutable), with a WARN
+  `upstream unavailable, serving the cached manifest`.
+- `Registry.Run` (started with the server) fetches the index of the server's own
+  version and its per-platform manifests at boot and every tag TTL, so `current`
+  is answered from memory and survives a ghcr.io outage that starts after boot.
+  This covers what kubelet does on every pod restart (`imagePullPolicy: Always`
+  resolves the manifest, and pulls no layer when the digest is unchanged). The
+  cache is in memory: a server that boots while ghcr.io is down has nothing to
+  serve until it comes back.
 - `blobs/<digest>`: 307 to the `Location` ghcr redirects to (signed
   `pkg-containers.githubusercontent.com` URL). Layers never transit the server;
   an upstream that does not redirect is a 502.
-- Other repository: 404 `NAME_UNKNOWN`. Upstream unreachable or 5xx: 502
-  `UNAVAILABLE`. No auth: the images are public.
+- Layers are not cached: they are pulled only on an install or an upgrade, from
+  ghcr's CDN, so a ghcr.io outage still blocks those (not a restart).
+- Other repository: 404 `NAME_UNKNOWN`. Upstream unreachable or 5xx with nothing
+  cached: 502 `UNAVAILABLE`. No auth: the images are public.
 
 **Prototype (2026-11-23, v0.53.0 binary on `localhost:4291`).** Both runtimes
 accept the proxied manifest list and the blob 307 to ghcr's CDN:

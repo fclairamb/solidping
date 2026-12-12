@@ -38,6 +38,10 @@ func (s *Server) registerAgentRegistry(ctx context.Context, mainGroup *httpx.Gro
 		Version: func() string { return version.Get().Version },
 	})
 
+	// Keep the current agent image's manifests cached, so agents re-pulling
+	// it do not depend on ghcr.io being reachable at that moment.
+	go registry.Run(ctx)
+
 	limiter := middleware.NewRateLimiter(agentRegistryRateLimitConfig(s.config.Server.RateLimiting), ctx)
 	group := mainGroup.Use(limiter.RateLimitRoute)
 

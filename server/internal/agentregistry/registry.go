@@ -61,6 +61,9 @@ const (
 	maxCachedManifests = 64
 	// maxCachedTags bounds the tag cache.
 	maxCachedTags = 64
+	// maxWarmedChildren bounds the per-platform manifests Run fetches from
+	// the current version's index (a few platforms plus their attestations).
+	maxWarmedChildren = 16
 )
 
 // manifestAccept is sent upstream on every manifest request, whatever the
@@ -350,6 +353,17 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 
 	digest, fetched, err := r.fetchManifest(ctx, ref)
 	if err != nil {
+		// A release tag is immutable: once resolved, its last digest stays
+		// right. When the upstream fails (but did not say "not found"), serve
+		// it rather than a 502, so a kubelet re-pulling the agent image on a
+		// pod restart keeps working through a ghcr.io outage.
+		if staleDigest, stale, ok := r.staleTag(ref, isDigest); ok && !errors.Is(err, errNotFound) {
+			r.logger.WarnContext(ctx, "upstream unavailable, serving the cached manifest",
+				"ref", ref, "digest", staleDigest, "error", err)
+
+			return staleDigest, stale, nil
+		}
+
 		return "", cachedManifest{}, err
 	}
 
@@ -374,6 +388,94 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 	r.mu.Unlock()
 
 	return digest, fetched, nil
+}
+
+// staleTag returns the last manifest a tag resolved to, even past its TTL.
+func (r *Registry) staleTag(ref string, isDigest bool) (string, cachedManifest, bool) {
+	if isDigest {
+		return "", cachedManifest{}, false
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	tag, ok := r.tags[ref]
+	if !ok {
+		return "", cachedManifest{}, false
+	}
+
+	cached, ok := r.manifests[tag.digest]
+
+	return tag.digest, cached, ok
+}
+
+// Run keeps the manifests of the server's own version cached until ctx is
+// done: the index behind `current` and the per-platform manifests it lists,
+// fetched at boot and refreshed every tag TTL. An agent pulling `current`
+// is then answered from memory, without a token or manifest request to the
+// upstream on its path, and still answered if the upstream goes down later.
+// It does nothing on an untagged build. Layers are not cached: they are only
+// pulled when an agent installs or upgrades, from ghcr's CDN.
+func (r *Registry) Run(ctx context.Context) {
+	ticker := time.NewTicker(r.tagTTL)
+	defer ticker.Stop()
+
+	for {
+		r.warm(ctx)
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+// warm fetches the current version's index and per-platform manifests into
+// the caches. Failures are left to the request path, which retries and
+// serves what is cached.
+func (r *Registry) warm(ctx context.Context) {
+	version := r.currentVersion()
+	if version == "" {
+		return
+	}
+
+	// Refresh the tag even when it has not expired yet, so requests keep
+	// hitting the cache. Expire it rather than delete it: if the upstream
+	// fails now, the stale entry is still served.
+	r.mu.Lock()
+	if tag, ok := r.tags[version]; ok {
+		tag.expiresAt = time.Time{}
+		r.tags[version] = tag
+	}
+	r.mu.Unlock()
+
+	_, index, err := r.manifest(ctx, version)
+	if err != nil {
+		r.logger.DebugContext(ctx, "could not warm the current manifest", "ref", version, "error", err)
+
+		return
+	}
+
+	var payload struct {
+		Manifests []struct {
+			Digest string `json:"digest"`
+		} `json:"manifests"`
+	}
+
+	if json.Unmarshal(index.body, &payload) != nil {
+		return
+	}
+
+	for i, child := range payload.Manifests {
+		if i >= maxWarmedChildren || !digestPattern.MatchString(child.Digest) {
+			break
+		}
+
+		if _, _, err := r.manifest(ctx, child.Digest); err != nil {
+			r.logger.DebugContext(ctx, "could not warm a platform manifest", "digest", child.Digest, "error", err)
+		}
+	}
 }
 
 // fetchManifest reads one manifest from the upstream and checks its digest.
