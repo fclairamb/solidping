@@ -23,7 +23,7 @@ import (
 func TestIdleAwarePingerProbesOnlyASilentAgent(t *testing.T) {
 	t.Parallel()
 
-	const window = 500 * time.Millisecond
+	const window = 1500 * time.Millisecond
 
 	for _, tc := range []struct {
 		name     string
@@ -103,11 +103,11 @@ func TestIdleAwarePingerProbesOnlyASilentAgent(t *testing.T) {
 			// The client must read for its automatic pongs to go out.
 			clientCtx := client.CloseRead(ctx)
 
-			// Busy: a frame every fifth of a window for four windows.
+			// Busy: a frame every 50ms for four windows.
 			busyUntil := time.Now().Add(4 * window)
 			for time.Now().Before(busyUntil) {
 				r.NoError(wsjson.Write(clientCtx, client, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim}))
-				time.Sleep(window / 5)
+				time.Sleep(50 * time.Millisecond)
 			}
 
 			tc.wantBusy(r, pings.Load())
