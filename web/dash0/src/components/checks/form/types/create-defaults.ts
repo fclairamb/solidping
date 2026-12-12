@@ -15,12 +15,20 @@ export function sslPostQuantumDefault(now: Date = new Date()): boolean {
   return now.getTime() >= SSL_POST_QUANTUM_DEFAULT_FROM.getTime();
 }
 
+/** Sleep duration a new sleep check starts with: the value its placeholder shows. */
+export const SLEEP_DEFAULT_MS = "500";
+
 /**
  * Applies the create-only defaults of `type` to a freshly seeded form state:
- * the type's default port, and for ssl the dated post-quantum default.
+ * the type's default port, the sleep duration of a sleep check, and for ssl
+ * the dated post-quantum default.
  */
 export function withCreateDefaults<S>(type: string, state: S, now: Date = new Date()): S {
   const seeded = withDefaultPort(type, state);
-  if (type !== "ssl" || typeof seeded !== "object" || seeded === null) return seeded;
-  return { ...seeded, requirePostQuantum: sslPostQuantumDefault(now) };
+  if (typeof seeded !== "object" || seeded === null) return seeded;
+  if (type === "ssl") return { ...seeded, requirePostQuantum: sslPostQuantumDefault(now) };
+  if (type === "sleep" && "sleepMs" in seeded && !seeded.sleepMs) {
+    return { ...seeded, sleepMs: SLEEP_DEFAULT_MS };
+  }
+  return seeded;
 }
