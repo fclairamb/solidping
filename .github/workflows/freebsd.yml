@@ -88,7 +88,9 @@ jobs:
             timeout 120 solidping service install
             cat /usr/local/etc/rc.d/solidping
             printf 'SP_RUNMODE=test\n' >> /var/db/solidping/config.env
-            timeout 120 solidping service start
+            # No timeout(1) here: on FreeBSD it reaps and waits for every
+            # descendant, daemon(8) and the server included.
+            solidping service start
             if ! wait_up || ! login; then
               cat /var/db/solidping/logs/*.log || true
               tail -50 /var/log/messages || true
