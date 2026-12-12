@@ -7,6 +7,44 @@ title: Linux Binary
 
 SolidPing can be run directly as a binary on Linux systems. This is useful for environments where Docker is not available or when you want maximum control over the deployment.
 
+## Quick install
+
+One line, on Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine and Arch:
+
+```bash
+curl -fsSL https://solidping.io/install.sh | sh
+```
+
+To read the script before running it:
+
+```bash
+curl -fsSLo install.sh https://solidping.io/install.sh
+less install.sh
+sh install.sh
+```
+
+Options (pass them after `sh -s --` when piping):
+
+| Flag | Effect |
+|---|---|
+| `--client` | Install the client only, not the server |
+| `--no-start` | Install without starting the service |
+| `--port <port>` | Port the service listens on |
+| `--admin-email <email>` | Email of the initial admin account |
+| `--method binary` | Install the release binary instead of the distribution package |
+| `--uninstall` | Remove SolidPing |
+| `--purge` | With `--uninstall`, also delete its data and configuration |
+
+```bash
+curl -fsSL https://solidping.io/install.sh | sh -s -- --port 8080 --no-start
+```
+
+`solidping.io/install.sh` redirects to the script published on
+`pkg.solidping.io`, next to the signed package repositories. The script detects
+your distribution, adds its signed repository, installs the package with the
+system package manager (which verifies the signatures), and starts the service.
+The sections below are the manual steps and the reference.
+
 ## Download
 
 Download the latest release from GitHub:
