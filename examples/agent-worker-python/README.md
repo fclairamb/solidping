@@ -1,7 +1,7 @@
 # Minimal third-party SolidPing worker (Python)
 
-A reference "bring your own worker": under 400 lines of Python that speak the
-[agent WebSocket protocol](https://solidping.io/docs/features/agent-protocol)
+A reference third-party worker: under 400 lines of Python that speak the
+[agent WebSocket protocol](https://solidping.io/docs/internal/agent-websocket-protocol)
 directly, without the `solidping` binary.
 
 It enrolls with a one-shot enrollment token, reconnects with signed headers,

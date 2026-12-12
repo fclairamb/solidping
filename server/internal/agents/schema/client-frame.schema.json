@@ -288,5 +288,5 @@
     }
   },
   "title": "SolidPing agent protocol: worker to server frame",
-  "description": "Every frame a worker sends on GET /api/v1/agent/ws. `type` selects the frame; fields that do not belong to it are omitted. Generated from agents.ClientFrame: see https://solidping.io/docs/features/agent-protocol for which fields each frame carries."
+  "description": "Every frame a worker sends on GET /api/v1/agent/ws. `type` selects the frame; fields that do not belong to it are omitted. Generated from agents.ClientFrame: see https://solidping.io/docs/internal/agent-websocket-protocol for which fields each frame carries."
 }

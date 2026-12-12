@@ -19,7 +19,7 @@ import (
 )
 
 // The agent protocol is public: third-party workers implement it from the
-// reference page web/docs/docs/features/agent-protocol.md and from the JSON
+// reference page web/docs/docs/internal/agent-websocket-protocol.md and from the JSON
 // Schemas in schema/ (issue #1404). These tests keep both from drifting away
 // from the Go frame types.
 //
@@ -28,7 +28,7 @@ import (
 //	UPDATE_GOLDEN=1 go test ./internal/agents/ -run TestProtocolSchemas
 
 // protocolDocPath is the public reference page, relative to this package.
-const protocolDocPath = "../../../web/docs/docs/features/agent-protocol.md"
+const protocolDocPath = "../../../web/docs/docs/internal/agent-websocket-protocol.md"
 
 const schemaIDBase = "https://solidping.io/schemas/agent-protocol/"
 
@@ -47,7 +47,7 @@ var protocolSchemas = []struct {
 		title: "SolidPing agent protocol: worker to server frame",
 		description: "Every frame a worker sends on GET /api/v1/agent/ws. `type` selects the frame; " +
 			"fields that do not belong to it are omitted. Generated from agents.ClientFrame: " +
-			"see https://solidping.io/docs/features/agent-protocol for which fields each frame carries.",
+			"see https://solidping.io/docs/internal/agent-websocket-protocol for which fields each frame carries.",
 	},
 	{
 		file:  "server-frame.schema.json",
@@ -56,7 +56,7 @@ var protocolSchemas = []struct {
 		description: "Every frame the server sends on GET /api/v1/agent/ws. `type` selects the frame; " +
 			"fields that do not belong to it are omitted. A worker ignores unknown frame types and " +
 			"unknown fields. Generated from agents.ServerFrame: " +
-			"see https://solidping.io/docs/features/agent-protocol.",
+			"see https://solidping.io/docs/internal/agent-websocket-protocol.",
 	},
 }
 

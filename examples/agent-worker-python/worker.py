@@ -6,10 +6,10 @@
 #     "cryptography>=42",
 # ]
 # ///
-"""Minimal third-party SolidPing worker ("bring your own worker").
+"""Minimal third-party SolidPing worker speaking the agent WebSocket protocol.
 
 It speaks the agent WebSocket protocol described in
-https://solidping.io/docs/features/agent-protocol: it enrolls with a one-shot
+https://solidping.io/docs/internal/agent-websocket-protocol: it enrolls with a one-shot
 enrollment token, reconnects with signed headers, claims jobs, runs `tcp`
 checks and sends their results back.
 
