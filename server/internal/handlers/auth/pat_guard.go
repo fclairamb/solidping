@@ -4,12 +4,43 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 )
 
 // ErrPATForbidden is returned when a personal access token asks for something
 // it must never do (spec 2026-10-28-01): mint a session, a token for another
 // org, or change how the account signs in. Mapped to 403 PAT_FORBIDDEN.
 var ErrPATForbidden = errors.New("not allowed with a personal access token")
+
+// ErrPATOutlivesParent is returned when a personal access token asks for a
+// new PAT that would outlive it (GHSA-jccr-gw48-wq9m): no expiry, or an
+// expiry later than its own. Mapped to 403 PAT_FORBIDDEN.
+var ErrPATOutlivesParent = errors.New("a personal access token cannot mint a token that outlives it")
+
+// PATOutlivesParentMessage is the human half of ErrPATOutlivesParent.
+const PATOutlivesParentMessage = "A personal access token cannot create a token that outlives it: " +
+	"set an expiry no later than this token's own, or sign in to the dashboard, " +
+	"or with `sp auth login`, to create a longer-lived token."
+
+// CheckPATChildExpiry refuses a PAT minted by a PAT that would outlive its
+// parent: a child with no expiry, or one expiring after the parent. A caller
+// that is not a PAT, or a PAT that never expires, is not limited. Minting with
+// a PAT stays allowed so automation can rotate its own token.
+func CheckPATChildExpiry(ctx context.Context, caller *Claims, requested *time.Time) error {
+	if !caller.IsPAT() && !IsPATCredential(ctx) {
+		return nil
+	}
+
+	if caller == nil || caller.ExpiresAt == nil {
+		return nil
+	}
+
+	if requested == nil || requested.After(caller.ExpiresAt.Time) {
+		return ErrPATOutlivesParent
+	}
+
+	return nil
+}
 
 // PATForbiddenMessage is the human half of every PAT_FORBIDDEN response.
 const PATForbiddenMessage = "A personal access token is bound to one organization. " +
