@@ -492,6 +492,8 @@ func (s *Service) dispatchGitHubIssue(
 // signedScreenshotURL returns the absolute URL the issue body should embed,
 // plus its expiry. baseURL preference: the host of the page the user was on
 // (so links work for the right tenant), with cfg.Server.BaseURL as fallback.
+// Only an http(s) page counts: a report from a native app sends its own URL
+// (android-app://io.solidping.agent), whose host serves no file.
 func (s *Service) signedScreenshotURL(reportURL, fileUID, fileURI string) (string, time.Time) {
 	if fileUID == "" || fileURI == "" {
 		return "", time.Time{}
@@ -510,7 +512,8 @@ func (s *Service) signedScreenshotURL(reportURL, fileUID, fileURI string) (strin
 
 func (s *Service) baseURLFor(reportURL string) string {
 	if reportURL != "" {
-		if u, err := url.Parse(reportURL); err == nil && u.Scheme != "" && u.Host != "" {
+		u, err := url.Parse(reportURL)
+		if err == nil && u.Host != "" && (u.Scheme == "http" || u.Scheme == "https") {
 			return u.Scheme + "://" + u.Host
 		}
 	}
