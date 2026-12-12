@@ -175,7 +175,7 @@ require (
 	github.com/vmihailenco/msgpack/v5 v5.4.1 // indirect
 	github.com/vmihailenco/tagparser/v2 v2.0.0 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	github.com/xdg-go/stringprep v1.0.4 // indirect
+	github.com/xdg-go/stringprep v1.0.5 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
@@ -305,7 +305,7 @@ require (
 	github.com/urfave/cli/v3 v3.15.0
 	github.com/vanng822/go-premailer v1.39.0
 	github.com/wneessen/go-mail v0.8.2
-	github.com/xdg-go/scram v1.4.0
+	github.com/xdg-go/scram v1.4.1
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
 	go.opentelemetry.io/otel v1.48.0
