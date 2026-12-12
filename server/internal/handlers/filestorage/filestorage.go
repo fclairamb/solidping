@@ -47,6 +47,10 @@ const (
 	// (<checkUID>/<YYYY-MM-DD>/<HH>.vortex, <checkUID>/<YYYY-MM-DD>.vortex), so
 	// the blobs are addressed by key only and reaped by DeletePrefix.
 	GroupTypeArchives GroupType = "archives"
+	// GroupTypeAgentImages holds the cached agent container image (manifests
+	// and layers) the built-in registry serves when ghcr.io is down. Not
+	// org-owned: it lives under the nil org UUID, with no `files` row.
+	GroupTypeAgentImages GroupType = "agent-images"
 )
 
 // FileMetadata is the small bag of attributes a backend may need to write

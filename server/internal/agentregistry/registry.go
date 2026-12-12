@@ -3,11 +3,14 @@
 // private-location agent can run `<server-host>/solidping:current` and follow
 // the server's own version on every restart.
 //
-// It stores nothing. A manifest is fetched from the upstream registry (ghcr)
-// with an anonymous pull token and returned byte for byte, with the upstream
-// Content-Type and Docker-Content-Digest; a blob request is answered with a
-// 307 to the signed URL the upstream redirects to, so layers never transit the
-// server. The images are public: there is no auth.
+// A manifest is fetched from the upstream registry (ghcr) with an anonymous
+// pull token and returned byte for byte, with the upstream Content-Type and
+// Docker-Content-Digest. With a Store, the image of the server's own version
+// (manifests and layers) is also kept on disk and served from there, so an
+// agent can be installed or restarted while the upstream is down. Without a
+// Store, or for a layer no stored version references, a blob request is
+// answered with a 307 to the signed URL the upstream redirects to. The images
+// are public: there is no auth.
 package agentregistry
 
 import (
@@ -26,6 +29,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 // PathPrefix is the registry API root. Registries live at the host root:
@@ -113,6 +118,15 @@ type Config struct {
 	HTTPClient *http.Client
 	// Logger defaults to slog.Default().
 	Logger *slog.Logger
+	// Store keeps the image on disk. nil keeps only the memory caches, and
+	// layers are then redirected to the upstream.
+	Store Store
+	// KeepVersions is how many image versions the Store keeps
+	// (default DefaultKeepVersions).
+	KeepVersions int
+	// BlobHTTPClient downloads layers into the Store, following the
+	// upstream's redirect (default: a client with a long timeout).
+	BlobHTTPClient *http.Client
 }
 
 type cachedManifest struct {
@@ -139,10 +153,17 @@ type Registry struct {
 	tags      map[string]cachedTag
 	token     string
 	tokenExp  time.Time
+
+	store        Store
+	keepVersions int
+	blobClient   *http.Client
+	downloads    singleflight.Group
+	indexMu      sync.Mutex
+	index        *storeIndex
 }
 
 // New creates a Registry.
-func New(cfg Config) *Registry {
+func New(cfg *Config) *Registry {
 	upstream := strings.TrimRight(cfg.Upstream, "/")
 	if upstream == "" {
 		upstream = DefaultUpstream
@@ -171,15 +192,28 @@ func New(cfg Config) *Registry {
 		logger = slog.Default()
 	}
 
+	keepVersions := cfg.KeepVersions
+	if keepVersions <= 0 {
+		keepVersions = DefaultKeepVersions
+	}
+
+	blobClient := cfg.BlobHTTPClient
+	if blobClient == nil {
+		blobClient = &http.Client{Timeout: blobDownloadTimeout}
+	}
+
 	return &Registry{
-		upstream:   upstream,
-		repository: repository,
-		version:    cfg.Version,
-		tagTTL:     tagTTL,
-		client:     &client,
-		logger:     logger.With("component", "agent_registry"),
-		manifests:  map[string]cachedManifest{},
-		tags:       map[string]cachedTag{},
+		upstream:     upstream,
+		repository:   repository,
+		version:      cfg.Version,
+		tagTTL:       tagTTL,
+		client:       &client,
+		logger:       logger.With("component", "agent_registry"),
+		store:        cfg.Store,
+		keepVersions: keepVersions,
+		blobClient:   blobClient,
+		manifests:    map[string]cachedManifest{},
+		tags:         map[string]cachedTag{},
 	}
 }
 
@@ -277,6 +311,12 @@ func (r *Registry) serveManifest(writer http.ResponseWriter, req *http.Request, 
 		return
 	}
 
+	// A version asked by tag (an agent pinned to another release) is cached
+	// too, in the background; the current one already is, by Run.
+	if r.store != nil && !digestPattern.MatchString(ref) && ref != r.currentVersion() {
+		r.cacheVersionInBackground(req.Context(), ref, digest, manifest)
+	}
+
 	header := writer.Header()
 	header.Set("Content-Type", manifest.contentType)
 	header.Set("Docker-Content-Digest", digest)
@@ -293,6 +333,10 @@ func (r *Registry) serveBlob(writer http.ResponseWriter, req *http.Request, dige
 	if !digestPattern.MatchString(digest) {
 		writeError(writer, http.StatusNotFound, "BLOB_UNKNOWN", "blob unknown to registry")
 
+		return
+	}
+
+	if r.serveCachedBlob(writer, req, digest) {
 		return
 	}
 
@@ -332,24 +376,16 @@ func (r *Registry) currentVersion() string {
 func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedManifest, error) {
 	isDigest := digestPattern.MatchString(ref)
 
-	r.mu.Lock()
-	digest := ref
-
-	if !isDigest {
-		digest = ""
-		if tag, ok := r.tags[ref]; ok && time.Now().Before(tag.expiresAt) {
-			digest = tag.digest
-		}
+	if digest, cached, ok := r.cachedManifest(ref, isDigest); ok {
+		return digest, cached, nil
 	}
 
-	if digest != "" {
-		if cached, ok := r.manifests[digest]; ok {
-			r.mu.Unlock()
-
-			return digest, cached, nil
+	// A digest is immutable: one the store holds needs no upstream call.
+	if isDigest {
+		if stored, ok := r.storedManifest(ctx, ref); ok {
+			return ref, stored, nil
 		}
 	}
-	r.mu.Unlock()
 
 	digest, fetched, err := r.fetchManifest(ctx, ref)
 	if err != nil {
@@ -357,7 +393,7 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 		// right. When the upstream fails (but did not say "not found"), serve
 		// it rather than a 502, so a kubelet re-pulling the agent image on a
 		// pod restart keeps working through a ghcr.io outage.
-		if staleDigest, stale, ok := r.staleTag(ref, isDigest); ok && !errors.Is(err, errNotFound) {
+		if staleDigest, stale, ok := r.staleTag(ctx, ref, isDigest); ok && !errors.Is(err, errNotFound) {
 			r.logger.WarnContext(ctx, "upstream unavailable, serving the cached manifest",
 				"ref", ref, "digest", staleDigest, "error", err)
 
@@ -371,7 +407,46 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 		return "", cachedManifest{}, fmt.Errorf("%w: asked %s, got %s", errUpstreamDigest, ref, digest)
 	}
 
+	if !r.cacheManifest(ref, isDigest, digest, fetched) {
+		r.storeManifest(ctx, ref, digest, fetched)
+	}
+
+	return digest, fetched, nil
+}
+
+// cachedManifest looks ref up in memory: a digest, or a tag not yet expired.
+func (r *Registry) cachedManifest(ref string, isDigest bool) (string, cachedManifest, bool) {
 	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	digest := ref
+
+	if !isDigest {
+		tag, ok := r.tags[ref]
+		if !ok || !time.Now().Before(tag.expiresAt) {
+			return "", cachedManifest{}, false
+		}
+
+		digest = tag.digest
+	}
+
+	cached, ok := r.manifests[digest]
+
+	return digest, cached, ok
+}
+
+// cacheManifest puts a fetched manifest in memory. It reports whether it was
+// already known (same digest, and same tag mapping for a tag), in which case
+// the store holds it already.
+func (r *Registry) cacheManifest(ref string, isDigest bool, digest string, fetched cachedManifest) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	_, known := r.manifests[digest]
+	if !isDigest && r.tags[ref].digest != digest {
+		known = false
+	}
+
 	if len(r.manifests) >= maxCachedManifests {
 		clear(r.manifests)
 	}
@@ -385,28 +460,34 @@ func (r *Registry) manifest(ctx context.Context, ref string) (string, cachedMani
 
 		r.tags[ref] = cachedTag{digest: digest, expiresAt: time.Now().Add(r.tagTTL)}
 	}
-	r.mu.Unlock()
 
-	return digest, fetched, nil
+	return known
 }
 
-// staleTag returns the last manifest a tag resolved to, even past its TTL.
-func (r *Registry) staleTag(ref string, isDigest bool) (string, cachedManifest, bool) {
+// staleTag returns the last manifest a tag resolved to, even past its TTL:
+// from memory, else from the store (a server restarted during an outage).
+func (r *Registry) staleTag(ctx context.Context, ref string, isDigest bool) (string, cachedManifest, bool) {
 	if isDigest {
 		return "", cachedManifest{}, false
 	}
 
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
 	tag, ok := r.tags[ref]
+	cached, cachedOK := r.manifests[tag.digest]
+	r.mu.Unlock()
+
+	if ok && cachedOK {
+		return tag.digest, cached, true
+	}
+
+	digest, ok := r.storedTag(ctx, ref)
 	if !ok {
 		return "", cachedManifest{}, false
 	}
 
-	cached, ok := r.manifests[tag.digest]
+	stored, ok := r.storedManifest(ctx, digest)
 
-	return tag.digest, cached, ok
+	return digest, stored, ok
 }
 
 // Run keeps the manifests of the server's own version cached until ctx is
@@ -450,32 +531,14 @@ func (r *Registry) warm(ctx context.Context) {
 	}
 	r.mu.Unlock()
 
-	_, index, err := r.manifest(ctx, version)
+	digest, index, err := r.manifest(ctx, version)
 	if err != nil {
 		r.logger.DebugContext(ctx, "could not warm the current manifest", "ref", version, "error", err)
 
 		return
 	}
 
-	var payload struct {
-		Manifests []struct {
-			Digest string `json:"digest"`
-		} `json:"manifests"`
-	}
-
-	if json.Unmarshal(index.body, &payload) != nil {
-		return
-	}
-
-	for i, child := range payload.Manifests {
-		if i >= maxWarmedChildren || !digestPattern.MatchString(child.Digest) {
-			break
-		}
-
-		if _, _, err := r.manifest(ctx, child.Digest); err != nil {
-			r.logger.DebugContext(ctx, "could not warm a platform manifest", "digest", child.Digest, "error", err)
-		}
-	}
+	r.cacheVersion(ctx, version, digest, index)
 }
 
 // fetchManifest reads one manifest from the upstream and checks its digest.

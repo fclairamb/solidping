@@ -36,7 +36,7 @@ func TestDefaultsAndUnknownKind(t *testing.T) {
 	t.Parallel()
 
 	// Everything defaulted: no network is touched by these requests.
-	reg := agentregistry.New(agentregistry.Config{})
+	reg := agentregistry.New(&agentregistry.Config{})
 
 	rec := do(t, reg, http.MethodGet, "/v2/solidping/tags/list")
 	require.Equal(t, http.StatusNotFound, rec.Code)

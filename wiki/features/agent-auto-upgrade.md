@@ -150,18 +150,32 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
   When the upstream still fails (anything but a 404), a tag resolved before is
   served from its last digest (release tags are immutable), with a WARN
   `upstream unavailable, serving the cached manifest`.
-- `Registry.Run` (started with the server) fetches the index of the server's own
-  version and its per-platform manifests at boot and every tag TTL, so `current`
-  is answered from memory and survives a ghcr.io outage that starts after boot.
-  This covers what kubelet does on every pod restart (`imagePullPolicy: Always`
-  resolves the manifest, and pulls no layer when the digest is unchanged). The
-  cache is in memory: a server that boots while ghcr.io is down has nothing to
-  serve until it comes back.
-- `blobs/<digest>`: 307 to the `Location` ghcr redirects to (signed
-  `pkg-containers.githubusercontent.com` URL). Layers never transit the server;
-  an upstream that does not redirect is a 502.
-- Layers are not cached: they are pulled only on an install or an upgrade, from
-  ghcr's CDN, so a ghcr.io outage still blocks those (not a restart).
+- **Disk cache** (`agentregistry.Store`, `store.go`): manifests and layers are
+  kept in the file storage directory, under
+  `<SP_FILESTORAGE_LOCAL_ROOT>/00000000-0000-0000-0000-000000000000/agent-images/`
+  (group `agent-images`, not org-owned, no `files` row). Always the local
+  backend, even with S3 file storage: layers are tens of MB and s3fs buffers a
+  whole object in memory. Layout: `index.json` (versions kept, their manifests
+  and blob sizes), `tags/<version>`, `manifests/<hex>`, `blobs/<hex>` plus a
+  `blobs/<hex>.ok` marker written only once the bytes hashed to the digest and
+  the size matched (a corrupt or partial download is deleted and the request
+  falls back to the 307). A digest read from disk is verified again.
+- `Registry.Run` (started with the server) caches the server's own version at
+  boot and every tag TTL: index, per-platform manifests, config and layers, to
+  disk. A version asked by tag that is not the current one (a pinned agent) is
+  cached in the background after its first pull. The newest
+  `DefaultKeepVersions` (3) versions are kept, the current one always among
+  them; what only dropped versions referenced is deleted. Layer downloads are
+  deduplicated per digest and outlive the request that started them.
+- So with ghcr.io completely down, even a server that just restarted, on the
+  same storage directory, serves `current`, the manifests and every layer of a
+  cached version: a new agent installs and a restarted pod re-pulls. Only a
+  version never cached still needs ghcr.io.
+- `blobs/<digest>`: served from disk (`Docker-Content-Digest`,
+  `Content-Length`) when a kept version references it, downloading it first if
+  needed. Otherwise 307 to the `Location` ghcr redirects to (signed
+  `pkg-containers.githubusercontent.com` URL); an upstream that does not
+  redirect is a 502.
 - Other repository: 404 `NAME_UNKNOWN`. Upstream unreachable or 5xx with nothing
   cached: 502 `UNAVAILABLE`. No auth: the images are public.
 

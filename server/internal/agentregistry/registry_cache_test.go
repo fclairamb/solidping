@@ -91,7 +91,7 @@ func newSwitchableUpstream(t *testing.T) *switchableUpstream {
 }
 
 func newCachingRegistry(upstream string, tagTTL time.Duration) *agentregistry.Registry {
-	return agentregistry.New(agentregistry.Config{
+	return agentregistry.New(&agentregistry.Config{
 		Upstream:           upstream,
 		UpstreamRepository: "acme/solidping",
 		Version:            func() string { return "1.2.3" },
@@ -177,7 +177,7 @@ func TestRunOnDevBuildDoesNothing(t *testing.T) {
 	t.Parallel()
 
 	up := newSwitchableUpstream(t)
-	reg := agentregistry.New(agentregistry.Config{
+	reg := agentregistry.New(&agentregistry.Config{
 		Upstream: up.url, UpstreamRepository: "acme/solidping", Version: func() string { return "dev" },
 	})
 

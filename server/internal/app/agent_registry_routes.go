@@ -34,12 +34,14 @@ func agentRegistryRateLimitConfig(base config.RateLimitConfig) config.RateLimitC
 // prefix, so the routes are /v2 and /v2/*. Custom status-page domains never
 // reach them (isCustomHostForbidden).
 func (s *Server) registerAgentRegistry(ctx context.Context, mainGroup *httpx.Group) {
-	registry := agentregistry.New(agentregistry.Config{
+	registry := agentregistry.New(&agentregistry.Config{
 		Version: func() string { return version.Get().Version },
+		Store:   newAgentImageStore(s.config.FileStorage.LocalRoot),
 	})
 
-	// Keep the current agent image's manifests cached, so agents re-pulling
-	// it do not depend on ghcr.io being reachable at that moment.
+	// Keep the current agent image (manifests and layers) cached in the
+	// storage directory, so agents can be installed or restarted while
+	// ghcr.io is down.
 	go registry.Run(ctx)
 
 	limiter := middleware.NewRateLimiter(agentRegistryRateLimitConfig(s.config.Server.RateLimiting), ctx)
