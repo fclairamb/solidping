@@ -81,3 +81,8 @@ Severity: Medium overall (three independent gaps, each Low to Medium). Reported 
 
 - Should a `user` keep any channel write right, such as creating a new channel without being able to edit or delete existing ones? Recommended: no. A new channel can also be attached to checks to exfiltrate alert content, and admins are the people who own alert destinations.
 - For the PAT gap: cap the child's lifetime at the parent's (recommended, it keeps CI rotation working), or forbid minting a PAT with a PAT outright (simpler, but breaks automation that rotates its own token)?
+
+## Resolved open questions
+
+- A `user` keeps no channel write right: create, update, delete and rotate-secret are admin-only; `user` keeps read access and the test button. (autopilot: recommended answer)
+- PAT minted by a PAT: cap the child's expiry at the parent's (a child without expiry, or with a later one, gets the parent's expiry or is refused); minting with a PAT stays allowed so CI rotation keeps working. (autopilot: recommended answer)
