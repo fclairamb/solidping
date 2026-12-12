@@ -221,18 +221,92 @@ func TestAccessTokenFieldAndRetryOn401(t *testing.T) {
 func TestUpstreamConnectionDropAfterToken(t *testing.T) {
 	t.Parallel()
 
-	url := scriptedUpstream(t, http.StatusOK, `{"token":"t"}`, func(w http.ResponseWriter, _ *http.Request) {
-		hj, ok := w.(http.Hijacker)
-		if !ok {
-			return
-		}
+	var calls atomic.Int32
 
-		conn, _, err := hj.Hijack()
-		if err == nil {
-			_ = conn.Close()
-		}
+	url := scriptedUpstream(t, http.StatusOK, `{"token":"t"}`, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		dropConnection(w)
 	})
 
 	rec := do(t, newRegistry(url, "1.2.3"), http.MethodGet, "/v2/solidping/manifests/1.2.3")
 	require.Equal(t, http.StatusBadGateway, rec.Code)
+	// Go's transport may itself replay a GET once on a reused connection, so
+	// the count is at least our own retry.
+	require.GreaterOrEqual(t, calls.Load(), int32(2), "a dropped connection is retried, then given up")
+}
+
+// dropConnection closes the connection without any HTTP answer, as a network
+// failure (a TLS handshake timeout, a reset) looks to the client.
+func dropConnection(w http.ResponseWriter) {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		return
+	}
+
+	conn, _, err := hj.Hijack()
+	if err == nil {
+		_ = conn.Close()
+	}
+}
+
+// TestUpstreamNetworkBlipIsRetried checks that one network failure, on the
+// token or on the manifest, is retried once instead of becoming a 502.
+func TestUpstreamNetworkBlipIsRetried(t *testing.T) {
+	t.Parallel()
+
+	for _, failing := range []string{"token", "manifest"} {
+		t.Run(failing, func(t *testing.T) {
+			t.Parallel()
+
+			var tokenCalls, manifestCalls atomic.Int32
+
+			mux := http.NewServeMux()
+			mux.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
+				if tokenCalls.Add(1) == 1 && failing == "token" {
+					dropConnection(w)
+
+					return
+				}
+
+				_, _ = io.WriteString(w, `{"token":"t"}`)
+			})
+			mux.HandleFunc("/v2/", func(w http.ResponseWriter, _ *http.Request) {
+				if manifestCalls.Add(1) == 1 && failing == "manifest" {
+					dropConnection(w)
+
+					return
+				}
+
+				w.Header().Set("Content-Type", indexType)
+				_, _ = io.WriteString(w, "{}")
+			})
+
+			// A fresh connection per request: Go's transport replays a GET only
+			// on a reused connection, so the retry seen here is ours.
+			server := httptest.NewUnstartedServer(mux)
+			server.Config.SetKeepAlivesEnabled(false)
+			server.Start()
+			t.Cleanup(server.Close)
+
+			rec := do(t, newRegistry(server.URL, "1.2.3"), http.MethodGet, "/v2/solidping/manifests/1.2.3")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+// TestUpstreamErrorStatusIsNotRetried checks that an upstream answer, even an
+// error, is final: only a call that got no answer is retried.
+func TestUpstreamErrorStatusIsNotRetried(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+
+	url := scriptedUpstream(t, http.StatusOK, `{"token":"t"}`, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	})
+
+	rec := do(t, newRegistry(url, "1.2.3"), http.MethodGet, "/v2/solidping/manifests/1.2.3")
+	require.Equal(t, http.StatusBadGateway, rec.Code)
+	require.Equal(t, int32(1), calls.Load())
 }
