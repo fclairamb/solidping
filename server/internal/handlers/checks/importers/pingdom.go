@@ -580,7 +580,7 @@ func pingdomHTTPConfig(host string, settings *pingdomSettings, name string, warn
 		cfg["body_reject"] = settings.ShouldNotContain
 	}
 
-	pingdomApplyHeaders(cfg, settings.RequestHeaders, name, warn)
+	applyImportedHeaders(cfg, stringHeaders(settings.RequestHeaders), name, "requestheaders", warn)
 
 	if settings.Username != "" || settings.Password != "" || settings.Auth != "" {
 		warn.addf(name, "auth",
@@ -589,38 +589,6 @@ func pingdomHTTPConfig(host string, settings *pingdomSettings, name string, warn
 	}
 
 	return cfg
-}
-
-// pingdomApplyHeaders splits request headers into public and encrypted ones.
-func pingdomApplyHeaders(cfg map[string]any, requestHeaders map[string]string, name string, warn *warnings) {
-	headers := map[string]any{}
-	secretHeaders := map[string]any{}
-
-	for key, value := range requestHeaders {
-		if key == "" {
-			continue
-		}
-
-		if betterStackIsSecretHeader(key) {
-			secretHeaders[key] = value
-
-			continue
-		}
-
-		headers[key] = value
-	}
-
-	if len(headers) > 0 {
-		cfg["headers"] = headers
-	}
-
-	if len(secretHeaders) > 0 {
-		cfg["secretHeaders"] = secretHeaders
-
-		warn.addf(name, "requestheaders",
-			"%d credential-bearing header(s) were imported into the encrypted secretHeaders field",
-			len(secretHeaders))
-	}
 }
 
 // pingdomExchangeConfig builds a tcp/udp config with the optional send/expect strings.

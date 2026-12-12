@@ -461,12 +461,12 @@
   },
   "src/routes/orgs/$org/integrations.$integrationUid.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 5
+      "count": 4
     }
   },
   "src/routes/orgs/$org/integrations.index.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 10
+      "count": 7
     }
   },
   "src/routes/orgs/$org/integrations.new.tsx": {

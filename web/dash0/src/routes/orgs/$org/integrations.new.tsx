@@ -28,6 +28,11 @@ import {
   type IntegrationFormState,
 } from "@/components/integrations/integration-form";
 import { FreeboxForm } from "@/components/integrations/freebox-form";
+import {
+  IntegrationsAdminOnlyNote,
+  isPermissionDenied,
+} from "@/components/integrations/admin-only-note";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface NewIntegrationSearch {
   type?: ConnectionType;
@@ -87,6 +92,7 @@ function NewIntegrationPage() {
     });
   };
   const [form, setForm] = useState<IntegrationFormState | null>(null);
+  const { user } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,6 +115,10 @@ function NewIntegrationPage() {
       const base = t("createFailed", "Failed to create integration");
       // A rejected setting (e.g. a Slack webhook URL on the wrong host) is the
       // operator's to fix, so show the server's reason rather than a bare failure.
+      if (isPermissionDenied(err)) {
+        toast.error(t("permissionDenied", { ns: "common" }));
+        return;
+      }
       const reason =
         err instanceof ApiError && err.code === "VALIDATION_ERROR"
           ? err.detail || err.message
@@ -116,6 +126,26 @@ function NewIntegrationPage() {
       toast.error(reason ? `${base}: ${reason}` : base);
     }
   };
+
+  // Creating an integration is admin-only (GHSA-jccr-gw48-wq9m). A member who
+  // lands here (a shortcut on the check form, a shared link) gets the notice
+  // rather than a form whose submit can only answer 403.
+  if (!user?.isAdmin) {
+    return (
+      <div className="space-y-4 max-w-2xl">
+        <IntegrationsAdminOnlyNote testId="integrations-new-admin-only" />
+        <Button asChild variant="outline" size="sm" data-testid="integrations-new-back">
+          <Link
+            to="/orgs/$org/integrations"
+            params={{ org }}
+            data-testid="integrations-new-back-link"
+          >
+            {t("backToList", "Back to integrations")}
+          </Link>
+        </Button>
+      </div>
+    );
+  }
 
   if (!type) {
     // Group the picker by capability so operators understand the distinction

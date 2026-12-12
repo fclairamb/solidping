@@ -20,6 +20,7 @@ Public-facing status pages displaying service health to end users.
 | show_availability | boolean | Whether to display uptime percentage |
 | show_response_time | boolean | Whether to display response time charts |
 | history_period | text | History window rendered: 24h (hourly), 7d, 30d, 90d. Source of truth for bucketing |
+| refresh_interval_seconds | integer | How often the public page refreshes itself: 0 (off), 15, 30 (default), 60 or 300. Sets the page reads' Cache-Control max-age (clamped to 15-60 s) and the no-JS snapshot reload (floored at 60 s); TV mode keeps polling when off |
 | history_days | integer | Legacy day count (default 90), kept for backward compatibility |
 | language | varchar(10) | ISO language code (e.g., en, fr). NULL uses system default |
 

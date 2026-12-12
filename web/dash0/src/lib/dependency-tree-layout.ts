@@ -1,4 +1,4 @@
-import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
+import type { ElkExtendedEdge, ElkNode, ElkPort } from "elkjs/lib/elk-api";
 
 // The dependency tree's geometry comes from ELK (Eclipse Layout Kernel, the
 // layered algorithm Mermaid bundles as its default engine). It is the part we
@@ -46,7 +46,7 @@ export interface LayoutEdgePath {
   parentCheckUid: string;
   childCheckUid: string;
   kind: string;
-  /** SVG path: a cubic spline through ELK's route. */
+  /** SVG path: ELK's orthogonal route, with a small hop where it crosses another edge. */
   d: string;
 }
 
@@ -60,6 +60,8 @@ export interface LayoutResult {
   width: number;
   height: number;
   componentCount: number;
+  /** Points where two edges cross, each drawn as a hop on the horizontal line. */
+  crossingCount: number;
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
@@ -126,9 +128,15 @@ export async function layoutDependencyTree(
   // outlive a deleted check) and break cycles deterministically before ELK
   // sees the graph: ELK would break them itself, but silently and in its own
   // order, and the UI needs to know a cycle exists to warn about it.
-  const present = edges.filter(
-    (e) => nodeByUid.has(e.parentCheckUid) && nodeByUid.has(e.childCheckUid),
+  // ELK's crossing minimisation starts from the input order, so the same
+  // graph must always reach it in the same order: by name (a readable
+  // left-to-right tie-break), then uid.
+  const sortedNodes = [...nodes].sort(
+    (a, b) => compareStrings(a.name, b.name) || compareStrings(a.uid, b.uid),
   );
+  const present = edges
+    .filter((e) => nodeByUid.has(e.parentCheckUid) && nodeByUid.has(e.childCheckUid))
+    .sort((a, b) => compareStrings(a.uid, b.uid));
   const { kept, cycleDetected } = breakCycles(present);
 
   if (nodes.length === 0) {
@@ -140,6 +148,7 @@ export async function layoutDependencyTree(
       width: 0,
       height: 0,
       componentCount: 0,
+      crossingCount: 0,
       bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
     };
   }
@@ -152,18 +161,21 @@ export async function layoutDependencyTree(
   // change exists: ELK gives every edge its own lane inside the gaps, so a
   // bundle no longer collapses onto one shared riser, and it keeps the route
   // clear of the cards. Straight segments, no curve smoothing.
-  const graph: ElkNode = {
+  const graphWith = (strategy: Record<string, string>): ElkNode => ({
     id: "root",
     layoutOptions: {
+      ...strategy,
       "elk.algorithm": "layered",
       "elk.direction": "DOWN",
       "elk.edgeRouting": "ORTHOGONAL",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
       // A node with many dependents (a message broker, a database) would
       // otherwise get one lane per edge: fifty parallel horizontal lines that
       // read as a wall. Merged, the edges leave the parent as one trunk and
-      // split into a bus above the children, like an org chart.
+      // split into a bus above the children, like an org chart. The trunks
+      // are per kind, through the ports below: one shared trunk for hard and
+      // soft edges drew the solid line over the dashed one, so nobody could
+      // tell which dependency was which (issue #1371).
       "elk.layered.mergeEdges": "true",
       "elk.spacing.nodeNode": String(o.nodeGap),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(o.rankGap),
@@ -174,19 +186,43 @@ export async function layoutDependencyTree(
       "elk.spacing.edgeEdge": String(Math.round(o.edgeGap * 0.75)),
       "elk.padding": `[top=${o.padding},left=${o.padding},bottom=${o.padding},right=${o.padding}]`,
     },
-    children: nodes.map((n) => ({
+    children: sortedNodes.map((n) => ({
       id: n.uid,
       width: o.nodeWidth,
       height: o.nodeHeight,
+      layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
+      ports: portsOf(n.uid, kept),
     })),
     edges: kept.map((e) => ({
       id: e.uid,
-      sources: [e.parentCheckUid],
-      targets: [e.childCheckUid],
+      sources: [portId(e.parentCheckUid, "out", e.kind)],
+      targets: [portId(e.childCheckUid, "in", e.kind)],
     })),
-  };
+  });
 
-  const laidOut = await elk.layout(graph);
+  // ELK minimises crossings with a heuristic, and no single setting wins on
+  // every graph: the thorough sweep removes crossings on most graphs but adds
+  // one on others. So we lay out with each strategy and keep the picture with
+  // the fewest crossings actually drawn (counted on the routed lines, merged
+  // trunks included), the first one on a tie. The candidates are fixed, so the
+  // result stays deterministic. Large graphs, where a layout already takes a
+  // while, only get the first one.
+  const strategies =
+    nodes.length > MAX_NODES_FOR_STRATEGY_SEARCH
+      ? CROSSING_STRATEGIES.slice(0, 1)
+      : CROSSING_STRATEGIES;
+  let laidOut: ElkNode | null = null;
+  let fewest = Number.POSITIVE_INFINITY;
+  for (const strategy of strategies) {
+    const candidate = await elk.layout(graphWith(strategy));
+    const crossings = findCrossings(routesOf(candidate, kept)).crossingCount;
+    if (crossings < fewest) {
+      laidOut = candidate;
+      fewest = crossings;
+    }
+    if (fewest === 0) break;
+  }
+  if (!laidOut) throw new Error("dependency tree layout produced no candidate");
   const childById = new Map((laidOut.children ?? []).map((c) => [c.id, c]));
 
   const boxes: LayoutBox[] = nodes.map((n) => {
@@ -233,25 +269,15 @@ export async function layoutDependencyTree(
     layer.sort((a, b) => (boxByUid.get(a)?.x ?? 0) - (boxByUid.get(b)?.x ?? 0));
   }
 
-  const elkEdgeById = new Map(
-    (laidOut.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]),
-  );
-  const edgePaths: LayoutEdgePath[] = kept.map((e) => {
-    const elkEdge = elkEdgeById.get(e.uid);
-    const points: Array<{ x: number; y: number }> = [];
-    for (const section of elkEdge?.sections ?? []) {
-      points.push(section.startPoint);
-      for (const bend of section.bendPoints ?? []) points.push(bend);
-      points.push(section.endPoint);
-    }
-    return {
-      uid: e.uid,
-      parentCheckUid: e.parentCheckUid,
-      childCheckUid: e.childCheckUid,
-      kind: e.kind,
-      d: polylinePath(points),
-    };
-  });
+  const routes = routesOf(laidOut, kept);
+  const { hops, crossingCount } = findCrossings(routes);
+  const edgePaths: LayoutEdgePath[] = kept.map((e, index) => ({
+    uid: e.uid,
+    parentCheckUid: e.parentCheckUid,
+    childCheckUid: e.childCheckUid,
+    kind: e.kind,
+    d: polylinePath(routes[index], hops[index]),
+  }));
 
   const width = laidOut.width ?? o.padding * 2;
   const height = laidOut.height ?? o.padding * 2;
@@ -264,6 +290,7 @@ export async function layoutDependencyTree(
     width,
     height,
     componentCount: countComponents(nodes, kept),
+    crossingCount,
     bounds: {
       minX: 0,
       minY: 0,
@@ -271,6 +298,44 @@ export async function layoutDependencyTree(
       maxY: height,
     },
   };
+}
+
+type PortDirection = "in" | "out";
+
+/**
+ * portId names the port an edge of `kind` uses on `uid`. Edges sharing a port
+ * share a trunk (ELK routes them as one hyperedge), so a port per kind and
+ * direction keeps hard and soft dependencies on separate lines while edges of
+ * the same kind still merge.
+ */
+function portId(uid: string, direction: PortDirection, kind: string): string {
+  return `${uid}::${direction}::${kind}`;
+}
+
+/**
+ * portsOf lists the ports a node needs: one per kind on its bottom side for
+ * the edges leaving it (towards its dependents) and one per kind on its top
+ * side for the edges entering it. Kinds are sorted so the picture does not
+ * depend on the input order; ELK still orders ports along a side to minimise
+ * crossings.
+ */
+function portsOf(uid: string, edges: LayoutInputEdge[]): ElkPort[] {
+  const out = new Set<string>();
+  const into = new Set<string>();
+  for (const e of edges) {
+    if (e.parentCheckUid === uid) out.add(e.kind);
+    if (e.childCheckUid === uid) into.add(e.kind);
+  }
+  const port = (direction: PortDirection, kind: string): ElkPort => ({
+    id: portId(uid, direction, kind),
+    width: 0,
+    height: 0,
+    layoutOptions: { "elk.port.side": direction === "out" ? "SOUTH" : "NORTH" },
+  });
+  return [
+    ...[...into].sort().map((kind) => port("in", kind)),
+    ...[...out].sort().map((kind) => port("out", kind)),
+  ];
 }
 
 /**
@@ -367,13 +432,100 @@ function countComponents(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): nu
   return roots.size;
 }
 
+type Point = { x: number; y: number };
+
+/**
+ * The crossing-minimisation settings tried in turn (see layoutDependencyTree).
+ * First, the historical one: input order as a soft constraint. Then ELK's
+ * thorough sweep (100 rounds instead of 7, plus a two-sided greedy switch)
+ * without that constraint, with two random seeds.
+ */
+const CROSSING_STRATEGIES: Array<Record<string, string>> = [
+  { "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES" },
+  ...["1", "2"].map((seed) => ({
+    "elk.layered.thoroughness": "100",
+    "elk.layered.crossingMinimization.greedySwitch.type": "TWO_SIDED",
+    "elk.randomSeed": seed,
+  })),
+];
+
+/** Above this many cards, only the first strategy runs (a layout takes seconds). */
+const MAX_NODES_FOR_STRATEGY_SEARCH = 150;
+
+/** routesOf reads each kept edge's orthogonal route out of an ELK result. */
+function routesOf(laidOut: ElkNode, kept: LayoutInputEdge[]): Point[][] {
+  const elkEdgeById = new Map((laidOut.edges ?? []).map((e) => [e.id, e as ElkExtendedEdge]));
+  return kept.map((e) => {
+    const points: Point[] = [];
+    for (const section of elkEdgeById.get(e.uid)?.sections ?? []) {
+      points.push(section.startPoint);
+      for (const bend of section.bendPoints ?? []) points.push(bend);
+      points.push(section.endPoint);
+    }
+    return points;
+  });
+}
+
+/** Radius of the half circle drawn where two edges cross. */
+export const HOP_RADIUS = 6;
+
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * findCrossings finds every point where a horizontal run of one edge crosses a
+ * vertical run of another, away from both runs' ends. A junction (where edges
+ * of one trunk split) touches a run's end, so it is not a crossing. Each
+ * crossing becomes a hop on the horizontal run: `hops[edge]` maps a segment
+ * index (segment i joins points i and i+1) to the x of its hops. Hops closer
+ * than one hop width are merged, since two would overlap.
+ */
+function findCrossings(routes: Point[][]): {
+  hops: Array<Map<number, number[]>>;
+  crossingCount: number;
+} {
+  type Segment = { edge: number; index: number; a: Point; b: Point };
+  const horizontal: Segment[] = [];
+  const vertical: Segment[] = [];
+  routes.forEach((points, edge) => {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const segment = { edge, index: i - 1, a, b };
+      if (Math.abs(a.y - b.y) < 0.5 && Math.abs(a.x - b.x) >= 0.5) horizontal.push(segment);
+      else if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) >= 0.5) vertical.push(segment);
+    }
+  });
+
+  const hops = routes.map(() => new Map<number, number[]>());
+  const points = new Set<string>();
+  const clearance = HOP_RADIUS + 1;
+  for (const h of horizontal) {
+    const y = h.a.y;
+    const minX = Math.min(h.a.x, h.b.x);
+    const maxX = Math.max(h.a.x, h.b.x);
+    for (const v of vertical) {
+      if (v.edge === h.edge) continue;
+      const x = v.a.x;
+      if (x <= minX + clearance || x >= maxX - clearance) continue;
+      if (y <= Math.min(v.a.y, v.b.y) + 0.5 || y >= Math.max(v.a.y, v.b.y) - 0.5) continue;
+      points.add(`${Math.round(x)},${Math.round(y)}`);
+      const list = hops[h.edge].get(h.index) ?? [];
+      if (!list.some((other) => Math.abs(other - x) < HOP_RADIUS * 2 + 1)) list.push(x);
+      hops[h.edge].set(h.index, list);
+    }
+  }
+  return { hops, crossingCount: points.size };
+}
+
 /**
  * polylinePath renders ELK's orthogonal route as straight segments: one `H` or
  * `V` per hop keeps the output readable in devtools and lets the intersection
  * tests parse it directly. ELK already guarantees the route clears the cards
  * and gives each edge its own lane, so no smoothing is needed (or wanted).
  */
-function polylinePath(points: Array<{ x: number; y: number }>): string {
+function polylinePath(points: Point[], hops: Map<number, number[]> = new Map()): string {
   if (points.length < 2) return "";
   const round = (n: number): number => Math.round(n * 10) / 10;
   let d = `M ${round(points[0].x)} ${round(points[0].y)}`;
@@ -381,6 +533,14 @@ function polylinePath(points: Array<{ x: number; y: number }>): string {
     const previous = points[i - 1];
     const current = points[i];
     if (Math.abs(current.y - previous.y) < 0.5) {
+      // A hop is a half circle over the vertical line it crosses, always
+      // bulging up: sweep 1 when the run goes right, 0 when it goes left.
+      const direction = current.x >= previous.x ? 1 : -1;
+      const xs = [...(hops.get(i - 1) ?? [])].sort((a, b) => (a - b) * direction);
+      for (const x of xs) {
+        d += ` H ${round(x - direction * HOP_RADIUS)}`;
+        d += ` A ${HOP_RADIUS} ${HOP_RADIUS} 0 0 ${direction > 0 ? 1 : 0} ${round(x + direction * HOP_RADIUS)} ${round(current.y)}`;
+      }
       d += ` H ${round(current.x)}`;
     } else if (Math.abs(current.x - previous.x) < 0.5) {
       d += ` V ${round(current.y)}`;
@@ -400,7 +560,7 @@ function polylinePath(points: Array<{ x: number; y: number }>): string {
  * path that is actually drawn rather than on the data it came from.
  */
 export function sampleEdgePath(d: string, step = 4): Array<{ x: number; y: number }> {
-  const commands = d.match(/[MHVLC][^MHVLC]*/g) ?? [];
+  const commands = d.match(/[MHVLCA][^MHVLCA]*/g) ?? [];
   const out: Array<{ x: number; y: number }> = [];
   let x = 0;
   let y = 0;
@@ -425,6 +585,30 @@ export function sampleEdgePath(d: string, step = 4): Array<{ x: number; y: numbe
       push(numbers[0] ?? x, y);
     } else if (kind === "V") {
       push(x, numbers[0] ?? y);
+    } else if (kind === "A" && numbers.length >= 7) {
+      // A hop: a half circle from (x, y) to the end point, bulging to the
+      // left of the direction of travel for sweep 0, to the right for sweep 1.
+      const [radius, , , , sweep, ex, ey] = numbers;
+      const cx = (x + ex) / 2;
+      const cy = (y + ey) / 2;
+      const length = Math.hypot(ex - x, ey - y) || 1;
+      const ux = (ex - x) / length;
+      const uy = (ey - y) / length;
+      const side = sweep === 1 ? 1 : -1;
+      const nx = uy * side;
+      const ny = -ux * side;
+      const startX = x;
+      const startY = y;
+      const steps = Math.max(4, Math.ceil((Math.PI * radius) / step));
+      for (let s = 1; s <= steps; s++) {
+        const angle = (Math.PI * s) / steps;
+        out.push({
+          x: cx - Math.cos(angle) * (cx - startX) + Math.sin(angle) * nx * radius,
+          y: cy - Math.cos(angle) * (cy - startY) + Math.sin(angle) * ny * radius,
+        });
+      }
+      x = ex;
+      y = ey;
     } else if (kind === "C" && numbers.length >= 6) {
       // Legacy/defensive: sample the cubic.
       const [c1x, c1y, c2x, c2y, ex, ey] = numbers;

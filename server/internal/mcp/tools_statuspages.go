@@ -22,6 +22,7 @@ const (
 	propIsDefault         = "isDefault"
 	propShowAvailability  = "showAvailability"
 	propShowResponseTime  = "showResponseTime"
+	propRefreshInterval   = "refreshIntervalSeconds"
 	propHistoryDays       = "historyDays"
 	propLanguage          = "language"
 	propCustomCSS         = "customCss"
@@ -261,6 +262,7 @@ func createStatusPageDef() ToolDefinition {
 			propShowAvailability: boolProp("Display availability percentage on the public page."),
 			propShowResponseTime: boolProp("Display response-time charts on the public page."),
 			propHistoryDays:      historyDaysProp(),
+			propRefreshInterval:  intProp("Public page refresh interval in seconds: 0 (off), 15, 30, 60 or 300. Default 30."),
 			propLanguage:         stringProp("Language code, e.g. \"en\" or \"fr\"."),
 			propCustomCSS: withMaxLength(stringProp(
 				"Custom CSS injected into the public page as a <style> element. Overrides the theme's CSS "+
@@ -297,6 +299,10 @@ func (h *Handler) toolCreateStatusPage(ctx context.Context, orgSlug string, args
 	if _, ok := args[propHistoryDays]; ok {
 		v := getIntArg(args, propHistoryDays, 0)
 		req.HistoryDays = &v
+	}
+	if _, ok := args[propRefreshInterval]; ok {
+		v := getIntArg(args, propRefreshInterval, 0)
+		req.RefreshIntervalSeconds = &v
 	}
 	if v := getStringArg(args, propLanguage); v != "" {
 		req.Language = &v
@@ -350,6 +356,7 @@ func updateStatusPageDef() ToolDefinition {
 			propShowAvailability: boolProp("Toggle availability percentage on the public page."),
 			propShowResponseTime: boolProp("Toggle response-time charts on the public page."),
 			propHistoryDays:      historyDaysProp(),
+			propRefreshInterval:  intProp("Public page refresh interval in seconds: 0 (off), 15, 30, 60 or 300. Default 30."),
 			propLanguage:         stringProp("Language code, e.g. \"en\" or \"fr\"."),
 			propCustomCSS: withMaxLength(stringProp(
 				"Custom CSS injected into the public page as a <style> element (see create_status_page). "+
@@ -405,6 +412,10 @@ func buildUpdateStatusPageRequest(args map[string]any) *statuspages.UpdateStatus
 	if _, ok := args[propHistoryDays]; ok {
 		v := getIntArg(args, propHistoryDays, 0)
 		req.HistoryDays = &v
+	}
+	if _, ok := args[propRefreshInterval]; ok {
+		v := getIntArg(args, propRefreshInterval, 0)
+		req.RefreshIntervalSeconds = &v
 	}
 	if v := getStringArg(args, propLanguage); v != "" {
 		req.Language = &v

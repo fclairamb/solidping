@@ -922,3 +922,43 @@ func TestApplyLeavesAggregateResourcesAlone(t *testing.T) {
 	r.Len(exported.StatusPages, 1)
 	r.Equal([]string{"web"}, exported.StatusPages[0].Sections[0].Checks)
 }
+
+// TestApplyRefreshInterval covers spec 2026-12-12-01: a manifest sets a page's
+// refresh interval on create and on update, the export carries it, and omits it
+// when it is the default (30).
+func TestApplyRefreshInterval(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := setup(t)
+
+	doc := manifest("prod")
+	pg := page("public")
+	off := 0
+	pg.RefreshIntervalSeconds = &off
+	doc.StatusPages = []checks.ExportStatusPage{pg}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+	r.Zero(e.pages(t)[0].RefreshIntervalSeconds)
+
+	exported, err := e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.NotNil(exported.StatusPages[0].RefreshIntervalSeconds)
+	r.Zero(*exported.StatusPages[0].RefreshIntervalSeconds)
+
+	// Update to 300, then back to the default: the export omits the default.
+	five := 300
+	doc.StatusPages[0].RefreshIntervalSeconds = &five
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+	r.Equal(300, e.pages(t)[0].RefreshIntervalSeconds)
+
+	def := 30
+	doc.StatusPages[0].RefreshIntervalSeconds = &def
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Empty(res.Errors)
+
+	exported, err = e.svc.Export(t.Context(), orgSlug)
+	r.NoError(err)
+	r.Nil(exported.StatusPages[0].RefreshIntervalSeconds)
+}
