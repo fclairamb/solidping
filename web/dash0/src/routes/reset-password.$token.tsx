@@ -12,6 +12,10 @@ import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { useResetPassword } from "@/api/hooks";
+import { loginLinkFor, readPendingLoginReturn } from "@/lib/pending-login-return";
+
+// Same base path the login page matches `returnTo` against.
+const BASE_PATH = import.meta.env.VITE_BASE_URL || "";
 
 export const Route = createFileRoute("/reset-password/$token")({
   component: ResetPasswordPage,
@@ -24,6 +28,9 @@ function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const resetPassword = useResetPassword();
+  // Where the visitor was going when they asked for the reset (saved by the
+  // forgot-password page in this browser), so "Sign in" lands there.
+  const [loginReturn] = useState(() => readPendingLoginReturn(BASE_PATH));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,8 +78,7 @@ function ResetPasswordPage() {
             <div className="text-center space-y-4">
               <p className="text-muted-foreground">{t("canNowLogin")}</p>
               <Link
-                to="/login"
-                search={{ returnTo: undefined }}
+                {...loginLinkFor(loginReturn)}
                 className="text-primary underline-offset-4 hover:underline text-sm"
               >
                 {t("signIn")}
@@ -90,7 +96,11 @@ function ResetPasswordPage() {
                         {" "}
                         <Link
                           to="/forgot-password"
-                          search={{ email: undefined }}
+                          search={{
+                            email: undefined,
+                            returnTo: loginReturn.returnTo,
+                            org: loginReturn.org,
+                          }}
                           className="underline"
                         >
                           {t("requestNewReset")}
