@@ -204,3 +204,43 @@ func TestMalformedJobUIDRefusedBeforeLookup(t *testing.T) {
 	r.True(ok, "result row must exist")
 	r.Equal(int(models.ResultStatusUp), *got.Status)
 }
+
+// TestLateResultIsNotLoggedAsRejected: a result whose lease a peer has
+// re-claimed meanwhile is answered with the same error frame as before, but
+// without the "agent result rejected" WARN: the release path already logs it
+// once, as a late agent result. The result row itself is kept.
+func TestLateResultIsNotLoggedAsRejected(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e, logs, _, _ := newRejectEnv(t)
+	ctx := t.Context()
+
+	check := e.createCheck("web", []string{testRegion})
+	conn, _, _ := e.enroll(e.mintToken(), "dc1-agent")
+
+	jobsResp := roundTrip(t, conn, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 10})
+	r.Len(jobsResp.Jobs, 1)
+
+	// The agent's lease expired and is no longer its own (a peer re-claimed
+	// it; clearing the holder is enough for the release to be refused).
+	_, err := e.dbSvc.DB().NewUpdate().
+		Model((*models.CheckJob)(nil)).
+		Set("lease_worker_uid = NULL").
+		Where("uid = ?", jobsResp.Jobs[0].UID).
+		Exec(ctx)
+	r.NoError(err)
+
+	execStart := time.Now().Add(-time.Minute)
+	resp := roundTrip(t, conn, agentcrypto.ClientFrame{
+		Type: agentcrypto.MsgTypeResult, ID: "late", JobUID: jobsResp.Jobs[0].UID,
+		Status: int(models.ResultStatusUp), Output: map[string]any{}, ExecStart: &execStart,
+	})
+	r.Equal(agentcrypto.MsgTypeError, resp.Type)
+	r.Equal("INTERNAL_ERROR", resp.Code)
+	r.Equal("result submission failed", resp.Title)
+	r.Empty(logs.messages(logResultRejected), "a late result is logged once, by the release path")
+
+	results, err := e.dbSvc.GetLastResultForChecks(ctx, e.org.UID, []string{check.UID})
+	r.NoError(err)
+	r.Contains(results, check.UID, "the late result is still saved")
+}

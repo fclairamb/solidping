@@ -38,6 +38,8 @@ var connectionSecretFields = map[models.ConnectionType][]string{
 	// endpoint URL, same reasoning as the webhook/Discord/GoogleChat/
 	// Mattermost/MSTeams URLs above).
 	models.ConnectionTypeGotify: {"app_token"},
+	// MQTT: the broker password. broker_url, username and topic stay public.
+	models.ConnectionTypeMQTT: {"password"},
 	// Matrix: the bot/dedicated user's access token. homeserverUrl and roomId
 	// stay public so the dashboard can render them on the edit form (same
 	// reasoning as the webhook/Discord/GoogleChat/Mattermost/MSTeams URLs

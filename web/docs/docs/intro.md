@@ -77,7 +77,7 @@ your own install shows nothing of the sort until you turn it on — see
 The fastest way to get started is with Docker:
 
 ```bash
-docker run -p 4000:4000 --name solidping --hostname solidping \
+docker run --pull always -p 4000:4000 --name solidping --hostname solidping \
   -v solidping-data:/data \
   -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
@@ -116,6 +116,7 @@ the **Load sample** picker of the new check form.
 
 ## Next Steps
 
+- [Linux quick install](/installation/linux) - `curl -fsSL https://solidping.io/install.sh | sh`
 - [Docker Installation](/installation/docker) - Recommended for most users
 - [Configuration Guide](/configuration) - Environment variables and settings
 - [Check Types](/features/check-types) - All 38 supported protocols and options

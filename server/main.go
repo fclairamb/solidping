@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"runtime"
 	"syscall"
 
 	"github.com/urfave/cli/v3"
@@ -33,11 +32,6 @@ import (
 	slogutil "github.com/fclairamb/solidping/server/internal/utils/slog"
 	"github.com/fclairamb/solidping/server/internal/version"
 	spCli "github.com/fclairamb/solidping/server/pkg/cli"
-)
-
-const (
-	// embeddedPostgresPort is the default port for embedded PostgreSQL.
-	embeddedPostgresPort = 5433
 )
 
 func main() {
@@ -668,32 +662,12 @@ func encryptCredentials(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// errPostgresEmbeddedUnsupportedOnWindows is returned when the
-// "postgres-embedded" database type is selected on Windows. The embedded
-// Postgres supervisor (internal/db/postgres/embeddedpg) relies on Unix
-// process semantics (signals, sessions) that have no Windows equivalent
-// here; the Windows install docs only cover SQLite and external PostgreSQL,
-// so refusing to start with a clear error loses nothing documented (spec
-// 2026-09-15-02).
-var errPostgresEmbeddedUnsupportedOnWindows = errors.New(
-	`database type "postgres-embedded" is not supported on Windows — use "sqlite" or "postgres" (external) instead`)
-
 func openDB(ctx context.Context, cfg *config.Config) (db.Service, error) {
 	guardMode := migrationguard.Mode(cfg.Database.MigrationGuardMode)
 
 	switch cfg.Database.Type {
 	case "postgres":
 		return postgres.New(ctx, &postgres.Config{DSN: cfg.Database.URL, Embedded: false, GuardMode: guardMode})
-	case "postgres-embedded":
-		if runtime.GOOS == goosWindows {
-			return nil, errPostgresEmbeddedUnsupportedOnWindows
-		}
-
-		return postgres.New(ctx, &postgres.Config{
-			Embedded:  true,
-			Port:      embeddedPostgresPort,
-			GuardMode: guardMode,
-		})
 	case "sqlite":
 		return sqlite.New(ctx, sqlite.Config{DataDir: cfg.Database.Dir, InMemory: false, GuardMode: guardMode})
 	case "sqlite-memory":
@@ -716,16 +690,6 @@ func runMigrations(ctx context.Context, cfg *config.Config) error {
 		svc, err = postgres.New(ctx, &postgres.Config{
 			DSN:       cfg.Database.URL,
 			Embedded:  false,
-			GuardMode: guardMode,
-		})
-	case "postgres-embedded":
-		if runtime.GOOS == goosWindows {
-			return errPostgresEmbeddedUnsupportedOnWindows
-		}
-
-		svc, err = postgres.New(ctx, &postgres.Config{
-			Embedded:  true,
-			Port:      embeddedPostgresPort,
 			GuardMode: guardMode,
 		})
 	case "sqlite":

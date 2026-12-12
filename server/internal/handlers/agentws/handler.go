@@ -1868,7 +1868,22 @@ func (h *Handler) handleResult(
 		ExecStart:   frame.ExecStart,
 		FromProbe:   true,
 		ConfigPatch: frame.ConfigPatch,
+		AgentUID:    state.agent.UID,
 	})
+	if errors.Is(err, checkjobsvc.ErrJobClaimedByAnother) {
+		// SubmitResult already logged this one as a late agent result, with
+		// the agent and how late it was: answer the agent without a second
+		// WARN for the same event. The frame is unchanged for the agent.
+		h.logger.DebugContext(ctx, "agent result answered: lease already re-claimed",
+			"agent", state.agent.UID, "job_uid", logPrefix(frame.JobUID))
+		_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
+			Type: agentcrypto.MsgTypeError, ID: frame.ID,
+			Code: string(base.ErrorCodeInternalError), Title: "result submission failed",
+		})
+
+		return
+	}
+
 	if err != nil {
 		h.rejectResult(ctx, conn, state, frame, base.ErrorCodeInternalError, "result submission failed", err)
 

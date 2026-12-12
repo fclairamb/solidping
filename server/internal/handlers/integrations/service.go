@@ -602,6 +602,7 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeSlackWebhook: true,
 	models.ConnectionTypeNtfy:         true,
 	models.ConnectionTypeGotify:       true,
+	models.ConnectionTypeMQTT:         true,
 	models.ConnectionTypeMatrix:       true,
 	models.ConnectionTypeZulip:        true,
 	models.ConnectionTypePagerduty:    true,
@@ -810,6 +811,16 @@ func validateSlackWebhookURL(raw string) error {
 func (s *Service) validateSenderURLSettings(
 	ctx context.Context, connType models.ConnectionType, settings models.JSONMap,
 ) error {
+	// The MQTT broker URL is not an http(s) URL, so it has its own
+	// validator (scheme, topic prefix, QoS), under the same egress policy.
+	if connType == models.ConnectionTypeMQTT {
+		if err := notifications.ValidateMQTTSettings(ctx, s.egressGuard(), settings); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return nil
+	}
+
 	key, ok := senderURLSettingsKey[connType]
 	if !ok {
 		return nil
