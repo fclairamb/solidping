@@ -52,6 +52,7 @@ import type {
   IntegrationTestResult,
   IntegrationIdentity,
 } from "@/api/hooks";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   useSlackDestinations,
   startSlackInstall,
@@ -1322,6 +1323,9 @@ interface WebhookSigningPanelProps {
 function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelProps) {
   const { t } = useTranslation("integrations");
   const rotate = useRotateWebhookSecret(org, channelUid);
+  // Rotating the secret is an integration write: admin-only.
+  const { user } = useAuth();
+  const canRotate = Boolean(user?.isAdmin);
 
   const [copied, setCopied] = useState(false);
 
@@ -1372,6 +1376,7 @@ function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelP
               <Copy className="mr-1 h-4 w-4" />
               {copied ? t("form.copied", "Copied") : t("form.copy", "Copy")}
             </Button>
+            {canRotate && (
             <Button
               type="button"
               variant="outline"
@@ -1387,6 +1392,7 @@ function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelP
               )}
               {t("form.rotate", "Rotate")}
             </Button>
+            )}
           </div>
         ) : (
           <div className="space-y-2" data-testid="webhook-no-secret">
@@ -1396,6 +1402,7 @@ function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelP
                 "No signing secret — will be auto-generated on next delivery. Rotate to generate one now.",
               )}
             </p>
+            {canRotate && (
             <Button
               type="button"
               variant="outline"
@@ -1411,6 +1418,7 @@ function WebhookSigningPanel({ settings, org, channelUid }: WebhookSigningPanelP
               )}
               {t("form.generate", "Generate")}
             </Button>
+            )}
           </div>
         )}
         <p className="text-xs text-muted-foreground">
