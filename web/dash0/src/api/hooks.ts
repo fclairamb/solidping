@@ -6786,6 +6786,8 @@ export interface Integration {
     error: string;
     httpStatusCode?: number;
   };
+  /** "server" when the operator's integration policy forbids this type: it does not send. */
+  disabledReason?: string;
   createdAt: string;
   updatedAt: string;
 }

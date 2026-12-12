@@ -483,6 +483,11 @@ function IntegrationStatus({
       >
         {integration.enabled ? t("status.enabled", "Enabled") : t("status.disabled", "Disabled")}
       </Badge>
+      {integration.disabledReason && (
+        <Badge variant="outline" data-testid="integration-disabled-badge">
+          {t("disabledOnServer", "Disabled on this server")}
+        </Badge>
+      )}
       {integration.lastDeliveryError && (
         <Badge
           variant="destructive"

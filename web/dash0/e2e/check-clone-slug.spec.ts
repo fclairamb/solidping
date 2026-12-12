@@ -30,9 +30,9 @@ test.describe("Check clone — slug", () => {
     await expect(page.getByTestId("check-slug-input")).toHaveValue(`${base}-copy`);
 
     // Rename -> offer to update the slug from the name.
-    await page.getByTestId("check-name-input").fill("Renamed Clone");
+    await page.getByTestId("check-name-input").fill(`Renamed Clone ${base}`);
     await page.getByTestId("check-slug-from-name-offer").click();
-    await expect(page.getByTestId("check-slug-input")).toHaveValue("renamed-clone");
+    await expect(page.getByTestId("check-slug-input")).toHaveValue(`renamed-clone-${base}`);
     await page.getByTestId("check-submit-button").click();
     await page.waitForURL(/\/checks\/[0-9a-f]{8}-[0-9a-f-]{27}(\?.*)?$/, { timeout: 10000 });
 

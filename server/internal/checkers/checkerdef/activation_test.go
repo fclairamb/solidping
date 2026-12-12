@@ -152,3 +152,33 @@ func TestGetCheckTypeMeta(t *testing.T) {
 	unknown := checkerdef.GetCheckTypeMeta("nonexistent")
 	r.Nil(unknown)
 }
+
+// A live resolver follows the published policy without being rebuilt.
+func TestLiveActivationResolverFollowsPolicy(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	cfg := &config.Config{}
+	cfg.EnableLivePolicy()
+
+	resolver := checkerdef.NewLiveActivationResolver(cfg)
+	r.True(resolver.IsTypeEnabled(checkerdef.CheckTypeDNS, nil))
+
+	cfg.PublishPolicy(&config.PolicySnapshot{CheckersDisabled: []string{"dns"}})
+	r.False(resolver.IsTypeEnabled(checkerdef.CheckTypeDNS, nil))
+	r.True(resolver.IsTypeEnabled(checkerdef.CheckTypeHTTP, nil))
+
+	for _, status := range resolver.ListAllWithStatus(nil) {
+		if status.Type == checkerdef.CheckTypeDNS {
+			r.False(status.Enabled)
+			r.Equal("server", status.DisabledReason)
+		}
+	}
+
+	cfg.PublishPolicy(&config.PolicySnapshot{CheckersEnabled: []string{"tcp"}})
+	r.True(resolver.IsTypeEnabled(checkerdef.CheckTypeTCP, nil))
+	r.False(resolver.IsTypeEnabled(checkerdef.CheckTypeHTTP, nil))
+
+	cfg.PublishPolicy(&config.PolicySnapshot{})
+	r.True(resolver.IsTypeEnabled(checkerdef.CheckTypeDNS, nil))
+}

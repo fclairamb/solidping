@@ -241,6 +241,8 @@ examples) and every `SP_AGENT_*` variable are in
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `SP_CHECKERS_ENABLED` | - | Comma-separated check type ids: an allowlist. Empty (the default) means every type. Also the `checkers.enabled` system parameter, changeable at runtime from the admin settings (the environment variable wins). A type outside the list is rejected by the API (`VALIDATION_ERROR`) unless every region of the check is a private location, whose agent reads its own host's config. Unknown ids are ignored with a startup warning. YAML key `checkers.enabled` |
+| `SP_CHECKERS_DISABLED` | - | Comma-separated check type ids: a blocklist, applied after `SP_CHECKERS_ENABLED`. Same rules as above (`checkers.disabled` system parameter, runtime-changeable, env wins, API rejects them except on private locations). Existing checks of a type disabled later are kept but stop running, and cannot be edited back onto shared regions. YAML key `checkers.disabled` |
 | `SP_CHECKERS_BROWSER_CDP_URL` | - | Remote headless Chrome (CDP) endpoint for [browser checks](/features/check-types#browser), e.g. `ws://browser:9222`. Required in containers — the image ships no browser |
 | `SP_CHECKERS_BROWSER_CHROME_PATH` | - | Local Chrome/Chromium binary used when no CDP URL is set. Empty means "probe the usual names"; nothing is ever downloaded |
 | `SP_CHECKERS_BROWSER_NO_SANDBOX` | `false` | Start the local Chrome (no CDP URL set) with `--no-sandbox`. Leave it off: the sandbox keeps a renderer exploit served by a checked page away from the SolidPing user, its database and its encryption key. Only for a container that cannot give Chrome a sandbox and where every check author is trusted. The `-chrome` image does not need it. YAML key `checkers.browser.no_sandbox`. See [Browser checks](/features/check-types#browser) |
@@ -253,6 +255,28 @@ examples) and every `SP_AGENT_*` variable are in
 | `SP_TOOLS_ENABLED` | `false` | Turn on the anonymous `POST /api/v1/tools/run` endpoint, which runs one `http`, `ssl`, `dns` or `tcp` check once for a visitor (the public tools of www.solidping.io). Also the `tools.enabled` system parameter. It always refuses private targets, whatever `SP_EGRESS_ALLOW_PRIVATE` says. Limits: 10 runs a minute and 100 a day per IP, 16 in flight, results cached 60 s |
 | `SP_PLUGINS_DIR` | - | Directory of check plugins: one folder per plugin, each with a `manifest.json` declaring `x-` check types. Unset turns plugins off. Each private-location agent reads its own. See [Check plugins](/features/plugins) |
 | `SP_TOOLS_DENIED_HOSTS` | - | Comma-separated host names the tools endpoint refuses, subdomains included, on top of the instance's own base URL host and docs host, e.g. `solidping.io` |
+
+### Integrations
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_INTEGRATIONS_ENABLED` | - | Comma-separated integration (connection) type ids: an allowlist. Empty (the default) means every type. Also the `integrations.enabled` system parameter, runtime-changeable from the admin settings (the environment variable wins) |
+| `SP_INTEGRATIONS_DISABLED` | - | Comma-separated integration type ids: a blocklist, applied after `SP_INTEGRATIONS_ENABLED`. Also the `integrations.disabled` system parameter. YAML key `integrations.disabled` |
+
+The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
+`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
+`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush` and `kubernetes`. Creating, updating or testing a connection
+of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
+`disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but
+they stop sending: their notification jobs end with a permanent error and a log line, with no retry.
+Existing connections of a forbidden type stop sending, and the `freebox` and `kubernetes` data-source connections stop
+being used by their checks.
+The dashboard reads the resolved list from `GET /api/v1/config` (`integrations.disabledTypes`).
+
+```yaml
+integrations:
+  disabled: [telegram-bot]
+```
 
 ### Logging
 

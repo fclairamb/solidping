@@ -73,3 +73,18 @@ func TestPublicConfigEmitsNothingWhenTheDemoIsOff(t *testing.T) {
 	require.Empty(t, resp.Demo.Password,
 		"a disabled demo must not leak its configured password")
 }
+
+func TestBuildIntegrationsPolicy(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	r.Empty(publicconfig.Build(nil).Integrations.DisabledTypes)
+	r.NotNil(publicconfig.Build(nil).Integrations.DisabledTypes, "serializes as [] not null")
+
+	cfg := &config.Config{Integrations: config.IntegrationsConfig{Disabled: []string{"telegram-bot", "nope"}}}
+	r.Equal([]string{"telegram-bot"}, publicconfig.Build(cfg).Integrations.DisabledTypes)
+
+	cfg = &config.Config{Integrations: config.IntegrationsConfig{Enabled: []string{"webhook"}}}
+	r.Contains(publicconfig.Build(cfg).Integrations.DisabledTypes, "slack")
+	r.NotContains(publicconfig.Build(cfg).Integrations.DisabledTypes, "webhook")
+}
