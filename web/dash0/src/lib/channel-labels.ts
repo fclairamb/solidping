@@ -31,6 +31,7 @@ const TRANSLATED_CHANNELS = new Set([
   "mattermost",
   "ntfy",
   "gotify",
+  "mqtt",
   "matrix",
   "zulip",
   "pagerduty",
