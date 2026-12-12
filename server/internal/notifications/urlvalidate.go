@@ -54,9 +54,15 @@ func ValidateSenderURL(ctx context.Context, guard *egress.Guard, rawURL string) 
 		return fmt.Errorf("%w: must not contain userinfo", ErrSenderURLInvalid)
 	}
 
-	host := parsed.Hostname()
+	return checkSenderHost(ctx, guard, parsed.Hostname(), ErrSenderURLInvalid)
+}
+
+// checkSenderHost validates host, the host part of a sender endpoint, against
+// guard, wrapping every rejection in sentinel. Shared by the http(s) sender
+// URLs and the MQTT broker URL.
+func checkSenderHost(ctx context.Context, guard *egress.Guard, host string, sentinel error) error {
 	if host == "" {
-		return fmt.Errorf("%w: missing host", ErrSenderURLInvalid)
+		return fmt.Errorf("%w: missing host", sentinel)
 	}
 
 	// ParseURLHost reads the host the way a browser does, catching the
@@ -64,12 +70,12 @@ func ValidateSenderURL(ctx context.Context, guard *egress.Guard, rawURL string) 
 	// none of them slip through as an apparent, unresolvable "domain name".
 	ip, err := egress.ParseURLHost(host)
 	if err != nil {
-		return fmt.Errorf("%w: %w", ErrSenderURLInvalid, err)
+		return fmt.Errorf("%w: %w", sentinel, err)
 	}
 
 	if ip != nil {
 		if denyErr := guard.CheckHostIP(host, ip); denyErr != nil {
-			return fmt.Errorf("%w: %w", ErrSenderURLInvalid, denyErr)
+			return fmt.Errorf("%w: %w", sentinel, denyErr)
 		}
 
 		return nil
@@ -86,7 +92,7 @@ func ValidateSenderURL(ctx context.Context, guard *egress.Guard, rawURL string) 
 	if _, err := guard.Resolve(ctx, host); err != nil {
 		var denied *egress.DeniedError
 		if errors.As(err, &denied) {
-			return fmt.Errorf("%w: %w", ErrSenderURLInvalid, denied)
+			return fmt.Errorf("%w: %w", sentinel, denied)
 		}
 
 		// A non-denial resolution failure (DNS hiccup, a name that doesn't

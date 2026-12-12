@@ -25,7 +25,11 @@ const (
 	// HTTP POST to {server_url}/message with the app token in the
 	// X-Gotify-Key header, alongside ntfy/Matrix/Mattermost/Pushover in the
 	// self-hosted/homelab notification lineup.
-	ConnectionTypeGotify     ConnectionType = "gotify"
+	ConnectionTypeGotify ConnectionType = "gotify"
+	// ConnectionTypeMQTT publishes incident events and the state of the
+	// check they are about to an MQTT broker (issue #1403), for home
+	// automation: Home Assistant, Node-RED, n8n.
+	ConnectionTypeMQTT       ConnectionType = "mqtt"
 	ConnectionTypePagerduty  ConnectionType = "pagerduty"
 	ConnectionTypePushover   ConnectionType = "pushover"
 	ConnectionTypeFreebox    ConnectionType = "freebox"
@@ -87,7 +91,7 @@ func AllConnectionTypes() []ConnectionType {
 		ConnectionTypePagerduty, ConnectionTypePushover, ConnectionTypeFreebox, ConnectionTypeWebPush,
 		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
 		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,
-		ConnectionTypeA2A, ConnectionTypeTelegramBot,
+		ConnectionTypeA2A, ConnectionTypeTelegramBot, ConnectionTypeMQTT,
 	}
 }
 
