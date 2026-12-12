@@ -12,6 +12,7 @@ const (
 	// send its whole state, which Bambu advises against doing often.
 	bambuSamplePeriod = 5 * time.Minute
 	bambuMQTTPort     = 8883
+	bambuGcodeState   = "$.print.gcode_state"
 )
 
 // GetSampleConfigs returns sample MQTT check configurations.
@@ -57,13 +58,25 @@ func bambuSample() checkerdef.CheckSpec {
 			Topic:          "device/SERIAL_NUMBER/report",
 			RequestTopic:   "device/SERIAL_NUMBER/request",
 			RequestPayload: `{"pushing":{"sequence_id":"0","command":"pushall"}}`,
-			WaitForPath:    "$.print.gcode_state",
+			WaitForPath:    bambuGcodeState,
+			// The full report is about 5 KB, mostly AMS spool details: keep
+			// what says how the print is going.
+			OutputPaths: []string{
+				bambuGcodeState,
+				"$.print.print_error",
+				"$.print.mc_percent",
+				"$.print.mc_remaining_time",
+				"$.print.layer_num",
+				"$.print.total_layer_num",
+				"$.print.subtask_name",
+				"$.print.hms",
+			},
 			JSONPathAssertions: &httpconfig.AssertionNode{
 				Type: httpconfig.NodeTypeAnd,
 				Children: []httpconfig.AssertionNode{
 					{
 						Type:     httpconfig.NodeTypeAssertion,
-						Path:     "$.print.gcode_state",
+						Path:     bambuGcodeState,
 						Operator: httpconfig.OpNeq,
 						Value:    "FAILED",
 					},

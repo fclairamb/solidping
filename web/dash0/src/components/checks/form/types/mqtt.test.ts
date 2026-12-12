@@ -30,6 +30,7 @@ describe("mqttModule", () => {
         operator: "eq",
         value: "0",
       },
+      outputPaths: ["$.print.gcode_state", "$.print.mc_percent"],
     };
 
     const { config, errors } = mqttModule.toConfig(

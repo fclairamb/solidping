@@ -1263,7 +1263,9 @@
     "mqttRequestTopic": "请求主题（可选）",
     "mqttRequestPayload": "请求内容（可选）",
     "mqttWaitForPath": "等待 JSON 路径（可选）",
-    "mqttWaitForPathHelp": "不是 JSON 或缺少此路径的消息会被跳过，因此部分更新不会决定结果。"
+    "mqttWaitForPathHelp": "不是 JSON 或缺少此路径的消息会被跳过，因此部分更新不会决定结果。",
+    "mqttOutputPaths": "要保留的值（可选）",
+    "mqttOutputPathsHelp": "每行一个 JSON 路径。设置后，每个结果只保留这些值，而不是整条消息。"
   },
   "misc": {
     "serverNameSniOptional": "服务器名称（SNI，可选）",
