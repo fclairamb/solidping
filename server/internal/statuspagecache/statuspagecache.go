@@ -41,6 +41,12 @@
 // copy adds nothing a reader could notice, and that claim only survives if the
 // two numbers cannot drift apart unnoticed.
 //
+// The page's own refresh interval (spec 2026-12-12-01) sets the max-age of the
+// page, summary and publications reads through PageMaxAgeFor, clamped to
+// [PageMemoTTL, PageMaxAge]; the grace window is min(PageStaleWhileRevalidate,
+// max-age / 2), so a 15 s page is never served 30 s stale. Gated pages stay
+// `private, no-store` whatever the interval.
+//
 // stale-while-revalidate is on the PUBLIC directive only. A gated page answers
 // `private, no-store`, and a grace window on a body nothing may store is
 // meaningless; the pinning tests assert the absence.
@@ -114,6 +120,20 @@ const VaryGated = "Cookie, Authorization, " + VaryPublic
 // failing at its one job.
 const PageMaxAge = 60 * time.Second
 
+// PageMaxAgeFor is the freshness budget of a page-data read (page, summary,
+// publications) for a page refreshing every intervalSeconds (spec
+// 2026-12-12-01): the interval clamped to [PageMemoTTL, PageMaxAge], and
+// PageMaxAge when the interval is 0 ("off") or unknown. A shorter interval than
+// the memo could only re-read the memo, a longer one is capped so an incident is
+// never hidden for more than a minute. The badge keeps PageMaxAge.
+func PageMaxAgeFor(intervalSeconds int) time.Duration {
+	if intervalSeconds <= 0 {
+		return PageMaxAge
+	}
+
+	return min(max(time.Duration(intervalSeconds)*time.Second, PageMemoTTL), PageMaxAge)
+}
+
 // PageMemoTTL is how long the SERVER may reuse a computed public status-page
 // view before recomputing it (spec 2026-09-22-09). It sits here, next to
 // PageMaxAge, because the two are one freshness story told at two layers and
@@ -167,7 +187,7 @@ func Control(visibility string, maxAge time.Duration) string {
 	}
 
 	return "public, max-age=" + strconv.Itoa(int(maxAge.Seconds())) +
-		", stale-while-revalidate=" + strconv.Itoa(int(PageStaleWhileRevalidate.Seconds()))
+		", stale-while-revalidate=" + strconv.Itoa(int(min(PageStaleWhileRevalidate, maxAge/2).Seconds()))
 }
 
 // Apply writes Cache-Control and Vary onto a public status-page response.

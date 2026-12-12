@@ -57,6 +57,7 @@ func newHandlerTestEnv(t *testing.T) *handlerTestEnv {
 	group.GET("/:uid", handler.GetIntegration)
 	group.PATCH("/:uid", handler.UpdateIntegration)
 	group.DELETE("/:uid", handler.DeleteIntegration)
+	group.POST("/:uid/rotate-secret", handler.RotateWebhookSecret)
 
 	return &handlerTestEnv{router: router, svc: svc, org: org}
 }
@@ -174,10 +175,11 @@ func TestDeleteKubernetesConnectionAdminSucceeds(t *testing.T) {
 	r.Equal(http.StatusNoContent, rec.Code)
 }
 
-// TestCreateNotificationChannelNonAdminAllowed guards the boundary: notification
-// channels (here a webhook) stay self-service, so a non-admin can still create
-// one. The admin guard must apply only to source-type (cluster) connections.
-func TestCreateNotificationChannelNonAdminAllowed(t *testing.T) {
+// TestNotificationChannelWritesRequireAdmin guards GHSA-jccr-gw48-wq9m at the
+// handler level: notification channels are no longer self-service, so a
+// `user` or `viewer` cannot create, update, rotate or delete one, even when
+// the handler is wired without the RequireOrgAdmin route floor.
+func TestNotificationChannelWritesRequireAdmin(t *testing.T) {
 	t.Parallel()
 
 	r := require.New(t)
@@ -188,26 +190,28 @@ func TestCreateNotificationChannelNonAdminAllowed(t *testing.T) {
 		Name:     "hook",
 		Settings: map[string]any{"webhook_url": "https://example.com/hook"},
 	}
-	rec := env.do(t, "viewer", http.MethodPost, env.basePath(), body)
-	r.Equal(http.StatusCreated, rec.Code)
-	r.Contains(rec.Body.String(), `"type":"webhook"`)
-}
 
-// TestDeleteNotificationChannelNonAdminAllowed mirrors the create boundary for
-// delete: a non-admin can delete their own notification channel.
-func TestDeleteNotificationChannelNonAdminAllowed(t *testing.T) {
-	t.Parallel()
-
-	r := require.New(t)
-	env := newHandlerTestEnv(t)
-
-	conn, err := env.svc.CreateIntegration(t.Context(), env.org.Slug, integrations.CreateIntegrationRequest{
-		Type:     "webhook",
-		Name:     "hook",
-		Settings: map[string]any{"webhook_url": "https://example.com/hook"},
-	})
+	conn, err := env.svc.CreateIntegration(t.Context(), env.org.Slug, body)
 	r.NoError(err)
 
-	rec := env.do(t, "viewer", http.MethodDelete, env.basePath()+"/"+conn.UID, nil)
-	r.Equal(http.StatusNoContent, rec.Code)
+	path := env.basePath() + "/" + conn.UID
+
+	for _, role := range []string{"user", "viewer"} {
+		r.Equal(http.StatusForbidden, env.do(t, role, http.MethodPost, env.basePath(), body).Code, role)
+		r.Equal(http.StatusForbidden,
+			env.do(t, role, http.MethodPatch, path, map[string]any{"enabled": false}).Code, role)
+		r.Equal(http.StatusForbidden, env.do(t, role, http.MethodPost, path+"/rotate-secret", nil).Code, role)
+		r.Equal(http.StatusForbidden, env.do(t, role, http.MethodDelete, path, nil).Code, role)
+	}
+
+	// The channel is untouched.
+	stored, err := env.svc.GetIntegration(t.Context(), env.org.Slug, conn.UID)
+	r.NoError(err)
+	r.True(stored.Enabled)
+
+	// Positive control: an admin can do all four.
+	r.Equal(http.StatusCreated, env.do(t, "admin", http.MethodPost, env.basePath(), body).Code)
+	r.Equal(http.StatusOK, env.do(t, "admin", http.MethodPatch, path, map[string]any{"enabled": false}).Code)
+	r.Equal(http.StatusOK, env.do(t, "admin", http.MethodPost, path+"/rotate-secret", nil).Code)
+	r.Equal(http.StatusNoContent, env.do(t, "admin", http.MethodDelete, path, nil).Code)
 }

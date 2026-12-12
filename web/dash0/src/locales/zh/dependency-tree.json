@@ -3,6 +3,10 @@
   "purpose": "查看监控项之间的依赖关系——了解哪些正常、故障从哪里开始。",
   "actions": {
     "fit": "适应窗口",
+    "copyMermaid": "复制为 Mermaid",
+    "copyMermaidTitle": "将依赖关系图复制为 Mermaid 流程图代码，可粘贴到文档中或提供给 AI 代理",
+    "copyMermaidDone": "已复制 Mermaid 图",
+    "copyMermaidFailed": "无法复制 Mermaid 图",
     "zoomIn": "放大",
     "zoomOut": "缩小",
     "clearFocus": "清除焦点",

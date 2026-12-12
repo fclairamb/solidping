@@ -624,7 +624,7 @@ func (h *Handler) ViewStatusPage(writer http.ResponseWriter, req *http.Request) 
 		return h.handlePublicError(writer, req, err)
 	}
 
-	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAgeFor(page.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, page)
 }
@@ -643,7 +643,7 @@ func (h *Handler) ViewDefaultStatusPage(writer http.ResponseWriter, req *http.Re
 		return h.handlePublicError(writer, req, err)
 	}
 
-	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), page.Visibility, statuspagecache.PageMaxAgeFor(page.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, page)
 }
@@ -706,7 +706,8 @@ func (h *Handler) ViewStatusPageSummary(writer http.ResponseWriter, req *http.Re
 		GeneratedAt: time.Now().UTC(),
 	}
 
-	statuspagecache.Apply(writer.Header(), summary.Visibility, statuspagecache.PageMaxAge)
+	statuspagecache.Apply(writer.Header(), summary.Visibility,
+		statuspagecache.PageMaxAgeFor(summary.RefreshIntervalSeconds))
 
 	return h.WriteJSON(writer, http.StatusOK, response)
 }
@@ -935,18 +936,8 @@ func (h *Handler) handleCreatePageError(writer http.ResponseWriter, request *htt
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{Name: fieldSlug, Message: slugValidationMsg},
 		})
-	case errors.Is(err, ErrInvalidAutoResolve):
-		return h.WriteValidationError(writer, "Invalid auto-resolve policy", []base.ValidationErrorField{
-			{Name: "autoResolve", Message: "Must be one of: always, if_untouched, never"},
-		})
-	case errors.Is(err, ErrInvalidAutoPublishDelay):
-		return h.WriteValidationError(writer, "Invalid auto-publish delay", []base.ValidationErrorField{
-			{Name: "autoPublishDelaySeconds", Message: "Must be between 0 and 86400"},
-		})
-	case errors.Is(err, ErrInvalidMaintenanceDays):
-		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
-			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
-		})
+	case isPageSettingsError(err):
+		return h.writePageSettingsError(writer, err)
 	case errors.Is(err, ErrInvalidHistoryPeriod):
 		return h.WriteValidationError(writer, "Invalid history period", []base.ValidationErrorField{
 			{Name: fieldHistoryPeriod, Message: historyPeriodMsg},
@@ -996,18 +987,8 @@ func (h *Handler) handleUpdatePageError(writer http.ResponseWriter, request *htt
 		return h.WriteValidationError(writer, "Invalid slug format", []base.ValidationErrorField{
 			{Name: fieldSlug, Message: slugValidationMsg},
 		})
-	case errors.Is(err, ErrInvalidAutoResolve):
-		return h.WriteValidationError(writer, "Invalid auto-resolve policy", []base.ValidationErrorField{
-			{Name: "autoResolve", Message: "Must be one of: always, if_untouched, never"},
-		})
-	case errors.Is(err, ErrInvalidAutoPublishDelay):
-		return h.WriteValidationError(writer, "Invalid auto-publish delay", []base.ValidationErrorField{
-			{Name: "autoPublishDelaySeconds", Message: "Must be between 0 and 86400"},
-		})
-	case errors.Is(err, ErrInvalidMaintenanceDays):
-		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
-			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
-		})
+	case isPageSettingsError(err):
+		return h.writePageSettingsError(writer, err)
 	case errors.Is(err, ErrInvalidHistoryPeriod):
 		return h.WriteValidationError(writer, "Invalid history period", []base.ValidationErrorField{
 			{Name: fieldHistoryPeriod, Message: historyPeriodMsg},
@@ -1250,5 +1231,35 @@ func (h *Handler) handleUnlockError(writer http.ResponseWriter, request *http.Re
 			"Too many attempts. Please try again in a few minutes.")
 	default:
 		return h.WriteInternalError(writer, request, err)
+	}
+}
+
+// isPageSettingsError reports whether err is one of the page-settings
+// validation errors writePageSettingsError renders.
+func isPageSettingsError(err error) bool {
+	return errors.Is(err, ErrInvalidAutoResolve) || errors.Is(err, ErrInvalidAutoPublishDelay) ||
+		errors.Is(err, ErrInvalidRefreshInterval) || errors.Is(err, ErrInvalidMaintenanceDays)
+}
+
+// writePageSettingsError renders the 422 of a rejected auto-publication,
+// refresh-interval or maintenance-horizon setting.
+func (h *Handler) writePageSettingsError(writer http.ResponseWriter, err error) error {
+	switch {
+	case errors.Is(err, ErrInvalidAutoResolve):
+		return h.WriteValidationError(writer, "Invalid auto-resolve policy", []base.ValidationErrorField{
+			{Name: "autoResolve", Message: "Must be one of: always, if_untouched, never"},
+		})
+	case errors.Is(err, ErrInvalidAutoPublishDelay):
+		return h.WriteValidationError(writer, "Invalid auto-publish delay", []base.ValidationErrorField{
+			{Name: "autoPublishDelaySeconds", Message: "Must be between 0 and 86400"},
+		})
+	case errors.Is(err, ErrInvalidRefreshInterval):
+		return h.WriteValidationError(writer, "Invalid refresh interval", []base.ValidationErrorField{
+			{Name: "refreshIntervalSeconds", Message: "Must be one of: 0, 15, 30, 60, 300"},
+		})
+	default:
+		return h.WriteValidationError(writer, "Invalid maintenance days", []base.ValidationErrorField{
+			{Name: "maintenanceUpcomingDays", Message: maintenanceDaysMsg},
+		})
 	}
 }

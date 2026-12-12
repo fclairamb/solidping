@@ -22,6 +22,10 @@ The same file is available from the API:
 curl -H "Authorization: Bearer $TOKEN" https://solidping.acme.com/api/v1/auth/me/export
 ```
 
+`$TOKEN` is a session token (from the dashboard or `sp auth login`). A personal
+access token is bound to one organization while the export covers all of them,
+so it gets `403 PAT_FORBIDDEN`.
+
 Checks, incidents and results belong to the organization, not to the person:
 export them from the organization.
 

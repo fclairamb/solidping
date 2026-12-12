@@ -473,6 +473,13 @@ func (h *Handler) CreateToken(writer http.ResponseWriter, req *http.Request) err
 		})
 	}
 
+	// A PAT may mint a PAT (CI rotates its own token), but never one that
+	// outlives it: otherwise revoking or letting it expire changes nothing.
+	if err := CheckPATChildExpiry(req.Context(), claims, createReq.ExpiresAt); err != nil {
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodePATForbidden,
+			PATOutlivesParentMessage, err)
+	}
+
 	resp, err := h.svc.CreatePAT(req.Context(), orgSlug, claims.UserUID, createReq)
 	if err != nil {
 		return h.handleTokenError(writer, req, err, http.StatusNotFound)

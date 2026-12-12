@@ -50,6 +50,10 @@ import {
 import { notificationStatusVariant } from "@/lib/notifications";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  IntegrationsAdminOnlyNote,
+  isPermissionDenied,
+} from "@/components/integrations/admin-only-note";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute(
@@ -286,6 +290,9 @@ function IntegrationDetailPage() {
   const { org, integrationUid } = Route.useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  // Every integration write is admin-only (GHSA-jccr-gw48-wq9m): a member
+  // reads the integration and can send a test, nothing more.
+  const canManage = Boolean(user?.isAdmin);
 
   const { data: integration, isLoading } = useIntegration(org, integrationUid);
   const update = useUpdateIntegration(org, integrationUid);
@@ -304,7 +311,7 @@ function IntegrationDetailPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form || form.isValid === false) return;
+    if (!canManage || !form || form.isValid === false) return;
     try {
       await update.mutateAsync({
         name: form.name,
@@ -313,8 +320,12 @@ function IntegrationDetailPage() {
         settings: form.settings,
       });
       toast.success(t("saved", "Integration updated"));
-    } catch {
-      toast.error(t("saveFailed", "Failed to update integration"));
+    } catch (err) {
+      toast.error(
+        isPermissionDenied(err)
+          ? t("permissionDenied", { ns: "common" })
+          : t("saveFailed", "Failed to update integration"),
+      );
     }
   };
 
@@ -323,8 +334,12 @@ function IntegrationDetailPage() {
       await remove.mutateAsync(integrationUid);
       toast.success(t("deleted", "Integration deleted"));
       navigate({ to: "/orgs/$org/integrations", params: { org } });
-    } catch {
-      toast.error(t("deleteFailed", "Delete failed"));
+    } catch (err) {
+      toast.error(
+        isPermissionDenied(err)
+          ? t("permissionDenied", { ns: "common" })
+          : t("deleteFailed", "Delete failed"),
+      );
     }
   };
 
@@ -362,14 +377,17 @@ function IntegrationDetailPage() {
                 <ArrowLeft />
               </Link>
             </Button>
-            <Button
-              variant="destructive"
-              onClick={() => setDeleteOpen(true)}
-              aria-label={deleteLabel}
-            >
-              <Trash2 />
-              <span className="hidden sm:inline">{deleteLabel}</span>
-            </Button>
+            {canManage && (
+              <Button
+                variant="destructive"
+                onClick={() => setDeleteOpen(true)}
+                aria-label={deleteLabel}
+                data-testid="integration-delete"
+              >
+                <Trash2 />
+                <span className="hidden sm:inline">{deleteLabel}</span>
+              </Button>
+            )}
           </>
         }
       />
@@ -390,6 +408,10 @@ function IntegrationDetailPage() {
         </Alert>
       )}
 
+      {!canManage && (
+        <IntegrationsAdminOnlyNote testId="integration-admin-only-note" />
+      )}
+
       <div className="rounded-md border bg-card p-4">
         <p className="mb-4 text-sm text-muted-foreground">
           {t(
@@ -406,6 +428,7 @@ function IntegrationDetailPage() {
             channelUid={integrationUid}
             canTest={!isDirty}
           />
+          {canManage && (
           <div className="flex justify-end">
             <Button
               type="submit"
@@ -429,6 +452,7 @@ function IntegrationDetailPage() {
               </span>
             </Button>
           </div>
+          )}
         </form>
       </div>
 

@@ -115,3 +115,22 @@ func TestResourceSelectorFilterAndEqual(t *testing.T) {
 	r.Equal(3, resource.Position)
 	r.False(NewStatusPageResource("section", "check", 0).IsAggregate())
 }
+
+func TestRefreshIntervalDefaults(t *testing.T) {
+	t.Parallel()
+
+	page := NewStatusPage("org", "Name", "slug")
+	if page.RefreshIntervalSeconds != DefaultRefreshIntervalSeconds {
+		t.Fatalf("default = %d", page.RefreshIntervalSeconds)
+	}
+
+	for _, ok := range StatusPageRefreshIntervals {
+		if !IsValidRefreshInterval(ok) {
+			t.Fatalf("%d should be valid", ok)
+		}
+	}
+
+	if IsValidRefreshInterval(45) || IsValidRefreshInterval(-1) {
+		t.Fatal("45 and -1 must be invalid")
+	}
+}

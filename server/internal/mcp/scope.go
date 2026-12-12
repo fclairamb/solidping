@@ -3,7 +3,6 @@ package mcp
 import (
 	"context"
 
-	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/auth"
 )
 
@@ -69,7 +68,8 @@ func isMCPReadOnly(claims *auth.Claims) bool {
 // unresolvable step — unknown user, unknown org, no membership — is a refusal:
 // the gate fails closed.
 func (h *Handler) mutationRoleDenial(ctx context.Context, orgSlug, tool string, claims *auth.Claims) string {
-	denial := "Tool " + tool + " requires the user role in this organization"
+	required := toolRequiredWriteRole(tool)
+	denial := "Tool " + tool + " requires the " + string(required) + " role in this organization"
 
 	if claims == nil || h.dbService == nil {
 		return denial
@@ -95,7 +95,7 @@ func (h *Handler) mutationRoleDenial(ctx context.Context, orgSlug, tool string, 
 		return denial
 	}
 
-	if !member.Role.AtLeast(models.MemberRoleUser) {
+	if !member.Role.AtLeast(required) {
 		return denial
 	}
 
