@@ -27,13 +27,16 @@ type scenario struct {
 	// Caveat is appended to the result — typically what the scenario cannot
 	// measure. A caveat that does not reach the report does not exist.
 	Caveat string
-	// LocalOnly marks a scenario that cannot run in a container (embedded
-	// Postgres downloads a distribution at boot).
+	// LocalOnly marks a scenario that cannot run in a container (it reaches
+	// the dev Postgres on the host's localhost).
 	LocalOnly bool
 	// WarmUp, when non-zero, replaces -warmup for this scenario: a scenario
 	// that measures a fixed moment after boot must not move with the flag.
 	WarmUp time.Duration
 }
+
+// devPostgresURL is the database docker-compose.dev.yml creates (init-db.sh).
+const devPostgresURL = "postgres://solidping:solidping@localhost:55432/solidping?sslmode=disable"
 
 // freshBootWarmUp is the moment the fresh-boot scenario measures: 60 s after a
 // first boot on an empty database (spec 2026-10-12-04).
@@ -108,9 +111,9 @@ func allScenarios() []scenario {
 		},
 		{
 			Name:      "idle-api-postgres",
-			Env:       map[string]string{"SP_DB_TYPE": "postgres-embedded", "SP_NODE_ROLE": "api"},
+			Env:       map[string]string{"SP_DB_TYPE": "postgres", "SP_DB_URL": devPostgresURL, "SP_NODE_ROLE": "api"},
 			LocalOnly: true,
-			Caveat:    "embedded Postgres downloads and runs its own distribution, so this scenario is local-mode only",
+			Caveat:    "uses the docker-compose.dev.yml Postgres on localhost (docker compose -f docker-compose.dev.yml up -d postgres), so this scenario is local-mode only",
 		},
 		checksScenario(100),
 		checksScenario(200),

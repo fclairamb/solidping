@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net"
 	"net/url"
@@ -143,8 +142,6 @@ func databaseDescription(dbCfg *config.DatabaseConfig, runMode string) string {
 		}
 
 		return dbCfg.Type
-	case config.DatabaseTypePostgresEmbedded:
-		return fmt.Sprintf("%s localhost:%d", dbCfg.Type, embeddedPostgresPort)
 	default:
 		return dbCfg.Type
 	}

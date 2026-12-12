@@ -19,7 +19,7 @@ SolidPing is configured primarily through environment variables. All environment
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SP_DB_TYPE` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory`, `postgres-embedded` |
+| `SP_DB_TYPE` | `sqlite` | Database type: `postgres`, `sqlite`, `sqlite-memory` |
 | `SP_DB_URL` | - | PostgreSQL connection string |
 | `SP_DB_DIR` | `.` | SQLite database directory |
 | `SP_DB_RESET` | `false` | Reset database on startup |
