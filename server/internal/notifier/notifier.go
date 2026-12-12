@@ -103,7 +103,7 @@ func New(db *bun.DB, dbType string, connString string, logger *slog.Logger) (Eve
 	}
 
 	switch dbType {
-	case "postgres", "postgres-embedded":
+	case "postgres":
 		return NewPgEventNotifier(db, connString, logger)
 	default: // "sqlite", "sqlite-memory", or any other
 		return NewLocalEventNotifier(), nil

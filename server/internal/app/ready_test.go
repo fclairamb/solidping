@@ -120,12 +120,6 @@ func TestDatabaseDescription(t *testing.T) {
 			"",
 			"postgres",
 		},
-		{
-			"embedded postgres",
-			&config.DatabaseConfig{Type: config.DatabaseTypePostgresEmbedded},
-			"",
-			"postgres-embedded localhost:5433",
-		},
 	}
 
 	for _, tc := range testCases {

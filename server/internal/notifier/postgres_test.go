@@ -407,21 +407,6 @@ func TestPgEventNotifier_factory(t *testing.T) {
 		_, ok := notifier.(*PgEventNotifier)
 		assert.True(t, ok, "Expected PgEventNotifier for postgres type")
 	})
-
-	//nolint:lll // Test name clarity over line length
-	t.Run("creates_PgEventNotifier_for_postgres-embedded", func(t *testing.T) { //nolint:paralleltest // Test uses different database types
-		notifier, err := New(db, "postgres-embedded", connString, logger)
-		require.NoError(t, err)
-		require.NotNil(t, notifier)
-
-		defer func() {
-			_ = notifier.Close()
-		}()
-
-		// Should be PgEventNotifier
-		_, ok := notifier.(*PgEventNotifier)
-		assert.True(t, ok, "Expected PgEventNotifier for postgres-embedded type")
-	})
 }
 
 //nolint:tparallel // Test subtests are properly parallelized
