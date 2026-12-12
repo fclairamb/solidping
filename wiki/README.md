@@ -140,6 +140,7 @@ Operational procedures for diagnosing the running system.
 
 ## Research
 
+- [research/ai-ops-agents.md](research/ai-ops-agents.md) — AI SRE agents (2026-12): how vendors give agents per-service context, runbooks and memory, and gate remediation with autonomy levels, approvals and audit; input for the ops knowledge spec
 - [research/alerting-patterns.md](research/alerting-patterns.md) — Monitoring & alerting design ideas distilled from BetterStack and Hyperping research; input for future specs (May 2026)
 - [research/screenshot-tools.md](research/screenshot-tools.md) — Go screenshot tools comparison (chromedp, Rod, gowitness, gochro) — recommended Rod at the time; **note the shipped browser checker actually uses chromedp**, so treat this as a historical evaluation
 - [research/market-feedback.md](research/market-feedback.md) — What users hate, want, and will pay for: public sentiment about uptime/incident tools from HN, Indie Hackers, dev.to and review aggregators (complements `competitors/`, which covers what the tools *do*)
