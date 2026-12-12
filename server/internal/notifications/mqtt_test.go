@@ -2,8 +2,12 @@ package notifications
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
+	"log/slog"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"sync"
 	"testing"
@@ -12,8 +16,10 @@ import (
 	"github.com/eclipse/paho.mqtt.golang/packets"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/app/services"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/egress"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 )
 
 // mqttPublished is one PUBLISH the fake broker received.
@@ -26,7 +32,9 @@ type mqttPublished struct {
 
 // mqttFakeBroker is a minimal MQTT 3.1.1 broker recording every PUBLISH.
 type mqttFakeBroker struct {
-	refuse byte // CONNACK return code
+	refuse    byte        // CONNACK return code
+	dropOnPub bool        // closes the connection on PUBLISH
+	tlsConfig *tls.Config // serves mqtts when set
 
 	mu        sync.Mutex
 	published []mqttPublished
@@ -42,6 +50,12 @@ func (b *mqttFakeBroker) start(t *testing.T) string {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = lis.Close() })
 
+	scheme := "mqtt"
+	if b.tlsConfig != nil {
+		lis = tls.NewListener(lis, b.tlsConfig)
+		scheme = "mqtts"
+	}
+
 	go func() {
 		for {
 			conn, acceptErr := lis.Accept()
@@ -56,7 +70,7 @@ func (b *mqttFakeBroker) start(t *testing.T) string {
 	addr, ok := lis.Addr().(*net.TCPAddr)
 	require.True(t, ok)
 
-	return "mqtt://127.0.0.1:" + strconv.Itoa(addr.Port)
+	return scheme + "://127.0.0.1:" + strconv.Itoa(addr.Port)
 }
 
 func (b *mqttFakeBroker) serve(conn net.Conn) {
@@ -83,6 +97,10 @@ func (b *mqttFakeBroker) serve(conn net.Conn) {
 				return
 			}
 		case *packets.PublishPacket:
+			if b.dropOnPub {
+				return
+			}
+
 			b.mu.Lock()
 			b.published = append(b.published, mqttPublished{
 				Topic: p.TopicName, Payload: p.Payload, Retain: p.Retain, QoS: p.Qos,
@@ -457,4 +475,100 @@ func TestValidateMQTTSettings(t *testing.T) {
 
 	_, err := parseMQTTSettings(models.JSONMap{})
 	r.ErrorIs(err, ErrMQTTBrokerURLNotConfigured)
+}
+
+// selfSignedTLSConfig borrows the self-signed certificate of an httptest TLS
+// server.
+func selfSignedTLSConfig(t *testing.T) *tls.Config {
+	t.Helper()
+
+	srv := httptest.NewUnstartedServer(http.NotFoundHandler())
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+
+	return &tls.Config{Certificates: srv.TLS.Certificates, MinVersion: tls.VersionTLS12}
+}
+
+func TestMQTTSender_TLSBroker(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	broker := &mqttFakeBroker{tlsConfig: selfSignedTLSConfig(t)}
+	url := broker.start(t)
+
+	// The self-signed certificate is refused unless verification is skipped.
+	err := (&MQTTSender{}).Send(context.Background(), newJobCtx(),
+		mqttTestPayload(eventTypeIncidentCreated, models.JSONMap{"broker_url": url}))
+	r.ErrorIs(err, errMQTTPublishFailed)
+
+	r.NoError((&MQTTSender{}).Send(context.Background(), newJobCtx(),
+		mqttTestPayload(eventTypeIncidentCreated, models.JSONMap{
+			"broker_url": url, "tls_skip_verify": true, "qos": 1,
+		})))
+	r.Len(broker.messages(), 2)
+}
+
+func TestMQTTSender_BrokerDropsOnPublish(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	broker := &mqttFakeBroker{dropOnPub: true}
+	url := broker.start(t)
+
+	err := (&MQTTSender{}).Send(context.Background(), newJobCtx(),
+		mqttTestPayload(eventTypeIncidentCreated, models.JSONMap{"broker_url": url, "qos": 1}))
+	r.ErrorIs(err, errMQTTPublishFailed)
+}
+
+func TestMQTTSender_SendRejectsBadSettings(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	enforcing := &jobdef.JobContext{
+		Logger:   slog.Default(),
+		Services: &services.Registry{EgressGuard: egress.New(false)},
+	}
+
+	tests := []struct {
+		name     string
+		jctx     *jobdef.JobContext
+		settings models.JSONMap
+		want     error
+	}{
+		{name: "no broker", jctx: newJobCtx(), settings: models.JSONMap{}, want: ErrMQTTBrokerURLNotConfigured},
+		{
+			name: "bad qos", jctx: newJobCtx(), settings: models.JSONMap{"broker_url": "mqtt://b", "qos": 5},
+			want: ErrMQTTQoSInvalid,
+		},
+		{
+			name: "bad scheme", jctx: newJobCtx(), settings: models.JSONMap{"broker_url": "http://b"},
+			want: ErrMQTTBrokerURLInvalid,
+		},
+		{
+			name: "private broker under policy", jctx: enforcing, settings: models.JSONMap{"broker_url": "mqtt://127.0.0.1"},
+			want: ErrMQTTBrokerURLInvalid,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := (&MQTTSender{}).Send(ctx, tt.jctx, mqttTestPayload(eventTypeIncidentCreated, tt.settings))
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+func TestMQTTSender_Registered(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	sender, ok := GetSender(models.ConnectionTypeMQTT)
+	r.True(ok)
+	r.IsType(&MQTTSender{}, sender)
+	r.True(models.CapabilitiesFor(models.ConnectionTypeMQTT).CanNotify)
 }
