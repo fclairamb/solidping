@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"testing"
 	"time"
 
@@ -30,11 +31,10 @@ func TestObserveAgentRelease(t *testing.T) {
 		Period: timeutils.Duration(30 * time.Second),
 		Config: models.JSONMap{"timeout": "10s"},
 	}
-	execStart := time.Now().Add(-2 * time.Minute)
-
 	t.Run("lost lease", func(t *testing.T) {
 		t.Parallel()
 
+		execStart := time.Now().Add(-2 * time.Minute)
 		before := testutil.ToFloat64(prommetrics.CheckLeaseLost.WithLabelValues(region))
 		logs := &bytes.Buffer{}
 		err := fmt.Errorf("failed to release lease: %w", checkjobsvc.ErrJobClaimedByAnother)
@@ -49,8 +49,12 @@ func TestObserveAgentRelease(t *testing.T) {
 		require.Contains(t, out, "agent_uid=agent-1")
 		require.Contains(t, out, "check_uid=check-1")
 		require.Contains(t, out, "region="+region)
-		require.Contains(t, out, "since_exec_start=2m")
-		require.Contains(t, out, "result_delay=1m57")
+		// The subtests run in parallel, so only bounds and the difference of
+		// the two timings (the reported duration) are stable.
+		since := logDuration(t, out, "since_exec_start")
+		delay := logDuration(t, out, "result_delay")
+		require.GreaterOrEqual(t, since, 2*time.Minute)
+		require.Equal(t, 3*time.Second, since-delay)
 		require.Contains(t, out, "timeout=10s")
 		require.InDelta(t, 1.0, testutil.ToFloat64(prommetrics.CheckLeaseLost.WithLabelValues(region))-before, 0)
 	})
@@ -75,4 +79,17 @@ func TestObserveAgentRelease(t *testing.T) {
 
 		require.Empty(t, logs.String())
 	})
+}
+
+// logDuration returns the duration attribute key of a text log line.
+func logDuration(t *testing.T, line, key string) time.Duration {
+	t.Helper()
+
+	match := regexp.MustCompile(`\b` + key + `=(\S+)`).FindStringSubmatch(line)
+	require.Len(t, match, 2, "no %s in %q", key, line)
+
+	value, err := time.ParseDuration(match[1])
+	require.NoError(t, err)
+
+	return value
 }
