@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   collapseToDepth,
   focusNeighborhood,
+  HOP_RADIUS,
   layoutDependencyTree,
   rootsOf,
   sampleEdgePath,
@@ -19,6 +20,9 @@ import {
 // previous hand-rolled module failed the second one (a multi-layer edge was
 // drawn straight through an intermediate card) and produced long shared rails
 // that read as crossings — see spec 2026-12-06-01.
+
+/** Crossings of the 20-check fixture below, with the current ELK settings. */
+const CROSSINGS_20_CHECKS = 7;
 
 function node(name: string): LayoutInputNode {
   return { uid: `u-${name}`, name };
@@ -244,6 +248,65 @@ describe("layoutDependencyTree — no card is ever drawn over", () => {
       }
     }
     expect(edgeNodeIntersections(layout, edges)).toEqual([]);
+  });
+});
+
+describe("layoutDependencyTree — crossings", () => {
+  // A fixed pseudo-random DAG: 20 checks, 30 edges, a third of them soft.
+  // Edges always point from a lower to a higher index, so it has no cycle.
+  function fixtureDag(count: number, edgeCount: number, seed: number) {
+    let state = seed;
+    const random = () => {
+      state = (state * 1103515245 + 12345) & 0x7fffffff;
+      return state / 0x7fffffff;
+    };
+    const nodes = Array.from({ length: count }, (_, i) => node(`n${String(i).padStart(2, "0")}`));
+    const seen = new Set<string>();
+    const edges: LayoutInputEdge[] = [];
+    while (edges.length < edgeCount) {
+      const a = Math.floor(random() * count);
+      const b = Math.floor(random() * count);
+      if (a === b) continue;
+      const parent = nodes[Math.min(a, b)].name;
+      const child = nodes[Math.max(a, b)].name;
+      if (seen.has(`${parent}>${child}`)) continue;
+      seen.add(`${parent}>${child}`);
+      edges.push(edge(parent, child, random() < 0.35 ? "soft" : "hard"));
+    }
+    return { nodes, edges };
+  }
+
+  it("keeps crossings down on a 20-check graph", async () => {
+    // Measured: 12 crossings with the model-order strategy alone, 7 when the
+    // thorough sweep is tried too. Pinned so a change that brings them back
+    // fails here.
+    const { nodes, edges } = fixtureDag(20, 30, 2);
+    const layout = await layoutDependencyTree(nodes, edges);
+    expect(layout.crossingCount).toBeLessThanOrEqual(CROSSINGS_20_CHECKS);
+    expect(edgeNodeIntersections(layout, edges)).toEqual([]);
+  });
+
+  it("draws a hop on the horizontal line at every crossing", async () => {
+    const { nodes, edges } = fixtureDag(20, 30, 2);
+    const layout = await layoutDependencyTree(nodes, edges);
+    expect(layout.crossingCount).toBeGreaterThan(0);
+    const hops = layout.edges.reduce((sum, e) => sum + (e.d.match(/ A /g)?.length ?? 0), 0);
+    // A crossing on a trunk shared by several edges is drawn once per edge.
+    expect(hops).toBeGreaterThanOrEqual(layout.crossingCount);
+    // A hop bulges up by its radius: some sampled point of a hopping edge
+    // sits above the line it is drawn on.
+    const hopping = layout.edges.find((e) => e.d.includes(" A "))!;
+    const [before] = hopping.d.split(" A ");
+    const lineY = sampleEdgePath(before).at(-1)!.y;
+    expect(Math.min(...sampleEdgePath(hopping.d, 1).map((p) => p.y))).toBeLessThan(lineY - HOP_RADIUS + 1);
+  });
+
+  it("does not hop at a junction where edges of one trunk split", async () => {
+    const nodes = [node("db"), node("api"), node("web"), node("jobs")];
+    const edges = [edge("db", "api"), edge("db", "web"), edge("db", "jobs")];
+    const layout = await layoutDependencyTree(nodes, edges);
+    expect(layout.crossingCount).toBe(0);
+    for (const path of layout.edges) expect(path.d).not.toContain(" A ");
   });
 });
 

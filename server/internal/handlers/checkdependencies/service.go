@@ -12,6 +12,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/pkg/depgraph"
 )
 
 // Sentinel errors returned by the service. The handler maps them to error codes.
@@ -158,6 +159,30 @@ type GraphEdge struct {
 type GraphResponse struct {
 	Nodes []GraphNode `json:"nodes"`
 	Edges []GraphEdge `json:"edges"`
+}
+
+// Mermaid renders the graph as a Mermaid flowchart (depgraph.Mermaid).
+func (g GraphResponse) Mermaid(opts depgraph.MermaidOptions) string {
+	nodes := make([]depgraph.Node, 0, len(g.Nodes))
+	for i := range g.Nodes {
+		n := &g.Nodes[i]
+		nodes = append(nodes, depgraph.Node{
+			UID:          n.UID,
+			Slug:         n.Slug,
+			Name:         n.Name,
+			Status:       n.Status,
+			Enabled:      n.Enabled,
+			OpenIncident: n.OpenIncident,
+		})
+	}
+
+	edges := make([]depgraph.Edge, 0, len(g.Edges))
+	for i := range g.Edges {
+		e := &g.Edges[i]
+		edges = append(edges, depgraph.Edge{ParentUID: e.ParentCheckUID, ChildUID: e.ChildCheckUID, Kind: e.Kind})
+	}
+
+	return depgraph.Mermaid(nodes, edges, opts)
 }
 
 // resolveCheck loads a check by uid or slug; missing → ErrCheckNotFound.
