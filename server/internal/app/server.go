@@ -148,6 +148,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/memlimit"
 	"github.com/fclairamb/solidping/server/internal/middleware"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/oauth"
 	"github.com/fclairamb/solidping/server/internal/plugintypes"
@@ -494,7 +495,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// owns the DB lookup + app_token decrypt so the checker package stays
 	// importable from unit tests without a live database. Mirrors the
 	// checkjs.ResolveChecker indirection pattern set up by the registry.
-	checkfreeboxline.SetConnectionResolver(newFreeboxConnectionResolver(dbService, credSvc))
+	checkfreeboxline.SetConnectionResolver(newFreeboxConnectionResolver(dbService, credSvc, cfg))
 
 	// Wire the kubernetes checker's clientset resolver. Same indirection: the
 	// resolver owns the DB lookup + credential decrypt (via the integrations
@@ -551,7 +552,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	checksSvc := checks.NewService(
 		dbService, svcList.EventNotifier, credSvc, entitlementsService)
 	checksSvc.SetDeploymentMode(cfg.Deployment.Mode)
-	checksSvc.SetActivationResolver(checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode))
+	checksSvc.SetActivationResolver(checkerdef.NewLiveActivationResolver(cfg))
 	checksSvc.SetEnvRefAllow(cfg.EnvRefAllowed)
 	checksSvc.SetLocalSocketAllowlist(cfg.Checkers.UnixSocketPaths)
 	checksSvc.SetDockerSocketAllowlist(cfg.Checkers.DockerSocketPaths)
@@ -1119,7 +1120,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// cfg.Checkers and installs it with checkjs.SetTypeEnabled, because this route
 	// setup is never reached by a standalone agent process. Same constructor,
 	// same pure input, so the two cannot diverge — keep them in step.
-	activationResolver := checkerdef.NewActivationResolver(&s.config.Checkers, s.config.Deployment.Mode)
+	activationResolver := checkerdef.NewLiveActivationResolver(s.config)
 	checkTypesService := checktypes.NewService(activationResolver, s.config.Server.BaseURL)
 
 	// MCP endpoint (auth via PAT token, org derived from token)
@@ -4695,6 +4696,8 @@ func (s *Server) InitializeSystemConfig(ctx context.Context, cfg *config.Config)
 	// loudly at boot (spec 2026-11-21-02).
 	systemconfig.WarnLocalLoginFailOpen(ctx, s.dbService, cfg)
 
+	warnUnknownPolicyIDs(ctx, cfg)
+
 	// Update the server's auth config if JWT secret changed
 	if cfg.Auth.JWTSecret != s.config.Auth.JWTSecret {
 		// The auth service was already created with the old secret.
@@ -5141,12 +5144,18 @@ var (
 // connection is missing, of the wrong type, or has no app_token (a
 // connection still in the pairing state).
 func newFreeboxConnectionResolver(
-	dbService db.Service, credSvc credentials.Service,
+	dbService db.Service, credSvc credentials.Service, cfg *config.Config,
 ) checkfreeboxline.ConnectionResolver {
 	return func(ctx context.Context, connectionUID string) (*checkfreeboxline.ResolvedConnection, error) {
 		conn, err := dbService.GetChannel(ctx, connectionUID)
 		if err != nil {
 			return nil, fmt.Errorf("get channel %s: %w", connectionUID, err)
+		}
+
+		// A data-source type the operator forbids stops being consumed too
+		// (spec 2026-12-12-06).
+		if policyErr := notifications.CheckTypeAllowed(cfg, conn.Type); policyErr != nil {
+			return nil, policyErr
 		}
 
 		if conn.Type != models.ConnectionTypeFreebox {

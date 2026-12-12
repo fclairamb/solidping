@@ -46,6 +46,10 @@ var (
 	ErrOrganizationNotFound = errors.New("organization not found")
 	// ErrConnectionNotFound is returned when a connection is not found.
 	ErrConnectionNotFound = errors.New("connection not found")
+	// ErrIntegrationTypeDisabled is returned when the integrations.enabled /
+	// integrations.disabled policy forbids the connection type.
+	ErrIntegrationTypeDisabled = errors.New("integration type is disabled on this deployment")
+
 	// ErrInvalidConnectionType is returned when an invalid connection type is provided.
 	ErrInvalidConnectionType = errors.New("invalid connection type")
 	// ErrFreeboxPairingFailed is returned when the Freebox pairing flow
@@ -265,6 +269,9 @@ type IntegrationResponse struct {
 	// LastDeliveryError is set when the most recent finished notification
 	// delivery through this integration failed (cleared by a later success).
 	LastDeliveryError *LastDeliveryError `json:"lastDeliveryError,omitempty"`
+	// DisabledReason is "server" when the operator's integration policy
+	// forbids this connection's type: it stays listed but does not send.
+	DisabledReason string `json:"disabledReason,omitempty"`
 }
 
 // LastDeliveryError describes the latest failed notification delivery of an
@@ -404,6 +411,10 @@ func (s *Service) ListIntegrations(
 	for _, conn := range connections {
 		item := toResponse(conn, false)
 		item.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+		if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
+			item.DisabledReason = "server"
+		}
+
 		response.Data = append(response.Data, item)
 	}
 
@@ -521,6 +532,10 @@ func (s *Service) CreateIntegration(
 		return nil, err
 	}
 
+	if err := s.checkTypePolicy(connType); err != nil {
+		return nil, err
+	}
+
 	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
 		return nil, err
 	}
@@ -585,6 +600,16 @@ func (s *Service) CreateIntegration(
 	}
 
 	return resp, nil
+}
+
+// checkTypePolicy refuses a connection type the operator's integration policy
+// forbids (create, update and test; delete and list stay open).
+func (s *Service) checkTypePolicy(connType models.ConnectionType) error {
+	if s.appConfig.IntegrationTypeAllowed(string(connType)) {
+		return nil
+	}
+
+	return fmt.Errorf("%w: %s", ErrIntegrationTypeDisabled, connType)
 }
 
 // validConnectionTypes is the set of accepted connection types.
@@ -1328,6 +1353,10 @@ func (s *Service) UpdateIntegration(
 	// Verify the connection belongs to the organization
 	if conn.OrganizationUID != org.UID {
 		return nil, ErrConnectionNotFound
+	}
+
+	if err := s.checkTypePolicy(conn.Type); err != nil {
+		return nil, err
 	}
 
 	update := &models.IntegrationUpdate{
@@ -2110,6 +2139,10 @@ func (s *Service) TestIntegration(
 ) (*IntegrationTestResult, error) {
 	conn, err := s.loadChannel(ctx, orgSlug, connectionUID)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := s.checkTypePolicy(conn.Type); err != nil {
 		return nil, err
 	}
 

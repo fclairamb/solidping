@@ -14,6 +14,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
 func bootWithConfig(ctx context.Context, t *testing.T, mutate func(cfg *config.Config)) (*Server, *httptest.Server) {
@@ -251,7 +252,7 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 	org := models.NewOrganization("freebox-res", "")
 	require.NoError(t, server.dbService.CreateOrganization(ctx, org))
 
-	resolve := newFreeboxConnectionResolver(server.dbService, server.services.Credentials)
+	resolve := newFreeboxConnectionResolver(server.dbService, server.services.Credentials, server.config)
 
 	_, err := resolve(ctx, "00000000-0000-0000-0000-000000000000")
 	require.ErrorContains(t, err, "get channel")
@@ -273,6 +274,11 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 	got, err := resolve(ctx, plain.UID)
 	require.NoError(t, err)
 	require.Equal(t, "tok", got.AppToken)
+
+	// A forbidden data-source type is no longer consumed (spec 2026-12-12-06).
+	forbidden := &config.Config{Integrations: config.IntegrationsConfig{Disabled: []string{"freebox"}}}
+	_, err = newFreeboxConnectionResolver(server.dbService, server.services.Credentials, forbidden)(ctx, plain.UID)
+	require.ErrorIs(t, err, notifications.ErrTypeDisabled)
 	require.True(t, strings.HasPrefix(got.BaseURL, "https://fb.test"))
 
 	// A private blob with encryption disabled cannot be read.

@@ -539,7 +539,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// which never runs that code — i.e. exactly where checks execute.
 	//
 	// Sibling construction site: app/server.go's `activationResolver`. Both are
-	// checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode) —
+	// checkerdef.NewLiveActivationResolver(cfg) —
 	// the same constructor over the same pure input — so they cannot diverge;
 	// keep them in step.
 	//
@@ -549,7 +549,7 @@ func newCheckWorker(cfg *config.Config, workerBackend backend.WorkerBackend) *Ch
 	// Agent semantics: an agent reads its OWN checkers.* config, not the
 	// control plane's, so it enforces the configuration of the host it runs on.
 	// An agent left at defaults enables every type.
-	activation := checkerdef.NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode)
+	activation := checkerdef.NewLiveActivationResolver(cfg)
 	checkjs.SetTypeEnabled(func(checkType checkerdef.CheckType) bool {
 		return activation.IsTypeEnabled(checkType, nil)
 	})

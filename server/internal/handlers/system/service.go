@@ -379,6 +379,10 @@ func (s *Service) SetParameter(ctx context.Context, key string, value any, secre
 		s.refreshSSO(ctx)
 	}
 
+	if systemconfig.IsPolicyParameterKey(key) {
+		s.refreshPolicy(ctx)
+	}
+
 	// Fetch the updated parameter to return
 	param, err := s.db.GetSystemParameter(ctx, key)
 	if err != nil {
@@ -407,6 +411,10 @@ func (s *Service) DeleteParameter(ctx context.Context, key string) error {
 		s.refreshSSO(ctx)
 	}
 
+	if systemconfig.IsPolicyParameterKey(key) {
+		s.refreshPolicy(ctx)
+	}
+
 	return nil
 }
 
@@ -420,6 +428,18 @@ func (s *Service) refreshSSO(ctx context.Context) {
 
 	if err := systemconfig.RefreshSSOConfig(ctx, s.db, s.appConfig); err != nil {
 		slog.WarnContext(ctx, "Failed to apply the saved SSO provider config", "error", err)
+	}
+}
+
+// refreshPolicy makes a saved check type / integration list live without a
+// restart (spec 2026-12-12-06); a failure is logged and retried by the TTL.
+func (s *Service) refreshPolicy(ctx context.Context) {
+	if s.appConfig == nil {
+		return
+	}
+
+	if err := systemconfig.RefreshPolicy(ctx, s.db, s.appConfig); err != nil {
+		slog.WarnContext(ctx, "Failed to apply the saved check type / integration policy", "error", err)
 	}
 }
 

@@ -287,6 +287,10 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteValidationError(writer, "Invalid connection type", []base.ValidationErrorField{
 			{Name: "type", Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},
 		})
+	case errors.Is(err, ErrIntegrationTypeDisabled):
+		return h.WriteValidationError(writer, "Integration type disabled", []base.ValidationErrorField{
+			{Name: "type", Message: err.Error()},
+		})
 	case errors.Is(err, ErrFreeboxNotPairing):
 		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict,
 			"Freebox channel is not in pairing state")

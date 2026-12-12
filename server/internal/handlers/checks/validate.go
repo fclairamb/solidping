@@ -451,7 +451,7 @@ func (s *Service) configValidationErrors(
 	// A plugin type this deployment's activation gate turns off (an unsafe
 	// exec/nagios type on a SaaS cloud node, spec 2026-10-17-05 §19) has no
 	// cloud worker to run it.
-	if err := s.validatePluginActivation(checkType, checkRegions); err != nil {
+	if err := s.validateTypeActivation(checkType, checkRegions); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -600,7 +600,7 @@ func (s *Service) validateLocalSocketConfig(cfg checkerdef.Config, checkRegions 
 
 // validateRegionGates runs the type gates that depend only on where a check
 // runs: host-local checks in SaaS (and their socket allowlist) and disabled
-// plugin types. A region-only PATCH runs them on its own, since it skips the
+// check types. A region-only PATCH runs them on its own, since it skips the
 // config validators; storedConfig is the check's current config, which says
 // whether the check is host-local.
 func (s *Service) validateRegionGates(checkType string, storedConfig map[string]any, checkRegions []string) error {
@@ -613,16 +613,17 @@ func (s *Service) validateRegionGates(checkType string, storedConfig map[string]
 		return err
 	}
 
-	return s.validatePluginActivation(checkType, checkRegions)
+	return s.validateTypeActivation(checkType, checkRegions)
 }
 
-// validatePluginActivation rejects a check of a server-loaded plugin type the
-// activation gate disables, unless every resolved region is a private
+// validateTypeActivation rejects a check of a known type the server's
+// activation gate disables (checkers.enabled / checkers.disabled, plus the
+// SaaS unsafe-plugin rule), unless every resolved region is a private
 // location: the org's own agent runs it there under its own host's config.
 // An agent-reported type is not a server type, so it never reaches the gate.
-func (s *Service) validatePluginActivation(checkType string, checkRegions []string) error {
+func (s *Service) validateTypeActivation(checkType string, checkRegions []string) error {
 	ct := checkerdef.CheckType(checkType)
-	if s.activation == nil || !ct.IsPlugin() || !configregistry.IsKnownType(ct) || s.activation.IsTypeEnabled(ct, nil) {
+	if s.activation == nil || !configregistry.IsKnownType(ct) || s.activation.IsTypeEnabled(ct, nil) {
 		return nil
 	}
 
@@ -632,7 +633,13 @@ func (s *Service) validatePluginActivation(checkType string, checkRegions []stri
 		return nil
 	}
 
-	return checkerdef.NewConfigError("type", ErrPluginTypeDisabled.Error())
+	if ct.IsPlugin() {
+		return checkerdef.NewConfigError("type", ErrPluginTypeDisabled.Error())
+	}
+
+	return checkerdef.NewConfigError("type", fmt.Sprintf(
+		"the %s check type is disabled on this deployment: "+
+			"pin the check to one of your private locations to run it on your own agent", checkType))
 }
 
 // firstConfigValidationError is the write paths' view of

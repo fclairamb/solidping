@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -327,6 +328,30 @@ func TestNotificationJob_DeletedCheckIsPermanent(t *testing.T) {
 	r.True(jobdef.IsPermanent(err), "a vanished check is a permanent outcome")
 	r.False(jobdef.IsRetryable(err))
 	r.Zero(env.received.Load(), "nothing is sent")
+}
+
+// A connection of a type the operator forbids never sends: permanent error,
+// no retry (spec 2026-12-12-06).
+func TestNotificationJob_ForbiddenTypeIsPermanent(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	env := newNotificationEnv(t)
+
+	env.jctx.AppConfig = &config.Config{
+		Integrations: config.IntegrationsConfig{Disabled: []string{string(models.ConnectionTypeWebhook)}},
+	}
+
+	err := env.run(t, env.webhook.UID, env.incident.UID)
+
+	r.ErrorIs(err, notifications.ErrTypeDisabled)
+	r.True(jobdef.IsPermanent(err))
+	r.False(jobdef.IsRetryable(err))
+	r.Zero(env.received.Load(), "the sender is never called")
+
+	env.jctx.AppConfig = &config.Config{}
+	r.NoError(env.run(t, env.webhook.UID, env.incident.UID))
+	r.EqualValues(1, env.received.Load())
 }
 
 func notificationCredentials(t *testing.T, env *notificationEnv) {

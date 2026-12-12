@@ -173,6 +173,15 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 		return err
 	}
 
+	// 3b. An integration type the operator forbids never sends, and retrying
+	// cannot change that (spec 2026-12-12-06): a permanent failure, no event.
+	if policyErr := notifications.CheckTypeAllowed(jctx.AppConfig, connection.Type); policyErr != nil {
+		log.WarnContext(ctx, "Notification skipped: integration type disabled by policy",
+			"connection_uid", connection.UID, "connection_type", connection.Type)
+
+		return jobdef.NewPermanentError(policyErr)
+	}
+
 	// 4. Get sender for connection type
 	sender, ok := notifications.GetSender(connection.Type)
 	if !ok {
