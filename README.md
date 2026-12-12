@@ -63,6 +63,7 @@ Other ways to run it:
 | | |
 |---|---|
 | Hosted | [www.solidping.io](https://www.solidping.io), no card needed |
+| Linux, one line | `curl -fsSL https://solidping.io/install.sh \| sh` ([Linux guide](https://solidping.io/docs/installation/linux)) |
 | Docker Compose | [guide](https://solidping.io/docs/installation/docker-compose) |
 | Binary (Linux, macOS, Windows) | [releases](https://github.com/fclairamb/solidping/releases/latest), [Linux guide](https://solidping.io/docs/installation/linux), [macOS guide](https://solidping.io/docs/installation/macos), [Windows guide](https://solidping.io/docs/installation/windows) |
 | Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch | signed `apt` / `dnf` / `zypper` / `apk` / `pacman` repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), [Linux guide](https://solidping.io/docs/installation/linux) |

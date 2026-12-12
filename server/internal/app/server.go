@@ -2825,6 +2825,10 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	mainGroup.GET("/demo", s.serveDemoShortcut)
 	mainGroup.GET("/demo/", s.serveDemoShortcut)
 
+	// curl | sh installer: redirect to the script published on pkg.solidping.io
+	// (HEAD is served by the router wherever GET is). See serveInstallScript.
+	mainGroup.GET(installScriptPath, s.serveInstallScript)
+
 	// Campaign links: /demo/<source> bounces to /demo/?utm_source=<source>
 	// so a printed or posted link can carry its attribution. See
 	// serveDemoCampaignShortcut.
