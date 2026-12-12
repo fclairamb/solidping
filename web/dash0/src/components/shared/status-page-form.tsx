@@ -44,6 +44,8 @@ interface StatusPageFormData {
   showAvailability: boolean;
   showResponseTime: boolean;
   historyPeriod: StatusPagePeriod;
+  // How often the public page refreshes, in seconds (0 = off; spec 2026-12-12-01).
+  refreshIntervalSeconds: number;
   // White-label opt-in (spec 2026-08-21-07). Stored whether or not the org is
   // entitled, so an upgrade takes effect without the operator re-ticking it.
   hideBranding: boolean;
@@ -139,6 +141,9 @@ export function StatusPageForm({
   const [enabled, setEnabled] = useState(initialData?.enabled ?? true);
   const [showAvailability, setShowAvailability] = useState(initialData?.showAvailability ?? true);
   const [showResponseTime, setShowResponseTime] = useState(initialData?.showResponseTime ?? true);
+  const [refreshIntervalSeconds, setRefreshIntervalSeconds] = useState<number>(
+    initialData?.refreshIntervalSeconds ?? 30
+  );
   const [showSubscriptions, setShowSubscriptions] = useState(
     !initialData?.settings?.subscriptions?.hidden
   );
@@ -267,6 +272,7 @@ export function StatusPageForm({
       showAvailability,
       showResponseTime,
       historyPeriod,
+      refreshIntervalSeconds,
       hideBranding,
       // Send the password only when the operator typed one. An empty field on
       // an already-protected page means "leave it as it is", NOT "clear it" —
@@ -634,6 +640,29 @@ export function StatusPageForm({
                 <SelectItem value="90d">{t("form.historyPeriod90d")}</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="refreshInterval">{t("form.refreshInterval")}</Label>
+            <Select
+              value={String(refreshIntervalSeconds)}
+              onValueChange={(v) => setRefreshIntervalSeconds(Number(v))}
+            >
+              <SelectTrigger
+                id="refreshInterval"
+                data-testid="status-page-refresh-interval-select"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{t("form.refreshIntervalOff")}</SelectItem>
+                <SelectItem value="15">{t("form.refreshInterval15s")}</SelectItem>
+                <SelectItem value="30">{t("form.refreshInterval30s")}</SelectItem>
+                <SelectItem value="60">{t("form.refreshInterval1m")}</SelectItem>
+                <SelectItem value="300">{t("form.refreshInterval5m")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{t("form.refreshIntervalHint")}</p>
           </div>
         </CardContent>
       </Card>

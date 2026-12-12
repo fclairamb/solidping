@@ -1993,6 +1993,9 @@ func (s *Service) templatedTitle(
 type PublicIncidentsView struct {
 	Incidents  []PublicIncident
 	Visibility string
+	// RefreshIntervalSeconds is the page's refresh interval, which sets the
+	// response's max-age (spec 2026-12-12-01).
+	RefreshIntervalSeconds int
 }
 
 // ViewPublicIncidents is the PUBLIC projection entry point: it resolves the
@@ -2030,7 +2033,9 @@ func (s *Service) ViewPublicIncidents(
 		return PublicIncidentsView{}, err
 	}
 
-	return PublicIncidentsView{Incidents: incidents, Visibility: page.Visibility}, nil
+	return PublicIncidentsView{
+		Incidents: incidents, Visibility: page.Visibility, RefreshIntervalSeconds: page.RefreshIntervalSeconds,
+	}, nil
 }
 
 // AppendIncidentUpdate appends a narrative update to every unresolved

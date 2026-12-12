@@ -2,6 +2,7 @@
 package statuspages
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -168,6 +169,9 @@ var (
 	// ErrInvalidAutoPublishDelay is returned when autoPublishDelaySeconds is
 	// outside 0–86400. Zero is legal and means "publish immediately".
 	ErrInvalidAutoPublishDelay = errors.New("auto-publish delay must be between 0 and 86400 seconds")
+	// ErrInvalidRefreshInterval is returned when refreshIntervalSeconds is not
+	// one of models.StatusPageRefreshIntervals.
+	ErrInvalidRefreshInterval = errors.New("refresh interval must be one of 0, 15, 30, 60, 300 seconds")
 	// ErrInvalidMaintenanceDays is returned when maintenanceUpcomingDays or
 	// maintenancePastDays is outside 0..90.
 	ErrInvalidMaintenanceDays = errors.New("maintenance days must be between 0 and 90")
@@ -380,6 +384,16 @@ func validateAutoPublishSettings(autoResolve *string, delaySeconds *int) error {
 
 	if delaySeconds != nil && (*delaySeconds < 0 || *delaySeconds > maxAutoPublishDelaySeconds) {
 		return ErrInvalidAutoPublishDelay
+	}
+
+	return nil
+}
+
+// validateRefreshInterval rejects a value outside the allowed list. Nil (field
+// omitted) is valid.
+func validateRefreshInterval(seconds *int) error {
+	if seconds != nil && !models.IsValidRefreshInterval(*seconds) {
+		return ErrInvalidRefreshInterval
 	}
 
 	return nil
@@ -656,6 +670,9 @@ type StatusPageResponse struct {
 	// 2026-12-01-03). Always emitted.
 	MaintenanceUpcomingDays int `json:"maintenanceUpcomingDays"`
 	MaintenancePastDays     int `json:"maintenancePastDays"`
+	// RefreshIntervalSeconds is how often the public page refreshes itself
+	// (0 = off; spec 2026-12-12-01). Always emitted, on the public payloads too.
+	RefreshIntervalSeconds int `json:"refreshIntervalSeconds"`
 	// HideBranding means different things on the two payload families, and
 	// that is deliberate.
 	//
@@ -795,6 +812,9 @@ type StatusPageSummary struct {
 	// decide who may cache the response, which depends on the page rather than
 	// on whether this particular caller was let in (spec 2026-08-22-06).
 	Visibility string
+	// RefreshIntervalSeconds is the page's refresh interval; the handler derives
+	// the response's max-age from it (spec 2026-12-12-01).
+	RefreshIntervalSeconds int
 	// OverallAvailabilityPct is the page-level uptime over the page's history
 	// period (spec 2026-08-29-08), or nil when the page hides availability,
 	// nothing has data, or the caller asked for the cheap variant (the SVG
@@ -1139,7 +1159,9 @@ type CreateStatusPageRequest struct {
 	// MaintenanceUpcomingDays / MaintenancePastDays set the horizons of the
 	// public maintenance blocks (0..90, 0 hides the block; default 7).
 	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
-	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
+	// RefreshIntervalSeconds: one of 0 (off), 15, 30, 60, 300.
+	RefreshIntervalSeconds *int `json:"refreshIntervalSeconds,omitempty"`
+	MaintenancePastDays    *int `json:"maintenancePastDays,omitempty"`
 	// HideBranding opts the new page out of the "powered by SolidPing" footer.
 	// It only takes effect while the org holds the `whiteLabel` entitlement —
 	// the flag is stored either way, so an upgrade does not need the operator
@@ -1195,7 +1217,9 @@ type UpdateStatusPageRequest struct {
 	// MaintenanceUpcomingDays / MaintenancePastDays set the horizons of the
 	// public maintenance blocks (0..90, 0 hides the block; default 7).
 	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
-	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
+	// RefreshIntervalSeconds: one of 0 (off), 15, 30, 60, 300.
+	RefreshIntervalSeconds *int `json:"refreshIntervalSeconds,omitempty"`
+	MaintenancePastDays    *int `json:"maintenancePastDays,omitempty"`
 	// HideBranding flips the page's white-label opt-in. nil leaves it.
 	HideBranding *bool `json:"hideBranding,omitempty"`
 	// Password sets, replaces or clears the unlock password: a non-empty
@@ -1354,6 +1378,10 @@ func applyCreatePublicationFields(page *models.StatusPage, req *CreateStatusPage
 		page.PublishDegraded = *req.PublishDegraded
 	}
 
+	if req.RefreshIntervalSeconds != nil {
+		page.RefreshIntervalSeconds = *req.RefreshIntervalSeconds
+	}
+
 	if req.MaintenanceUpcomingDays != nil {
 		page.MaintenanceUpcomingDays = *req.MaintenanceUpcomingDays
 	}
@@ -1488,7 +1516,10 @@ func validateCreateStatusPage(req *CreateStatusPageRequest) (*string, error) {
 		return nil, err
 	}
 
-	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
+	if err := cmp.Or(
+		validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays),
+		validateRefreshInterval(req.RefreshIntervalSeconds),
+	); err != nil {
 		return nil, err
 	}
 
@@ -1725,7 +1756,10 @@ func (s *Service) validateStatusPageUpdate(
 		return nil, err
 	}
 
-	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
+	if err := cmp.Or(
+		validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays),
+		validateRefreshInterval(req.RefreshIntervalSeconds),
+	); err != nil {
 		return nil, err
 	}
 
@@ -1772,28 +1806,27 @@ func (s *Service) UpdateStatusPage(
 	}
 
 	update := models.StatusPageUpdate{
-		ManagedBy:        req.ManagedBy,
-		Name:             req.Name,
-		Slug:             req.Slug,
-		Description:      req.Description,
-		Visibility:       req.Visibility,
-		IsDefault:        req.IsDefault,
-		Enabled:          req.Enabled,
-		ShowAvailability: req.ShowAvailability,
-		ShowResponseTime: req.ShowResponseTime,
-		HistoryDays:      req.HistoryDays,
-		HistoryPeriod:    req.HistoryPeriod,
-		Language:         req.Language,
-		HideBranding:     req.HideBranding,
-		PasswordHash:     passwordHash,
-		CustomCSS:        req.CustomCSS,
-		Settings:         newSettings,
-
+		ManagedBy:               req.ManagedBy,
+		Name:                    req.Name,
+		Slug:                    req.Slug,
+		Description:             req.Description,
+		Visibility:              req.Visibility,
+		IsDefault:               req.IsDefault,
+		Enabled:                 req.Enabled,
+		ShowAvailability:        req.ShowAvailability,
+		ShowResponseTime:        req.ShowResponseTime,
+		HistoryDays:             req.HistoryDays,
+		HistoryPeriod:           req.HistoryPeriod,
+		Language:                req.Language,
+		RefreshIntervalSeconds:  req.RefreshIntervalSeconds,
+		HideBranding:            req.HideBranding,
+		PasswordHash:            passwordHash,
+		CustomCSS:               req.CustomCSS,
+		Settings:                newSettings,
 		AutoPublish:             req.AutoPublish,
 		AutoPublishDelaySeconds: req.AutoPublishDelaySeconds,
 		AutoResolve:             req.AutoResolve,
 		PublishDegraded:         req.PublishDegraded,
-
 		MaintenanceUpcomingDays: req.MaintenanceUpcomingDays,
 		MaintenancePastDays:     req.MaintenancePastDays,
 	}
@@ -3331,6 +3364,7 @@ func (s *Service) computeStatusPageSummary(
 		PageSlug:               page.Slug,
 		CustomDomain:           customDomain,
 		Visibility:             page.Visibility,
+		RefreshIntervalSeconds: page.RefreshIntervalSeconds,
 		OverallAvailabilityPct: s.summaryAvailability(ctx, org.UID, page, sections, withAvailability),
 	}, nil
 }
@@ -5364,6 +5398,7 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 		PublishDegraded:         page.PublishDegraded,
 		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays,
 		MaintenancePastDays:     page.MaintenancePastDays,
+		RefreshIntervalSeconds:  page.RefreshIntervalSeconds,
 		CustomCSS:               page.CustomCSS,
 		HideBranding:            page.Settings.HideBranding(),
 		HasPassword:             page.PasswordHash != nil && *page.PasswordHash != "",
