@@ -22,6 +22,7 @@ import (
 	"strconv"
 
 	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 )
 
@@ -216,6 +217,15 @@ type Response struct {
 	// (auth.auto_personal_org, spec 2026-10-30-04). When they do, its join
 	// card is only offered through a join path.
 	AutoPersonalOrg bool `json:"autoPersonalOrg"`
+	// Integrations carries the operator's integration policy (spec
+	// 2026-12-12-06) so the dashboard can hide forbidden types.
+	Integrations IntegrationsPublicConfig `json:"integrations"`
+}
+
+// IntegrationsPublicConfig is the resolved integration policy: the connection
+// types this instance forbids (allowlist and denylist already applied).
+type IntegrationsPublicConfig struct {
+	DisabledTypes []string `json:"disabledTypes"`
 }
 
 // Handler serves the public config document.
@@ -290,6 +300,8 @@ func Build(cfg *config.Config) Response {
 		resp.AutoPersonalOrg = cfg.AutoPersonalOrgEnabled()
 	}
 
+	resp.Integrations = integrationsPublicConfig(cfg)
+
 	if cfg != nil {
 		resp.SMS.VoiceEnabled = cfg.Voice.Active()
 
@@ -301,6 +313,22 @@ func Build(cfg *config.Config) Response {
 	}
 
 	return resp
+}
+
+// integrationsPublicConfig resolves the forbidden integration types.
+func integrationsPublicConfig(cfg *config.Config) IntegrationsPublicConfig {
+	if cfg == nil {
+		return IntegrationsPublicConfig{DisabledTypes: []string{}}
+	}
+
+	known := models.AllConnectionTypes()
+	names := make([]string, 0, len(known))
+
+	for _, t := range known {
+		names = append(names, string(t))
+	}
+
+	return IntegrationsPublicConfig{DisabledTypes: cfg.Policy().DisabledIntegrationTypes(names)}
 }
 
 // GetConfig handles GET /api/v1/config (public, no authentication).
