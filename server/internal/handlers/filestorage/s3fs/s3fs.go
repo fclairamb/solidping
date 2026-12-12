@@ -8,12 +8,12 @@
 package s3fs
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -104,7 +104,7 @@ func (b *Backend) objectKey(rel string) string {
 	return b.Prefix + "/" + rel
 }
 
-// WriteFile uploads the bytes via PutObject. The Content-Type from meta is
+// WriteFile streams the bytes to PutObject (see seekableBody). The Content-Type from meta is
 // preserved so a later GET serves the right type without re-checking.
 func (b *Backend) WriteFile(
 	ctx context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
@@ -113,18 +113,21 @@ func (b *Backend) WriteFile(
 	rel := filestorage.BuildPath(orgUID, group, fileID)
 	key := b.objectKey(rel)
 
-	// PutObject expects an io.ReadSeeker for accurate Content-Length /
-	// retry; buffer in memory since uploads are small (screenshots).
-	body, err := io.ReadAll(reader)
+	body, start, cleanup, err := seekableBody(reader)
 	if err != nil {
-		return "", fmt.Errorf("read body: %w", err)
+		return "", err
 	}
+	defer cleanup()
 
 	put := func() error {
+		if _, seekErr := body.Seek(start, io.SeekStart); seekErr != nil {
+			return fmt.Errorf("rewind body: %w", seekErr)
+		}
+
 		_, putErr := b.Client.PutObject(ctx, &s3.PutObjectInput{
 			Bucket:      aws.String(b.Bucket),
 			Key:         aws.String(key),
-			Body:        bytes.NewReader(body),
+			Body:        body,
 			ContentType: aws.String(meta.MimeType),
 		})
 
@@ -147,6 +150,41 @@ func (b *Backend) WriteFile(
 	}
 
 	return scheme + rel, nil
+}
+
+// seekableBody returns reader as an io.ReadSeeker, which PutObject needs for
+// its Content-Length, its checksum and a retry, without holding the object in
+// memory. A reader that already seeks (an open file) is used as it is; any
+// other is streamed to a temporary file first, removed by the returned
+// cleanup. Memory use stays constant whatever the object size (agent image
+// layers are tens of MB).
+func seekableBody(reader io.Reader) (io.ReadSeeker, int64, func(), error) {
+	if seeker, ok := reader.(io.ReadSeeker); ok {
+		start, err := seeker.Seek(0, io.SeekCurrent)
+		if err != nil {
+			return nil, 0, nil, fmt.Errorf("locate body: %w", err)
+		}
+
+		return seeker, start, func() {}, nil
+	}
+
+	spool, err := os.CreateTemp("", "solidping-s3-upload-*")
+	if err != nil {
+		return nil, 0, nil, fmt.Errorf("create upload spool: %w", err)
+	}
+
+	cleanup := func() {
+		_ = spool.Close()
+		_ = os.Remove(spool.Name())
+	}
+
+	if _, err := io.Copy(spool, reader); err != nil {
+		cleanup()
+
+		return nil, 0, nil, fmt.Errorf("spool body: %w", err)
+	}
+
+	return spool, 0, cleanup, nil
 }
 
 // isInvalidRequest reports whether the store answered with the generic
