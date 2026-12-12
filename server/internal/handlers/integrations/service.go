@@ -1355,8 +1355,8 @@ func (s *Service) UpdateIntegration(
 		return nil, ErrConnectionNotFound
 	}
 
-	if err := s.checkTypePolicy(conn.Type); err != nil {
-		return nil, err
+	if policyErr := s.checkTypePolicy(conn.Type); policyErr != nil {
+		return nil, policyErr
 	}
 
 	update := &models.IntegrationUpdate{
@@ -2142,8 +2142,8 @@ func (s *Service) TestIntegration(
 		return nil, err
 	}
 
-	if err := s.checkTypePolicy(conn.Type); err != nil {
-		return nil, err
+	if policyErr := s.checkTypePolicy(conn.Type); policyErr != nil {
+		return nil, policyErr
 	}
 
 	// Kubernetes cluster connections are data sources, not notification sinks,

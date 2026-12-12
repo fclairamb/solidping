@@ -375,13 +375,7 @@ func (s *Service) SetParameter(ctx context.Context, key string, value any, secre
 		return nil, err
 	}
 
-	if systemconfig.IsSSOParameterKey(key) {
-		s.refreshSSO(ctx)
-	}
-
-	if systemconfig.IsPolicyParameterKey(key) {
-		s.refreshPolicy(ctx)
-	}
+	s.refreshLiveConfig(ctx, key)
 
 	// Fetch the updated parameter to return
 	param, err := s.db.GetSystemParameter(ctx, key)
@@ -407,13 +401,7 @@ func (s *Service) DeleteParameter(ctx context.Context, key string) error {
 		return err
 	}
 
-	if systemconfig.IsSSOParameterKey(key) {
-		s.refreshSSO(ctx)
-	}
-
-	if systemconfig.IsPolicyParameterKey(key) {
-		s.refreshPolicy(ctx)
-	}
+	s.refreshLiveConfig(ctx, key)
 
 	return nil
 }
@@ -428,6 +416,18 @@ func (s *Service) refreshSSO(ctx context.Context) {
 
 	if err := systemconfig.RefreshSSOConfig(ctx, s.db, s.appConfig); err != nil {
 		slog.WarnContext(ctx, "Failed to apply the saved SSO provider config", "error", err)
+	}
+}
+
+// refreshLiveConfig re-resolves the live snapshots (SSO providers, check type /
+// integration policy) a saved or deleted parameter may change.
+func (s *Service) refreshLiveConfig(ctx context.Context, key string) {
+	if systemconfig.IsSSOParameterKey(key) {
+		s.refreshSSO(ctx)
+	}
+
+	if systemconfig.IsPolicyParameterKey(key) {
+		s.refreshPolicy(ctx)
 	}
 }
 

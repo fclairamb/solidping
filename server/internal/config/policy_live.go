@@ -151,21 +151,21 @@ func (c *Config) Policy() *PolicySnapshot {
 	if time.Since(time.Unix(0, state.loadedAt.Load())) > PolicyRefreshTTL {
 		reload := state.reloader.Load()
 		if reload != nil && state.reloading.CompareAndSwap(false, true) {
-			go c.reloadPolicy(reload)
+			go c.reloadPolicy(reload.ctx, reload.fn)
 		}
 	}
 
 	return snapshot
 }
 
-func (c *Config) reloadPolicy(reload *policyReload) {
+func (c *Config) reloadPolicy(ctx context.Context, reload PolicyReloader) {
 	state := c.policy
 	defer state.reloading.Store(false)
 
-	ctx, cancel := context.WithTimeout(reload.ctx, policyReloadTimeout)
+	ctx, cancel := context.WithTimeout(ctx, policyReloadTimeout)
 	defer cancel()
 
-	snapshot, err := reload.fn(ctx)
+	snapshot, err := reload(ctx)
 	if err != nil {
 		state.loadedAt.Store(time.Now().UnixNano())
 		slog.WarnContext(ctx, "Failed to refresh the check type / integration policy, keeping the previous one",

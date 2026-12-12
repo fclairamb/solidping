@@ -622,8 +622,8 @@ func (s *Service) validateRegionGates(checkType string, storedConfig map[string]
 // location: the org's own agent runs it there under its own host's config.
 // An agent-reported type is not a server type, so it never reaches the gate.
 func (s *Service) validateTypeActivation(checkType string, checkRegions []string) error {
-	ct := checkerdef.CheckType(checkType)
-	if s.activation == nil || !configregistry.IsKnownType(ct) || s.activation.IsTypeEnabled(ct, nil) {
+	typ := checkerdef.CheckType(checkType)
+	if s.activation == nil || !configregistry.IsKnownType(typ) || s.activation.IsTypeEnabled(typ, nil) {
 		return nil
 	}
 
@@ -633,7 +633,7 @@ func (s *Service) validateTypeActivation(checkType string, checkRegions []string
 		return nil
 	}
 
-	if ct.IsPlugin() {
+	if typ.IsPlugin() {
 		return checkerdef.NewConfigError("type", ErrPluginTypeDisabled.Error())
 	}
 

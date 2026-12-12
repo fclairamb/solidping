@@ -76,10 +76,12 @@ func TestRefreshPolicyPrecedence(t *testing.T) {
 	r.NoError(RefreshPolicy(ctx, dbSvc, nil))
 }
 
+var errBoom = errors.New("boom")
+
 type failingLister struct{}
 
 func (failingLister) ListSystemParameters(context.Context) ([]*models.Parameter, error) {
-	return nil, errors.New("boom")
+	return nil, errBoom
 }
 
 func TestRefreshPolicyListError(t *testing.T) {
@@ -90,6 +92,8 @@ func TestRefreshPolicyListError(t *testing.T) {
 
 // Initialize overlays the DB onto the struct and installs the live policy.
 func TestInitializeInstallsPolicy(t *testing.T) {
+	t.Parallel()
+
 	r := require.New(t)
 	ctx := context.Background()
 	dbSvc := newPolicyDB(ctx, t)

@@ -22,6 +22,9 @@ const (
 )
 
 // isAdmin returns true if the request context has an admin or super admin role.
+// fieldNameType is the validation field name of the connection type.
+const fieldNameType = "type"
+
 func isAdmin(req *http.Request) bool {
 	claims, ok := mw.GetClaimsFromContext(req.Context())
 	if !ok || claims == nil {
@@ -108,7 +111,7 @@ func (h *Handler) CreateIntegration(writer http.ResponseWriter, req *http.Reques
 	var validationErrors []base.ValidationErrorField
 	if createReq.Type == "" {
 		validationErrors = append(validationErrors, base.ValidationErrorField{
-			Name: "type", Message: "Type is required",
+			Name: fieldNameType, Message: "Type is required",
 		})
 	}
 
@@ -285,11 +288,11 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeIntegrationNotFound, "Connection not found")
 	case errors.Is(err, ErrInvalidConnectionType):
 		return h.WriteValidationError(writer, "Invalid connection type", []base.ValidationErrorField{
-			{Name: "type", Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},
+			{Name: fieldNameType, Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},
 		})
 	case errors.Is(err, ErrIntegrationTypeDisabled):
 		return h.WriteValidationError(writer, "Integration type disabled", []base.ValidationErrorField{
-			{Name: "type", Message: err.Error()},
+			{Name: fieldNameType, Message: err.Error()},
 		})
 	case errors.Is(err, ErrFreeboxNotPairing):
 		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict,

@@ -60,6 +60,8 @@ func TestPolicyLifecycle(t *testing.T) {
 	r.Equal([]string{"a"}, scratch.Integrations.Enabled)
 }
 
+var errBoomPolicy = errors.New("boom")
+
 func TestPolicyTTLReload(t *testing.T) {
 	t.Parallel()
 
@@ -73,7 +75,7 @@ func TestPolicyTTLReload(t *testing.T) {
 	cfg.SetPolicyReloader(context.Background(), func(context.Context) (*config.PolicySnapshot, error) {
 		calls <- struct{}{}
 		if fail {
-			return nil, errors.New("boom")
+			return nil, errBoomPolicy
 		}
 
 		return &config.PolicySnapshot{CheckersDisabled: []string{"reloaded"}}, nil

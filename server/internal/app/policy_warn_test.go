@@ -11,7 +11,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 )
 
-func TestWarnUnknownPolicyIDs(t *testing.T) {
+func TestWarnUnknownPolicyIDs(t *testing.T) { //nolint:paralleltest // swaps the process-wide slog default
 	var buf bytes.Buffer
 
 	prev := slog.Default()

@@ -126,6 +126,20 @@ type NotificationJobRun struct {
 	config NotificationJobConfig
 }
 
+// checkNotificationPolicy returns a permanent error when the operator's
+// integration policy forbids the connection's type.
+func checkNotificationPolicy(ctx context.Context, jctx *jobdef.JobContext, connection *models.Integration) error {
+	policyErr := notifications.CheckTypeAllowed(jctx.AppConfig, connection.Type)
+	if policyErr == nil {
+		return nil
+	}
+
+	jctx.Logger.WarnContext(ctx, "Notification skipped: integration type disabled by policy",
+		"connection_uid", connection.UID, "connection_type", connection.Type)
+
+	return jobdef.NewPermanentError(policyErr)
+}
+
 // Run executes the notification job.
 func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	log := jctx.Logger
@@ -175,11 +189,8 @@ func (r *NotificationJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) e
 
 	// 3b. An integration type the operator forbids never sends, and retrying
 	// cannot change that (spec 2026-12-12-06): a permanent failure, no event.
-	if policyErr := notifications.CheckTypeAllowed(jctx.AppConfig, connection.Type); policyErr != nil {
-		log.WarnContext(ctx, "Notification skipped: integration type disabled by policy",
-			"connection_uid", connection.UID, "connection_type", connection.Type)
-
-		return jobdef.NewPermanentError(policyErr)
+	if policyErr := checkNotificationPolicy(ctx, jctx, connection); policyErr != nil {
+		return policyErr
 	}
 
 	// 4. Get sender for connection type

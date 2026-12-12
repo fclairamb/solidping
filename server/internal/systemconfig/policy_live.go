@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
@@ -13,12 +14,9 @@ import (
 // IsPolicyParameterKey reports whether key is one of the check type /
 // integration allow and deny lists, whose live snapshot must be re-resolved.
 func IsPolicyParameterKey(key string) bool {
-	switch ParameterKey(key) {
-	case KeyCheckersEnabled, KeyCheckersDisabled, KeyIntegrationsEnabled, KeyIntegrationsDisabled:
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(
+		[]ParameterKey{KeyCheckersEnabled, KeyCheckersDisabled, KeyIntegrationsEnabled, KeyIntegrationsDisabled},
+		ParameterKey(key))
 }
 
 // ParseStringList parses a comma-separated string or a JSON array (as string or

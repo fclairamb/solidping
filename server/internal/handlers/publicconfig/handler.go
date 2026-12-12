@@ -300,18 +300,7 @@ func Build(cfg *config.Config) Response {
 		resp.AutoPersonalOrg = cfg.AutoPersonalOrgEnabled()
 	}
 
-	resp.Integrations.DisabledTypes = []string{}
-
-	if cfg != nil {
-		known := models.AllConnectionTypes()
-		names := make([]string, 0, len(known))
-
-		for _, t := range known {
-			names = append(names, string(t))
-		}
-
-		resp.Integrations.DisabledTypes = cfg.Policy().DisabledIntegrationTypes(names)
-	}
+	resp.Integrations = integrationsPublicConfig(cfg)
 
 	if cfg != nil {
 		resp.SMS.VoiceEnabled = cfg.Voice.Active()
@@ -324,6 +313,22 @@ func Build(cfg *config.Config) Response {
 	}
 
 	return resp
+}
+
+// integrationsPublicConfig resolves the forbidden integration types.
+func integrationsPublicConfig(cfg *config.Config) IntegrationsPublicConfig {
+	if cfg == nil {
+		return IntegrationsPublicConfig{DisabledTypes: []string{}}
+	}
+
+	known := models.AllConnectionTypes()
+	names := make([]string, 0, len(known))
+
+	for _, t := range known {
+		names = append(names, string(t))
+	}
+
+	return IntegrationsPublicConfig{DisabledTypes: cfg.Policy().DisabledIntegrationTypes(names)}
 }
 
 // GetConfig handles GET /api/v1/config (public, no authentication).

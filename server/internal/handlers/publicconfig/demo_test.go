@@ -79,7 +79,7 @@ func TestBuildIntegrationsPolicy(t *testing.T) {
 
 	r := require.New(t)
 	r.Empty(publicconfig.Build(nil).Integrations.DisabledTypes)
-	r.NotNil(publicconfig.Build(nil).Integrations.DisabledTypes, "serialises as [] not null")
+	r.NotNil(publicconfig.Build(nil).Integrations.DisabledTypes, "serializes as [] not null")
 
 	cfg := &config.Config{Integrations: config.IntegrationsConfig{Disabled: []string{"telegram-bot", "nope"}}}
 	r.Equal([]string{"telegram-bot"}, publicconfig.Build(cfg).Integrations.DisabledTypes)

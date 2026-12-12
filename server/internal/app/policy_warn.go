@@ -14,13 +14,17 @@ import (
 // integration allow and deny lists that matches no known type (typo guard,
 // spec 2026-12-12-06). It never fails: an unknown id is simply ignored.
 func warnUnknownPolicyIDs(ctx context.Context, cfg *config.Config) {
-	checkTypes := []string{}
-	for _, meta := range checkerdef.ListCheckTypeMetas() {
-		checkTypes = append(checkTypes, string(meta.Type))
+	metas := checkerdef.ListCheckTypeMetas()
+	checkTypes := make([]string, 0, len(metas))
+
+	for idx := range metas {
+		checkTypes = append(checkTypes, string(metas[idx].Type))
 	}
 
-	connTypes := []string{}
-	for _, t := range models.AllConnectionTypes() {
+	allConn := models.AllConnectionTypes()
+	connTypes := make([]string, 0, len(allConn))
+
+	for _, t := range allConn {
 		connTypes = append(connTypes, string(t))
 	}
 
