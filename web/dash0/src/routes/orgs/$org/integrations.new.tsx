@@ -1,3 +1,5 @@
+import { useDisabledIntegrationTypes } from "@/api/public-config";
+import { allowedIntegrationTypes } from "@/lib/integration-policy";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
@@ -84,7 +86,10 @@ function NewIntegrationPage() {
 
   // The URL is the source of truth for the selected type, so reload, shared
   // links and the browser Back button all behave.
-  const type = search.type ?? null;
+  // A type the operator forbids (integrations.* policy) falls back to the picker.
+  const disabledTypes = useDisabledIntegrationTypes();
+  const type =
+    search.type && !disabledTypes.includes(search.type) ? search.type : null;
   const setType = (next: ConnectionType | null) => {
     void navigate({
       to: "/orgs/$org/integrations/new",
@@ -152,8 +157,9 @@ function NewIntegrationPage() {
     // Group the picker by capability so operators understand the distinction
     // between a notification sink ("channel") and a data source. Mirrors the
     // backend capability registry via the frontend CAPABILITIES map.
-    const notifyTypes = ALL_TYPES.filter((c) => canNotify(c));
-    const sourceTypes = ALL_TYPES.filter((c) => canSource(c));
+    const pickable = allowedIntegrationTypes(ALL_TYPES, disabledTypes);
+    const notifyTypes = pickable.filter((c) => canNotify(c));
+    const sourceTypes = pickable.filter((c) => canSource(c));
 
     const renderGroup = (groupTypes: ConnectionType[], testid: string) => (
       <div
