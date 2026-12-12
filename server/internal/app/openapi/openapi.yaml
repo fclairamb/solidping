@@ -19825,6 +19825,7 @@ components:
           slug,
           declared,
           liveWorkers,
+          awakeWorkers,
           lastWorkerSeenAt,
           checksReferencing,
           jobs,
@@ -19851,6 +19852,14 @@ components:
             announced region has this slug as a prefix. Private region: the
             org's active agents bound to exactly this slug and seen within the
             liveness window.
+        awakeWorkers:
+          type: integer
+          description: >
+            Subset of `liveWorkers` seen within the base liveness window (5
+            minutes), whatever idle window they declared. The difference is
+            workers asleep within their declared `maxIdleSeconds` (a dozing
+            phone agent): the region is not dark, but nothing runs its jobs
+            until one wakes up.
         lastWorkerSeenAt:
           type: string
           format: date-time
