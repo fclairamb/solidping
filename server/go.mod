@@ -271,7 +271,7 @@ require (
 	github.com/likexian/whois v1.15.7
 	github.com/likexian/whois-parser v1.24.21
 	github.com/lmittmann/tint v1.2.1
-	github.com/mattn/go-sqlite3 v1.14.53
+	github.com/mattn/go-sqlite3 v1.14.54
 	github.com/microsoft/go-mssqldb v1.12.0
 	github.com/miekg/dns v1.1.74
 	github.com/moby/moby/api v1.57.1
