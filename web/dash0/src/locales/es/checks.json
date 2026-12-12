@@ -2011,5 +2011,16 @@
     "resetting": "Restableciendo…",
     "done": "Historial restablecido antes de {{date}}",
     "failed": "No se pudo restablecer el historial"
+  },
+  "groupRail": {
+    "title": "Grupos",
+    "all": "Todas las comprobaciones",
+    "failing_one": "{{count}} comprobación caída",
+    "failing_other": "{{count}} comprobaciones caídas",
+    "total_one": "{{count}} comprobación",
+    "total_other": "{{count}} comprobaciones",
+    "resize": "Redimensionar el panel de grupos",
+    "hide": "Ocultar grupos",
+    "show": "Mostrar grupos"
   }
 }

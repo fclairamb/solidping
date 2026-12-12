@@ -2011,5 +2011,16 @@
     "resetting": "Wird zurückgesetzt…",
     "done": "Verlauf vor {{date}} zurückgesetzt",
     "failed": "Verlauf konnte nicht zurückgesetzt werden"
+  },
+  "groupRail": {
+    "title": "Gruppen",
+    "all": "Alle Checks",
+    "failing_one": "{{count}} Check ausgefallen",
+    "failing_other": "{{count}} Checks ausgefallen",
+    "total_one": "{{count}} Check",
+    "total_other": "{{count}} Checks",
+    "resize": "Gruppenbereich anpassen",
+    "hide": "Gruppen ausblenden",
+    "show": "Gruppen einblenden"
   }
 }

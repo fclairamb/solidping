@@ -2011,5 +2011,16 @@
     "resetting": "Réinitialisation…",
     "done": "Historique réinitialisé avant le {{date}}",
     "failed": "Impossible de réinitialiser l'historique"
+  },
+  "groupRail": {
+    "title": "Groupes",
+    "all": "Tous les contrôles",
+    "failing_one": "{{count}} contrôle en panne",
+    "failing_other": "{{count}} contrôles en panne",
+    "total_one": "{{count}} contrôle",
+    "total_other": "{{count}} contrôles",
+    "resize": "Redimensionner le panneau des groupes",
+    "hide": "Masquer les groupes",
+    "show": "Afficher les groupes"
   }
 }

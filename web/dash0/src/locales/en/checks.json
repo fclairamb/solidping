@@ -2011,5 +2011,16 @@
     "resetting": "Resetting…",
     "done": "History reset before {{date}}",
     "failed": "Could not reset the history"
+  },
+  "groupRail": {
+    "title": "Groups",
+    "all": "All checks",
+    "failing_one": "{{count}} check down",
+    "failing_other": "{{count}} checks down",
+    "total_one": "{{count}} check",
+    "total_other": "{{count}} checks",
+    "resize": "Resize the groups panel",
+    "hide": "Hide groups",
+    "show": "Show groups"
   }
 }

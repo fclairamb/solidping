@@ -2011,5 +2011,16 @@
     "resetting": "正在重置…",
     "done": "已重置 {{date}} 之前的历史",
     "failed": "无法重置历史"
+  },
+  "groupRail": {
+    "title": "分组",
+    "all": "全部监控项",
+    "failing_one": "{{count}} 个监控项宕机",
+    "failing_other": "{{count}} 个监控项宕机",
+    "total_one": "{{count}} 个监控项",
+    "total_other": "{{count}} 个监控项",
+    "resize": "调整分组面板宽度",
+    "hide": "隐藏分组",
+    "show": "显示分组"
   }
 }

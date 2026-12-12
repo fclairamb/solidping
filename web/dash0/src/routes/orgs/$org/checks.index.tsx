@@ -41,6 +41,7 @@ import {
   Folder,
   Server,
   X,
+  PanelLeftOpen,
 } from "lucide-react";
 import { useAIChecksEnabled } from "@/api/public-config";
 import { toast } from "sonner";
@@ -81,6 +82,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { checkTargetOf } from "@/lib/check-target";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusDot } from "@/components/shared/status-dot";
+import { CheckGroupRail } from "@/components/checks/check-group-rail";
+import { useGroupRailHidden } from "@/lib/check-group-rail";
 import { PageHeader } from "@/components/shared/page-header";
 import { CheckRateLimitBanner } from "@/components/shared/check-rate-limit-banner";
 import { ChecksRegionOutageBanner } from "@/components/shared/region-outage-banner";
@@ -1422,6 +1425,12 @@ function ChecksIndexPage() {
     });
   };
 
+  // Group rail (issue 154, step 2): wide screens only, and only once the org
+  // has groups. Hidden/shown is a per-browser preference.
+  const [groupRailHidden, setGroupRailHidden] = useGroupRailHidden();
+  const hasGroups = (groups?.length ?? 0) > 0;
+  const showGroupRail = hasGroups && !groupRailHidden;
+
   // Only fetched for the group-header escalation indicator (name/silent
   // lookup) — a small, already-cached list shared with the check form.
   const { data: escalationPolicies } = useEscalationPolicies(org);
@@ -2086,7 +2095,31 @@ function ChecksIndexPage() {
       */}
       <ChecksRegionOutageBanner org={org} checks={loadedChecks} regions={regionsData?.regions} />
 
+      <div className="lg:flex lg:items-start lg:gap-6">
+      {showGroupRail && (
+        <CheckGroupRail
+          groups={groups ?? []}
+          selected={groupParam}
+          onSelect={setGroupFilter}
+          onHide={() => setGroupRailHidden(true)}
+          className="hidden lg:block"
+        />
+      )}
+      <div className="min-w-0 flex-1 space-y-6">
       <div className="flex flex-wrap items-center gap-2">
+        {hasGroups && groupRailHidden && (
+          <Button
+            variant="outline"
+            size="icon"
+            className="hidden h-8 w-8 lg:inline-flex"
+            onClick={() => setGroupRailHidden(false)}
+            aria-label={t("groupRail.show")}
+            title={t("groupRail.show")}
+            data-testid="check-group-rail-show"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </Button>
+        )}
         <Checkbox
           checked={allVisibleSelected}
           onCheckedChange={toggleSelectAllVisible}
@@ -2350,6 +2383,8 @@ function ChecksIndexPage() {
           )}
         </div>
       )}
+      </div>
+      </div>
 
       {/* Delete Check Dialog */}
       <AlertDialog open={!!deleteCheckUid} onOpenChange={() => setDeleteCheckUid(null)}>
