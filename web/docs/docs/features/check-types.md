@@ -1401,6 +1401,7 @@ first message it accepts.
 | `requestTopic` / `requestPayload` | Sent once subscribed, to make the device publish its state | `device/SN/request` |
 | `waitForPath` | Skip messages that are not JSON or lack this JSONPath | `$.print.gcode_state` |
 | `jsonPathAssertions` | The HTTP check's assertion tree, applied to the message | `$.state` eq `online` |
+| `outputPaths` | JSONPaths whose values each result keeps, instead of the whole message | `[$.state, $.battery]` |
 
 No accepted message before the timeout is a timeout; a failed assertion is down. See
 [3D printers](./3d-printers.md) for a complete example.

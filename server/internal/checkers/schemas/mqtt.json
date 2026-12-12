@@ -74,6 +74,13 @@
     },
     "verifySsl": {
       "type": "boolean"
+    },
+    "outputPaths": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "maxItems": 32
     }
   },
   "type": "object",

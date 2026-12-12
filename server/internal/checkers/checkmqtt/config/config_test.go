@@ -51,10 +51,31 @@ func TestSubscribeConfigValidation(t *testing.T) {
 			wantErr: "jsonPathAssertions",
 		},
 		{
+			name:    "invalid output path",
+			cfg:     map[string]any{"mode": "subscribe", "topic": "a", "outputPaths": []any{"$.state", "$[[["}},
+			wantErr: "outputPaths",
+		},
+		{
+			name:    "empty output path",
+			cfg:     map[string]any{"mode": "subscribe", "topic": "a", "outputPaths": []any{""}},
+			wantErr: "outputPaths",
+		},
+		{
+			name:    "output paths must be strings",
+			cfg:     map[string]any{"mode": "subscribe", "topic": "a", "outputPaths": "$.state"},
+			wantErr: "outputPaths",
+		},
+		{
+			name:    "roundtrip refuses output paths",
+			cfg:     map[string]any{"outputPaths": []any{"$.state"}},
+			wantErr: "only applies with mode",
+		},
+		{
 			name: "full subscribe config",
 			cfg: map[string]any{
 				"mode": "subscribe", "topic": "a", "requestTopic": "b", "requestPayload": "{}",
 				"waitForPath": "$.state", "jsonPathAssertions": assertion, "verifySsl": false,
+				"outputPaths": []any{"$.state", "$.errors[*]"},
 			},
 		},
 	}
@@ -71,9 +92,11 @@ func TestSubscribeConfigValidation(t *testing.T) {
 			}
 
 			cfg := &config.MQTTConfig{}
-			r.NoError(cfg.FromMap(raw))
 
-			err := cfg.Validate()
+			err := cfg.FromMap(raw)
+			if err == nil {
+				err = cfg.Validate()
+			}
 			if tt.wantErr != "" {
 				r.Error(err)
 				r.Contains(err.Error(), tt.wantErr)

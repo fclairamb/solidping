@@ -1263,7 +1263,9 @@
     "mqttRequestTopic": "Anfrage-Topic (optional)",
     "mqttRequestPayload": "Anfrage-Inhalt (optional)",
     "mqttWaitForPath": "Auf JSON-Pfad warten (optional)",
-    "mqttWaitForPathHelp": "Nachrichten ohne JSON oder ohne diesen Pfad werden übersprungen, damit Teilaktualisierungen das Ergebnis nicht bestimmen."
+    "mqttWaitForPathHelp": "Nachrichten ohne JSON oder ohne diesen Pfad werden übersprungen, damit Teilaktualisierungen das Ergebnis nicht bestimmen.",
+    "mqttOutputPaths": "Zu behaltende Werte (optional)",
+    "mqttOutputPathsHelp": "Ein JSON-Pfad pro Zeile. Wenn gesetzt, behält jedes Ergebnis nur diese Werte statt der ganzen Nachricht."
   },
   "misc": {
     "serverNameSniOptional": "Servername (SNI, optional)",
