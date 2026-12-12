@@ -196,9 +196,8 @@ var _ db.Service = (*Service)(nil)
 // New creates a new PostgreSQL service with an external database.
 func New(ctx context.Context, cfg *Config) (*Service, error) {
 	if cfg.Embedded {
-		// This branch serves SP_DATABASE_TYPE=postgres-embedded for real —
-		// main.go's openDB/runMigrations and internal/app/server.go all reach
-		// here in a genuine deployment, not just in tests.
+		// Only the Postgres test suites reach this branch: the
+		// postgres-embedded database type was removed from the server.
 		//
 		// cfg's pool fields (MaxOpenConns, MaxIdleConns, ConnMaxLifetime,
 		// ConnMaxIdleTime) are ignored on this branch ON PURPOSE: NewEmbedded
