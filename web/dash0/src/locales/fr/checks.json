@@ -1263,7 +1263,9 @@
     "mqttRequestTopic": "Sujet de la requête (optionnel)",
     "mqttRequestPayload": "Contenu de la requête (optionnel)",
     "mqttWaitForPath": "Attendre le chemin JSON (optionnel)",
-    "mqttWaitForPathHelp": "Les messages qui ne sont pas du JSON ou sans ce chemin sont ignorés : une mise à jour partielle ne décide pas du résultat."
+    "mqttWaitForPathHelp": "Les messages qui ne sont pas du JSON ou sans ce chemin sont ignorés : une mise à jour partielle ne décide pas du résultat.",
+    "mqttOutputPaths": "Valeurs à conserver (optionnel)",
+    "mqttOutputPathsHelp": "Un chemin JSON par ligne. Si renseigné, chaque résultat ne garde que ces valeurs au lieu du message entier."
   },
   "misc": {
     "serverNameSniOptional": "Nom de serveur (SNI, optionnel)",

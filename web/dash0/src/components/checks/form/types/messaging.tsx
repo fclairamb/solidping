@@ -561,6 +561,8 @@ export interface MqttState {
   waitForPath: string;
   jsonPathAssertions: AssertionNode | null;
   verifySsl: boolean;
+  // One JSONPath per line; when set, results keep only these values.
+  outputPaths: string;
 }
 
 function seedMqttAssertions(config: CheckConfig): AssertionNode | null {
@@ -584,6 +586,7 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     "waitForPath",
     "jsonPathAssertions",
     "verifySsl",
+    "outputPaths",
   ],
   fromConfig: (config) => ({
     host: getConfigField(config, "host"),
@@ -598,6 +601,9 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     waitForPath: getConfigField(config, "waitForPath"),
     jsonPathAssertions: seedMqttAssertions(config),
     verifySsl: config.verifySsl !== false,
+    outputPaths: Array.isArray(config.outputPaths)
+      ? config.outputPaths.join("\n")
+      : "",
   }),
   toConfig: (state) => {
     const cfg: CheckConfig = {};
@@ -619,6 +625,11 @@ export const mqttModule: CheckTypeModule<MqttState> = {
       if (state.jsonPathAssertions) {
         cfg.jsonPathAssertions = state.jsonPathAssertions;
       }
+      const outputPaths = state.outputPaths
+        .split("\n")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (outputPaths.length) cfg.outputPaths = outputPaths;
       if (!state.topic) {
         errors.push({
           name: "topic",
@@ -822,6 +833,25 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
                   onChange({ ...state, jsonPathAssertions })
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mqtt-output-paths">
+                {t("messaging.mqttOutputPaths")}
+              </Label>
+              <Textarea
+                id="mqtt-output-paths"
+                rows={4}
+                className="font-mono text-xs"
+                placeholder={"$.print.gcode_state\n$.print.mc_percent"}
+                value={state.outputPaths}
+                onChange={(e) =>
+                  onChange({ ...state, outputPaths: e.target.value })
+                }
+                data-testid="check-mqtt-output-paths-input"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("messaging.mqttOutputPathsHelp")}
+              </p>
             </div>
           </>
         )}
