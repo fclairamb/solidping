@@ -141,6 +141,8 @@ Two consequences worth knowing:
 - **Granting the `mcp` scope does not grant write access.** If your client reports this error while the consent screen clearly asked for full `mcp`, the token is fine — your role is the limit. Ask an org admin to raise it to `user`.
 - **The role is read from your membership, not from the token.** Demoting someone to `viewer` disarms their existing MCP tokens on the very next tool call; there is nothing to revoke or re-issue.
 
+`create_integration` needs the `admin` role, like creating an integration in the dashboard: a `user` token gets `Tool create_integration requires the admin role in this organization`.
+
 So a refusal on a mutating tool means one of two things: the token carries only `mcp:read` (fix the token), or the person behind it is a `viewer` (fix the role). The message says which.
 
 ## Capabilities

@@ -106,7 +106,7 @@ JSON to — one converter, two ways to produce the input.
 | `maxretries` × `retryInterval` | the incident confirmation period |
 | `timeout` | checker timeout |
 | `accepted_statuscodes` | expected status codes (`200-299` becomes `2XX`) |
-| `headers` | HTTP headers |
+| `headers` | HTTP headers — credential-looking ones (`Authorization`, `Cookie`, `X-Api-Key`, any `token` / `secret` / `password` header) land in the **encrypted** secret-headers field, with one import warning each |
 | `databaseConnectionString` | host, port, username and database name |
 | `dns_resolve_server`, `dns_resolve_type` | nameserver and record type |
 

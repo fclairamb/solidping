@@ -461,5 +461,6 @@
     "badge": "Last delivery failed",
     "title": "The last notification could not be delivered",
     "status": ", HTTP status {{code}}"
-  }
+  },
+  "adminOnlyNote": "Only organization administrators can add, change or delete integrations."
 }
