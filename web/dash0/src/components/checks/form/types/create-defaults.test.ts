@@ -5,7 +5,7 @@ import {
   sslPostQuantumDefault,
   withCreateDefaults,
 } from "./create-defaults";
-import { sslModule, type SslState } from "./misc";
+import { sleepModule, sslModule, type SleepState, type SslState } from "./misc";
 import { assembleSubmittedConfig } from "./common";
 
 const BEFORE = new Date(2027, 0, 31, 23, 59);
@@ -34,6 +34,19 @@ describe("withCreateDefaults", () => {
     // The certificate requirement is never ticked by default: no CA issues them yet.
     expect(state.requirePostQuantumCertificate).toBe(false);
     expect(sslModule.toConfig(state).config).not.toHaveProperty("requirePostQuantumCertificate");
+  });
+
+  it("starts a new sleep check with a duration, so it saves as is (#1400)", () => {
+    const state = withCreateDefaults("sleep", sleepModule.fromConfig({})) as SleepState;
+    expect(state.sleepMs).toBe("500");
+    const { config, errors } = sleepModule.toConfig(state);
+    expect(errors).toEqual([]);
+    expect(config.sleep_ms).toBe(500);
+  });
+
+  it("keeps a sleep duration already set", () => {
+    const state = withCreateDefaults("sleep", sleepModule.fromConfig({ sleep_ms: 42 })) as SleepState;
+    expect(state.sleepMs).toBe("42");
   });
 
   it("does not add the key to other types", () => {
