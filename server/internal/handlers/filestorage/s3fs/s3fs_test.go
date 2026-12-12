@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -241,4 +242,101 @@ func TestS3FS_DeletePrefix(t *testing.T) {
 
 	_, err = backend.DeletePrefix(t.Context(), orgUID, filestorage.GroupTypeArchives, "../")
 	r.ErrorIs(err, filestorage.ErrInvalidPrefix)
+}
+
+// newRecordingBackend returns a backend whose store refuses the first
+// PutObject as an invalid request and accepts the next ones, recording every
+// body it received.
+func newRecordingBackend(t *testing.T) (*s3fs.Backend, func() [][]byte) {
+	t.Helper()
+
+	var (
+		mu     sync.Mutex
+		bodies [][]byte
+	)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		body, _ := io.ReadAll(req.Body)
+
+		mu.Lock()
+		bodies = append(bodies, body)
+		first := len(bodies) == 1
+		mu.Unlock()
+
+		if !first {
+			w.WriteHeader(http.StatusOK)
+
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?>`+
+			`<Error><Code>InvalidRequest</Code><Message>refused</Message></Error>`)
+	}))
+	t.Cleanup(srv.Close)
+
+	loadOpts, s3Opts := s3fs.BuildClientOptions(&filestorage.Config{
+		S3Region: "us-east-1", S3AccessKey: "key", S3SecretKey: "secret",
+		S3Endpoint: srv.URL, S3UsePathStyle: true,
+	})
+
+	awsCfg, err := awsconfig.LoadDefaultConfig(t.Context(), loadOpts...)
+	require.NoError(t, err)
+
+	return s3fs.New("bucket", "", s3.NewFromConfig(awsCfg, s3Opts...)), func() [][]byte {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return bodies
+	}
+}
+
+// TestS3FS_WriteFile_Streams: a body that cannot seek is spooled to a
+// temporary file (not memory) and sent whole on the retry too; a body that
+// seeks is sent from where the caller left it.
+func TestS3FS_WriteFile_Streams(t *testing.T) {
+	t.Parallel()
+
+	content := strings.Repeat("layer bytes ", 100_000) // ~1.2 MB
+
+	cases := map[string]struct {
+		reader func() io.Reader
+		want   string
+	}{
+		"not seekable": {
+			reader: func() io.Reader { return io.MultiReader(strings.NewReader(content)) },
+			want:   content,
+		},
+		"seekable, part read": {
+			reader: func() io.Reader {
+				reader := strings.NewReader("skip" + content)
+				_, _ = reader.Seek(4, io.SeekStart)
+
+				return reader
+			},
+			want: content,
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			backend, bodies := newRecordingBackend(t)
+
+			_, err := backend.WriteFile(t.Context(), uuid.New(), filestorage.GroupTypeAgentImages, "blobs/abc",
+				tc.reader(), filestorage.FileMetadata{})
+			r.NoError(err)
+
+			got := bodies()
+			r.Len(got, 2, "refused once, then retried")
+
+			for _, body := range got {
+				r.Len(body, len(tc.want))
+				r.Equal(tc.want, string(body))
+			}
+		})
+	}
 }
