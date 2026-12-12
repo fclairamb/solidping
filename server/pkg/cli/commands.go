@@ -427,8 +427,23 @@ func GetCommands() []*cli.Command {
 							Action: checksDepsUpdateAction,
 						},
 						{
-							Name:   "graph",
-							Usage:  "Show the org-wide dependency graph",
+							Name:  "graph",
+							Usage: "Show the org-wide dependency graph",
+							Flags: []cli.Flag{
+								&cli.StringFlag{
+									Name:  flagFormat,
+									Usage: "table (default) or mermaid: a Mermaid flowchart to paste in docs or give to an AI agent",
+									Value: depsGraphFormatTable,
+								},
+								&cli.BoolFlag{
+									Name:  flagStatus,
+									Usage: "With --format mermaid, color down, degraded, open-incident and disabled checks",
+								},
+								&cli.BoolFlag{
+									Name:  flagIncludeIsolated,
+									Usage: "Include checks that have no dependency",
+								},
+							},
 							Action: checksDepsGraphAction,
 						},
 					},

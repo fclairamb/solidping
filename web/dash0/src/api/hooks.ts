@@ -2316,6 +2316,21 @@ export function useDependencyGraph(
   });
 }
 
+/**
+ * fetchDependencyGraphMermaid returns the org dependency graph as Mermaid
+ * flowchart code. The server renders it (?format=mermaid), the same text the
+ * `sp checks deps graph --format mermaid` CLI prints.
+ */
+export async function fetchDependencyGraphMermaid(
+  org: string,
+  opts?: { includeIsolated?: boolean },
+): Promise<string> {
+  const params = new URLSearchParams({ format: "mermaid" });
+  if (opts?.includeIsolated) params.set("includeIsolated", "true");
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/dependencies?${params}`);
+  return response.text();
+}
+
 // Results hooks
 export function useResults(
   org: string,
