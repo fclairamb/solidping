@@ -480,5 +480,6 @@
     "title": "上一条通知无法送达",
     "status": "，HTTP 状态 {{code}}"
   },
-  "adminOnlyNote": "只有组织管理员可以添加、修改或删除集成。"
+  "adminOnlyNote": "只有组织管理员可以添加、修改或删除集成。",
+  "disabledOnServer": "已在此服务器上禁用"
 }

@@ -408,6 +408,12 @@ function IntegrationDetailPage() {
         </Alert>
       )}
 
+      {integration.disabledReason && (
+        <Badge variant="outline" className="w-fit" data-testid="integration-disabled-badge">
+          {t("disabledOnServer", "Disabled on this server")}
+        </Badge>
+      )}
+
       {!canManage && (
         <IntegrationsAdminOnlyNote testId="integration-admin-only-note" />
       )}
@@ -426,7 +432,7 @@ function IntegrationDetailPage() {
             onChange={setForm}
             org={org}
             channelUid={integrationUid}
-            canTest={!isDirty}
+            canTest={!isDirty && !integration.disabledReason}
           />
           {canManage && (
           <div className="flex justify-end">

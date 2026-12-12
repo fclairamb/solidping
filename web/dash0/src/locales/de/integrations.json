@@ -480,5 +480,6 @@
     "title": "Die letzte Benachrichtigung konnte nicht zugestellt werden",
     "status": ", HTTP-Status {{code}}"
   },
-  "adminOnlyNote": "Nur Administratoren der Organisation können Integrationen hinzufügen, ändern oder löschen."
+  "adminOnlyNote": "Nur Administratoren der Organisation können Integrationen hinzufügen, ändern oder löschen.",
+  "disabledOnServer": "Auf diesem Server deaktiviert"
 }

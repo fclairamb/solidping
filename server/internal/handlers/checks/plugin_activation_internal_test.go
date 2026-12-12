@@ -31,11 +31,31 @@ func TestValidatePluginActivationAllowsPrivateLocations(t *testing.T) {
 	svc := &Service{activation: checkerdef.NewActivationResolver(
 		&config.CheckersConfig{}, config.DeploymentModeSaaS)}
 
-	r.NoError(svc.validatePluginActivation(string(checkType), []string{"@office"}))
-	r.NoError(svc.validatePluginActivation(string(checkType), []string{"@office", "@warehouse"}))
-	r.Error(svc.validatePluginActivation(string(checkType), nil))
-	r.Error(svc.validatePluginActivation(string(checkType), []string{"@office", "eu"}))
-	r.NoError(svc.validatePluginActivation(string(checkerdef.CheckTypeHTTP), []string{"eu"}))
+	r.NoError(svc.validateTypeActivation(string(checkType), []string{"@office"}))
+	r.NoError(svc.validateTypeActivation(string(checkType), []string{"@office", "@warehouse"}))
+	r.Error(svc.validateTypeActivation(string(checkType), nil))
+	r.Error(svc.validateTypeActivation(string(checkType), []string{"@office", "eu"}))
+	r.NoError(svc.validateTypeActivation(string(checkerdef.CheckTypeHTTP), []string{"eu"}))
 
-	r.NoError((&Service{}).validatePluginActivation(string(checkType), []string{"eu"}), "unwired: no gate")
+	r.NoError((&Service{}).validateTypeActivation(string(checkType), []string{"eu"}), "unwired: no gate")
+}
+
+// A disabled built-in type is refused unless every region is private, and the
+// region-only gate runs the same check.
+func TestValidateTypeActivationBuiltin(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	svc := &Service{activation: checkerdef.NewActivationResolver(
+		&config.CheckersConfig{Disabled: []string{"dns"}}, config.DeploymentModeSelfHosted)}
+
+	r.NoError(svc.validateTypeActivation("dns", []string{"@office"}))
+	r.Error(svc.validateTypeActivation("dns", []string{"eu"}))
+	r.Error(svc.validateTypeActivation("dns", nil))
+	r.NoError(svc.validateTypeActivation("http", []string{"eu"}))
+	r.NoError(svc.validateTypeActivation("agent-only-type", []string{"eu"}), "unknown type never reaches the gate")
+
+	r.Error(svc.validateRegionGates("dns", map[string]any{"host": "acme.com"}, []string{"eu"}))
+	r.NoError(svc.validateRegionGates("dns", map[string]any{"host": "acme.com"}, []string{"@office"}))
 }

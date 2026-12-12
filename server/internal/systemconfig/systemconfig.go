@@ -98,6 +98,10 @@ const (
 	// integration, never an authentication provider — so they mirror the
 	// config struct path msteams.* per the parameter-key convention.
 	KeyMSTeamsEnabled           ParameterKey = "msteams.enabled"
+	KeyCheckersEnabled          ParameterKey = "checkers.enabled"
+	KeyCheckersDisabled         ParameterKey = "checkers.disabled"
+	KeyIntegrationsEnabled      ParameterKey = "integrations.enabled"
+	KeyIntegrationsDisabled     ParameterKey = "integrations.disabled"
 	KeyMSTeamsAppID             ParameterKey = "msteams.app_id"
 	KeyMSTeamsAppSecret         ParameterKey = "msteams.app_secret"
 	KeyMSTeamsTenantID          ParameterKey = "msteams.tenant_id"
@@ -769,6 +773,37 @@ func getKnownParameters() []ParameterDefinition {
 				if v, ok := value.(string); ok {
 					cfg.Slack.AppToken = v
 				}
+			},
+		},
+		{
+			// Check type allowlist (empty = all). Runtime-changeable; the API
+			// rejects a disabled type (spec 2026-12-12-06).
+			Key:    KeyCheckersEnabled,
+			EnvVar: "SP_CHECKERS_ENABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Checkers.Enabled = ParseStringList(value)
+			},
+		},
+		{
+			Key:    KeyCheckersDisabled,
+			EnvVar: "SP_CHECKERS_DISABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Checkers.Disabled = ParseStringList(value)
+			},
+		},
+		{
+			// Integration (connection type) allowlist (empty = all).
+			Key:    KeyIntegrationsEnabled,
+			EnvVar: "SP_INTEGRATIONS_ENABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Integrations.Enabled = ParseStringList(value)
+			},
+		},
+		{
+			Key:    KeyIntegrationsDisabled,
+			EnvVar: "SP_INTEGRATIONS_DISABLED",
+			ApplyFunc: func(cfg *config.Config, value any) {
+				cfg.Integrations.Disabled = ParseStringList(value)
 			},
 		},
 		{
@@ -1653,6 +1688,7 @@ func (s *Service) Initialize(ctx context.Context) error {
 	// Capture the startup SSO config before the overlay: it is the base the
 	// live re-resolution falls back to once a provider's DB rows are deleted.
 	s.config.EnableLiveSSO()
+	s.config.EnableLivePolicy()
 
 	knownParameters := getKnownParameters()
 
@@ -1681,6 +1717,10 @@ func (s *Service) Initialize(ctx context.Context) error {
 			def.ApplyFunc(s.config, dbVal)
 		}
 	}
+
+	// Same for the check type / integration policy (spec 2026-12-12-06): the
+	// pre-overlay lists are the base a deleted parameter falls back to.
+	InstallPolicy(ctx, s.config, s.db)
 
 	// Publish the overlaid sign-in provider configs as the first live SSO
 	// snapshot; later saves re-resolve it (RefreshSSOConfig).
