@@ -126,3 +126,34 @@ func TestRefreshInterval_CacheControl(t *testing.T) {
 		})
 	}
 }
+
+func TestRefreshInterval_MaintenanceDaysErrorAndDefaultView(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx, dbService, svc, org := passwordSetup(t)
+	h := NewHandler(svc, &config.Config{})
+
+	// A rejected maintenance horizon is rendered as a 422 on its own field.
+	req := httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", nil)
+	rec := httptest.NewRecorder()
+	r.NoError(h.handleUpdatePageError(rec, req, ErrInvalidMaintenanceDays))
+	r.Equal(http.StatusUnprocessableEntity, rec.Code)
+	r.Contains(rec.Body.String(), "maintenanceUpcomingDays")
+
+	// The default page's public read follows its refresh interval too.
+	page := seedPageAtPublicSlug(ctx, t, dbService, svc, org.UID, models.StatusPageVisibilityPublic)
+	interval := 15
+	_, err := svc.UpdateStatusPage(ctx, "acme", page.UID, &UpdateStatusPageRequest{RefreshIntervalSeconds: &interval})
+	r.NoError(err)
+
+	isDefault := true
+	_, err = svc.UpdateStatusPage(ctx, "acme", page.UID, &UpdateStatusPageRequest{IsDefault: &isDefault})
+	r.NoError(err)
+
+	getReq := httptest.NewRequestWithContext(ctx, http.MethodGet, "/public/acme/default", nil)
+	getRec := httptest.NewRecorder()
+	newCoverRouter(h).ServeHTTP(getRec, getReq)
+	r.Equal(http.StatusOK, getRec.Code, getRec.Body.String())
+	r.Equal("public, max-age=15, stale-while-revalidate=7", getRec.Header().Get("Cache-Control"))
+}
