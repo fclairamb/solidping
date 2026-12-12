@@ -3,6 +3,10 @@
   "purpose": "Wie Checks voneinander abhängen — sehen Sie, was läuft und wo eine Störung begonnen hat.",
   "actions": {
     "fit": "Einpassen",
+    "copyMermaid": "Als Mermaid kopieren",
+    "copyMermaidTitle": "Den Abhängigkeitsgraphen als Mermaid-Code kopieren, zum Einfügen in Dokumentation oder für einen KI-Agenten",
+    "copyMermaidDone": "Mermaid-Graph kopiert",
+    "copyMermaidFailed": "Der Mermaid-Graph konnte nicht kopiert werden",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "clearFocus": "Fokus aufheben",
