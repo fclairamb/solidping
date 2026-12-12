@@ -895,11 +895,13 @@ home automation tools: Home Assistant, Node-RED, n8n.
 
 - **Broker URL**: `mqtt://` or `mqtts://` (TLS), port 1883 or 8883 by default.
 - **Username** / **Password** (optional). The password is stored encrypted.
-- **Topic prefix**, `solidping` by default; **QoS** 0 or 1; **Retain check states** (on by
-  default); **Skip TLS certificate verification** for a self-signed broker.
+- **State topic**, default `solidping/$org/checks/$check_slug/state`, and **Events topic**,
+  default `solidping/$org/events`: templates with the variables `$org`, `$check_slug` and
+  `$check_id`. The state topic must name the check.
+- **QoS** 0 or 1; **Retain check states** (on by default); **Skip TLS certificate verification**
+  for a self-signed broker.
 
-Check states go to `<prefix>/<org>/checks/<check>/state`, incident events to
-`<prefix>/<org>/events` with the webhook JSON. Topics, payloads and a Home Assistant example:
+Incident events carry the webhook JSON. Topics, payloads and a Home Assistant example:
 [Home Assistant and Node-RED (MQTT)](../features/home-assistant-mqtt.md).
 
 ## Matrix

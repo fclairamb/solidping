@@ -599,20 +599,38 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
             onChange={(v) => update("password", v)}
           />
           <div className="space-y-2">
-            <Label htmlFor="ch-mqtt-prefix">
-              {t("form.mqttTopicPrefix", "Topic prefix")}
+            <Label htmlFor="ch-mqtt-state-topic">
+              {t("form.mqttStateTopic", "State topic")}
             </Label>
             <Input
-              id="ch-mqtt-prefix"
-              data-testid="ch-mqtt-prefix"
-              value={(settings.topic_prefix as string) || ""}
-              onChange={(e) => update("topic_prefix", e.target.value)}
-              placeholder="solidping"
+              id="ch-mqtt-state-topic"
+              data-testid="ch-mqtt-state-topic"
+              value={(settings.state_topic as string) || ""}
+              onChange={(e) => update("state_topic", e.target.value)}
+              placeholder="solidping/$org/checks/$check_slug/state"
             />
             <p className="text-xs text-muted-foreground">
               {t(
-                "form.mqttTopicPrefixHint",
-                "Check states go to <prefix>/<org>/checks/<check>/state (retained), incident events to <prefix>/<org>/events.",
+                "form.mqttStateTopicHint",
+                "Retained, one per check: must contain $check_slug or $check_id. $check_id never changes, so Home Assistant keeps working when a check is renamed.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-events-topic">
+              {t("form.mqttEventsTopic", "Events topic")}
+            </Label>
+            <Input
+              id="ch-mqtt-events-topic"
+              data-testid="ch-mqtt-events-topic"
+              value={(settings.events_topic as string) || ""}
+              onChange={(e) => update("events_topic", e.target.value)}
+              placeholder="solidping/$org/events"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.mqttEventsTopicHint",
+                "Incident events, never retained. Variables: $org, $check_slug, $check_id.",
               )}
             </p>
           </div>

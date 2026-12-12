@@ -213,7 +213,8 @@ func TestMQTTSender_CustomPrefixClientIDAndRetainOff(t *testing.T) {
 	payload := mqttTestPayload(eventTypeIncidentResolved, models.JSONMap{
 		"broker_url":   url,
 		"client_id":    "home-solidping",
-		"topic_prefix": "/home/monitoring/",
+		"state_topic":  "home/monitoring/$check_id/state",
+		"events_topic": "home/monitoring/$org/$check_slug/events",
 		"retain":       false,
 	})
 	resolved := payload.Incident.StartedAt.Add(10 * time.Minute)
@@ -228,7 +229,8 @@ func TestMQTTSender_CustomPrefixClientIDAndRetainOff(t *testing.T) {
 	r.Eventually(func() bool { return len(broker.messages()) == 2 }, 5*time.Second, 10*time.Millisecond)
 
 	msgs := broker.messages()
-	r.Equal("home/monitoring/acme/checks/api-health/state", msgs[0].Topic)
+	r.Equal("home/monitoring/018e4a2b-check/state", msgs[0].Topic)
+	r.Equal("home/monitoring/acme/api-health/events", msgs[1].Topic)
 	r.False(msgs[0].Retain)
 	r.Equal(byte(0), msgs[0].QoS)
 
@@ -467,7 +469,13 @@ func TestValidateMQTTSettings(t *testing.T) {
 	r.NoError(ValidateMQTTSettings(ctx, nil, models.JSONMap{}))
 	r.NoError(ValidateMQTTSettings(ctx, nil, models.JSONMap{"broker_url": "mqtts://broker.acme.com", "qos": 1}))
 	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"qos": 2}), ErrMQTTQoSInvalid)
-	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"topic_prefix": "home/#"}), ErrMQTTTopicPrefixInvalid)
+	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"state_topic": "home/#/$check_id"}), ErrMQTTTopicInvalid)
+	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"events_topic": "home/+/events"}), ErrMQTTTopicInvalid)
+	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"events_topic": "/home/events"}), ErrMQTTTopicInvalid)
+	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"state_topic": "home//$check_id"}), ErrMQTTTopicInvalid)
+	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"state_topic": "home/$org/state"}),
+		ErrMQTTStateTopicNeedsCheck)
+	r.NoError(ValidateMQTTSettings(ctx, nil, models.JSONMap{"state_topic": "solidping/checks/$check_slug/state"}))
 	r.ErrorIs(ValidateMQTTSettings(ctx, nil, models.JSONMap{"broker_url": "ws://broker.acme.com"}),
 		ErrMQTTBrokerURLInvalid)
 	r.ErrorIs(ValidateMQTTSettings(ctx, egress.New(false), models.JSONMap{"broker_url": "mqtt://10.0.0.5"}),

@@ -18,7 +18,8 @@ own automations.
      defaults to 1883 for `mqtt://` and 8883 for `mqtts://`.
    - **Username** and **Password**, if your broker asks for them. The password is stored
      encrypted and never shown again.
-   - **Topic prefix**: `solidping` by default.
+   - **State topic** and **Events topic**: the topic templates, see [Topics](#topics). Leave them
+     empty for the defaults.
    - **QoS**: 0 (at most once) or 1 (at least once).
    - **Retain check states**: on by default, so a subscriber that connects later (Home Assistant
      after a restart) reads the current state at once.
@@ -31,12 +32,24 @@ targets are refused (the hosted service), the broker must be reachable on a publ
 
 ## Topics
 
-| Topic | Retained | Content |
-|---|---|---|
-| `<prefix>/<org>/checks/<check>/state` | yes (unless turned off) | The current state of one check |
-| `<prefix>/<org>/events` | never | Every incident event, with the same JSON as the [webhook channel](../configuration/notifications.md#webhooks) |
+| Setting | Default | Retained | Content |
+|---|---|---|---|
+| State topic | `solidping/$org/checks/$check_slug/state` | yes (unless turned off) | The current state of one check |
+| Events topic | `solidping/$org/events` | never | Every incident event, with the same JSON as the [webhook channel](../configuration/notifications.md#webhooks) |
 
-`<org>` is the organization slug and `<check>` the check slug (its UID when it has no slug).
+Both are templates. The variables, usable in either:
+
+| Variable | Replaced by |
+|---|---|
+| `$org` | the organization slug |
+| `$check_slug` | the check slug (its UID when it has no slug) |
+| `$check_id` | the check UID |
+
+The state topic must contain `$check_slug` or `$check_id`, so each check has its own retained
+topic. Prefer `$check_id` for automations: renaming a check changes its slug, which moves its state
+topic and leaves the old retained message on the broker, while the UID never changes. With a
+single organization, `$org` can go: `solidping/checks/$check_id/state`. No template may contain
+`+`, `#` or an empty level (`a//b`, a leading or trailing `/`).
 
 ### State topic
 
@@ -99,5 +112,6 @@ show it on a dashboard.
 ## Node-RED and n8n
 
 Subscribe an **mqtt in** node (Node-RED) or an **MQTT Trigger** node (n8n) to
-`solidping/<org>/events` for incident events, or to `solidping/<org>/checks/+/state` for the
+`solidping/<org>/events` for incident events, or to `solidping/<org>/checks/+/state` (with the
+default templates) for the
 state of every check, and parse the payload as JSON.

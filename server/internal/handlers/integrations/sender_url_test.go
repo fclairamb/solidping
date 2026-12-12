@@ -410,7 +410,8 @@ func TestMQTTIntegration_CreateAndUpdateValidation(t *testing.T) {
 
 	for _, settings := range []map[string]any{
 		{"broker_url": "ws://203.0.113.10"},
-		{"broker_url": "mqtt://203.0.113.10", "topic_prefix": "home/#"},
+		{"broker_url": "mqtt://203.0.113.10", "state_topic": "home/#"},
+		{"broker_url": "mqtt://203.0.113.10", "state_topic": "home/$org/state"},
 		{"broker_url": "mqtt://203.0.113.10", "qos": 2},
 	} {
 		_, badErr := svc.CreateIntegration(ctx, org.Slug, integrations.CreateIntegrationRequest{

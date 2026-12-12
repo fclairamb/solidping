@@ -24,17 +24,28 @@ import (
 // validation. snake_case to match the dashboard form, like gotify.
 const (
 	MQTTSettingBrokerURL   = "broker_url"
-	MQTTSettingTopicPrefix = "topic_prefix"
+	MQTTSettingStateTopic  = "state_topic"
+	MQTTSettingEventsTopic = "events_topic"
 	MQTTSettingQoS         = "qos"
 )
 
 const (
-	mqttTimeout            = 30 * time.Second
-	mqttDisconnectQuiesce  = 250 // milliseconds paho waits for in-flight work on Disconnect
-	mqttDefaultTopicPrefix = "solidping"
-	mqttDefaultPort        = "1883"
-	mqttDefaultTLSPort     = "8883"
-	mqttMaxQoS             = 1
+	mqttTimeout           = 30 * time.Second
+	mqttDisconnectQuiesce = 250 // milliseconds paho waits for in-flight work on Disconnect
+	mqttVarOrg            = "$org"
+	mqttVarCheckSlug      = "$check_slug"
+	mqttVarCheckID        = "$check_id"
+	mqttDefaultPort       = "1883"
+	mqttDefaultTLSPort    = "8883"
+	mqttMaxQoS            = 1
+)
+
+// Topic templates used when the channel leaves them empty.
+const (
+	// MQTTDefaultStateTopic is the default retained state topic, one per check.
+	MQTTDefaultStateTopic = "solidping/" + mqttVarOrg + "/checks/" + mqttVarCheckSlug + "/state"
+	// MQTTDefaultEventsTopic is the default topic of incident events.
+	MQTTDefaultEventsTopic = "solidping/" + mqttVarOrg + "/events"
 )
 
 // MQTT check states published on the retained state topic.
@@ -52,9 +63,13 @@ var (
 	// scheme, embedded credentials, a missing host, or a host the egress
 	// policy refuses.
 	ErrMQTTBrokerURLInvalid = errors.New("broker url must be a public mqtt:// or mqtts:// endpoint")
-	// ErrMQTTTopicPrefixInvalid is returned for a topic prefix carrying an
-	// MQTT wildcard or a null character: a publish topic cannot hold them.
-	ErrMQTTTopicPrefixInvalid = errors.New("topic prefix must not contain +, # or a null character")
+	// ErrMQTTTopicInvalid is returned for a topic template carrying an MQTT
+	// wildcard, a null character or an empty level: a publish topic cannot
+	// hold the first two, and the third is almost always a typo.
+	ErrMQTTTopicInvalid = errors.New("topic must not contain +, #, a null character or an empty level")
+	// ErrMQTTStateTopicNeedsCheck is returned for a state topic template that
+	// names no check: every check would overwrite the same retained topic.
+	ErrMQTTStateTopicNeedsCheck = errors.New("state topic must contain $check_slug or $check_id")
 	// ErrMQTTQoSInvalid is returned for a QoS other than 0 or 1.
 	ErrMQTTQoSInvalid = errors.New("qos must be 0 or 1")
 	// errMQTTPublishFailed is returned when the broker refuses or times out.
@@ -74,14 +89,15 @@ type mqttSettings struct {
 	ClientID      string `json:"client_id"`  //nolint:tagliatelle // matches dashboard form key
 	Username      string `json:"username"`
 	Password      string `json:"password"`
-	TopicPrefix   string `json:"topic_prefix"` //nolint:tagliatelle // matches dashboard form key
+	StateTopic    string `json:"state_topic"`  //nolint:tagliatelle // matches dashboard form key
+	EventsTopic   string `json:"events_topic"` //nolint:tagliatelle // matches dashboard form key
 	QoS           *int   `json:"qos"`
 	Retain        *bool  `json:"retain"`
 	SkipTLSVerify bool   `json:"tls_skip_verify"` //nolint:tagliatelle // matches dashboard form key
 }
 
 // MQTTStatePayload is the JSON published, retained, on
-// `<prefix>/<org>/checks/<check>/state`.
+// the state topic (by default `solidping/<org>/checks/<check>/state`).
 type MQTTStatePayload struct {
 	State       string    `json:"state"`
 	CheckUID    string    `json:"checkUid"`
@@ -126,12 +142,7 @@ func (s *MQTTSender) Send(ctx context.Context, jctx *jobdef.JobContext, payload 
 // buildMessages returns the publishes of one delivery: the check state first
 // (when the event changes it), then the event itself.
 func (s *MQTTSender) buildMessages(settings *mqttSettings, payload *Payload, now time.Time) ([]mqttMessage, error) {
-	orgSegment := mqttTopicSegment(payload.OrgSlug)
-	if orgSegment == "" && payload.Incident != nil {
-		orgSegment = mqttTopicSegment(payload.Incident.OrganizationUID)
-	}
-
-	base := settings.topicPrefix() + "/" + orgSegment
+	expand := mqttTopicExpander(payload)
 
 	messages := make([]mqttMessage, 0, 2)
 
@@ -142,7 +153,7 @@ func (s *MQTTSender) buildMessages(settings *mqttSettings, payload *Payload, now
 		}
 
 		messages = append(messages, mqttMessage{
-			topic:  base + "/checks/" + mqttCheckSegment(payload.Check) + "/state",
+			topic:  expand.Replace(settings.stateTopic()),
 			body:   body,
 			retain: settings.retain(),
 		})
@@ -158,7 +169,7 @@ func (s *MQTTSender) buildMessages(settings *mqttSettings, payload *Payload, now
 
 	// Events are never retained: a subscriber connecting later must not
 	// replay an old incident event as if it just happened.
-	messages = append(messages, mqttMessage{topic: base + "/events", body: body})
+	messages = append(messages, mqttMessage{topic: expand.Replace(settings.eventsTopic()), body: body})
 
 	return messages, nil
 }
@@ -371,13 +382,37 @@ func mqttTopicSegment(segment string) string {
 	}, strings.TrimSpace(segment))
 }
 
-func (m *mqttSettings) topicPrefix() string {
-	prefix := strings.Trim(strings.TrimSpace(m.TopicPrefix), "/")
-	if prefix == "" {
-		return mqttDefaultTopicPrefix
+func (m *mqttSettings) stateTopic() string {
+	if t := strings.TrimSpace(m.StateTopic); t != "" {
+		return t
 	}
 
-	return prefix
+	return MQTTDefaultStateTopic
+}
+
+func (m *mqttSettings) eventsTopic() string {
+	if t := strings.TrimSpace(m.EventsTopic); t != "" {
+		return t
+	}
+
+	return MQTTDefaultEventsTopic
+}
+
+// mqttTopicExpander replaces the template variables of a topic with the
+// delivery's values, each made safe as one topic level.
+func mqttTopicExpander(payload *Payload) *strings.Replacer {
+	org := mqttTopicSegment(payload.OrgSlug)
+	if org == "" && payload.Incident != nil {
+		org = mqttTopicSegment(payload.Incident.OrganizationUID)
+	}
+
+	slug, checkID := "", ""
+	if payload.Check != nil {
+		slug = mqttCheckSegment(payload.Check)
+		checkID = mqttTopicSegment(payload.Check.UID)
+	}
+
+	return strings.NewReplacer(mqttVarOrg, org, mqttVarCheckSlug, slug, mqttVarCheckID, checkID)
 }
 
 func (m *mqttSettings) qos() int {
@@ -417,8 +452,17 @@ func parseMQTTSettings(raw models.JSONMap) (*mqttSettings, error) {
 }
 
 func validateMQTTOptions(settings *mqttSettings) error {
-	if strings.ContainsAny(settings.TopicPrefix, "+#\x00") {
-		return ErrMQTTTopicPrefixInvalid
+	if err := validateMQTTTopic(settings.stateTopic()); err != nil {
+		return err
+	}
+
+	if err := validateMQTTTopic(settings.eventsTopic()); err != nil {
+		return err
+	}
+
+	state := settings.stateTopic()
+	if !strings.Contains(state, mqttVarCheckSlug) && !strings.Contains(state, mqttVarCheckID) {
+		return ErrMQTTStateTopicNeedsCheck
 	}
 
 	if settings.QoS != nil && (*settings.QoS < 0 || *settings.QoS > mqttMaxQoS) {
@@ -428,9 +472,24 @@ func validateMQTTOptions(settings *mqttSettings) error {
 	return nil
 }
 
+// validateMQTTTopic rejects a topic template a publish cannot use.
+func validateMQTTTopic(topic string) error {
+	if strings.ContainsAny(topic, "+#\x00") {
+		return ErrMQTTTopicInvalid
+	}
+
+	for _, level := range strings.Split(topic, "/") {
+		if level == "" {
+			return ErrMQTTTopicInvalid
+		}
+	}
+
+	return nil
+}
+
 // ValidateMQTTSettings checks an MQTT channel's settings at save time: the
 // broker URL (scheme, no embedded credentials, egress policy), the topic
-// prefix and the QoS. An absent broker URL is left to the sender, like the
+// templates and the QoS. An absent broker URL is left to the sender, like the
 // other sender URLs.
 func ValidateMQTTSettings(ctx context.Context, guard *egress.Guard, raw models.JSONMap) error {
 	data, err := json.Marshal(raw)
