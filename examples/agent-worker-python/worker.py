@@ -1,4 +1,11 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "websockets>=14",
+#     "cryptography>=42",
+# ]
+# ///
 """Minimal third-party SolidPing worker ("bring your own worker").
 
 It speaks the agent WebSocket protocol described in
@@ -9,13 +16,13 @@ checks and sends their results back.
 It is a reference, not a product: one check type, no sealed secrets, no
 tunnels, no captures. Read it next to the protocol page.
 
-Requirements: Python 3.11+, `pip install -r requirements.txt`, and the age
-CLI 1.3 or later on PATH (`age-keygen -pq` generates the post-quantum sealing
-key the server requires at enrollment).
+Requirements: uv (https://docs.astral.sh/uv/), which reads the dependencies
+from the block above, and the age CLI 1.3 or later on PATH (`age-keygen -pq`
+generates the post-quantum sealing key the server requires at enrollment).
 
     SP_SERVER_URL=https://solidping.example.com \
     SP_ENROLLMENT_TOKEN=spe_... \
-    python3 worker.py
+    uv run worker.py
 
 The identity is saved to SP_KEYS_FILE (default ./worker-keys.json) after the
 first enrollment; later runs reconnect with it and need no token.

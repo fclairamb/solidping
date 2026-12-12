@@ -15,21 +15,21 @@ as a starting point only when the probe has to live in your own stack.
 
 ## Run it
 
-Requirements: Python 3.11 or later, and the [age](https://age-encryption.org)
-CLI 1.3 or later on `PATH` (`age-keygen -pq` generates the post-quantum
-sealing key the server requires).
+Requirements: [uv](https://docs.astral.sh/uv/) and the
+[age](https://age-encryption.org) CLI 1.3 or later on `PATH` (`age-keygen -pq`
+generates the post-quantum sealing key the server requires). The dependencies
+are declared inline at the top of `worker.py` (PEP 723): uv installs them, and
+the right Python, on the first run.
 
 ```bash
-pip install -r requirements.txt
-
 # 1. In the dashboard, create a private location and mint an enrollment token.
 # 2. First run: enroll.
 SP_SERVER_URL=https://solidping.example.com \
 SP_ENROLLMENT_TOKEN=spe_... \
-python3 worker.py
+uv run worker.py
 
 # Later runs reconnect with the saved identity.
-SP_SERVER_URL=https://solidping.example.com python3 worker.py
+SP_SERVER_URL=https://solidping.example.com uv run worker.py
 ```
 
 | Variable | Default | |
