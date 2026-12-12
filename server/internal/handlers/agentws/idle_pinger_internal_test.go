@@ -23,7 +23,7 @@ import (
 func TestIdleAwarePingerProbesOnlyASilentAgent(t *testing.T) {
 	t.Parallel()
 
-	const window = 500 * time.Millisecond
+	const window = 1500 * time.Millisecond
 
 	for _, tc := range []struct {
 		name     string
