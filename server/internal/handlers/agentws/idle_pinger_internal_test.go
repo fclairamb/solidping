@@ -103,11 +103,11 @@ func TestIdleAwarePingerProbesOnlyASilentAgent(t *testing.T) {
 			// The client must read for its automatic pongs to go out.
 			clientCtx := client.CloseRead(ctx)
 
-			// Busy: a frame every fifth of a window for four windows.
+			// Busy: a frame every 100ms for four windows.
 			busyUntil := time.Now().Add(4 * window)
 			for time.Now().Before(busyUntil) {
 				r.NoError(wsjson.Write(clientCtx, client, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim}))
-				time.Sleep(window / 5)
+				time.Sleep(100 * time.Millisecond)
 			}
 
 			tc.wantBusy(r, pings.Load())

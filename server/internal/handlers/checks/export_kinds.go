@@ -62,9 +62,12 @@ type ExportStatusPage struct {
 	Language         string `json:"language,omitempty"`
 	// MaintenanceUpcomingDays / MaintenancePastDays are the horizons of the
 	// public maintenance blocks (0..90, 0 hides). nil leaves them alone.
-	MaintenanceUpcomingDays *int                      `json:"maintenanceUpcomingDays,omitempty"`
-	MaintenancePastDays     *int                      `json:"maintenancePastDays,omitempty"`
-	Sections                []ExportStatusPageSection `json:"sections,omitempty"`
+	MaintenanceUpcomingDays *int `json:"maintenanceUpcomingDays,omitempty"`
+	MaintenancePastDays     *int `json:"maintenancePastDays,omitempty"`
+	// RefreshIntervalSeconds is the public refresh interval (0, 15, 30, 60, 300);
+	// nil leaves it alone, and exports omit it when it is the default (30).
+	RefreshIntervalSeconds *int                      `json:"refreshIntervalSeconds,omitempty"`
+	Sections               []ExportStatusPageSection `json:"sections,omitempty"`
 }
 
 // ExportStatusPageSection is one section of a status page; Checks are check

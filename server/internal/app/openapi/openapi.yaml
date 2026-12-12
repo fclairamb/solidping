@@ -17585,6 +17585,14 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        refreshIntervalSeconds:
+          type: integer
+          description: >-
+            How often the public page refreshes itself, in seconds (default 30).
+            0 turns the automatic refresh off (TV mode keeps polling). Any other
+            value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page,
+            summary and publications reads send a Cache-Control max-age of the
+            interval, clamped to 15-60 s.
         maintenanceUpcomingDays:
           type: integer
           minimum: 0
@@ -18485,6 +18493,14 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        refreshIntervalSeconds:
+          type: integer
+          description: >-
+            How often the public page refreshes itself, in seconds (default 30).
+            0 turns the automatic refresh off (TV mode keeps polling). Any other
+            value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page,
+            summary and publications reads send a Cache-Control max-age of the
+            interval, clamped to 15-60 s.
         maintenanceUpcomingDays:
           type: integer
           minimum: 0
@@ -18604,6 +18620,14 @@ components:
             Whether DEGRADED incidents auto-publish to this page. False
             everywhere by default: a page that announces outages has not thereby
             agreed to announce "7 of the last 60 probes failed, currently up".
+        refreshIntervalSeconds:
+          type: integer
+          description: >-
+            How often the public page refreshes itself, in seconds (default 30).
+            0 turns the automatic refresh off (TV mode keeps polling). Any other
+            value than 0, 15, 30, 60 or 300 is a VALIDATION_ERROR. The page,
+            summary and publications reads send a Cache-Control max-age of the
+            interval, clamped to 15-60 s.
         maintenanceUpcomingDays:
           type: integer
           minimum: 0

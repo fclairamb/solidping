@@ -124,10 +124,10 @@ func TestPublicCacheControlFollowsVisibility(t *testing.T) {
 		wantPublicOK bool
 	}{
 		{
-			name:         "public page is shared-cacheable for 60s",
+			name:         "public page is shared-cacheable for its 30s refresh interval",
 			visibility:   models.StatusPageVisibilityPublic,
 			wantStatus:   http.StatusOK,
-			wantCache:    "public, max-age=60, stale-while-revalidate=30",
+			wantCache:    "public, max-age=30, stale-while-revalidate=15",
 			wantPublicOK: true,
 		},
 		{
@@ -165,7 +165,12 @@ func TestPublicCacheControlFollowsVisibility(t *testing.T) {
 				r.Equal(testCase.wantStatus, rec.Code, endpoint.name)
 
 				cacheControl := rec.Header().Get("Cache-Control")
-				r.Equal(testCase.wantCache, cacheControl, endpoint.name)
+				wantCache := testCase.wantCache
+				if endpoint.name == "badge" && testCase.wantPublicOK {
+					wantCache = "public, max-age=60, stale-while-revalidate=30" // the badge keeps 60 s
+				}
+
+				r.Equal(wantCache, cacheControl, endpoint.name)
 
 				if !testCase.wantPublicOK {
 					r.NotContains(cacheControl, "public",
@@ -215,7 +220,12 @@ func TestUnlockedPasswordPageIsStillNotSharedCacheable(t *testing.T) {
 
 		r.NoError(endpoint.call(h, controlRec, controlReq), endpoint.name)
 		r.Equal(http.StatusOK, controlRec.Code, endpoint.name)
-		r.Equal("public, max-age=60, stale-while-revalidate=30", controlRec.Header().Get("Cache-Control"),
+		wantControl := "public, max-age=30, stale-while-revalidate=15"
+		if endpoint.name == "badge" {
+			wantControl = "public, max-age=60, stale-while-revalidate=30"
+		}
+
+		r.Equal(wantControl, controlRec.Header().Get("Cache-Control"),
 			"%s: positive control — an ordinary public page stays shared-cacheable", endpoint.name)
 	}
 }

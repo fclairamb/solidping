@@ -35,6 +35,7 @@ func noScriptTestPage() statuspages.StatusPageResponse {
 		Name:                   "Acme <Status>",
 		Slug:                   "public",
 		Visibility:             models.StatusPageVisibilityPublic,
+		RefreshIntervalSeconds: 30,
 		Enabled:                true,
 		OverallStatus:          string(models.PageStatusDown),
 		OverallAvailabilityPct: floatPtr(97.25),
@@ -438,4 +439,32 @@ func TestNoScriptAvailability_MaintenanceBar(t *testing.T) {
 	r.Equal("2026-12-07: "+labels.Maintenance, item.Bars[0].Title)
 	r.Equal("ok", item.Bars[1].Class)
 	r.Contains(item.Bars[1].Title, "100.00%")
+}
+
+func TestInjectStatus0NoScript_RefreshFollowsThePage(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		interval int
+		want     string
+	}{
+		{0, ``},
+		{15, `content="60"`},
+		{300, `content="300"`},
+	}
+
+	for _, testCase := range testCases {
+		r := require.New(t)
+		page := noScriptTestPage()
+		page.RefreshIntervalSeconds = testCase.interval
+
+		out := injectStatus0NoScript(noScriptTestRequest(t), status0MetaGenericDoc, &page, "acme")
+		head, _, _ := strings.Cut(out, "</head>")
+
+		if testCase.want == "" {
+			r.NotContains(head, `http-equiv="refresh"`)
+		} else {
+			r.Contains(head, `http-equiv="refresh" `+testCase.want)
+		}
+	}
 }
