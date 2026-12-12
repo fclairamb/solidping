@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 ## Run it
 
 ```bash
-docker run -p 4000:4000 --name solidping --hostname solidping -v solidping-data:/data \
+docker run --pull always -p 4000:4000 --name solidping --hostname solidping -v solidping-data:/data \
   -e SP_ADMIN_PASSWORD='solidpass' ghcr.io/fclairamb/solidping
 ```
 
@@ -40,6 +40,7 @@ Open http://localhost:4000 and sign in as `admin@solidping.io` with the password
 
 Without `SP_ADMIN_PASSWORD`, the server generates a password and prints it once at the first start (`docker logs solidping 2>&1 | grep "First login"`). Lost it? Restart with `SP_ADMIN_PASSWORD` set: it replaces the password as long as it has not been changed yet.
 
+- `--pull always` fetches the latest release: without it, Docker reuses any `latest` image already on the machine, however old.
 - `--hostname` is required: the worker name comes from it and must match `^[a-z][a-z0-9-]{2,20}$` (or set `SP_NODE_NAME`).
 - Data (SQLite database and uploads) lives in `/data`, so keep the volume.
 - For production, use PostgreSQL: add `-e SP_DB_TYPE=postgres -e SP_DB_URL='postgresql://user:pass@host:5432/solidping'`. Migrations run on first boot.

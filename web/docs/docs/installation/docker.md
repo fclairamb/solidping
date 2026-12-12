@@ -17,6 +17,7 @@ under `/data`, so a single mounted volume is enough:
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
@@ -28,6 +29,10 @@ docker run -d \
 `SP_ADMIN_PASSWORD` is the password of the first login (see
 [Accessing the Dashboard](#accessing-the-dashboard)). Leave it out and one is
 generated and printed in the logs instead.
+
+`--pull always` makes Docker check the registry for a newer image. Without it,
+`docker run` reuses any `latest` image already on the machine, which can be
+several releases old.
 
 `--hostname` keeps the worker's name the same when the container is recreated
 (on each upgrade). Without it, the name is the container ID: each recreate
@@ -42,6 +47,7 @@ default to `/data/files`, so keep mounting `/data`:
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
@@ -59,6 +65,7 @@ the URL host empty: the socket **directory** goes in the `host` parameter.
 
 ```bash
 docker run -d \
+  --pull always \
   --name solidping \
   --hostname solidping \
   -p 4000:4000 \
@@ -203,21 +210,34 @@ The same screen asks for your own email address while the account still uses
 
 ## Updating
 
-To update to the latest version:
+`latest` is the latest stable release. To update to it:
 
 ```bash
 docker pull ghcr.io/fclairamb/solidping:latest
-docker stop solidping
-docker rm solidping
+docker rm -f solidping
 # Run the docker run command again
 ```
+
+The data lives on the `solidping-data` volume, so it survives the new
+container. Migrations run on the first start of the new version.
 
 Or with Docker Compose:
 
 ```bash
-docker-compose pull
-docker-compose up -d
+docker compose pull
+docker compose up -d
 ```
+
+### Image tags
+
+| Tag | Content |
+|---|---|
+| `latest` | The latest stable release, moved on every release |
+| `X.Y` (e.g. `0.68`) | The latest patch of a minor version: pin it to upgrade on your own schedule |
+| `X.Y.Z` (e.g. `0.68.0`) | One exact release, never moved |
+| `nightly` | Built from `main` every night, for testing what comes next. Not for production |
+
+The same tags are published on Docker Hub (`fclairamb/solidping`).
 
 ## Browser checks (headless Chrome) {#browser-checks}
 
