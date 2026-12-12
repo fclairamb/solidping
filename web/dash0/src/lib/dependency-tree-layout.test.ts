@@ -144,6 +144,54 @@ describe("layoutDependencyTree — lines do not hug the cards", () => {
   });
 });
 
+describe("layoutDependencyTree — hard and soft edges stay apart", () => {
+  // Issue #1371: merged edges used to share one trunk whatever their kind, so
+  // the solid hard line was drawn over the dashed soft one and the two could
+  // not be told apart. A crossing shares a point or two; an overlap shares a
+  // run of them.
+  function sharedPoints(layout: LayoutResult, a: string, b: string): number {
+    const pointsOf = (uid: string) => {
+      const path = layout.edges.find((e) => e.uid === uid)!;
+      return new Set(sampleEdgePath(path.d, 1).map((p) => `${Math.round(p.x)},${Math.round(p.y)}`));
+    };
+    const first = pointsOf(a);
+    let shared = 0;
+    for (const point of pointsOf(b)) if (first.has(point)) shared++;
+    return shared;
+  }
+
+  it("never draws a hard and a soft edge on the same segment", async () => {
+    const nodes = [node("db"), node("cache"), node("api"), node("web"), node("jobs"), node("cron")];
+    const edges = [
+      // db has hard and soft dependents: two trunks leaving the same card.
+      edge("db", "api"),
+      edge("db", "jobs"),
+      edge("db", "web", "soft"),
+      edge("db", "cron", "soft"),
+      // web depends on api (hard) and on cache (soft): two trunks entering it.
+      edge("api", "web"),
+      edge("cache", "web", "soft"),
+    ];
+    const layout = await layoutDependencyTree(nodes, edges);
+    const hard = edges.filter((e) => e.kind === "hard");
+    const soft = edges.filter((e) => e.kind === "soft");
+    for (const h of hard) {
+      for (const s of soft) {
+        expect(sharedPoints(layout, h.uid, s.uid), `${h.uid} vs ${s.uid}`).toBeLessThanOrEqual(3);
+      }
+    }
+    expect(edgeNodeIntersections(layout, edges)).toEqual([]);
+  });
+
+  it("still merges edges of the same kind into one trunk", async () => {
+    const nodes = [node("db"), node("api"), node("jobs")];
+    const edges = [edge("db", "api"), edge("db", "jobs")];
+    const layout = await layoutDependencyTree(nodes, edges);
+    // Both leave db through the same port, so their first run is shared.
+    expect(sharedPoints(layout, edges[0].uid, edges[1].uid)).toBeGreaterThan(10);
+  });
+});
+
 describe("layoutDependencyTree — no card is ever drawn over", () => {
   it("routes every edge clear of the cards it passes (multi-rank edges included)", async () => {
     const nodes = [
