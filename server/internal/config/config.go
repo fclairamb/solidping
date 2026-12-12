@@ -874,19 +874,22 @@ type Config struct {
 	OIDC       OIDCOAuthConfig      `koanf:"oidc"`
 	// OAuth configures the embedded MCP-facing authorization server, distinct
 	// from the login-provider configs above.
-	OAuth        OAuthConfig        `koanf:"oauth"`
-	SAML         SAMLConfig         `koanf:"saml"`
-	LDAP         LDAPConfig         `koanf:"ldap"`
-	Node         NodeConfig         `koanf:"node"`
-	Agent        AgentConfig        `koanf:"agent"`
-	Agents       AgentsConfig       `koanf:"agents"`
-	Profiler     ProfilerConfig     `koanf:"profiler"`
-	Runtime      RuntimeConfig      `koanf:"runtime"`
-	OTel         OTelConfig         `koanf:"otel"`
-	Sentry       SentryConfig       `koanf:"sentry"`
-	Prometheus   PrometheusConfig   `koanf:"prometheus"`
-	Realtime     RealtimeConfig     `koanf:"realtime"`
-	Checkers     CheckersConfig     `koanf:"checkers"`
+	OAuth      OAuthConfig      `koanf:"oauth"`
+	SAML       SAMLConfig       `koanf:"saml"`
+	LDAP       LDAPConfig       `koanf:"ldap"`
+	Node       NodeConfig       `koanf:"node"`
+	Agent      AgentConfig      `koanf:"agent"`
+	Agents     AgentsConfig     `koanf:"agents"`
+	Profiler   ProfilerConfig   `koanf:"profiler"`
+	Runtime    RuntimeConfig    `koanf:"runtime"`
+	OTel       OTelConfig       `koanf:"otel"`
+	Sentry     SentryConfig     `koanf:"sentry"`
+	Prometheus PrometheusConfig `koanf:"prometheus"`
+	Realtime   RealtimeConfig   `koanf:"realtime"`
+	Checkers   CheckersConfig   `koanf:"checkers"`
+	// Integrations restricts which connection types (telegram-bot, slack-webhook…)
+	// this instance accepts and sends through (SP_INTEGRATIONS_ENABLED / _DISABLED).
+	Integrations IntegrationsConfig `koanf:"integrations"`
 	Aggregation  AggregationConfig  `koanf:"aggregation"`
 	Jobs         JobsConfig         `koanf:"jobs"`
 	FileStorage  FileStorageConfig  `koanf:"filestorage"`
@@ -918,6 +921,17 @@ type Config struct {
 	// sso is the live snapshot of the sign-in provider configs (SSO, spec
 	// 2026-11-25-02). Nil until EnableLiveSSO: SSO() then reads the fields above.
 	sso *ssoState
+
+	// policy is the live check-type / integration allow/deny snapshot (spec
+	// 2026-12-12-06). Nil until EnableLivePolicy: Policy() then reads the fields.
+	policy *policyState
+}
+
+// IntegrationsConfig restricts the integration (connection) types of an instance.
+// A non-empty Enabled is an allowlist; Disabled is removed afterwards.
+type IntegrationsConfig struct {
+	Enabled  []string `koanf:"enabled"`
+	Disabled []string `koanf:"disabled"`
 }
 
 // ACMEConfig turns on in-server TLS: certmagic obtains and renews Let's Encrypt

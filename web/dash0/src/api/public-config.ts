@@ -98,6 +98,18 @@ export function useAutoPersonalOrg(): boolean | undefined {
   return data?.autoPersonalOrg;
 }
 
+/**
+ * The integration (connection) types the operator forbids on this instance
+ * (integrations.enabled / integrations.disabled). Empty while loading, so the
+ * picker lists everything until the instance has said otherwise; the API
+ * refuses a forbidden type regardless.
+ */
+export function useDisabledIntegrationTypes(): string[] {
+  const { data } = usePublicConfig();
+
+  return data?.integrations?.disabledTypes ?? [];
+}
+
 /** The server run mode ("normal" | "demo" | "test"), or undefined while loading. */
 export function useRunMode(): string | undefined {
   const { data } = usePublicConfig();

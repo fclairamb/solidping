@@ -480,5 +480,6 @@
     "title": "No se pudo entregar la última notificación",
     "status": ", estado HTTP {{code}}"
   },
-  "adminOnlyNote": "Solo los administradores de la organización pueden añadir, modificar o eliminar integraciones."
+  "adminOnlyNote": "Solo los administradores de la organización pueden añadir, modificar o eliminar integraciones.",
+  "disabledOnServer": "Desactivado en este servidor"
 }

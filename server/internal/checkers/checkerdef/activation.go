@@ -2,6 +2,7 @@ package checkerdef
 
 import (
 	"slices"
+	"sync/atomic"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 )
@@ -14,6 +15,18 @@ type ActivationResolver struct {
 	// (a non-empty checkers.unix_socket_paths, and not SaaS). The paths are
 	// never exposed.
 	localSocketOnServer bool
+
+	// live, when set, re-reads the enabled/disabled lists from the runtime
+	// policy (spec 2026-12-12-06) instead of the frozen serverEnabled.
+	live      *config.Config
+	baseCfg   config.CheckersConfig
+	liveCache atomic.Pointer[liveEnabled]
+}
+
+// liveEnabled is the enabled set resolved for one policy snapshot.
+type liveEnabled struct {
+	snapshot *config.PolicySnapshot
+	enabled  map[CheckType]bool
 }
 
 // NewActivationResolver creates a resolver from the server-level checkers
@@ -22,6 +35,49 @@ type ActivationResolver struct {
 // never per-org, which is what lets this resolver stay a single value built
 // once at startup and shared by every org (see dockerAdvisoryFor).
 func NewActivationResolver(cfg *config.CheckersConfig, deploymentMode string) *ActivationResolver {
+	return &ActivationResolver{
+		serverEnabled:       computeServerEnabled(cfg, deploymentMode),
+		deploymentMode:      deploymentMode,
+		localSocketOnServer: len(cfg.UnixSocketPaths) > 0 && deploymentMode != config.DeploymentModeSaaS,
+	}
+}
+
+// NewLiveActivationResolver is NewActivationResolver for a resolver that must
+// follow the runtime policy: checkers.enabled / checkers.disabled are read
+// from cfg.Policy() on every call, so a value saved in the admin settings
+// takes effect without rebuilding it. The SaaS unsafe-plugin rule and the
+// socket allowlist stay startup-derived.
+func NewLiveActivationResolver(cfg *config.Config) *ActivationResolver {
+	resolver := NewActivationResolver(&cfg.Checkers, cfg.Deployment.Mode)
+	resolver.live = cfg
+	resolver.baseCfg = cfg.Checkers
+
+	return resolver
+}
+
+// enabledSet returns the server-enabled set, live when the resolver follows the policy.
+func (r *ActivationResolver) enabledSet() map[CheckType]bool {
+	if r.live == nil {
+		return r.serverEnabled
+	}
+
+	snapshot := r.live.Policy()
+	if cached := r.liveCache.Load(); cached != nil && cached.snapshot == snapshot {
+		return cached.enabled
+	}
+
+	cfg := r.baseCfg
+	cfg.Enabled = snapshot.CheckersEnabled
+	cfg.Disabled = snapshot.CheckersDisabled
+
+	enabled := computeServerEnabled(&cfg, r.deploymentMode)
+	r.liveCache.Store(&liveEnabled{snapshot: snapshot, enabled: enabled})
+
+	return enabled
+}
+
+// computeServerEnabled resolves the enabled type set from the checkers config.
+func computeServerEnabled(cfg *config.CheckersConfig, deploymentMode string) map[CheckType]bool {
 	allMetas := ListCheckTypeMetas()
 	enabled := resolveServerEnabled(cfg, allMetas)
 
@@ -44,16 +100,12 @@ func NewActivationResolver(cfg *config.CheckersConfig, deploymentMode string) *A
 		}
 	}
 
-	return &ActivationResolver{
-		serverEnabled:       enabledMap,
-		deploymentMode:      deploymentMode,
-		localSocketOnServer: len(cfg.UnixSocketPaths) > 0 && deploymentMode != config.DeploymentModeSaaS,
-	}
+	return enabledMap
 }
 
 // IsTypeEnabled returns true if the check type is enabled at both server and org level.
 func (r *ActivationResolver) IsTypeEnabled(checkType CheckType, orgDisabled []string) bool {
-	if !r.serverEnabled[checkType] {
+	if !r.enabledSet()[checkType] {
 		return false
 	}
 
@@ -84,6 +136,7 @@ func (r *ActivationResolver) ListEnabledTypes(orgDisabled []string) []CheckTypeM
 func (r *ActivationResolver) ListAllWithStatus(orgDisabled []string) []CheckTypeStatus {
 	all := ListCheckTypeMetas()
 	result := make([]CheckTypeStatus, 0, len(all))
+	serverEnabled := r.enabledSet()
 
 	for idx := range all {
 		status := CheckTypeStatus{
@@ -91,7 +144,7 @@ func (r *ActivationResolver) ListAllWithStatus(orgDisabled []string) []CheckType
 			Enabled:       true,
 		}
 
-		if !r.serverEnabled[all[idx].Type] {
+		if !serverEnabled[all[idx].Type] {
 			status.Enabled = false
 			status.DisabledReason = "server"
 		} else {
