@@ -130,7 +130,7 @@ A token is meant for a script, a CI job or the CLI, so it cannot change how your
 - changing your password or your sign-in email, setting up or removing 2FA, adding or removing a passkey;
 - linking a Discord account, or a Discord or Telegram chat for paging.
 
-To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization.
+To do any of that, sign in to the dashboard, or with `sp auth login`. A token can still create another token in its own organization, so a CI job can rotate its own token, but never one that outlives it: when the calling token expires, the new token must have an expiry no later than the caller's. A request with no `expiresAt`, or a later one, answers `403 PAT_FORBIDDEN`. Revoking a token, or letting it expire, therefore leaves no longer-lived copy behind. A token that never expires is not limited, and the dashboard can always create a token without expiry.
 
 Adding a passkey sends you an email, with a link to your account security page: a passkey signs in to every organization of the account and survives a password reset, so one you did not add must not go unnoticed. Turning on 2FA sends one too.
 

@@ -64,7 +64,7 @@ Drop `&dryRun=true` to apply. The endpoint requires an **organization admin** to
 | `check_frequency` | check period |
 | `request_timeout` | checker timeout |
 | `http_method`, `request_body` | HTTP method and body |
-| `request_headers` | HTTP headers — credential-looking ones (`Authorization`, `X-Api-Key`, …) land in the **encrypted** secret-headers field |
+| `request_headers` | HTTP headers — credential-looking ones (`Authorization`, `Cookie`, `X-Api-Key`, any `token` / `secret` / `password` header) land in the **encrypted** secret-headers field, with one import warning each |
 | `required_keyword` | body must / must not contain |
 | `expected_status_codes` | expected status codes |
 | `paused` | the check is imported **disabled** |

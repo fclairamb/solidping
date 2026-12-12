@@ -2093,22 +2093,31 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	integrationsService := integrations.NewService(
 		s.dbService, s.services.Credentials, s.services, s.config)
 	integrationsHandler := integrations.NewHandler(integrationsService, s.config)
+	//
+	// Every write is admin-only (GHSA-jccr-gw48-wq9m): a `user` who could
+	// edit a channel could point the org's alerts at a destination they
+	// control, or disable alerting so an outage goes unnoticed. Reading
+	// (private settings masked) and the test button stay open to `user`.
 	for _, prefix := range []string{
 		"/orgs/:org/integrations",
 		"/orgs/:org/channels",
 	} {
 		group := orgGroup(prefix)
 		group.GET("", integrationsHandler.ListIntegrations)
-		group.POST("", integrationsHandler.CreateIntegration)
 		group.GET("/:uid", integrationsHandler.GetIntegration)
-		group.PATCH("/:uid", integrationsHandler.UpdateIntegration)
-		group.DELETE("/:uid", integrationsHandler.DeleteIntegration)
-		// Standard Webhooks: rotate the per-integration signing secret
-		// (webhook-only, 400 otherwise).
-		group.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
 		// Send a sample notification through any notifiable integration to
 		// verify it's wired correctly (400 for data-source-only types).
 		group.POST("/:uid/test", integrationsHandler.TestIntegration)
+
+		admin := api.NewGroup(prefix).
+			Use(orgSlugRedirect.Middleware,
+				authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+		admin.POST("", integrationsHandler.CreateIntegration)
+		admin.PATCH("/:uid", integrationsHandler.UpdateIntegration)
+		admin.DELETE("/:uid", integrationsHandler.DeleteIntegration)
+		// Standard Webhooks: rotate the per-integration signing secret
+		// (webhook-only, 400 otherwise).
+		admin.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is
@@ -2135,7 +2144,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgGroup("/orgs/:org/integrations/a2a").POST("/resolve-card", integrationsHandler.ResolveA2ACard)
 
 	orgFreebox := orgGroup("/orgs/:org/integrations/freebox")
-	orgFreebox.POST("/pair", integrationsHandler.StartFreeboxPairing)
+	// Pairing creates the integration row: admin-only, like every other
+	// integration write (GHSA-jccr-gw48-wq9m).
+	api.NewGroup("/orgs/:org/integrations/freebox").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin).
+		POST("/pair", integrationsHandler.StartFreeboxPairing)
 	orgFreebox.GET("/pair/:uid/status", integrationsHandler.GetFreeboxPairingStatus)
 	// LAN discovery: returns the list of hosts currently visible to the
 	// Freebox so the dashboard can pre-fill ICMP checks without typing.

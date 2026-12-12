@@ -1,5 +1,7 @@
 package mcp
 
+import "github.com/fclairamb/solidping/server/internal/db/models"
+
 // The mutation gate (spec 2026-10-12-06). Scope, role and demo all ask one
 // question before a tools/call runs: does this call write? The answer comes
 // from toolAccessTable, an explicit per-tool entry, and no longer from the
@@ -30,6 +32,9 @@ const propAction = "action"
 
 type toolAccess struct {
 	kind toolAccessKind
+	// adminOnly raises the role gate from `user` to `admin` for a write
+	// (GHSA-jccr-gw48-wq9m: notification channels are admin-owned).
+	adminOnly bool
 	// arg is the argument an accessByAction tool is classified on.
 	arg         string
 	readActions map[string]struct{}
@@ -37,6 +42,10 @@ type toolAccess struct {
 
 func readTool() toolAccess  { return toolAccess{kind: accessRead} }
 func writeTool() toolAccess { return toolAccess{kind: accessWrite} }
+
+// adminWriteTool declares a tool whose every call writes and needs the org
+// admin role, like the REST route it mirrors.
+func adminWriteTool() toolAccess { return toolAccess{kind: accessWrite, adminOnly: true} }
 
 // byActionTool declares a by-action tool. With no read actions, every call is
 // a write, which is what every manage_* tool is today: the scope gate refuses
@@ -95,8 +104,9 @@ var toolAccessTable = map[string]toolAccess{
 	toolBrowserSnapshot: writeTool(),
 
 	// Integrations
-	toolListIntegrations:  readTool(),
-	toolCreateIntegration: writeTool(),
+	toolListIntegrations: readTool(),
+	// Channel writes are admin-only, like POST /orgs/:org/integrations.
+	toolCreateIntegration: adminWriteTool(),
 
 	// Maintenance windows
 	toolListMaintenanceWindows:    readTool(),
@@ -165,6 +175,16 @@ func accessMutates(access toolAccess, args map[string]any) bool {
 	default:
 		return true
 	}
+}
+
+// toolRequiredWriteRole is the lowest org role allowed to call a writing tool:
+// `admin` for an admin-only tool, `user` otherwise (unknown tools included).
+func toolRequiredWriteRole(name string) models.MemberRole {
+	if access, known := toolAccessTable[name]; known && access.adminOnly {
+		return models.MemberRoleAdmin
+	}
+
+	return models.MemberRoleUser
 }
 
 // toolIsReadOnly reports whether no call of the tool can ever write: the only
