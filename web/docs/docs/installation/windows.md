@@ -85,12 +85,6 @@ Get-FileHash solidping-windows-amd64.zip -Algorithm SHA256
 Get-Content solidping-checksums.txt | Select-String "solidping-windows-amd64.zip"
 ```
 
-:::note
-`postgres-embedded` (the bundled PostgreSQL supervisor available on Linux and
-macOS) is not available on Windows — use `sqlite` or an external `postgres`
-database instead, as covered above and below.
-:::
-
 ## Running
 
 ### Quick Start with SQLite

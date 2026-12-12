@@ -1,0 +1,112 @@
+name: FreeBSD
+
+# Boots the release build in a FreeBSD VM: `serve` on SQLite, then the rc.d
+# service (`service install/start/stop/uninstall`). GitHub has no FreeBSD
+# runner, so the VM runs under QEMU on Linux (vmactions/freebsd-vm), which
+# takes minutes: it runs nightly, on the pull requests that touch what it
+# covers, and by hand. ci.yml only cross-compiles freebsd/amd64 and arm64.
+
+on:
+  schedule:
+    # 03:47 UTC, half an hour after nightly.yml.
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/freebsd.yml"
+      - "server/go.mod"
+      - "server/cmd_service*.go"
+      - "server/internal/db/sqlitedriver/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freebsd-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: FreeBSD smoke test
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Cross-compile solidping for freebsd/amd64
+        working-directory: server
+        run: |
+          set -euo pipefail
+          mkdir -p internal/app/dash0res && echo "placeholder" > internal/app/dash0res/index.html
+          mkdir -p internal/app/status0res && echo "placeholder" > internal/app/status0res/index.html
+          CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64 go build -ldflags "-s -w" -o ../solidping-freebsd .
+
+      - name: Run it in FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y curl
+          run: |
+            set -eu
+            install -o root -m 0755 solidping-freebsd /usr/local/bin/solidping
+
+            wait_up() {
+              i=0
+              until curl -fsS http://127.0.0.1:4000/api/mgmt/version; do
+                i=$((i + 1))
+                if [ "$i" -ge 60 ]; then
+                  echo "server did not answer"
+                  return 1
+                fi
+                sleep 2
+              done
+              echo
+            }
+
+            login() {
+              curl -fsS -X POST -H 'Content-Type: application/json' \
+                -d '{"org":"test","email":"test@test.com","password":"test"}' \
+                http://127.0.0.1:4000/api/v1/auth/login | grep -q accessToken
+            }
+
+            echo "== serve on SQLite"
+            mkdir -p /tmp/sp
+            SP_RUNMODE=test SP_DB_TYPE=sqlite SP_DB_DIR=/tmp/sp \
+              /usr/local/bin/solidping serve > /tmp/sp/serve.log 2>&1 &
+            pid=$!
+            if ! wait_up || ! login; then cat /tmp/sp/serve.log; exit 1; fi
+            kill "$pid"
+            wait "$pid" || true
+
+            echo "== rc.d service"
+            timeout 120 solidping service install
+            cat /usr/local/etc/rc.d/solidping
+            printf 'SP_RUNMODE=test\n' >> /var/db/solidping/config.env
+            # No timeout(1) here: on FreeBSD it reaps and waits for every
+            # descendant, daemon(8) and the server included.
+            solidping service start
+            if ! wait_up || ! login; then
+              cat /var/db/solidping/logs/*.log || true
+              tail -50 /var/log/messages || true
+              exit 1
+            fi
+            service solidping status
+            test -s /var/db/solidping/logs/solidping.log
+            test "$(stat -f %Su /var/db/solidping)" = solidping
+            timeout 120 solidping service stop
+            if curl -fsS http://127.0.0.1:4000/api/mgmt/version; then
+              echo "still answering after stop"
+              exit 1
+            fi
+            timeout 120 solidping service uninstall
+            test ! -e /usr/local/etc/rc.d/solidping
+            if sysrc -n solidping_enable 2>/dev/null; then
+              echo "solidping_enable left in rc.conf"
+              exit 1
+            fi

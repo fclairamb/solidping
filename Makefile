@@ -215,15 +215,17 @@ bench-checks-sqlite: build build-loadgen ## Run loadgen against a SQLite-backed 
 		-scrape-token $(BENCH_METRICS_TOKEN) \
 		-output-dir $(BENCH_OUT)
 
-# No BENCH_DATA directory here: embedded PostgreSQL owns its data directory (a
-# temp dir created by internal/db/postgres/embeddedpg) and listens on a fixed
-# port, so neither is configurable from the environment.
-bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-backed test server (embedded PG)
-	@echo "==> Bench: PostgreSQL (embedded)"
+# Runs against the docker-compose.dev.yml Postgres (started here if needed);
+# BENCH_PG_URL points it elsewhere. SP_DB_RESET drops its tables first.
+BENCH_PG_URL ?= postgres://solidping:solidping@localhost:$${SP_PG_HOST_PORT:-55432}/solidping?sslmode=disable
+bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-backed test server (dev compose PG)
+	@echo "==> Bench: PostgreSQL"
+	@docker compose -f docker-compose.dev.yml up -d --wait postgres
 	@mkdir -p $(BENCH_OUT)
 	@lsof -ti :$(BENCH_PORT) | xargs kill 2>/dev/null || true
 	@SP_RUNMODE=test \
-		SP_DB_TYPE=postgres-embedded \
+		SP_DB_TYPE=postgres \
+		SP_DB_URL="$(BENCH_PG_URL)" \
 		SP_DB_RESET=true \
 		SP_SERVER_LISTEN=127.0.0.1:$(BENCH_PORT) \
 		SP_METRICS_SCRAPE_TOKEN=$(BENCH_METRICS_TOKEN) \

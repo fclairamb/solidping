@@ -174,8 +174,6 @@ import (
 )
 
 const (
-	// embeddedPostgresPort is the default port for embedded PostgreSQL.
-	embeddedPostgresPort = 5433
 
 	// Content type constants for static file serving.
 	contentTypeCSS  = "text/css"
@@ -332,19 +330,6 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to create PostgreSQL service: %w", err)
 		}
-	case "postgres-embedded":
-		dbService, err = postgres.New(ctx, &postgres.Config{
-			Embedded:           true,
-			Port:               embeddedPostgresPort,
-			LogSQL:             cfg.Database.LogSQL,
-			RunMode:            cfg.RunMode,
-			Reset:              cfg.Database.Reset,
-			GuardMode:          migrationguard.Mode(cfg.Database.MigrationGuardMode),
-			SlowQueryThreshold: cfg.Database.SlowQueryThreshold,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("failed to create embedded PostgreSQL service: %w", err)
-		}
 	case "sqlite":
 		dbService, err = sqlite.New(ctx, sqlite.Config{
 			DataDir:            cfg.Database.Dir,
@@ -416,9 +401,6 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	case "postgres":
 		// lib/pq wants a Unix socket's directory, pgdriver its file: see postgres.ListenerDSN.
 		connString = postgres.ListenerDSN(cfg.Database.URL)
-	case "postgres-embedded":
-		//nolint:lll // DSN string clarity over line length
-		connString = fmt.Sprintf("postgres://postgres:postgres@localhost:%d/solidping_test?sslmode=disable", embeddedPostgresPort)
 	default:
 		// SQLite and others will use LocalEventNotifier, connection string not needed
 		connString = ""
