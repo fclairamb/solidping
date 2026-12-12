@@ -559,6 +559,136 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
           </div>
         </div>
       );
+    case "mqtt":
+      return (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-broker">
+              {t("form.mqttBrokerUrl", "Broker URL")}
+            </Label>
+            <Input
+              id="ch-mqtt-broker"
+              data-testid="ch-mqtt-broker"
+              value={(settings.broker_url as string) || ""}
+              onChange={(e) => update("broker_url", e.target.value)}
+              placeholder="mqtts://broker.example.com:8883"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.mqttBrokerUrlHint",
+                "mqtt:// or mqtts:// (TLS). The port defaults to 1883 or 8883.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-username">
+              {t("form.mqttUsername", "Username (optional)")}
+            </Label>
+            <Input
+              id="ch-mqtt-username"
+              data-testid="ch-mqtt-username"
+              autoComplete="off"
+              value={(settings.username as string) || ""}
+              onChange={(e) => update("username", e.target.value)}
+            />
+          </div>
+          <SecretPanel
+            id="ch-mqtt-password"
+            label={t("form.mqttPassword", "Password (optional)")}
+            value={(settings.password as string) || ""}
+            onChange={(v) => update("password", v)}
+          />
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-prefix">
+              {t("form.mqttTopicPrefix", "Topic prefix")}
+            </Label>
+            <Input
+              id="ch-mqtt-prefix"
+              data-testid="ch-mqtt-prefix"
+              value={(settings.topic_prefix as string) || ""}
+              onChange={(e) => update("topic_prefix", e.target.value)}
+              placeholder="solidping"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.mqttTopicPrefixHint",
+                "Check states go to <prefix>/<org>/checks/<check>/state (retained), incident events to <prefix>/<org>/events.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-client-id">
+              {t("form.mqttClientId", "Client ID (optional)")}
+            </Label>
+            <Input
+              id="ch-mqtt-client-id"
+              data-testid="ch-mqtt-client-id"
+              value={(settings.client_id as string) || ""}
+              onChange={(e) => update("client_id", e.target.value)}
+              placeholder="solidping-…"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.mqttClientIdHint",
+                "Leave empty for a random ID per delivery. A fixed ID makes the broker drop a delivery when two run at once.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-mqtt-qos">{t("form.mqttQos", "QoS")}</Label>
+            <Select
+              value={String((settings.qos as number) ?? 0)}
+              onValueChange={(v) => update("qos", Number.parseInt(v, 10))}
+            >
+              <SelectTrigger id="ch-mqtt-qos" data-testid="ch-mqtt-qos">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="0">{t("form.mqttQos0", "0 (at most once)")}</SelectItem>
+                <SelectItem value="1">{t("form.mqttQos1", "1 (at least once)")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between rounded border p-3">
+            <div>
+              <Label htmlFor="ch-mqtt-retain" className="font-medium">
+                {t("form.mqttRetain", "Retain check states")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "form.mqttRetainHint",
+                  "A new subscriber, such as Home Assistant after a restart, reads the current state at once. Events are never retained.",
+                )}
+              </p>
+            </div>
+            <Switch
+              id="ch-mqtt-retain"
+              checked={settings.retain !== false}
+              onCheckedChange={(v) => update("retain", v)}
+              data-testid="ch-mqtt-retain"
+            />
+          </div>
+          <div className="flex items-center justify-between rounded border p-3">
+            <div>
+              <Label htmlFor="ch-mqtt-skip-verify" className="font-medium">
+                {t("form.mqttSkipTlsVerify", "Skip TLS certificate verification")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "form.mqttSkipTlsVerifyHint",
+                  "Only for an mqtts:// broker with a self-signed certificate.",
+                )}
+              </p>
+            </div>
+            <Switch
+              id="ch-mqtt-skip-verify"
+              checked={Boolean(settings.tls_skip_verify)}
+              onCheckedChange={(v) => update("tls_skip_verify", v)}
+              data-testid="ch-mqtt-skip-verify"
+            />
+          </div>
+        </div>
+      );
     case "matrix":
       return (
         <div className="space-y-3">

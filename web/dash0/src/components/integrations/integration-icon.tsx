@@ -11,6 +11,7 @@ import {
   MessagesSquare,
   MonitorSmartphone,
   Phone,
+  RadioTower,
   Router,
   Send,
   Siren,
@@ -40,6 +41,7 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   "telegram-bot": Send,
   ntfy: Bell,
   gotify: Bell,
+  mqtt: RadioTower,
   matrix: MessageSquareText,
   zulip: Hash,
   pagerduty: Siren,
@@ -92,6 +94,8 @@ export function integrationLabel(type: ConnectionType): string {
       return "ntfy";
     case "gotify":
       return "Gotify";
+    case "mqtt":
+      return "MQTT";
     case "matrix":
       return "Matrix";
     case "zulip":
