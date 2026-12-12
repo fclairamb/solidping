@@ -60,7 +60,7 @@ load_rc_config "$name"
 pidfile="/var/run/${name}.pid"
 procname=/usr/sbin/daemon
 command=/usr/sbin/daemon
-command_args="-r -R 5 -P ${pidfile} -S -T ${name} -u ${solidping_runas} `+
+command_args="-f -r -R 5 -P ${pidfile} -S -T ${name} -u ${solidping_runas} `+
 		`'/usr/local/bin/solidping' 'service' 'run' '--name' 'solidping' '--dir' '/var/db/solidping'"
 
 run_rc_command "$1"

@@ -85,10 +85,10 @@ jobs:
             wait "$pid" || true
 
             echo "== rc.d service"
-            solidping service install
+            timeout 120 solidping service install
             cat /usr/local/etc/rc.d/solidping
             printf 'SP_RUNMODE=test\n' >> /var/db/solidping/config.env
-            solidping service start
+            timeout 120 solidping service start
             if ! wait_up || ! login; then
               cat /var/db/solidping/logs/*.log || true
               tail -50 /var/log/messages || true
@@ -97,12 +97,12 @@ jobs:
             service solidping status
             test -s /var/db/solidping/logs/solidping.log
             test "$(stat -f %Su /var/db/solidping)" = solidping
-            solidping service stop
+            timeout 120 solidping service stop
             if curl -fsS http://127.0.0.1:4000/api/mgmt/version; then
               echo "still answering after stop"
               exit 1
             fi
-            solidping service uninstall
+            timeout 120 solidping service uninstall
             test ! -e /usr/local/etc/rc.d/solidping
             if sysrc -n solidping_enable 2>/dev/null; then
               echo "solidping_enable left in rc.conf"

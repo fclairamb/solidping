@@ -47,7 +47,9 @@ func rcdShellQuote(word string) string {
 }
 
 // rcdScript renders the rc.d script. daemon(8) supervises the server: it
-// writes the pid file, restarts a failed run after rcdRestartSec, forwards the
+// detaches from the caller's stdin, stdout and stderr (-f: without it, the
+// caller of `service <name> start`, which reads its output until EOF, waits
+// for as long as the server runs), writes the pid file, restarts a failed run after rcdRestartSec, forwards the
 // SIGTERM of `service <name> stop` and sends stray output to syslog. The server
 // logs to logs/ in the data folder (enterServiceDir), like on macOS.
 //
@@ -87,7 +89,7 @@ load_rc_config "$name"
 pidfile="/var/run/${name}.pid"
 procname=/usr/sbin/daemon
 command=/usr/sbin/daemon
-command_args="-r -R %[4]d -P ${pidfile} -S -T ${name} -u ${%[1]s_runas} %[5]s"
+command_args="-f -r -R %[4]d -P ${pidfile} -S -T ${name} -u ${%[1]s_runas} %[5]s"
 
 run_rc_command "$1"
 `, name, systemdServiceUser, absDir, rcdRestartSec, strings.Join(args, " "))
