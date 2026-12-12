@@ -35,7 +35,7 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
 
    services:
      solidping:
-       image: ghcr.io/fclairamb/solidping:0.67
+       image: ghcr.io/fclairamb/solidping:0.68
        environment:
          - SERVICE_URL_SOLIDPING_4000
        volumes:
