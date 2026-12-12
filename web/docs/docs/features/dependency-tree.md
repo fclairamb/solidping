@@ -230,14 +230,51 @@ The full rules for adding dependencies — through the card, config-as-code or t
 API — are in
 [Check dependencies](./check-dependencies.md#depends-on-depended-on-by).
 
+## Export to Mermaid
+
+**Copy as Mermaid** copies the dependency graph as [Mermaid](https://mermaid.js.org/)
+flowchart code. Paste it in a README, a wiki or a pull request (GitHub, GitLab and
+Notion render it), or give it to an AI agent, which reads text far better than a
+picture of the graph.
+
+```mermaid
+flowchart TD
+  c_api["API"]
+  c_cache["Cache"]
+  c_db["Postgres"]
+  c_web["Web"]
+  c_api --> c_web
+  c_cache -.-> c_api
+  c_db --> c_api
+```
+
+- Each check sits below the checks it depends on, as on this page. Hard
+  dependencies are solid arrows (`-->`), soft ones dotted (`-.->`).
+- It is the whole organization's graph, not the filtered view. With **Show
+  disconnected checks** on, the checks without dependencies are included.
+- The status is left out, because pasted text is a snapshot and a "down" in it
+  would be wrong the next day. Ask for it through the API or the CLI when you
+  want it (`status=true`, `--status`): down, degraded, open-incident and disabled
+  checks then get a Mermaid class.
+
+The same text comes from the API and the CLI:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://solidping.acme.com/api/v1/orgs/acme/dependencies?format=mermaid"
+
+sp checks deps graph --format mermaid            # add --status, --include-isolated
+```
+
 ## Not in this version
 
 - **No editing in the graph.** Dependencies are added and removed on the check's
   edit page, not by dragging or clicking edges here.
 - **Checks only.** There are no business-service or check-group aggregate
   nodes, no label-based sections, and no region grouping.
-- **No export or minimap.** No PNG/SVG/Graphviz export, no shareable image, no
-  minimap; use focus, filters and browser zoom instead.
+- **No image export or minimap.** The graph exports as Mermaid text (above), not
+  as PNG/SVG/Graphviz, and there is no minimap; use focus, filters and browser
+  zoom instead.
 - **Not embedded in incidents.** It is an org-level page, not a tab on an
   incident.
 - **No on-call attribution.** The panel does not say who is on call for a node;

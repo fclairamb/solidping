@@ -15,6 +15,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/pkg/cli/output"
 	"github.com/fclairamb/solidping/server/pkg/client"
+	"github.com/fclairamb/solidping/server/pkg/depgraph"
 )
 
 // errSetFromMissing is returned when sp checks deps set is invoked without --from.
@@ -25,6 +26,13 @@ const (
 	depKindHard      = "hard"
 	depKindSoft      = "soft"
 	depsSetConfigKey = "config"
+)
+
+// `sp checks deps graph` formats and flags.
+const (
+	depsGraphFormatTable   = "table"
+	depsGraphFormatMermaid = "mermaid"
+	flagIncludeIsolated    = "include-isolated"
 )
 
 // checksDepsListAction prints the parents (and children) of a check.
@@ -300,9 +308,15 @@ func checksDepsGraphAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 3)
 	}
 
+	format := cmd.String(flagFormat)
+	if format != "" && format != depsGraphFormatTable && format != depsGraphFormatMermaid {
+		output.PrintError(os.Stdout, fmt.Sprintf("Unsupported format %q: use table or mermaid", format))
+		return cli.Exit("", 5)
+	}
+
 	// The CLI keeps the historical default: the edge-only graph (no isolated
 	// checks), so `sp checks deps` output is unchanged.
-	includeIsolated := false
+	includeIsolated := cmd.Bool(flagIncludeIsolated)
 	resp, err := apiClient.GetOrgDependencyGraphWithResponse(ctx, cliCtx.GetOrg(),
 		&client.GetOrgDependencyGraphParams{IncludeIsolated: &includeIsolated})
 	if err != nil {
@@ -313,14 +327,25 @@ func checksDepsGraphAction(ctx context.Context, cmd *cli.Command) error {
 		return cliCtx.HandleStatusError("Failed to get dependency graph", resp.StatusCode())
 	}
 
+	if format == depsGraphFormatMermaid {
+		return printDepsGraphMermaid(resp.JSON200, cmd.Bool(flagStatus))
+	}
+
 	if !cliCtx.IsText() {
 		return cliCtx.Outputter.Print(resp.JSON200)
 	}
 
-	data := resp.JSON200.Data
+	printDepsGraphTable(resp.JSON200)
+
+	return nil
+}
+
+// printDepsGraphTable prints one row per edge, checks named by slug.
+func printDepsGraphTable(resp *client.OrgDependencyGraphResponse) {
+	data := resp.Data
 	if data == nil || data.Edges == nil || len(*data.Edges) == 0 {
 		output.PrintMessage(os.Stdout, "No dependency edges")
-		return nil
+		return
 	}
 
 	// Build a uid -> slug map from the nodes for readable output.
@@ -353,8 +378,57 @@ func checksDepsGraphAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	tbl.Render()
+}
 
-	return nil
+// printDepsGraphMermaid prints the graph as a Mermaid flowchart. It is
+// rendered here from the JSON graph rather than asked of the server with
+// ?format=mermaid, so it also works against older servers. The server uses the
+// same depgraph package: both print the same text.
+func printDepsGraphMermaid(resp *client.OrgDependencyGraphResponse, withStatus bool) error {
+	var graphNodes *[]client.DependencyGraphNode
+	var graphEdges *[]client.DependencyGraphEdge
+	if resp.Data != nil {
+		graphNodes, graphEdges = resp.Data.Nodes, resp.Data.Edges
+	}
+
+	_, err := fmt.Fprint(os.Stdout, mermaidFromGraph(graphNodes, graphEdges, withStatus))
+
+	return err
+}
+
+// mermaidFromGraph renders the org graph of the API as a Mermaid flowchart.
+func mermaidFromGraph(
+	graphNodes *[]client.DependencyGraphNode, graphEdges *[]client.DependencyGraphEdge, withStatus bool,
+) string {
+	var nodes []depgraph.Node
+	var edges []depgraph.Edge
+
+	if graphNodes != nil {
+		for i := range *graphNodes {
+			n := &(*graphNodes)[i]
+			nodes = append(nodes, depgraph.Node{
+				UID:          n.Uid.String(),
+				Slug:         n.Slug,
+				Name:         n.Name,
+				Status:       string(n.Status),
+				Enabled:      n.Enabled,
+				OpenIncident: n.OpenIncident,
+			})
+		}
+	}
+
+	if graphEdges != nil {
+		for i := range *graphEdges {
+			e := &(*graphEdges)[i]
+			edges = append(edges, depgraph.Edge{
+				ParentUID: e.ParentCheckUid.String(),
+				ChildUID:  e.ChildCheckUid.String(),
+				Kind:      string(e.Kind),
+			})
+		}
+	}
+
+	return depgraph.Mermaid(nodes, edges, depgraph.MermaidOptions{Status: withStatus})
 }
 
 // depsSetEntry is one row in the YAML/JSON file accepted by `sp checks deps set --from`.

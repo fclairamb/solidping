@@ -9,6 +9,13 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/pkg/depgraph"
+)
+
+// Formats of GET /orgs/:org/dependencies.
+const (
+	graphFormatJSON    = "json"
+	graphFormatMermaid = "mermaid"
 )
 
 // Handler exposes the check-dependency endpoints.
@@ -104,9 +111,26 @@ func (h *Handler) Graph(writer http.ResponseWriter, req *http.Request) error {
 		includeIsolated, _ = strconv.ParseBool(raw)
 	}
 
+	format := req.URL.Query().Get("format")
+	if format != "" && format != graphFormatJSON && format != graphFormatMermaid {
+		return h.WriteValidationError(writer, "Unsupported format", []base.ValidationErrorField{{
+			Name:    "format",
+			Message: "format must be json or mermaid",
+		}})
+	}
+
 	graph, err := h.svc.Graph(req.Context(), orgSlug, includeIsolated)
 	if err != nil {
 		return h.handleError(writer, req, err)
+	}
+
+	if format == graphFormatMermaid {
+		withStatus, _ := strconv.ParseBool(req.URL.Query().Get("status"))
+		writer.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		writer.WriteHeader(http.StatusOK)
+		_, _ = writer.Write([]byte(graph.Mermaid(depgraph.MermaidOptions{Status: withStatus})))
+
+		return nil
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, map[string]any{"data": graph})
