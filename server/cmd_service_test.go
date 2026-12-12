@@ -22,6 +22,7 @@ func TestDefaultServiceDir(t *testing.T) {
 	r.Equal("/Users/alice/.local/share/solidping", defaultServiceDir(goosLinux, false, getenv))
 	env["XDG_DATA_HOME"] = "/data/alice"
 	r.Equal("/data/alice/solidping", defaultServiceDir(goosLinux, false, getenv))
+	r.Equal("/var/db/solidping", defaultServiceDir(goosFreeBSD, true, getenv))
 }
 
 func TestDefaultServiceName(t *testing.T) {
@@ -30,6 +31,8 @@ func TestDefaultServiceName(t *testing.T) {
 	require.Equal(t, "SolidPing", defaultServiceName(goosWindows))
 	require.Equal(t, "io.solidping", defaultServiceName(goosDarwin))
 	require.Equal(t, "solidping", defaultServiceName(goosLinux))
+	require.Equal(t, "solidping", defaultServiceName(goosFreeBSD))
+	require.True(t, serviceSupported(goosFreeBSD))
 }
 
 func TestServiceRunArgs(t *testing.T) {
@@ -45,7 +48,7 @@ func TestServiceCommandUnsupported(t *testing.T) {
 	t.Parallel()
 
 	if serviceSupported(runtime.GOOS) {
-		t.Skip("the service commands are real on Windows, macOS and Linux")
+		t.Skip("the service commands are real on Windows, macOS, Linux and FreeBSD")
 	}
 
 	for _, args := range [][]string{

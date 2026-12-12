@@ -527,7 +527,6 @@ func TestWorkerSlugMayCollide(t *testing.T) {
 	}{
 		{role: NodeRoleAll, dbType: DatabaseTypeSQLite, want: false},
 		{role: NodeRoleAll, dbType: DatabaseTypeSQLiteMemory, want: false},
-		{role: NodeRoleAll, dbType: DatabaseTypePostgresEmbedded, want: false},
 		{role: NodeRoleAll, dbType: DatabaseTypePostgres, want: true},
 		{role: NodeRoleChecks, dbType: DatabaseTypePostgres, want: true},
 		{role: "api,jobs", dbType: DatabaseTypeSQLite, want: true},

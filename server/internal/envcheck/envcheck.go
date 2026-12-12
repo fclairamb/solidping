@@ -161,9 +161,8 @@ func performanceEnvVars() []string {
 // (internal/jobs/jobtypes/job_support_cleanup.go — env var takes precedence
 // over the DB parameter, same precedence shape as SP_RUN_MODE), the API
 // client's HTTP-call logging toggle (pkg/client/client.go), and the embedded-
-// Postgres shared binaries path override (internal/db/postgres/embeddedpg —
-// despite the SP_TEST_ name, this serves the genuine postgres-embedded
-// deployment mode, not just tests). Listed here to avoid heavy or cyclic
+// Postgres shared binaries path override (internal/db/postgres/embeddedpg,
+// used by the Postgres test suites). Listed here to avoid heavy or cyclic
 // imports.
 func otherManualReaderEnvVars() []string {
 	return []string{
