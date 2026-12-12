@@ -205,20 +205,14 @@ every instance:
 - The YAML example (`config.yml` section) gets an `integrations:` block.
 - Changelog entry if the repo keeps one by hand.
 
-## Open questions
+## Resolved open questions
 
-1. **Updating an existing check of a type disabled later.** Recommended: reject the update
-   (`VALIDATION_ERROR`) unless it moves to private regions; delete stays allowed. Trade-off: a
-   user cannot even rename such a check, but allowing edits would let a check of a forbidden
-   type look healthy and maintained while it never runs.
-2. **Where the dashboard reads the integration policy.** Recommended: the public config
-   (`GET /api/v1/config`), which the dashboard already caches and which carries other
-   instance-level feature flags (`telegram.enabled`). Trade-off: it reveals to an anonymous
-   caller which integrations are forbidden, which is low-sensitivity instance metadata.
-3. **Existing connections of a forbidden type at send time.** Recommended: skip with a permanent
-   job error and a log line, no event or email to the org. Trade-off: an org relying on that
-   channel gets no alert through it and no signal beyond the dashboard badge; an incident event
-   could be added later.
+1. **Updating an existing check of a type disabled later.** Reject the update (`VALIDATION_ERROR`)
+   unless it moves to private regions; delete stays allowed. (autopilot: recommended answer)
+2. **Where the dashboard reads the integration policy.** From the public config
+   (`GET /api/v1/config`). (autopilot: recommended answer)
+3. **Existing connections of a forbidden type at send time.** Skip with a permanent job error and a
+   log line, no event or email to the org. (autopilot: recommended answer)
 
 ## Closing the issue
 
