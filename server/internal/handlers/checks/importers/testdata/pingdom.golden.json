@@ -160,7 +160,7 @@
     {
       "item": "Acme Website",
       "field": "requestheaders",
-      "message": "1 credential-bearing header(s) were imported into the encrypted secretHeaders field"
+      "message": "header Authorization was stored as a secret header"
     },
     {
       "item": "Acme Website",

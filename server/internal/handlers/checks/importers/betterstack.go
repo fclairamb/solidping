@@ -541,35 +541,12 @@ func betterStackHTTPConfig(
 		}
 	}
 
-	headers := map[string]any{}
-	secretHeaders := map[string]any{}
-
+	headers := make(map[string]any, len(monitor.RequestHeaders))
 	for i := range monitor.RequestHeaders {
-		header := &monitor.RequestHeaders[i]
-		if header.Name == "" {
-			continue
-		}
-
-		if betterStackIsSecretHeader(header.Name) {
-			secretHeaders[header.Name] = header.Value
-
-			continue
-		}
-
-		headers[header.Name] = header.Value
+		headers[monitor.RequestHeaders[i].Name] = monitor.RequestHeaders[i].Value
 	}
 
-	if len(headers) > 0 {
-		cfg["headers"] = headers
-	}
-
-	if len(secretHeaders) > 0 {
-		cfg["secretHeaders"] = secretHeaders
-
-		warn.addf(name, "request_headers",
-			"%d credential-bearing header(s) were imported into the encrypted secretHeaders field",
-			len(secretHeaders))
-	}
+	applyImportedHeaders(cfg, headers, name, "request_headers", warn)
 
 	return cfg
 }
@@ -584,22 +561,6 @@ func betterStackApplyClientOptions(monitor *betterStackMonitor, cfg map[string]a
 	if monitor.FollowRedirects != nil && !*monitor.FollowRedirects {
 		cfg["followRedirects"] = false
 	}
-}
-
-// betterStackIsSecretHeader reports whether a header name looks credential-bearing.
-func betterStackIsSecretHeader(name string) bool {
-	// Header names whose values belong in the encrypted secretHeaders map
-	// rather than in the queryable public config.
-	secretNames := []string{"authorization", "cookie", "token", "secret", "key", "password"}
-
-	lower := strings.ToLower(name)
-	for _, needle := range secretNames {
-		if strings.Contains(lower, needle) {
-			return true
-		}
-	}
-
-	return false
 }
 
 // betterStackHostPort builds a host/port config.
