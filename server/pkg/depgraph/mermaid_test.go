@@ -123,3 +123,18 @@ func TestMermaidIDsAndLabels(t *testing.T) {
 		})
 	}
 }
+
+func TestMermaidDegradedAndDisabledStatus(t *testing.T) {
+	t.Parallel()
+
+	nodes := []Node{
+		{UID: "1", Slug: "slow", Status: "degraded", Enabled: true},
+		// A disabled check is "disabled", whatever its last status said.
+		{UID: "2", Slug: "off", Status: "down", Enabled: false},
+	}
+	out := Mermaid(nodes, nil, MermaidOptions{Status: true})
+
+	require.Contains(t, out, "class c_slow degraded")
+	require.Contains(t, out, "class c_off disabled")
+	require.NotContains(t, out, "class c_off down")
+}
