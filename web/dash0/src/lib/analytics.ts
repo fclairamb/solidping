@@ -185,6 +185,8 @@ export interface PublicConfig {
   deploymentMode?: DeploymentMode;
   /** Sign-ins create a personal org (auth.auto_personal_org, spec 2026-10-30-04). */
   autoPersonalOrg?: boolean;
+  /** Connection types the operator forbids (integrations.* policy, spec 2026-12-12-06). */
+  integrations?: { disabledTypes?: string[] };
 }
 
 /**

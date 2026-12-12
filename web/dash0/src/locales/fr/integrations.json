@@ -462,5 +462,6 @@
     "title": "La dernière notification n'a pas pu être livrée",
     "status": ", code HTTP {{code}}"
   },
-  "adminOnlyNote": "Seuls les administrateurs de l'organisation peuvent ajouter, modifier ou supprimer des intégrations."
+  "adminOnlyNote": "Seuls les administrateurs de l'organisation peuvent ajouter, modifier ou supprimer des intégrations.",
+  "disabledOnServer": "Désactivé sur ce serveur"
 }
