@@ -44,6 +44,10 @@ const (
 	keyWaitForPath        = "waitForPath"
 	keyJSONPathAssertions = "jsonPathAssertions"
 	keyVerifySsl          = "verifySsl"
+	keyOutputPaths        = "outputPaths"
+
+	// MaxOutputPaths caps `outputPaths`.
+	MaxOutputPaths = 32
 )
 
 // MQTTConfig holds the configuration for MQTT broker health checks.
@@ -70,6 +74,9 @@ type MQTTConfig struct {
 	JSONPathAssertions *httpconfig.AssertionNode `json:"jsonPathAssertions,omitempty"`
 	// VerifySsl at false skips TLS certificate verification (nil verifies).
 	VerifySsl *bool `json:"verifySsl,omitempty"`
+	// OutputPaths (subscribe mode) are JSONPaths: when set, the result keeps
+	// only their values instead of the whole message.
+	OutputPaths []string `json:"outputPaths,omitempty"`
 }
 
 // IsSubscribe reports whether the check reads messages instead of a round trip.
@@ -173,6 +180,39 @@ func (c *MQTTConfig) subscribeFromMap(configMap map[string]any) error {
 		c.JSONPathAssertions = node
 	}
 
+	return c.outputPathsFromMap(configMap)
+}
+
+func (c *MQTTConfig) outputPathsFromMap(configMap map[string]any) error {
+	raw := configMap[keyOutputPaths]
+	if raw == nil {
+		return nil
+	}
+
+	var items []any
+
+	switch v := raw.(type) {
+	case []any:
+		items = v
+	case []string:
+		for _, s := range v {
+			items = append(items, s)
+		}
+	default:
+		return checkerdef.NewConfigError(keyOutputPaths, "must be a list of strings")
+	}
+
+	c.OutputPaths = make([]string, 0, len(items))
+
+	for _, item := range items {
+		s, ok := item.(string)
+		if !ok {
+			return checkerdef.NewConfigError(keyOutputPaths, "must be a list of strings")
+		}
+
+		c.OutputPaths = append(c.OutputPaths, s)
+	}
+
 	return nil
 }
 
@@ -239,6 +279,10 @@ func (c *MQTTConfig) addSubscribeConfig(cfg map[string]any) {
 	if c.SkipTLSVerify() {
 		cfg[keyVerifySsl] = false
 	}
+
+	if len(c.OutputPaths) > 0 {
+		cfg[keyOutputPaths] = c.OutputPaths
+	}
 }
 
 // Validate checks if the configuration is valid.
@@ -284,6 +328,7 @@ func (c *MQTTConfig) validateRoundtrip() error {
 		{keyRequestPayload, c.RequestPayload != ""},
 		{keyWaitForPath, c.WaitForPath != ""},
 		{keyJSONPathAssertions, c.JSONPathAssertions != nil},
+		{keyOutputPaths, len(c.OutputPaths) > 0},
 	}
 
 	for _, f := range subscribeOnly {
@@ -321,6 +366,24 @@ func (c *MQTTConfig) validateSubscribe() error {
 	if c.JSONPathAssertions != nil {
 		if err := c.JSONPathAssertions.Validate(); err != nil {
 			return checkerdef.NewConfigError(keyJSONPathAssertions, err.Error())
+		}
+	}
+
+	return c.validateOutputPaths()
+}
+
+func (c *MQTTConfig) validateOutputPaths() error {
+	if len(c.OutputPaths) > MaxOutputPaths {
+		return checkerdef.NewConfigErrorf(keyOutputPaths, "must hold at most %d paths", MaxOutputPaths)
+	}
+
+	for _, path := range c.OutputPaths {
+		if path == "" {
+			return checkerdef.NewConfigError(keyOutputPaths, "must not hold an empty path")
+		}
+
+		if _, err := jp.ParseString(path); err != nil {
+			return checkerdef.NewConfigErrorf(keyOutputPaths, "invalid JSONPath %q: %s", path, err)
 		}
 	}
 

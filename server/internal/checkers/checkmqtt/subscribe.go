@@ -19,6 +19,7 @@ const (
 	messageBuffer = 32
 
 	outputKeyMessage      = "message"
+	outputKeyValues       = "values"
 	outputKeyMessageTopic = "messageTopic"
 	outputKeyAssertions   = "json_path_assertions"
 
@@ -106,35 +107,33 @@ func judgeMessage(cfg *MQTTConfig, waitFor jp.Expr, msg receivedMessage) (checke
 	}
 
 	needsJSON := waitFor != nil || cfg.JSONPathAssertions != nil
-	if !needsJSON {
+	if !needsJSON && len(cfg.OutputPaths) == 0 {
 		return checkerdef.Result{Status: checkerdef.StatusUp, Output: output}, true
 	}
 
-	// Defense in depth: paho already refuses packets over maxIncomingPacket, but
-	// decoding into `any` costs several times the payload size.
-	if len(msg.payload) > maxIncomingPacket {
+	data, errMsg := decodeJSON(msg.payload)
+	if errMsg != "" {
 		if waitFor != nil {
 			return checkerdef.Result{}, false
 		}
 
-		output[checkerdef.OutputKeyError] = errPacketTooLarge
+		if needsJSON {
+			output[checkerdef.OutputKeyError] = errMsg
 
-		return checkerdef.Result{Status: checkerdef.StatusDown, Output: output}, true
-	}
-
-	var data any
-	if err := json.Unmarshal(msg.payload, &data); err != nil {
-		if waitFor != nil {
-			return checkerdef.Result{}, false
+			return checkerdef.Result{Status: checkerdef.StatusDown, Output: output}, true
 		}
 
-		output[checkerdef.OutputKeyError] = errNotJSON
-
-		return checkerdef.Result{Status: checkerdef.StatusDown, Output: output}, true
+		// Only outputPaths wanted JSON: keep the raw message instead.
+		return checkerdef.Result{Status: checkerdef.StatusUp, Output: output}, true
 	}
 
 	if waitFor != nil && len(waitFor.Get(data)) == 0 {
 		return checkerdef.Result{}, false
+	}
+
+	if len(cfg.OutputPaths) > 0 {
+		delete(output, outputKeyMessage)
+		output[outputKeyValues] = extractValues(cfg.OutputPaths, data)
 	}
 
 	if cfg.JSONPathAssertions != nil {
@@ -148,6 +147,49 @@ func judgeMessage(cfg *MQTTConfig, waitFor jp.Expr, msg receivedMessage) (checke
 	}
 
 	return checkerdef.Result{Status: checkerdef.StatusUp, Output: output}, true
+}
+
+// decodeJSON parses a message, or returns the error to report.
+func decodeJSON(payload []byte) (any, string) {
+	// Defense in depth: paho already refuses packets over maxIncomingPacket, but
+	// decoding into `any` costs several times the payload size.
+	if len(payload) > maxIncomingPacket {
+		return nil, errPacketTooLarge
+	}
+
+	var data any
+	if err := json.Unmarshal(payload, &data); err != nil {
+		return nil, errNotJSON
+	}
+
+	return data, ""
+}
+
+// extractValues maps each output path to its value: the single match, the
+// list of matches when there are several, or nil when nothing matches.
+func extractValues(paths []string, data any) map[string]any {
+	values := make(map[string]any, len(paths))
+
+	for _, path := range paths {
+		// Validated at save time; a parse error here records no match.
+		expr, err := jp.ParseString(path)
+		if err != nil {
+			values[path] = nil
+
+			continue
+		}
+
+		switch matches := expr.Get(data); len(matches) {
+		case 0:
+			values[path] = nil
+		case 1:
+			values[path] = matches[0]
+		default:
+			values[path] = matches
+		}
+	}
+
+	return values
 }
 
 // waitToken waits for an MQTT token; failed is true with the result to return

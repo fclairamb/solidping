@@ -52,11 +52,22 @@ config:
     children:
       - { type: assertion, path: $.print.gcode_state, operator: neq, value: FAILED }
       - { type: assertion, path: $.print.print_error, operator: eq, value: "0" }
+  outputPaths:              # keep these values, not the whole 5 KB report
+    - $.print.gcode_state
+    - $.print.print_error
+    - $.print.mc_percent
+    - $.print.mc_remaining_time
+    - $.print.layer_num
+    - $.print.total_layer_num
+    - $.print.subtask_name
+    - $.print.hms
 ```
 
 The check goes down when the print failed, or when the printer reports an error. That covers the
 pause the printer triggers by itself on a filament runout, a clog or a spaghetti detection.
 `waitForPath` skips the partial updates P1 and A1 printers send between two full states.
+`outputPaths` keeps only the listed values in each result. Without it, every result stores the
+whole report (about 5 KB on an A1, half of it AMS spool details).
 
 Keep the period at 5 minutes or more: a `pushall` makes a P1 printer send its whole state, which
 Bambu advises against doing often.
