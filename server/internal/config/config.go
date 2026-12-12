@@ -50,10 +50,9 @@ const (
 
 // Database type constants.
 const (
-	DatabaseTypePostgres         = "postgres"
-	DatabaseTypePostgresEmbedded = "postgres-embedded"
-	DatabaseTypeSQLite           = "sqlite"
-	DatabaseTypeSQLiteMemory     = "sqlite-memory"
+	DatabaseTypePostgres     = "postgres"
+	DatabaseTypeSQLite       = "sqlite"
+	DatabaseTypeSQLiteMemory = "sqlite-memory"
 )
 
 // Migration guard mode constants (db.migration_guard_mode /
@@ -90,7 +89,7 @@ const envTrue = "true"
 var (
 	// ErrInvalidDatabaseType is returned when the database type is invalid.
 	ErrInvalidDatabaseType = errors.New(
-		"database type must be 'postgres', 'postgres-embedded', 'sqlite', or 'sqlite-memory'",
+		"database type must be 'postgres', 'sqlite', or 'sqlite-memory'",
 	)
 	// ErrDatabaseURLRequired is returned when postgres is selected but URL is missing.
 	ErrDatabaseURLRequired = errors.New("database URL is required for postgres")
@@ -2549,7 +2548,7 @@ type RedirectRule struct {
 
 // DatabaseConfig contains database connection configuration.
 type DatabaseConfig struct {
-	Type   string `koanf:"type"`   // "postgres", "postgres-embedded", "sqlite", or "sqlite-memory"
+	Type   string `koanf:"type"`   // "postgres", "sqlite", or "sqlite-memory"
 	URL    string `koanf:"url"`    // PostgreSQL DSN (for "postgres" type)
 	Dir    string `koanf:"dir"`    // SQLite data directory (for "sqlite" type)
 	LogSQL bool   `koanf:"logsql"` // Enable SQL query logging using slog
@@ -4527,7 +4526,6 @@ func validateLaneThresholds(cfg *SchedulingConfig) error {
 func validateDatabaseConfig(cfg *DatabaseConfig) error {
 	validTypes := []string{
 		DatabaseTypePostgres,
-		DatabaseTypePostgresEmbedded,
 		DatabaseTypeSQLite,
 		DatabaseTypeSQLiteMemory,
 	}

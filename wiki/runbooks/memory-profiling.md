@@ -218,8 +218,8 @@ gets recorded in §9 with its numbers so nobody re-tries it blind.
 ### Scenarios
 
 `idle-all-sqlite` (every role, no traffic) · `idle-api-sqlite` ·
-`idle-api-checks-sqlite` · `idle-api-postgres` (local-only: embedded Postgres
-downloads its own distribution) · `checks-100/200/500/1000` ·
+`idle-api-checks-sqlite` · `idle-api-postgres` (local-only: needs the docker-compose.dev.yml
+Postgres on localhost) · `checks-100/200/500/1000` ·
 `login-burst` (argon2id peak — a **security** parameter, measured, never
 lowered) · `docs-crawl` (every path in `/docs/sitemap.xml`) · `dash0-reload` ·
 `fresh-boot` (pinned 60 s warm-up; nightly with `-assert-max
