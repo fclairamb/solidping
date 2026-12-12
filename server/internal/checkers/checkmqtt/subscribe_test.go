@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"math/big"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,7 +28,19 @@ const (
 	fullOK       = `{"print":{"command":"push_status","gcode_state":"RUNNING","print_error":0,"mc_percent":40}}`
 	fullFailed   = `{"print":{"command":"push_status","gcode_state":"FAILED","print_error":0}}`
 	fullError    = `{"print":{"command":"push_status","gcode_state":"PAUSE","print_error":117473286}}`
+
+	// bigPayloadSize is over the checker's 1 MiB incoming packet cap.
+	bigPayloadSize = 2 * 1024 * 1024
 )
+
+// paddedOK is fullOK grown to size bytes with a filler field: valid JSON that
+// satisfies printerAssertions.
+func paddedOK(size int) string {
+	head := `{"pad":"`
+	tail := `",` + fullOK[1:]
+
+	return head + strings.Repeat("a", size-len(head)-len(tail)) + tail
+}
 
 // deviceBroker plays a device that publishes its state on reportTopic: the
 // retained messages right after SUBACK, the reply messages once the request
@@ -180,6 +193,18 @@ func TestSubscribeMode(t *testing.T) {
 			wantStatus: checkerdef.StatusDown, wantError: "JSON assertion failed",
 		},
 		{
+			name:       "message over the size limit",
+			broker:     &deviceBroker{reply: []string{paddedOK(bigPayloadSize)}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusDown, wantError: "larger than the 1 MiB limit",
+		},
+		{
+			name:       "large message under the limit",
+			broker:     &deviceBroker{reply: []string{paddedOK(900 * 1024)}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusUp,
+		},
+		{
 			name:       "only deltas",
 			broker:     &deviceBroker{reply: []string{deltaReport}},
 			extra:      printerConfig(),
@@ -226,10 +251,15 @@ func TestSubscribeMode(t *testing.T) {
 			if tt.wantError != "" {
 				r.Contains(result.Output[checkerdef.OutputKeyError], tt.wantError)
 
+				if tt.wantError == "larger than the 1 MiB limit" {
+					r.NotContains(result.Output, "message", "the oversized message reached the callback")
+				}
+
 				return
 			}
 
 			r.Contains(result.Metrics, "message_wait_ms")
+			r.LessOrEqual(len(result.Output["message"].(string)), 8*1024+len("…"))
 			r.NotEmpty(result.Output["message"])
 		})
 	}

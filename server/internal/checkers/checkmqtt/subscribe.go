@@ -35,10 +35,11 @@ type receivedMessage struct {
 // 2026-12-10-01): subscribe, publish the optional request, then judge the first
 // accepted message.
 func (c *MQTTChecker) subscribe(
-	client mqtt.Client,
+	conn connection,
 	cfg *MQTTConfig,
 	timeout time.Duration,
 ) checkerdef.Result {
+	client := conn.client
 	messages := make(chan receivedMessage, messageBuffer)
 
 	subToken := client.Subscribe(cfg.Topic, 0, func(_ mqtt.Client, msg mqtt.Message) {
@@ -83,6 +84,8 @@ func (c *MQTTChecker) subscribe(
 
 				return res
 			}
+		case err := <-conn.lost:
+			return lostResult(err)
 		case <-deadline.C:
 			return checkerdef.Result{
 				Status: checkerdef.StatusTimeout,
@@ -105,6 +108,18 @@ func judgeMessage(cfg *MQTTConfig, waitFor jp.Expr, msg receivedMessage) (checke
 	needsJSON := waitFor != nil || cfg.JSONPathAssertions != nil
 	if !needsJSON {
 		return checkerdef.Result{Status: checkerdef.StatusUp, Output: output}, true
+	}
+
+	// Defence in depth: paho already refuses packets over maxIncomingPacket, but
+	// decoding into `any` costs several times the payload size.
+	if len(msg.payload) > maxIncomingPacket {
+		if waitFor != nil {
+			return checkerdef.Result{}, false
+		}
+
+		output[checkerdef.OutputKeyError] = errPacketTooLarge
+
+		return checkerdef.Result{Status: checkerdef.StatusDown, Output: output}, true
 	}
 
 	var data any
