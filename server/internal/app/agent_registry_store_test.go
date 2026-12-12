@@ -10,16 +10,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/agentregistry"
+	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
 )
 
-// TestAgentImageStore: the agent image is kept in the local storage
-// directory, nested keys included, and a missing key is a store miss.
+// TestAgentImageStore: the agent image is kept in the configured file
+// storage, nested keys included, and a missing key is a store miss.
 func TestAgentImageStore(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
+	localfs.Register()
+
 	root := t.TempDir()
-	store := newAgentImageStore(root)
+	store := newAgentImageStore(&config.FileStorageConfig{Type: "local", LocalRoot: root})
+	r.NotNil(store)
 	ctx := t.Context()
 
 	_, err := store.Read(ctx, "blobs/abc")
@@ -43,5 +48,5 @@ func TestAgentImageStore(t *testing.T) {
 	_, err = store.Read(ctx, "blobs/abc")
 	r.ErrorIs(err, agentregistry.ErrStoreMiss)
 
-	r.NotNil(newAgentImageStore(""), "an empty root uses the default")
+	r.Nil(newAgentImageStore(&config.FileStorageConfig{Type: "ftp"}), "no cache without a file storage")
 }

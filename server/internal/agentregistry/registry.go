@@ -6,7 +6,7 @@
 // A manifest is fetched from the upstream registry (ghcr) with an anonymous
 // pull token and returned byte for byte, with the upstream Content-Type and
 // Docker-Content-Digest. With a Store, the image of the server's own version
-// (manifests and layers) is also kept on disk and served from there, so an
+// (manifests and layers) is also kept in the file storage (S3 or local) and served from there, so an
 // agent can be installed or restarted while the upstream is down. Without a
 // Store, or for a layer no stored version references, a blob request is
 // answered with a 307 to the signed URL the upstream redirects to. The images
@@ -118,7 +118,7 @@ type Config struct {
 	HTTPClient *http.Client
 	// Logger defaults to slog.Default().
 	Logger *slog.Logger
-	// Store keeps the image on disk. nil keeps only the memory caches, and
+	// Store keeps the image in the file storage. nil keeps only the memory caches, and
 	// layers are then redirected to the upstream.
 	Store Store
 	// KeepVersions is how many image versions the Store keeps

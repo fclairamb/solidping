@@ -36,11 +36,11 @@ func agentRegistryRateLimitConfig(base config.RateLimitConfig) config.RateLimitC
 func (s *Server) registerAgentRegistry(ctx context.Context, mainGroup *httpx.Group) {
 	registry := agentregistry.New(&agentregistry.Config{
 		Version: func() string { return version.Get().Version },
-		Store:   newAgentImageStore(s.config.FileStorage.LocalRoot),
+		Store:   newAgentImageStore(&s.config.FileStorage),
 	})
 
 	// Keep the current agent image (manifests and layers) cached in the
-	// storage directory, so agents can be installed or restarted while
+	// file storage (S3 or local), so agents can be installed or restarted while
 	// ghcr.io is down.
 	go registry.Run(ctx)
 

@@ -150,28 +150,28 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
   When the upstream still fails (anything but a 404), a tag resolved before is
   served from its last digest (release tags are immutable), with a WARN
   `upstream unavailable, serving the cached manifest`.
-- **Disk cache** (`agentregistry.Store`, `store.go`): manifests and layers are
-  kept in the file storage directory, under
-  `<SP_FILESTORAGE_LOCAL_ROOT>/00000000-0000-0000-0000-000000000000/agent-images/`
-  (group `agent-images`, not org-owned, no `files` row). Always the local
-  backend, even with S3 file storage: layers are tens of MB and s3fs buffers a
-  whole object in memory. Layout: `index.json` (versions kept, their manifests
+- **Image cache** (`agentregistry.Store`, `store.go`): manifests and layers are
+  kept in the configured file storage (S3, else the local directory), under
+  `00000000-0000-0000-0000-000000000000/agent-images/` (group `agent-images`,
+  not org-owned, no `files` row). On S3 every replica shares it, and a new pod
+  with no volume still has it. Uploads stream: s3fs sends a seekable reader
+  as is and spools any other to a temporary file, never to memory. Layout: `index.json` (versions kept, their manifests
   and blob sizes), `tags/<version>`, `manifests/<hex>`, `blobs/<hex>` plus a
   `blobs/<hex>.ok` marker written only once the bytes hashed to the digest and
   the size matched (a corrupt or partial download is deleted and the request
-  falls back to the 307). A digest read from disk is verified again.
+  falls back to the 307). A manifest read back is verified against its digest again.
 - `Registry.Run` (started with the server) caches the server's own version at
   boot and every tag TTL: index, per-platform manifests, config and layers, to
-  disk. A version asked by tag that is not the current one (a pinned agent) is
+  the store. A version asked by tag that is not the current one (a pinned agent) is
   cached in the background after its first pull. The newest
   `DefaultKeepVersions` (3) versions are kept, the current one always among
   them; what only dropped versions referenced is deleted. Layer downloads are
   deduplicated per digest and outlive the request that started them.
 - So with ghcr.io completely down, even a server that just restarted, on the
-  same storage directory, serves `current`, the manifests and every layer of a
+  same file storage, serves `current`, the manifests and every layer of a
   cached version: a new agent installs and a restarted pod re-pulls. Only a
   version never cached still needs ghcr.io.
-- `blobs/<digest>`: served from disk (`Docker-Content-Digest`,
+- `blobs/<digest>`: streamed from the store (`Docker-Content-Digest`,
   `Content-Length`) when a kept version references it, downloading it first if
   needed. Otherwise 307 to the `Location` ghcr redirects to (signed
   `pkg-containers.githubusercontent.com` URL); an upstream that does not

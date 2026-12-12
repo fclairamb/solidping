@@ -5,31 +5,35 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 
 	"github.com/google/uuid"
 
 	"github.com/fclairamb/solidping/server/internal/agentregistry"
+	"github.com/fclairamb/solidping/server/internal/archive"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage"
-	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
 )
 
-// defaultLocalStorageRoot mirrors the local file storage backend's default.
-const defaultLocalStorageRoot = "./data/files"
-
-// agentImageStore keeps the agent image in the local storage directory
-// (filestorage.local_root, /data/files in the image), under
-// <root>/<nil uuid>/agent-images/. It is always local, even when files go to
-// S3: layers are large and the S3 backend buffers whole objects in memory.
+// agentImageStore keeps the agent image cache in the configured file storage
+// (S3, or the local directory, /data/files in the image), under
+// <nil uuid>/agent-images/. On S3 every replica shares the cache, and a new
+// pod without a volume can still serve the image while ghcr.io is down.
 type agentImageStore struct {
 	backend filestorage.FileStorage
 }
 
-func newAgentImageStore(localRoot string) *agentImageStore {
-	if localRoot == "" {
-		localRoot = defaultLocalStorageRoot
+// newAgentImageStore returns nil when the file storage cannot be built: the
+// registry then runs without a disk cache, as a plain proxy.
+func newAgentImageStore(cfg *config.FileStorageConfig) agentregistry.Store {
+	backend, err := filestorage.NewFileStorage(archive.StorageConfig(cfg))
+	if err != nil {
+		slog.Warn("agent image cache disabled: no file storage", "error", err)
+
+		return nil
 	}
 
-	return &agentImageStore{backend: localfs.New(localRoot)}
+	return &agentImageStore{backend: backend}
 }
 
 func (s *agentImageStore) Read(ctx context.Context, key string) (io.ReadCloser, error) {
