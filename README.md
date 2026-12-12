@@ -33,7 +33,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
 ```bash
 docker run -p 4000:4000 --name solidping --hostname solidping -v solidping-data:/data \
-  -e SP_ADMIN_PASSWORD='choose-a-password' ghcr.io/fclairamb/solidping
+  -e SP_ADMIN_PASSWORD='solidpass' ghcr.io/fclairamb/solidping
 ```
 
 Open http://localhost:4000 and sign in as `admin@solidping.io` with the password you set in `SP_ADMIN_PASSWORD`. You must pick a new one on first login: the account can do nothing else until then.
@@ -48,7 +48,7 @@ For production, with PostgreSQL and persistent volumes, from a clone of this rep
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-echo "SP_ADMIN_PASSWORD=choose-a-password" >> .env
+echo "SP_ADMIN_PASSWORD=solidpass" >> .env
 docker compose up -d
 ```
 

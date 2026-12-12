@@ -21,7 +21,7 @@ docker run -d \
   --hostname solidping \
   -p 4000:4000 \
   -v solidping-data:/data \
-  -e SP_ADMIN_PASSWORD='choose-a-password' \
+  -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
 ```
 
@@ -48,7 +48,7 @@ docker run -d \
   -v solidping-data:/data \
   -e SP_DB_TYPE=postgres \
   -e SP_DB_URL="postgresql://user:password@host:5432/solidping" \
-  -e SP_ADMIN_PASSWORD='choose-a-password' \
+  -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
 ```
 
@@ -167,7 +167,7 @@ Choose the first admin password in a `.env` file next to it, then start the
 services:
 
 ```bash
-echo "SP_ADMIN_PASSWORD=choose-a-password" > .env
+echo "SP_ADMIN_PASSWORD=solidpass" > .env
 docker compose up -d
 ```
 

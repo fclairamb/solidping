@@ -79,7 +79,7 @@ The fastest way to get started is with Docker:
 ```bash
 docker run -p 4000:4000 --name solidping --hostname solidping \
   -v solidping-data:/data \
-  -e SP_ADMIN_PASSWORD='choose-a-password' \
+  -e SP_ADMIN_PASSWORD='solidpass' \
   ghcr.io/fclairamb/solidping:latest
 ```
 

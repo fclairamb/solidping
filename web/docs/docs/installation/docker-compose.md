@@ -40,7 +40,7 @@ services:
       SP_DB_URL: postgresql://postgres:postgres@postgres:5432/postgres?sslmode=disable
       SP_LOG_LEVEL: debug
       # Password of the first login as admin@solidping.io.
-      SP_ADMIN_PASSWORD: choose-a-password
+      SP_ADMIN_PASSWORD: solidpass
     volumes:
       - solidping-data:/data
     depends_on:
@@ -71,7 +71,7 @@ volumes, no default credential). From a clone:
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-echo "SP_ADMIN_PASSWORD=choose-a-password" >> .env
+echo "SP_ADMIN_PASSWORD=solidpass" >> .env
 docker compose up -d
 ```
 
