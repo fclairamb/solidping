@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.69.0](https://github.com/fclairamb/solidping/compare/v0.68.0...v0.69.0) (2026-12-12)
+
+
+### Features
+
+* **dependency-tree:** export the dependency graph to Mermaid ([#1381](https://github.com/fclairamb/solidping/issues/1381)) ([4c50e1e](https://github.com/fclairamb/solidping/commit/4c50e1efd4620024913083d61141551789890d93))
+* **dependency-tree:** fewer crossing lines, and a hop where two cross ([#1385](https://github.com/fclairamb/solidping/issues/1385)) ([96203af](https://github.com/fclairamb/solidping/commit/96203affe090790a4f8b322968a086143280bbc8))
+* **status-pages:** configurable refresh interval ([#1379](https://github.com/fclairamb/solidping/issues/1379)) ([ada373e](https://github.com/fclairamb/solidping/commit/ada373e8d37387da0030d63bb088769e4692c38f))
+
+
+### Bug Fixes
+
+* **agents:** a late agent result logs one line that names the agent and how late it was ([#1386](https://github.com/fclairamb/solidping/issues/1386)) ([9e529dc](https://github.com/fclairamb/solidping/commit/9e529dcd6d6056368be4abbdb9f20c8489b40b9e))
+* **agents:** the agent image registry retries ghcr.io once on a network error ([#1387](https://github.com/fclairamb/solidping/issues/1387)) ([a920061](https://github.com/fclairamb/solidping/commit/a920061ae4afdedf745d63a37359667527ff69d6))
+* **dash:** keep the deep link and org through a password reset ([#1388](https://github.com/fclairamb/solidping/issues/1388)) ([b90af8b](https://github.com/fclairamb/solidping/commit/b90af8bdbf3dbb777e77aada132e8e449091f699))
+* **dependency-tree:** keep hard and soft edges on separate lines ([#1380](https://github.com/fclairamb/solidping/issues/1380)) ([cd4e1e5](https://github.com/fclairamb/solidping/commit/cd4e1e5c41220d99db58bcd9ff53d79f7661bb88))
+* **deps:** update module github.com/mattn/go-sqlite3 to v1.14.54 ([#1383](https://github.com/fclairamb/solidping/issues/1383)) ([c5381f9](https://github.com/fclairamb/solidping/commit/c5381f9c416479bcdc9e7110b23f299e1282da98))
+* **security:** admin-only channel writes, secret headers on import, PAT lifetime cap ([#1389](https://github.com/fclairamb/solidping/issues/1389)) ([f3409f9](https://github.com/fclairamb/solidping/commit/f3409f9dbc9b65e02e2d8191aaea1e004c17d46a))
+* **security:** MQTT incoming packet cap, PAT-forbidden account export ([#1390](https://github.com/fclairamb/solidping/issues/1390)) ([8fdda86](https://github.com/fclairamb/solidping/commit/8fdda86d8cccad61f9855205419cd79b51826844))
+
 ## [0.68.0](https://github.com/fclairamb/solidping/compare/v0.67.1...v0.68.0) (2026-12-12)
 
 
