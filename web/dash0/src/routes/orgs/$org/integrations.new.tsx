@@ -64,6 +64,7 @@ const ALL_TYPES: ConnectionType[] = [
   "telegram-bot",
   "ntfy",
   "gotify",
+  "mqtt",
   "matrix",
   "zulip",
   "pagerduty",

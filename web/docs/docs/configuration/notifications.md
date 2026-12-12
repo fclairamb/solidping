@@ -22,6 +22,7 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [Mattermost](#mattermost) | Available | Webhook |
 | [ntfy](#ntfy) | Available | HTTP push |
 | [Gotify](#gotify) | Available | HTTP push |
+| [MQTT](#mqtt) | Available | MQTT broker (Home Assistant, Node-RED, n8n) |
 | [Matrix](#matrix) | Available | Client-Server API |
 | [Zulip](#zulip) | Available | Bot API |
 | [PagerDuty](#pagerduty) | Available | Events API v2 |
@@ -884,6 +885,24 @@ application via its HTTP API.
 
 Notifications carry a click-through link to the incident when SolidPing's base URL is
 configured, so tapping the push notification opens the incident directly.
+
+## MQTT
+
+The MQTT channel publishes check states (retained) and incident events to an MQTT broker, for
+home automation tools: Home Assistant, Node-RED, n8n.
+
+### Configuration
+
+- **Broker URL**: `mqtt://` or `mqtts://` (TLS), port 1883 or 8883 by default.
+- **Username** / **Password** (optional). The password is stored encrypted.
+- **State topic**, default `solidping/$org/checks/$check_slug/state`, and **Events topic**,
+  default `solidping/$org/events`: templates with the variables `$org`, `$check_slug` and
+  `$check_id`. The state topic must name the check.
+- **QoS** 0 or 1; **Retain check states** (on by default); **Skip TLS certificate verification**
+  for a self-signed broker.
+
+Incident events carry the webhook JSON. Topics, payloads and a Home Assistant example:
+[Home Assistant and Node-RED (MQTT)](../features/home-assistant-mqtt.md).
 
 ## Matrix
 
