@@ -1,4 +1,4 @@
-import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
+import type { ElkExtendedEdge, ElkNode, ElkPort } from "elkjs/lib/elk-api";
 
 // The dependency tree's geometry comes from ELK (Eclipse Layout Kernel, the
 // layered algorithm Mermaid bundles as its default engine). It is the part we
@@ -163,7 +163,10 @@ export async function layoutDependencyTree(
       // A node with many dependents (a message broker, a database) would
       // otherwise get one lane per edge: fifty parallel horizontal lines that
       // read as a wall. Merged, the edges leave the parent as one trunk and
-      // split into a bus above the children, like an org chart.
+      // split into a bus above the children, like an org chart. The trunks
+      // are per kind, through the ports below: one shared trunk for hard and
+      // soft edges drew the solid line over the dashed one, so nobody could
+      // tell which dependency was which (issue #1371).
       "elk.layered.mergeEdges": "true",
       "elk.spacing.nodeNode": String(o.nodeGap),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(o.rankGap),
@@ -178,11 +181,13 @@ export async function layoutDependencyTree(
       id: n.uid,
       width: o.nodeWidth,
       height: o.nodeHeight,
+      layoutOptions: { "elk.portConstraints": "FIXED_SIDE" },
+      ports: portsOf(n.uid, kept),
     })),
     edges: kept.map((e) => ({
       id: e.uid,
-      sources: [e.parentCheckUid],
-      targets: [e.childCheckUid],
+      sources: [portId(e.parentCheckUid, "out", e.kind)],
+      targets: [portId(e.childCheckUid, "in", e.kind)],
     })),
   };
 
@@ -271,6 +276,44 @@ export async function layoutDependencyTree(
       maxY: height,
     },
   };
+}
+
+type PortDirection = "in" | "out";
+
+/**
+ * portId names the port an edge of `kind` uses on `uid`. Edges sharing a port
+ * share a trunk (ELK routes them as one hyperedge), so a port per kind and
+ * direction keeps hard and soft dependencies on separate lines while edges of
+ * the same kind still merge.
+ */
+function portId(uid: string, direction: PortDirection, kind: string): string {
+  return `${uid}::${direction}::${kind}`;
+}
+
+/**
+ * portsOf lists the ports a node needs: one per kind on its bottom side for
+ * the edges leaving it (towards its dependents) and one per kind on its top
+ * side for the edges entering it. Kinds are sorted so the picture does not
+ * depend on the input order; ELK still orders ports along a side to minimise
+ * crossings.
+ */
+function portsOf(uid: string, edges: LayoutInputEdge[]): ElkPort[] {
+  const out = new Set<string>();
+  const into = new Set<string>();
+  for (const e of edges) {
+    if (e.parentCheckUid === uid) out.add(e.kind);
+    if (e.childCheckUid === uid) into.add(e.kind);
+  }
+  const port = (direction: PortDirection, kind: string): ElkPort => ({
+    id: portId(uid, direction, kind),
+    width: 0,
+    height: 0,
+    layoutOptions: { "elk.port.side": direction === "out" ? "SOUTH" : "NORTH" },
+  });
+  return [
+    ...[...into].sort().map((kind) => port("in", kind)),
+    ...[...out].sort().map((kind) => port("out", kind)),
+  ];
 }
 
 /**
