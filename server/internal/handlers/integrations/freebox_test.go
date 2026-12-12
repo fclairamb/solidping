@@ -18,6 +18,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/handlers/auth"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/integrations"
 	"github.com/fclairamb/solidping/server/internal/httpx"
 	"github.com/fclairamb/solidping/server/internal/integrations/freebox"
@@ -117,7 +119,12 @@ func (f *freeboxFixture) do(t *testing.T, method, path string, body any) *httpte
 		require.NoError(t, err)
 	}
 
-	req := httptest.NewRequestWithContext(t.Context(), method, path, bytes.NewBuffer(bodyBytes))
+	// An org admin: pairing creates the integration row, which is admin-only.
+	ctx := context.WithValue(t.Context(), base.ContextKeyClaims, &auth.Claims{
+		UserUID: "test-user", OrgSlug: f.org.Slug, Role: string(models.MemberRoleAdmin),
+	})
+
+	req := httptest.NewRequestWithContext(ctx, method, path, bytes.NewBuffer(bodyBytes))
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

@@ -68,7 +68,7 @@ func TestPATCannotMintLongerLivedPAT(t *testing.T) {
 			r.Equal(http.StatusForbidden, rec.Code, rec.Body.String())
 
 			var body struct {
-				Code   string `json:"code"`
+				Code string `json:"code"`
 			}
 			r.NoError(json.Unmarshal(rec.Body.Bytes(), &body))
 			r.Equal(string(base.ErrorCodePATForbidden), body.Code)
