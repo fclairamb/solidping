@@ -61,7 +61,7 @@ Drop `&dryRun=true` to apply. The endpoint requires an **organization admin** to
 | a `dns:` block | a `dns` check (`url` becomes the resolver) |
 | `name`, `group`, `enabled` | check name/slug, check group, enabled flag |
 | `interval` | check period |
-| `method`, `body`, `headers`, `client.timeout` | the HTTP request settings |
+| `method`, `body`, `headers`, `client.timeout` | the HTTP request settings — credential-looking ones (`Authorization`, `Cookie`, `X-Api-Key`, any `token` / `secret` / `password` header) land in the **encrypted** secret-headers field, with one import warning each |
 
 ### Conditions
 

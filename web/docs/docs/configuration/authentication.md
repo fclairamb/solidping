@@ -672,8 +672,8 @@ everything an admin can, an admin everything a user can, and so on.
 | Role | What it can do |
 |---|---|
 | `owner` | Everything an admin can, **plus** deleting the organization, renaming it, and granting or revoking ownership |
-| `admin` | Full read/write on the organization's resources, plus member management |
-| `user` | Read/write on monitoring resources — checks, incidents, status pages, notifications |
+| `admin` | Full read/write on the organization's resources, plus member management and integrations (notification channels and data sources) |
+| `user` | Read/write on monitoring resources — checks, incidents, status pages. Reads integrations and sends test notifications, but cannot create, edit, disable or delete one |
 | `viewer` | Read everything, change nothing — except their own notification settings and their own API tokens |
 
 `viewer` is genuinely read-only: every state-changing API call is refused with
@@ -688,6 +688,14 @@ without waiting for a sign-out or a token refresh. It applies to the REST API,
 personal access tokens and the [MCP server](../features/mcp.md) alike.
 
 If you want someone to acknowledge incidents, give them `user`.
+
+Integrations are admin-owned: a member who could edit a notification channel
+could point the organization's alerts at a destination they control, or switch
+alerting off. Creating, editing, disabling or deleting an integration, rotating
+a webhook signing secret and pairing a Freebox answer `403 FORBIDDEN` below
+`admin`, over the REST API and the MCP `create_integration` tool alike. Members
+still see every integration (secret settings masked) and can send a test
+notification.
 
 ## Two-Factor Authentication (2FA)
 

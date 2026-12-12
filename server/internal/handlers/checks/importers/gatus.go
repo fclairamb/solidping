@@ -179,7 +179,7 @@ func (c *GatusConverter) convertEndpoint(
 	//exhaustive:ignore
 	switch checkType {
 	case checkerdef.CheckTypeHTTP:
-		base.Config = gatusHTTPConfig(endpoint, timeout)
+		base.Config = gatusHTTPConfig(endpoint, timeout, name, warn)
 		gatusApplyHTTPClientOptions(endpoint, base.Config)
 	case checkerdef.CheckTypeDNS:
 		base.Config = gatusDNSConfig(endpoint, target, timeout)
@@ -360,7 +360,7 @@ func gatusClientTimeout(endpoint *gatusEndpoint, name string, warn *warnings) st
 }
 
 // gatusHTTPConfig builds the http checker config from the endpoint request bits.
-func gatusHTTPConfig(endpoint *gatusEndpoint, timeout string) map[string]any {
+func gatusHTTPConfig(endpoint *gatusEndpoint, timeout, name string, warn *warnings) map[string]any {
 	cfg := map[string]any{cfgKeyURL: endpoint.URL}
 
 	method := endpoint.Method
@@ -374,14 +374,7 @@ func gatusHTTPConfig(endpoint *gatusEndpoint, timeout string) map[string]any {
 		cfg["body"] = endpoint.Body
 	}
 
-	if len(endpoint.Headers) > 0 {
-		headers := make(map[string]any, len(endpoint.Headers))
-		for k, v := range endpoint.Headers {
-			headers[k] = v
-		}
-
-		cfg["headers"] = headers
-	}
+	applyImportedHeaders(cfg, stringHeaders(endpoint.Headers), name, "headers", warn)
 
 	if timeout != "" {
 		cfg[cfgKeyTimeout] = timeout

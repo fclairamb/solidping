@@ -12,6 +12,7 @@ const (
 	ImpersonationPathSwitchOrg          = "/api/v1/auth/switch-org"
 	ImpersonationPathChangePassword     = "/api/v1/auth/change-password"
 	ImpersonationPathMe                 = "/api/v1/auth/me"
+	ImpersonationPathMeExport           = "/api/v1/auth/me/export"
 	ImpersonationPatternSystemUser      = "/api/v1/system/users/{uid}"
 	ImpersonationPath2FASetup           = "/api/v1/auth/2fa/setup"
 	ImpersonationPath2FAConfirm         = "/api/v1/auth/2fa/confirm"

@@ -431,6 +431,19 @@ func TestIsPATAllowedPagingContacts(t *testing.T) {
 	r.True(IsPATAllowed("DELETE", "/api/v1/orgs/{org}/users/me/notification-contacts/{contactUid}"))
 }
 
+// TestIsPATAllowedAccountExport: the account export spans every org of the
+// owner, so a PAT bound to one org may not read it, though it still reads
+// the profile (finding BF2).
+func TestIsPATAllowedAccountExport(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	r.False(IsPATAllowed("GET", ImpersonationPathMeExport))
+	r.False(IsPATAllowed("GET", "/api/v1/auth/me/export"))
+	r.True(IsPATAllowed("GET", ImpersonationPathMe))
+	r.True(IsPATAllowed("HEAD", ImpersonationPathMe))
+}
+
 func TestIsImpersonationAllowed(t *testing.T) {
 	t.Parallel()
 

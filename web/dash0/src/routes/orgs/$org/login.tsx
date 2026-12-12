@@ -67,6 +67,7 @@ import {
   type LoginDestination,
   type LoginNotice,
 } from "@/lib/login-destination";
+import { clearPendingLoginReturn } from "@/lib/pending-login-return";
 import { OAuthProviderButtons } from "@/components/auth/oauth-provider-buttons";
 import { SignupLegalNotice } from "@/components/auth/signup-legal-notice";
 import { ProviderIcon } from "@/components/auth/provider-icon";
@@ -199,6 +200,8 @@ function LoginPage() {
   // cleared and redirected by token-refresh's escalation.
   const goToDestination = useCallback(
     (dest: LoginDestination, replace = false) => {
+      // Signed in: a deep link kept across a password reset has served.
+      clearPendingLoginReturn();
       if ("href" in dest) {
         const go = () => {
           if (replace) window.location.replace(dest.href);
@@ -830,7 +833,7 @@ function LoginPage() {
                       <Label htmlFor="password">{tc("password")}</Label>
                       <Link
                         to="/forgot-password"
-                        search={{ email: email || undefined }}
+                        search={{ email: email || undefined, returnTo, org }}
                         reloadDocument
                         className="text-sm text-muted-foreground hover:underline"
                         data-testid="login-forgot-password"

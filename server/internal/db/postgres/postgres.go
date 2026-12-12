@@ -6462,6 +6462,8 @@ func (s *Service) UpdateStatusPage(ctx context.Context, uid string, update *mode
 		query = query.Set("show_response_time = ?", *update.ShowResponseTime)
 	}
 
+	query = setOptionalInt(query, "refresh_interval_seconds", update.RefreshIntervalSeconds)
+
 	if update.HistoryDays != nil {
 		query = query.Set("history_days = ?", *update.HistoryDays)
 	}
@@ -9286,4 +9288,13 @@ func applyWorkerCapacity(existing, reported *models.Worker) []string {
 	}
 
 	return columns
+}
+
+// setOptionalInt adds `column = value` to an UPDATE when value is set.
+func setOptionalInt(query *bun.UpdateQuery, column string, value *int) *bun.UpdateQuery {
+	if value == nil {
+		return query
+	}
+
+	return query.Set(column+" = ?", *value)
 }

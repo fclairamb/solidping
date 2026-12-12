@@ -169,8 +169,14 @@ func (s *Service) exportPages(
 			return err
 		}
 
+		var refresh *int
+		if row.RefreshIntervalSeconds != models.DefaultRefreshIntervalSeconds {
+			refresh = ptr(row.RefreshIntervalSeconds)
+		}
+
 		doc.StatusPages = append(doc.StatusPages, checks.ExportStatusPage{
-			Slug: row.Slug, Name: row.Name, Description: deref(row.Description),
+			RefreshIntervalSeconds: refresh,
+			Slug:                   row.Slug, Name: row.Name, Description: deref(row.Description),
 			Visibility: row.Visibility, Enabled: ptr(row.Enabled), IsDefault: ptr(row.IsDefault),
 			ShowAvailability: ptr(row.ShowAvailability), ShowResponseTime: ptr(row.ShowResponseTime),
 			Language: deref(row.Language), Sections: sections,

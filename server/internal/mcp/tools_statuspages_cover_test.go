@@ -70,8 +70,10 @@ func TestStatusPageToolsLifecycle(t *testing.T) {
 		propHistoryDays: float64(30), propLanguage: "en", propCustomCSS: "",
 		propAutoPublish: true, propAutoPublishDelay: float64(60), propAutoResolve: "always",
 		propShowAvailability: true, propShowResponseTime: true, propIsDefault: true,
+		propRefreshInterval: float64(15),
 	}))
 	r.Equal("acme", created["slug"])
+	r.InDelta(15, created["refreshIntervalSeconds"], 0)
 
 	list := decodeResult(t, h.toolListStatusPages(ctx, org, nil))
 	r.Len(list["data"], 1)
@@ -80,9 +82,10 @@ func TestStatusPageToolsLifecycle(t *testing.T) {
 	r.Equal("acme", got["slug"])
 
 	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
-		propIdentifier: "acme", "name": "Acme Status 2",
+		propIdentifier: "acme", "name": "Acme Status 2", propRefreshInterval: float64(300),
 	}))
 	r.Equal("Acme Status 2", upd["name"])
+	r.InDelta(300, upd["refreshIntervalSeconds"], 0)
 
 	// sections
 	sec := decodeResult(t, h.toolCreateStatusPageSection(ctx, org, map[string]any{

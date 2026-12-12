@@ -22,8 +22,6 @@ const (
 )
 
 // isAdmin returns true if the request context has an admin or super admin role.
-// Mirrors the discovery handler's admin check so source-type (cluster)
-// connections share a single authorization rule.
 func isAdmin(req *http.Request) bool {
 	claims, ok := mw.GetClaimsFromContext(req.Context())
 	if !ok || claims == nil {
@@ -33,25 +31,19 @@ func isAdmin(req *http.Request) bool {
 	return claims.HasOrgRole(models.MemberRoleAdmin)
 }
 
-// requireAdminForSourceType writes a 403 and returns true when connType is a
-// data-source connection (e.g. kubernetes, freebox) and the caller is not an
-// admin. Notification-only channels (slack, email, webhook, …) are
-// self-service and never gated here, so non-admins keep managing their own
-// channels. Returns false when the request may proceed.
-func (h *Handler) requireAdminForSourceType(
-	writer http.ResponseWriter, req *http.Request, connType models.ConnectionType,
-) (bool, error) {
-	if !models.CapabilitiesFor(connType).CanSource {
-		return false, nil
-	}
-
+// requireAdmin writes a 403 and returns true when the caller is not an org
+// admin. Every integration write is admin-only (GHSA-jccr-gw48-wq9m): the
+// route table already puts these handlers behind RequireOrgAdmin, and this is
+// the defense in depth for any other wiring of them. Returns false when the
+// request may proceed.
+func (h *Handler) requireAdmin(writer http.ResponseWriter, req *http.Request) (bool, error) {
 	if isAdmin(req) {
 		return false, nil
 	}
 
 	err := h.WriteError(
 		writer, http.StatusForbidden, base.ErrorCodeForbidden,
-		"admin access required to manage source connections")
+		"admin access required to manage integrations")
 
 	return true, err
 }
@@ -130,10 +122,7 @@ func (h *Handler) CreateIntegration(writer http.ResponseWriter, req *http.Reques
 		return h.WriteValidationError(writer, "Validation error", validationErrors)
 	}
 
-	// Source-type (cluster) connections — e.g. kubernetes, freebox — are
-	// admin-only. Notification channels stay self-service.
-	if blocked, err := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(createReq.Type)); blocked {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
 		return err
 	}
 
@@ -182,15 +171,7 @@ func (h *Handler) UpdateIntegration(writer http.ResponseWriter, req *http.Reques
 		})
 	}
 
-	// Modifying a source-type (cluster) connection is admin-only, consistent
-	// with create/delete. Resolve the existing connection to key off its type.
-	existing, err := h.svc.GetIntegration(req.Context(), orgSlug, connectionUID)
-	if err != nil {
-		return h.handleError(writer, req, err)
-	}
-
-	if blocked, gErr := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(existing.Type)); blocked {
+	if blocked, gErr := h.requireAdmin(writer, req); blocked {
 		return gErr
 	}
 
@@ -207,15 +188,7 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 	orgSlug := httpx.Param(req, "org")
 	connectionUID := httpx.Param(req, "uid")
 
-	// Deleting a source-type (cluster) connection is admin-only. Look up the
-	// existing connection so the guard keys off its stored type.
-	existing, err := h.svc.GetIntegration(req.Context(), orgSlug, connectionUID)
-	if err != nil {
-		return h.handleError(writer, req, err)
-	}
-
-	if blocked, gErr := h.requireAdminForSourceType(
-		writer, req, models.ConnectionType(existing.Type)); blocked {
+	if blocked, gErr := h.requireAdmin(writer, req); blocked {
 		return gErr
 	}
 
@@ -233,6 +206,10 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 // polls GetFreeboxPairingStatus every 2 s until the user approves the
 // prompt on the Freebox.
 func (h *Handler) StartFreeboxPairing(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
 	orgSlug := httpx.Param(req, "org")
 
 	var body StartFreeboxPairingRequest
@@ -269,6 +246,10 @@ func (h *Handler) GetFreeboxPairingStatus(writer http.ResponseWriter, req *http.
 // current secret becomes the previous one (valid for a 24 h grace window) and
 // a fresh secret is generated. Returns the updated channel.
 func (h *Handler) RotateWebhookSecret(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
 	orgSlug := httpx.Param(req, "org")
 	connectionUID := httpx.Param(req, "uid")
 

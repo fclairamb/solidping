@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, LocateFixed, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
+import { AlertTriangle, Copy, LocateFixed, Maximize2, Network, RefreshCw, Search, Unlink, X } from "lucide-react";
+import { toast } from "sonner";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
-import { useCheckGroups, useDependencyGraph } from "@/api/hooks";
+import { fetchDependencyGraphMermaid, useCheckGroups, useDependencyGraph } from "@/api/hooks";
 import {
   DependencyTreeCanvas,
 } from "@/components/dependencies/dependency-tree-canvas";
@@ -138,6 +139,21 @@ function DependencyTreePage() {
     refetch,
     isRefetching,
   } = useDependencyGraph(org, { includeIsolated: search.disconnected === "1" });
+
+  // The whole org graph (with the edge-less checks when they are shown), not
+  // the filtered view: the export is for docs and AI agents, which want the
+  // full topology.
+  const copyMermaid = async () => {
+    try {
+      const text = await fetchDependencyGraphMermaid(org, {
+        includeIsolated: search.disconnected === "1",
+      });
+      await navigator.clipboard.writeText(text);
+      toast.success(t("actions.copyMermaidDone"));
+    } catch {
+      toast.error(t("actions.copyMermaidFailed"));
+    }
+  };
 
   // Live overlay (spec §"Live updates"): both entities invalidate the graph
   // query key via DEFAULT_QUERY_ROOTS — checks for status flips, incidents
@@ -415,6 +431,16 @@ function DependencyTreePage() {
             >
               <Maximize2 className="h-4 w-4 lg:mr-2" />
               <span className="hidden lg:inline">{t("actions.fit")}</span>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={copyMermaid}
+              title={t("actions.copyMermaidTitle")}
+              aria-label={t("actions.copyMermaid")}
+              data-testid="dependency-tree-copy-mermaid"
+            >
+              <Copy className="h-4 w-4 lg:mr-2" />
+              <span className="hidden lg:inline">{t("actions.copyMermaid")}</span>
             </Button>
             <Button
               variant={search.disconnected === "1" ? "secondary" : "outline"}

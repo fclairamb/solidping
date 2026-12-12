@@ -605,3 +605,51 @@ test.describe("Login: passkey error handling", () => {
     expect(new URL(brandHref!).searchParams.get("utm_campaign")).toBe("saas");
   });
 });
+
+test.describe("Login: password reset keeps the deep link", () => {
+  test("returnTo and org survive forgot-password, the emailed link and the reset", async ({
+    page,
+  }) => {
+    // The API calls are stubbed: this checks the dashboard's wiring, not the
+    // reset itself (covered by the backend tests).
+    await page.context().route("**/api/v1/auth/request-password-reset", (route) =>
+      route.fulfill({ status: 200, json: { message: "sent" } }),
+    );
+    await page.context().route("**/api/v1/auth/reset-password", (route) =>
+      route.fulfill({ status: 200, json: { message: "reset" } }),
+    );
+
+    await page.goto("orgs/test/login");
+    await page.waitForLoadState("networkidle");
+    const base = new URL(page.url()).pathname.replace(/\/orgs\/test\/login$/, "");
+    const deepLink = `${base}/orgs/test/incidents/00000000-0000-0000-0000-000000000001`;
+
+    await page.goto(`orgs/test/login?returnTo=${encodeURIComponent(deepLink)}`);
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("login-email").fill("someone@example.com");
+    await page.getByTestId("login-forgot-password").click();
+    await page.waitForURL(/\/forgot-password/, { timeout: 10000 });
+
+    const forgotUrl = new URL(page.url());
+    expect(forgotUrl.searchParams.get("returnTo")).toBe(deepLink);
+    expect(forgotUrl.searchParams.get("org")).toBe("test");
+
+    // "Back to login" returns to the org's login page with the deep link.
+    const back = page.getByRole("link", { name: /back to/i });
+    await expect(back).toHaveAttribute("href", /\/orgs\/test\/login\?/);
+    await expect(back).toHaveAttribute("href", new RegExp(encodeURIComponent(deepLink)));
+
+    await page.getByRole("button", { name: /send/i }).click();
+    await expect(page.getByRole("link", { name: /back to/i })).toBeVisible();
+
+    // The emailed link opens in a new tab with only the token.
+    const resetTab = await page.context().newPage();
+    await resetTab.goto("reset-password/some-token");
+    await resetTab.locator("#password").fill("a-new-password");
+    await resetTab.getByRole("button", { name: /reset/i }).click();
+
+    const signIn = resetTab.getByRole("link", { name: /sign in/i });
+    await expect(signIn).toHaveAttribute("href", /\/orgs\/test\/login\?/);
+    await expect(signIn).toHaveAttribute("href", new RegExp(encodeURIComponent(deepLink)));
+  });
+});

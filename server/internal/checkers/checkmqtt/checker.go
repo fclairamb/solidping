@@ -11,14 +11,23 @@ import (
 	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
+	"github.com/eclipse/paho.mqtt.golang/packets"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	checkconfig "github.com/fclairamb/solidping/server/internal/checkers/checkmqtt/config"
 )
 
-const microsecondsPerMilli = 1000.0
+const (
+	microsecondsPerMilli = 1000.0
 
-var errUnexpectedClientType = errors.New("unexpected client type in connect result")
+	// maxIncomingPacket caps the MQTT remaining length of any packet the broker
+	// sends. paho refuses a larger packet before allocating its buffer and drops
+	// the connection, so a hostile broker cannot exhaust a shared worker's memory.
+	// Device status messages, 3D printers included, are a few KiB.
+	maxIncomingPacket = 1024 * 1024
+
+	errPacketTooLarge = "the broker sent a message larger than the 1 MiB limit"
+)
 
 // MQTTChecker implements the Checker interface for MQTT broker health checks.
 type MQTTChecker struct{}
@@ -63,7 +72,7 @@ func (c *MQTTChecker) Execute(
 	}
 
 	// Connect to broker
-	connectResult := c.connect(ctx, cfg, timeout)
+	connectResult, conn := c.connect(ctx, cfg, timeout)
 	if connectResult.Status != checkerdef.StatusUp {
 		connectResult.Duration = time.Since(start)
 
@@ -75,21 +84,14 @@ func (c *MQTTChecker) Execute(
 		metrics[k] = v
 	}
 
-	client, ok := connectResult.Output["_client"].(mqtt.Client)
-	if !ok {
-		return nil, errUnexpectedClientType
-	}
-
-	defer client.Disconnect(0)
-
-	delete(connectResult.Output, "_client")
+	defer conn.client.Disconnect(0)
 
 	// Publish/subscribe roundtrip, or read the device's own messages
 	var rtResult checkerdef.Result
 	if cfg.IsSubscribe() {
-		rtResult = c.subscribe(client, cfg, timeout)
+		rtResult = c.subscribe(conn, cfg, timeout)
 	} else {
-		rtResult = c.roundtrip(ctx, client, cfg, timeout)
+		rtResult = c.roundtrip(conn, cfg, timeout)
 	}
 	for k, v := range rtResult.Metrics {
 		metrics[k] = v
@@ -109,12 +111,40 @@ func (c *MQTTChecker) Execute(
 	}, nil
 }
 
-// connect establishes a connection to the MQTT broker.
-func (c *MQTTChecker) connect(
+// connection is an established broker connection. lost receives the error
+// that ended it (paho only reports it through the connection-lost handler,
+// auto-reconnect being off).
+type connection struct {
+	client mqtt.Client
+	lost   <-chan error
+}
+
+// lostResult maps the error that ended the connection to a down result. A
+// packet over maxIncomingPacket gets an explicit message.
+func lostResult(err error) checkerdef.Result {
+	msg := "connection lost"
+	if err != nil {
+		msg += ": " + err.Error()
+	}
+
+	if errors.Is(err, packets.ErrPacketTooLarge) {
+		msg = errPacketTooLarge
+	}
+
+	return checkerdef.Result{
+		Status: checkerdef.StatusDown,
+		Output: map[string]any{checkerdef.OutputKeyError: msg},
+	}
+}
+
+// clientOptions builds the paho options for one check run; the connection-lost
+// handler forwards the error to lost.
+func clientOptions(
 	ctx context.Context,
 	cfg *MQTTConfig,
 	timeout time.Duration,
-) checkerdef.Result {
+	lost chan<- error,
+) *mqtt.ClientOptions {
 	clientID := fmt.Sprintf("solidping-check-%d", time.Now().UnixNano())
 
 	opts := mqtt.NewClientOptions().
@@ -122,7 +152,14 @@ func (c *MQTTChecker) connect(
 		SetClientID(clientID).
 		SetCleanSession(true).
 		SetAutoReconnect(false).
-		SetConnectTimeout(timeout)
+		SetConnectTimeout(timeout).
+		SetMaxIncomingPacketSize(maxIncomingPacket).
+		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+			select {
+			case lost <- err:
+			default:
+			}
+		})
 
 	// Tunneled: open the broker connection through the bastion. paho hands the
 	// broker URI's raw host:port to this func (no local resolution), so the
@@ -154,22 +191,33 @@ func (c *MQTTChecker) connect(
 		opts.SetPassword(cfg.Password)
 	}
 
+	return opts
+}
+
+// connect establishes a connection to the MQTT broker.
+func (c *MQTTChecker) connect(
+	ctx context.Context,
+	cfg *MQTTConfig,
+	timeout time.Duration,
+) (checkerdef.Result, connection) {
+	lost := make(chan error, 1)
+
 	connectStart := time.Now()
-	client := mqtt.NewClient(opts)
+	client := mqtt.NewClient(clientOptions(ctx, cfg, timeout, lost))
 
 	token := client.Connect()
 	if !token.WaitTimeout(timeout) {
 		return checkerdef.Result{
 			Status: checkerdef.StatusTimeout,
 			Output: map[string]any{checkerdef.OutputKeyError: "connection timeout"},
-		}
+		}, connection{}
 	}
 
 	if token.Error() != nil {
 		return checkerdef.Result{
 			Status: checkerdef.StatusDown,
 			Output: map[string]any{checkerdef.OutputKeyError: "connection failed: " + token.Error().Error()},
-		}
+		}, connection{}
 	}
 
 	return checkerdef.Result{
@@ -177,19 +225,16 @@ func (c *MQTTChecker) connect(
 		Metrics: map[string]any{
 			"connection_time_ms": durationMs(time.Since(connectStart)),
 		},
-		Output: map[string]any{
-			"_client": client,
-		},
-	}
+	}, connection{client: client, lost: lost}
 }
 
 // roundtrip performs a publish/subscribe roundtrip test on the MQTT broker.
 func (c *MQTTChecker) roundtrip(
-	_ context.Context,
-	client mqtt.Client,
+	conn connection,
 	cfg *MQTTConfig,
 	timeout time.Duration,
 ) checkerdef.Result {
+	client := conn.client
 	Topic := cfg.EffectiveTopic()
 	testMessage := fmt.Sprintf("solidping-check-%d", time.Now().UnixNano())
 	received := make(chan struct{}, 1)
@@ -245,6 +290,8 @@ func (c *MQTTChecker) roundtrip(
 				"roundtrip_time_ms": durationMs(time.Since(rtStart)),
 			},
 		}
+	case err := <-conn.lost:
+		return lostResult(err)
 	case <-time.After(timeout):
 		return checkerdef.Result{
 			Status:  checkerdef.StatusTimeout,

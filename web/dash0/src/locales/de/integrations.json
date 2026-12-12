@@ -461,5 +461,6 @@
     "badge": "Letzte Zustellung fehlgeschlagen",
     "title": "Die letzte Benachrichtigung konnte nicht zugestellt werden",
     "status": ", HTTP-Status {{code}}"
-  }
+  },
+  "adminOnlyNote": "Nur Administratoren der Organisation können Integrationen hinzufügen, ändern oder löschen."
 }
