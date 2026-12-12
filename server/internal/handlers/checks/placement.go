@@ -308,7 +308,7 @@ func (s *Service) cloudRegionHealth(ctx context.Context, slugs []string) (map[st
 			continue
 		}
 
-		if live, _ := workerCoverageForSlug(workers, slug, now); live > 0 {
+		if workerCoverageForSlug(workers, slug, now).live > 0 {
 			healthy[slug] = true
 		}
 	}
