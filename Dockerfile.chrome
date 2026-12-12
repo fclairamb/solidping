@@ -14,7 +14,7 @@
 # this line says X.Y.Z, and chrome-image.yml builds what this line says. Never
 # `latest`: the file alone must tell which SolidPing a -chrome image contains.
 # x-release-please-start-version
-ARG SOLIDPING_VERSION=0.67.1
+ARG SOLIDPING_VERSION=0.68.0
 # x-release-please-end
 
 FROM ghcr.io/fclairamb/solidping:${SOLIDPING_VERSION} AS app
