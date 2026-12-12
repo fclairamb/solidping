@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.68.0](https://github.com/fclairamb/solidping/compare/v0.67.1...v0.68.0) (2026-12-12)
+
+
+### Features
+
+* **agents:** let an agent set its idle window on the websocket, and follow it for liveness ([#1355](https://github.com/fclairamb/solidping/issues/1355)) ([4089a51](https://github.com/fclairamb/solidping/commit/4089a5122a62d470fe1337cc9142966054667476))
+* **checks:** read device messages with MQTT subscribe mode, for 3D printers ([#1357](https://github.com/fclairamb/solidping/issues/1357)) ([531fc93](https://github.com/fclairamb/solidping/commit/531fc93baa2064bb3a2c2786a1f8766588b97c61))
+* **cli:** export checks as a Gatus config and document leaving SolidPing ([#1351](https://github.com/fclairamb/solidping/issues/1351)) ([cd4e497](https://github.com/fclairamb/solidping/commit/cd4e49735261dc234689a89b194ccc349527ef3a))
+* **dash0:** section tabs become a picker on phones ([#1367](https://github.com/fclairamb/solidping/issues/1367)) ([2701397](https://github.com/fclairamb/solidping/commit/2701397fe8b47f2c7710824812b28042b779e746))
+* **gdpr:** analytics consent, account deletion and export, org purge ([#1359](https://github.com/fclairamb/solidping/issues/1359)) ([f5aa1ea](https://github.com/fclairamb/solidping/commit/f5aa1eab855f9c31ecff476b7e71fb93c4997f62))
+* **scheduling:** show worker capacity per region in the dashboard ([#1365](https://github.com/fclairamb/solidping/issues/1365)) ([eb0d025](https://github.com/fclairamb/solidping/commit/eb0d025f0e114d774d5e17c6772e046a954705d9))
+
+
+### Bug Fixes
+
+* **deps:** update github.com/dop251/goja digest to 2f17b5d ([#1373](https://github.com/fclairamb/solidping/issues/1373)) ([2c59ba9](https://github.com/fclairamb/solidping/commit/2c59ba9df3a406c4a392716df6dc63400479d609))
+* **deps:** update github.com/dop251/goja digest to 6399318 ([#1372](https://github.com/fclairamb/solidping/issues/1372)) ([2103cf2](https://github.com/fclairamb/solidping/commit/2103cf23bffaa9ad68f64f772d770ea4d3c2753b))
+* **deps:** update go dependencies (non-major) ([#1347](https://github.com/fclairamb/solidping/issues/1347)) ([b641f53](https://github.com/fclairamb/solidping/commit/b641f538cf71e6d8e6fb37aa5bb6b62b34e5cf15))
+* **deps:** update go dependencies (non-major) ([#1352](https://github.com/fclairamb/solidping/issues/1352)) ([7fe0ded](https://github.com/fclairamb/solidping/commit/7fe0ded72aa6c2b668285a7f8b1f143b842cc2ec))
+* **deps:** update go dependencies (non-major) ([#1378](https://github.com/fclairamb/solidping/issues/1378)) ([b19d060](https://github.com/fclairamb/solidping/commit/b19d060c33cc07612aa83de54156419d84ee7c2e))
+* **deps:** update module github.com/arran4/golang-ical to v0.4.0 ([#1356](https://github.com/fclairamb/solidping/issues/1356)) ([b0678ef](https://github.com/fclairamb/solidping/commit/b0678ef52b410415de20150c6d4f2f96d0037b3f))
+* **deps:** update module github.com/posthog/posthog-go/v2 to v2.17.1 ([#1362](https://github.com/fclairamb/solidping/issues/1362)) ([1610207](https://github.com/fclairamb/solidping/commit/16102071034c227890bb42d6201ef045b33ce452))
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#1366](https://github.com/fclairamb/solidping/issues/1366)) ([08fbd8e](https://github.com/fclairamb/solidping/commit/08fbd8e07cb3ca38d7396465e13ad220e377477a))
+* **encryption:** first boot on an empty Postgres no longer fails with a generated key ([#1376](https://github.com/fclairamb/solidping/issues/1376)) ([9237456](https://github.com/fclairamb/solidping/commit/923745681cd3ce1c94da2b1bdfa686730689c459))
+* Go 1.27.5 for the nightly govulncheck, skip a time-bound checkjs test under -race ([#1360](https://github.com/fclairamb/solidping/issues/1360)) ([0018b14](https://github.com/fclairamb/solidping/commit/0018b14f83b589f833618bfe6b98caf006f2ba32))
+* **security:** neutralise line breaks in Gatus export comments, redact the kiosk token ([#1361](https://github.com/fclairamb/solidping/issues/1361)) ([e9005e2](https://github.com/fclairamb/solidping/commit/e9005e2af0bf4040ce9f65b17fef4173fec3669b))
+* **workers:** remove the workers a recreated container leaves behind ([#1354](https://github.com/fclairamb/solidping/issues/1354)) ([83ba6d5](https://github.com/fclairamb/solidping/commit/83ba6d5243fcdcca0fc946dbf51193d06fb2759f))
+
 ## [0.67.1](https://github.com/fclairamb/solidping/compare/v0.67.0...v0.67.1) (2026-12-10)
 
 
