@@ -108,6 +108,7 @@ func (s *Service) createPage(
 		Name: page.Name, Slug: page.Slug, ManagedBy: ptr(manifest), IsDefault: page.IsDefault,
 		ShowAvailability: page.ShowAvailability, ShowResponseTime: page.ShowResponseTime,
 		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays, MaintenancePastDays: page.MaintenancePastDays,
+		RefreshIntervalSeconds: page.RefreshIntervalSeconds,
 	}
 	if page.Description != "" {
 		req.Description = ptr(page.Description)
@@ -144,6 +145,7 @@ func (s *Service) updatePage(
 		Enabled: page.Enabled, IsDefault: page.IsDefault,
 		ShowAvailability: page.ShowAvailability, ShowResponseTime: page.ShowResponseTime,
 		MaintenanceUpcomingDays: page.MaintenanceUpcomingDays, MaintenancePastDays: page.MaintenancePastDays,
+		RefreshIntervalSeconds: page.RefreshIntervalSeconds,
 	}
 	if page.Visibility != "" {
 		req.Visibility = ptr(page.Visibility)
@@ -394,6 +396,11 @@ func (s *Service) diffPage(
 	addBool("isDefault", existing.IsDefault, page.IsDefault)
 	addBool("showAvailability", existing.ShowAvailability, page.ShowAvailability)
 	addBool("showResponseTime", existing.ShowResponseTime, page.ShowResponseTime)
+
+	if page.RefreshIntervalSeconds != nil {
+		add("refreshIntervalSeconds", strconv.Itoa(existing.RefreshIntervalSeconds),
+			strconv.Itoa(*page.RefreshIntervalSeconds))
+	}
 
 	if page.MaintenanceUpcomingDays != nil {
 		add("maintenanceUpcomingDays", strconv.Itoa(existing.MaintenanceUpcomingDays),

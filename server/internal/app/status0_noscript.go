@@ -36,8 +36,20 @@ import (
 // private page keeps the bare shell, so the snapshot never shows what the
 // unlock screen hides.
 
-// noScriptRefreshSeconds is the snapshot's reload period.
+// noScriptRefreshSeconds is the snapshot's minimum reload period: the snapshot
+// is a full HTML render, so a page's faster interval is floored here.
 const noScriptRefreshSeconds = 60
+
+// noScriptRefresh returns the snapshot's reload period for a page interval:
+// the interval floored at noScriptRefreshSeconds, or 0 (no meta refresh) when
+// the page's refresh is off.
+func noScriptRefresh(intervalSeconds int) int {
+	if intervalSeconds <= 0 {
+		return 0
+	}
+
+	return max(intervalSeconds, noScriptRefreshSeconds)
+}
 
 // The public check statuses a resource can carry (statuspages.publicCheckStatus).
 const (
@@ -480,7 +492,7 @@ func injectStatus0NoScript(
 
 	var head, body bytes.Buffer
 
-	headData := map[string]int{"Refresh": noScriptRefreshSeconds}
+	headData := map[string]int{"Refresh": noScriptRefresh(page.RefreshIntervalSeconds)}
 	if err := noScriptTemplates().ExecuteTemplate(&head, "head", headData); err != nil {
 		slog.WarnContext(req.Context(), "Rendering the no-JS status page head failed", "error", err)
 

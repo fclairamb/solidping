@@ -13,6 +13,10 @@ import type { ThemeSettings } from "../lib/theme-css";
 // runtime), so nothing exercised this path until the include-URL unit test
 // (hooks.test.ts) needed a REAL value from this module and hit it.
 import { withKiosk } from "../lib/kiosk";
+import {
+  capToPageInterval,
+  pageRefetchInterval,
+} from "../lib/refresh-interval";
 import type { LocalizedText, Translations } from "../lib/localized-text";
 
 export interface ResourceCheckInfo {
@@ -290,6 +294,8 @@ export interface StatusPage {
   historyDays: number;
   historyPeriod: "24h" | "7d" | "30d" | "90d";
   language?: string;
+  /** How often the public page refreshes, in seconds; 0 = off. */
+  refreshIntervalSeconds?: number;
   /**
    * Operator-authored stylesheet, rendered by StatusPageView as a <style> text
    * child. Unlike the custom-domain fields it IS served on the public
@@ -394,6 +400,12 @@ export interface AvailabilityThresholds {
 export interface PublicReadOptions {
   kioskToken?: string;
   refetchInterval?: number;
+  /**
+   * With an explicit `refetchInterval` (TV mode's adaptive cadence): never poll
+   * more slowly than the page's own refresh interval (spec 2026-12-12-01).
+   * Ignored without `refetchInterval`.
+   */
+  capToPageInterval?: boolean;
   include?: PublicPageInclude[];
   /**
    * Window of the `updates` section in days (`updatesDays=`). Only sent with
@@ -517,11 +529,29 @@ export function usePublicStatusPage(
       return page;
     },
     placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
-    // Refresh every 30 seconds by default; TV mode tightens this during an
-    // incident.
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    // The page's own refresh interval (30 s until the first payload); TV mode
+    // passes its adaptive cadence, capped by the page's interval.
+    refetchInterval: (query) =>
+      publicRefetchInterval(options, query.state.data),
     enabled: !!org && slug !== "" && (options?.enabled ?? true),
   });
+}
+
+/** Refetch interval of the two page hooks (spec 2026-12-12-01). */
+function publicRefetchInterval(
+  options: PublicReadOptions | undefined,
+  page: StatusPage | undefined,
+): number | false {
+  if (options?.refetchInterval !== undefined && options.capToPageInterval) {
+    return capToPageInterval(
+      options.refetchInterval,
+      page?.refreshIntervalSeconds,
+    );
+  }
+  return pageRefetchInterval(
+    page?.refreshIntervalSeconds,
+    options?.refetchInterval,
+  );
 }
 
 /** GET of one public page read, with its include/updatesDays/kiosk params. */
@@ -947,7 +977,8 @@ export function useDefaultStatusPage(org: string, options?: PublicReadOptions) {
           options?.kioskToken,
         ),
       ),
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: (query) =>
+      publicRefetchInterval(options, query.state.data),
     enabled: !!org && (options?.enabled ?? true),
   });
 }

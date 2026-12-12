@@ -87,7 +87,7 @@ func TestViewStatusPageSummary_CacheControl(t *testing.T) {
 
 	req, rec := newSummaryRequest(org.Slug, page.Slug)
 	r.NoError(h.ViewStatusPageSummary(rec, req))
-	r.Equal("public, max-age=60, stale-while-revalidate=30", rec.Header().Get("Cache-Control"))
+	r.Equal("public, max-age=30, stale-while-revalidate=15", rec.Header().Get("Cache-Control"))
 }
 
 // TestViewStatusPageSummary_NotFound pins that a private page and a disabled
