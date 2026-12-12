@@ -76,7 +76,7 @@ type MQTTConfig struct {
 	VerifySsl *bool `json:"verifySsl,omitempty"`
 	// OutputPaths (subscribe mode) are JSONPaths: when set, the result keeps
 	// only their values instead of the whole message.
-	OutputPaths []string `json:"outputPaths,omitempty"`
+	OutputPaths []string `json:"outputPaths,omitempty" jsonschema:"maxItems=32"`
 }
 
 // IsSubscribe reports whether the check reads messages instead of a round trip.

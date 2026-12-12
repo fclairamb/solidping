@@ -76,10 +76,10 @@
       "type": "boolean"
     },
     "outputPaths": {
-      "type": "array",
       "items": {
         "type": "string"
       },
+      "type": "array",
       "maxItems": 32
     }
   },
