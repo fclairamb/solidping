@@ -28,6 +28,10 @@ Another organization never sees them. A platform (system) agent's plugin types
 are not kept: install those plugins on the server too. A report holds at most
 32 types and 64 KiB of schema per type.
 
+A plugin is the simplest way to run your own probe. To replace the agent
+itself with a worker of your own, see the
+[agent WebSocket protocol](../internal/agent-websocket-protocol.md).
+
 ## The plugin folder
 
 One folder per plugin, each with a `manifest.json`:
