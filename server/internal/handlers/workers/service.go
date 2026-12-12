@@ -98,6 +98,9 @@ type SubmitResultRequest struct {
 	FromProbe bool `json:"fromProbe,omitempty"`
 	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
 	ConfigPatch map[string]any `json:"configPatch,omitempty"`
+	// AgentUID is the deported agent that sent the result, named in the
+	// lost-lease log line.
+	AgentUID string `json:"-"`
 }
 
 // SubmitResultResponse is the output for SubmitResult.
@@ -158,7 +161,11 @@ func (s *Service) SubmitResult(
 		region = *job.Region
 	}
 
-	checkjobsvc.ObserveRelease(ctx, slog.Default(), &job, region, err)
+	checkjobsvc.ObserveAgentRelease(ctx, slog.Default(), &job, region, checkjobsvc.AgentRelease{
+		AgentUID:  req.AgentUID,
+		ExecStart: req.ExecStart,
+		Duration:  time.Duration(float64(req.Duration) * float64(time.Millisecond)),
+	}, err)
 
 	if err != nil {
 		return nil, fmt.Errorf(

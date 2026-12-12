@@ -191,6 +191,12 @@ then `kubectl logs <pod> --previous`. The pod restarts, which also clears the ba
   stalled`. Read `solidping_check_lease_lost_total` and
   `solidping_check_lease_held_seconds` by region, and raise `SP_CHECKERS_LEASE_MARGIN`
   (e.g. `2m`) on that region's deployment by more than the largest `missed_by`.
+- A deported agent's late result logs `Agent result arrived after its lease expired`
+  instead, once (no `agent result rejected` WARN beside it), with `agent_uid`,
+  `since_exec_start` (probe start to arrival, to compare with `timeout`) and
+  `result_delay` (probe end to arrival). The result is still saved; only the release
+  is refused. The cause is on the agent (slow probe, sleeping device, dropped
+  connection), not the server's lease margin, which the agent's owner cannot change.
 - A restarted worker frees its own leases at once (spec 2026-11-14-03). It comes back
   under the same worker UID (registration matches by slug), so it used to leave the jobs
   it had leased locked until `lease_expires_at`, up to a whole period: every node

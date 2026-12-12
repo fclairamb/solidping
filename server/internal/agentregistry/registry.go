@@ -50,6 +50,11 @@ const (
 	tokenTTL = 4 * time.Minute
 	// upstreamTimeout bounds one upstream round trip.
 	upstreamTimeout = 20 * time.Second
+	// upstreamRetryDelay is the pause before the one retry of an upstream
+	// call that failed on the network (a TLS handshake timeout, a dropped
+	// connection): long enough to step over a blip, short enough for the
+	// client pulling the image.
+	upstreamRetryDelay = 500 * time.Millisecond
 	// maxManifestBytes caps a manifest read from the upstream.
 	maxManifestBytes = 4 << 20
 	// maxCachedManifests bounds the by-digest cache.
@@ -84,6 +89,9 @@ var (
 	errUpstreamNoToken  = errors.New("upstream returned no token")
 	errUpstreamRedirect = errors.New("upstream did not redirect the blob")
 	errNotFound         = errors.New("not found upstream")
+	// errUpstreamNetwork marks an upstream call that got no HTTP answer at
+	// all. Only this kind is retried: an answer, even an error, is final.
+	errUpstreamNetwork = errors.New("upstream unreachable")
 )
 
 // Config configures a Registry.
@@ -432,9 +440,33 @@ func (r *Registry) blobLocation(ctx context.Context, digest string) (string, err
 	return location.String(), nil
 }
 
-// upstreamGet performs an authenticated GET on the upstream repository,
-// refreshing the anonymous token once on a 401.
+// upstreamGet performs an authenticated GET on the upstream repository. A
+// network failure (on the token or on the request itself) is retried once
+// after upstreamRetryDelay: an intermittent TLS handshake timeout to the
+// upstream would otherwise reach the client as a 502.
 func (r *Registry) upstreamGet(ctx context.Context, suffix, accept string) (*http.Response, error) {
+	resp, err := r.upstreamGetOnce(ctx, suffix, accept)
+	if err == nil || !errors.Is(err, errUpstreamNetwork) {
+		return resp, err
+	}
+
+	r.logger.DebugContext(ctx, "upstream unreachable, retrying once", "path", suffix, "error", err)
+
+	timer := time.NewTimer(upstreamRetryDelay)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return nil, err
+	case <-timer.C:
+	}
+
+	return r.upstreamGetOnce(ctx, suffix, accept)
+}
+
+// upstreamGetOnce performs an authenticated GET on the upstream repository,
+// refreshing the anonymous token once on a 401.
+func (r *Registry) upstreamGetOnce(ctx context.Context, suffix, accept string) (*http.Response, error) {
 	target := r.upstream + "/v2/" + r.repository + suffix
 
 	for attempt := 0; ; attempt++ {
@@ -456,7 +488,7 @@ func (r *Registry) upstreamGet(ctx context.Context, suffix, accept string) (*htt
 
 		resp, err := r.client.Do(req)
 		if err != nil {
-			return nil, fmt.Errorf("upstream request: %w", err)
+			return nil, fmt.Errorf("%w: upstream request: %w", errUpstreamNetwork, err)
 		}
 
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
@@ -498,7 +530,7 @@ func (r *Registry) pullToken(ctx context.Context, refresh bool) (string, error) 
 
 	resp, err := r.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("upstream token: %w", err)
+		return "", fmt.Errorf("%w: upstream token: %w", errUpstreamNetwork, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
