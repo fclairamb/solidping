@@ -5,6 +5,10 @@ private region (a customer network, a branch office, a lab). This page is the
 route surface only — the enrollment protocol, the Ed25519 key ceremony, the
 threat model, and the operational guidance live in
 [`../features/deported-agents.md`](../features/deported-agents.md).
+The frame-by-frame WebSocket protocol, for third-party workers, is the public
+docs page `web/docs/docs/internal/agent-websocket-protocol.md`; the frame JSON Schemas are
+generated in `server/internal/agents/schema/` (`TestProtocolSchemas`), and
+`TestProtocolDocCoversFrames` fails when a frame field is missing from the page.
 
 ## Agent transport
 
