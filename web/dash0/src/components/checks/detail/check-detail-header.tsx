@@ -563,7 +563,7 @@ export function CheckDetailHeader({
             data-testid="check-edit-button"
           >
             <Link
-              data-testid="check-edit-link"
+              data-testid="check-edit-button"
               to="/orgs/$org/checks/$checkUid/edit"
               params={{ org, checkUid }}
             >

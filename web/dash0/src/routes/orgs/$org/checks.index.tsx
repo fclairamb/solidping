@@ -461,7 +461,7 @@ function HostSection({
             )}
           </span>
           <span
-            className={`text-base font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
+            className={`text-base md:text-sm font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
             data-testid="host-section-name"
             data-host-name={hostKey ?? ""}
           >
@@ -941,7 +941,7 @@ function CheckGroupSection({
           )}
           <button
             type="button"
-            className="text-base font-semibold truncate text-left hover:underline"
+            className="text-base md:text-sm font-semibold truncate text-left hover:underline"
             data-testid="group-filter-link"
             aria-pressed={filterActive}
             title={filterActive ? t("menu.showAllGroups") : t("menu.filterOnGroup")}
@@ -2095,7 +2095,7 @@ function ChecksIndexPage() {
       */}
       <ChecksRegionOutageBanner org={org} checks={loadedChecks} regions={regionsData?.regions} />
 
-      <div className="lg:flex lg:items-start lg:gap-6">
+      <div className="lg:flex lg:items-start lg:gap-3">
       {showGroupRail && (
         <CheckGroupRail
           groups={groups ?? []}
