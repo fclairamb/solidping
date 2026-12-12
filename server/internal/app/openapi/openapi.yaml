@@ -1234,6 +1234,9 @@ paths:
         attribution. Never includes a secret: no password hash, 2FA seed,
         recovery code, passkey public key or token value. The data of an
         organization (checks, incidents...) is exported by the organization.
+        The export spans every organization of the account, so a personal
+        access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+        session token.
       security:
         - bearerAuth: []
       responses:
@@ -1246,6 +1249,8 @@ paths:
                 additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/v1/auth/providers:
     get:

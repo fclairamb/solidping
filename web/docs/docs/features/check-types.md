@@ -1405,6 +1405,10 @@ first message it accepts.
 No accepted message before the timeout is a timeout; a failed assertion is down. See
 [3D printers](./3d-printers.md) for a complete example.
 
+**Message size limit:** in both modes, a message larger than 1 MiB makes the check down with
+"the broker sent a message larger than the 1 MiB limit". The check refuses it before reading it,
+so a broker cannot exhaust the worker's memory. Device status messages are a few KiB.
+
 ## Telephony
 
 ### SIP (VoIP) {#sip-voip}

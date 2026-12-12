@@ -110,16 +110,16 @@ var patForbiddenRoutes = []demoAllowedRoute{
 	// Deleting the account erases every credential of the owner: a token
 	// bound to one organization must not be able to do that.
 	{http.MethodDelete, ImpersonationPathMe},
+	// The account export spans every organization of the owner: notification
+	// contacts, identity-provider ids and attribution of orgs this token is
+	// not bound to. A read, but one that steps out of the binding.
+	{http.MethodGet, ImpersonationPathMeExport},
 }
 
 // IsPATAllowed reports whether a personal access token may perform this
-// request. Safe methods always pass.
+// request. The denylist is checked first, since it names a read that spans
+// every org of the owner; any other safe-method request passes.
 func IsPATAllowed(method, routePattern string) bool {
-	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		return true
-	}
-
 	for i := range patForbiddenRoutes {
 		if patForbiddenRoutes[i].method == method && patForbiddenRoutes[i].pattern == routePattern {
 			return false
