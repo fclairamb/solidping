@@ -33,6 +33,12 @@ The agent also ships as an Android app: a spare phone on your Wi-Fi, office LAN 
 becomes a private location. See [Android agent app](./android-agent.md).
 :::
 
+:::note Your own worker
+The agent protocol is documented: to run checks from a stack of your own
+instead of the `solidping` binary, see
+[Agent WebSocket protocol](../internal/agent-websocket-protocol.md).
+:::
+
 ## 1. Create a private location
 
 In the dashboard: **Organization → Private locations → Add location**. A

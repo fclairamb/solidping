@@ -1,0 +1,8 @@
+{
+  "label": "Internal",
+  "position": 9,
+  "link": {
+    "type": "generated-index",
+    "description": "How SolidPing's components talk to each other: wire protocols and internals, for contributors and for anyone building a compatible component."
+  }
+}
