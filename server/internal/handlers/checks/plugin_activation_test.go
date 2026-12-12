@@ -127,3 +127,40 @@ func TestDisabledBuiltinTypeIsRefused(t *testing.T) {
 
 	cfg.PublishPolicy(&config.PolicySnapshot{CheckersDisabled: []string{"tcp"}})
 }
+
+// A region-only PATCH skips the config validators but still hits the type
+// gate: a disabled built-in type cannot be moved to cloud regions.
+func TestDisabledBuiltinTypeRegionOnlyPatchIsRefused(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	env := newWarnEnv(t)
+	env.setRegions([]regions.RegionDefinition{
+		{Slug: "eu", Emoji: "🇪🇺", Name: "Europe"},
+		{Slug: "us", Emoji: "🇺🇸", Name: "US"},
+	})
+
+	cfg := &config.Config{}
+	cfg.EnableLivePolicy()
+	env.svc.SetActivationResolver(checkerdef.NewLiveActivationResolver(cfg))
+
+	_, err := env.svc.CreateCheck(ctx, env.org.Slug, checks.CreateCheckRequest{
+		Name: "Before", Slug: "before", Type: "tcp",
+		Config: map[string]any{"host": "acme.com", "port": 80}, Regions: []string{"eu"},
+	})
+	r.NoError(err)
+
+	cfg.PublishPolicy(&config.PolicySnapshot{CheckersDisabled: []string{"tcp"}})
+
+	_, err = env.svc.UpdateCheck(ctx, env.org.Slug, "before", &checks.UpdateCheckRequest{
+		Regions: &[]string{"us"},
+	})
+	r.Error(err)
+
+	configErr := checkerdef.IsConfigError(err)
+	r.NotNil(configErr, "got %v", err)
+	r.Equal("type", configErr.Parameter)
+	r.Contains(configErr.Message, "the tcp check type is disabled on this deployment")
+}

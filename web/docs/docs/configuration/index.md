@@ -269,6 +269,8 @@ The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googl
 of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
 `disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but
 they stop sending: their notification jobs end with a permanent error and a log line, with no retry.
+Existing connections of a forbidden type stop sending, and the `freebox` and `kubernetes` data-source connections stop
+being used by their checks.
 The dashboard reads the resolved list from `GET /api/v1/config` (`integrations.disabledTypes`).
 
 ```yaml

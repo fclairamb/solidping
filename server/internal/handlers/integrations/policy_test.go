@@ -75,3 +75,42 @@ func TestIntegrationPolicy(t *testing.T) {
 	r.NoError(err)
 	r.Empty(list.Data[0].DisabledReason)
 }
+
+// The detail view carries the "server" mark of a forbidden type.
+func TestIntegrationPolicyDetailMark(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	org := models.NewOrganization("policy-detail", "Policy Detail Org")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	cfg := &config.Config{}
+	cfg.EnableLivePolicy()
+
+	creds, err := credentials.NewService(nil, nil)
+	r.NoError(err)
+
+	svc := integrations.NewService(dbSvc, creds, nil, cfg)
+
+	created, err := svc.CreateIntegration(ctx, org.Slug, integrations.CreateIntegrationRequest{
+		Type: "webhook", Name: "Hook", Settings: map[string]any{"url": "https://hooks.acme.com/x"},
+	})
+	r.NoError(err)
+
+	got, err := svc.GetIntegration(ctx, org.Slug, created.UID)
+	r.NoError(err)
+	r.Empty(got.DisabledReason)
+
+	cfg.PublishPolicy(&config.PolicySnapshot{IntegrationsDisabled: []string{"webhook"}})
+
+	got, err = svc.GetIntegration(ctx, org.Slug, created.UID)
+	r.NoError(err)
+	r.Equal("server", got.DisabledReason)
+}

@@ -290,3 +290,20 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 	_, err = resolve(ctx, sealed.UID)
 	require.ErrorIs(t, err, errFreeboxEncryptionDisabled)
 }
+
+func TestKubernetesClientsetResolverForbidden(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	server, _ := bootWithConfig(ctx, t, func(*config.Config) {})
+
+	forbidden := &config.Config{Integrations: config.IntegrationsConfig{Disabled: []string{"kubernetes"}}}
+	_, err := newKubernetesClientsetResolver(server.dbService, server.services.Credentials, forbidden)(ctx, "any")
+	require.ErrorIs(t, err, notifications.ErrTypeDisabled)
+
+	// Allowed type: falls through to the real resolver (unknown UID fails there).
+	_, err = newKubernetesClientsetResolver(server.dbService, server.services.Credentials, server.config)(
+		ctx, "00000000-0000-0000-0000-000000000000")
+	require.Error(t, err)
+	require.NotErrorIs(t, err, notifications.ErrTypeDisabled)
+}

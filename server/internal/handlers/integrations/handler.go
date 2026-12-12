@@ -21,10 +21,10 @@ const (
 	invalidJSONMessage = "Invalid JSON format"
 )
 
-// isAdmin returns true if the request context has an admin or super admin role.
 // fieldNameType is the validation field name of the connection type.
 const fieldNameType = "type"
 
+// isAdmin returns true if the request context has an admin or super admin role.
 func isAdmin(req *http.Request) bool {
 	claims, ok := mw.GetClaimsFromContext(req.Context())
 	if !ok || claims == nil {

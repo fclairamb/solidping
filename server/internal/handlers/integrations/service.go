@@ -451,6 +451,10 @@ func (s *Service) GetIntegration(
 	resp := toResponse(conn, true)
 	resp.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
 
+	if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
+		resp.DisabledReason = "server"
+	}
+
 	// Webhook signing secrets are intentionally retrievable (not one-time
 	// reveals) so the dashboard can show them. Decrypt and surface them on the
 	// response settings for webhook channels.

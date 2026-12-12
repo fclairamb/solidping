@@ -505,9 +505,7 @@ func NewServer(ctx context.Context, cfg *config.Config) (*Server, error) {
 	// an operator opt-in (SP_K8S_ALLOW_IN_CLUSTER, spec 2026-10-16-05).
 	integrationk8s.SetAllowInCluster(cfg.Kubernetes.AllowInCluster)
 
-	checkkubernetes.SetClientsetResolver(func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
-		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
-	})
+	checkkubernetes.SetClientsetResolver(newKubernetesClientsetResolver(dbService, credSvc, cfg))
 
 	// Wire the tunnel resolver used by tunnel-capable checks (`tunnelCheckUid`
 	// in their config): ssh and socks5 hops, chained. Same indirection again:
@@ -5124,6 +5122,21 @@ func (s *Server) JobSvc() jobsvc.Service {
 // both of which need "how late can a check possibly notice an outage".
 func (s *Server) defaultCheckTimeout() time.Duration {
 	return s.config.Server.Scheduling.CheckTimeout()
+}
+
+// newKubernetesClientsetResolver resolves a cluster connection to a clientset
+// unless the operator forbids the kubernetes integration type, in which case
+// the data source stops being consumed (spec 2026-12-12-06).
+func newKubernetesClientsetResolver(
+	dbService db.Service, credSvc credentials.Service, cfg *config.Config,
+) func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
+	return func(ctx context.Context, clusterUID string) (k8sclient.Interface, error) {
+		if !cfg.IntegrationTypeAllowed(string(models.ConnectionTypeKubernetes)) {
+			return nil, notifications.CheckTypeAllowed(cfg, models.ConnectionTypeKubernetes)
+		}
+
+		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
+	}
 }
 
 // Sentinel errors surfaced by newFreeboxConnectionResolver. Defining
