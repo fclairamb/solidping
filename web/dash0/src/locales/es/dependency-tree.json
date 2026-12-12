@@ -3,6 +3,10 @@
   "purpose": "Cómo se dependen las verificaciones entre sí — vea qué está funcionando y dónde empezó un fallo.",
   "actions": {
     "fit": "Ajustar",
+    "copyMermaid": "Copiar como Mermaid",
+    "copyMermaidTitle": "Copiar el gráfico de dependencias como código Mermaid, para pegarlo en una documentación o dárselo a un agente de IA",
+    "copyMermaidDone": "Gráfico Mermaid copiado",
+    "copyMermaidFailed": "No se pudo copiar el gráfico Mermaid",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
     "clearFocus": "Quitar el foco",

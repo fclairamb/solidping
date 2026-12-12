@@ -3525,7 +3525,12 @@ paths:
     get:
       tags: [Checks]
       summary: Org-wide check dependency graph
-      description: Returns every check (node) and every dependency edge in the organization.
+      description: |
+        Returns every check (node) and every dependency edge in the organization.
+
+        With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+        to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+        depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
       operationId: getOrgDependencyGraph
       security:
         - bearerAuth: []
@@ -3538,6 +3543,23 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: format
+          in: query
+          required: false
+          description: Response format. `json` (default) or `mermaid` (a Mermaid flowchart as `text/plain`).
+          schema:
+            type: string
+            enum: [json, mermaid]
+            default: json
+        - name: status
+          in: query
+          required: false
+          description: >-
+            With `format=mermaid`, adds Mermaid classes for down, degraded, open-incident and
+            disabled checks. Default false: pasted text is a snapshot, and a status in it goes stale.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Dependency graph
@@ -3545,6 +3567,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrgDependencyGraphResponse"
+            text/plain:
+              schema:
+                type: string
+                example: |
+                  flowchart TD
+                    c_db["Postgres"]
+                    c_api["API"]
+                    c_db --> c_api
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
