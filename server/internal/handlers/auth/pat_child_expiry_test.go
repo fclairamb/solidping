@@ -79,7 +79,7 @@ func TestPATCannotMintLongerLivedPAT(t *testing.T) {
 
 // TestPATCanMintShorterLivedPAT is the positive control: rotation within the
 // parent's lifetime keeps working, and a dashboard session or a PAT that never
-// expires keeps today's behaviour.
+// expires keeps today's behavior.
 func TestPATCanMintShorterLivedPAT(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -102,7 +102,7 @@ func TestPATCanMintShorterLivedPAT(t *testing.T) {
 
 	forever := patClaimsExpiringIn(t, f, 0)
 	rec = f.do(t, coverCall{fn: f.h.CreateToken, claims: forever, params: orgP, body: childBody(t, nil)})
-	r.Equal(http.StatusCreated, rec.Code, "a non-expiring PAT keeps today's behaviour")
+	r.Equal(http.StatusCreated, rec.Code, "a non-expiring PAT keeps today's behavior")
 }
 
 func TestCheckPATChildExpiryMarkedContext(t *testing.T) {

@@ -34,7 +34,7 @@ func isAdmin(req *http.Request) bool {
 // requireAdmin writes a 403 and returns true when the caller is not an org
 // admin. Every integration write is admin-only (GHSA-jccr-gw48-wq9m): the
 // route table already puts these handlers behind RequireOrgAdmin, and this is
-// the defence in depth for any other wiring of them. Returns false when the
+// the defense in depth for any other wiring of them. Returns false when the
 // request may proceed.
 func (h *Handler) requireAdmin(writer http.ResponseWriter, req *http.Request) (bool, error) {
 	if isAdmin(req) {

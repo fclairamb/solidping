@@ -47,6 +47,7 @@ func TestIntegrationWriteRoutesAreAdminOnly(t *testing.T) {
 
 	for _, prefix := range []string{"integrations", "channels"} {
 		t.Run(prefix, func(t *testing.T) {
+			t.Parallel()
 			r := require.New(t)
 			base0 := "/api/v1/orgs/" + env.orgSlug + "/" + prefix
 			admin := env.jwts[models.MemberRoleAdmin]
@@ -79,9 +80,9 @@ func TestIntegrationWriteRoutesAreAdminOnly(t *testing.T) {
 					{http.MethodPost, item + "/rotate-secret", nil},
 					{http.MethodDelete, item, nil},
 				} {
-					status, body := integrationRouteCall(t, env, call.method, call.path, token, call.body)
-					r.Equal(http.StatusForbidden, status, "%s %s as %s: %s", call.method, call.path, role, body)
-					r.Contains(body, string(base.ErrorCodeForbidden))
+					got, gotBody := integrationRouteCall(t, env, call.method, call.path, token, call.body)
+					r.Equal(http.StatusForbidden, got, "%s %s as %s: %s", call.method, call.path, role, gotBody)
+					r.Contains(gotBody, string(base.ErrorCodeForbidden))
 				}
 			}
 
