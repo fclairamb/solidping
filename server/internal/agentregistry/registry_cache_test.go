@@ -30,20 +30,28 @@ type switchableUpstream struct {
 	manifestCalls atomic.Int32
 }
 
+// setIndex replaces the index served for 1.2.3.
+func (up *switchableUpstream) setIndex(index []byte) {
+	up.index = index
+	up.indexDigest = digestOf(index)
+}
+
 func digestOf(body []byte) string {
 	sum := sha256.Sum256(body)
 
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
+// missingChild is listed by the index but never served: warming it fails.
+const missingChild = "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+
 func newSwitchableUpstream(t *testing.T) *switchableUpstream {
 	t.Helper()
 
 	up := &switchableUpstream{child: []byte(`{"schemaVersion":2,"layers":[]}`)}
 	up.childDigest = digestOf(up.child)
-	up.index = []byte(`{"schemaVersion":2,"mediaType":"` + indexType + `","manifests":[{"digest":"` +
-		up.childDigest + `"},{"digest":"not-a-digest"}]}`)
-	up.indexDigest = digestOf(up.index)
+	up.setIndex([]byte(`{"schemaVersion":2,"mediaType":"` + indexType + `","manifests":[{"digest":"` +
+		up.childDigest + `"},{"digest":"` + missingChild + `"},{"digest":"not-a-digest"}]}`))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
@@ -151,8 +159,8 @@ func TestRunWarmsTheCurrentImage(t *testing.T) {
 		reg.Run(ctx)
 	}()
 
-	r.Eventually(func() bool { return up.manifestCalls.Load() >= 2 }, 5*time.Second, 5*time.Millisecond,
-		"the index and its platform manifest are fetched")
+	r.Eventually(func() bool { return up.manifestCalls.Load() >= 3 }, 5*time.Second, 5*time.Millisecond,
+		"the index and its platform manifests are fetched")
 
 	up.down.Store(true)
 
@@ -161,7 +169,7 @@ func TestRunWarmsTheCurrentImage(t *testing.T) {
 		r.Equal(http.StatusOK, rec.Code, ref)
 	}
 
-	r.Equal(int32(2), up.manifestCalls.Load(), "requests are answered from the warmed cache")
+	r.Equal(int32(3), up.manifestCalls.Load(), "requests are answered from the warmed cache")
 }
 
 // TestRunOnDevBuildDoesNothing: an untagged build has no current image to warm.
@@ -178,4 +186,95 @@ func TestRunOnDevBuildDoesNothing(t *testing.T) {
 
 	reg.Run(ctx)
 	require.Zero(t, up.manifestCalls.Load())
+}
+
+// runInBackground runs reg.Run until the test ends.
+func runInBackground(t *testing.T, reg *agentregistry.Registry) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	go func() {
+		defer close(done)
+
+		reg.Run(ctx)
+	}()
+}
+
+// TestRunRefreshesAndKeepsServingWhenUpstreamFails: Run asks the upstream
+// for the current tag again on every tick, even before it expires, and a
+// failing refresh leaves the last resolution in place.
+func TestRunRefreshesAndKeepsServingWhenUpstreamFails(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newSwitchableUpstream(t)
+	reg := newCachingRegistry(up.url, 20*time.Millisecond)
+	runInBackground(t, reg)
+
+	// Three calls per pass (index, child, missing child): two passes is a refresh.
+	r.Eventually(func() bool { return up.manifestCalls.Load() >= 6 }, 5*time.Second, 5*time.Millisecond)
+
+	up.down.Store(true)
+	before := up.manifestCalls.Load()
+	r.Eventually(func() bool { return up.manifestCalls.Load() > before+1 }, 5*time.Second, 5*time.Millisecond,
+		"refreshes keep trying while the upstream is down")
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/current")
+	r.Equal(http.StatusOK, rec.Code)
+	r.Equal(up.indexDigest, rec.Header().Get("Docker-Content-Digest"))
+
+	// A digest never fetched has no stale answer.
+	rec = do(t, reg, http.MethodGet, "/v2/solidping/manifests/"+missingChild)
+	r.Equal(http.StatusBadGateway, rec.Code)
+}
+
+// TestRunWithUnreadableIndex: an index that is not JSON is still cached and
+// served; there are just no platform manifests to warm.
+func TestRunWithUnreadableIndex(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newSwitchableUpstream(t)
+	up.setIndex([]byte("not json"))
+
+	reg := newCachingRegistry(up.url, time.Hour)
+	runInBackground(t, reg)
+
+	r.Eventually(func() bool { return up.manifestCalls.Load() >= 1 }, 5*time.Second, 5*time.Millisecond)
+	time.Sleep(20 * time.Millisecond)
+	r.Equal(int32(1), up.manifestCalls.Load(), "nothing else is fetched")
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/current")
+	r.Equal(http.StatusOK, rec.Code)
+	r.Equal("not json", rec.Body.String())
+}
+
+// TestRunWithUpstreamDownAtBoot: nothing can be warmed, and requests get the
+// usual 502 until the upstream is back, after which they are served.
+func TestRunWithUpstreamDownAtBoot(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newSwitchableUpstream(t)
+	up.down.Store(true)
+
+	reg := newCachingRegistry(up.url, time.Hour)
+	runInBackground(t, reg)
+
+	r.Eventually(func() bool { return up.manifestCalls.Load() >= 1 }, 5*time.Second, 5*time.Millisecond)
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/current")
+	r.Equal(http.StatusBadGateway, rec.Code)
+
+	up.down.Store(false)
+
+	rec = do(t, reg, http.MethodGet, "/v2/solidping/manifests/current")
+	r.Equal(http.StatusOK, rec.Code)
 }
