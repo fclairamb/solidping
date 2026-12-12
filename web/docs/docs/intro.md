@@ -77,7 +77,10 @@ your own install shows nothing of the sort until you turn it on — see
 The fastest way to get started is with Docker:
 
 ```bash
-docker run -p 4000:4000 --name solidping -v solidping-data:/data ghcr.io/fclairamb/solidping:latest
+docker run -p 4000:4000 --name solidping --hostname solidping \
+  -v solidping-data:/data \
+  -e SP_ADMIN_PASSWORD='solidpass' \
+  ghcr.io/fclairamb/solidping:latest
 ```
 
 The image stores the SQLite database and uploaded blobs (org logos,
@@ -89,12 +92,13 @@ Then open [http://localhost:4000](http://localhost:4000) in your browser.
 
 **First login:**
 - Email: `admin@solidping.io`
-- Password: generated at the first start, printed once in the logs:
-  `docker logs solidping 2>&1 | grep "First login"`
+- Password: the value of `SP_ADMIN_PASSWORD`
 - Organization: `default`
 
-To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first
-start. See [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
+Leave `SP_ADMIN_PASSWORD` out and SolidPing generates the password at the first
+start and prints it once in the logs:
+`docker logs solidping 2>&1 | grep "First login"`. Lost it? Restart with
+`SP_ADMIN_PASSWORD` set. See [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning First login sets a new password
 The first password is only good for exactly one login. SolidPing takes you
