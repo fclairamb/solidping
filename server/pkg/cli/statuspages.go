@@ -40,6 +40,8 @@ const (
 	flagShowResponseTime = "show-response-time"
 	flagHideResponseTime = "hide-response-time"
 	flagRefreshInterval  = "refresh-interval"
+
+	refreshIntervalUsage = "Public page refresh interval in seconds: 0 (off), 15, 30, 60 or 300"
 	flagPosition         = "position"
 	flagPublicName       = "public-name"
 	flagExplanation      = "explanation"

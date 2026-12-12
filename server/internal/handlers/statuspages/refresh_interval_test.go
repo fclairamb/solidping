@@ -35,7 +35,8 @@ func TestRefreshInterval_Validation(t *testing.T) {
 
 	// Round trip, including 0 (off) on create and on update.
 	for _, good := range models.StatusPageRefreshIntervals {
-		got, updErr := svc.UpdateStatusPage(ctx, org.Slug, created.UID, &UpdateStatusPageRequest{RefreshIntervalSeconds: &good})
+		got, updErr := svc.UpdateStatusPage(ctx, org.Slug, created.UID,
+			&UpdateStatusPageRequest{RefreshIntervalSeconds: &good})
 		r.NoError(updErr)
 		r.Equal(good, got.RefreshIntervalSeconds)
 

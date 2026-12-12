@@ -18,7 +18,7 @@ test.describe("Status page refresh interval", () => {
     await page.getByRole("option", { name: "1 minute" }).click();
     await page.getByRole("button", { name: "Create Status Page" }).click();
 
-    await page.waitForURL(/\/status-pages\/[^/]+$/, { timeout: 10000 });
+    await page.waitForURL(/\/status-pages\/(?!new)[^/]+$/, { timeout: 10000 });
     const uid = page.url().split("/").pop()!;
 
     await page.goto(`orgs/test/status-pages/${uid}/edit`);

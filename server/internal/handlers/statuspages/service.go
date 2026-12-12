@@ -2,6 +2,7 @@
 package statuspages
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -1515,11 +1516,10 @@ func validateCreateStatusPage(req *CreateStatusPageRequest) (*string, error) {
 		return nil, err
 	}
 
-	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
-		return nil, err
-	}
-
-	if err := validateRefreshInterval(req.RefreshIntervalSeconds); err != nil {
+	if err := cmp.Or(
+		validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays),
+		validateRefreshInterval(req.RefreshIntervalSeconds),
+	); err != nil {
 		return nil, err
 	}
 
@@ -1756,11 +1756,10 @@ func (s *Service) validateStatusPageUpdate(
 		return nil, err
 	}
 
-	if err := validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays); err != nil {
-		return nil, err
-	}
-
-	if err := validateRefreshInterval(req.RefreshIntervalSeconds); err != nil {
+	if err := cmp.Or(
+		validateMaintenanceDays(req.MaintenanceUpcomingDays, req.MaintenancePastDays),
+		validateRefreshInterval(req.RefreshIntervalSeconds),
+	); err != nil {
 		return nil, err
 	}
 
@@ -1807,29 +1806,27 @@ func (s *Service) UpdateStatusPage(
 	}
 
 	update := models.StatusPageUpdate{
-		ManagedBy:              req.ManagedBy,
-		Name:                   req.Name,
-		Slug:                   req.Slug,
-		Description:            req.Description,
-		Visibility:             req.Visibility,
-		IsDefault:              req.IsDefault,
-		Enabled:                req.Enabled,
-		ShowAvailability:       req.ShowAvailability,
-		ShowResponseTime:       req.ShowResponseTime,
-		HistoryDays:            req.HistoryDays,
-		HistoryPeriod:          req.HistoryPeriod,
-		Language:               req.Language,
-		RefreshIntervalSeconds: req.RefreshIntervalSeconds,
-		HideBranding:           req.HideBranding,
-		PasswordHash:           passwordHash,
-		CustomCSS:              req.CustomCSS,
-		Settings:               newSettings,
-
+		ManagedBy:               req.ManagedBy,
+		Name:                    req.Name,
+		Slug:                    req.Slug,
+		Description:             req.Description,
+		Visibility:              req.Visibility,
+		IsDefault:               req.IsDefault,
+		Enabled:                 req.Enabled,
+		ShowAvailability:        req.ShowAvailability,
+		ShowResponseTime:        req.ShowResponseTime,
+		HistoryDays:             req.HistoryDays,
+		HistoryPeriod:           req.HistoryPeriod,
+		Language:                req.Language,
+		RefreshIntervalSeconds:  req.RefreshIntervalSeconds,
+		HideBranding:            req.HideBranding,
+		PasswordHash:            passwordHash,
+		CustomCSS:               req.CustomCSS,
+		Settings:                newSettings,
 		AutoPublish:             req.AutoPublish,
 		AutoPublishDelaySeconds: req.AutoPublishDelaySeconds,
 		AutoResolve:             req.AutoResolve,
 		PublishDegraded:         req.PublishDegraded,
-
 		MaintenanceUpcomingDays: req.MaintenanceUpcomingDays,
 		MaintenancePastDays:     req.MaintenancePastDays,
 	}
