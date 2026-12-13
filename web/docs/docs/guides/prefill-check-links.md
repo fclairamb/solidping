@@ -1,9 +1,9 @@
 ---
-sidebar_position: 9
-title: Pre-filled "Add check" links
+sidebar_position: 2
+title: Share pre-filled check links
 ---
 
-# Pre-filled "Add check" links
+# Share pre-filled check links
 
 The check **create** page can be pre-filled from URL query parameters, so you
 can hand someone a single link that opens the new-check form with the target,
