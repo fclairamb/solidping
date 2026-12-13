@@ -98,7 +98,7 @@ func Run(ctx context.Context, idb *bun.DB, now time.Time, opts Options) (*Report
 		return report, err
 	}
 
-	report.Sizing = Size(inputs, plan.Profiles, workers)
+	report.Sizing = Size(inputs, plan.Profiles, plan.SlowProfiles, workers)
 
 	return report, nil
 }
@@ -197,6 +197,7 @@ func Inputs(
 				Shift:   int(time.Duration(idx) * spread / time.Second),
 				CostMs:  job.CostEWMAMs,
 				DelayMs: job.DelayEWMAMs,
+				Slow:    job.Lane == scheduling.LaneSlow,
 			})
 		}
 
