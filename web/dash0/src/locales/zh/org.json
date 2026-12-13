@@ -745,5 +745,35 @@
     "twoFactorOn": "已启用 2FA",
     "twoFactorOff": "无 2FA",
     "never": "从未"
+  },
+  "compliance": {
+    "title": "合规证据包",
+    "subtitle": "一个压缩包，包含审计员针对某个时间段要求的内容：可用性、事件、变更、日志和访问。每个文件的哈希值都在清单中。",
+    "link": "合规",
+    "period": "时间段",
+    "lastMonth": "上个月",
+    "lastQuarter": "上个季度",
+    "lastYear": "去年",
+    "custom": "自定义范围",
+    "from": "起始",
+    "to": "结束（含）",
+    "invalidRange": "请选择早于结束日期的开始日期，且间隔不超过 366 天。",
+    "download": "下载证据包",
+    "downloading": "正在准备证据包...",
+    "downloadFailed": "无法生成证据包",
+    "snapshotNote": "清单和访问审查是下载时的快照，而不是时间段结束时的状态。",
+    "filesTitle": "证据包内容",
+    "files": {
+      "readme": "证据包说明、时间段、文件以及它们支持的附录 A 控制项。",
+      "availability": "每个检查的可用性、SLO 达成情况、错误预算和事件摘要。",
+      "incidentsCsv": "该时间段的每个事件，包括确认人、解决人和耗时。",
+      "incidentsHtml": "确认和解决时间的中位数，每个事件的时间线和事后复盘。",
+      "postmortems": "每份事后复盘的原文，Markdown 格式。",
+      "auditLog": "该时间段的审计日志，与审计日志导出的文件相同。",
+      "changes": "检查版本及其来源，以及维护窗口。",
+      "inventory": "当前的检查：不含凭据的目标、间隔、区域、标签、告警路由。",
+      "accessReview": "当前的访问审查，以及上次完成审查的日期和作者。",
+      "manifest": "时间段、作者、产品版本以及每个文件的 SHA-256。"
+    }
   }
 }

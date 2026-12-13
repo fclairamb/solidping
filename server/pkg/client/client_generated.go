@@ -4637,6 +4637,24 @@ func (e ListEventsParamsOrder) Valid() bool {
 	}
 }
 
+// Defines values for ExportEventsParamsFormat.
+const (
+	ExportEventsParamsFormatCsv    ExportEventsParamsFormat = "csv"
+	ExportEventsParamsFormatNdjson ExportEventsParamsFormat = "ndjson"
+)
+
+// Valid indicates whether the value is a known member of the ExportEventsParamsFormat enum.
+func (e ExportEventsParamsFormat) Valid() bool {
+	switch e {
+	case ExportEventsParamsFormatCsv:
+		return true
+	case ExportEventsParamsFormatNdjson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListIncidentsParamsOrder.
 const (
 	ListIncidentsParamsOrderAsc  ListIncidentsParamsOrder = "asc"
@@ -9993,9 +10011,12 @@ type SchedulingRegionSizing struct {
 	RecommendedCapacity *int `json:"recommendedCapacity,omitempty"`
 
 	// Region Job region; empty for region-less jobs.
-	Region  *string                        `json:"region,omitempty"`
-	Verdict *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
-	Workers *int                           `json:"workers,omitempty"`
+	Region *string `json:"region,omitempty"`
+
+	// SlowPeakBusy Busiest second of the slow-lane checks alone, which may not use the fastLaneReserved runners.
+	SlowPeakBusy *float32                       `json:"slowPeakBusy,omitempty"`
+	Verdict      *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
+	Workers      *int                           `json:"workers,omitempty"`
 }
 
 // SchedulingRegionSizingVerdict defines model for SchedulingRegionSizing.Verdict.
@@ -12241,6 +12262,48 @@ type ListEventsParams struct {
 
 // ListEventsParamsOrder defines parameters for ListEvents.
 type ListEventsParamsOrder string
+
+// ExportEventsParams defines parameters for ExportEvents.
+type ExportEventsParams struct {
+	// Format Output format (required unless the Accept header names one)
+	Format *ExportEventsParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Since Start of the period (RFC 3339)
+	Since time.Time `form:"since" json:"since"`
+
+	// Until End of the period (RFC 3339), defaults to now
+	Until *time.Time `form:"until,omitempty" json:"until,omitempty"`
+
+	// Type Filter by category (comma-separated family prefixes)
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// EventType Filter by event type (comma-separated)
+	EventType    *string `form:"eventType,omitempty" json:"eventType,omitempty"`
+	ActorUserUid *string `form:"actorUserUid,omitempty" json:"actorUserUid,omitempty"`
+	TargetType   *string `form:"targetType,omitempty" json:"targetType,omitempty"`
+	TargetUid    *string `form:"targetUid,omitempty" json:"targetUid,omitempty"`
+
+	// Target Target UID or part of its name
+	Target *string `form:"target,omitempty" json:"target,omitempty"`
+
+	// SourceIp Filter by client address (admins and owners only)
+	SourceIp *string `form:"sourceIp,omitempty" json:"sourceIp,omitempty"`
+}
+
+// ExportEventsParamsFormat defines parameters for ExportEvents.
+type ExportEventsParamsFormat string
+
+// GetEvidencePackParams defines parameters for GetEvidencePack.
+type GetEvidencePackParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From string `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now
+	To string `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates and labels the period (default UTC)
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
 
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
@@ -15088,6 +15151,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportEvents Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidencePack Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -20863,6 +20940,40 @@ func (c *Client) RotateEventFeed(ctx context.Context, org OrgPath, uid EventFeed
 // Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 func (c *Client) ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportEvents Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidencePack Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *Client) GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidencePackRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32847,6 +32958,248 @@ func NewListEventsRequest(server string, org OrgPath, params *ListEventsParams) 
 		if params.Size != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "size", *params.Size, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExportEventsRequest constructs an http.Request for the ExportEvents method
+func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/events/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "since", params.Since, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "until", *params.Until, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.EventType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "eventType", *params.EventType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActorUserUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "actorUserUid", *params.ActorUserUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetType", *params.TargetType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetUid", *params.TargetUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Target != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target", *params.Target, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceIp != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceIp", *params.SourceIp, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidencePackRequest constructs an http.Request for the GetEvidencePack method
+func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePackParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence-pack"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -45437,6 +45790,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEventsWithResponse(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*ListEventsResult, error)
 
+	// ExportEventsWithResponse Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
+
+	// GetEvidencePackWithResponse Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error)
+
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
 	// The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
@@ -56089,6 +56460,123 @@ func (r ListEventsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportEventsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportEventsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportEventsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExportEventsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportEventsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportEventsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportEventsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidencePackResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidencePackResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidencePackResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidencePackResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidencePackResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidencePackResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidencePackResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidencePackResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidencePackResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -71377,6 +71865,36 @@ func (c *ClientWithResponses) ListEventsWithResponse(ctx context.Context, org Or
 	return ParseListEventsResult(rsp)
 }
 
+// ExportEventsWithResponse Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error) {
+	rsp, err := c.ExportEvents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportEventsResult(rsp)
+}
+
+// GetEvidencePackWithResponse Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *ClientWithResponses) GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error) {
+	rsp, err := c.GetEvidencePack(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidencePackResult(rsp)
+}
+
 // ExportManifestWithResponse Export every kind as one manifest
 //
 // The v2 export document with `checks`, `channels`, `maintenanceWindows` and `statusPages`, a starting point for `sp apply`. Channel secrets are never exported (`secrets: stripped`). Admin only.
@@ -81513,6 +82031,93 @@ func ParseListEventsResult(rsp *http.Response) (*ListEventsResult, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportEventsResult parses an HTTP response from a ExportEventsWithResponse call
+func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportEventsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidencePackResult parses an HTTP response from a GetEvidencePackWithResponse call
+func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidencePackResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound

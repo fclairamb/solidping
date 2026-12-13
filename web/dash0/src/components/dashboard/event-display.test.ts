@@ -287,6 +287,7 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["org.two_factor_requirement.disabled", "🔕"],
     ["org.access_review.completed", "✅"],
     ["org.audit_log.exported", "📤"],
+    ["org.evidence_pack.generated", "🗂️"],
   ];
 
   it.each(BINDING_PAIRS)("%s pairs with %s", (eventType, emoji) => {
