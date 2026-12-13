@@ -155,9 +155,8 @@ only apply security updates by default, so they leave SolidPing alone.
 
 ## Marketplace 1-Click
 
-A SolidPing 1-Click droplet for the DigitalOcean Marketplace is built from
-[`deploy/digitalocean/marketplace`](https://github.com/fclairamb/solidping/tree/main/deploy/digitalocean/marketplace)
-and awaits DigitalOcean's review. It is the droplet above, prepared in advance:
+A SolidPing 1-Click droplet for the DigitalOcean Marketplace is in preparation. It is the
+droplet above, prepared in advance:
 
 - SolidPing starts at the first boot on `http://<droplet IP>:4000`, with SQLite.
 - The SSH login banner gives the address and the command that prints the first-login password.
