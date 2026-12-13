@@ -59,8 +59,6 @@ const (
 	TargetUtilization = 0.7
 	// LowUtilization is the share below which a region is oversized.
 	LowUtilization = 0.2
-	// HighDelayMs is the p95 start delay above which a region needs runners.
-	HighDelayMs = 2000
 	// LowDelayMs is the p95 start delay a region must stay under to shrink.
 	LowDelayMs = 500
 )
@@ -228,7 +226,10 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 	neededWithout := needed + sizing.FastLaneReserved - largestReserved
 
 	switch {
-	case sizing.PeakBusy > TargetUtilization*usable || sizing.DelayP95Ms > HighDelayMs:
+	// Only the peak calls for runners. A high start delay with an idle pool
+	// is not a capacity problem (more runners would sit idle too), and it used
+	// to advise a worker for one runner more than the region already had.
+	case sizing.PeakBusy > TargetUtilization*usable:
 		sizing.Verdict = VerdictAdd
 		sizing.RecommendedCapacity = max(sizing.RecommendedCapacity, sizing.Capacity+1)
 		sizing.Advice = addAdvice(sizing, hints)

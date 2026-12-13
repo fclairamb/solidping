@@ -41,7 +41,7 @@ verdicts:
 
 | Verdict | When | What to do |
 |---|---|---|
-| Needs more capacity | The busiest second uses more than 70 % of the usable runners, or the start delay (p95) is above 2 s | Raise `SP_SERVER_CHECK_WORKER_NB` if the host has the memory for it, otherwise add a worker |
+| Needs more capacity | The busiest second uses more than 70 % of the usable runners. A high start delay alone does not count: more runners would not shorten it | Raise `SP_SERVER_CHECK_WORKER_NB` if the host has the memory for it, otherwise add a worker |
 | Over-sized | The region has more than twice the recommended runners | Lower `SP_SERVER_CHECK_WORKER_NB` to the suggested value, or remove a worker when the others can carry the load alone |
 | Right-sized | Neither of the above | Nothing |
 | Unknown | No live worker serves the region, or one did not report its pool (a deported agent or an older version) | Check the region's workers |

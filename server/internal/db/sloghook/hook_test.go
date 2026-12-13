@@ -2,6 +2,7 @@ package sloghook
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -238,6 +239,29 @@ func TestFailedQueryStillLogsWARNRegardlessOfThreshold(t *testing.T) {
 	}
 	hook.AfterQuery(t.Context(), event)
 
+	r.Contains(buf.String(), "SQL query failed")
+}
+
+// TestCommitAfterCallerCancelIsNotAWarning proves that a COMMIT failing with
+// sql.ErrTxDone because the request context was canceled logs at DEBUG, not
+// as "SQL query failed". The positive control: the same error on a live
+// context (a real double commit) still logs the WARN.
+func TestCommitAfterCallerCancelIsNotAWarning(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	buf := captureLogs(t)
+	hook := &QueryHook{Backend: "postgres"}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	hook.AfterQuery(ctx, &bun.QueryEvent{Query: "COMMIT", StartTime: time.Now(), Err: sql.ErrTxDone})
+	r.NotContains(buf.String(), "SQL query failed")
+	r.Contains(buf.String(), "SQL query canceled")
+
+	hook.AfterQuery(t.Context(), &bun.QueryEvent{Query: "COMMIT", StartTime: time.Now(), Err: sql.ErrTxDone})
 	r.Contains(buf.String(), "SQL query failed")
 }
 

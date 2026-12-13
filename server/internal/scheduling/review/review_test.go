@@ -273,8 +273,10 @@ func TestSize(t *testing.T) {
 			workers: []review.WorkerCapacity{eu(25, ptr(25))}, verdict: review.VerdictAdd, advice: "add a worker",
 		},
 		{
-			name: "start delay too high", code: review.AdviceAddWorker, peak: 1, delayMs: 3000,
-			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictAdd,
+			// A high start delay with a pool far below 70 % is not a reason
+			// to add runners: only the peak is.
+			name: "start delay high, peak low", code: review.AdviceOK, peak: 5, delayMs: 3000,
+			workers: []review.WorkerCapacity{eu(25, nil)}, verdict: review.VerdictOK,
 		},
 		{
 			name: "oversized, N+1 holds", code: review.AdviceRemoveWorker, peak: 3,
