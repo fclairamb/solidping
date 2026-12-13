@@ -1684,6 +1684,11 @@ func (r *CheckWorker) executeJob(
 	// executions (the HTTP keep-alive pool, issue 1291).
 	execCtx = checkerdef.WithCheckUID(execCtx, checkJob.CheckUID)
 
+	// The owning organization, for checkers that resolve an org-scoped
+	// reference (a freebox or kubernetes connection): their resolvers refuse
+	// a connection of another organization.
+	execCtx = checkerdef.WithOrganizationUID(execCtx, checkJob.OrganizationUID)
+
 	execStart := time.Now()
 	result, err := r.runCheckerGuarded(execCtx, logger, checker, checkConfig, checkJob, hardBudget, startTime)
 	prommetrics.RecordCheckStage("execute", time.Since(execStart).Seconds())

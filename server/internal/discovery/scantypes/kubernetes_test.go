@@ -119,6 +119,26 @@ func TestKubernetesBuildJobUnknownCluster(t *testing.T) {
 	r.Equal(scantypes.CodeKubernetesClusterNotFound, codeOf(err))
 }
 
+// TestKubernetesBuildJobOtherOrgCluster pins that a scan cannot target a
+// cluster connection of another organization: it reads as not found.
+//
+//nolint:paralleltest // swaps the package-level clientset factory; must run serially.
+func TestKubernetesBuildJobOtherOrgCluster(t *testing.T) {
+	withFakeClientset(t)
+
+	r := require.New(t)
+	deps, _, clusterUID := k8sFixture(t)
+
+	other := models.NewOrganization("k8s-st-other", "Other Org")
+	r.NoError(deps.DBService.CreateOrganization(t.Context(), other))
+
+	def := &scantypes.KubernetesDefinition{}
+	params := json.RawMessage(`{"clusterUid":"` + clusterUID + `"}`)
+	_, _, err := def.BuildJob(t.Context(), deps, other.UID, "", params)
+	r.Error(err)
+	r.Equal(scantypes.CodeKubernetesClusterNotFound, codeOf(err))
+}
+
 func TestKubernetesBuildJobMissingParam(t *testing.T) {
 	t.Parallel()
 
