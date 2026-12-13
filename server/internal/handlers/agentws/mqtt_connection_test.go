@@ -211,3 +211,24 @@ func jobUID(jobs []agentcrypto.AgentJob, checkUID string) string {
 
 	return ""
 }
+
+func TestMQTTConnectionUnresolvableForASystemAgent(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newSysEnv(t)
+
+	conn := createMQTTIntegration(t, e.env, func(secrets map[string]any) (string, error) {
+		return e.creds.EncryptForOrg(t.Context(), e.org.UID, secrets)
+	})
+	check := createMQTTCheck(t, e.env, "mqtt-conn", systemRegion, conn.UID)
+	r.NoError(e.dbSvc.DeleteChannel(t.Context(), conn.UID))
+
+	ws, _, _ := e.enroll(e.mintSystemToken(systemRegion), "fly-machine-1")
+
+	jobsResp := roundTrip(t, ws, agentcrypto.ClientFrame{Type: agentcrypto.MsgTypeClaim, ID: "c1", MaxJobs: 5})
+	r.Empty(jobsResp.Jobs)
+
+	got := e.storedResult(check.UID)
+	r.Equal(int(models.ResultStatusError), *got.Status)
+	r.Equal("MQTT integration not found", got.Output["error"])
+}

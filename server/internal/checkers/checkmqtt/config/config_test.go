@@ -271,3 +271,18 @@ func TestConnectionUIDSpecDefaults(t *testing.T) {
 	require.Equal(t, "broker.acme.com:1883", spec.Name)
 	require.Equal(t, "mqtt-broker-acme-com", spec.Slug)
 }
+
+func TestConnectionUIDSchemaHints(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.MQTTConfig{}
+	require.Equal(t, [][]string{{"connectionUid", "host"}}, cfg.SchemaExclusiveGroups())
+
+	for _, baseline := range cfg.SchemaBaselines() {
+		spec := &checkerdef.CheckSpec{Config: baseline}
+		require.NoError(t, config.ValidateSpec(spec), "a schema baseline must be a valid config")
+	}
+
+	require.NotEmpty(t, cfg.SchemaNotes())
+	require.Contains(t, cfg.SchemaNotes()[0], "connectionUid")
+}
