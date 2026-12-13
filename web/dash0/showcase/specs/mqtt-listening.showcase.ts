@@ -20,8 +20,8 @@ import { mqttPublish, type MqttBroker, type MqttMessage } from "../mqtt-publish"
  * Showcase capture: MQTT listening checks (spec 2026-12-13-07), end to end.
  *
  * NOT a test. It produces the stills of the docs guide "Alert when an MQTT
- * topic goes silent" and of the MQTT listening section of the check types
- * page. Run it with `make showcase-mqtt-listening` (see ../README.md).
+ * topic goes silent". Run it with `make showcase-mqtt-listening` (see
+ * ../README.md).
  *
  * ## What it needs
  *
@@ -42,7 +42,7 @@ import { mqttPublish, type MqttBroker, type MqttMessage } from "../mqtt-publish"
  * an incident.
  *
  * Periods are as short as the forms allow (broker check every 30 seconds,
- * listening checks every minute or two) so that the wait stays around six
+ * listening checks every minute or two) so that the wait stays around four
  * minutes. The checks staged over the API use 30 second periods, which the
  * form does not offer for a passive check: none of those is filmed in a form.
  *
@@ -122,6 +122,24 @@ async function newestMessage(api: Api, uid: string): Promise<string> {
   return typeof output.message === "string" ? output.message : "";
 }
 
+/**
+ * Waits until the newest row of a check is of the wanted kind. A listening
+ * check gets a row for a message at each run of its broker check, and a
+ * verdict once per period: which of the two is the "last result" on its page
+ * depends on the second the still is taken.
+ */
+async function waitUntilNewestIs(
+  api: Api,
+  check: Staged,
+  kind: "message" | "verdict",
+): Promise<void> {
+  await waitUntil(`the last result of ${check.name} is a ${kind}`, async () => {
+    const results = await api.results(check.uid);
+    const output = (results[0]?.output ?? {}) as Record<string, unknown>;
+    return (output.evaluation === true) === (kind === "verdict");
+  });
+}
+
 /** Waits until the broker check's kept connection serves `count` checks. */
 async function waitUntilAttached(
   api: Api,
@@ -163,7 +181,7 @@ async function stillOf(
 }
 
 test("MQTT listening checks", async ({ page }) => {
-  // Six minutes of real waiting (see the header), plus the filming.
+  // About four minutes of real waiting (see the header), plus the filming.
   test.setTimeout(900_000);
 
   const bootstrapToken = await apiLogin(page);
@@ -348,6 +366,7 @@ test("MQTT listening checks", async ({ page }) => {
     await still(page, `${STILL_PREFIX}-06-checks-list`);
 
     // 7. A topic that reports on time.
+    await waitUntilNewestIs(api, greenhouse, "message");
     await open(page, `checks/${greenhouse.uid}`);
     await beat(page, 800);
     await still(page, `${STILL_PREFIX}-07-message-on-time`);
@@ -385,6 +404,7 @@ test("MQTT listening checks", async ({ page }) => {
     );
 
     // 10. Messages arrive, but they fail the assertion.
+    await waitUntilNewestIs(api, boiler, "verdict");
     await open(page, `checks/${boiler.uid}`);
     await stillOf(
       page,
@@ -417,6 +437,9 @@ test("MQTT listening checks", async ({ page }) => {
     await expect(page.locator("[data-sonner-toaster]")).toContainText(
       "cold-room-door-sensor",
     );
+    // The pointer is left where the dialog was, over the chart: move it off,
+    // or the still has a chart tooltip in it.
+    await page.mouse.move(640, 24);
     await beat(page, 600);
     await still(page, `${STILL_PREFIX}-17-delete-refused`);
 

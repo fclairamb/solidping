@@ -483,7 +483,7 @@ showcase-take: ## Record only the dashboard take of the cut, in SHOWCASE_LOCALE 
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts setup-to-first-result
 
 showcase-mqtt-listening: ## Record and publish the MQTT listening stills (needs a server and an MQTT broker)
-	@echo "Recording the MQTT listening stills (about 7 minutes: the verdicts are real)..."
+	@echo "Recording the MQTT listening stills (about 5 minutes: the verdicts are real)..."
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts mqtt-listening
 	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts --feature-stills mqtt-listening
 

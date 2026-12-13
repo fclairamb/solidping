@@ -452,9 +452,8 @@ every synthesised frame. The recording stays at its native 25 fps.
 ## Feature stills: MQTT listening
 
 `specs/mqtt-listening.showcase.ts` films the stills of the docs guide
-[Alert when an MQTT topic goes silent](../../docs/docs/guides/mqtt-silent-topic.md)
-and of the MQTT listening section of the check types page. It is a separate
-capture, with its own target:
+[Alert when an MQTT topic goes silent](../../docs/docs/guides/mqtt-silent-topic.md).
+It is a separate capture, with its own target:
 
 ```bash
 # An MQTT broker with anonymous access, on localhost:1883. Port 1884 stays closed.
@@ -475,7 +474,7 @@ E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
   with `SHOWCASE_MQTT_HOST=mqtt.northwind.example`, an `/etc/hosts` alias of
   `127.0.0.1`. The port right above must be closed: the "Warehouse broker"
   check points there to film a broker that is down.
-- **It takes about seven minutes, because nothing is written by hand.** A check
+- **It takes about five minutes, because nothing is written by hand.** A check
   is silent on the stills because its device stopped publishing, and it is down
   because the server waited its period and then the two minutes every check
   waits before an incident. The capture polls the API until the server has
@@ -499,7 +498,7 @@ E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
 | `web/docs/static/showcase/setup-to-first-result.mp4` | yes | The cut, AV1 |
 | `web/docs/static/showcase/setup-to-first-result.h264.mp4` | yes | The same cut in H.264, for browsers without AV1 |
 | `web/docs/static/showcase/0*.png` | yes | Stills embedded in the Tour page |
-| `web/docs/static/showcase/mqtt-listening/*.png` | yes | Stills of the MQTT listening capture, embedded in the guide and in the check types page |
+| `web/docs/static/showcase/mqtt-listening/*.png` | yes | Stills of the MQTT listening capture, embedded in the guide "Alert when an MQTT topic goes silent" |
 | `github.com/user-attachments/assets/…` | **not in the repo** | What GitHub plays at the top of the root README — uploaded by hand, see "Refreshing the README video" |
 | `res/screenshots/check*.png`, `checks-list.png` | yes | The root README's screenshot table |
 

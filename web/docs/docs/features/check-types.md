@@ -1437,6 +1437,9 @@ A passive check (`mqtt-listen`) that alerts when a topic stays silent: "no messa
 the connection of an [MQTT check](#mqtt) that has **Usable by other checks** turned on, its
 **broker check**, so one connection per region serves up to 200 listening checks.
 
+The guide [Alert when an MQTT topic goes silent](../guides/mqtt-silent-topic.md) sets one up step
+by step, with a screenshot of each situation.
+
 | Option | Description | Example |
 |--------|-------------|---------|
 | `brokerCheckUid` | The MQTT check it listens through (same organization, `shareConnection` on) | - (required) |
