@@ -151,23 +151,13 @@ func (s *Service) updateRequireTwoFactor(ctx context.Context, org *models.Organi
 // the org now requires one, with a link to their security page. Queued as
 // email jobs, never sent inline in the PATCH.
 func (s *Service) notifyTwoFactorRequired(ctx context.Context, org *models.Organization, members []*models.User) {
-	baseURL := ""
-	if s.fullCfg != nil {
-		baseURL = s.fullCfg.Server.BaseURL
-	}
-
 	securityURL := fmt.Sprintf("%s%s/orgs/%s/account/security?enroll=required",
-		strings.TrimRight(baseURL, "/"), config.DashboardBasePath, org.Slug)
-
-	orgName := org.Name
-	if orgName == "" {
-		orgName = org.Slug
-	}
+		strings.TrimRight(s.fullCfg.Server.BaseURL, "/"), config.DashboardBasePath, org.Slug)
 
 	for _, member := range members {
 		s.enqueueEmail(ctx, org.UID, member.Email, email.TemplateTwoFactorRequired, recipient.ForUser(member),
 			map[string]any{
-				"OrgName":      orgName,
+				"OrgName":      org.Name,
 				keySecurityURL: securityURL,
 			},
 		)

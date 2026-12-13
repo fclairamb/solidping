@@ -14,6 +14,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 )
@@ -230,6 +231,23 @@ func faultScenarios(t *testing.T, w *faultWorld) map[string]func(arm func()) {
 			_, _ = w.svc.GetOrgSettings(w.ctx, slug)
 			on := true
 			_, _ = w.svc.UpdateOrgSettings(w.ctx, slug, UpdateOrgSettingsRequest{TracerouteOnFailure: &on})
+		},
+		"org-two-factor-requirement": func(arm func()) {
+			slug, user, _ := w.member(t, owner)
+			_, other, _ := w.member(t, models.MemberRoleUser)
+			org, err := w.dbSvc.GetOrganizationBySlug(w.ctx, slug)
+			require.NoError(t, err)
+			require.NoError(t, w.dbSvc.CreateOrganizationMember(w.ctx,
+				models.NewOrganizationMember(org.UID, other.UID, models.MemberRoleUser)))
+
+			user.TOTPEnabled = true
+			actorCtx := context.WithValue(w.ctx, base.ContextKeyUser, user)
+			on, off := true, false
+			arm()
+			_, _ = w.svc.GetOrgSettings(w.ctx, slug)
+			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &on})
+			_ = w.svc.TwoFactorEnrollmentRequiredForSlug(w.ctx, other, slug)
+			_, _ = w.svc.UpdateOrgSettings(actorCtx, slug, UpdateOrgSettingsRequest{RequireTwoFactor: &off})
 		},
 		"two-factor": func(arm func()) {
 			slug, user, _ := w.member(t, owner)
