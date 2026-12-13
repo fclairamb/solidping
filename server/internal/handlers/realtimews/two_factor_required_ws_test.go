@@ -1,10 +1,12 @@
 package realtimews_test
 
 import (
+	"io"
 	"net/http"
-	"strconv"
+	"strings"
 	"testing"
 
+	"github.com/coder/websocket"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -31,7 +33,18 @@ func TestServe_OrgTwoFactorRequirementDenied(t *testing.T) {
 
 	r.NoError(fx.dbSvc.SetOrgParameter(ctx, org.UID, models.ParamKeyAuthRequireTwoFactor, true, false))
 
-	_, err = fx.dialOrg(t, "test", resp.AccessToken)
+	url := "ws" + strings.TrimPrefix(fx.server.URL, "http") + "/api/v1/orgs/test/events/ws"
+	denied, httpResp, err := websocket.Dial(ctx, url, &websocket.DialOptions{
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + resp.AccessToken}},
+	})
+	if denied != nil {
+		_ = denied.CloseNow()
+	}
 	r.Error(err, "a member without 2FA must not reach the live socket")
-	r.Contains(err.Error(), strconv.Itoa(http.StatusForbidden))
+	r.NotNil(httpResp)
+	defer func() { _ = httpResp.Body.Close() }()
+	r.Equal(http.StatusForbidden, httpResp.StatusCode)
+	body, readErr := io.ReadAll(httpResp.Body)
+	r.NoError(readErr)
+	r.Contains(string(body), "TWO_FACTOR_REQUIRED")
 }
