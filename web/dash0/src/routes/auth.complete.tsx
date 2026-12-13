@@ -119,7 +119,7 @@ function AuthCompletePage() {
         // Same funnel as a password login: stores the session, and sends a
         // flagged account straight to the forced password rotation.
         await applyLoginResponse({ ...data, user: data.user, accessToken: data.accessToken });
-        if (data.user.mustChangePassword) return;
+        if (data.user.mustChangePassword || data.user.twoFactorEnrollmentRequired) return;
 
         // Refused by the org the login started from, but landed on one the
         // user belongs to: /no-org's request-sent alert never renders on this
@@ -141,7 +141,7 @@ function AuthCompletePage() {
   // The second factor passed: verify2FA / useRecoveryCode already fed the
   // response to applyLoginResponse, so land like a session exchanged directly.
   const onChallengeVerified = (result: LoginResult) => {
-    if (!challenge || result.mustChangePassword) return;
+    if (!challenge || result.mustChangePassword || result.twoFactorEnrollmentRequired) return;
     const notice = membershipPendingNotice(
       {
         organization: result.resolvedOrg ? { uid: "", slug: result.resolvedOrg } : undefined,

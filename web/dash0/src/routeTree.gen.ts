@@ -91,6 +91,7 @@ import { Route as OrgsOrgServerAnalyticsRouteImport } from './routes/orgs/$org/s
 import { Route as OrgsOrgServerAggregationRouteImport } from './routes/orgs/$org/server.aggregation'
 import { Route as OrgsOrgServerAgentsRouteImport } from './routes/orgs/$org/server.agents'
 import { Route as OrgsOrgServerActivationRouteImport } from './routes/orgs/$org/server.activation'
+import { Route as OrgsOrgOrganizationAccessReviewRouteImport } from './routes/orgs/$org/organization_.access-review'
 import { Route as OrgsOrgOrganizationUsageRouteImport } from './routes/orgs/$org/organization.usage'
 import { Route as OrgsOrgOrganizationTeamsRouteImport } from './routes/orgs/$org/organization.teams'
 import { Route as OrgsOrgOrganizationSettingsRouteImport } from './routes/orgs/$org/organization.settings'
@@ -600,6 +601,12 @@ const OrgsOrgServerActivationRoute = OrgsOrgServerActivationRouteImport.update({
   path: '/activation',
   getParentRoute: () => OrgsOrgServerRoute,
 } as any)
+const OrgsOrgOrganizationAccessReviewRoute =
+  OrgsOrgOrganizationAccessReviewRouteImport.update({
+    id: '/organization_/access-review',
+    path: '/organization/access-review',
+    getParentRoute: () => OrgsOrgRoute,
+  } as any)
 const OrgsOrgOrganizationUsageRoute =
   OrgsOrgOrganizationUsageRouteImport.update({
     id: '/usage',
@@ -1168,6 +1175,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/organization/settings': typeof OrgsOrgOrganizationSettingsRoute
   '/orgs/$org/organization/teams': typeof OrgsOrgOrganizationTeamsRouteWithChildren
   '/orgs/$org/organization/usage': typeof OrgsOrgOrganizationUsageRoute
+  '/orgs/$org/organization/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
@@ -1312,6 +1320,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/organization/requests': typeof OrgsOrgOrganizationRequestsRoute
   '/orgs/$org/organization/settings': typeof OrgsOrgOrganizationSettingsRoute
   '/orgs/$org/organization/usage': typeof OrgsOrgOrganizationUsageRoute
+  '/orgs/$org/organization/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
@@ -1479,6 +1488,7 @@ export interface FileRoutesById {
   '/orgs/$org/organization/settings': typeof OrgsOrgOrganizationSettingsRoute
   '/orgs/$org/organization/teams': typeof OrgsOrgOrganizationTeamsRouteWithChildren
   '/orgs/$org/organization/usage': typeof OrgsOrgOrganizationUsageRoute
+  '/orgs/$org/organization_/access-review': typeof OrgsOrgOrganizationAccessReviewRoute
   '/orgs/$org/server/activation': typeof OrgsOrgServerActivationRoute
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
@@ -1650,6 +1660,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/settings'
     | '/orgs/$org/organization/teams'
     | '/orgs/$org/organization/usage'
+    | '/orgs/$org/organization/access-review'
     | '/orgs/$org/server/activation'
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
@@ -1794,6 +1805,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/requests'
     | '/orgs/$org/organization/settings'
     | '/orgs/$org/organization/usage'
+    | '/orgs/$org/organization/access-review'
     | '/orgs/$org/server/activation'
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
@@ -1960,6 +1972,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/organization/settings'
     | '/orgs/$org/organization/teams'
     | '/orgs/$org/organization/usage'
+    | '/orgs/$org/organization_/access-review'
     | '/orgs/$org/server/activation'
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
@@ -2641,6 +2654,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/orgs/$org/server/activation'
       preLoaderRoute: typeof OrgsOrgServerActivationRouteImport
       parentRoute: typeof OrgsOrgServerRoute
+    }
+    '/orgs/$org/organization_/access-review': {
+      id: '/orgs/$org/organization_/access-review'
+      path: '/organization/access-review'
+      fullPath: '/orgs/$org/organization/access-review'
+      preLoaderRoute: typeof OrgsOrgOrganizationAccessReviewRouteImport
+      parentRoute: typeof OrgsOrgRoute
     }
     '/orgs/$org/organization/usage': {
       id: '/orgs/$org/organization/usage'
@@ -3855,6 +3875,7 @@ interface OrgsOrgRouteChildren {
   OrgsOrgIndexRoute: typeof OrgsOrgIndexRoute
   OrgsOrgNotificationsNotificationUidRoute: typeof OrgsOrgNotificationsNotificationUidRoute
   OrgsOrgOauthConsentRoute: typeof OrgsOrgOauthConsentRoute
+  OrgsOrgOrganizationAccessReviewRoute: typeof OrgsOrgOrganizationAccessReviewRoute
   OrgsOrgCheckGroupsUidEditRoute: typeof OrgsOrgCheckGroupsUidEditRoute
 }
 
@@ -3887,6 +3908,7 @@ const OrgsOrgRouteChildren: OrgsOrgRouteChildren = {
   OrgsOrgNotificationsNotificationUidRoute:
     OrgsOrgNotificationsNotificationUidRoute,
   OrgsOrgOauthConsentRoute: OrgsOrgOauthConsentRoute,
+  OrgsOrgOrganizationAccessReviewRoute: OrgsOrgOrganizationAccessReviewRoute,
   OrgsOrgCheckGroupsUidEditRoute: OrgsOrgCheckGroupsUidEditRoute,
 }
 

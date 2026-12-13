@@ -206,5 +206,12 @@
   },
   "personalOrg": {
     "name": "Organización de {firstName}"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} ahora exige la verificación en dos pasos",
+    "preheader": "Configura una aplicación de autenticación o una llave de acceso para seguir usándola.",
+    "title": "La verificación en dos pasos ahora es obligatoria",
+    "body": "{org} ahora exige la verificación en dos pasos a todos sus miembros. Hasta que configures una aplicación de autenticación o una llave de acceso, no podrás usar esta organización en SolidPing.",
+    "cta": "Configurar la verificación en dos pasos"
   }
 }

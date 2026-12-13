@@ -194,7 +194,7 @@ func (s *Service) Impersonate(
 		AccessToken:  accessToken,
 		ExpiresIn:    int(ImpersonationTTL.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(target, role),
+		User:         s.sessionUserInfo(ctx, target, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }

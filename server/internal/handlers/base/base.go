@@ -124,6 +124,19 @@ const (
 	// user to the password-rotation form — which is still reachable and is the
 	// one action that clears the condition.
 	ErrorCodePasswordChangeRequired ErrorCode = "PASSWORD_CHANGE_REQUIRED"
+	// ErrorCodeTwoFactorRequired accompanies the 403 a member without a second
+	// factor gets on an organization that requires two-factor authentication
+	// (spec 2026-12-13-10). Like PASSWORD_CHANGE_REQUIRED it is not FORBIDDEN:
+	// the client routes the user to the enrolment page, which stays reachable.
+	ErrorCodeTwoFactorRequired ErrorCode = "TWO_FACTOR_REQUIRED"
+	// ErrorCodeTwoFactorRequiredForActor is the 409 an admin gets when turning
+	// on the org's two-factor requirement without a second factor of their own:
+	// they would lock themselves out.
+	ErrorCodeTwoFactorRequiredForActor ErrorCode = "TWO_FACTOR_REQUIRED_FOR_ACTOR"
+	// ErrorCodeTwoFactorEnforcedByServer is the 409 an admin gets when turning
+	// the org's two-factor requirement off while the server-wide switch
+	// (auth.require_two_factor) enforces it.
+	ErrorCodeTwoFactorEnforcedByServer ErrorCode = "TWO_FACTOR_ENFORCED_BY_SERVER"
 	// ErrorCodeDemoReadOnly accompanies the 403 a shared public-demo session
 	// gets for anything outside its four-route write allowlist (spec
 	// 2026-09-06-02). Deliberately NOT ErrorCodeForbidden: a client that

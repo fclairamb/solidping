@@ -2401,3 +2401,22 @@ func TestApplyEmailEnv_MaxSendsPerSecond(t *testing.T) {
 		})
 	}
 }
+
+// TestApplyAuthEnv_RequireTwoFactor: SP_AUTH_REQUIRE_TWO_FACTOR reaches the
+// snake_case auth.require_two_factor field (spec 2026-12-13-10).
+func TestApplyAuthEnv_RequireTwoFactor(t *testing.T) {
+	r := require.New(t)
+
+	cfg := AuthConfig{}
+	t.Setenv(EnvAuthRequireTwoFactor, "true")
+	applyAuthEnv(&cfg)
+	r.True(cfg.RequireTwoFactor)
+
+	t.Setenv(EnvAuthRequireTwoFactor, "garbage")
+	applyAuthEnv(&cfg)
+	r.True(cfg.RequireTwoFactor, "an unparseable value keeps the existing setting")
+
+	t.Setenv(EnvAuthRequireTwoFactor, "false")
+	applyAuthEnv(&cfg)
+	r.False(cfg.RequireTwoFactor)
+}

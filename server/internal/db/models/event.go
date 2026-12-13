@@ -317,6 +317,16 @@ const (
 	// EventTypeOrgSettingsUpdated records an organization-level setting change,
 	// as a list of changed field names plus safe scalar values.
 	EventTypeOrgSettingsUpdated EventType = "org.settings_updated"
+	// EventTypeOrgTwoFactorRequirementEnabled records an admin turning on the
+	// org's two-factor requirement (spec 2026-12-13-10). Payload: actorUid and
+	// membersWithoutTwoFactor (how many members it blocks until they enroll).
+	EventTypeOrgTwoFactorRequirementEnabled EventType = "org.two_factor_requirement.enabled"
+	// EventTypeOrgTwoFactorRequirementDisabled records it being turned off.
+	EventTypeOrgTwoFactorRequirementDisabled EventType = "org.two_factor_requirement.disabled"
+	// EventTypeOrgAccessReviewCompleted records an admin marking the periodic
+	// access review done (spec 2026-12-13-11). Payload: reviewerUid,
+	// memberCount, membersWithoutTwoFactor, activeTokens and the optional note.
+	EventTypeOrgAccessReviewCompleted EventType = "org.access_review.completed"
 
 	// EventTypeAgentConnected records one of the org's private-location agents
 	// opening its connection (spec 2026-09-25-05). Target is the agent; the

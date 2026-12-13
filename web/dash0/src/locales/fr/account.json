@@ -175,6 +175,10 @@
       "failed": "Impossible de confirmer votre identité.",
       "signInAgainBody": "Par sécurité, reconnectez-vous pour faire cette modification. Votre dernière connexion date de plus de 10 minutes.",
       "signInAgain": "Se reconnecter"
+    },
+    "enrollRequired": {
+      "message": "{{org}} exige la double authentification. Configurez ci-dessous une application d'authentification ou une clé d'accès pour continuer à l'utiliser.",
+      "signOut": "Se déconnecter"
     }
   },
   "organizations": {

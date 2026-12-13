@@ -206,5 +206,12 @@
   },
   "personalOrg": {
     "name": "{firstName}'s organization"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} now requires two-factor authentication",
+    "preheader": "Set up an authenticator app or a passkey to keep using it.",
+    "title": "Two-factor authentication is now required",
+    "body": "{org} now requires two-factor authentication for all its members. Until you set up an authenticator app or a passkey, you cannot use this organization on SolidPing.",
+    "cta": "Set up two-factor authentication"
   }
 }

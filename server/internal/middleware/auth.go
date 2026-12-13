@@ -169,6 +169,19 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		}
 	}
 
+	// Org-wide two-factor requirement (spec 2026-12-13-10). Same choke point
+	// as the rotation gate, but org-scoped: a member without a second factor
+	// keeps full access to the orgs that do not require one. The org is the
+	// :org path param, else the one the credential is bound to.
+	ctx := auth.WithTwoFactorMemo(req.Context())
+	if !auth.IsTwoFactorEnrollmentExempt(req.Method, req.URL.Path) &&
+		m.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, requestOrgSlug(req, claims)) {
+		return nil, &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeTwoFactorRequired,
+			message: auth.TwoFactorRequiredMessage,
+		}
+	}
+
 	// The shared public demo (spec 2026-09-06-02). Same reasoning as the
 	// rotation gate above: RequireAuth is THE choke point every
 	// authenticated route passes through — the orgGroup helper, the
@@ -198,8 +211,7 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		return nil, &authFailure{status: http.StatusForbidden, code: code, message: denied}
 	}
 
-	// Add claims and user to context
-	ctx := req.Context()
+	// Add claims and user to context (ctx already carries the two-factor memo)
 	ctx = context.WithValue(ctx, base.ContextKeyClaims, claims)
 	ctx = context.WithValue(ctx, base.ContextKeyUser, user)
 	// Name the audit actor now that the credential is known. A personal
@@ -213,6 +225,17 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 	setSentryIdentity(ctx, claims)
 
 	return req.WithContext(ctx), nil
+}
+
+// requestOrgSlug names the org a request targets: the :org path param when
+// the route has one, else the org the credential is bound to (empty for an
+// org-less session).
+func requestOrgSlug(req *http.Request, claims *auth.Claims) string {
+	if slug := httpx.Param(req, "org"); slug != "" {
+		return slug
+	}
+
+	return claims.OrgSlug
 }
 
 // credentialDenial returns the error code and refusal message for a request the
@@ -397,6 +420,14 @@ func (m *AuthMiddleware) RequireMCPAuth(next httpx.HandlerFunc) httpx.HandlerFun
 			!auth.IsPasswordRotationExempt(req.Method, req.URL.Path) {
 			return m.WriteError(writer, http.StatusForbidden,
 				base.ErrorCodePasswordChangeRequired, auth.PasswordRotationMessage)
+		}
+
+		// The org-wide two-factor requirement (spec 2026-12-13-10), through
+		// the same predicates as RequireAuth. MCP has no :org in its path: the
+		// org is the one the credential is bound to.
+		if m.authService.TwoFactorEnrollmentRequiredForSlug(req.Context(), user, claims.OrgSlug) {
+			return m.WriteError(writer, http.StatusForbidden,
+				base.ErrorCodeTwoFactorRequired, auth.TwoFactorRequiredMessage)
 		}
 
 		// Impersonation is a dashboard feature (spec 2026-09-29-03). MCP is a
