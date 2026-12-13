@@ -24,6 +24,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
 )
 
+var errBroken = errors.New("broken pipe")
+
 const exportSince = "2026-01-01T00:00:00Z"
 
 func (f *fixture) export(
@@ -274,7 +276,7 @@ type failingWriter struct {
 
 func (w *failingWriter) Write(data []byte) (int, error) {
 	if w.left <= 0 {
-		return 0, errors.New("connection reset")
+		return 0, errBroken
 	}
 
 	w.left--
@@ -332,7 +334,7 @@ func TestExportStartFailureIsReturned(t *testing.T) {
 	t.Parallel()
 
 	f := newFixture(t)
-	errStart := errors.New("cannot start")
+	errStart := errBroken
 
 	err := f.svc.ExportEvents(t.Context(), f.orgSlug, &events.ExportOptions{Format: "csv"},
 		func() error { return errStart }, nil)
@@ -341,7 +343,7 @@ func TestExportStartFailureIsReturned(t *testing.T) {
 
 type brokenWriter struct{}
 
-func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+func (brokenWriter) Write([]byte) (int, error) { return 0, errBroken }
 
 func TestCSVWriterErrorsAndChangedFieldShapes(t *testing.T) {
 	t.Parallel()
@@ -379,7 +381,7 @@ type failAfter struct{ left int }
 
 func (w *failAfter) Write(data []byte) (int, error) {
 	if w.left <= 0 {
-		return 0, errors.New("broken pipe")
+		return 0, errBroken
 	}
 
 	w.left--

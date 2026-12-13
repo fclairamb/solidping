@@ -149,7 +149,9 @@ func exportFormat(req *http.Request) (string, error) {
 	case FormatCSV, FormatNDJSON:
 		return format, nil
 	case "":
-		switch strings.TrimSpace(strings.SplitN(req.Header.Get("Accept"), ";", 2)[0]) { //nolint:mnd // type;params
+		mediaType, _, _ := strings.Cut(req.Header.Get("Accept"), ";")
+
+		switch strings.TrimSpace(mediaType) {
 		case "text/csv":
 			return FormatCSV, nil
 		case "application/x-ndjson":
@@ -202,46 +204,7 @@ func (h *Handler) ExportEvents(writer http.ResponseWriter, req *http.Request) er
 		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
 
-	contentType, ext := "text/csv; charset=utf-8", FormatCSV
-	if format == FormatNDJSON {
-		contentType, ext = "application/x-ndjson", FormatNDJSON
-	}
-
-	var emit func([]EventResponse) error
-
-	start := func() error {
-		writer.Header().Set("Content-Type", contentType)
-		writer.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="audit-log-%s-%s-%s.%s"`,
-			orgSlug, opts.Since.UTC().Format("20060102"), opts.Until.UTC().Format("20060102"), ext))
-		writer.WriteHeader(http.StatusOK)
-
-		controller := http.NewResponseController(writer)
-
-		var rows interface{ Write([]EventResponse) error }
-
-		if format == FormatCSV {
-			csvWriter, csvErr := NewCSVWriter(writer)
-			if csvErr != nil {
-				return csvErr
-			}
-
-			rows = csvWriter
-		} else {
-			rows = NewNDJSONWriter(writer)
-		}
-
-		emit = func(batch []EventResponse) error {
-			if err := rows.Write(batch); err != nil {
-				return err
-			}
-
-			_ = controller.Flush() // best effort: not every wrapper can flush
-
-			return nil
-		}
-
-		return nil
-	}
+	var rows exportWriter
 
 	wrote := false
 
@@ -249,9 +212,21 @@ func (h *Handler) ExportEvents(writer http.ResponseWriter, req *http.Request) er
 		func() error {
 			wrote = true
 
-			return start()
+			var startErr error
+
+			rows, startErr = beginExport(writer, orgSlug, format, &opts)
+
+			return startErr
 		},
-		func(batch []EventResponse) error { return emit(batch) })
+		func(batch []EventResponse) error {
+			if writeErr := rows.Write(batch); writeErr != nil {
+				return writeErr
+			}
+
+			_ = http.NewResponseController(writer).Flush() // best effort: not every wrapper can flush
+
+			return nil
+		})
 	if err == nil {
 		return nil
 	}
@@ -265,6 +240,31 @@ func (h *Handler) ExportEvents(writer http.ResponseWriter, req *http.Request) er
 	}
 
 	return h.handleError(writer, req, err)
+}
+
+type exportWriter interface {
+	Write(batch []EventResponse) error
+}
+
+// beginExport writes the attachment headers and returns the row writer.
+func beginExport(
+	writer http.ResponseWriter, orgSlug, format string, opts *ListEventsOptions,
+) (exportWriter, error) {
+	contentType := "text/csv; charset=utf-8"
+	if format == FormatNDJSON {
+		contentType = "application/x-ndjson"
+	}
+
+	writer.Header().Set("Content-Type", contentType)
+	writer.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="audit-log-%s-%s-%s.%s"`,
+		orgSlug, opts.Since.UTC().Format("20060102"), opts.Until.UTC().Format("20060102"), format))
+	writer.WriteHeader(http.StatusOK)
+
+	if format == FormatNDJSON {
+		return NewNDJSONWriter(writer), nil
+	}
+
+	return NewCSVWriter(writer)
 }
 
 // ListIncidentEvents handles GET /api/v1/orgs/:org/incidents/:uid/events.
