@@ -42,7 +42,7 @@ func TestRevokeGrantRevokesOwnGrant(t *testing.T) {
 	require.True(t, deleted, "revoking own grant must delete the row")
 
 	// Dead immediately: the very next rotation attempt fails.
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.ErrorIs(t, err, errInvalidGrant,
 		"a revoked refresh token must not be redeemable")
 
@@ -66,7 +66,7 @@ func TestRevokeGrantWrongClientIsNoOp(t *testing.T) {
 	require.False(t, deleted, "a token bound to another client must not be deleted")
 
 	// The grant is untouched — it still rotates.
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err, "the grant must survive a wrong-client revoke attempt")
 }
 
@@ -111,7 +111,7 @@ func TestRevokeGrantOtherUserIsNoOp(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, deleted, "another user's grant must not be deletable by a different client")
 
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, otherRes.RefreshToken, otherClient.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, otherRes.RefreshToken, otherClient.ClientID, "")
 	require.NoError(t, err, "the other user's grant must survive")
 }
 
@@ -161,7 +161,7 @@ func TestRevokeGrantEmptyInputsAreNoOp(t *testing.T) {
 	require.False(t, deleted, "an empty client_id must not delete anything")
 
 	// The grant is still live after both no-op calls.
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err)
 }
 
@@ -184,7 +184,7 @@ func TestMintedAccessTokenCarriesGrantUID(t *testing.T) {
 	require.True(t, claims.IsMCPCredential())
 
 	// Rotation mints a new row and re-links the new access token to it.
-	rotated, err := f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	rotated, err := f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err)
 
 	newRow, err := f.db.GetUserTokenByToken(f.ctx, rotated.RefreshToken)
@@ -215,7 +215,7 @@ func TestBearerSelfRevocationKillsGrant(t *testing.T) {
 	// refresh token itself.
 	require.NoError(t, f.authSvc.RevokeToken(f.ctx, f.user.UID, claims.RefreshUID))
 
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.ErrorIs(t, err, errInvalidGrant, "the grant must be dead after bearer self-revocation")
 }
 
@@ -258,14 +258,14 @@ func TestRevokeEndpointAlways200(t *testing.T) {
 	// Wrong client → 200, grant untouched.
 	rec = doRevoke(t, h, url.Values{"token": {res.RefreshToken}, "client_id": {"other"}})
 	require.Equal(t, http.StatusOK, rec.Code)
-	_, err := f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID)
+	_, err := f.svc.ExchangeRefreshToken(f.ctx, res.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err, "wrong-client HTTP revoke must not delete the grant")
 
 	// Correct revoke → 200, then dead.
 	res2 := f.mintGrant(t)
 	rec = doRevoke(t, h, url.Values{"token": {res2.RefreshToken}, "client_id": {f.client.ClientID}})
 	require.Equal(t, http.StatusOK, rec.Code)
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, res2.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, res2.RefreshToken, f.client.ClientID, "")
 	require.ErrorIs(t, err, errInvalidGrant)
 
 	// Already revoked → still 200 (no oracle).

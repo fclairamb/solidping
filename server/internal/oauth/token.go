@@ -80,20 +80,13 @@ func (h *Handler) tokenRefresh(writer http.ResponseWriter, req *http.Request) er
 			"refresh_token is required")
 	}
 
-	// client_id stays optional here, as it always has been: a refresh token is
-	// itself a strong bearer credential, and ExchangeRefreshToken separately
-	// checks a *presented* client_id against the grant's binding. But when a
-	// client_id is presented, and it identifies a confidential client, that
-	// client must authenticate the same as it would on the authorization_code
-	// grant — a confidential client cannot dodge the secret check by omitting
-	// its own client_id.
-	if clientID != "" {
-		if err := h.svc.AuthenticateClient(req.Context(), clientID, clientSecret); err != nil {
-			return h.tokenGrantError(writer, err)
-		}
-	}
-
-	result, err := h.svc.ExchangeRefreshToken(req.Context(), refreshToken, clientID)
+	// client_id stays optional here (Basic or the form may carry it):
+	// ExchangeRefreshToken checks a presented client_id against the grant's
+	// binding, then authenticates the grant's own client with the presented
+	// secret, whether or not client_id was sent. A confidential client cannot
+	// dodge the secret check by omitting its client_id; a public client's
+	// refresh token stays a bearer credential.
+	result, err := h.svc.ExchangeRefreshToken(req.Context(), refreshToken, clientID, clientSecret)
 	if err != nil {
 		return h.tokenGrantError(writer, err)
 	}
