@@ -470,6 +470,12 @@ type Service interface {
 	// guard: removing a bastion that other checks tunnel through would silently
 	// break them, so the API answers 409 with the dependents instead.
 	ListChecksByTunnelCheckUID(ctx context.Context, orgUID, tunnelCheckUID string) ([]*models.Check, error)
+	// ListChecksByConnectionUID returns the org's non-deleted checks of
+	// checkType whose config names the integration connectionUID under its
+	// `connectionUid` key, ordered by slug (issue #1410).
+	ListChecksByConnectionUID(
+		ctx context.Context, orgUID, checkType, connectionUID string,
+	) ([]*models.Check, error)
 	UpdateCheck(ctx context.Context, uid string, update *models.CheckUpdate) error
 	// DeleteCheck soft-deletes the check and resolves its active incidents
 	// (resolution_type = 'check_deleted') in the same transaction.

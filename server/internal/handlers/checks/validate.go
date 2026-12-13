@@ -465,6 +465,11 @@ func (s *Service) configValidationErrors(
 		errs = append(errs, err)
 	}
 
+	// An mqtt check's MQTT integration reference (issue #1410).
+	if err := s.validateMQTTConnectionConfig(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
 	// Send-mode SMTP reference validation (spec 2026-08-19-04).
 	if err := s.validateSMTPDeliveryConfig(ctx, orgUID, checkType, effective); err != nil {
 		errs = append(errs, err)
