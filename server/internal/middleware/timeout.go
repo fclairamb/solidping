@@ -18,8 +18,14 @@ import (
 // stay rate limited: only the timeout is lifted.
 const aiAuthoringSegment = "/checks/ai/"
 
+// auditExportSuffix marks the streamed audit-log export (spec 2026-12-13-12):
+// a year of rows outlives the request timeout. Only the timeout is skipped; the
+// normal per-user rate limit still applies.
+const auditExportSuffix = "/events/export"
+
 func isLongRunningAI(path string) bool {
-	return strings.HasPrefix(path, "/api/v1/orgs/") && strings.Contains(path, aiAuthoringSegment)
+	return strings.HasPrefix(path, "/api/v1/orgs/") &&
+		(strings.Contains(path, aiAuthoringSegment) || strings.HasSuffix(path, auditExportSuffix))
 }
 
 // RequestTimeout returns a middleware that aborts a request with

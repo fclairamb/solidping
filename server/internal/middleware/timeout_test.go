@@ -212,6 +212,7 @@ func TestRequestTimeout_ExcludedPaths(t *testing.T) {
 		"/api/v1/agent/ws",
 		"/api/v1/heartbeat/org/identifier",
 		"/api/v1/orgs/default/events/ws",
+		"/api/v1/orgs/x/events/export",
 	} {
 		w := httptest.NewRecorder()
 		_ = handler(w, newBunRequest("30.0.0.4", path))

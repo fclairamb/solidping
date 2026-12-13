@@ -158,7 +158,7 @@ The project spans these repositories, all under the same maintainer:
 | [solidping](https://github.com/fclairamb/solidping) | Server, agent, CLI, dashboard, status pages, docs (this repository) |
 | [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) | Terraform / OpenTofu provider |
 | [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) | Ansible collection |
-| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs |
+| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs (the Go client is [`server/pkg/client`](server/pkg/client)) |
 | [solidping-plugin](https://github.com/fclairamb/solidping-plugin) | Plugin for Codex and Claude Code (MCP) |
 | [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) | Signed apt / dnf / zypper / apk and pacman repositories |
 | [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) | Homebrew, Scoop, Nix and Chocolatey packaging |
