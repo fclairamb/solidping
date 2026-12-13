@@ -368,6 +368,25 @@ func parseAgentSelfUpdate(value string) AgentSelfUpdate {
 	return AgentSelfUpdateAuto
 }
 
+// SampleChecks reports whether a fresh install seeds sample checks in its
+// default organization.
+func (c *Config) SampleChecks() bool {
+	return c == nil || !c.SampleChecksDisabled
+}
+
+// applySampleChecksEnv reads SP_SAMPLE_CHECKS. An unparseable value keeps the
+// default (on).
+func applySampleChecksEnv(cfg *Config) {
+	if v := os.Getenv(EnvSampleChecks); v != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			cfg.SampleChecksDisabled = !b
+		}
+	}
+}
+
+// EnvSampleChecks turns the first-boot sample checks off when false.
+const EnvSampleChecks = "SP_SAMPLE_CHECKS"
+
 // AgentsConfig is the server side of the deported agents (as opposed to
 // AgentConfig, which configures a process running AS an agent).
 type AgentsConfig struct {
@@ -914,6 +933,12 @@ type Config struct {
 	UserAgent    string             `koanf:"useragent"` // Identity string for protocol checks (SP_USERAGENT)
 	LogLevel     slog.Level         `koanf:"-"`         // Logging level (SP_LOG_LEVEL, LOG_LEVEL as fallback)
 	LogFormat    LogFormat          `koanf:"-"`         // Logging output format (parsed from SP_LOG_FORMAT env var)
+
+	// SampleChecksDisabled skips the sample checks a fresh install seeds in its
+	// default organization: SP_SAMPLE_CHECKS=false. Stored inverted so the zero
+	// value keeps them on. Read by hand in Load (koanf would turn the underscore
+	// into a dot). Normal run mode only: test and demo always seed.
+	SampleChecksDisabled bool `koanf:"-"`
 
 	// StatusSubscribers budgets the public status-page subscribe confirm mail.
 	StatusSubscribers StatusSubscribersConfig `koanf:"status_subscribers"`
@@ -2905,6 +2930,9 @@ func Load() (*Config, error) {
 	if runMode := os.Getenv("SP_RUN_MODE"); runMode != "" {
 		cfg.RunMode = runMode
 	}
+
+	// Manually read SP_SAMPLE_CHECKS: an unparseable value keeps the default (on).
+	applySampleChecksEnv(&cfg)
 
 	// Manually read SP_REGION for worker region configuration
 	if region := os.Getenv("SP_REGION"); region != "" {

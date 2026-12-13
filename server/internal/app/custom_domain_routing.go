@@ -18,6 +18,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspageassets"
+	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
 	"github.com/fclairamb/solidping/server/internal/statuspagecache"
 	"github.com/fclairamb/solidping/server/internal/statuspagekiosk"
 	"github.com/fclairamb/solidping/server/internal/statuspagelock"
@@ -593,5 +594,7 @@ func (s *Server) status0MetaForCustomHost(req *http.Request, page *resolvedCusto
 		URL:         origin + "/",
 		Image:       origin + ogDefaultImagePath,
 		Page:        page.OrgSlug + "/" + page.Slug,
+		Manifest:    statuspages.ManifestPath(page.OrgSlug, page.Slug),
+		AppTitle:    page.Name,
 	}
 }
