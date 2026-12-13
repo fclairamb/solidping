@@ -38,10 +38,10 @@ func createMQTTIntegration(
 	return conn
 }
 
-func createMQTTCheck(t *testing.T, e *env, slug, region, connUID string) *models.Check {
+func createMQTTCheck(t *testing.T, e *env, region, connUID string) *models.Check {
 	t.Helper()
 
-	check := models.NewCheck(e.org.UID, slug, "mqtt")
+	check := models.NewCheck(e.org.UID, "mqtt-conn", "mqtt")
 	check.Config = models.JSONMap{"connectionUid": connUID, "topic": "acme/health"}
 	check.Regions = []string{region}
 	check.ConfirmationPeriodSeconds = 0
@@ -97,7 +97,7 @@ func TestMQTTConnectionSealedToASystemAgent(t *testing.T) {
 	conn := createMQTTIntegration(t, e.env, func(secrets map[string]any) (string, error) {
 		return e.creds.EncryptForOrg(t.Context(), e.org.UID, secrets)
 	})
-	createMQTTCheck(t, e.env, "mqtt-conn", systemRegion, conn.UID)
+	createMQTTCheck(t, e.env, systemRegion, conn.UID)
 
 	ws, keys, _ := e.enroll(e.mintSystemToken(systemRegion), "fly-machine-1")
 
@@ -115,7 +115,7 @@ func TestMQTTConnectionSealedToAnOrgAgent(t *testing.T) {
 	// The org-agent handler has no master key: the plaintext envelope of a
 	// keyless deployment still opens.
 	conn := createMQTTIntegration(t, e, credentials.SealPlaintext)
-	check := createMQTTCheck(t, e, "mqtt-conn", testRegion, conn.UID)
+	check := createMQTTCheck(t, e, testRegion, conn.UID)
 	plain := e.createConfigCheck("plain", models.JSONMap{"url": "https://acme.com"})
 
 	ws, keys, _ := e.enroll(e.mintToken(), "dc1-agent")
@@ -159,7 +159,7 @@ func TestMQTTConnectionUnresolvableIsDroppedWithError(t *testing.T) {
 	e := newEnv(t)
 
 	conn := createMQTTIntegration(t, e, credentials.SealPlaintext)
-	check := createMQTTCheck(t, e, "mqtt-conn", testRegion, conn.UID)
+	check := createMQTTCheck(t, e, testRegion, conn.UID)
 
 	disabled := false
 	r.NoError(e.dbSvc.UpdateChannel(t.Context(), conn.UID, &models.IntegrationUpdate{Enabled: &disabled}))
@@ -183,7 +183,7 @@ func TestMQTTConnectionResultStoredWhenIntegrationIsGone(t *testing.T) {
 	e := newEnv(t)
 
 	conn := createMQTTIntegration(t, e, credentials.SealPlaintext)
-	check := createMQTTCheck(t, e, "mqtt-conn", testRegion, conn.UID)
+	check := createMQTTCheck(t, e, testRegion, conn.UID)
 
 	ws, _, _ := e.enroll(e.mintToken(), "dc1-agent")
 
@@ -220,7 +220,7 @@ func TestMQTTConnectionUnresolvableForASystemAgent(t *testing.T) {
 	conn := createMQTTIntegration(t, e.env, func(secrets map[string]any) (string, error) {
 		return e.creds.EncryptForOrg(t.Context(), e.org.UID, secrets)
 	})
-	check := createMQTTCheck(t, e.env, "mqtt-conn", systemRegion, conn.UID)
+	check := createMQTTCheck(t, e.env, systemRegion, conn.UID)
 	r.NoError(e.dbSvc.DeleteChannel(t.Context(), conn.UID))
 
 	ws, _, _ := e.enroll(e.mintSystemToken(systemRegion), "fly-machine-1")

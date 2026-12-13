@@ -95,7 +95,8 @@ func TestConnectionOverlayMapsBrokerURL(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "broker.acme.com", overlay["host"])
 			require.Equal(t, tt.wantPort, overlay["port"])
-			require.Equal(t, "", overlay["connectionUid"])
+			require.Contains(t, overlay, "connectionUid")
+			require.Empty(t, overlay["connectionUid"])
 
 			if tt.wantTLS {
 				require.Equal(t, true, overlay["tls"])

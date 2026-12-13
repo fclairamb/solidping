@@ -196,6 +196,11 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 	}
 
 	if err := h.svc.DeleteIntegration(req.Context(), orgSlug, connectionUID); err != nil {
+		// Checks take their broker from it (issue #1410): the message names them.
+		if errors.Is(err, ErrIntegrationInUse) {
+			return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
+		}
+
 		return h.handleError(writer, req, err)
 	}
 
@@ -286,8 +291,6 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeOrganizationNotFound, "Organization not found")
 	case errors.Is(err, ErrConnectionNotFound):
 		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeIntegrationNotFound, "Connection not found")
-	case errors.Is(err, ErrIntegrationInUse):
-		return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
 	case errors.Is(err, ErrInvalidConnectionType):
 		return h.WriteValidationError(writer, "Invalid connection type", []base.ValidationErrorField{
 			{Name: fieldNameType, Message: "Type must be one of: slack, discord, webhook, email, freebox, kubernetes"},

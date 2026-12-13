@@ -49,13 +49,17 @@ const (
 	// KeyConnectionUID names an MQTT integration whose broker settings the
 	// check uses instead of its own (issue #1410).
 	KeyConnectionUID = "connectionUid"
-	// KeyHost, KeyPort, KeyUsername, KeyPassword, KeyTLS and KeyVerifySsl are
-	// the broker settings a connectionUid replaces.
-	KeyHost      = "host"
-	KeyPort      = "port"
-	KeyUsername  = "username"
-	KeyPassword  = "password"
-	KeyTLS       = "tls"
+	// KeyHost is a broker setting a connectionUid replaces.
+	KeyHost = "host"
+	// KeyPort is a broker setting a connectionUid replaces.
+	KeyPort = "port"
+	// KeyUsername is a broker setting a connectionUid replaces.
+	KeyUsername = "username"
+	// KeyPassword is a broker setting a connectionUid replaces.
+	KeyPassword = "password"
+	// KeyTLS is a broker setting a connectionUid replaces.
+	KeyTLS = "tls"
+	// KeyVerifySsl is a broker setting a connectionUid replaces.
 	KeyVerifySsl = keyVerifySsl
 
 	// MaxOutputPaths caps `outputPaths`.
