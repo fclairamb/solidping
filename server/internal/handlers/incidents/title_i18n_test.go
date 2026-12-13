@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 )
 
 // Every generated-title key the server stores must exist in each dash0
@@ -23,7 +24,7 @@ func TestTitleKeysExistInDashboardLocales(t *testing.T) {
 		TitleKeySLOFastBurn, TitleKeySLOSlowBurn,
 	}
 
-	for _, lang := range []string{"en", "fr", "de", "es", "zh"} {
+	for _, lang := range i18n.Supported() {
 		path := filepath.Join("..", "..", "..", "..", "web", "dash0", "src", "locales", lang, "incidents.json")
 
 		content, err := os.ReadFile(path)

@@ -41,6 +41,8 @@ test.describe("Lazy locales", () => {
     expect(chunks).not.toContain("de");
     expect(chunks).not.toContain("es");
     expect(chunks).not.toContain("zh");
+    expect(chunks).not.toContain("pt-BR");
+    expect(chunks).not.toContain("pt-PT");
   });
 
   test("a Chinese visitor sees Simplified Chinese on first paint and loads only the zh chunk", async ({
@@ -59,6 +61,8 @@ test.describe("Lazy locales", () => {
     expect(chunks).not.toContain("fr");
     expect(chunks).not.toContain("de");
     expect(chunks).not.toContain("es");
+    expect(chunks).not.toContain("pt-BR");
+    expect(chunks).not.toContain("pt-PT");
   });
 
   test("switching to de updates the UI without a reload and requests the de chunk", async ({

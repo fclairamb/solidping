@@ -1,0 +1,99 @@
+{
+  "supportMessage": {
+    "subjectNewMessage": "Nova mensagem em {channel} de {from}",
+    "subjectNewThread": "Novo tópico de suporte em {channel} de {from}",
+    "channel": "Canal: {channel}",
+    "from": "De:     {from}",
+    "folded_one": "…e {count} mensagem a mais neste tópico desde a última notificação.",
+    "folded_other": "…e {count} mensagens a mais neste tópico desde a última notificação.",
+    "replyWarning": "Responder a esta notificação NÃO chega ao remetente — abra o tópico para lhe responder."
+  },
+  "userRegistered": {
+    "subject": "Novo registo: {email} ({method})",
+    "intro": "Um novo utilizador acabou de se registar nesta instância do SolidPing.",
+    "email": "E-mail:  {email}",
+    "name": "Nome:    {name}",
+    "method": "Método:  {method}",
+    "methods": {
+      "password": "palavra-passe",
+      "invite": "convite"
+    },
+    "org": "Organização: {orgs}",
+    "orgs": "Organização: {orgs}",
+    "noOrg": "Organização: nenhuma"
+  },
+  "test": {
+    "subject": "Teste das notificações para o operador",
+    "intro": "Este é um teste das notificações para o operador desta instância do SolidPing.",
+    "works": "Se está a ler esta mensagem, a rota por onde chegou funciona.",
+    "requestedBy": "Solicitado por {email}."
+  },
+  "watchdogRegion": {
+    "subjectDark": "A região {region} está às escuras",
+    "subjectStalled": "A região {region} está bloqueada",
+    "subjectRecovered": "A região {region} recuperou após {duration}",
+    "darkHeadline_one": "a região \"{region}\" está ÀS ESCURAS (nenhum worker ativo) desde {since}: {count} trabalho atribuído, {overdue} atrasado",
+    "darkHeadline_other": "a região \"{region}\" está ÀS ESCURAS (nenhum worker ativo) desde {since}: {count} trabalhos atribuídos, {overdue} atrasados",
+    "organizations_one": "{count} organização",
+    "organizations_other": "{count} organizações",
+    "darkChecks_one": "{count} monitor de {orgs} corre apenas a partir desta região e não está a correr; cada uma dessas organizações foi notificada por e-mail.",
+    "darkChecks_other": "{count} monitores de {orgs} correm apenas a partir desta região e não estão a correr; cada uma dessas organizações foi notificada por e-mail.",
+    "moved_one": "{count} monitor colocado automaticamente foi movido para outra região.",
+    "moved_other": "{count} monitores colocados automaticamente foram movidos para outra região.",
+    "darkRemediation": "Resolução: trazer de volta um worker para \"{region}\", ou {command}.",
+    "liveWorkers_one": "{count} worker ativo",
+    "liveWorkers_other": "{count} workers ativos",
+    "stalledHeadline_one": "a região \"{region}\" está bloqueada: {workers}, mas {count} trabalho atrasado, o mais antigo desde {since}",
+    "stalledHeadline_other": "a região \"{region}\" está bloqueada: {workers}, mas {count} trabalhos atrasados, o mais antigo desde {since}",
+    "stalledCause": "Os workers batem, mas não reclamam trabalhos. As organizações não foram notificadas.",
+    "stalledInspect": "Inspecionar: GET /api/v1/system/regions/health e, em seguida, os registos dos workers.",
+    "recovered_one": "A região \"{region}\" está novamente saudável após {duration} ({phase} desde {since}). {count} organização foi informada.",
+    "recovered_other": "A região \"{region}\" está novamente saudável após {duration} ({phase} desde {since}). {count} organizações foram informadas.",
+    "phase": {
+      "dark": "às escuras",
+      "stalled": "bloqueada"
+    }
+  },
+  "watchdogDigest": {
+    "allClear_one": "Tudo em ordem — {count} anomalia recuperada",
+    "allClear_other": "Tudo em ordem — {count} anomalias recuperadas",
+    "anomalies_one": "{count} anomalia da plataforma",
+    "anomalies_other": "{count} anomalias da plataforma",
+    "critical_one": ", {count} crítica",
+    "critical_other": ", {count} críticas",
+    "recovered_one": " (+{count} recuperada)",
+    "recovered_other": " (+{count} recuperadas)",
+    "generatedAt": "Gerado em {date}",
+    "anomaliesTitle": "ANOMALIAS",
+    "severity": {
+      "info": "INFO",
+      "warning": "AVISO",
+      "critical": "CRÍTICO"
+    },
+    "new": "NOVA",
+    "stillBroken": "AINDA ATIVA desde {date}",
+    "fix": "correção: {remediation}",
+    "recoveredTitle": "RECUPERADAS",
+    "clearAgain": "{fingerprint} — limpar novamente (vista pela primeira vez em {date})",
+    "failuresTitle": "FALHAS DOS DETETORES (estas anomalias NÃO puderam ser avaliadas nesta execução)"
+  },
+  "aiRepair": {
+    "subject": "Monitor reparado: {check}",
+    "intro": "O SolidPing reparou o script do monitor \"{check}\" (versão {version}).",
+    "reason": {
+      "drifted": "Reparação por IA: o script divergiu",
+      "error": "Reparação por IA: o script divergiu: {error}",
+      "step": "Reparação por IA: o script divergiu no passo {step}"
+    },
+    "diff": "Diff:",
+    "review": "Rever ou anular: {link}"
+  },
+  "smsDestinationProbing": {
+    "subject": "Sondagem de destinos SMS de {org}",
+    "intro_one": "{count} envio SMS de uma organização foi recusado pela lista de países permitidos (SP_SMS_ALLOWED_COUNTRIES) em {minutes} minutos: provável sondagem de SMS pumping.",
+    "intro_other": "{count} envios SMS de uma organização foram recusados pela lista de países permitidos (SP_SMS_ALLOWED_COUNTRIES) em {minutes} minutos: provável sondagem de SMS pumping.",
+    "org": "Organização: {org}",
+    "prefixes": "Prefixos: {prefixes}",
+    "blocked": "Os seus códigos de verificação de telefone e WhatsApp serão recusados durante os próximos {minutes} minutos."
+  }
+}

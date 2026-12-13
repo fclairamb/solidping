@@ -1,0 +1,245 @@
+{
+  "unknownCheck": "Monitor desconhecido",
+  "someone": "Alguém",
+  "checkLink": "<a href=\"{url}\">{check}</a>",
+  "channel": {
+    "slack": "Slack",
+    "discord": "Discord",
+    "telegram": "Telegram",
+    "mattermost": "Mattermost",
+    "email": "email",
+    "phone": "telefone"
+  },
+  "via": {
+    "slack": "via Slack",
+    "discord": "via Discord",
+    "telegram": "via Telegram",
+    "mattermost": "via Mattermost",
+    "email": "por email",
+    "phone": "por telefone"
+  },
+  "pill": {
+    "down": "Em baixo",
+    "recovered": "Recuperado",
+    "checkDeleted": "Monitor eliminado",
+    "checkDisabled": "Monitor desativado",
+    "escalated": "Escalonado",
+    "reopened": "Reaberto",
+    "comment": "Comentário",
+    "acknowledged": "Confirmado",
+    "unacknowledged": "Confirmação retirada",
+    "stillDown": "Ainda em baixo",
+    "budgetBurning": "A consumir orçamento",
+    "burnCleared": "Consumo normalizado",
+    "degraded": "Degradado",
+    "degradedClosed": "Degradação encerrada",
+    "degradedCleared": "Degradação resolvida"
+  },
+  "labels": {
+    "type": "Tipo",
+    "startedAt": "Iniciado em",
+    "resolvedAt": "Resolvido em",
+    "duration": "Duração",
+    "incidentId": "ID do incidente",
+    "failureCount": "Número de falhas",
+    "relapseCount": "Número de reincidências",
+    "failedChecks": "Monitores com falha",
+    "cause": "Causa",
+    "downFrom": "Em baixo desde",
+    "backAt": "De volta em",
+    "closedAt": "Encerrado em",
+    "via": "Via",
+    "ackAt": "Em",
+    "acknowledgedBy": "Confirmado por",
+    "acknowledgedAt": "Confirmado em",
+    "withdrawnBy": "Retirado por",
+    "from": "De",
+    "until": "Até",
+    "objective": "Objetivo",
+    "policy": "Política",
+    "lastWindow": "Última janela de {window}",
+    "budgetGoneBy": "Orçamento esgotado em",
+    "burnRate": "Taxa de consumo",
+    "burnRateLast": "Taxa de consumo, última janela de {window}",
+    "budgetLeft": "Orçamento restante",
+    "threshold": "Limite",
+    "budgetRemaining": "Orçamento restante",
+    "projectedExhaustion": "Esgotamento previsto",
+    "detectedOn": "Detetado em",
+    "peakBurnRate": "Taxa de consumo máxima",
+    "burnRateNow": "Taxa de consumo atual",
+    "failures": "Falhas",
+    "slowProbes": "Sondas lentas",
+    "window": "Janela",
+    "currentStatus": "Estado atual",
+    "monitor": "Monitor",
+    "chartWindow": "Gráfico desta janela"
+  },
+  "regions": {
+    "failingFrom": "Com falhas em",
+    "failedFrom": "Falhou desde",
+    "count_one": "({count} de {total} regiões)",
+    "count_other": "({count} de {total} regiões)"
+  },
+  "created": {
+    "title": "{check} está em baixo",
+    "titleCause": "{check} está em baixo: {cause}",
+    "preheader": "Em baixo desde {since}.",
+    "preheaderRegions": "Em baixo desde {since}, observado a partir de {regions}."
+  },
+  "resolved": {
+    "title": "{check} está de volta",
+    "titleAfter": "{check} está de volta após {duration}",
+    "downFor": "Ficou em baixo durante {duration}.",
+    "passing": "Os monitores voltaram a passar. Não há nada a fazer.",
+    "leadDuration": "Ficou em baixo durante <strong>{duration}</strong>. Não há nada a fazer.",
+    "deletedSubject": "{check} foi eliminado, incidente encerrado",
+    "deletedTitle": "{check} foi eliminado",
+    "deletedPreheader": "{check} foi eliminado, pelo que o incidente foi encerrado.",
+    "deletedBody": "O monitor foi eliminado, pelo que este incidente foi encerrado. Isso não significa que tenha havido recuperação.",
+    "disabledSubject": "{check} foi desativado, incidente encerrado",
+    "disabledTitle": "{check} foi desativado",
+    "disabledPreheader": "{check} foi desativado, pelo que o incidente foi encerrado.",
+    "disabledBody": "O monitor foi desativado, pelo que este incidente foi encerrado. Não significa que tenha havido recuperação.",
+    "textTitle": "{check} recuperou-se",
+    "textBody": "O incidente de {check} foi resolvido."
+  },
+  "escalated": {
+    "subject": "{check} continua em baixo, incidente escalonado",
+    "preheader_one": "Continua em baixo após {count} falha, pelo que foi escalonado.",
+    "preheader_other": "Continua em baixo após {count} falhas, pelo que foi escalonado.",
+    "title": "{check} continua em baixo",
+    "lead": "Ninguém o confirmou a tempo, pelo que foi escalonado.",
+    "textTitle": "Incidente de {check} escalonado",
+    "textBody": "O incidente de {check} foi escalonado."
+  },
+  "reopened": {
+    "title": "{check} está em baixo novamente",
+    "preheader": "{check} voltou a ficar em baixo após uma breve recuperação.",
+    "lead": "Ficou operacional por um breve período e voltou a falhar.",
+    "leadRelapses_one": "Ficou operacional por um breve período e voltou a falhar ({count} reincidência até agora).",
+    "leadRelapses_other": "Ficou operacional por um breve período e voltou a falhar ({count} reincidências até agora).",
+    "textTitle": "Incidente de {check} reaberto (reincidência n.º {relapse})",
+    "textBody": "O incidente de {check} foi reaberto após uma breve recuperação."
+  },
+  "comment": {
+    "subject": "{author} comentou em {check}",
+    "preheader": "{author} deixou uma nota no incidente de {check}.",
+    "title": "{author} comentou em {check}",
+    "posted": "Publicado {via}.",
+    "textTitle": "Novo comentário em {check}",
+    "textBody": "{author} comentou no incidente de {check}:",
+    "textBodyVia": "{author} comentou {via} no incidente de {check}:"
+  },
+  "acknowledged": {
+    "title": "{actor} assumiu {check}",
+    "preheader": "{actor} assumiu o incidente. O escalonamento parou e o incidente continua aberto.",
+    "lead": "O escalonamento parou. O incidente continua aberto até que os monitores voltem a passar.",
+    "textTitle": "Incidente de {check} confirmado",
+    "textBody": "{actor} confirmou o incidente de {check}. O escalonamento parou: ninguém mais precisa assumir.",
+    "textBodyVia": "{actor} confirmou {via} o incidente de {check}. O escalonamento parou: ninguém mais precisa assumir.",
+    "textStillOpen": "O incidente continua aberto: confirmar indica que alguém está a tratar dele, não que foi resolvido."
+  },
+  "unacknowledged": {
+    "title": "{check} volta a ficar sem responsável",
+    "preheader": "{actor} retirou a confirmação. O incidente volta a ficar sem responsável e o escalonamento é retomado.",
+    "lead": "<strong>{actor}</strong> retirou a confirmação. O escalonamento é retomado de onde parou. As chamadas já enviadas não são repetidas.",
+    "leadVia": "<strong>{actor}</strong> retirou a confirmação {via}. O escalonamento é retomado de onde parou. As chamadas já enviadas não são repetidas.",
+    "textTitle": "{check} volta a ficar sem responsável",
+    "textBody": "{actor} retirou a confirmação do incidente de {check}. Ninguém está a tratar dele.",
+    "textBodyVia": "{actor} retirou a confirmação {via} do incidente de {check}. Ninguém está a tratar dele.",
+    "textResume": "O escalonamento retoma o passo que a confirmação interrompeu, pelo que as chamadas já enviadas não são repetidas."
+  },
+  "reminder": {
+    "subject": "{check} continua em baixo e ninguém assumiu",
+    "title": "{check} continua em baixo",
+    "lead": "{reminder}. Ninguém assumiu ainda.",
+    "textBody": "{reminder}. Ninguém assumiu este incidente ainda.",
+    "ackStopsReminders": "«Assumo o incidente» também interrompe estes lembretes.",
+    "sentence": "Em baixo há {duration}, sem confirmação",
+    "sentenceSeq": "Em baixo há {duration}, sem confirmação (lembrete {seq})",
+    "duration": {
+      "minutes": "{n} min",
+      "hours": "{n} h",
+      "days": "{n} d",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "daysHours": "{days} d {hours} h"
+    }
+  },
+  "burn": {
+    "policy": {
+      "fast": "Consumo rápido",
+      "slow": "Consumo lento"
+    },
+    "severity": {
+      "critical": "crítico",
+      "warning": "aviso"
+    },
+    "exhausted": "esgotado",
+    "notWithinWindow": "fora desta janela",
+    "duration": {
+      "minutes": "{n}m",
+      "hours": "{n}h",
+      "days": "{n}d",
+      "hoursMinutes": "{hours}h{minutes}m",
+      "daysHours": "{days}d{hours}h"
+    }
+  },
+  "burnCreated": {
+    "subject": "{policy}: {slo} a {rate}",
+    "preheader": "A política {policy} foi acionada a {rate}. Restam {budget} de orçamento.",
+    "preheaderExhausted": "A política {policy} foi acionada a {rate}. O orçamento de erro está esgotado.",
+    "title": "{slo} está a consumir o orçamento de erro rapidamente",
+    "lead": "Está a consumir o orçamento <strong>{rate}</strong> mais depressa do que a taxa sustentável. Não está necessariamente em baixo neste momento, mas não consegue manter este ritmo.",
+    "policyValue": "{policy}, {severity}, acima de {threshold}",
+    "textTitle": "{slo} está a consumir o orçamento de erro",
+    "textBody": "A política {policy} foi acionada: o objetivo está a consumir o seu orçamento de erro a {rate} em {long}, e continua acima em {short}.",
+    "policyText": "{policy} - {severity}",
+    "burnRateText": "{rate} em {long}, {shortRate} em {short}"
+  },
+  "burnResolved": {
+    "subject": "{slo} voltou a ficar abaixo de {threshold}",
+    "preheader": "Taxa de consumo novamente abaixo de {threshold}. Restam {budget} de orçamento.",
+    "preheaderExhausted": "Taxa de consumo novamente abaixo de {threshold}. O orçamento de erro está esgotado.",
+    "title": "{slo} deixou de consumir",
+    "lead": "A taxa de consumo ficou abaixo de {threshold} durante {short}. O orçamento já consumido não volta.",
+    "rateOver": "{rate} em {long}",
+    "textBody": "As duas janelas da política {policy} permaneceram abaixo de {threshold} durante {short} seguidos, pelo que o alerta foi resolvido.",
+    "notReturned": "O orçamento consumido não é devolvido - apenas a taxa de consumo desceu."
+  },
+  "degraded": {
+    "failures_one": "{count} falha nas últimas {slots} sondas ({availability}% de disponibilidade)",
+    "failures_other": "{count} falhas nas últimas {slots} sondas ({availability}% de disponibilidade)",
+    "failuresNoAvailability_one": "{count} falha nas últimas {slots} sondas",
+    "failuresNoAvailability_other": "{count} falhas nas últimas {slots} sondas",
+    "slow_one": "{count} das últimas {slots} sondas demorou mais de {ms}ms",
+    "slow_other": "{count} das últimas {slots} sondas demoraram mais de {ms}ms",
+    "both": "{failures} e {slow}",
+    "pattern": "foi detetado um padrão intermitente",
+    "currentlyUp": "Neste momento, está operacional.",
+    "currentlyNotUp": "Neste momento, não está operacional.",
+    "recentProbes": "sondas recentes",
+    "failureLine": "{reason} (regra: {threshold} de {window} sondas)",
+    "slowLine": "{reason} (regra: {threshold} de {window} sondas acima de {ms}ms)"
+  },
+  "degradedCreated": {
+    "subject": "{check} está degradado: {reason}",
+    "title": "{check} está degradado",
+    "lead": "Continua a falhar ou a ficar lento, sem estar em baixo tempo suficiente para contar como indisponibilidade.",
+    "openChart": "Abrir o gráfico",
+    "notOutage": "Não é uma indisponibilidade: cada falha foi seguida de um sucesso antes do fim do período de confirmação."
+  },
+  "degradedResolved": {
+    "title": "{check} está estável novamente",
+    "turnedOffSubject": "{check}: deteção de degradação desativada",
+    "turnedOffPreheader": "A deteção de degradação foi desativada em {check}, pelo que o episódio de degradação foi encerrado.",
+    "preheader": "{check} está estável há tempo suficiente para encerrar o episódio de degradação.",
+    "turnedOffTitle": "Deteção de degradação desativada para {check}",
+    "turnedOffLead": "O episódio de degradação aberto foi encerrado. Isso não significa que tenha havido recuperação.",
+    "leadDuration": "Ficou instável durante <strong>{duration}</strong>. Não há nada a fazer.",
+    "lead": "Não há nada a fazer.",
+    "turnedOffText": "A deteção de degradação foi desativada neste monitor, pelo que o episódio de degradação aberto foi encerrado. Isso não significa que tenha havido recuperação.",
+    "textBody": "A condição de degradação está ausente há tempo suficiente para encerrar o episódio.",
+    "historyKept": "As falhas e as respostas lentas registadas permanecem no histórico do monitor - apenas o padrão parou."
+  }
+}

@@ -156,9 +156,10 @@ func acceptedLanguage(header string) string {
 	}
 
 	for _, tag := range tags {
-		// Exact only: "*" has no language, and Base would guess one.
-		if base, confidence := tag.Base(); confidence == language.Exact {
-			if lang := i18n.Normalize(base.String()); lang != "" {
+		// Exact only: "*" has no language, and Base would guess one (and
+		// strip the region, which Normalize needs for pt-BR vs pt-PT).
+		if _, confidence := tag.Base(); confidence == language.Exact {
+			if lang := i18n.Normalize(tag.String()); lang != "" {
 				return lang
 			}
 		}

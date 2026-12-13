@@ -1,0 +1,43 @@
+{
+  "title": "Dependências",
+  "dependsOn": "Depende de",
+  "dependsOnHelp": "Este monitor falha quando estes falham",
+  "dependedOnBy": "É dependência de",
+  "dependedOnByHelp": "Estes falham quando este falha",
+  "addDependency": "Adicionar dependência",
+  "saveDependency": "Guardar",
+  "cancel": "Cancelar",
+  "kind": "Tipo",
+  "kindHard": "Rígida",
+  "kindSoft": "Flexível",
+  "kindHardTooltip": "A falha deste pai suprime a chamada neste monitor",
+  "kindSoftTooltip": "Informativa — a chamada continua a ser feita",
+  "description": "Descrição",
+  "descriptionPlaceholder": "Opcional — qual é a relação?",
+  "noDependencies": "Nenhuma dependência configurada. Utilize Editar para adicionar um pai e começar o agrupamento de incidentes em cascata.",
+  "noParents": "Ainda não há monitores pais — escolha um abaixo.",
+  "noDependents": "Ainda nada depende deste monitor.",
+  "unknownCheck": "Monitor desconhecido",
+  "editDependencies": "Editar dependências",
+  "viewInTree": "Mostrar este monitor na árvore de dependências",
+  "remove": "Remover dependência",
+  "removeConfirmTitle": "Remover a dependência de {{parent}}?",
+  "removeConfirmBody": "Isto interrompe o agrupamento de incidentes em cascata desta ligação.",
+  "removeConfirmAction": "Remover",
+  "errors": {
+    "cycle": "Isto criaria um ciclo: {{path}}",
+    "duplicate": "Já é um pai.",
+    "notFound": "Monitor não encontrado.",
+    "self": "Um monitor não pode depender de si próprio.",
+    "generic": "Falha ao adicionar dependência."
+  },
+  "pickCheck": "Escolha um monitor…",
+  "searchChecks": "Pesquisar monitores…",
+  "noMatches": "Sem resultados.",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "Confirma mais depressa do que {{parent}} consegue detetar",
+      "body": "A confirmação de {{current}}s deste monitor é inferior aos {{recommended}}s de que o pai rígido {{parent}} pode precisar para notar a mesma indisponibilidade. Nada está partido: enquanto o pai ainda valida, o incidente deste monitor é retido para que apenas um relatório seja enviado — mas isso significa que uma chamada aqui pode chegar depois de {{current}}s."
+    }
+  }
+}

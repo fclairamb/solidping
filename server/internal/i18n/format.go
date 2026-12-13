@@ -17,11 +17,13 @@ import (
 //
 //nolint:gochecknoglobals // immutable after package initialization.
 var printers = map[string]*message.Printer{
-	LangEnglish: message.NewPrinter(language.English),
-	LangFrench:  message.NewPrinter(language.French),
-	LangGerman:  message.NewPrinter(language.German),
-	LangSpanish: message.NewPrinter(language.Spanish),
-	LangChinese: message.NewPrinter(language.Chinese),
+	LangEnglish:      message.NewPrinter(language.English),
+	LangFrench:       message.NewPrinter(language.French),
+	LangGerman:       message.NewPrinter(language.German),
+	LangSpanish:      message.NewPrinter(language.Spanish),
+	LangChinese:      message.NewPrinter(language.Chinese),
+	LangPortugueseBR: message.NewPrinter(language.BrazilianPortuguese),
+	LangPortuguesePT: message.NewPrinter(language.EuropeanPortuguese),
 }
 
 // monthKeys are the catalog leaf names of the months, January first.

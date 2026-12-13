@@ -18,7 +18,15 @@ export function displayLocale(i18n: LanguageState): string {
     if (!candidate) continue;
     try {
       const [tag] = Intl.getCanonicalLocales(candidate);
-      if (tag) return tag.split("-")[0];
+      // Portuguese ships as two regional catalogs: keep the region tag so
+      // Intl formats numbers and dates per variant. Other languages keep
+      // their primary subtag, as before.
+      if (tag) {
+        const upper = tag.toUpperCase();
+        if (upper === "PT-BR") return "pt-BR";
+        if (upper === "PT-PT") return "pt-PT";
+        return tag.split("-")[0];
+      }
     } catch {
       // Not a language tag: try the next candidate, then the fallback.
     }

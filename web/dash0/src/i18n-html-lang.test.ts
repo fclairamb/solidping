@@ -35,8 +35,13 @@ describe("<html lang> follows the rendered language", () => {
     expect(document.documentElement.lang).toBe("zh");
   });
 
-  it("stays English for a language the app does not ship", async () => {
+  it("uses the full region tag for a shipped regional variant", async () => {
     await i18n.changeLanguage("pt-BR");
-    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.lang).toBe("pt-BR");
+  });
+
+  it("maps bare pt to pt-PT", async () => {
+    await i18n.changeLanguage("pt");
+    expect(document.documentElement.lang).toBe("pt-PT");
   });
 });
