@@ -34,6 +34,14 @@ var statusSubscriberUpdateSample = map[string]struct{ title, body string }{
 	i18n.LangGerman:  {"Erhöhte Fehlerraten", "Wir untersuchen erhöhte Fehlerraten bei der API."},
 	i18n.LangSpanish: {"Tasas de error elevadas", "Estamos investigando tasas de error elevadas en la API."},
 	i18n.LangChinese: {"错误率升高", "我们正在排查 API 错误率升高的问题。"},
+	i18n.LangPortugueseBR: {
+		"Taxas de erro elevadas",
+		"Estamos investigando taxas de erro elevadas na API.",
+	},
+	i18n.LangPortuguesePT: {
+		"Taxas de erro elevadas",
+		"Estamos a investigar taxas de erro elevadas na API.",
+	},
 }
 
 // statusSubscriberUpdateFixture covers the incident-opened/update/resolved

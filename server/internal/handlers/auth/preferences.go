@@ -15,7 +15,8 @@ const keyPreferences = "preferences"
 
 // Preference validation errors (PATCH /auth/me answers 400 VALIDATION_ERROR).
 var (
-	ErrUnsupportedLocale = errors.New("locale must be one of en, fr, de, es, zh")
+	ErrUnsupportedLocale = errors.New("locale must be one of " + strings.Join(i18n.Supported(), ", "))
+
 	ErrInvalidTimezone   = errors.New("timezone must be an IANA zone name, e.g. Europe/Paris")
 	ErrInvalidWindow     = errors.New("dashboardWindow must be one of 24h, 7d, 30d")
 	ErrInvalidGlanceRows = errors.New("glanceRows must be one of 10, 25, 50, 100")

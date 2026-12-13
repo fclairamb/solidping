@@ -1,0 +1,217 @@
+{
+  "duration": {
+    "hours_one": "{count} hora",
+    "hours_other": "{count} horas",
+    "days_one": "{count} dia",
+    "days_other": "{count} dias"
+  },
+  "registration": {
+    "subject": "Confirme sua conta SolidPing",
+    "preheader": "Um clique para confirmar seu endereço e concluir a configuração do SolidPing.",
+    "title": "Confirme sua conta",
+    "intro": "Você está quase lá. Clique abaixo para confirmar sua conta SolidPing e concluir a configuração.",
+    "introText": "Você está quase lá. Confirme sua conta SolidPing para concluir a configuração:",
+    "cta": "Confirmar conta",
+    "expiry": "Este link de confirmação expira em {expiresIn}. Se você não se cadastrou no SolidPing, pode ignorar este e-mail com segurança."
+  },
+  "welcome": {
+    "title": "Bem-vindo ao SolidPing",
+    "preheader": "Sua conta está pronta. Adicione seu primeiro monitor em um minuto.",
+    "lead": "Sua conta está pronta. Três coisas levam cinco minutos e tornam o SolidPing útil:",
+    "addCheck": {
+      "label": "1. Adicione um monitor",
+      "detail": "Um site, uma API, um registro DNS, um job cron..."
+    },
+    "getAlerted": {
+      "label": "2. Receba alertas",
+      "detail": "O e-mail já funciona. Adicione Slack, SMS ou uma ligação telefônica se quiser ser acordado."
+    },
+    "shareStatus": {
+      "label": "3. Compartilhe o status",
+      "detail": "Uma página de status informa aos seus usuários o que está acontecendo antes que eles perguntem."
+    },
+    "cta": "Abrir seu painel",
+    "help": "Dúvidas? Responda a este e-mail. Uma pessoa real lê cada resposta.",
+    "introText": "Obrigado por se juntar ao SolidPing. Vamos ajudar você a manter seus serviços saudáveis e avisar no momento em que algo der errado.",
+    "helpText": "Precisa de ajuda para começar? Basta responder a este e-mail."
+  },
+  "passwordReset": {
+    "subject": "Redefina sua senha do SolidPing",
+    "preheader": "Defina uma nova senha. O link expira em {expiresIn}.",
+    "title": "Redefina sua senha",
+    "intro": "Recebemos uma solicitação para redefinir sua senha do SolidPing. Clique abaixo para definir uma nova.",
+    "introText": "Recebemos uma solicitação para redefinir sua senha do SolidPing. Redefina-a aqui:",
+    "cta": "Redefinir senha",
+    "expiry": "Este link de redefinição expira em {expiresIn}. Se você não solicitou uma redefinição de senha, pode ignorar este e-mail com segurança. Sua senha não será alterada."
+  },
+  "passwordResetSSO": {
+    "preheader": "Você entra no SolidPing com {providers}. Defina uma senha abaixo.",
+    "intro": "Recebemos uma solicitação para redefinir sua senha do SolidPing. Normalmente você entra no SolidPing com <strong>{providers}</strong>. Pode continuar assim ou definir uma senha com o link abaixo.",
+    "introText": "Recebemos uma solicitação para redefinir sua senha do SolidPing. Normalmente você entra no SolidPing com {providers}. Pode continuar assim ou definir uma senha aqui:",
+    "cta": "Definir senha",
+    "expiry": "Este link de redefinição expira em {expiresIn}. Se você não fez esta solicitação, pode ignorar este e-mail com segurança. Nada será alterado e você pode continuar entrando com {providers}."
+  },
+  "securityNotice": {
+    "preheader": "Alterado em {date}. Se não foi você, aja agora.",
+    "warning": "Se não foi você, contate imediatamente seu administrador. Sua conta pode estar comprometida."
+  },
+  "passwordChanged": {
+    "subject": "Sua senha do SolidPing foi alterada",
+    "title": "Sua senha foi alterada",
+    "body": "Esta é uma confirmação de que sua senha do SolidPing foi alterada em {date}."
+  },
+  "emailChanged": {
+    "subject": "Seu endereço de e-mail do SolidPing foi alterado",
+    "title": "Seu endereço de e-mail foi alterado",
+    "body": "O endereço de e-mail da sua conta SolidPing foi alterado de {oldEmail} para {newEmail} em {date}.",
+    "newAddress": "Agora você entra com {newEmail}. Este endereço não receberá mais os e-mails da conta."
+  },
+  "deviceTokenCreated": {
+    "subject": "Um dispositivo foi conectado à sua conta SolidPing",
+    "preheader": "{client} agora tem um token de API para {org}.",
+    "title": "Um novo token de dispositivo foi criado",
+    "body": "Você aprovou o acesso de um dispositivo em {date}. O aplicativo que se identifica como \"{client}\" recebeu um token de API para a organização {org}, válido por 90 dias.",
+    "requester": "A solicitação foi aberta a partir do endereço IP {ip}.",
+    "revoke": "Se você não iniciou este acesso você mesmo, revogue o token agora na página de tokens da sua conta:",
+    "cta": "Revisar meus tokens"
+  },
+  "passkeyAdded": {
+    "subject": "Uma chave de acesso foi adicionada à sua conta SolidPing",
+    "preheader": "\"{name}\" agora pode entrar na sua conta.",
+    "title": "Uma nova chave de acesso foi adicionada",
+    "body": "Uma chave de acesso chamada \"{name}\" foi adicionada à sua conta SolidPing em {date}. Ela permite entrar em todas as organizações da conta.",
+    "revoke": "Se você não a adicionou você mesmo, remova-a agora na página de segurança da sua conta e altere sua senha:",
+    "cta": "Revisar minhas chaves de acesso"
+  },
+  "totpEnabled": {
+    "subject": "A autenticação de dois fatores foi ativada na sua conta SolidPing",
+    "preheader": "Agora o login pede um código de um aplicativo autenticador.",
+    "title": "A autenticação de dois fatores foi ativada",
+    "body": "A autenticação de dois fatores foi ativada na sua conta SolidPing em {date}. Agora o login pede um código do aplicativo autenticador com o qual ela foi configurada.",
+    "revoke": "Se você não a ativou você mesmo, contate imediatamente seu administrador e altere sua senha:",
+    "cta": "Revisar a segurança da minha conta"
+  },
+  "totpDisabled": {
+    "subject": "A autenticação de dois fatores foi desativada na sua conta SolidPing",
+    "preheader": "O login não pede mais um código de um aplicativo autenticador.",
+    "title": "A autenticação de dois fatores foi desativada",
+    "body": "A autenticação de dois fatores foi desativada na sua conta SolidPing em {date}. O login não pede mais um código de um aplicativo autenticador.",
+    "revoke": "Se você não a desativou você mesmo, contate imediatamente seu administrador, altere sua senha e ative-a novamente:",
+    "cta": "Revisar a segurança da minha conta"
+  },
+  "discordLinked": {
+    "subject": "Uma conta Discord foi vinculada à sua conta SolidPing",
+    "preheader": "Agora ela pode ser usada para entrar na sua conta.",
+    "title": "Uma conta Discord foi vinculada",
+    "body": "Uma conta Discord foi vinculada à sua conta SolidPing em {date}. Agora o login com Discord abre sua conta.",
+    "revoke": "Se você não a vinculou você mesmo, contate imediatamente seu administrador para removê-la. Você pode alterar sua senha na página de segurança:",
+    "cta": "Alterar minha senha"
+  },
+  "telegramLinked": {
+    "subject": "Uma conta Telegram foi vinculada à sua conta SolidPing",
+    "preheader": "Agora ela pode ser usada para entrar na sua conta.",
+    "title": "Uma conta Telegram foi vinculada",
+    "body": "Uma conta Telegram foi vinculada à sua conta SolidPing em {date}. Agora o login com Telegram abre sua conta.",
+    "revoke": "Se não foi você, remova-a nas suas configurações de notificação e altere sua senha:",
+    "cta": "Abrir minhas configurações de notificação"
+  },
+  "contactAdded": {
+    "subject": "Um método de notificação foi adicionado à sua conta SolidPing",
+    "preheader": "As páginas de incidentes de {org} agora também vão para lá.",
+    "title": "Um método de notificação foi adicionado",
+    "body": "Em {date}, {value} foi adicionado aos seus métodos de notificação em {org}. As páginas de incidentes desta organização agora também vão para lá.",
+    "revoke": "Se não foi você, remova-o nas suas configurações de notificação e altere sua senha:",
+    "cta": "Abrir minhas configurações de notificação"
+  },
+  "contactVerifyCode": {
+    "subject": "Seu código de verificação do SolidPing: {code}",
+    "preheader": "Confirme este endereço para receber alertas de incidentes de {org}.",
+    "title": "Confirme este endereço de e-mail",
+    "body": "A conta SolidPing {account} pediu para receber os alertas de incidentes de {org} neste endereço. Digite este código no SolidPing para confirmar:",
+    "expiry": "O código expira em 10 minutos.",
+    "ignore": "Se você não esperava este e-mail, ignore-o: nenhum alerta será enviado a este endereço."
+  },
+  "invitation": {
+    "subject": "Você foi convidado a entrar em {org} no SolidPing",
+    "preheader": {
+      "admin": "Entre em {org} como administrador. O convite expira em {expiresIn}.",
+      "user": "Entre em {org} como usuário. O convite expira em {expiresIn}.",
+      "viewer": "Entre em {org} como leitor. O convite expira em {expiresIn}."
+    },
+    "title": "Você foi convidado para {org}",
+    "body": {
+      "byInviter": {
+        "admin": "{inviter} convidou você para entrar em <strong>{org}</strong> no SolidPing como <strong>administrador</strong>.",
+        "user": "{inviter} convidou você para entrar em <strong>{org}</strong> no SolidPing como <strong>usuário</strong>.",
+        "viewer": "{inviter} convidou você para entrar em <strong>{org}</strong> no SolidPing como <strong>leitor</strong>."
+      },
+      "anonymous": {
+        "admin": "Você foi convidado a entrar em <strong>{org}</strong> no SolidPing como <strong>administrador</strong>.",
+        "user": "Você foi convidado a entrar em <strong>{org}</strong> no SolidPing como <strong>usuário</strong>.",
+        "viewer": "Você foi convidado a entrar em <strong>{org}</strong> no SolidPing como <strong>leitor</strong>."
+      }
+    },
+    "bodyText": {
+      "byInviter": {
+        "admin": "{inviter} convidou você para entrar em {org} no SolidPing como administrador.",
+        "user": "{inviter} convidou você para entrar em {org} no SolidPing como usuário.",
+        "viewer": "{inviter} convidou você para entrar em {org} no SolidPing como leitor."
+      },
+      "anonymous": {
+        "admin": "Você foi convidado a entrar em {org} no SolidPing como administrador.",
+        "user": "Você foi convidado a entrar em {org} no SolidPing como usuário.",
+        "viewer": "Você foi convidado a entrar em {org} no SolidPing como leitor."
+      }
+    },
+    "cta": "Aceitar convite",
+    "acceptText": "Aceite seu convite:",
+    "expiry": "Este convite expira em {expiresIn}. Se você não o esperava, pode ignorar este e-mail com segurança."
+  },
+  "membershipRequest": {
+    "subject": "Nova solicitação de adesão de {requester} em {org}",
+    "preheader": "{requester} está aguardando que um administrador aprove o acesso.",
+    "title": "Nova solicitação de adesão",
+    "body": "<strong>{requester}</strong> ({email}) pediu para entrar em <strong>{org}</strong> no SolidPing.",
+    "bodyText": "{requester} ({email}) pediu para entrar em {org} no SolidPing.",
+    "quotedMessage": "\"{message}\"",
+    "cta": "Revisar solicitações pendentes",
+    "why": "Você está recebendo este e-mail porque é administrador de {org}."
+  },
+  "membershipDecision": {
+    "approved": {
+      "subject": "Sua solicitação para entrar em {org} foi aprovada",
+      "preheader": "Sua solicitação para entrar em {org} foi aprovada.",
+      "title": "Solicitação de adesão aprovada",
+      "body": {
+        "admin": "Sua solicitação para entrar em <strong>{org}</strong> no SolidPing foi aprovada. Agora você é membro com o papel <strong>administrador</strong>.",
+        "user": "Sua solicitação para entrar em <strong>{org}</strong> no SolidPing foi aprovada. Agora você é membro com o papel <strong>usuário</strong>.",
+        "viewer": "Sua solicitação para entrar em <strong>{org}</strong> no SolidPing foi aprovada. Agora você é membro com o papel <strong>leitor</strong>."
+      },
+      "bodyText": {
+        "admin": "Sua solicitação para entrar em {org} no SolidPing foi aprovada. Agora você é membro com o papel administrador.",
+        "user": "Sua solicitação para entrar em {org} no SolidPing foi aprovada. Agora você é membro com o papel usuário.",
+        "viewer": "Sua solicitação para entrar em {org} no SolidPing foi aprovada. Agora você é membro com o papel leitor."
+      },
+      "cta": "Abrir {org}"
+    },
+    "rejected": {
+      "subject": "Sua solicitação para entrar em {org} foi rejeitada",
+      "preheader": "Sua solicitação para entrar em {org} foi rejeitada.",
+      "title": "Solicitação de adesão rejeitada",
+      "body": "Sua solicitação para entrar em <strong>{org}</strong> no SolidPing foi rejeitada.",
+      "bodyText": "Sua solicitação para entrar em {org} no SolidPing foi rejeitada.",
+      "reasonIntro": "Motivo informado pelo administrador:",
+      "retry": "Você pode enviar uma nova solicitação após o período de espera."
+    }
+  },
+  "personalOrg": {
+    "name": "Organização de {firstName}"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} agora exige autenticação de dois fatores",
+    "preheader": "Configure um aplicativo autenticador ou uma chave de acesso para continuar usando-a.",
+    "title": "A autenticação de dois fatores agora é obrigatória",
+    "body": "{org} agora exige autenticação de dois fatores de todos os seus membros. Até que você configure um aplicativo autenticador ou uma chave de acesso, não será possível usar esta organização no SolidPing.",
+    "cta": "Configurar autenticação de dois fatores"
+  }
+}

@@ -16,6 +16,11 @@ describe("displayLocale", () => {
     expect(displayLocale({ resolvedLanguage: "fr", language: "fr" })).toBe("fr");
   });
 
+  test("keeps the full region tag for the Portuguese variants", () => {
+    expect(displayLocale({ resolvedLanguage: "pt-BR", language: "pt-BR" })).toBe("pt-BR");
+    expect(displayLocale({ resolvedLanguage: "pt-PT", language: "pt-PT" })).toBe("pt-PT");
+  });
+
   test("reduces a regional tag to its primary language", () => {
     expect(displayLocale({ resolvedLanguage: "fr", language: "fr-CA" })).toBe("fr");
     expect(displayLocale({ language: "fr-CA" })).toBe("fr");

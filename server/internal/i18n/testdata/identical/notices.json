@@ -1,8 +1,5 @@
 {
   "notices.watchdogDigest.anomaliesTitle": {"fr": "same word"},
-  "notices.watchdogDigest.severity.info": {
-    "fr": "the same abbreviation",
-    "de": "the same abbreviation",
-    "es": "the same abbreviation"
-  }
+  "notices.watchdogDigest.severity.info": {"fr": "the same abbreviation", "de": "the same abbreviation", "es": "the same abbreviation", "pt-BR": "severity label, kept as INFO in both variants", "pt-PT": "severity label, kept as INFO in both variants"},
+  "notices.aiRepair.diff": {"pt-BR": "technical term for a code diff", "pt-PT": "technical term for a code diff"}
 }
