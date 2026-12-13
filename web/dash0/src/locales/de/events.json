@@ -96,6 +96,7 @@
     "org.two_factor_requirement.enabled": "Zwei-Faktor-Pflicht aktiviert",
     "org.two_factor_requirement.disabled": "Zwei-Faktor-Pflicht deaktiviert",
     "org.access_review.completed": "Zugriffsprüfung abgeschlossen",
+    "org.audit_log.exported": "Audit-Protokoll exportiert",
     "auth.token_misuse": "Missbrauchsversuch mit Token",
     "auth.impersonation_started": "Identitätsübernahme gestartet",
     "auth.email_changed": "E-Mail-Adresse geändert",
@@ -214,6 +215,12 @@
       "check": "Check",
       "manifest": "Konfigurationsmanifest",
       "organization": "Organisation"
+    },
+    "export": {
+      "button": "Exportieren",
+      "csv": "CSV-Datei",
+      "ndjson": "NDJSON-Datei",
+      "error": "Der Export ist fehlgeschlagen"
     }
   }
 }

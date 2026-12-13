@@ -96,6 +96,7 @@
     "org.two_factor_requirement.enabled": "Two-Factor Requirement Enabled",
     "org.two_factor_requirement.disabled": "Two-Factor Requirement Disabled",
     "org.access_review.completed": "Access Review Completed",
+    "org.audit_log.exported": "Audit Log Exported",
     "auth.token_misuse": "Token Misuse Attempt",
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",
@@ -214,6 +215,12 @@
       "check": "Check",
       "manifest": "Config manifest",
       "organization": "Organization"
+    },
+    "export": {
+      "button": "Export",
+      "csv": "CSV file",
+      "ndjson": "NDJSON file",
+      "error": "The export failed"
     }
   }
 }
