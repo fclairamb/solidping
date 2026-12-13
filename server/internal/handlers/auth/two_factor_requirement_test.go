@@ -80,7 +80,7 @@ func (w *twoFactorWorld) events(t *testing.T, eventType models.EventType) []*mod
 	return events
 }
 
-func emailRecipients(t *testing.T, ctx context.Context, dbSvc db.Service) []string {
+func emailRecipients(ctx context.Context, t *testing.T, dbSvc db.Service) []string {
 	t.Helper()
 
 	jobs, err := dbSvc.ListJobs(ctx, nil, 0)
@@ -240,14 +240,14 @@ func TestOrgSettingsTwoFactorRequirement(t *testing.T) {
 	r.Equal(admin.UID, enabled[0].Payload["actorUid"])
 	r.EqualValues(2, enabled[0].Payload["membersWithoutTwoFactor"])
 
-	r.ElementsMatch([]string{"nofactor1@acme.com", "nofactor2@acme.com"}, emailRecipients(t, w.ctx, w.dbSvc),
+	r.ElementsMatch([]string{"nofactor1@acme.com", "nofactor2@acme.com"}, emailRecipients(w.ctx, t, w.dbSvc),
 		"one email per member without a second factor, none for the others")
 
 	// Enabling again is no change: no second event, no second round of mail.
 	_, err = w.svc.UpdateOrgSettings(w.as(admin), w.org.Slug, UpdateOrgSettingsRequest{RequireTwoFactor: &on})
 	r.NoError(err)
 	r.Len(w.events(t, models.EventTypeOrgTwoFactorRequirementEnabled), 1)
-	r.Len(emailRecipients(t, w.ctx, w.dbSvc), 2)
+	r.Len(emailRecipients(w.ctx, t, w.dbSvc), 2)
 
 	off := false
 	updated, err = w.svc.UpdateOrgSettings(w.as(admin), w.org.Slug, UpdateOrgSettingsRequest{RequireTwoFactor: &off})

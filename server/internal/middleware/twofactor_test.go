@@ -136,17 +136,17 @@ func TestRequireAuthTwoFactorRequirement(t *testing.T) {
 		want   int
 	}{
 		{"blocked on the requiring org", noFactor, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusForbidden},
-		{"blocked on a user route of a strict session", noFactor, http.MethodGet, "/api/v1/auth/tokens", http.StatusForbidden},
+		{"blocked on a strict user route", noFactor, http.MethodGet, "/api/v1/auth/tokens", http.StatusForbidden},
 		{"me stays reachable", noFactor, http.MethodGet, "/api/v1/auth/me", http.StatusOK},
 		{"logout stays reachable", noFactor, http.MethodPost, "/api/v1/auth/logout", http.StatusOK},
 		{"totp setup stays reachable", noFactor, http.MethodPost, "/api/v1/auth/2fa/setup", http.StatusOK},
 		{"totp confirm stays reachable", noFactor, http.MethodPost, "/api/v1/auth/2fa/confirm", http.StatusOK},
-		{"passkey registration stays reachable", noFactor, http.MethodPost, "/api/v1/auth/passkeys/register/begin", http.StatusOK},
+		{"passkey begin", noFactor, http.MethodPost, "/api/v1/auth/passkeys/register/begin", http.StatusOK},
 		{"change password stays reachable", noFactor, http.MethodPost, "/api/v1/auth/change-password", http.StatusOK},
 		{"switch org stays reachable", noFactor, http.MethodPost, "/api/v1/auth/switch-org", http.StatusOK},
 		{"an org that does not require 2FA", noFactor, http.MethodGet, "/api/v1/orgs/relaxed/checks", http.StatusOK},
 		{"a relaxed session on a user route", relaxedSession, http.MethodGet, "/api/v1/auth/tokens", http.StatusOK},
-		{"an unknown org is left to the org middleware", noFactor, http.MethodGet, "/api/v1/orgs/ghost/checks", http.StatusOK},
+		{"an unknown org is left alone", noFactor, http.MethodGet, "/api/v1/orgs/ghost/checks", http.StatusOK},
 		{"a member with TOTP passes", withTOTP, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusOK},
 		{"a member with a passkey passes", passkeyToken, http.MethodGet, "/api/v1/orgs/strict/checks", http.StatusOK},
 	}

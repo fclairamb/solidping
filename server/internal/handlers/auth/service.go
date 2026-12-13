@@ -408,13 +408,13 @@ type UserInfo struct {
 	// requires two-factor authentication and the user has no second factor
 	// yet (spec 2026-12-13-10). Like MustChangePassword it rides on every
 	// login-shaped response and on /auth/me, so the dashboard routes to the
-	// enrolment page instead of tripping TWO_FACTOR_REQUIRED. omitempty: only
+	// enrollment page instead of tripping TWO_FACTOR_REQUIRED. omitempty: only
 	// meaningful when true.
 	TwoFactorEnrollmentRequired bool `json:"twoFactorEnrollmentRequired,omitempty"`
 }
 
 // sessionUserInfo is newUserInfo for a session bound to org (nil for an
-// org-less one): it adds the org's two-factor enrolment requirement.
+// org-less one): it adds the org's two-factor enrollment requirement.
 func (s *Service) sessionUserInfo(
 	ctx context.Context, user *models.User, role string, org *models.Organization,
 ) *UserInfo {
@@ -4842,11 +4842,7 @@ func (s *Service) UpdateOrgSettings(
 	// Validated BEFORE the first write: a refused embed origin or reminder
 	// interval must refuse the whole PATCH, not land a 400 after the fields
 	// above it were saved.
-	if validErr := validateOrgSettingsEnums(&req); validErr != nil {
-		return nil, validErr
-	}
-
-	if validErr := s.validateRequireTwoFactor(ctx, req.RequireTwoFactor); validErr != nil {
+	if validErr := s.validateOrgSettings(ctx, &req); validErr != nil {
 		return nil, validErr
 	}
 
@@ -4893,6 +4889,16 @@ func (s *Service) UpdateOrgSettings(
 	}
 
 	return s.GetOrgSettings(ctx, orgSlug)
+}
+
+// validateOrgSettings checks a settings PATCH before anything is written: the
+// range and enum fields, then the two-factor requirement.
+func (s *Service) validateOrgSettings(ctx context.Context, req *UpdateOrgSettingsRequest) error {
+	if err := validateOrgSettingsEnums(req); err != nil {
+		return err
+	}
+
+	return s.validateRequireTwoFactor(ctx, req.RequireTwoFactor)
 }
 
 // validateOrgSettingsEnums checks the range and enum fields of a settings

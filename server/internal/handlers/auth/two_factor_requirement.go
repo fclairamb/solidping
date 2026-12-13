@@ -145,7 +145,7 @@ func (s *Service) orgParameterRequiresTwoFactor(ctx context.Context, orgUID stri
 	return value, nil
 }
 
-// TwoFactorEnrollmentRequired reports whether the user must enrol a second
+// TwoFactorEnrollmentRequired reports whether the user must enroll a second
 // factor before using the org: it requires one and the user has none.
 func (s *Service) TwoFactorEnrollmentRequired(ctx context.Context, user *models.User, orgUID string) bool {
 	if user == nil || user.TOTPEnabled {
@@ -174,7 +174,7 @@ func (s *Service) TwoFactorEnrollmentRequiredForSlug(ctx context.Context, user *
 // Paths a member blocked by the two-factor requirement may still reach,
 // besides the ones the password rotation already exempts.
 const (
-	// PathTOTPSetup starts the TOTP enrolment.
+	// PathTOTPSetup starts the TOTP enrollment.
 	PathTOTPSetup = "/api/v1/auth/2fa/setup"
 	// PathTOTPConfirm finishes it.
 	PathTOTPConfirm = "/api/v1/auth/2fa/confirm"
@@ -195,7 +195,7 @@ const (
 //
 //   - /auth/me, logout and signing the current session out: discovering the
 //     state and leaving it.
-//   - the TOTP enrolment and passkey registration endpoints, plus the passkey
+//   - the TOTP enrollment and passkey registration endpoints, plus the passkey
 //     list the security page shows: the way out of the block.
 //   - change-password: a user flagged for both must be able to do both.
 //   - switch-org: a member of several orgs keeps using the ones that do not

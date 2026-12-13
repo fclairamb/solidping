@@ -173,9 +173,9 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 	// as the rotation gate, but org-scoped: a member without a second factor
 	// keeps full access to the orgs that do not require one. The org is the
 	// :org path param, else the one the credential is bound to.
-	req = req.WithContext(auth.WithTwoFactorMemo(req.Context()))
+	ctx := auth.WithTwoFactorMemo(req.Context())
 	if !auth.IsTwoFactorEnrollmentExempt(req.Method, req.URL.Path) &&
-		m.authService.TwoFactorEnrollmentRequiredForSlug(req.Context(), user, requestOrgSlug(req, claims)) {
+		m.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, requestOrgSlug(req, claims)) {
 		return nil, &authFailure{
 			status: http.StatusForbidden, code: base.ErrorCodeTwoFactorRequired,
 			message: auth.TwoFactorRequiredMessage,
@@ -211,8 +211,7 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		return nil, &authFailure{status: http.StatusForbidden, code: code, message: denied}
 	}
 
-	// Add claims and user to context
-	ctx := req.Context()
+	// Add claims and user to context (ctx already carries the two-factor memo)
 	ctx = context.WithValue(ctx, base.ContextKeyClaims, claims)
 	ctx = context.WithValue(ctx, base.ContextKeyUser, user)
 	// Name the audit actor now that the credential is known. A personal
