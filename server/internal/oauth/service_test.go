@@ -209,17 +209,17 @@ func TestRefreshTokenRotationInvalidatesPrior(t *testing.T) {
 	require.NoError(t, err)
 
 	// Rotate once: a fresh pair is issued.
-	rotated, err := f.svc.ExchangeRefreshToken(f.ctx, first.RefreshToken, f.client.ClientID)
+	rotated, err := f.svc.ExchangeRefreshToken(f.ctx, first.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err)
 	require.NotEmpty(t, rotated.RefreshToken)
 	require.NotEqual(t, first.RefreshToken, rotated.RefreshToken)
 
 	// The prior refresh token is now invalid.
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, first.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, first.RefreshToken, f.client.ClientID, "")
 	require.ErrorIs(t, err, errInvalidGrant)
 
 	// The new one still works.
-	_, err = f.svc.ExchangeRefreshToken(f.ctx, rotated.RefreshToken, f.client.ClientID)
+	_, err = f.svc.ExchangeRefreshToken(f.ctx, rotated.RefreshToken, f.client.ClientID, "")
 	require.NoError(t, err)
 }
 
