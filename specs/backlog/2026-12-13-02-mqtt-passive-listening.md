@@ -53,6 +53,22 @@ host, port, username and TLS settings),
 `lease_worker_uid`, `lease_expires_at`, `listening_since`, `connected`, `last_error`,
 `updated_at`. The lease makes one worker of the region the holder and the others standby.
 
+### Why a listener table (decided by Florent, 2026-12-13)
+
+Two alternatives were weighed and set aside:
+
+- **State on the integration row.** A check with explicit host settings has no integration, one
+  integration used from two regions needs two leases, and a write every pass would race with
+  settings edits.
+- **No table, reuse `check_jobs`.** The listening check as an ordinary scheduled job that reads
+  the worker's in-memory listener: no migration, no lease, agents almost for free. Rejected
+  because a listener is a thing of its own, with its own state and, later, its own settings. It
+  also delays detection when jobs move between workers, and opens one connection per worker.
+
+`check_listeners` is the home of what is specific to listening. A later inbound listener (a bound
+IP and port that devices push to, as `heartbeatpush` does today from server settings) would be a
+row of another `type` with its address in new columns. None is added now.
+
 ### Migration
 
 One new table and no change to an existing one. It goes as a `SECTION: check-listeners` in the
