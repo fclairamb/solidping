@@ -624,6 +624,7 @@
     "slowUtilization_one": "Spitzenauslastung des {{count}} Platzes für langsame Checks",
     "slowUtilization_other": "Spitzenauslastung der {{count}} Plätze für langsame Checks",
     "warnAt": "Warnung ab {{percent}} %",
+    "runnersValue": "{{value}} Plätze",
     "overHour": "Last über die Stunde",
     "overHourHelp": "Die meistbelastete Sekunde jeder Minute, in belegten Plätzen. Die gestrichelte Linie zeigt die Plätze: Ein Balken darüber bedeutet, dass Checks auf ihren Start warten. Ein Balken über 70 % der Plätze wird als Warnung dargestellt.",
     "minuteLoad": "Minute {{minute}}: {{load}} Plätze",

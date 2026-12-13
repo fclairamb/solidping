@@ -624,6 +624,7 @@
     "slowUtilization_one": "Uso en el pico del {{count}} ejecutor abierto a los checks lentos",
     "slowUtilization_other": "Uso en el pico de los {{count}} ejecutores abiertos a los checks lentos",
     "warnAt": "Aviso por encima del {{percent}} %",
+    "runnersValue": "{{value}} ejecutores",
     "overHour": "Carga a lo largo de la hora",
     "overHourHelp": "El segundo más cargado de cada minuto, en ejecutores ocupados. La línea discontinua son los ejecutores: una barra por encima significa que hay checks esperando para empezar. Una barra por encima del 70 % de los ejecutores se muestra como aviso.",
     "minuteLoad": "Minuto {{minute}}: {{load}} ejecutores",

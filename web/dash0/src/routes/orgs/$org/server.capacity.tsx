@@ -198,6 +198,8 @@ function RegionCard({
           <UtilizationBar
             label={t("server:capacity.utilization")}
             utilization={utilization}
+            load={sizing.peakBusy}
+            total={sizing.capacity}
             testId={`capacity-utilization-${slug}`}
           />
         )}
@@ -207,6 +209,8 @@ function RegionCard({
               count: sizing.capacity - sizing.fastLaneReserved,
             })}
             utilization={slowUtilization}
+            load={sizing.slowPeakBusy ?? 0}
+            total={sizing.capacity - sizing.fastLaneReserved}
             testId={`capacity-slow-utilization-${slug}`}
           />
         )}
@@ -240,30 +244,85 @@ function RegionCard({
   );
 }
 
-// UTILIZATION_TICKS are the percentages labelled under a utilization bar.
-const UTILIZATION_TICKS = [0, 20, 40, 60, 80, 100];
+// UTILIZATION_TICKS are the percentages labelled under a utilization bar,
+// beside the warning mark (labelled on its own). Ticks too close to the mark
+// are left out so the labels never overlap.
+const UTILIZATION_TICKS = [0, 20, 40, 60, 80, 100].filter(
+  (tick) => Math.abs(tick - WARN_UTILIZATION * 100) >= 15,
+);
 
 // UtilizationBar: the busiest second against the runners, with a percentage
-// axis and the 70 % mark past which "add" is advised.
+// axis below and the runner counts above it: the peak at the end of the bar,
+// the 70 % mark past which "add" is advised, and the runners at the end.
 function UtilizationBar({
   label,
   utilization,
+  load,
+  total,
   testId,
 }: {
   label: string;
   utilization: number;
+  load: number;
+  total: number;
   testId: string;
 }) {
   const { t } = useTranslation(["server"]);
   const pct = Math.min(100, utilization * 100);
   const over = utilization > WARN_UTILIZATION;
+  const warnPct = WARN_UTILIZATION * 100;
+  const warnRunners = Math.round(WARN_UTILIZATION * total * 10) / 10;
+  // The peak's label is dropped where it would sit on another one.
+  const showLoad = Math.abs(pct - warnPct) >= 8 && pct <= 92;
 
   return (
     <div className="space-y-1" data-testid={testId}>
       <div className="flex justify-between gap-2 text-xs text-muted-foreground">
-        <span>{label}</span>
-        <span className="tabular-nums">
-          {t("server:capacity.warnAt", { percent: WARN_UTILIZATION * 100 })}
+        <span>
+          {label}{" "}
+          <span
+            className={cn(
+              "font-semibold tabular-nums",
+              over ? "text-status-warning" : "text-foreground",
+            )}
+            data-testid={`${testId}-value`}
+          >
+            {Math.round(utilization * 100)} %
+          </span>
+        </span>
+        <span className="shrink-0 tabular-nums">
+          {t("server:capacity.warnAt", { percent: warnPct })}
+        </span>
+      </div>
+      <div
+        className="relative h-4 text-[10px] text-muted-foreground tabular-nums"
+        data-testid={`${testId}-runners`}
+      >
+        {showLoad && (
+          <span
+            className={cn(
+              "absolute top-0 font-semibold",
+              pct < 4 ? "left-0" : "-translate-x-1/2",
+              over ? "text-status-warning" : "text-foreground",
+            )}
+            style={pct < 4 ? undefined : { left: `${pct}%` }}
+            title={t("server:capacity.runnersValue", { value: load.toFixed(1) })}
+          >
+            {load.toFixed(1)}
+          </span>
+        )}
+        <span
+          className="absolute top-0 -translate-x-1/2"
+          style={{ left: `${warnPct}%` }}
+          title={t("server:capacity.runnersValue", { value: warnRunners })}
+        >
+          {warnRunners}
+        </span>
+        <span
+          className="absolute right-0 top-0"
+          title={t("server:capacity.runnersValue", { value: total })}
+        >
+          {total}
         </span>
       </div>
       <div
@@ -300,6 +359,12 @@ function UtilizationBar({
             {tick} %
           </span>
         ))}
+        <span
+          className="absolute top-0 -translate-x-1/2 font-semibold text-foreground"
+          style={{ left: `${warnPct}%` }}
+        >
+          {warnPct} %
+        </span>
       </div>
     </div>
   );

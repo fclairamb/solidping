@@ -624,6 +624,7 @@
     "slowUtilization_one": "Utilisation au pic du {{count}} exécuteur ouvert aux checks lents",
     "slowUtilization_other": "Utilisation au pic des {{count}} exécuteurs ouverts aux checks lents",
     "warnAt": "Alerte au-delà de {{percent}} %",
+    "runnersValue": "{{value}} exécuteurs",
     "overHour": "Charge sur l'heure",
     "overHourHelp": "Seconde la plus chargée de chaque minute, en exécuteurs occupés. La ligne pointillée représente les exécuteurs : une barre au-dessus signifie que des checks attendent pour démarrer. Une barre au-delà de 70 % des exécuteurs est en alerte.",
     "minuteLoad": "Minute {{minute}} : {{load}} exécuteurs",
