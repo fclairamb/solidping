@@ -2183,6 +2183,27 @@ func (s *Service) ListChecksByTunnelCheckUID(
 	return checks, nil
 }
 
+// ListChecksByConnectionUID returns the org's non-deleted checks of checkType
+// whose config names the given integration as their connectionUid.
+func (s *Service) ListChecksByConnectionUID(
+	ctx context.Context, orgUID, checkType, connectionUID string,
+) ([]*models.Check, error) {
+	var checks []*models.Check
+
+	if err := s.db.NewSelect().
+		Model(&checks).
+		Where("organization_uid = ?", orgUID).
+		Where("type = ?", checkType).
+		Where("deleted_at IS NULL").
+		Where("config->>'connectionUid' = ?", connectionUID).
+		Order("slug ASC").
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	return checks, nil
+}
+
 // ListChecksByBrokerCheckUID returns the org's non-deleted checks whose config
 // references the given broker check (spec 2026-12-13-07).
 func (s *Service) ListChecksByBrokerCheckUID(

@@ -468,6 +468,11 @@ func (s *Service) configValidationErrors(
 		errs = append(errs, err)
 	}
 
+	// An mqtt check's MQTT integration reference (issue #1410).
+	if err := s.validateMQTTConnectionConfig(ctx, orgUID, checkType, effective); err != nil {
+		errs = append(errs, err)
+	}
+
 	// Listening through a broker check (spec 2026-12-13-07): both ends of
 	// the `brokerCheckUid` reference.
 	if err := s.validateBrokerConfig(ctx, orgUID, checkType, effective, checkRegions); err != nil {

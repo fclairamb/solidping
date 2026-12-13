@@ -1417,6 +1417,36 @@ carries `valuesTruncated: true`.
 "the broker sent a message larger than the 1 MiB limit". The check refuses it before reading it,
 so a broker cannot exhaust the worker's memory. Device status messages are a few KiB.
 
+**Broker from an MQTT integration** (`connectionUid`): instead of its own broker settings, a
+check can name an [MQTT integration](../configuration/notifications.md#mqtt) of its organization.
+Ten checks on one broker then share one set of settings, and a password change is made once.
+
+```yaml
+type: mqtt
+config:
+  connectionUid: 0190c0de-0000-7000-8000-000000000001
+  mode: subscribe
+  topic: zigbee2mqtt/kitchen-sensor
+```
+
+- `connectionUid` replaces `host`, `port`, `username`, `password`, `tls` and `verifySsl`:
+  setting it with any of them is refused. `topic`, `mode`, `timeout`, the subscribe-mode options
+  and `tunnelCheckUid` stay on the check.
+- The integration's broker URL gives the host, the port (1883, or 8883 for `mqtts://`) and TLS;
+  its username, password and "Skip TLS certificate verification" apply too. Its client ID, topics,
+  QoS and retain option are not used: the check keeps its own random client ID.
+- The settings are read at each run, so a change on the integration applies at the next run. The
+  password never appears in the check's config, and is masked in its results.
+- Saving requires an enabled MQTT integration of the check's organization. If the integration is
+  disabled later, or the deployment's integration policy forbids the `mqtt` type, each run reports
+  an error. An integration that checks use cannot be deleted: the API answers `409` and names them.
+- The checks run on agents too: the settings travel sealed to the agent.
+- On the hosted service, an integration's broker URL must be a public address, so a broker on a
+  private network cannot be an integration. Such a check keeps its own host settings and runs on
+  an agent.
+- `sp checks validate` applies the exclusivity rule offline; that the integration exists is checked
+  by `POST /api/v1/orgs/:org/checks/validate` only, as for `${param:}` references.
+
 **Usable by other checks** (`shareConnection: true`) makes the check keep its connection to the
 broker open between runs, instead of opening a new one each time. Each run then probes the
 broker on that connection, and reports `connectionReused`, `connectedSince` and the number of
@@ -1428,6 +1458,7 @@ periods.
 |------------|--------|
 | Regions | Only the regions of SolidPing's own workers. A check that runs on a [private location](./private-locations.md) cannot share its connection yet |
 | Client ID | Left empty, SolidPing generates one per connection. A fixed `clientId` works with one region only: a broker allows one connection per client ID |
+| Broker from an integration | Combines with `connectionUid`: a change on the integration reopens the connection at the next run |
 | Deleting, or turning the option off | Refused while listening checks use the check: move or delete them first |
 
 ### MQTT listening {#mqtt-listening}

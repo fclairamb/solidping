@@ -5904,6 +5904,9 @@ paths:
       tags: [Channels]
       summary: Delete a notification channel
       operationId: deleteChannel
+      description: >-
+        Refused with 409 CONFLICT, naming the checks in the title, when mqtt
+        checks take their broker from this MQTT integration (`connectionUid`).
       security:
         - bearerAuth: []
       parameters:
@@ -5918,6 +5921,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /api/v1/orgs/{org}/channels/{uid}/rotate-secret:
     post:

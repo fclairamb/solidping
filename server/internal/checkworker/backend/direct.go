@@ -12,6 +12,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/baselinecapture"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/configpatch"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -37,6 +38,9 @@ type DirectBackend struct {
 	// deployment, where secrets are plaintext in the public config and no
 	// envelope exists to open.
 	creds credentials.Service
+	// cfg carries the integration policy applied when an mqtt check's
+	// connectionUid is resolved. nil allows every integration type.
+	cfg *config.Config
 }
 
 // NewDirectBackend creates a DirectBackend. creds may be nil (tests, or a
@@ -56,6 +60,12 @@ func NewDirectBackend(
 		events:      events,
 		creds:       creds,
 	}
+}
+
+// SetConfig gives the backend the deployment config whose integration policy
+// applies to the integrations checks reference (issue #1410).
+func (b *DirectBackend) SetConfig(cfg *config.Config) {
+	b.cfg = cfg
 }
 
 // Register registers or updates a worker in the database.
@@ -179,13 +189,28 @@ func (b *DirectBackend) mergeClaimedSecrets(
 // job.Config here: the worker's per-job log line prints Config, and a password
 // pulled out of a parameter has no business being in the worker's logs. The
 // overlay is folded in at the last moment, by CheckWorker.materializeConfig.
+//
+// An mqtt check's connectionUid is resolved here too, into the broker settings
+// of its integration (issue #1410), and joins the same overlay.
 func (b *DirectBackend) resolveParamRefs(ctx context.Context, job *models.CheckJob) error {
 	overlay, err := checkjobsvc.ParamOverlay(ctx, b.dbService, job.OrganizationUID, job.Config)
 	if err != nil {
 		return err
 	}
 
+	connOverlay, err := checkjobsvc.ConnectionOverlay(ctx, checkjobsvc.ConnectionSource{
+		Store: b.dbService, Creds: b.creds, Config: b.cfg,
+	}, job.OrganizationUID, job.Type, job.Config)
+	if err != nil {
+		return err
+	}
+
+	for key, value := range connOverlay {
+		overlay[key] = value
+	}
+
 	job.ParamOverlay = overlay
+	job.OverlaySecretValues = checkjobsvc.ConnectionSecretValues(connOverlay)
 
 	return nil
 }

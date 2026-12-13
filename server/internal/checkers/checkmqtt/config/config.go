@@ -46,13 +46,34 @@ const (
 	keyVerifySsl          = "verifySsl"
 	keyOutputPaths        = "outputPaths"
 
+	// KeyConnectionUID names an MQTT integration whose broker settings the
+	// check uses instead of its own (issue #1410).
+	KeyConnectionUID = "connectionUid"
+	// KeyHost is a broker setting a connectionUid replaces.
+	KeyHost = "host"
+	// KeyPort is a broker setting a connectionUid replaces.
+	KeyPort = "port"
+	// KeyUsername is a broker setting a connectionUid replaces.
+	KeyUsername = "username"
+	// KeyPassword is a broker setting a connectionUid replaces.
+	KeyPassword = "password"
+	// KeyTLS is a broker setting a connectionUid replaces.
+	KeyTLS = "tls"
+	// KeyVerifySsl is a broker setting a connectionUid replaces.
+	KeyVerifySsl = keyVerifySsl
+
 	// MaxOutputPaths caps `outputPaths`.
 	MaxOutputPaths = 32
 )
 
 // MQTTConfig holds the configuration for MQTT broker health checks.
 type MQTTConfig struct {
-	Host     string        `json:"host"`
+	// ConnectionUID names an integration of type mqtt of the check's
+	// organization. The server resolves it into the broker settings below at
+	// the claim and dispatch boundary; it is exclusive with them.
+	ConnectionUID string `json:"connectionUid,omitempty"`
+
+	Host     string        `json:"host,omitempty"`
 	Port     int           `json:"port,omitempty"`
 	Username string        `json:"username,omitempty"`
 	Password string        `json:"password,omitempty"`
@@ -97,6 +118,12 @@ func (c *MQTTConfig) SkipTLSVerify() bool {
 //
 //nolint:cyclop // Configuration parsing requires checking multiple field types
 func (c *MQTTConfig) FromMap(configMap map[string]any) error {
+	if uid, ok := configMap[KeyConnectionUID].(string); ok {
+		c.ConnectionUID = uid
+	} else if configMap[KeyConnectionUID] != nil {
+		return checkerdef.NewConfigError(KeyConnectionUID, "must be a string")
+	}
+
 	if host, ok := configMap["host"].(string); ok {
 		c.Host = host
 	} else if configMap["host"] != nil {
@@ -228,8 +255,12 @@ func (c *MQTTConfig) outputPathsFromMap(configMap map[string]any) error {
 
 // GetConfig returns the configuration as a map.
 func (c *MQTTConfig) GetConfig() map[string]any {
-	cfg := map[string]any{
-		"host": c.Host,
+	cfg := map[string]any{}
+
+	if c.ConnectionUID != "" {
+		cfg[KeyConnectionUID] = c.ConnectionUID
+	} else {
+		cfg["host"] = c.Host
 	}
 
 	if c.Port != 0 && c.Port != DefaultPort {
@@ -301,7 +332,12 @@ func (c *MQTTConfig) addSubscribeConfig(cfg map[string]any) {
 
 // Validate checks if the configuration is valid.
 func (c *MQTTConfig) Validate() error {
-	if c.Host == "" {
+	if c.ConnectionUID != "" {
+		if field := c.brokerFieldSet(); field != "" {
+			return checkerdef.NewConfigErrorf(
+				field, "cannot be combined with %s: the MQTT integration holds the broker settings", KeyConnectionUID)
+		}
+	} else if c.Host == "" {
 		return checkerdef.NewRequiredConfigError("host")
 	}
 
@@ -322,6 +358,50 @@ func (c *MQTTConfig) Validate() error {
 		return c.validateSubscribe()
 	default:
 		return checkerdef.NewConfigErrorf(keyMode, "must be %q or %q", ModeRoundtrip, ModeSubscribe)
+	}
+}
+
+// brokerFieldSet returns the first broker setting the config sets, or "".
+func (c *MQTTConfig) brokerFieldSet() string {
+	fields := []struct {
+		key string
+		set bool
+	}{
+		{KeyHost, c.Host != ""},
+		{KeyPort, c.Port != 0},
+		{KeyUsername, c.Username != ""},
+		{KeyPassword, c.Password != ""},
+		{KeyTLS, c.TLS},
+		{KeyVerifySsl, c.VerifySsl != nil},
+	}
+
+	for _, f := range fields {
+		if f.set {
+			return f.key
+		}
+	}
+
+	return ""
+}
+
+// SchemaExclusiveGroups implements checkerdef.SchemaExclusiveGrouper: an mqtt
+// check takes its broker either from its own host or from an integration.
+func (c *MQTTConfig) SchemaExclusiveGroups() [][]string {
+	return [][]string{{KeyConnectionUID, KeyHost}}
+}
+
+// SchemaBaselines implements checkerdef.SchemaBaseliner: the integration
+// shape, with no host.
+func (c *MQTTConfig) SchemaBaselines() []map[string]any {
+	return []map[string]any{{KeyConnectionUID: "00000000-0000-0000-0000-000000000000"}}
+}
+
+// SchemaNotes implements checkerdef.SchemaNoter.
+func (c *MQTTConfig) SchemaNotes() []string {
+	return []string{
+		"`connectionUid` (the UID of an MQTT integration of the organization) replaces `host`, " +
+			"`port`, `username`, `password`, `tls` and `verifySsl`; it cannot be combined with them. " +
+			"The server resolves it into the integration's broker settings at each run.",
 	}
 }
 

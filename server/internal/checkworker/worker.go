@@ -394,6 +394,7 @@ func NewCheckWorker(
 	directBackend := backend.NewDirectBackend(
 		dbService, checkJobSvc, incidentSvc, svc.EventNotifier, svc.Credentials,
 	)
+	directBackend.SetConfig(cfg)
 	worker := newCheckWorker(cfg, directBackend)
 	worker.dbService = dbService
 	worker.services = svc
@@ -1274,7 +1275,8 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	}
 
 	if len(checkJob.ParamOverlay) == 0 && !secretref.ContainsInConfig(checkJob.Config) {
-		checkJob.ResolvedRefValues = secretref.ReferenceValues(template, checkJob.Config)
+		checkJob.ResolvedRefValues = appendMissing(
+			secretref.ReferenceValues(template, checkJob.Config), checkJob.OverlaySecretValues)
 
 		return nil
 	}
@@ -1320,16 +1322,26 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	// ${env:…} values are known exactly; ${param:…} ones arrived resolved, in
 	// the overlay, and are read back against the template.
 	values := secretref.ReferenceValues(template, resolved)
-	for _, value := range envValues {
-		if !slices.Contains(values, value) {
-			values = append(values, value)
-		}
-	}
+	values = appendMissing(values, envValues)
+	// The password an mqtt check's connectionUid resolved to replaces no
+	// reference, so ReferenceValues cannot find it: it is added by name.
+	values = appendMissing(values, checkJob.OverlaySecretValues)
 
 	checkJob.Config = models.JSONMap(resolved)
 	checkJob.ResolvedRefValues = values
 
 	return nil
+}
+
+// appendMissing appends to values each of extra it does not hold yet.
+func appendMissing(values, extra []string) []string {
+	for _, value := range extra {
+		if !slices.Contains(values, value) {
+			values = append(values, value)
+		}
+	}
+
+	return values
 }
 
 // resultOutput is the output map to store for a result. When the job's URL

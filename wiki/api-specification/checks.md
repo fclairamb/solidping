@@ -363,6 +363,12 @@ Request body accepts the same shape as `POST /checks` plus:
 | `enabled` | proposed enabled state, default true; a disabled check draws no rate budget |
 | `excludeCheckUid` | the check being edited, so its own slug is not a collision and the projection REPLACES its stored row |
 
+An `mqtt` check's `connectionUid` (issue #1410) is checked here and on every write: it must
+name an enabled MQTT integration of the org. An unknown UID, another org's integration and a
+non-mqtt integration all report the field `connectionUid` with "MQTT integration not found"; a disabled
+one reports "MQTT integration is disabled". `connectionUid` is exclusive with `host`, `port`,
+`username`, `password`, `tls` and `verifySsl`.
+
 Returns `{"valid": …, "fields": [...], "warnings": [...]}`. Since spec
 2026-08-26-05 the response reports **every** finding it can compute, not just
 the first, and each entry carries a `severity`

@@ -20,6 +20,7 @@
   "createFailed": "创建集成失败",
   "deleted": "集成已删除",
   "deleteFailed": "删除失败",
+  "deleteInUse": "以下检查从此集成获取代理：{{checks}}。删除前请先修改它们。",
   "delete": "删除集成",
   "cancel": "取消",
   "changeType": "更改类型",

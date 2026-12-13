@@ -126,6 +126,12 @@ type CheckJob struct {
 	// referenced password out of the worker's logs.
 	ParamOverlay map[string]any `bun:"-"`
 
+	// OverlaySecretValues are the secrets ParamOverlay carries that replace
+	// no reference in Config: the password an mqtt check's connectionUid
+	// resolved to (issue #1410). The worker masks them in the result like a
+	// resolved reference. Transient, never persisted, serialized or logged.
+	OverlaySecretValues []string `bun:"-" json:"-"`
+
 	// KeepsConnection and BrokerListeners are set at the claim boundary for
 	// the job of a broker check (an `mqtt` check with shareConnection, spec
 	// 2026-12-13-07): the run keeps its connection, and serves the listening
