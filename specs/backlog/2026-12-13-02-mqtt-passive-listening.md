@@ -3,7 +3,7 @@
 ## Source
 
 Issue #1410, part 2. Florent, 2026-12-12: "can you tell me how you will design [#1410]?", then
-"create a PR with a spec" on the proposal. In `backlog/` because two decisions are open (end of
+"create a PR with a spec" on the proposal. In `backlog/` because one decision is open (end of
 this file) and because it is delivered in phases.
 
 Depends on `specs/todos/2026-12-13-01-mqtt-check-broker-from-integration.md`.
@@ -287,7 +287,7 @@ The check page shows the listener state (connected since, last error) from `chec
 - **C. Extras.** Uptime Kuma import of its MQTT monitors into this type where they fit; Home
   Assistant discovery of the listening checks through the MQTT channel.
 
-Each phase is its own PR. Phase A is split into `todos/` specs when the decisions below are made.
+Each phase is its own PR. Phase A is split into `todos/` specs when the decision below is made.
 
 ## Acceptance criteria (phase A)
 
@@ -315,10 +315,15 @@ Each phase is its own PR. Phase A is split into `todos/` specs when the decision
 - [ ] Tests run against a real broker (testcontainers), with a positive control for every
       "no false down" assertion.
 
-## Open decisions
+## Decisions
+
+- **Listener placement: in the check workers** (Florent, 2026-12-13: "A listener has to be running
+  on the worker's for sure"). The listener runs in the check workers of the check's regions, and
+  in agents in phase B. A single listener on the jobs node next to `PassiveEvaluator` was set
+  aside: it reaches no LAN broker and ties every connection to one node.
+- **Listeners get their own table** (Florent, 2026-12-13): see "Why a listener table".
+
+## Open decision
 
 1. **New type or `mode: listen` on `mqtt`.** Proposed: a new type, for the reasons under "Data
    model". Name: `mqtt-listen` (like `private-location`) or `mqtt_listen` (like `freebox_line`).
-2. **Listener placement.** Proposed: in the check workers of the check's regions. The alternative
-   is a single listener on the jobs node next to `PassiveEvaluator`: simpler (no lease per region),
-   but it reaches no LAN broker and ties every connection to one node.
