@@ -142,17 +142,41 @@ Nothing ties a check to a worker today. A job is claimed per run by any worker o
 connection only pays a handshake. It breaks a broker check: what worker A heard is reported only
 if A runs the job again. So the job of a broker check, and only that job, sticks to its holder.
 
-One nullable column, as a `SECTION: check-jobs-sticky-worker` in the unreleased migration file of
-each engine. PostgreSQL:
+One nullable column and one partial index, as a `SECTION: check-jobs-sticky-worker` in the
+unreleased migration file of each engine. No new table, and nothing else in the design is schema:
+`shareConnection` and `brokerCheckUid` live in the JSON config of the checks, and signals are
+ordinary result rows.
+
+PostgreSQL, up:
 
 ```sql
 alter table check_jobs
   add column if not exists sticky_worker_uid uuid references workers(uid) on delete set null;
 comment on column check_jobs.sticky_worker_uid is
   'Worker that holds the kept connection of a broker check. Only that worker may claim the job until scheduled_at + lease margin. NULL for every other job.';
+create index if not exists check_jobs_sticky_worker_idx
+  on check_jobs (sticky_worker_uid) where sticky_worker_uid is not null;
 ```
 
-SQLite is the same with `text`. The down file drops the column.
+SQLite, up:
+
+```sql
+alter table check_jobs
+  add column sticky_worker_uid text references workers(uid) on delete set null; -- worker holding the kept connection of a broker check, NULL for every other job
+create index if not exists check_jobs_sticky_worker_idx
+  on check_jobs (sticky_worker_uid) where sticky_worker_uid is not null;
+```
+
+Down, both engines (`if exists` on the column for PostgreSQL only):
+
+```sql
+drop index if exists check_jobs_sticky_worker_idx;
+alter table check_jobs drop column sticky_worker_uid;
+```
+
+The index holds one entry per broker check job. It serves the two lookups by worker: clearing the
+column when a worker shuts down, and the `on delete set null` when a worker row is deleted. The
+claim queries do not need it: their new condition is on the row they already read.
 
 - **Set** in the release statement of a broker check's run, to the worker that submitted it.
 - **Read** by one more condition in every claim query, on the row itself (no join):
