@@ -95,6 +95,7 @@
     "org.settings_updated": "组织设置更新",
     "org.two_factor_requirement.enabled": "已要求双重验证",
     "org.two_factor_requirement.disabled": "已取消双重验证要求",
+    "org.access_review.completed": "访问审查已完成",
     "auth.token_misuse": "令牌滥用尝试",
     "auth.impersonation_started": "开始以其他用户身份查看",
     "auth.email_changed": "邮箱更改",

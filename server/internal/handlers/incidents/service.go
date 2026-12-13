@@ -2111,6 +2111,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated,
 		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
+		models.EventTypeOrgAccessReviewCompleted,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:
 		// No notifications for these event types — operator actions, soft

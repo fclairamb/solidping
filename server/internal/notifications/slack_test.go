@@ -3595,3 +3595,17 @@ func collectMrkdwnText(msg *slack.MessageResponse) string {
 
 	return sb.String()
 }
+
+func (m *mockDBService) ListOrgTokensByType(
+	_ context.Context, _ string, _ []models.TokenType,
+) ([]*models.UserToken, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListUserPasskeysByUsers(_ context.Context, _ []string) ([]*models.UserPasskey, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListUserProvidersByUsers(_ context.Context, _ []string) ([]*models.UserProvider, error) {
+	panic("not implemented")
+}

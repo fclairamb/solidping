@@ -188,6 +188,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // 2026-12-13-10). On is a hardening (emerald); off weakens the org (amber).
   "org.two_factor_requirement.enabled": { emoji: "🛡️", tone: TONE_EMERALD },
   "org.two_factor_requirement.disabled": { emoji: "🔕", tone: TONE_AMBER },
+  // An admin marked the periodic access review done (spec 2026-12-13-11).
+  "org.access_review.completed": { emoji: "✅", tone: TONE_EMERALD },
 };
 
 // CONFIG_EVENT_FAMILIES are the audit families that describe a configuration
@@ -440,6 +442,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "auth.super_admin_changed": { icon: Crown, tone: MARK_WARNING },
   "org.two_factor_requirement.enabled": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.two_factor_requirement.disabled": { icon: ShieldOff, tone: MARK_WARNING },
+  "org.access_review.completed": { icon: ShieldCheck, tone: MARK_QUIET },
 };
 
 export function getEventMark(eventType?: string): EventMark {

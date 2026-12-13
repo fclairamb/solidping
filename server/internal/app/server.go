@@ -54,6 +54,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/email"
 	entitlementsapi "github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/handlers/accessreview"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentreleases"
 	agentsadmin "github.com/fclairamb/solidping/server/internal/handlers/agents"
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
@@ -1908,6 +1909,15 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgMembers := orgGroup("/orgs/:org/members")
 	orgMembers.GET("", membersHandler.ListMembers)
 	orgMembers.GET("/:uid", membersHandler.GetMember)
+
+	// Access review (spec 2026-12-13-11): a security view of the members,
+	// admin-only. Reading it records nothing; only /complete writes an event.
+	accessReviewHandler := accessreview.NewHandler(accessreview.NewService(s.dbService), s.config)
+	orgAccessReview := api.NewGroup("/orgs/:org/access-review").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgAccessReview.GET("", accessReviewHandler.Get)
+	orgAccessReview.POST("/complete", accessReviewHandler.Complete)
 
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,

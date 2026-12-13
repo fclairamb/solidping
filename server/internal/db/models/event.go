@@ -323,6 +323,10 @@ const (
 	EventTypeOrgTwoFactorRequirementEnabled EventType = "org.two_factor_requirement.enabled"
 	// EventTypeOrgTwoFactorRequirementDisabled records it being turned off.
 	EventTypeOrgTwoFactorRequirementDisabled EventType = "org.two_factor_requirement.disabled"
+	// EventTypeOrgAccessReviewCompleted records an admin marking the periodic
+	// access review done (spec 2026-12-13-11). Payload: reviewerUid,
+	// memberCount, membersWithoutTwoFactor, activeTokens and the optional note.
+	EventTypeOrgAccessReviewCompleted EventType = "org.access_review.completed"
 
 	// EventTypeAgentConnected records one of the org's private-location agents
 	// opening its connection (spec 2026-09-25-05). Target is the agent; the
