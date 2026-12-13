@@ -89,7 +89,7 @@ func TestValidateMQTTCheckReportsUnknownConnection(t *testing.T) {
 	var found bool
 
 	for _, field := range resp.Fields {
-		if field.Name == "config.connectionUid" || field.Name == "connectionUid" {
+		if field.Name == "connectionUid" {
 			found = true
 
 			r.Contains(field.Message, "MQTT integration not found")
