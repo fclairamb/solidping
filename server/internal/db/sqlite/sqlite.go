@@ -2173,6 +2173,26 @@ func (s *Service) ListChecksByTunnelCheckUID(
 	return checks, nil
 }
 
+// ListChecksByBrokerCheckUID returns the org's non-deleted checks whose config
+// references the given broker check (spec 2026-12-13-07).
+func (s *Service) ListChecksByBrokerCheckUID(
+	ctx context.Context, orgUID, brokerCheckUID string,
+) ([]*models.Check, error) {
+	var checks []*models.Check
+
+	if err := s.db.NewSelect().
+		Model(&checks).
+		Where("organization_uid = ?", orgUID).
+		Where("deleted_at IS NULL").
+		Where("json_extract(config, ?) = ?", "$."+checkerdef.BrokerCheckUIDConfigKey, brokerCheckUID).
+		Order("slug ASC").
+		Scan(ctx); err != nil {
+		return nil, err
+	}
+
+	return checks, nil
+}
+
 // applyCheckSearchFilter narrows a checks query to the free-text search. The
 // search is split on whitespace and every word must match, as a
 // case-insensitive substring of the name or the slug: "ts- ssh" finds

@@ -46,6 +46,7 @@ export type BuiltinCheckType =
   | "grpc"
   | "kafka"
   | "mqtt"
+  | "mqtt-listen"
   | "a2s"
   | "minecraft"
   | "rabbitmq"

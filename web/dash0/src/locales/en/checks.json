@@ -334,6 +334,7 @@
     "expectedInterval": "Expected Interval",
     "heartbeatIntervalHint": "Check will be marked as down if no heartbeat is received within this interval",
     "emailIntervalHint": "Check will be marked as down if no email is received within this interval",
+    "mqttListenIntervalHint": "Check will be marked as down if no message arrives on the topic within this interval, plus one run of its broker check",
     "privateRegionTitle": "Runs on your own deported agents",
     "crawlAgentUpgradeHint": "This location's agents cannot run website crawls yet. Upgrade the agent to select it.",
     "checkTypeAgentUpgradeHint": "Agents in this region don't support {{type}}: upgrade them.",
@@ -477,6 +478,8 @@
     "kafkaDescription": "Check Kafka cluster health",
     "mqtt": "MQTT",
     "mqttDescription": "Check MQTT broker connectivity",
+    "mqtt-listen": "MQTT listening",
+    "mqtt-listenDescription": "Alert when an MQTT topic stays silent",
     "a2s": "A2S Game Server",
     "a2sDescription": "Monitor Source engine game servers via A2S",
     "minecraft": "Minecraft",
@@ -1265,7 +1268,30 @@
     "mqttWaitForPath": "Wait for JSON path (optional)",
     "mqttWaitForPathHelp": "Messages that are not JSON or lack this path are skipped, so partial updates do not decide the result.",
     "mqttOutputPaths": "Values to keep (optional)",
-    "mqttOutputPathsHelp": "One JSON path per line. When set, each result keeps only these values instead of the whole message."
+    "mqttOutputPathsHelp": "One JSON path per line. When set, each result keeps only these values instead of the whole message.",
+    "mqttShareConnection": "Usable by other checks",
+    "mqttShareConnectionHelp": "Keep the connection to the broker open between runs, so that MQTT listening checks can listen through it. Not available on private locations yet."
+  },
+  "mqttListen": {
+    "brokerCheck": "Broker check",
+    "brokerCheckPlaceholder": "Select an MQTT check",
+    "brokerCheckHelp": "The MQTT check whose connection this check listens on. It must have \"Usable by other checks\" turned on.",
+    "noBrokerCheck": "No MQTT check is usable by other checks yet. Turn on \"Usable by other checks\" on an MQTT check first.",
+    "openChecks": "Open the checks",
+    "topic": "Topic",
+    "topicHelp": "Topic filter. + matches one level, # matches every level below.",
+    "waitForPathHelp": "Messages that are not JSON or lack this path are ignored: they do not count as a message.",
+    "countRetained": "Count retained messages",
+    "countRetainedHelp": "A broker replays a retained message to every new subscription, however old it is. Leave this off unless the topic only carries retained messages.",
+    "sharedTitle": "Shared connection",
+    "sharedDescription": "This check keeps its connection to the broker open, and MQTT listening checks listen through it.",
+    "connectedSince": "Connected since",
+    "notConnected": "Not connected",
+    "usedBy": "Used by",
+    "usedByCount_one": "{{count}} listening check",
+    "usedByCount_other": "{{count}} listening checks",
+    "sourceTitle": "Listening",
+    "sourceDescription": "Messages are recorded each time the broker check runs."
   },
   "misc": {
     "serverNameSniOptional": "Server Name (SNI, optional)",
@@ -1610,7 +1636,8 @@
     "hostDiskPathInvalid": "Disk path must be absolute",
     "hostPercentInvalid": "Percent must be a number in (0, 100]",
     "hostOrderInvalid": "Warning must be below critical",
-    "topicRequired": "Topic is required"
+    "topicRequired": "Topic is required",
+    "brokerCheckRequired": "Broker check is required"
   },
   "health": {
     "format": "Health format",
@@ -1971,6 +1998,7 @@
         "internal": "internal check",
         "managed": "managed by a config-as-code apply",
         "tunnel_in_use": "used as a tunnel by other checks",
+        "broker_in_use": "used by MQTT listening checks",
         "error": "could not be evaluated"
       },
       "typeCount": "Type {{count}} to confirm",

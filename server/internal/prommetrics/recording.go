@@ -278,3 +278,32 @@ func RecordArchived(tier string, rows, size int) {
 func RecordArchiveFailure(tier string) {
 	ArchiveFailures.WithLabelValues(tier).Inc()
 }
+
+// SetBrokerConnections reports how many connections of broker checks this
+// process keeps, and how many of them are alive.
+func SetBrokerConnections(total, alive int) {
+	BrokerConnections.WithLabelValues("alive").Set(float64(alive))
+	BrokerConnections.WithLabelValues("lost").Set(float64(total - alive))
+}
+
+// RecordBrokerConnectionOpened counts one connection a broker check opened to
+// keep.
+func RecordBrokerConnectionOpened() {
+	BrokerConnectionsOpened.Inc()
+}
+
+// RecordBrokerSignal counts one signal recorded for a listening check, and
+// the messages it stands for.
+func RecordBrokerSignal(messages int) {
+	BrokerSignals.Inc()
+
+	if messages > 0 {
+		BrokerMessages.Add(float64(messages))
+	}
+}
+
+// RecordBrokerTakeover counts one broker check whose kept connection moved to
+// another worker.
+func RecordBrokerTakeover() {
+	BrokerTakeovers.Inc()
+}

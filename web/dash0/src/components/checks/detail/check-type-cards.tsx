@@ -9,6 +9,10 @@ import { CrawlCard } from "@/components/checks/crawl-card";
 import { HealthCard } from "@/components/checks/health-card";
 import { VendorStatusCard } from "@/components/checks/vendor-status-card";
 import {
+  MqttListenSourceCard,
+  MqttSharedConnectionCard,
+} from "@/components/checks/mqtt-listening-card";
+import {
   JsonAssertionResultCard,
   BodyAssertionResultCard,
   HeaderAssertionResultCard,
@@ -42,6 +46,14 @@ export function CheckTypeCards({
             check.config?.screenshot === "true"
           }
         />
+      )}
+
+      {check.type === "mqtt" && (
+        <MqttSharedConnectionCard org={org} check={check} />
+      )}
+
+      {check.type === "mqtt-listen" && (
+        <MqttListenSourceCard org={org} check={check} />
       )}
 
       {check.type === "ssl" && (

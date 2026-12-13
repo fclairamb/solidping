@@ -29,6 +29,8 @@ const (
 	errPacketTooLarge = "the broker sent a message larger than the 1 MiB limit"
 )
 
+var errSubscribeTimeout = errors.New("subscribe timeout")
+
 // MQTTChecker implements the Checker interface for MQTT broker health checks.
 type MQTTChecker struct{}
 
@@ -57,6 +59,12 @@ func (c *MQTTChecker) Execute(
 	timeout := cfg.Timeout
 	if timeout == 0 {
 		timeout = defaultTimeout
+	}
+
+	// A broker check keeps its connection between runs (share.go). Without a
+	// share on the context (an agent, a test run) it runs like any other.
+	if share := checkerdef.BrokerShareFrom(ctx); share != nil && cfg.ShareConnection {
+		return c.executeShared(ctx, cfg, share, timeout), nil
 	}
 
 	start := time.Now()
@@ -155,6 +163,10 @@ func clientOptions(
 		SetConnectTimeout(timeout).
 		SetMaxIncomingPacketSize(maxIncomingPacket).
 		SetConnectionLostHandler(func(_ mqtt.Client, err error) {
+			if lost == nil {
+				return
+			}
+
 			select {
 			case lost <- err:
 			default:
@@ -236,7 +248,7 @@ func (c *MQTTChecker) roundtrip(
 ) checkerdef.Result {
 	client := conn.client
 	Topic := cfg.EffectiveTopic()
-	testMessage := fmt.Sprintf("solidping-check-%d", time.Now().UnixNano())
+	testMessage := fmt.Sprintf("%s%d", probePayloadPrefix, time.Now().UnixNano())
 	received := make(chan struct{}, 1)
 
 	// Subscribe

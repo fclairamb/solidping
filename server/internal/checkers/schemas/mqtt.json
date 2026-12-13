@@ -81,6 +81,9 @@
       },
       "type": "array",
       "maxItems": 32
+    },
+    "shareConnection": {
+      "type": "boolean"
     }
   },
   "type": "object",

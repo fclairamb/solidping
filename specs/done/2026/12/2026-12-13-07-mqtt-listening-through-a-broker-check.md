@@ -272,17 +272,6 @@ assertion.
   (`git tag --contains`, AGENTS.md rule 4b).
 - How "latest result of a check per region" is read elsewhere, to reuse it in `passiveVerdict`.
 
-## Open questions
-
-1. **A new check type, or a third `mode` of `mqtt`?** Recommended: a new type, because passivity
-   is decided by type (`IsPassive`, `PassiveCheckTypes`) and a mode would make each of those
-   read the config. Name: `mqtt-listen` (like `private-location`) recommended over `mqtt_listen`
-   (like `freebox_line`).
-2. **Connection renewal in this spec, or later?** Recommended: later. Without it, a changed
-   password or an expired certificate goes unseen until the connection drops, and at that moment
-   the broker check goes `down` and the listening checks say "Not listening", so nothing is
-   reported falsely. The docs state the limit. Step 13 is then a follow-up spec.
-
 ## Decisions
 
 Florent, 2026-12-13, between this design and a listener table: "Anchor check, with my 3
@@ -306,6 +295,11 @@ The three corrections:
 
 Earlier the same day: the connection is held in the check workers and in agents, never on the
 jobs node ("A listener has to be running on the worker's for sure").
+
+Florent, 2026-12-13, on the two open questions: the listening check is a new passive type,
+`mqtt-listen` (not a third `mode` of `mqtt`), and connection renewal is left for a later spec.
+Until then a changed password or an expired certificate is seen when the connection next drops:
+the broker check then goes `down` and the listening checks say "Not listening".
 
 The listener-table design is in `specs/cancelled/2026-12-13-02-mqtt-passive-listening.md`. What
 decided against it:
@@ -338,3 +332,41 @@ Each is its own spec and PR, filed when this one is done:
 - **Inbound listeners** (a bound IP and port that devices push to). The same model would fit an
   agent or a single node, with the sticky rule meaning "never leaves this worker". On the hosted
   service that job stays on the server (`server/internal/heartbeatpush/listener.go`).
+
+## Implementation notes
+
+Delivered for in-process workers. What differs from the proposal above, and why:
+
+- **`listeningSince`.** The kept connection reports the later of its connect time and the last
+  time a listener was attached or changed. Silence is counted from it, so a new check, a
+  re-enabled one, a changed topic or a reopened connection each get a full period. The check's
+  `updated_at` could not serve: status tracking bumps it.
+- **One broker period of tolerance.** A message is on record when the broker check's next run
+  ends, so the silence alert comes after the listening period plus one broker period. The
+  validate endpoint warns (`LISTEN_PERIOD_TIGHT`) under three broker periods; the write path
+  does not refuse it.
+- **Signals are written at submit time**, with the message time in `receivedAt`, and only when
+  the job release succeeded: the signals of a lost job are dropped.
+- **The sticky worker is set just before the release**, not inside the release statement, and
+  only when it changes. A worker that stops closes its connections and frees its sticky jobs
+  (`ReleaseStickyJobs`), without waiting for the lease margin.
+- **No automatic reconnection in the MQTT client.** A lost connection is seen by the next run,
+  which reconnects and reports a new `connectedSince`, so the broker check is `down` for that
+  run instead of hiding the cut.
+- **Kept connections are keyed by worker and check**, so two in-process workers of two regions
+  each hold their own.
+- **Probe messages are ignored by listeners** (payload prefix `solidping-check-`): a `#` filter
+  would otherwise hear every roundtrip of the broker check.
+- **`shareConnection` is refused on private locations** until agents carry the attached checks.
+  Turning it off while listening checks use the check is a validation error that names them.
+- **Wording**: `Message on time`, `Listening on <topic>`, `No message on <topic> for <duration>`,
+  `Last message failed its assertions`, `Not listening: <reason>`.
+- **Tests** use an in-process MQTT broker (`checkmqtt/mqtttest`), not testcontainers, so they run
+  in the `-short` layer: the kept connection (`share_test.go`), the registry (`pinned_test.go`),
+  the sticky claim on SQLite and PostgreSQL (`sticky_claim_test.go`), signals and coverage
+  (`direct_broker_test.go`), the verdict table (`mqtt_listen_evaluation_test.go`), a worker
+  running a broker check end to end (`mqtt_listen_e2e_test.go`), the reference rules
+  (`handlers/checks/broker_test.go`) and the dashboard flow (`e2e/check-mqtt-listen.spec.ts`).
+  Not covered by a test: two live workers with the holder killed (the claim rule and the release
+  at stop are tested separately), and the dashboard creating the broker check inline (the form
+  links to the checks instead).

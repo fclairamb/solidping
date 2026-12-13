@@ -28,6 +28,19 @@ var ErrJobClaimedByAnother = errors.New("job may have been claimed by another wo
 // reschedule, so callers treat it as the normal end of that job.
 var ErrJobGone = errors.New("job no longer exists")
 
+// StickyJobs makes a job stay on one worker between runs (spec 2026-12-13-07):
+// the job of a broker check sticks to the worker that keeps its connection.
+type StickyJobs interface {
+	// SetStickyWorker makes a leased job stick to stickyWorkerUID: until
+	// scheduled_at plus the lease margin, no other worker claims it. nil frees
+	// it. A no-op when leaseWorkerUID does not hold the lease.
+	SetStickyWorker(ctx context.Context, jobUID string, leaseWorkerUID string, stickyWorkerUID *string) error
+
+	// ClearStickyWorker frees every job that sticks to workerUID, and returns
+	// how many. Called when a worker stops.
+	ClearStickyWorker(ctx context.Context, workerUID string) (int, error)
+}
+
 // Service provides check job queue operations.
 type Service interface {
 	// ClaimJobs atomically claims due check jobs for the given worker with
@@ -151,6 +164,9 @@ type Service interface {
 	// never ran, so there is no sample to fold in, and the delay EWMA is the
 	// diagnostic that exposed this pathology in production.
 	DeferLeaseRateLimited(ctx context.Context, jobUID string, workerUID string, nextScheduledAt time.Time) error
+
+	// StickyJobs: the jobs that stay on the worker holding their connection.
+	StickyJobs
 
 	// ReleaseWorkerLeases frees every check-job lease workerUID holds that was
 	// taken before claimedBefore (spec 2026-11-14-03). A restarted process
@@ -354,7 +370,7 @@ func (s *serviceImpl) ClaimJobs(
 		if slowN > 0 {
 			var slowJobs []*models.CheckJob
 			if err := s.selectAvailableJobs(
-				ctx, tx, &slowJobs, region, scheduling.LaneSlow, slowN, maxAhead, now, isPostgres,
+				ctx, tx, &slowJobs, workerUID, region, scheduling.LaneSlow, slowN, maxAhead, now, isPostgres,
 			); err != nil {
 				return err
 			}
@@ -367,7 +383,7 @@ func (s *serviceImpl) ClaimJobs(
 		if fastN > 0 {
 			var fastJobs []*models.CheckJob
 			if err := s.selectAvailableJobs(
-				ctx, tx, &fastJobs, region, scheduling.LaneFast, fastN, maxAhead, now, isPostgres,
+				ctx, tx, &fastJobs, workerUID, region, scheduling.LaneFast, fastN, maxAhead, now, isPostgres,
 			); err != nil {
 				return err
 			}
@@ -392,7 +408,7 @@ func (s *serviceImpl) ClaimJobs(
 		// future) are excluded by the lease filter instead of producing an
 		// immediate wasted re-poll.
 		var hintErr error
-		nextIn, hintErr = s.nextEligibleIn(ctx, tx, now, maxAhead, cloudScope)
+		nextIn, hintErr = s.nextEligibleIn(ctx, tx, workerUID, now, maxAhead, cloudScope)
 
 		return hintErr
 	})
@@ -431,7 +447,7 @@ func (s *serviceImpl) ClaimJobsForCheck(
 
 	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if err := s.selectAvailableJobsForCheck(
-			ctx, tx, &jobs, region, checkUID, now, isPostgres,
+			ctx, tx, &jobs, workerUID, region, checkUID, now, isPostgres,
 		); err != nil {
 			return err
 		}
@@ -704,7 +720,8 @@ func (s *serviceImpl) ClaimJobsForAgent(
 
 		var selErr error
 		jobs, selErr = selectAvailableJobsForAgent(
-			ctx, tx, scope, checkUID, limit, maxAhead, coarseAhead, now, isPostgres,
+			ctx, tx, scope, stickyClaim{workerUID: workerUID, margin: s.leaseMargin},
+			checkUID, limit, maxAhead, coarseAhead, now, isPostgres,
 		)
 		if selErr != nil {
 			return selErr
@@ -723,7 +740,7 @@ func (s *serviceImpl) ClaimJobsForAgent(
 		// After the lease writes, so this batch's claims are excluded (same
 		// ordering rationale as ClaimJobs).
 		var hintErr error
-		nextIn, hintErr = s.nextEligibleIn(ctx, tx, now, maxAhead, agentScope)
+		nextIn, hintErr = s.nextEligibleIn(ctx, tx, workerUID, now, maxAhead, agentScope)
 
 		return hintErr
 	})
@@ -794,7 +811,7 @@ func (s *serviceImpl) ClaimPassiveJobs(
 		}
 
 		var hintErr error
-		nextIn, hintErr = s.nextEligibleIn(ctx, tx, now, passiveClaimMaxAhead, applyPassiveScope)
+		nextIn, hintErr = s.nextEligibleIn(ctx, tx, workerUID, now, passiveClaimMaxAhead, applyPassiveScope)
 
 		return hintErr
 	})
@@ -818,6 +835,7 @@ func selectAvailableJobsForAgent(
 	ctx context.Context,
 	tx bun.Tx,
 	scope AgentScope, //nolint:gocritic // passed by value on purpose: the scope is immutable
+	sticky stickyClaim,
 	checkUID string,
 	limit int,
 	maxAhead time.Duration,
@@ -839,6 +857,8 @@ func selectAvailableJobsForAgent(
 		}).
 		OrderExpr("effective_scheduled_at ASC").
 		Limit(limit)
+
+	query = stickyScope(query, sticky.workerUID, now, sticky.margin)
 
 	if checkUID != "" {
 		query = query.Where("check_uid = ?", checkUID)
@@ -918,6 +938,7 @@ func (s *serviceImpl) selectAvailableJobsForCheck(
 	ctx context.Context,
 	tx bun.Tx,
 	jobs *[]*models.CheckJob,
+	workerUID string,
 	region *string,
 	checkUID string,
 	now time.Time,
@@ -935,6 +956,7 @@ func (s *serviceImpl) selectAvailableJobsForCheck(
 		Order("scheduled_at ASC").
 		Limit(expressClaimLimit)
 
+	query = stickyScope(query, workerUID, now, s.leaseMargin)
 	query = applyCloudRegionScope(ctx, query, region)
 
 	if isPostgres {
@@ -1018,6 +1040,7 @@ const minNextEligibleIn = 100 * time.Millisecond
 func (s *serviceImpl) nextEligibleIn(
 	ctx context.Context,
 	tx bun.Tx,
+	workerUID string,
 	now time.Time,
 	maxAhead time.Duration,
 	scope func(*bun.SelectQuery) *bun.SelectQuery,
@@ -1036,6 +1059,13 @@ func (s *serviceImpl) nextEligibleIn(
 		}).
 		Order("scheduled_at ASC").
 		Limit(nextEligibleScanLimit)
+
+	// A job that sticks to another worker is not this worker's to wake up for.
+	query = query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+		return q.
+			WhereOr("sticky_worker_uid IS NULL").
+			WhereOr("sticky_worker_uid = ?", workerUID)
+	})
 
 	if err := scope(query).Scan(ctx); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -1086,6 +1116,7 @@ func (s *serviceImpl) selectAvailableJobs(
 	ctx context.Context,
 	tx bun.Tx,
 	jobs *[]*models.CheckJob,
+	workerUID string,
 	region *string,
 	lane uint8,
 	limit int,
@@ -1125,6 +1156,7 @@ func (s *serviceImpl) selectAvailableJobs(
 		OrderExpr("effective_scheduled_at ASC").
 		Limit(limit)
 
+	query = stickyScope(query, workerUID, now, s.leaseMargin)
 	query = applyCloudRegionScope(ctx, query, region)
 
 	// PostgreSQL: Use FOR UPDATE SKIP LOCKED for efficient row-level locking
@@ -1267,6 +1299,65 @@ func (s *serviceImpl) updateSingleJobLease(
 	}
 
 	return nil
+}
+
+// stickyClaim is what a claim needs to honor sticky jobs: who claims, and how
+// long past scheduled_at a sticky job waits for its holder.
+type stickyClaim struct {
+	workerUID string
+	margin    time.Duration
+}
+
+// stickyScope keeps a claim away from the jobs that stick to another worker
+// (spec 2026-12-13-07). The job of a broker check sticks to the worker that
+// holds its kept connection: any other worker may take it only once it is
+// margin past due, which is what a dead or saturated holder looks like. A job
+// with no sticky worker (every other job) passes on the first branch.
+func stickyScope(query *bun.SelectQuery, workerUID string, now time.Time, margin time.Duration) *bun.SelectQuery {
+	return query.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+		return q.
+			WhereOr("sticky_worker_uid IS NULL").
+			WhereOr("sticky_worker_uid = ?", workerUID).
+			WhereOr("scheduled_at < ?", now.Add(-margin))
+	})
+}
+
+// SetStickyWorker makes the job stick to stickyWorkerUID, or frees it when
+// stickyWorkerUID is nil. Only the worker that holds the lease may change it.
+func (s *serviceImpl) SetStickyWorker(
+	ctx context.Context, jobUID string, leaseWorkerUID string, stickyWorkerUID *string,
+) error {
+	_, err := s.db.NewUpdate().
+		Model((*models.CheckJob)(nil)).
+		Set("sticky_worker_uid = ?", stickyWorkerUID).
+		Where("uid = ?", jobUID).
+		Where("lease_worker_uid = ?", leaseWorkerUID).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to set the sticky worker: %w", err)
+	}
+
+	return nil
+}
+
+// ClearStickyWorker frees every job that sticks to workerUID and returns how
+// many, so that a worker that stops hands its broker checks over at once.
+func (s *serviceImpl) ClearStickyWorker(ctx context.Context, workerUID string) (int, error) {
+	result, err := s.db.NewUpdate().
+		Model((*models.CheckJob)(nil)).
+		Set("sticky_worker_uid = NULL").
+		Where("sticky_worker_uid = ?", workerUID).
+		Exec(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("failed to clear the sticky worker: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("failed to get rows affected: %w", err)
+	}
+
+	return int(rows), nil
 }
 
 // ReleaseLease releases the lease and reschedules the job.

@@ -334,6 +334,7 @@
     "expectedInterval": "Intervalo esperado",
     "heartbeatIntervalHint": "La comprobación se marcará como caída si no se recibe ninguna señal dentro de este intervalo",
     "emailIntervalHint": "La comprobación se marcará como caída si no se recibe ningún correo dentro de este intervalo",
+    "mqttListenIntervalHint": "La comprobación se marcará como caída si no llega ningún mensaje al tema dentro de este intervalo, más una ejecución de su comprobación de broker",
     "privateRegionTitle": "Se ejecuta en tus propios agentes remotos",
     "crawlAgentUpgradeHint": "Los agentes de esta ubicación aún no pueden rastrear sitios web. Actualiza el agente para seleccionarla.",
     "checkTypeAgentUpgradeHint": "Los agentes de esta región no admiten {{type}}: actualízalos.",
@@ -477,6 +478,8 @@
     "kafkaDescription": "Comprueba el estado del clúster de Kafka",
     "mqtt": "MQTT",
     "mqttDescription": "Comprueba la conectividad del broker MQTT",
+    "mqtt-listen": "Escucha MQTT",
+    "mqtt-listenDescription": "Alerta cuando un tema MQTT permanece en silencio",
     "a2s": "Servidor de juego A2S",
     "a2sDescription": "Monitoriza servidores de juego Source mediante el protocolo A2S",
     "minecraft": "Minecraft",
@@ -1265,7 +1268,30 @@
     "mqttWaitForPath": "Esperar la ruta JSON (opcional)",
     "mqttWaitForPathHelp": "Los mensajes que no son JSON o no tienen esta ruta se omiten, para que una actualización parcial no decida el resultado.",
     "mqttOutputPaths": "Valores a conservar (opcional)",
-    "mqttOutputPathsHelp": "Una ruta JSON por línea. Si se indica, cada resultado guarda solo estos valores en lugar del mensaje completo."
+    "mqttOutputPathsHelp": "Una ruta JSON por línea. Si se indica, cada resultado guarda solo estos valores en lugar del mensaje completo.",
+    "mqttShareConnection": "Utilizable por otras comprobaciones",
+    "mqttShareConnectionHelp": "Mantiene abierta la conexión con el broker entre ejecuciones, para que las comprobaciones de escucha MQTT puedan escuchar a través de ella. Aún no disponible en ubicaciones privadas."
+  },
+  "mqttListen": {
+    "brokerCheck": "Comprobación de broker",
+    "brokerCheckPlaceholder": "Selecciona una comprobación MQTT",
+    "brokerCheckHelp": "La comprobación MQTT cuya conexión escucha esta comprobación. Debe tener activada la opción «Utilizable por otras comprobaciones».",
+    "noBrokerCheck": "Ninguna comprobación MQTT es utilizable por otras comprobaciones todavía. Activa primero «Utilizable por otras comprobaciones» en una comprobación MQTT.",
+    "openChecks": "Abrir las comprobaciones",
+    "topic": "Tema",
+    "topicHelp": "Filtro de tema. + corresponde a un nivel, # a todos los niveles inferiores.",
+    "waitForPathHelp": "Los mensajes que no son JSON o que no tienen esta ruta se ignoran: no cuentan como mensaje.",
+    "countRetained": "Contar los mensajes retenidos",
+    "countRetainedHelp": "Un broker reenvía un mensaje retenido a cada nueva suscripción, por antiguo que sea. Déjalo desactivado salvo que el tema solo lleve mensajes retenidos.",
+    "sharedTitle": "Conexión compartida",
+    "sharedDescription": "Esta comprobación mantiene abierta su conexión con el broker, y las comprobaciones de escucha MQTT escuchan a través de ella.",
+    "connectedSince": "Conectada desde",
+    "notConnected": "No conectada",
+    "usedBy": "Usada por",
+    "usedByCount_one": "{{count}} comprobación de escucha",
+    "usedByCount_other": "{{count}} comprobaciones de escucha",
+    "sourceTitle": "Escucha",
+    "sourceDescription": "Los mensajes se registran en cada ejecución de la comprobación de broker."
   },
   "misc": {
     "serverNameSniOptional": "Nombre del servidor (SNI, opcional)",
@@ -1610,7 +1636,8 @@
     "hostDiskPathInvalid": "La ruta del disco debe ser absoluta",
     "hostPercentInvalid": "El porcentaje debe ser un número en (0, 100]",
     "hostOrderInvalid": "La advertencia debe ser inferior al umbral crítico",
-    "topicRequired": "El tema es obligatorio"
+    "topicRequired": "El tema es obligatorio",
+    "brokerCheckRequired": "La comprobación de broker es obligatoria"
   },
   "health": {
     "format": "Formato de salud",
@@ -1971,6 +1998,7 @@
         "internal": "check interno",
         "managed": "gestionado por un apply de config-as-code",
         "tunnel_in_use": "usado como túnel por otros checks",
+        "broker_in_use": "usada por comprobaciones de escucha MQTT",
         "error": "no se pudo evaluar"
       },
       "typeCount": "Escriba {{count}} para confirmar",

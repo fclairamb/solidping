@@ -1,7 +1,7 @@
 # MQTT passive listening: alert when a topic goes silent
 
 > **CANCELLED 2026-12-13 — superseded by
-> [`2026-12-13-07-mqtt-listening-through-a-broker-check`](../backlog/2026-12-13-07-mqtt-listening-through-a-broker-check.md).**
+> [`2026-12-13-07-mqtt-listening-through-a-broker-check`](../done/2026/12/2026-12-13-07-mqtt-listening-through-a-broker-check.md).**
 > Florent chose to carry the long-lived connection on an ordinary `mqtt` check that other checks
 > reference, in place of the `check_listeners` table and its `Sync` and `Report` routes. The
 > comparison is in that spec, under "Why not the listener table".

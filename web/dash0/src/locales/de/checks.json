@@ -334,6 +334,7 @@
     "expectedInterval": "Erwartetes Intervall",
     "heartbeatIntervalHint": "Der Check wird als ausgefallen markiert, wenn innerhalb dieses Intervalls kein Heartbeat empfangen wird",
     "emailIntervalHint": "Der Check wird als ausgefallen markiert, wenn innerhalb dieses Intervalls keine E-Mail empfangen wird",
+    "mqttListenIntervalHint": "Der Check wird als ausgefallen markiert, wenn innerhalb dieses Intervalls, zuzüglich eines Laufs seines Broker-Checks, keine Nachricht auf dem Topic eintrifft",
     "privateRegionTitle": "Läuft auf Ihren eigenen ausgelagerten Agenten",
     "crawlAgentUpgradeHint": "Die Agenten dieses Standorts können noch keine Website-Crawls ausführen. Aktualisieren Sie den Agenten, um ihn auszuwählen.",
     "checkTypeAgentUpgradeHint": "Die Agenten dieser Region unterstützen {{type}} nicht: Aktualisieren Sie sie.",
@@ -477,6 +478,8 @@
     "kafkaDescription": "Zustand des Kafka-Clusters prüfen",
     "mqtt": "MQTT",
     "mqttDescription": "MQTT-Broker-Konnektivität prüfen",
+    "mqtt-listen": "MQTT-Empfang",
+    "mqtt-listenDescription": "Alarmieren, wenn ein MQTT-Topic still bleibt",
     "a2s": "A2S-Gameserver",
     "a2sDescription": "Source-Engine-Gameserver per A2S-Abfrage überwachen",
     "minecraft": "Minecraft",
@@ -1265,7 +1268,30 @@
     "mqttWaitForPath": "Auf JSON-Pfad warten (optional)",
     "mqttWaitForPathHelp": "Nachrichten ohne JSON oder ohne diesen Pfad werden übersprungen, damit Teilaktualisierungen das Ergebnis nicht bestimmen.",
     "mqttOutputPaths": "Zu behaltende Werte (optional)",
-    "mqttOutputPathsHelp": "Ein JSON-Pfad pro Zeile. Wenn gesetzt, behält jedes Ergebnis nur diese Werte statt der ganzen Nachricht."
+    "mqttOutputPathsHelp": "Ein JSON-Pfad pro Zeile. Wenn gesetzt, behält jedes Ergebnis nur diese Werte statt der ganzen Nachricht.",
+    "mqttShareConnection": "Von anderen Checks nutzbar",
+    "mqttShareConnectionHelp": "Hält die Verbindung zum Broker zwischen den Läufen offen, damit MQTT-Empfangs-Checks über sie lauschen können. Auf privaten Standorten noch nicht verfügbar."
+  },
+  "mqttListen": {
+    "brokerCheck": "Broker-Check",
+    "brokerCheckPlaceholder": "MQTT-Check auswählen",
+    "brokerCheckHelp": "Der MQTT-Check, über dessen Verbindung dieser Check lauscht. Dort muss „Von anderen Checks nutzbar“ aktiviert sein.",
+    "noBrokerCheck": "Noch kein MQTT-Check ist von anderen Checks nutzbar. Aktivieren Sie zuerst „Von anderen Checks nutzbar“ bei einem MQTT-Check.",
+    "openChecks": "Checks öffnen",
+    "topic": "Topic-Filter",
+    "topicHelp": "Topic-Filter. + steht für eine Ebene, # für alle Ebenen darunter.",
+    "waitForPathHelp": "Nachrichten, die kein JSON sind oder denen dieser Pfad fehlt, werden ignoriert: Sie zählen nicht als Nachricht.",
+    "countRetained": "Retained-Nachrichten zählen",
+    "countRetainedHelp": "Ein Broker spielt eine Retained-Nachricht bei jedem neuen Abonnement erneut ab, egal wie alt sie ist. Deaktiviert lassen, außer das Topic führt nur Retained-Nachrichten.",
+    "sharedTitle": "Geteilte Verbindung",
+    "sharedDescription": "Dieser Check hält seine Verbindung zum Broker offen, und MQTT-Empfangs-Checks lauschen über sie.",
+    "connectedSince": "Verbunden seit",
+    "notConnected": "Nicht verbunden",
+    "usedBy": "Genutzt von",
+    "usedByCount_one": "{{count}} Empfangs-Check",
+    "usedByCount_other": "{{count}} Empfangs-Checks",
+    "sourceTitle": "Empfang",
+    "sourceDescription": "Nachrichten werden bei jedem Lauf des Broker-Checks erfasst."
   },
   "misc": {
     "serverNameSniOptional": "Servername (SNI, optional)",
@@ -1610,7 +1636,8 @@
     "hostDiskPathInvalid": "Der Festplattenpfad muss absolut sein",
     "hostPercentInvalid": "Der Prozentwert muss eine Zahl in (0, 100] sein",
     "hostOrderInvalid": "Warnung muss unter dem kritischen Wert liegen",
-    "topicRequired": "Topic ist erforderlich"
+    "topicRequired": "Topic ist erforderlich",
+    "brokerCheckRequired": "Broker-Check ist erforderlich"
   },
   "health": {
     "format": "Health-Format",
@@ -1971,6 +1998,7 @@
         "internal": "interner Check",
         "managed": "per Config-as-Code verwaltet",
         "tunnel_in_use": "wird von anderen Checks als Tunnel genutzt",
+        "broker_in_use": "wird von MQTT-Empfangs-Checks genutzt",
         "error": "konnte nicht geprüft werden"
       },
       "typeCount": "Geben Sie {{count}} zur Bestätigung ein",

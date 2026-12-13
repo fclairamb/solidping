@@ -74,6 +74,9 @@ const (
 	// frontend's pointer to the check scheduling page: a client that sees this
 	// code renders the "review scheduling" link, without parsing the message.
 	CodeOrgRateOverLimit = "ORG_RATE_OVER_LIMIT"
+	// CodeListenPeriodTight is the warning of a listening check whose period
+	// is under three periods of its broker check (spec 2026-12-13-07).
+	CodeListenPeriodTight = "LISTEN_PERIOD_TIGHT"
 	// CodeInternalNotWritable is the machine code for the internal-field
 	// refusal (spec 2026-08-27-01 / 2026-08-28-14).
 	CodeInternalNotWritable = "INTERNAL_NOT_WRITABLE"
@@ -465,6 +468,12 @@ func (s *Service) configValidationErrors(
 		errs = append(errs, err)
 	}
 
+	// Listening through a broker check (spec 2026-12-13-07): both ends of
+	// the `brokerCheckUid` reference.
+	if err := s.validateBrokerConfig(ctx, orgUID, checkType, effective, checkRegions); err != nil {
+		errs = append(errs, err)
+	}
+
 	// Send-mode SMTP reference validation (spec 2026-08-19-04).
 	if err := s.validateSMTPDeliveryConfig(ctx, orgUID, checkType, effective); err != nil {
 		errs = append(errs, err)
@@ -713,6 +722,7 @@ func (s *Service) ValidateCheck(
 		)
 
 		s.orgRateWarning(ctx, orgUID, req, period, proposedRegions, findings)
+		s.listenPeriodWarning(ctx, orgUID, req.Type, effective, period, findings)
 	}
 
 	return findings.response(), nil

@@ -334,6 +334,7 @@
     "expectedInterval": "预期间隔",
     "heartbeatIntervalHint": "如果在此间隔内未收到心跳，监控项将被标记为故障",
     "emailIntervalHint": "如果在此间隔内未收到邮件，监控项将被标记为故障",
+    "mqttListenIntervalHint": "如果在此间隔加上其 Broker 监控项的一次运行时间内，主题上没有收到消息，监控项将被标记为故障",
     "privateRegionTitle": "运行在你自己部署的代理上",
     "crawlAgentUpgradeHint": "此位置的代理尚不能运行网站爬取。请升级代理后再选择它。",
     "checkTypeAgentUpgradeHint": "此区域的代理不支持 {{type}}：请升级它们。",
@@ -477,6 +478,8 @@
     "kafkaDescription": "检查 Kafka 集群健康状况",
     "mqtt": "MQTT",
     "mqttDescription": "检查 MQTT Broker 连通性",
+    "mqtt-listen": "MQTT 监听",
+    "mqtt-listenDescription": "MQTT 主题长时间没有消息时告警",
     "a2s": "A2S 游戏服务器",
     "a2sDescription": "通过 A2S 监控 Source 引擎游戏服务器",
     "minecraft": "Minecraft",
@@ -1265,7 +1268,30 @@
     "mqttWaitForPath": "等待 JSON 路径（可选）",
     "mqttWaitForPathHelp": "不是 JSON 或缺少此路径的消息会被跳过，因此部分更新不会决定结果。",
     "mqttOutputPaths": "要保留的值（可选）",
-    "mqttOutputPathsHelp": "每行一个 JSON 路径。设置后，每个结果只保留这些值，而不是整条消息。"
+    "mqttOutputPathsHelp": "每行一个 JSON 路径。设置后，每个结果只保留这些值，而不是整条消息。",
+    "mqttShareConnection": "可供其他监控项使用",
+    "mqttShareConnectionHelp": "在两次运行之间保持与 Broker 的连接，使 MQTT 监听监控项可以通过它监听。暂不支持私有位置。"
+  },
+  "mqttListen": {
+    "brokerCheck": "Broker 监控项",
+    "brokerCheckPlaceholder": "选择一个 MQTT 监控项",
+    "brokerCheckHelp": "本监控项通过该 MQTT 监控项的连接进行监听。该监控项必须开启“可供其他监控项使用”。",
+    "noBrokerCheck": "还没有可供其他监控项使用的 MQTT 监控项。请先在某个 MQTT 监控项上开启“可供其他监控项使用”。",
+    "openChecks": "打开监控项列表",
+    "topic": "主题",
+    "topicHelp": "主题过滤器。+ 匹配一层，# 匹配其下所有层级。",
+    "waitForPathHelp": "不是 JSON 或缺少此路径的消息会被忽略：它们不算作一条消息。",
+    "countRetained": "计入保留消息",
+    "countRetainedHelp": "Broker 会向每个新订阅重放保留消息，无论它有多旧。除非该主题只有保留消息，否则请保持关闭。",
+    "sharedTitle": "共享连接",
+    "sharedDescription": "此监控项保持与 Broker 的连接，MQTT 监听监控项通过它监听。",
+    "connectedSince": "连接建立于",
+    "notConnected": "未连接",
+    "usedBy": "使用方",
+    "usedByCount_one": "{{count}} 个监听监控项",
+    "usedByCount_other": "{{count}} 个监听监控项",
+    "sourceTitle": "监听",
+    "sourceDescription": "每次 Broker 监控项运行时记录消息。"
   },
   "misc": {
     "serverNameSniOptional": "服务器名称（SNI，可选）",
@@ -1610,7 +1636,8 @@
     "hostDiskPathInvalid": "磁盘路径必须是绝对路径",
     "hostPercentInvalid": "百分比必须是 (0, 100] 范围内的数字",
     "hostOrderInvalid": "警告阈值必须低于严重阈值",
-    "topicRequired": "主题为必填项"
+    "topicRequired": "主题为必填项",
+    "brokerCheckRequired": "Broker 监控项为必填项"
   },
   "health": {
     "format": "健康检查格式",
@@ -1971,6 +1998,7 @@
         "internal": "内部监控项",
         "managed": "由配置即代码应用管理",
         "tunnel_in_use": "被其他监控项用作隧道",
+        "broker_in_use": "正被 MQTT 监听监控项使用",
         "error": "无法评估"
       },
       "typeCount": "输入 {{count}} 以确认",

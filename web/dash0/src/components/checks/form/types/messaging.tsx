@@ -563,6 +563,9 @@ export interface MqttState {
   verifySsl: boolean;
   // One JSONPath per line; when set, results keep only these values.
   outputPaths: string;
+  // Keep the connection open between runs, so that listening checks can use
+  // it (spec 2026-12-13-07).
+  shareConnection: boolean;
 }
 
 function seedMqttAssertions(config: CheckConfig): AssertionNode | null {
@@ -587,8 +590,10 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     "jsonPathAssertions",
     "verifySsl",
     "outputPaths",
+    "shareConnection",
   ],
   fromConfig: (config) => ({
+    shareConnection: config.shareConnection === true,
     host: getConfigField(config, "host"),
     port: getConfigField(config, "port"),
     username: getConfigField(config, "username"),
@@ -614,6 +619,7 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     if (state.topic) cfg.topic = state.topic;
     if (state.tls) cfg.tls = true;
     if (state.tls && !state.verifySsl) cfg.verifySsl = false;
+    if (state.shareConnection) cfg.shareConnection = true;
     const errors = hostRequired(state.host);
     if (state.subscribe) {
       cfg.mode = "subscribe";
@@ -854,6 +860,32 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
               </p>
             </div>
           </>
+        )}
+      </div>
+      <div className="space-y-1 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id="mqtt-share-connection"
+            checked={state.shareConnection}
+            onCheckedChange={(shareConnection) =>
+              onChange({ ...state, shareConnection })
+            }
+            data-testid="check-mqtt-share-connection-switch"
+          />
+          <Label htmlFor="mqtt-share-connection">
+            {t("messaging.mqttShareConnection")}
+          </Label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("messaging.mqttShareConnectionHelp")}
+        </p>
+        {getFieldError(errors, "shareConnection") && (
+          <p
+            className="text-xs text-destructive"
+            data-testid="check-mqtt-share-connection-error"
+          >
+            {getFieldError(errors, "shareConnection")}
+          </p>
         )}
       </div>
     </>

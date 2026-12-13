@@ -257,6 +257,10 @@ const (
 	CheckTypeKafka CheckType = "kafka"
 	// CheckTypeMQTT performs MQTT broker health checks.
 	CheckTypeMQTT CheckType = "mqtt"
+	// CheckTypeMQTTListen alerts when an MQTT topic goes silent (passive
+	// check). It listens on the kept connection of a broker check, an `mqtt`
+	// check with shareConnection (spec 2026-12-13-07).
+	CheckTypeMQTTListen CheckType = "mqtt-listen"
 	// CheckTypeA2S performs Source engine game server health checks via the A2S query protocol.
 	CheckTypeA2S CheckType = "a2s"
 	// CheckTypeMinecraft performs Minecraft server health checks (Java + Bedrock editions).
@@ -343,8 +347,12 @@ const (
 // private-location (spec 2026-09-25-05) is passive too: it is driven by the
 // agents' own connections (last_seen_at), makes no outbound request, and must
 // be evaluated on the jobs node, never inside the private region it watches.
+//
+// mqtt-listen (spec 2026-12-13-07) is passive as well: its signals come from
+// the runs of its broker check, and its silence is judged on the jobs node.
 func (t CheckType) IsPassive() bool {
-	return t == CheckTypeHeartbeat || t == CheckTypeEmail || t == CheckTypePrivateLocation
+	return t == CheckTypeHeartbeat || t == CheckTypeEmail || t == CheckTypePrivateLocation ||
+		t == CheckTypeMQTTListen
 }
 
 // IsMultiStep reports whether the type runs as a series of resumable slices
@@ -370,7 +378,10 @@ func (t CheckType) IsQuotaExempt() bool {
 // the jobs-node claim that is their only reader — spec 2026-09-25-04) and must
 // agree with IsPassive; a test pins that.
 func PassiveCheckTypes() []string {
-	return []string{string(CheckTypeHeartbeat), string(CheckTypeEmail), string(CheckTypePrivateLocation)}
+	return []string{
+		string(CheckTypeHeartbeat), string(CheckTypeEmail), string(CheckTypePrivateLocation),
+		string(CheckTypeMQTTListen),
+	}
 }
 
 // Common output and config map keys used across checker implementations.
@@ -535,6 +546,7 @@ var checkTypesRegistry = []CheckTypeMeta{
 	{Type: CheckTypeGRPC, Labels: []string{labelSafe, labelStandalone, labelCatNetwork}, Description: "Check gRPC service health", SupportsTunnel: true},
 	{Type: CheckTypeKafka, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check Kafka cluster health", SupportsTunnel: true},
 	{Type: CheckTypeMQTT, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check MQTT broker connectivity", SupportsTunnel: true},
+	{Type: CheckTypeMQTTListen, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Alert when an MQTT topic goes silent (passive)", DefaultPeriod: 15 * time.Minute},
 	{Type: CheckTypeA2S, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Source engine game servers via the A2S query protocol"},
 	{Type: CheckTypeMinecraft, Labels: []string{labelSafe, labelStandalone, labelCatOther}, Description: "Monitor Minecraft servers (Java + Bedrock)"},
 	{Type: CheckTypeRabbitMQ, Labels: []string{labelSafe, labelReqMessagingClient, labelCatMessaging}, Description: "Check RabbitMQ server health", SupportsTunnel: true},
@@ -730,6 +742,7 @@ func ListCheckTypes(_ *ListSampleOptions) []CheckType {
 		CheckTypeGRPC,
 		CheckTypeKafka,
 		CheckTypeMQTT,
+		CheckTypeMQTTListen,
 		CheckTypeA2S,
 		CheckTypeMinecraft,
 		CheckTypeRabbitMQ,
