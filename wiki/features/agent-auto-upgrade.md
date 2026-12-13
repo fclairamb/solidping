@@ -146,12 +146,38 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
   types) so the answer is cacheable, and returned byte for byte with ghcr's
   `Content-Type` and `Docker-Content-Digest`. The body's sha256 must match the
   announced digest (and the asked digest), else 502. Cached by digest; a tag's
-  resolution for 5 min.
-- `blobs/<digest>`: 307 to the `Location` ghcr redirects to (signed
-  `pkg-containers.githubusercontent.com` URL). Layers never transit the server;
-  an upstream that does not redirect is a 502.
-- Other repository: 404 `NAME_UNKNOWN`. Upstream unreachable or 5xx: 502
-  `UNAVAILABLE`. No auth: the images are public.
+  resolution for 5 min. A network failure upstream is retried once after 500 ms.
+  When the upstream still fails (anything but a 404), a tag resolved before is
+  served from its last digest (release tags are immutable), with a WARN
+  `upstream unavailable, serving the cached manifest`.
+- **Image cache** (`agentregistry.Store`, `store.go`): manifests and layers are
+  kept in the configured file storage (S3, else the local directory), under
+  `00000000-0000-0000-0000-000000000000/agent-images/` (group `agent-images`,
+  not org-owned, no `files` row). On S3 every replica shares it, and a new pod
+  with no volume still has it. Uploads stream: s3fs sends a seekable reader
+  as is and spools any other to a temporary file, never to memory. Layout: `index.json` (versions kept, their manifests
+  and blob sizes), `tags/<version>`, `manifests/<hex>`, `blobs/<hex>` plus a
+  `blobs/<hex>.ok` marker written only once the bytes hashed to the digest and
+  the size matched (a corrupt or partial download is deleted and the request
+  falls back to the 307). A manifest read back is verified against its digest again.
+- `Registry.Run` (started with the server) caches the server's own version at
+  boot and every tag TTL: index, per-platform manifests, config and layers, to
+  the store. A version asked by tag that is not the current one (a pinned agent) is
+  cached in the background after its first pull. The newest
+  `DefaultKeepVersions` (3) versions are kept, the current one always among
+  them; what only dropped versions referenced is deleted. Layer downloads are
+  deduplicated per digest and outlive the request that started them.
+- So with ghcr.io completely down, even a server that just restarted, on the
+  same file storage, serves `current`, the manifests and every layer of a
+  cached version: a new agent installs and a restarted pod re-pulls. Only a
+  version never cached still needs ghcr.io.
+- `blobs/<digest>`: streamed from the store (`Docker-Content-Digest`,
+  `Content-Length`) when a kept version references it, downloading it first if
+  needed. Otherwise 307 to the `Location` ghcr redirects to (signed
+  `pkg-containers.githubusercontent.com` URL); an upstream that does not
+  redirect is a 502.
+- Other repository: 404 `NAME_UNKNOWN`. Upstream unreachable or 5xx with nothing
+  cached: 502 `UNAVAILABLE`. No auth: the images are public.
 
 **Prototype (2026-11-23, v0.53.0 binary on `localhost:4291`).** Both runtimes
 accept the proxied manifest list and the blob 307 to ghcr's CDN:
