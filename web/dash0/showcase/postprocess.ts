@@ -746,8 +746,15 @@ function transcode(
  * printed so the decision can be re-checked against real numbers rather than
  * re-argued.
  */
-function publishStill(src: string, dst: string, halve = false): string {
-  const size = halve ? "iw/2:ih/2" : `${PUBLISHED_WIDTH}:${PUBLISHED_HEIGHT}`;
+function publishStill(src: string, dst: string, compact = false): string {
+  // A feature capture publishes many stills, and the docs are embedded in the
+  // binary: those are halved, whatever their frame, and reduced to a 256
+  // colour palette, which a flat UI survives unchanged at under half the size.
+  const filter = compact
+    ? "scale=iw/2:ih/2:flags=lanczos,split[full][sample];" +
+      "[sample]palettegen=max_colors=256:stats_mode=single[palette];" +
+      "[full][palette]paletteuse=dither=sierra2_4a"
+    : `scale=${PUBLISHED_WIDTH}:${PUBLISHED_HEIGHT}:flags=lanczos`;
   mkdirSync(path.dirname(dst), { recursive: true });
   rmSync(dst, { force: true });
   run(
@@ -760,14 +767,14 @@ function publishStill(src: string, dst: string, halve = false): string {
       "-i",
       src,
       "-vf",
-      `scale=${size}:flags=lanczos`,
+      filter,
       dst,
     ],
     `still downscale (${path.basename(src)})`,
   );
 
-  const published = halve
-    ? "at half size"
+  const published = compact
+    ? "at half size, 256 colours"
     : `at ${PUBLISHED_WIDTH}×${PUBLISHED_HEIGHT}`;
 
   return `${humanSize(dst)} ${published}, ` +
@@ -777,8 +784,9 @@ function publishStill(src: string, dst: string, halve = false): string {
 /**
  * Publishes the stills of a feature capture: every `<feature>-*.png` of the
  * stills directory goes to `web/docs/static/showcase/<feature>/`, without the
- * prefix, at half the 2× size it was captured at. Half rather than 1280×800,
- * because a feature capture also films the phone layout.
+ * prefix, at half the 2× size it was captured at and on a 256 colour palette.
+ * Half rather than 1280×800, because a feature capture also films the phone
+ * layout.
  *
  * `--feature-stills <feature>`, e.g. `make showcase-mqtt-listening`. English
  * only: like the Tour page's stills, the docs embed one language.

@@ -487,8 +487,9 @@ E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
   `mqtt-listening-*.png` of `output/stills/` to
   `web/docs/static/showcase/mqtt-listening/`, at half the 2× size they were
   captured at (the capture also films the phone layout, so there is no single
-  frame size). A still nobody embeds is deleted from the spec, not left in the
-  catalog.
+  frame size) and on a 256 colour palette: about 90 KB a still instead of 200,
+  with no visible difference on a flat UI. A still nobody embeds is deleted
+  from the spec, not left in the catalog.
 
 ## Files
 
