@@ -150,8 +150,10 @@ In a container, with no systemd or OpenRC running, the service can't start. Run 
 foreground, as the service would (as `solidping`, in its data folder, with `config.env`):
 
 ```sh
-su -s /bin/sh -c 'cd /var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping
+su -s /bin/sh -c 'cd /var/lib/solidping; export HOME=/var/lib/solidping; set -a; [ -f config.env ] && . ./config.env; exec solidping serve' solidping
 ```
+
+Without `su` (the `fedora` image), `sudo -u solidping sh -c '...'` with the same quoted command. The package and `install.sh` print the variant that works on the system.
 
 ## Arch Linux
 
