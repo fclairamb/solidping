@@ -96,6 +96,7 @@
     "org.two_factor_requirement.enabled": "Verificación en dos pasos exigida",
     "org.two_factor_requirement.disabled": "Verificación en dos pasos ya no exigida",
     "org.access_review.completed": "Revisión de accesos completada",
+    "org.audit_log.exported": "Registro de auditoría exportado",
     "auth.token_misuse": "Intento de uso indebido de token",
     "auth.impersonation_started": "Suplantación iniciada",
     "auth.email_changed": "Correo electrónico cambiado",
@@ -214,6 +215,12 @@
       "check": "Comprobación",
       "manifest": "Manifiesto de configuración",
       "organization": "Organización"
+    },
+    "export": {
+      "button": "Exportar",
+      "csv": "Archivo CSV",
+      "ndjson": "Archivo NDJSON",
+      "error": "La exportación ha fallado"
     }
   }
 }

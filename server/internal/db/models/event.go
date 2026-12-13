@@ -327,6 +327,10 @@ const (
 	// access review done (spec 2026-12-13-11). Payload: reviewerUid,
 	// memberCount, membersWithoutTwoFactor, activeTokens and the optional note.
 	EventTypeOrgAccessReviewCompleted EventType = "org.access_review.completed"
+	// EventTypeOrgAuditLogExported records a member exporting the audit log as
+	// a CSV or NDJSON file (spec 2026-12-13-12). Recorded when the export
+	// starts. Payload: format, since, until and the filters given.
+	EventTypeOrgAuditLogExported EventType = "org.audit_log.exported"
 
 	// EventTypeAgentConnected records one of the org's private-location agents
 	// opening its connection (spec 2026-09-25-05). Target is the agent; the

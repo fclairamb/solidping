@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/fclairamb/solidping/server/internal/csvsafe"
 )
 
 // csvHeader is the column list of the CSV export.
@@ -42,7 +44,7 @@ func WriteCSV(out io.Writer, rows []*Row) error {
 		}
 
 		for i, cell := range record {
-			record[i] = neutralize(cell)
+			record[i] = csvsafe.Neutralize(cell)
 		}
 
 		if err := writer.Write(record); err != nil {
@@ -53,16 +55,6 @@ func WriteCSV(out io.Writer, rows []*Row) error {
 	writer.Flush()
 
 	return writer.Error() //nolint:wrapcheck // the writer's error is the answer
-}
-
-// neutralize defuses spreadsheet formula injection: a cell a spreadsheet would
-// read as a formula gets a leading quote.
-func neutralize(cell string) string {
-	if cell != "" && strings.ContainsRune("=+-@\t\r", rune(cell[0])) {
-		return "'" + cell
-	}
-
-	return cell
 }
 
 func yesNo(value bool) string {

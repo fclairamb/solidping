@@ -227,4 +227,27 @@ test.describe("Organization audit log", () => {
     // both leak and scale badly.
     expect(request.url()).toContain("type=auth");
   });
+
+  test("the Export button downloads the audit log as a CSV file", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+
+    await page.goto("orgs/test/organization/audit");
+    await expect(page.getByTestId("audit-page")).toBeVisible();
+
+    await page.getByTestId("audit-export-button").click();
+    await expect(page.getByTestId("audit-export-ndjson")).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByTestId("audit-export-csv").click(),
+    ]);
+
+    expect(download.suggestedFilename()).toMatch(/\.csv$/);
+    const stream = await download.createReadStream();
+    let body = "";
+    for await (const chunk of stream) body += chunk.toString();
+    expect(body.split("\n")[0]).toMatch(/^time,event_type,category,/);
+  });
 });
