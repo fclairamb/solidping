@@ -4107,6 +4107,63 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/status-pages/{org}/{slug}/manifest.webmanifest:
+    get:
+      tags: [Status Pages]
+      summary: Web app manifest of a status page
+      description: >-
+        The web app manifest the status page links, so a page added to a
+        phone's home screen keeps its own name and icon. It has no
+        `start_url`: the browser reopens the page the visitor saved, on
+        whatever host served it. Same visibility gate and caching as the full
+        page view. No authentication required.
+      operationId: statusPageManifest
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: slug
+          in: path
+          required: true
+          description: Status page slug
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Web app manifest
+          content:
+            application/manifest+json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  short_name:
+                    type: string
+                  description:
+                    type: string
+                  display:
+                    type: string
+                  background_color:
+                    type: string
+                  theme_color:
+                    type: string
+                  icons:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        src:
+                          type: string
+                        type:
+                          type: string
+                        sizes:
+                          type: string
+                        purpose:
+                          type: string
+        "401":
+          $ref: "#/components/responses/StatusPageLocked"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   # Unlock a password-protected status page (spec 2026-08-21-07). Public and
   # unauthenticated by design: the password IS the credential.
   /api/v1/status-pages/{org}/{slug}/unlock:
@@ -19825,6 +19882,7 @@ components:
           slug,
           declared,
           liveWorkers,
+          awakeWorkers,
           lastWorkerSeenAt,
           checksReferencing,
           jobs,
@@ -19851,6 +19909,14 @@ components:
             announced region has this slug as a prefix. Private region: the
             org's active agents bound to exactly this slug and seen within the
             liveness window.
+        awakeWorkers:
+          type: integer
+          description: >
+            Subset of `liveWorkers` seen within the base liveness window (5
+            minutes), whatever idle window they declared. The difference is
+            workers asleep within their declared `maxIdleSeconds` (a dozing
+            phone agent): the region is not dark, but nothing runs its jobs
+            until one wakes up.
         lastWorkerSeenAt:
           type: string
           format: date-time

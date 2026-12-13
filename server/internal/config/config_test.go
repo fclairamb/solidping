@@ -2235,6 +2235,31 @@ func TestApplyAgentsEnvAutoUpgrade(t *testing.T) {
 	r.True(cfg.AutoUpgrade())
 }
 
+// TestApplySampleChecksEnv: a fresh install seeds sample checks by default and
+// SP_SAMPLE_CHECKS=false turns them off.
+func TestApplySampleChecksEnv(t *testing.T) {
+	r := require.New(t)
+
+	cfg := &Config{}
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks(), "on by default")
+
+	t.Setenv(EnvSampleChecks, "not-a-bool")
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks(), "an unparseable value keeps the default")
+
+	t.Setenv(EnvSampleChecks, "false")
+	applySampleChecksEnv(cfg)
+	r.False(cfg.SampleChecks())
+
+	t.Setenv(EnvSampleChecks, "true")
+	applySampleChecksEnv(cfg)
+	r.True(cfg.SampleChecks())
+
+	var nilCfg *Config
+	r.True(nilCfg.SampleChecks(), "no config keeps the default")
+}
+
 // TestApplyAgentEnvIgnoreVersionDrift: an agent in the image follows the
 // server's version by default and SP_AGENT_IGNORE_VERSION_DRIFT=true pins it
 // (spec 2026-11-22-04).

@@ -1263,7 +1263,9 @@
     "mqttRequestTopic": "Request topic (optional)",
     "mqttRequestPayload": "Request payload (optional)",
     "mqttWaitForPath": "Wait for JSON path (optional)",
-    "mqttWaitForPathHelp": "Messages that are not JSON or lack this path are skipped, so partial updates do not decide the result."
+    "mqttWaitForPathHelp": "Messages that are not JSON or lack this path are skipped, so partial updates do not decide the result.",
+    "mqttOutputPaths": "Values to keep (optional)",
+    "mqttOutputPathsHelp": "One JSON path per line. When set, each result keeps only these values instead of the whole message."
   },
   "misc": {
     "serverNameSniOptional": "Server Name (SNI, optional)",

@@ -17,6 +17,9 @@ SolidPing supports **47 check types** across multiple categories for monitoring 
   site was left looking as though it were inflating a number it had right.
 -->
 
+To hand someone a link that opens the create form with a check already filled in, see
+[Share pre-filled check links](../guides/prefill-check-links.md).
+
 ## Network Checks
 
 ### HTTP/HTTPS {#httphttps}
@@ -1401,9 +1404,10 @@ first message it accepts.
 | `requestTopic` / `requestPayload` | Sent once subscribed, to make the device publish its state | `device/SN/request` |
 | `waitForPath` | Skip messages that are not JSON or lack this JSONPath | `$.print.gcode_state` |
 | `jsonPathAssertions` | The HTTP check's assertion tree, applied to the message | `$.state` eq `online` |
+| `outputPaths` | JSONPaths whose values each result keeps, instead of the whole message | `[$.state, $.battery]` |
 
 No accepted message before the timeout is a timeout; a failed assertion is down. See
-[3D printers](./3d-printers.md) for a complete example.
+[3D printers](../guides/3d-printers.md) for a complete example.
 
 **Message size limit:** in both modes, a message larger than 1 MiB makes the check down with
 "the broker sent a message larger than the 1 MiB limit". The check refuses it before reading it,

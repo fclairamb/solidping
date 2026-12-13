@@ -275,3 +275,65 @@ func withTLS(cfg map[string]any, verify bool) map[string]any {
 
 	return cfg
 }
+
+func TestSubscribeOutputPaths(t *testing.T) {
+	t.Parallel()
+
+	paths := []any{"$.print.gcode_state", "$.print.print_error", "$.print.missing"}
+
+	tests := []struct {
+		name       string
+		broker     *deviceBroker
+		extra      map[string]any
+		wantStatus checkerdef.Status
+		wantValues map[string]any
+	}{
+		{
+			name:       "keeps only the chosen values",
+			broker:     &deviceBroker{reply: []string{deltaReport, fullOK}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusUp,
+			wantValues: map[string]any{
+				"$.print.gcode_state": "RUNNING", "$.print.print_error": float64(0), "$.print.missing": nil,
+			},
+		},
+		{
+			name:       "failed assertion keeps the values",
+			broker:     &deviceBroker{reply: []string{fullFailed}},
+			extra:      printerConfig(),
+			wantStatus: checkerdef.StatusDown,
+			wantValues: map[string]any{
+				"$.print.gcode_state": "FAILED", "$.print.print_error": float64(0), "$.print.missing": nil,
+			},
+		},
+		{
+			name:       "non-JSON message without assertions keeps the raw message",
+			broker:     &deviceBroker{retained: []string{"online"}},
+			extra:      map[string]any{"mode": "subscribe", "topic": reportTopic},
+			wantStatus: checkerdef.StatusUp,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			tt.extra["outputPaths"] = paths
+			host, port := tt.broker.start(t)
+			result := executeMQTT(t, host, port, tt.extra)
+
+			r.Equal(tt.wantStatus, result.Status, "output: %v", result.Output)
+
+			if tt.wantValues == nil {
+				r.Equal("online", result.Output["message"])
+				r.NotContains(result.Output, "values")
+
+				return
+			}
+
+			r.Equal(tt.wantValues, result.Output["values"])
+			r.NotContains(result.Output, "message")
+		})
+	}
+}

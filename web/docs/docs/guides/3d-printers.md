@@ -1,19 +1,19 @@
 ---
-sidebar_position: 11.6
-title: 3D printers
+sidebar_position: 1
+title: Monitor 3D printers
 ---
 
-# Monitoring 3D printers
+# Monitor 3D printers
 
 SolidPing can tell you when a print fails, using check types it already has. A printer sits on
-your local network, so run these checks from a [private location](./private-locations.md): the
+your local network, so run these checks from a [private location](../features/private-locations.md): the
 agent runs at home, next to the printer, and only sends results out.
 
 | Printer | Check type | What it reads |
 |---|---|---|
-| Bambu Lab (X1, P1, A1, H2) | [MQTT](./check-types.md#mqtt), subscribe mode | the state the printer publishes over MQTT |
-| Klipper (Moonraker) | [HTTP](./check-types.md#httphttps) with JSONPath assertions | `/printer/objects/query` |
-| OctoPrint | [HTTP](./check-types.md#httphttps) with JSONPath assertions | `/api/job` |
+| Bambu Lab (X1, P1, A1, H2) | [MQTT](../features/check-types.md#mqtt), subscribe mode | the state the printer publishes over MQTT |
+| Klipper (Moonraker) | [HTTP](../features/check-types.md#httphttps) with JSONPath assertions | `/printer/objects/query` |
+| OctoPrint | [HTTP](../features/check-types.md#httphttps) with JSONPath assertions | `/api/job` |
 
 Each one is in the sample picker of the create-check page: pick it, then replace the address and
 the placeholders.
@@ -52,11 +52,22 @@ config:
     children:
       - { type: assertion, path: $.print.gcode_state, operator: neq, value: FAILED }
       - { type: assertion, path: $.print.print_error, operator: eq, value: "0" }
+  outputPaths:              # keep these values, not the whole 5 KB report
+    - $.print.gcode_state
+    - $.print.print_error
+    - $.print.mc_percent
+    - $.print.mc_remaining_time
+    - $.print.layer_num
+    - $.print.total_layer_num
+    - $.print.subtask_name
+    - $.print.hms
 ```
 
 The check goes down when the print failed, or when the printer reports an error. That covers the
 pause the printer triggers by itself on a filament runout, a clog or a spaghetti detection.
 `waitForPath` skips the partial updates P1 and A1 printers send between two full states.
+`outputPaths` keeps only the listed values in each result. Without it, every result stores the
+whole report (about 5 KB on an A1, half of it AMS spool details).
 
 Keep the period at 5 minutes or more: a `pushall` makes a P1 printer send its whole state, which
 Bambu advises against doing often.
@@ -104,6 +115,6 @@ Create the API key in OctoPrint under Settings, then Application Keys.
 
 - **A printer switched off.** An unreachable printer is down, like any other check. If you switch
   the printer off when you do not use it, put the check in a
-  [maintenance window](./maintenance-windows.md) for those hours, or pause it.
+  [maintenance window](../features/maintenance-windows.md) for those hours, or pause it.
 - **A print stuck at the same percentage.** That needs the previous run's value, which checks do
   not keep. The printer's own detection, which pauses with an error, covers most of these cases.
