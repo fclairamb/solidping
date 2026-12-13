@@ -40,7 +40,7 @@
   "hiddenCount": "+{{count}} ocultos",
   "status": {
     "up": "Operacional",
-    "down": "Em baixo",
+    "down": "Indisponível",
     "warning": "Aviso",
     "degraded": "Degradado",
     "stale": "Desatualizado",

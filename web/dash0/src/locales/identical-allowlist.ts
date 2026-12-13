@@ -633,6 +633,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "server:auth.samlAcsUrlLabel": ["pt-BR", "pt-PT"], // "ACS (Assertion Consumer Service) URL" — SAML field name, matches the IdP console
   "server:auth.samlMetadataUrlLabel": ["pt-BR", "pt-PT"], // "SP metadata / entity ID URL" — SAML field name, matches the IdP console
   "server:capacity.runners": ["pt-BR", "pt-PT"], // "Runners" — protocol, format or technical label Portuguese keeps in English
+  "server:capacity.runnersValue": ["pt-BR", "pt-PT"], // "{{value}} runners" — runners is the technical term both variants keep
   "server:capacity.secondLoad": ["pt-BR", "pt-PT"], // "{{second}}: {{load}} runners" — counters around the word runners
   "server:users.flags.superAdmin": ["pt-BR", "pt-PT"], // "Super admin" — protocol, format or technical label Portuguese keeps in English
 };

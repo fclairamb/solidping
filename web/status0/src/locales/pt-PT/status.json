@@ -34,7 +34,7 @@
   "status": {
     "abandoned": "Abandonado",
     "up": "Operacional",
-    "down": "Em baixo",
+    "down": "Indisponível",
     "timeout": "Tempo limite excedido",
     "error": "Erro",
     "created": "Criado",

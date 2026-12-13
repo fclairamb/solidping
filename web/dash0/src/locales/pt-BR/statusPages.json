@@ -394,7 +394,7 @@
     "previewStates": {
       "operational": "Operacional",
       "degraded": "Degradado",
-      "down": "Em baixo",
+      "down": "Indisponível",
       "maintenance": "Manutenção",
       "unknown": "Desconhecido"
     },
@@ -402,7 +402,7 @@
     "labelOverrides": {
       "operational": "Rótulo operacional",
       "degraded": "Rótulo degradado",
-      "down": "Rótulo em baixo",
+      "down": "Rótulo de indisponível",
       "maintenance": "Rótulo de manutenção",
       "unknown": "Rótulo desconhecido"
     },

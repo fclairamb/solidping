@@ -34,7 +34,7 @@
   "copiedToClipboard": "{{label}} copiado para a área de transferência",
   "components": "Componentes",
   "components.status": "Estado",
-  "components.statusDescription": "Estado atual de operacional/em baixo",
+  "components.statusDescription": "Estado atual: operacional ou indisponível",
   "components.availability": "Disponibilidade",
   "components.availabilityDescription": "Percentagem de disponibilidade no período selecionado",
   "components.duration": "Duração",

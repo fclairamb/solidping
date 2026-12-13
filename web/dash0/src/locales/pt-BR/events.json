@@ -108,7 +108,12 @@
     "private_region.sealing_switched": "Selagem da região privada alterada",
     "discovery.scan_started": "Varredura de descoberta iniciada",
     "discovery.scan_canceled": "Varredura de descoberta cancelada",
-    "discovery.chunk_refused": "Bloco de descoberta recusado"
+    "discovery.chunk_refused": "Bloco de descoberta recusado",
+    "org": {
+      "audit_log": {
+        "exported": "Registro de auditoria exportado"
+      }
+    }
   },
   "descriptions": {
     "org.activation.signup_completed": "Sua organização está configurada e pronta para uso.",
@@ -214,6 +219,12 @@
       "check": "Monitor",
       "manifest": "Manifesto de configuração",
       "organization": "Organização"
+    },
+    "export": {
+      "button": "Exportar",
+      "csv": "Arquivo CSV",
+      "error": "Falha na exportação",
+      "ndjson": "Arquivo NDJSON"
     }
   }
 }

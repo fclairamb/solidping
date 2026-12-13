@@ -30,7 +30,7 @@
     "all": "Todos os tipos"
   },
   "kind": {
-    "check": "Em baixo",
+    "check": "Indisponível",
     "degraded": "Degradado",
     "slo_burn": "Queima de SLO"
   },

@@ -43,7 +43,7 @@
   "status": {
     "validating": "A validar",
     "up": "Operacional",
-    "down": "Em baixo",
+    "down": "Indisponível",
     "warning": "Atenção",
     "stale": "Sem dados",
     "created": "Pendente",
@@ -918,7 +918,7 @@
       "status": {
         "up": "Operacional",
         "degraded": "Degradado",
-        "down": "Em baixo",
+        "down": "Indisponível",
         "noData": "Sem dados",
         "maintenance": "Manutenção programada"
       }
