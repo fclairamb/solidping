@@ -2025,7 +2025,7 @@
   },
   "splitView": {
     "toggle": "Split view",
-    "turnOn": "Split view: preview a check beside the list",
+    "turnOn": "Split view: preview a check below the list",
     "turnOff": "Back to the full-width list",
     "paneLabel": "Check preview",
     "resize": "Resize the preview",

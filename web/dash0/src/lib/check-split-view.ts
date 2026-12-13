@@ -1,13 +1,13 @@
-// Split view of the checks page (issue 154, step 3): the list on the left, a
-// compact preview of one check on the right. These helpers hold the pane
-// width, the per-browser preference, and the J/K order.
+// Split view of the checks page (issue 154, step 3): the list on top, a
+// compact preview of one check below it. These helpers hold the height of
+// the list pane, the per-browser preference, and the J/K order.
 
-export const PREVIEW_MIN_WIDTH = 360;
-export const PREVIEW_MAX_WIDTH = 900;
-export const PREVIEW_DEFAULT_WIDTH = 480;
-export const PREVIEW_KEY_STEP = 24;
+export const LIST_MIN_HEIGHT = 160;
+export const LIST_MAX_HEIGHT = 1200;
+export const LIST_DEFAULT_HEIGHT = 360;
+export const LIST_KEY_STEP = 40;
 
-const widthStorageKey = "solidping.checks.splitView.width";
+const heightStorageKey = "solidping.checks.splitView.listHeight";
 const preferenceStorageKey = "solidping.checks.splitView.on";
 
 /** A check uid or slug as `?preview=` accepts it. */
@@ -29,18 +29,18 @@ function writeStored(key: string, value: string) {
   }
 }
 
-export function clampPreviewWidth(width: number): number {
-  if (!Number.isFinite(width)) return PREVIEW_DEFAULT_WIDTH;
-  return Math.min(PREVIEW_MAX_WIDTH, Math.max(PREVIEW_MIN_WIDTH, Math.round(width)));
+export function clampListHeight(height: number): number {
+  if (!Number.isFinite(height)) return LIST_DEFAULT_HEIGHT;
+  return Math.min(LIST_MAX_HEIGHT, Math.max(LIST_MIN_HEIGHT, Math.round(height)));
 }
 
-export function readPreviewWidth(): number {
-  const stored = readStored(widthStorageKey);
-  return stored === null ? PREVIEW_DEFAULT_WIDTH : clampPreviewWidth(Number(stored));
+export function readListHeight(): number {
+  const stored = readStored(heightStorageKey);
+  return stored === null ? LIST_DEFAULT_HEIGHT : clampListHeight(Number(stored));
 }
 
-export function writePreviewWidth(width: number) {
-  writeStored(widthStorageKey, String(width));
+export function writeListHeight(height: number) {
+  writeStored(heightStorageKey, String(height));
 }
 
 /** Whether this browser last left the checks page in split view. */

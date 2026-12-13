@@ -2025,7 +2025,7 @@
   },
   "splitView": {
     "toggle": "Geteilte Ansicht",
-    "turnOn": "Geteilte Ansicht: Vorschau eines Checks neben der Liste",
+    "turnOn": "Geteilte Ansicht: Vorschau eines Checks unter der Liste",
     "turnOff": "Zurück zur Liste in voller Breite",
     "paneLabel": "Check-Vorschau",
     "resize": "Vorschau anpassen",

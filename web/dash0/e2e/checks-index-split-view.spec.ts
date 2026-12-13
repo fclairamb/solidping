@@ -2,7 +2,7 @@ import { test, expect, API_BASE, uniqueStamp, type Page } from "./fixtures";
 import { checkRowLocator } from "./locators";
 
 // Split view of the checks list (issue 154, step 3): on wide screens a toggle
-// puts a preview of one check beside the list (?view=split&preview=<uid>), J/K
+// puts a preview of one check below the list (?view=split&preview=<uid>), J/K
 // move through the rows. Phones keep the list, then the check page. Seeds a
 // throwaway org so only these checks exist.
 
@@ -110,6 +110,10 @@ test.describe("Checks list split view", () => {
       await page.getByTestId("checks-split-view-toggle").click();
       await expect(page).toHaveURL(/view=split/);
       await expect(page.getByTestId("check-preview-empty")).toBeVisible();
+      // The preview sits below the list, which keeps its full width.
+      const listBox = await page.getByTestId("check-split-list").boundingBox();
+      const paneBox = await page.getByTestId("check-preview-pane").boundingBox();
+      expect(paneBox!.y).toBeGreaterThan(listBox!.y + listBox!.height - 1);
 
       // J/K follow the rows as shown, whatever order the group sorts them in.
       const order = await page

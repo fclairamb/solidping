@@ -2025,7 +2025,7 @@
   },
   "splitView": {
     "toggle": "Vista dividida",
-    "turnOn": "Vista dividida: vista previa de una comprobación junto a la lista",
+    "turnOn": "Vista dividida: vista previa de una comprobación bajo la lista",
     "turnOff": "Volver a la lista a ancho completo",
     "paneLabel": "Vista previa de la comprobación",
     "resize": "Redimensionar la vista previa",

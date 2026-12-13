@@ -84,7 +84,7 @@ import { checkTargetOf } from "@/lib/check-target";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusDot } from "@/components/shared/status-dot";
 import { CheckGroupRail } from "@/components/checks/check-group-rail";
-import { CheckPreviewPane } from "@/components/checks/check-preview-pane";
+import { CheckSplitView } from "@/components/checks/check-split-view";
 import { ChecksPreviewContext, useChecksPreview, type ChecksPreview } from "@/components/checks/check-preview-context";
 import { previewParamRegex, readSplitPreference, stepPreview, writeSplitPreference } from "@/lib/check-split-view";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -634,11 +634,11 @@ function CheckRow({
         </div>
         {/* Below md the Target column is hidden: the target moves under the
             name, so a phone still tells two similarly named checks apart. */}
-        <div className="mt-0.5 truncate pl-[18px] font-mono text-xs text-muted-foreground md:hidden group-data-[split=true]/list:block!">
+        <div className="mt-0.5 truncate pl-[18px] font-mono text-xs text-muted-foreground md:hidden">
           {renderTarget()}
         </div>
       </TableCell>
-      <TableCell className="hidden sm:table-cell group-data-[split=true]/list:hidden!">
+      <TableCell className="hidden sm:table-cell">
         <div className="flex items-center gap-1.5">
           <CheckTypeBadge type={check.type} />
           {check.internal && (
@@ -648,10 +648,10 @@ function CheckRow({
           )}
         </div>
       </TableCell>
-      <TableCell className="hidden md:table-cell group-data-[split=true]/list:hidden! text-muted-foreground font-mono text-xs max-w-0 truncate">
+      <TableCell className="hidden md:table-cell text-muted-foreground font-mono text-xs max-w-0 truncate">
         {renderTarget()}
       </TableCell>
-      <TableCell className="hidden md:table-cell group-data-[split=true]/list:hidden!">
+      <TableCell className="hidden md:table-cell">
         <StatusBadge status={check.status ?? check.lastResult?.status} />
       </TableCell>
       <TableCell>
@@ -756,9 +756,9 @@ function ChecksTable({
             <GroupSelectCheckbox uids={checks.map((check) => check.uid)} />
           </TableHead>
           <TableHead className="md:w-[40%]">{t("table.name")}</TableHead>
-          <TableHead className="hidden sm:table-cell group-data-[split=true]/list:hidden!">{t("table.type")}</TableHead>
-          <TableHead className="hidden md:table-cell group-data-[split=true]/list:hidden! w-[25%]">{t("table.target")}</TableHead>
-          <TableHead className="hidden md:table-cell group-data-[split=true]/list:hidden!">{t("table.status")}</TableHead>
+          <TableHead className="hidden sm:table-cell">{t("table.type")}</TableHead>
+          <TableHead className="hidden md:table-cell w-[25%]">{t("table.target")}</TableHead>
+          <TableHead className="hidden md:table-cell">{t("table.status")}</TableHead>
           <TableHead className="w-20">{t("table.response")}</TableHead>
           <TableHead className="w-12" />
         </TableRow>
@@ -2186,8 +2186,7 @@ function ChecksIndexPage() {
         />
       )}
       <div
-        className="group/list min-w-0 flex-1 space-y-6"
-        data-split={splitActive ? "true" : undefined}
+        className="min-w-0 flex-1 space-y-6"
         data-testid="checks-list-column"
       >
       <div className="flex flex-wrap items-center gap-2">
@@ -2370,6 +2369,7 @@ function ChecksIndexPage() {
         </div>
       </div>
 
+      <CheckSplitView active={splitActive} org={org} checkUid={previewParam} onClose={() => setPreview(undefined)}>
       {groupBy === "groups" ? (
         groupsError ? (
           <QueryErrorView error={groupsError} org={org} onRetry={() => refetchGroups()} />
@@ -2483,15 +2483,8 @@ function ChecksIndexPage() {
           )}
         </div>
       )}
+      </CheckSplitView>
       </div>
-      {splitActive && (
-        <CheckPreviewPane
-          org={org}
-          checkUid={previewParam}
-          onClose={() => setPreview(undefined)}
-          className="hidden lg:block"
-        />
-      )}
       </div>
 
       {/* Delete Check Dialog */}

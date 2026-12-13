@@ -2025,7 +2025,7 @@
   },
   "splitView": {
     "toggle": "分栏视图",
-    "turnOn": "分栏视图：在列表旁预览监控项",
+    "turnOn": "分栏视图：在列表下方预览监控项",
     "turnOff": "返回全宽列表",
     "paneLabel": "监控项预览",
     "resize": "调整预览宽度",

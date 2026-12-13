@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  PREVIEW_DEFAULT_WIDTH,
-  PREVIEW_MAX_WIDTH,
-  PREVIEW_MIN_WIDTH,
-  clampPreviewWidth,
+  LIST_DEFAULT_HEIGHT,
+  LIST_MAX_HEIGHT,
+  LIST_MIN_HEIGHT,
+  clampListHeight,
   previewParamRegex,
-  readPreviewWidth,
+  readListHeight,
   readSplitPreference,
   stepPreview,
-  writePreviewWidth,
+  writeListHeight,
   writeSplitPreference,
 } from "./check-split-view";
 
@@ -45,17 +45,17 @@ describe("stepPreview", () => {
   });
 });
 
-describe("preview width and preference", () => {
+describe("list height and preference", () => {
   it("clamps", () => {
-    expect(clampPreviewWidth(10)).toBe(PREVIEW_MIN_WIDTH);
-    expect(clampPreviewWidth(5000)).toBe(PREVIEW_MAX_WIDTH);
-    expect(clampPreviewWidth(Number.NaN)).toBe(PREVIEW_DEFAULT_WIDTH);
+    expect(clampListHeight(10)).toBe(LIST_MIN_HEIGHT);
+    expect(clampListHeight(5000)).toBe(LIST_MAX_HEIGHT);
+    expect(clampListHeight(Number.NaN)).toBe(LIST_DEFAULT_HEIGHT);
   });
 
   it("round-trips through storage", () => {
-    expect(readPreviewWidth()).toBe(PREVIEW_DEFAULT_WIDTH);
-    writePreviewWidth(600);
-    expect(readPreviewWidth()).toBe(600);
+    expect(readListHeight()).toBe(LIST_DEFAULT_HEIGHT);
+    writeListHeight(600);
+    expect(readListHeight()).toBe(600);
     expect(readSplitPreference()).toBe(false);
     writeSplitPreference(true);
     expect(readSplitPreference()).toBe(true);

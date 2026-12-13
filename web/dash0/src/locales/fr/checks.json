@@ -2025,7 +2025,7 @@
   },
   "splitView": {
     "toggle": "Vue partagée",
-    "turnOn": "Vue partagée : aperçu d'un contrôle à côté de la liste",
+    "turnOn": "Vue partagée : aperçu d'un contrôle sous la liste",
     "turnOff": "Revenir à la liste pleine largeur",
     "paneLabel": "Aperçu du contrôle",
     "resize": "Redimensionner l'aperçu",

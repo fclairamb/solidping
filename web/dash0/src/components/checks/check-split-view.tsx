@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, MousePointerClick, X } from "lucide-react";
@@ -16,75 +16,86 @@ import { CheckLastResultCard } from "@/components/checks/detail/check-last-resul
 import { CheckRecentIncidentsCard } from "@/components/checks/detail/check-recent-incidents-card";
 import { parsePeriodMs } from "@/lib/check-detail-format";
 import {
-  PREVIEW_KEY_STEP,
-  PREVIEW_MAX_WIDTH,
-  PREVIEW_MIN_WIDTH,
-  clampPreviewWidth,
-  readPreviewWidth,
-  writePreviewWidth,
+  LIST_KEY_STEP,
+  LIST_MAX_HEIGHT,
+  LIST_MIN_HEIGHT,
+  clampListHeight,
+  readListHeight,
+  writeListHeight,
 } from "@/lib/check-split-view";
 import { cn } from "@/lib/utils";
 
-// Preview pane of the checks split view (issue 154, step 3): a compact read of
-// one check (status, uptime, response time, last result, recent incidents)
-// beside the list, built from the check page's own sections. Everything that
-// edits the check stays on its full page, one click away.
+// Split view of the checks page (issue 154, step 3), webmail style: the list
+// on top in a pane of its own height, a compact read of one check below it
+// (status, uptime, response time, last result, recent incidents), built from
+// the check page's own sections. Everything that edits the check stays on its
+// full page, one click away.
 
-interface CheckPreviewPaneProps {
+interface CheckSplitViewProps {
+  /** Off: the list renders as is, with no pane around it. */
+  active: boolean;
   org: string;
   /** Uid (or slug) of the previewed check; undefined shows the empty state. */
   checkUid: string | undefined;
   onClose: () => void;
-  className?: string;
+  /** The list, shown in the top pane. */
+  children: ReactNode;
 }
 
-export function CheckPreviewPane({ org, checkUid, onClose, className }: CheckPreviewPaneProps) {
-  const { t } = useTranslation("checks");
-  const [width, setWidth] = useState(readPreviewWidth);
+export function CheckSplitView({ active, children, ...rest }: CheckSplitViewProps) {
+  if (!active) return <>{children}</>;
+  return <SplitPanes {...rest}>{children}</SplitPanes>;
+}
 
-  // The separator sits on the pane's left edge: dragging left widens it.
-  const [drag, setDrag] = useState<{ startX: number; startWidth: number } | null>(null);
+function SplitPanes({ org, checkUid, onClose, children }: Omit<CheckSplitViewProps, "active">) {
+  const { t } = useTranslation("checks");
+  const [height, setHeight] = useState(readListHeight);
+
+  // The separator sits between the panes: dragging down grows the list.
+  const [drag, setDrag] = useState<{ startY: number; startHeight: number } | null>(null);
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDrag({ startX: event.clientX, startWidth: width });
+    setDrag({ startY: event.clientY, startHeight: height });
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag) return;
-    setWidth(clampPreviewWidth(drag.startWidth - (event.clientX - drag.startX)));
+    setHeight(clampListHeight(drag.startHeight + event.clientY - drag.startY));
   };
   const endDrag = () => {
     if (!drag) return;
     setDrag(null);
-    writePreviewWidth(width);
+    writeListHeight(height);
   };
   const onSeparatorKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     let next: number | null = null;
-    if (event.key === "ArrowLeft") next = width + PREVIEW_KEY_STEP;
-    else if (event.key === "ArrowRight") next = width - PREVIEW_KEY_STEP;
-    else if (event.key === "Home") next = PREVIEW_MAX_WIDTH;
-    else if (event.key === "End") next = PREVIEW_MIN_WIDTH;
+    if (event.key === "ArrowDown") next = height + LIST_KEY_STEP;
+    else if (event.key === "ArrowUp") next = height - LIST_KEY_STEP;
+    else if (event.key === "Home") next = LIST_MIN_HEIGHT;
+    else if (event.key === "End") next = LIST_MAX_HEIGHT;
     if (next === null) return;
     event.preventDefault();
-    const clamped = clampPreviewWidth(next);
-    setWidth(clamped);
-    writePreviewWidth(clamped);
+    const clamped = clampListHeight(next);
+    setHeight(clamped);
+    writeListHeight(clamped);
   };
 
   return (
-    <aside
-      aria-label={t("splitView.paneLabel")}
-      data-testid="check-preview-pane"
-      className={cn("relative shrink-0 self-start lg:sticky lg:top-4", className)}
-      style={{ width }}
-    >
+    <div className="space-y-0" data-testid="check-split-view">
+      <div
+        className="overflow-y-auto overscroll-contain rounded-xl border bg-background/40 p-2"
+        style={{ height }}
+        data-testid="check-split-list"
+      >
+        <div className="space-y-6">{children}</div>
+      </div>
       <div
         role="separator"
-        aria-orientation="vertical"
+        aria-orientation="horizontal"
         aria-label={t("splitView.resize")}
-        aria-valuemin={PREVIEW_MIN_WIDTH}
-        aria-valuemax={PREVIEW_MAX_WIDTH}
-        aria-valuenow={width}
+        aria-valuemin={LIST_MIN_HEIGHT}
+        aria-valuemax={LIST_MAX_HEIGHT}
+        aria-valuenow={height}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -92,9 +103,18 @@ export function CheckPreviewPane({ org, checkUid, onClose, className }: CheckPre
         onPointerCancel={endDrag}
         onKeyDown={onSeparatorKey}
         data-testid="check-preview-resize"
-        className="absolute -left-3 top-0 bottom-0 w-3 cursor-col-resize touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:inset-y-2 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-transparent hover:after:bg-border"
-      />
-      <div className="max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border bg-card shadow-card">
+        className={cn(
+          "group/sep flex h-4 cursor-row-resize touch-none items-center justify-center rounded",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        )}
+      >
+        <span className="h-1 w-12 rounded-full bg-border transition-colors group-hover/sep:bg-muted-foreground" />
+      </div>
+      <section
+        aria-label={t("splitView.paneLabel")}
+        data-testid="check-preview-pane"
+        className="rounded-xl border bg-card shadow-card"
+      >
         {checkUid ? (
           <CheckPreview key={checkUid} org={org} checkUid={checkUid} onClose={onClose} />
         ) : (
@@ -108,8 +128,8 @@ export function CheckPreviewPane({ org, checkUid, onClose, className }: CheckPre
             </p>
           </div>
         )}
-      </div>
-    </aside>
+      </section>
+    </div>
   );
 }
 
@@ -182,22 +202,25 @@ function CheckPreview({ org, checkUid, onClose }: { org: string; checkUid: strin
         </Button>
       </div>
 
-      <CheckSummaryCards
-        org={org}
-        check={check}
-        totalIncidents={incidents?.total ?? incidents?.data?.length ?? 0}
-      />
-
-      <ResponseTimeChart
-        org={org}
-        checkUid={check.uid}
-        periodMs={parsePeriodMs(check.period)}
-        createdAt={check.createdAt}
-      />
-
-      <CheckLastResultCard org={org} checkUid={check.uid} check={check} />
-
-      <CheckRecentIncidentsCard org={org} checkUid={check.uid} incidents={incidents?.data} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <CheckSummaryCards
+            org={org}
+            check={check}
+            totalIncidents={incidents?.total ?? incidents?.data?.length ?? 0}
+          />
+          <ResponseTimeChart
+            org={org}
+            checkUid={check.uid}
+            periodMs={parsePeriodMs(check.period)}
+            createdAt={check.createdAt}
+          />
+        </div>
+        <div className="min-w-0 space-y-4">
+          <CheckLastResultCard org={org} checkUid={check.uid} check={check} />
+          <CheckRecentIncidentsCard org={org} checkUid={check.uid} incidents={incidents?.data} />
+        </div>
+      </div>
     </div>
   );
 }
