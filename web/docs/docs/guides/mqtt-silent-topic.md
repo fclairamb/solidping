@@ -26,7 +26,8 @@ to 200 listening checks and the broker's address and credentials are entered onc
 
 Create an MQTT check for the broker, or edit the one you have, and turn on **Usable by other
 checks**. The check keeps doing its round trip at every run. It now also keeps its connection
-open between runs.
+open between runs. It can have its own broker settings, as here, or take them from an
+[MQTT integration](../features/check-types.md#mqtt).
 
 ![The form of the MQTT check "Site broker", with the option "Usable by other checks" turned on](/showcase/mqtt-listening/01-usable-by-other-checks.png)
 
