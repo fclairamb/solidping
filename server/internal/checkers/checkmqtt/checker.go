@@ -54,6 +54,16 @@ func (c *MQTTChecker) Execute(
 		return nil, err
 	}
 
+	// The server replaces connectionUid with the integration's broker before
+	// a run. Reaching here with it means nothing resolved it: never dial an
+	// empty host.
+	if cfg.ConnectionUID != "" {
+		return &checkerdef.Result{
+			Status: checkerdef.StatusError,
+			Output: map[string]any{checkerdef.OutputKeyError: "MQTT integration not resolved"},
+		}, nil
+	}
+
 	timeout := cfg.Timeout
 	if timeout == 0 {
 		timeout = defaultTimeout
