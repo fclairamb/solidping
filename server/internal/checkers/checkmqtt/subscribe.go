@@ -11,8 +11,16 @@ import (
 )
 
 const (
-	// maxOutputMessage caps the payload copied into the result output.
+	// maxOutputMessage caps the payload copied into the result output. It is
+	// also the byte budget of all the values kept with outputPaths.
 	maxOutputMessage = 8 * 1024
+
+	// maxMatchesPerPath caps how many matches one output path collects, so a
+	// recursive descent cannot list every node of the message.
+	maxMatchesPerPath = 100
+
+	// truncatedMarker replaces a value that does not fit the output budget.
+	truncatedMarker = "…(truncated)"
 
 	// messageBuffer is how many messages may wait for the verdict loop; more
 	// are dropped, the loop only needs one accepted message.
@@ -20,6 +28,7 @@ const (
 
 	outputKeyMessage      = "message"
 	outputKeyValues       = "values"
+	outputKeyValuesCut    = "valuesTruncated"
 	outputKeyMessageTopic = "messageTopic"
 	outputKeyAssertions   = "json_path_assertions"
 
@@ -133,7 +142,12 @@ func judgeMessage(cfg *MQTTConfig, waitFor jp.Expr, msg receivedMessage) (checke
 
 	if len(cfg.OutputPaths) > 0 {
 		delete(output, outputKeyMessage)
-		output[outputKeyValues] = extractValues(cfg.OutputPaths, data)
+		values, truncated := extractValues(cfg.OutputPaths, data)
+		output[outputKeyValues] = values
+
+		if truncated {
+			output[outputKeyValuesCut] = true
+		}
 	}
 
 	if cfg.JSONPathAssertions != nil {
@@ -166,9 +180,14 @@ func decodeJSON(payload []byte) (any, string) {
 }
 
 // extractValues maps each output path to its value: the single match, the
-// list of matches when there are several, or nil when nothing matches.
-func extractValues(paths []string, data any) map[string]any {
+// list of matches when there are several, or nil when nothing matches. All the
+// values share one maxOutputMessage byte budget (spec 2026-12-13-03): a match
+// that does not fit becomes truncatedMarker, a path stops collecting once the
+// budget is spent, and truncated reports that anything was cut.
+func extractValues(paths []string, data any) (map[string]any, bool) {
 	values := make(map[string]any, len(paths))
+	budget := maxOutputMessage
+	truncated := false
 
 	for _, path := range paths {
 		// Validated at save time; a parse error here records no match.
@@ -179,17 +198,119 @@ func extractValues(paths []string, data any) map[string]any {
 			continue
 		}
 
-		switch matches := expr.Get(data); len(matches) {
-		case 0:
+		matches := locateMatches(expr, data)
+		if len(matches) > maxMatchesPerPath {
+			matches = matches[:maxMatchesPerPath]
+			truncated = true
+		}
+
+		kept := make([]any, 0, len(matches))
+
+		for _, match := range matches {
+			if budget <= 0 {
+				truncated = true
+
+				break
+			}
+
+			size, fits := jsonSizeWithin(match, budget)
+			if !fits {
+				match = truncatedMarker
+				size = len(truncatedMarker)
+				truncated = true
+			}
+
+			budget -= size
+
+			kept = append(kept, match)
+		}
+
+		switch {
+		case len(matches) == 0:
 			values[path] = nil
-		case 1:
-			values[path] = matches[0]
+		case len(kept) == 0:
+			values[path] = truncatedMarker
+		case len(matches) == 1:
+			values[path] = kept[0]
 		default:
-			values[path] = matches
+			values[path] = kept
 		}
 	}
 
-	return values
+	return values, truncated
+}
+
+// locateMatches returns at most maxMatchesPerPath+1 matches of expr, counted
+// while walking the data so a recursive descent stops early.
+func locateMatches(expr jp.Expr, data any) []any {
+	// Locate returns no location for the bare root.
+	if len(expr) == 1 {
+		switch expr[0].(type) {
+		case jp.Root, jp.At:
+			return []any{data}
+		}
+	}
+
+	locs := expr.Locate(data, maxMatchesPerPath+1)
+	matches := make([]any, 0, len(locs))
+
+	for _, loc := range locs {
+		matches = append(matches, loc.First(data))
+	}
+
+	return matches
+}
+
+// jsonSizeWithin returns the JSON-encoded size of a decoded value, and false
+// as soon as it exceeds limit, without encoding the whole value.
+func jsonSizeWithin(value any, limit int) (int, bool) {
+	switch v := value.(type) {
+	case map[string]any:
+		size := max(len(v)+1, 2) // braces and commas, colons are counted with the keys
+
+		for key, item := range v {
+			keySize, ok := jsonSizeWithin(key, limit-size)
+			if !ok {
+				return 0, false
+			}
+
+			size += keySize + 1
+
+			itemSize, ok := jsonSizeWithin(item, limit-size)
+			if !ok {
+				return 0, false
+			}
+
+			size += itemSize
+		}
+
+		return size, size <= limit
+	case []any:
+		size := max(len(v)+1, 2)
+
+		for _, item := range v {
+			itemSize, ok := jsonSizeWithin(item, limit-size)
+			if !ok {
+				return 0, false
+			}
+
+			size += itemSize
+		}
+
+		return size, size <= limit
+	case string:
+		// The quotes alone make the encoding longer than the string.
+		if len(v)+2 > limit {
+			return 0, false
+		}
+	}
+
+	encoded, err := json.Marshal(value)
+	if err != nil || len(encoded) > limit {
+		return 0, false
+	}
+
+	return len(encoded), true
 }
 
 // waitToken waits for an MQTT token; failed is true with the result to return
