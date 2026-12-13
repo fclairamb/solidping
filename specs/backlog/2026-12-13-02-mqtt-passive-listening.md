@@ -379,5 +379,9 @@ Each phase is its own PR. Phase A is split into `todos/` specs when the decision
 
 ## Open decision
 
+0. **This design or the broker check.** Florent, 2026-12-13, proposed to carry the long-lived
+   connection on an ordinary `mqtt` check that other checks reference, in place of the listener
+   table. It is written down, with a comparison table, in
+   `2026-12-13-07-mqtt-listening-through-a-broker-check.md`. Only one of the two files is kept.
 1. **New type or `mode: listen` on `mqtt`.** Proposed: a new type, for the reasons under "Data
    model". Name: `mqtt-listen` (like `private-location`) or `mqtt_listen` (like `freebox_line`).
