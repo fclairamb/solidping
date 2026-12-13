@@ -47,18 +47,38 @@ The check's period is the allowed silence, as for the heartbeat check. The check
 where the listener runs, because reaching a broker is a property of the region (a LAN broker is
 only reachable from an agent). The evaluation job stays NULL-region.
 
-One new table, `mqtt_listeners`, one row per (organization, region, broker identity):
-`uid`, `organization_uid`, `region`, `broker_key` (hash of host, port, username, TLS settings),
+One new table, `check_listeners`, one row per (organization, region, listener type, endpoint):
+`uid`, `organization_uid`, `region`, `type` (`mqtt` here), `endpoint_key` (for MQTT, a hash of
+host, port, username and TLS settings),
 `lease_worker_uid`, `lease_expires_at`, `listening_since`, `connected`, `last_error`,
 `updated_at`. The lease makes one worker of the region the holder and the others standby.
 
-### Listener
+### Listener framework
+
+Nothing in the lease, the reconcile pass, the flush of signals or the "silence only counts while
+subscribed" rule is specific to MQTT. Any later listening check (a Kafka or AMQP consumer, a
+WebSocket or NATS subscription, IMAP IDLE) needs the same four things. They are therefore built
+once, in a `checklistener` package, and MQTT is its first driver:
+
+- The **framework** owns the `check_listeners` table and its leases, the reconcile pass and its
+  interval, the grouping of checks by endpoint, the signal flush and its rate bound, the
+  `listening_since` bookkeeping, the per-organization limit, the metrics and the agent frames.
+- A **driver** is registered per listener type and implements a small interface: the endpoint key
+  of a check, `Open(endpoint)`, `Sync(subscriptions)`, `Close()`, and a callback that hands the
+  framework each accepted message with its verdict.
+- A check type declares that it is listener-backed in its `CheckTypeMeta` (and is passive), so the
+  evaluator rules below apply to every such type without naming MQTT.
+
+Settings, table, metrics and the entitlement limit carry no `mqtt` in their name. Only the config
+keys of the check and the driver are MQTT-specific.
+
+### MQTT driver
 
 Runs inside the check worker (in-process workers in phase A, agents in phase B).
 
-- **Reconcile** at every reconcile interval (30 s by default, see "Reconcile interval") and on
-  check or integration change events: load the enabled
-  `mqtt-listen` checks of the worker's regions, group them by broker identity, take or renew the
+- **Reconcile** (framework) at every reconcile interval (30 s by default, see "Reconcile
+  interval") and on check or integration change events: load the enabled
+  listener-backed checks of the worker's regions, group them by endpoint, take or renew the
   leases, then open, update or close connections and subscriptions to match.
 - **One connection per organization and broker**, never shared between organizations. Clean
   session, QoS 0, client ID `solidping-<worker slug>-<hash>`, paho auto-reconnect, resubscribe in
@@ -89,8 +109,8 @@ within a second. The periodic pass exists for what events cannot cover:
 - **Agents (phase B).** An agent has no access to the event bus: the periodic pass is how it
   learns its assignments.
 
-The interval is configurable: `SP_CHECKERS_MQTT_LISTEN_RECONCILE_INTERVAL` (koanf
-`checkers.mqtt_listen.reconcile_interval`, the key follows the type name of decision 1), a Go
+The interval belongs to the framework, so it applies to every listener type, present and future:
+`SP_LISTENERS_RECONCILE_INTERVAL` (koanf `listeners.reconcile_interval`), a Go
 duration, default `30s`, accepted from `5s` to `5m`. A value outside the range stops the server at
 startup with a message naming the variable, like the other validated settings.
 
@@ -142,14 +162,14 @@ config example.
 - **Several regions.** Each region writes its own signals. The evaluator takes the newest.
 - **High-rate topics.** The flush interval bounds the writes. A per-connection rate limit drops
   messages above it and counts the drops in a Prometheus metric.
-- **Hosted service.** A new entitlement limit, `maxMqttListeners` (connections per organization),
+- **Hosted service.** A new entitlement limit, `maxListeners` (listener connections per organization, all listener types together),
   enforced when a check is saved. It is added to the OSS entitlements payload first, then to
   `solidping-billing`, which rejects unknown fields in the other direction.
 
 ### Observability
 
-Prometheus: connections by state, messages received, matched, dropped, signals written, reconnects.
-The check page shows the listener state (connected since, last error) from `mqtt_listeners`.
+Prometheus, labelled by listener type: connections by state, messages received, matched, dropped, signals written, reconnects.
+The check page shows the listener state (connected since, last error) from `check_listeners`.
 
 ## Phases
 
@@ -178,9 +198,11 @@ Each phase is its own PR. Phase A is split into `todos/` specs when the decision
 - [ ] 100 messages per second on a matched topic write at most one signal per flush interval.
 - [ ] Two workers in a region: one holds the lease; killing it moves the lease without `down`.
 - [ ] A password change on the integration reconnects within one reconcile interval.
-- [ ] `SP_CHECKERS_MQTT_LISTEN_RECONCILE_INTERVAL` changes the pass, the lease duration and the
+- [ ] `SP_LISTENERS_RECONCILE_INTERVAL` changes the pass, the lease duration and the
       "Not monitored" delay together; a value outside `5s` to `5m` refuses to start.
 - [ ] The interval and the delays that derive from it are in the docs configuration reference.
+- [ ] The framework has no import of the MQTT driver and no `mqtt` in its settings, table or
+      metric names; a fake driver in its tests exercises lease, reconcile, flush and gaps.
 - [ ] Tests run against a real broker (testcontainers), with a positive control for every
       "no false down" assertion.
 
