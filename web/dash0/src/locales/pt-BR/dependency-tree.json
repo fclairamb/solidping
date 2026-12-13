@@ -1,0 +1,89 @@
+{
+  "title": "Árvore de dependências",
+  "purpose": "Como os monitores dependem uns dos outros — veja o que está operacional e onde uma falha começou.",
+  "actions": {
+    "fit": "Ajustar",
+    "copyMermaid": "Copiar como Mermaid",
+    "copyMermaidTitle": "Copie o grafo de dependências como código de fluxograma Mermaid, para colar em documentações ou passar a um agente de IA",
+    "copyMermaidDone": "Grafo Mermaid copiado",
+    "copyMermaidFailed": "Não foi possível copiar o grafo Mermaid",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
+    "clearFocus": "Limpar foco",
+    "expandAll": "Expandir tudo",
+    "collapse": "Recolher",
+    "expandConfirmTitle": "Renderizar {{count}} nós?",
+    "expandConfirmBody": "Grafos grandes ficam lentos. Os filtros, ou focar em um nó, são formas mais rápidas de reduzir a quantidade.",
+    "confirm": "Expandir mesmo assim",
+    "cancel": "Cancelar",
+    "expandDisabledTitle": "Nós demais para renderizar — use os filtros, a busca ou o foco.",
+    "nothingHiddenTitle": "Tudo já está sendo exibido.",
+    "showHidden": "Mostrar os {{count}} dependentes ocultos"
+  },
+  "filters": {
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar por nome ou slug…",
+    "status": "Status",
+    "allStatuses": "Todos os status",
+    "type": "Tipo",
+    "allTypes": "Todos os tipos",
+    "group": "Grupo",
+    "allGroups": "Todos os grupos",
+    "kind": "Tipo de aresta",
+    "kindAll": "Todas as arestas",
+    "kindHard": "Rígida",
+    "kindSoft": "Flexível",
+    "showDisconnected": "Mostrar monitores desconectados",
+    "clear": "Limpar filtros",
+    "activeCount": "{{count}} ativo(s)"
+  },
+  "hiddenCount": "+{{count}} ocultos",
+  "status": {
+    "up": "Operacional",
+    "down": "Indisponível",
+    "warning": "Aviso",
+    "degraded": "Degradado",
+    "stale": "Desatualizado",
+    "validating": "Validando",
+    "created": "Criado",
+    "unknown": "Desconhecido"
+  },
+  "incident": {
+    "rootCause": "Incidente aberto — raiz da cascata",
+    "rolledUp": "Incidente acumulado em outro nó"
+  },
+  "empty": {
+    "noDependenciesTitle": "Nenhuma dependência ainda",
+    "noDependenciesBody": "Uma dependência vincula um monitor a outro: quando o pai falha, o acionamento do filho é acumulado sob ele em vez de disparar separadamente. Abra um monitor, escolha Editar e adicione pais em Dependências para montar seu grafo.",
+    "noDependenciesAction": "Abrir a lista de monitores",
+    "noMatchesTitle": "Nada corresponde a estes filtros",
+    "noMatchesBody": "Tente ampliar os filtros de status, tipo ou busca.",
+    "noMatchesAction": "Limpar filtros"
+  },
+  "cycle": {
+    "banner": "Foi encontrado um ciclo de dependências nos dados, então uma aresta foi ignorada para desenhar o grafo. As dependências normalmente são verificadas para evitar ciclos — por favor, reporte isso."
+  },
+  "focusedOn": "Com foco em {{name}} — mostrando as dependências mais próximas.",
+  "node": {
+    "label": "{{name}} — {{status}}",
+    "groupPrefix": "Grupo: {{group}}"
+  },
+  "a11y": {
+    "tableLabel": "Árvore de dependências como lista",
+    "statusColumn": "Status",
+    "nameColumn": "Nome",
+    "typeColumn": "Tipo",
+    "groupColumn": "Grupo",
+    "canvasLabel": "Grafo de dependências. Use as setas para mover entre os nós, Enter para abrir, F para focar, Escape para limpar."
+  },
+  "panel": {
+    "disabled": "Desativado",
+    "checkType": "Tipo de monitor",
+    "group": "Grupo de monitores",
+    "lastStatusChange": "Última mudança de status",
+    "openCheck": "Abrir monitor",
+    "editDependencies": "Editar dependências",
+    "openIncidents": "Abrir incidentes",
+    "focus": "Focar neste nó"
+  }
+}

@@ -1150,8 +1150,8 @@ paths:
         `preferences` sets the language and timezone the server writes this
         user's emails in, and the dashboard's availability window. Every field
         is optional (a preferences-only body is valid); an empty string clears
-        one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh (a full
-        tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+        one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+        pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
         IANA database does not know, or a dashboard window other than 24h, 7d,
         30d.
         Nothing is written when any field is refused.
@@ -6423,6 +6423,96 @@ paths:
   # wiki/api-specification/results-incidents.md.
 
   # Member APIs
+  /api/v1/orgs/{org}/events/export:
+    get:
+      tags: [Events]
+      summary: Export the audit log
+      description: >-
+        Streams the organization's events over a period as a CSV or NDJSON
+        attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as
+        the event list, with the same visibility rules (non-admins do not get
+        the authentication family, IP addresses or user agents, and `sourceIp`
+        is ignored for them). `since` is required and `until` defaults to now;
+        the window is at most 366 days. The format comes from `format`, else
+        from the `Accept` header (`text/csv`, `application/x-ndjson`). Each
+        export is itself recorded as an `org.audit_log.exported` event. Exempt
+        from the request timeout.
+      operationId: exportEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: format
+          in: query
+          description: Output format (required unless the Accept header names one)
+          schema:
+            type: string
+            enum: [csv, ndjson]
+        - name: since
+          in: query
+          required: true
+          description: Start of the period (RFC 3339)
+          schema:
+            type: string
+            format: date-time
+        - name: until
+          in: query
+          description: End of the period (RFC 3339), defaults to now
+          schema:
+            type: string
+            format: date-time
+        - name: type
+          in: query
+          description: Filter by category (comma-separated family prefixes)
+          schema:
+            type: string
+        - name: eventType
+          in: query
+          description: Filter by event type (comma-separated)
+          schema:
+            type: string
+        - name: actorUserUid
+          in: query
+          schema:
+            type: string
+        - name: targetType
+          in: query
+          schema:
+            type: string
+        - name: targetUid
+          in: query
+          schema:
+            type: string
+        - name: target
+          in: query
+          description: Target UID or part of its name
+          schema:
+            type: string
+        - name: sourceIp
+          in: query
+          description: Filter by client address (admins and owners only)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The export, as an attachment
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/x-ndjson:
+              schema:
+                type: string
+        "400":
+          description: Missing or unknown format, missing since, or a window over 366 days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/orgs/{org}/event-feeds:
     get:
       tags: [Events]
@@ -12857,7 +12947,8 @@ components:
       type: object
       description: >
         Hand-written text in other languages, keyed by UI language code (`en`,
-        `fr`, `de`, `es`). The literal `title` / `bodyMarkdown` stay the status
+        `fr`, `de`, `es`, `zh`, `pt-BR`, `pt-PT`). The literal `title` /
+        `bodyMarkdown` stay the status
         page's own language, so the page's language is rejected as a key. An
         entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and
         on a status update so is an empty `body` while `bodyMarkdown` is not.
@@ -13747,7 +13838,7 @@ components:
       properties:
         locale:
           type: string
-          enum: [en, fr, de, es, zh]
+          enum: [en, fr, de, es, zh, pt-BR, pt-PT]
           description: Language of the user's emails. Omitted when not set.
         timezone:
           type: string
@@ -13774,7 +13865,7 @@ components:
       properties:
         locale:
           type: string
-          description: en, fr, de, es or zh. A full BCP 47 tag (fr-FR) is stored as its language.
+          description: en, fr, de, es, zh, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
           example: fr
         timezone:
           type: string

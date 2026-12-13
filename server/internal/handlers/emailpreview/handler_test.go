@@ -299,7 +299,7 @@ func TestAgentOutdatedEmail_SaysUnsupportedBelowTheWindow(t *testing.T) {
 	formatter, err := email.NewFormatter(email.WithBaseURL("https://preview.example"))
 	require.NoError(t, err)
 
-	for _, lang := range []string{"en", "fr", "de", "es", "zh"} {
+	for _, lang := range i18n.Supported() {
 		t.Run(lang, func(t *testing.T) {
 			t.Parallel()
 
@@ -326,7 +326,7 @@ func TestAgentsBelowMinimumEmailListsTheAgents(t *testing.T) {
 	formatter, err := email.NewFormatter(email.WithBaseURL("https://preview.example"))
 	require.NoError(t, err)
 
-	for _, lang := range []string{"en", "fr", "de", "es", "zh"} {
+	for _, lang := range i18n.Supported() {
 		t.Run(lang, func(t *testing.T) {
 			t.Parallel()
 

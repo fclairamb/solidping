@@ -75,6 +75,7 @@ Other ways to run it:
 | Chocolatey | `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping)) |
 | Kubernetes | [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes) |
 | TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi | [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores) |
+| DigitalOcean | [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean)) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
 
 **Coming from Uptime Kuma, Gatus, UptimeRobot or Better Stack?** The [migration guides](https://solidping.io/docs/features/migrate/) ([Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot), [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack)) convert your existing monitors into checks, with a preview before anything is written. From Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
@@ -157,7 +158,7 @@ The project spans these repositories, all under the same maintainer:
 | [solidping](https://github.com/fclairamb/solidping) | Server, agent, CLI, dashboard, status pages, docs (this repository) |
 | [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) | Terraform / OpenTofu provider |
 | [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) | Ansible collection |
-| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs |
+| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs (the Go client is [`server/pkg/client`](server/pkg/client)) |
 | [solidping-plugin](https://github.com/fclairamb/solidping-plugin) | Plugin for Codex and Claude Code (MCP) |
 | [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) | Signed apt / dnf / zypper / apk and pacman repositories |
 | [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) | Homebrew, Scoop, Nix and Chocolatey packaging |

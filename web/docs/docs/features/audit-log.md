@@ -27,7 +27,7 @@ Find it in the dashboard under **Organization → Audit**. It is visible to org
 | Status pages | created, updated, deleted |
 | Maintenance windows | created, updated, deleted |
 | Config as code | apply, with created/updated/deleted counts |
-| Organization | settings updated |
+| Organization | settings updated; audit log exported (`org.audit_log.exported`) |
 | Private-location agents | connected, disconnected (with the reason: ping timeout, revoked, server shutdown, error) |
 | Checks & incidents | the pre-existing check and incident lifecycle events, and history resets (`check.history_reset`, with the requested and effective dates) |
 
@@ -132,5 +132,39 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 Authentication events, IP addresses and user agents are returned to org admins
 and owners only — the same rule the dashboard follows, enforced server-side.
+
+## Exporting for an audit
+
+Auditors usually want a file, not an API. On **Organization → Audit**, the
+**Export** button downloads what the current filters show as a CSV or an NDJSON
+file. The period is the one selected on the page ("All time" exports the last 366
+days).
+
+The same export is available over the API, streamed so a full year never sits in
+memory, oldest first:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" -o audit.csv \
+  'https://solidping.io/api/v1/orgs/acme/events/export?format=csv&since=2026-01-01T00:00:00Z&until=2026-12-31T23:59:59Z'
+```
+
+- `format=csv` or `format=ndjson` (or an `Accept: text/csv` /
+  `application/x-ndjson` header); the filters are those of the event list
+- `since` is required, `until` defaults to now, and the window cannot exceed 366
+  days: export a longer period as several files
+- CSV columns: `time` (UTC, RFC 3339), `event_type`, `category`, `actor_type`,
+  `actor_uid`, `actor_name`, `actor_email`, `target_type`, `target_uid`,
+  `target_name`, `changed_fields`, `source_ip`, `user_agent`, `event_uid`,
+  `incident_uid`, `check_uid`, `payload`. Cells a spreadsheet would read as a
+  formula get a leading `'`.
+- NDJSON: one event per line, in the shape of the event list plus `category`
+- `payload` carries the before and after values only where the log already
+  records them; redaction is unchanged
+
+The export follows the same visibility rules as the API: members who are not
+admins or owners get no authentication events, IP addresses or user agents.
+
+Every export is itself recorded as an `org.audit_log.exported` event, with who
+exported which period and filters.
 
 Streaming export to a SIEM (webhook or syslog) is not available yet.

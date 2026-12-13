@@ -2,8 +2,11 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 )
 
 func noScriptTestRequest(t *testing.T) *http.Request {
@@ -168,11 +172,29 @@ func TestNoScriptLanguage_FallsBackToEnglish(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	for _, lang := range []*string{nil, strPtr(""), strPtr("it"), strPtr("pt-BR")} {
+	for _, lang := range []*string{nil, strPtr(""), strPtr("it"), strPtr("tlh")} {
 		r.Equal("en", noScriptLanguage(&statuspages.StatusPageResponse{Language: lang}))
 	}
 
 	r.Equal("zh", noScriptLanguage(&statuspages.StatusPageResponse{Language: strPtr("zh_CN")}))
+}
+
+func TestNoScriptLanguage_RegionAware(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	cases := map[string]string{
+		"pt-BR": "pt-BR",
+		"pt_BR": "pt-BR",
+		"pt":    "pt-PT",
+		"pt_PT": "pt-PT",
+		"pt-AO": "pt-PT",
+		"fr-FR": "fr",
+	}
+
+	for in, want := range cases {
+		r.Equal(want, noScriptLanguage(&statuspages.StatusPageResponse{Language: strPtr(in)}), in)
+	}
 }
 
 // TestStatus0PageForPath_SnapshotNoLeak drives the real public lookups, like
@@ -226,12 +248,57 @@ func TestNoScriptLocales_Complete(t *testing.T) {
 	r := require.New(t)
 
 	locales := noScriptLocales()
-	r.ElementsMatch([]string{"en", "fr", "de", "es", "zh"}, mapsKeys(locales))
+	r.ElementsMatch(i18n.Supported(), mapsKeys(locales))
 
 	for lang, labels := range locales {
 		value := reflect.ValueOf(labels)
 		for i := range value.NumField() {
 			r.NotEmpty(value.Field(i).String(), "%s: %s", lang, value.Type().Field(i).Name)
+		}
+	}
+}
+
+// TestNoScriptLocales_MatchStatus0Catalogs pins the no-JS snapshot to the copy
+// the JavaScript status page shows for the same key. A divergence means a reader
+// gets different words depending on whether JavaScript ran, which is invisible
+// to the structural test above (it only checks that every label is non-empty).
+func TestNoScriptLocales_MatchStatus0Catalogs(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	// The snapshot's "partialOutage" is the page-level overall status ("Partial
+	// System Outage"); the status page's key of that name is the component-level
+	// label ("Partial outage"). That one divergence is by design.
+	allowed := map[string]bool{"partialOutage": true}
+	status0Locales := filepath.Join("..", "..", "..", "web", "status0", "src", "locales")
+
+	for lang, labels := range noScriptLocales() {
+		raw, err := os.ReadFile(filepath.Join(status0Locales, lang, "status.json"))
+		r.NoError(err, "%s: reading the status0 catalog", lang)
+
+		var catalog map[string]any
+		r.NoError(json.Unmarshal(raw, &catalog), "%s: parsing the status0 catalog", lang)
+
+		encoded, err := json.Marshal(labels)
+		r.NoError(err)
+
+		var snapshot map[string]string
+		r.NoError(json.Unmarshal(encoded, &snapshot), "%s: flattening the snapshot", lang)
+
+		for key, value := range snapshot {
+			if allowed[key] {
+				continue
+			}
+
+			want, ok := catalog[key].(string)
+			if !ok {
+				continue
+			}
+
+			r.Equal(want, value,
+				"%s: the no-JS snapshot says %q but web/status0/src/locales/%s/status.json says %q",
+				lang, value, lang, want)
 		}
 	}
 }

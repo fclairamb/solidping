@@ -1,0 +1,43 @@
+{
+  "title": "Dependências",
+  "dependsOn": "Depende de",
+  "dependsOnHelp": "Este monitor quebra quando estes quebram",
+  "dependedOnBy": "Dependência de",
+  "dependedOnByHelp": "Estes quebram quando este quebra",
+  "addDependency": "Adicionar dependência",
+  "saveDependency": "Salvar",
+  "cancel": "Cancelar",
+  "kind": "Tipo",
+  "kindHard": "Rígida",
+  "kindSoft": "Flexível",
+  "kindHardTooltip": "A falha deste pai suprime o acionamento neste monitor",
+  "kindSoftTooltip": "Informativa — o acionamento ainda acontece",
+  "description": "Descrição",
+  "descriptionPlaceholder": "Opcional — qual é a relação?",
+  "noDependencies": "Nenhuma dependência configurada. Use Editar para adicionar um pai e começar o agrupamento de incidentes em cascata.",
+  "noParents": "Nenhum monitor pai ainda — escolha um abaixo.",
+  "noDependents": "Nada depende deste monitor ainda.",
+  "unknownCheck": "Monitor desconhecido",
+  "editDependencies": "Editar dependências",
+  "viewInTree": "Mostrar este monitor na árvore de dependências",
+  "remove": "Remover dependência",
+  "removeConfirmTitle": "Remover dependência de {{parent}}?",
+  "removeConfirmBody": "Isso interrompe o agrupamento de incidentes em cascata desta conexão.",
+  "removeConfirmAction": "Remover",
+  "errors": {
+    "cycle": "Isso criaria um ciclo: {{path}}",
+    "duplicate": "Já é um pai.",
+    "notFound": "Monitor não encontrado.",
+    "self": "Um monitor não pode depender de si mesmo.",
+    "generic": "Falha ao adicionar dependência."
+  },
+  "pickCheck": "Escolha um monitor…",
+  "searchChecks": "Buscar monitores…",
+  "noMatches": "Nenhum resultado.",
+  "warnings": {
+    "confirmationMargin": {
+      "title": "Confirma mais rápido do que {{parent}} consegue detectar",
+      "body": "A confirmação de {{current}}s deste monitor é menor do que os {{recommended}}s que o pai rígido {{parent}} pode precisar para notar a mesma indisponibilidade. Nada está quebrado: enquanto o pai ainda valida, o incidente deste monitor é retido para que apenas um relatório seja enviado — mas isso significa que um acionamento aqui pode chegar depois de {{current}}s."
+    }
+  }
+}

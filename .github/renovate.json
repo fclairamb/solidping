@@ -94,7 +94,8 @@
       "managerFilePatterns": [
         "/^deploy/coolify/.+\\.ya?ml$/",
         "/^deploy/railway/.+\\.ts$/",
-        "/^web/docs/docs/installation/(coolify|railway)\\.md$/"
+        "/^deploy/digitalocean/Dockerfile$/",
+        "/^web/docs/docs/installation/(coolify|railway|digitalocean)\\.md$/"
       ],
       "matchStrings": [
         "ghcr\\.io/fclairamb/solidping:(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\\b"

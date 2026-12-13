@@ -73,11 +73,20 @@ describe("planPreferencesSync", () => {
 
   it("never saves a language the server does not support", () => {
     expect(
-      planPreferencesSync({ ...base, server: { timezone: "Europe/Paris" }, uiLanguage: "pt" }),
+      planPreferencesSync({ ...base, server: { timezone: "Europe/Paris" }, uiLanguage: "tlh" }),
     ).toEqual({});
     expect(
       planPreferencesSync({ ...base, server: { timezone: "Europe/Paris" }, uiLanguage: undefined }),
     ).toEqual({});
+  });
+
+  it("saves the Portuguese variant the tag resolves to", () => {
+    expect(
+      planPreferencesSync({ ...base, server: { timezone: "Europe/Paris" }, uiLanguage: "pt" }),
+    ).toEqual({ patches: [{ locale: "pt-PT" }] });
+    expect(
+      planPreferencesSync({ ...base, server: { timezone: "Europe/Paris" }, uiLanguage: "pt_BR" }),
+    ).toEqual({ patches: [{ locale: "pt-BR" }] });
   });
 
   it("saves the browser timezone whenever it differs, even with a saved one", () => {
@@ -155,16 +164,32 @@ describe("preferencesSyncMode", () => {
 });
 
 describe("supportedLanguage", () => {
-  it("maps tags to the five shipped languages", () => {
+  it("maps tags to the shipped languages", () => {
     expect(supportedLanguage("fr-FR")).toBe("fr");
     expect(supportedLanguage("DE")).toBe("de");
     expect(supportedLanguage("es")).toBe("es");
     expect(supportedLanguage("zh-Hans")).toBe("zh");
+    expect(supportedLanguage("zh-Hant-TW")).toBe("zh");
     expect(supportedLanguage("en-GB")).toBe("en");
-    expect(supportedLanguage("pt-BR")).toBeNull();
+    expect(supportedLanguage("es-419")).toBe("es");
     expect(supportedLanguage("")).toBeNull();
     expect(supportedLanguage(undefined)).toBeNull();
-    expect(resolveLang("pt-BR")).toBe("en");
+    expect(supportedLanguage("tlh")).toBeNull();
+    expect(resolveLang("tlh")).toBe("en");
     expect(resolveLang("fr-CA")).toBe("fr");
+  });
+
+  it("resolves Portuguese region-aware, exact match first", () => {
+    expect(supportedLanguage("pt-BR")).toBe("pt-BR");
+    expect(supportedLanguage("pt-br")).toBe("pt-BR");
+    expect(supportedLanguage("pt_BR")).toBe("pt-BR");
+    expect(supportedLanguage("pt-PT")).toBe("pt-PT");
+    expect(supportedLanguage("pt")).toBe("pt-PT");
+    expect(supportedLanguage("PT")).toBe("pt-PT");
+    expect(supportedLanguage("pt-AO")).toBe("pt-PT");
+    expect(supportedLanguage("pt-MZ")).toBe("pt-PT");
+    expect(supportedLanguage("pt-GQ")).toBe("pt-PT");
+    expect(resolveLang("pt")).toBe("pt-PT");
+    expect(resolveLang("pt-BR")).toBe("pt-BR");
   });
 });

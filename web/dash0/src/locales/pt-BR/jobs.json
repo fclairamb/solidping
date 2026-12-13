@@ -1,0 +1,86 @@
+{
+  "title": "Tarefas",
+  "subtitle": "Observabilidade em tempo real de tarefas em segundo plano e do agendamento de monitores.",
+  "refresh": "Atualizar",
+  "back": "Voltar",
+  "scope": {
+    "thisOrg": "Esta organização",
+    "allOrgs": "Todas as organizações (sistema)"
+  },
+  "overview": {
+    "title": "Visão geral de atividades",
+    "pending": "Pendentes",
+    "running": "Em execução",
+    "failed24h": "Falhadas (24h)",
+    "scheduled": "Agendadas",
+    "dueNow": "Vencidas agora",
+    "inFlight": "Em curso",
+    "stalled": "Paralisadas",
+    "crashLooping": "Em loop de falhas"
+  },
+  "tabs": {
+    "backgroundJobs": "Tarefas em segundo plano",
+    "checkSchedule": "Agendamento de monitores"
+  },
+  "filters": {
+    "status": "Status",
+    "type": "Tipo",
+    "allStatuses": "Todos os status",
+    "allTypes": "Todos os tipos"
+  },
+  "status": {
+    "pending": "Pendente",
+    "running": "Em execução",
+    "success": "Sucesso",
+    "retried": "Repetida",
+    "failed": "Falhada"
+  },
+  "state": {
+    "idle": "Inativa",
+    "inFlight": "Em curso",
+    "stalled": "Paralisada",
+    "crashLooping": "Em loop de falhas"
+  },
+  "columns": {
+    "type": "Tipo",
+    "status": "Status",
+    "org": "Organização",
+    "scheduled": "Agendada",
+    "retries": "Repetições",
+    "updated": "Atualizada",
+    "check": "Monitor",
+    "region": "Região",
+    "state": "Estado",
+    "period": "Período",
+    "nextRun": "Próxima execução",
+    "leaseWorker": "Worker da lease",
+    "leaseExpiry": "Expiração da lease",
+    "attempts": "Tentativas",
+    "created": "Criada"
+  },
+  "detail": {
+    "backgroundJobTitle": "Tarefa em segundo plano",
+    "checkJobTitle": "Tarefa de agendamento de monitor",
+    "meta": "Detalhes",
+    "config": "Configuração",
+    "output": "Saída",
+    "retryChain": "Cadeia de repetições",
+    "noConfig": "Sem configuração",
+    "noOutput": "Sem saída",
+    "encryptedKeys": "Chaves cifradas",
+    "noEncryptedKeys": "Nenhuma",
+    "secretsHidden": "Os valores dos segredos nunca são expostos — apenas os nomes das chaves cifradas são exibidos.",
+    "viewCheck": "Ver monitor",
+    "thisJob": "esta tarefa"
+  },
+  "labels": {
+    "system": "sistema",
+    "none": "—"
+  },
+  "empty": {
+    "backgroundJobs": "Nenhuma tarefa em segundo plano encontrada.",
+    "checkSchedule": "Nenhum agendamento de monitores encontrado."
+  },
+  "notFound": "Tarefa não encontrada.",
+  "loadError": "Falha ao carregar as tarefas."
+}
