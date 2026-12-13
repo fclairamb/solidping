@@ -420,7 +420,7 @@ func (r *StartupJobRun) ensureDefaultOrganization(ctx context.Context, jctx *job
 
 	log.DebugContext(ctx, "Created owner membership for default organization", "memberUID", membership.UID)
 
-	// Load sample checks if SP_RUN_MODE is not set to "test"
+	// Load sample checks (none with SP_SAMPLE_CHECKS=false)
 	if err := r.loadSampleChecks(ctx, jctx, defaultOrg.UID); err != nil {
 		return fmt.Errorf("failed to load sample checks: %w", err)
 	}
@@ -492,8 +492,6 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 		}
 	}
 
-	log.DebugContext(ctx, "Loading sample checks")
-
 	// Determine sample type based on run mode
 	var sampleType checkerdef.ListSampleOptionType
 	switch runMode {
@@ -504,6 +502,22 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 	default:
 		sampleType = checkerdef.Default
 	}
+
+	// SP_SAMPLE_CHECKS=false: start with an empty organization. Normal mode
+	// only, the test and demo seeds are what the E2E suite and the demo run on.
+	// The org is still marked as seeded, so turning the variable back on later
+	// does not add the samples to an instance that is already in use.
+	if sampleType == checkerdef.Default && !jctx.AppConfig.SampleChecks() {
+		log.InfoContext(ctx, "Sample checks disabled by "+config.EnvSampleChecks+", skipping", "org_uid", orgUID)
+
+		if err := jctx.DBService.SetOrgParameter(ctx, orgUID, paramKey, true, false); err != nil {
+			return fmt.Errorf("failed to set samples.loaded parameter: %w", err)
+		}
+
+		return nil
+	}
+
+	log.DebugContext(ctx, "Loading sample checks")
 
 	baseURL := os.Getenv("SP_SERVER_BASE_URL")
 	if baseURL == "" {
