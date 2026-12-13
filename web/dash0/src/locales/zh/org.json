@@ -126,6 +126,17 @@
         "status_update_all": "状态更新",
         "maintenance_window_all": "维护窗口"
       }
+    },
+    "requireTwoFactor": {
+      "title": "双重验证",
+      "description": "要求每位成员设置身份验证器应用或通行密钥后才能使用该组织。",
+      "label": "要求开启双重验证",
+      "wouldBlock_one": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
+      "wouldBlock_other": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
+      "blocked_one": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
+      "blocked_other": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
+      "enforced": "服务器配置要求所有组织开启。",
+      "actorHasNoFactor": "请先在你自己的账户上设置身份验证器应用或通行密钥，否则你会把自己锁在外面。"
     }
   },
   "usage": {
@@ -702,5 +713,37 @@
       "deleted": "团队已删除",
       "failed": "无法删除团队"
     }
+  },
+  "accessReview": {
+    "title": "访问审查",
+    "subtitle": "谁可以登录、如何登录、使用哪种第二重验证以及持有哪些凭据。可导出作为定期访问审查的证据。",
+    "link": "访问审查",
+    "lastReview": "上次审查：{{date}}，审查人 {{email}}",
+    "neverReviewed": "从未审查",
+    "members": "成员",
+    "withoutTwoFactor": "未启用 2FA",
+    "activeTokens": "有效令牌",
+    "exportCsv": "导出 CSV",
+    "exportFailed": "无法导出访问审查",
+    "markDone": "标记审查已完成",
+    "confirmTitle": "将访问审查标记为已完成？",
+    "confirmDescription": "这会在审计日志中记录一条条目，包含当前的成员、2FA 和令牌数量。",
+    "noteLabel": "备注（可选）",
+    "notePlaceholder": "例如：季度审查，移除 2 个账户",
+    "confirm": "标记为已完成",
+    "completed": "访问审查已记录",
+    "completeFailed": "无法记录访问审查",
+    "email": "成员",
+    "role": "角色",
+    "signIn": "登录方式",
+    "twoFactor": "第二重验证",
+    "joined": "加入时间",
+    "lastSignIn": "上次登录",
+    "tokens": "令牌",
+    "grants": "OAuth 授权",
+    "invitedBy": "邀请人",
+    "twoFactorOn": "已启用 2FA",
+    "twoFactorOff": "无 2FA",
+    "never": "从未"
   }
 }

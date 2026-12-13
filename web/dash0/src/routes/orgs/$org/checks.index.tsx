@@ -41,6 +41,8 @@ import {
   Folder,
   Server,
   X,
+  PanelLeftOpen,
+  Columns2,
 } from "lucide-react";
 import { useAIChecksEnabled } from "@/api/public-config";
 import { toast } from "sonner";
@@ -81,6 +83,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { checkTargetOf } from "@/lib/check-target";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { StatusDot } from "@/components/shared/status-dot";
+import { CheckGroupRail } from "@/components/checks/check-group-rail";
+import { CheckSplitView } from "@/components/checks/check-split-view";
+import { ChecksPreviewContext, useChecksPreview, type ChecksPreview } from "@/components/checks/check-preview-context";
+import { previewParamRegex, readSplitPreference, stepPreview, writeSplitPreference } from "@/lib/check-split-view";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { cn } from "@/lib/utils";
+import { useGroupRailHidden } from "@/lib/check-group-rail";
 import { PageHeader } from "@/components/shared/page-header";
 import { CheckRateLimitBanner } from "@/components/shared/check-rate-limit-banner";
 import { ChecksRegionOutageBanner } from "@/components/shared/region-outage-banner";
@@ -174,6 +183,10 @@ interface ChecksIndexSearch {
   q?: string;
   /** A check-group slug, or "none" for ungrouped checks. */
   group?: string;
+  /** "split": the list with a check preview beside it (wide screens). */
+  view?: "split";
+  /** Uid of the check previewed in split view. */
+  preview?: string;
 }
 
 // Status tokens the faceted filter offers, in display order. `degraded` is
@@ -242,6 +255,9 @@ export const Route = createFileRoute("/orgs/$org/checks/")({
       typeof search.group === "string" && (search.group === "none" || groupSlugRegex.test(search.group))
         ? search.group
         : undefined,
+    view: search.view === "split" ? "split" : undefined,
+    preview:
+      typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
   }),
 });
 
@@ -458,7 +474,7 @@ function HostSection({
             )}
           </span>
           <span
-            className={`text-base font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
+            className={`text-base md:text-sm font-semibold truncate ${isNoHost ? "text-muted-foreground italic" : ""}`}
             data-testid="host-section-name"
             data-host-name={hostKey ?? ""}
           >
@@ -552,12 +568,16 @@ function CheckRow({
 
   const durationMs = check.lastResult?.durationMs;
   const selection = useChecksSelection();
+  const preview = useChecksPreview();
+  const previewed = preview.active && preview.previewUid === check.uid;
 
   return (
     <TableRow
-      className="hover:bg-muted/40 transition-colors"
+      className={cn("hover:bg-muted/40 transition-colors", previewed && "bg-accent/60 hover:bg-accent/60")}
       data-testid="check-row"
+      data-check-uid={check.uid}
       data-state={selection.selected.has(check.uid) ? "selected" : undefined}
+      data-previewed={previewed ? "true" : undefined}
     >
       <TableCell className="w-10 pr-0">
         <Checkbox
@@ -574,6 +594,14 @@ function CheckRow({
             params={{ org, checkUid: check.uid }}
             search={{ graphPeriod: undefined, graphFull: undefined, region: undefined }}
             className="flex items-center gap-2 hover:underline font-medium min-w-0"
+            aria-current={previewed ? "true" : undefined}
+            onClick={(e) => {
+              // Split view: a plain click previews; Ctrl/Cmd/Shift/middle
+              // click still opens the check page.
+              if (!preview.active || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              preview.select(check.uid);
+            }}
           >
             <StatusDot
               status={check.status ?? check.lastResult?.status}
@@ -938,7 +966,7 @@ function CheckGroupSection({
           )}
           <button
             type="button"
-            className="text-base font-semibold truncate text-left hover:underline"
+            className="text-base md:text-sm font-semibold truncate text-left hover:underline"
             data-testid="group-filter-link"
             aria-pressed={filterActive}
             title={filterActive ? t("menu.showAllGroups") : t("menu.filterOnGroup")}
@@ -1207,6 +1235,8 @@ function ChecksIndexPage() {
     groupBy: groupByParam,
     q: qParam,
     group: groupParam,
+    view: viewParam,
+    preview: previewParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const labelFilters = parseLabelsParam(labelsParam);
@@ -1421,6 +1451,64 @@ function ChecksIndexPage() {
       replace: true,
     });
   };
+
+  // Group rail (issue 154, step 2): wide screens only, and only once the org
+  // has groups. Hidden/shown is a per-browser preference.
+  const [groupRailHidden, setGroupRailHidden] = useGroupRailHidden();
+  const hasGroups = (groups?.length ?? 0) > 0;
+  const showGroupRail = hasGroups && !groupRailHidden;
+
+  // Split view (issue 154, step 3): opt-in, in the URL (?view=split, and the
+  // previewed check in ?preview=), wide screens only. A phone that opens such
+  // a URL gets the plain list, and a row still opens the check page.
+  const isWide = useMediaQuery("(min-width: 1024px)");
+  const splitActive = viewParam === "split" && isWide;
+  const setSplitView = (on: boolean) => {
+    writeSplitPreference(on);
+    void navigate({
+      search: (prev) => ({ ...prev, view: on ? "split" : undefined, preview: on ? prev.preview : undefined }),
+      replace: true,
+    });
+  };
+  // Latest preview, ahead of the URL: J pressed twice in a row steps twice
+  // even before the router has re-rendered with the first step.
+  const previewRef = useRef(previewParam);
+  useEffect(() => {
+    previewRef.current = previewParam;
+  }, [previewParam]);
+  const setPreview = useCallback(
+    (uid: string | undefined) => {
+      previewRef.current = uid;
+      void navigate({ search: (prev) => ({ ...prev, preview: uid }), replace: true });
+    },
+    [navigate],
+  );
+  // The choice sticks per browser: a plain visit to the page (no ?view=)
+  // reopens split view when it was left on.
+  const splitSeeded = useRef(false);
+  useEffect(() => {
+    if (splitSeeded.current) return;
+    splitSeeded.current = true;
+    if (viewParam === undefined && readSplitPreference()) {
+      void navigate({ search: (prev) => ({ ...prev, view: "split" }), replace: true });
+    }
+  }, [viewParam, navigate]);
+  const checksPreview = useMemo<ChecksPreview>(
+    () => ({ active: splitActive, previewUid: previewParam, select: setPreview }),
+    [splitActive, previewParam, setPreview],
+  );
+  // J / K move the preview down / up the rows in the order they are shown
+  // (collapsed groups skipped), and keep the row in view.
+  const stepPreviewRow = (step: 1 | -1) => {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="check-row"][data-check-uid]'));
+    const uids = rows.filter((row) => row.offsetParent !== null).map((row) => row.dataset.checkUid as string);
+    const next = stepPreview(uids, previewRef.current, step);
+    if (!next || next === previewRef.current) return;
+    setPreview(next);
+    rows.find((row) => row.dataset.checkUid === next)?.scrollIntoView({ block: "nearest" });
+  };
+  useHotkey("j", () => stepPreviewRow(1), { enabled: splitActive });
+  useHotkey("k", () => stepPreviewRow(-1), { enabled: splitActive });
 
   // Only fetched for the group-header escalation indicator (name/silent
   // lookup) — a small, already-cached list shared with the check form.
@@ -1916,6 +2004,7 @@ function ChecksIndexPage() {
 
   return (
     <ChecksSelectionContext.Provider value={selection}>
+    <ChecksPreviewContext.Provider value={checksPreview}>
     <div ref={pageRef} className={hasSelection ? "space-y-6 pb-24" : "space-y-6"}>
       <PageHeader
         icon={ListChecks}
@@ -2086,7 +2175,34 @@ function ChecksIndexPage() {
       */}
       <ChecksRegionOutageBanner org={org} checks={loadedChecks} regions={regionsData?.regions} />
 
+      <div className="lg:flex lg:items-start lg:gap-3">
+      {showGroupRail && (
+        <CheckGroupRail
+          groups={groups ?? []}
+          selected={groupParam}
+          onSelect={setGroupFilter}
+          onHide={() => setGroupRailHidden(true)}
+          className="hidden lg:block"
+        />
+      )}
+      <div
+        className="min-w-0 flex-1 space-y-6"
+        data-testid="checks-list-column"
+      >
       <div className="flex flex-wrap items-center gap-2">
+        {hasGroups && groupRailHidden && (
+          <Button
+            variant="outline"
+            size="icon"
+            className="hidden h-8 w-8 lg:inline-flex"
+            onClick={() => setGroupRailHidden(false)}
+            aria-label={t("groupRail.show")}
+            title={t("groupRail.show")}
+            data-testid="check-group-rail-show"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </Button>
+        )}
         <Checkbox
           checked={allVisibleSelected}
           onCheckedChange={toggleSelectAllVisible}
@@ -2221,6 +2337,22 @@ function ChecksIndexPage() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  variant={splitActive ? "default" : "outline"}
+                  size="icon"
+                  className="hidden lg:inline-flex"
+                  onClick={() => setSplitView(!splitActive)}
+                  aria-pressed={splitActive}
+                  aria-label={t("splitView.toggle")}
+                  data-testid="checks-split-view-toggle"
+                >
+                  <Columns2 className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t(splitActive ? "splitView.turnOff" : "splitView.turnOn")}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
                   variant="outline"
                   size="icon"
                   onClick={handleRefresh}
@@ -2237,6 +2369,7 @@ function ChecksIndexPage() {
         </div>
       </div>
 
+      <CheckSplitView active={splitActive} org={org} checkUid={previewParam} onClose={() => setPreview(undefined)}>
       {groupBy === "groups" ? (
         groupsError ? (
           <QueryErrorView error={groupsError} org={org} onRetry={() => refetchGroups()} />
@@ -2350,6 +2483,9 @@ function ChecksIndexPage() {
           )}
         </div>
       )}
+      </CheckSplitView>
+      </div>
+      </div>
 
       {/* Delete Check Dialog */}
       <AlertDialog open={!!deleteCheckUid} onOpenChange={() => setDeleteCheckUid(null)}>
@@ -2790,6 +2926,7 @@ function ChecksIndexPage() {
         </div>
       )}
     </div>
+    </ChecksPreviewContext.Provider>
     </ChecksSelectionContext.Provider>
   );
 }

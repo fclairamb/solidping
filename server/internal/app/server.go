@@ -54,6 +54,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/egress"
 	"github.com/fclairamb/solidping/server/internal/email"
 	entitlementsapi "github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/handlers/accessreview"
 	"github.com/fclairamb/solidping/server/internal/handlers/agentreleases"
 	agentsadmin "github.com/fclairamb/solidping/server/internal/handlers/agents"
 	"github.com/fclairamb/solidping/server/internal/handlers/agenttasks"
@@ -1909,6 +1910,15 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgMembers.GET("", membersHandler.ListMembers)
 	orgMembers.GET("/:uid", membersHandler.GetMember)
 
+	// Access review (spec 2026-12-13-11): a security view of the members,
+	// admin-only. Reading it records nothing; only /complete writes an event.
+	accessReviewHandler := accessreview.NewHandler(accessreview.NewService(s.dbService), s.config)
+	orgAccessReview := api.NewGroup("/orgs/:org/access-review").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgAccessReview.GET("", accessReviewHandler.Get)
+	orgAccessReview.POST("/complete", accessReviewHandler.Complete)
+
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,
 			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
@@ -2397,6 +2407,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// badge under /orgs/:org/checks/:check/badges/:components (spec
 	// 2026-08-08-07).
 	publicStatusPageRead.GET("/status-pages/:org/:slug/badge", statusPagesHandler.GetBadge)
+	// The per-page web app manifest the status0 shell links (issue #1397).
+	publicStatusPageRead.GET("/status-pages/:org/:slug/manifest.webmanifest", statusPagesHandler.ViewStatusPageManifest)
 	// Public Atom/RSS feed of the status-update timeline.
 	publicStatusPageRead.GET("/status-pages/:org/:slug/feed.xml", statusSubscribersHandler.Feed)
 	// Pixel of the no-JS snapshot (issue #1296): counts the visitors who see
@@ -3870,7 +3882,7 @@ func (s *Server) serveStatus0Static(writer http.ResponseWriter, req *http.Reques
 	}
 
 	if page, orgSlug, ok := s.status0PageForPath(req, reqPath); ok {
-		meta := status0MetaForPage(req, &page)
+		meta := status0MetaForPage(req, &page, orgSlug)
 		doc := injectStatus0Meta(string(data), &meta)
 		data = []byte(injectStatus0NoScript(req, doc, &page, orgSlug))
 	}

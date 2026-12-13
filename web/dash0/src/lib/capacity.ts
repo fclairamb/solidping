@@ -5,9 +5,10 @@ import type {
 } from "@/api/hooks";
 import { regionDisplayLabel } from "@/lib/region-label";
 
-// TARGET_UTILIZATION mirrors review.TargetUtilization on the server: the share
-// of the usable runners the busiest second may use before "add" is advised.
-export const TARGET_UTILIZATION = 0.7;
+// WARN_UTILIZATION mirrors review.WarnUtilization on the server: the share of
+// the runners the busiest second may use before "add" is advised. The
+// recommended runners (review.HeadroomFactor) hold twice the peak.
+export const WARN_UTILIZATION = 0.7;
 
 /** Label of a job region: region-less jobs run on any shared worker. */
 export function capacityRegionLabel(
@@ -54,15 +55,49 @@ export function statusVariant(
 /** The docs page on right-sizing workers. */
 export const WORKER_SIZING_DOCS = "/docs/configuration/worker-sizing";
 
-/** Runners left to normal checks once the fast lane has its reserve. */
-export function usableRunners(sizing: Pick<RegionCapacity, "capacity" | "fastLaneReserved">): number {
+/**
+ * Runners slow checks may use: the fast-check reserve is kept from them. Fast
+ * checks may use every runner, the reserve included.
+ */
+export function slowRunners(sizing: Pick<RegionCapacity, "capacity" | "fastLaneReserved">): number {
   return Math.max(0, sizing.capacity - sizing.fastLaneReserved);
 }
 
-/** Peak load as a share of the usable runners, null when there are none. */
-export function peakUtilization(sizing: RegionCapacity): number | null {
-  const usable = usableRunners(sizing);
-  return usable > 0 ? sizing.peakBusy / usable : null;
+/** Peak load as a share of all the runners, null when there are none. */
+export function peakUtilization(sizing: Pick<RegionCapacity, "capacity" | "peakBusy">): number | null {
+  return sizing.capacity > 0 ? sizing.peakBusy / sizing.capacity : null;
+}
+
+/**
+ * Slow-lane peak as a share of the runners slow checks may use. Null when no
+ * runner is reserved for fast checks (it is then the peak against the same
+ * runners, already shown), when none is left to slow checks, or when the
+ * server predates the slow-lane peak.
+ */
+export function slowPeakUtilization(sizing: RegionCapacity): number | null {
+  const usable = slowRunners(sizing);
+  if (sizing.fastLaneReserved <= 0 || usable <= 0 || sizing.slowPeakBusy === undefined) {
+    return null;
+  }
+  return sizing.slowPeakBusy / usable;
+}
+
+/**
+ * Ticks of a value axis from 0 to at least top: 0, step, 2 × step… with a
+ * step of 1, 2 or 5 × 10^n so that there are about `count` of them.
+ */
+export function axisTicks(top: number, count = 4): number[] {
+  if (!(top > 0)) {
+    return [0, 1];
+  }
+  const raw = top / count;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * magnitude).find((s) => s >= raw) ?? 10 * magnitude;
+  const ticks: number[] = [];
+  for (let v = 0; v < top + step - 1e-9; v += step) {
+    ticks.push(Math.round(v * 1e6) / 1e6);
+  }
+  return ticks;
 }
 
 /** Second of the hour as mm:ss. */

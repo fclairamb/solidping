@@ -121,6 +121,13 @@ func (h *Handler) Serve(writer http.ResponseWriter, req *http.Request) error {
 		return h.WriteError(writer, http.StatusUnauthorized, errCode, errMsg)
 	}
 
+	// The org-wide two-factor requirement (spec 2026-12-13-10), through the
+	// same predicates as RequireAuth. Pre-upgrade, like the rotation gate, so
+	// an explicit-auth client reads the 403 and its code.
+	if h.authService.TwoFactorEnrollmentRequiredForSlug(ctx, user, orgSlug) {
+		return h.WriteError(writer, http.StatusForbidden, base.ErrorCodeTwoFactorRequired, auth.TwoFactorRequiredMessage)
+	}
+
 	conn, err := websocket.Accept(writer, req, &websocket.AcceptOptions{
 		CompressionMode: websocket.CompressionDisabled,
 		// Negotiated back when the client offered it alongside its bearer.*

@@ -9,6 +9,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/app/services"
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/defaults"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -167,6 +168,29 @@ func TestStartup_SamplesAreLoadedOnce(t *testing.T) {
 
 	r.NoError(run.loadSampleChecks(t.Context(), jctx, orgs[0].UID))
 	r.Zero(countRows(t, dbSvc, "checks"), "samples are not seeded twice")
+}
+
+// SP_SAMPLE_CHECKS=false: the first boot creates the default organization and
+// its admin but no check, and marks the org as seeded so that turning the
+// variable back on later does not add the samples to a running instance.
+func TestStartup_SampleChecksDisabled(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	dbSvc, jctx := startupWorld(t)
+	jctx.AppConfig = &config.Config{SampleChecksDisabled: true}
+	run := &StartupJobRun{}
+
+	r.NoError(run.Run(t.Context(), jctx))
+
+	orgs, err := dbSvc.ListOrganizations(t.Context())
+	r.NoError(err)
+	r.Len(orgs, 1)
+	r.Zero(countRows(t, dbSvc, "checks"), "no sample check seeded")
+
+	jctx.AppConfig = &config.Config{}
+	r.NoError(run.loadSampleChecks(t.Context(), jctx, orgs[0].UID))
+	r.Zero(countRows(t, dbSvc, "checks"), "re-enabling later seeds nothing")
 }
 
 // A check type without a registered checker has no samples; it is skipped,

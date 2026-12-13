@@ -36,11 +36,15 @@ function newPkcePair(): PkcePair {
   return { verifier, challenge };
 }
 
-async function registerClient(page: Page): Promise<string> {
+async function registerClient(
+  page: Page,
+  redirectUri: string = CALLBACK_URI,
+  clientName = "e2e-consent",
+): Promise<string> {
   const res = await page.request.post(`${API_BASE}/api/v1/oauth/register`, {
     data: {
-      client_name: "e2e-consent",
-      redirect_uris: [CALLBACK_URI],
+      client_name: clientName,
+      redirect_uris: [redirectUri],
       grant_types: ["authorization_code"],
       token_endpoint_auth_method: "none",
     },
@@ -50,10 +54,15 @@ async function registerClient(page: Page): Promise<string> {
   return body.client_id as string;
 }
 
-function authorizeUrl(clientId: string, pkce: PkcePair, state: string): string {
+function authorizeUrl(
+  clientId: string,
+  pkce: PkcePair,
+  state: string,
+  redirectUri: string = CALLBACK_URI,
+): string {
   const params = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: CALLBACK_URI,
+    redirect_uri: redirectUri,
     response_type: "code",
     scope: "mcp",
     state,
@@ -241,5 +250,59 @@ test.describe("MCP OAuth consent flow", () => {
     expect(url.searchParams.get("error")).toBe("access_denied");
     expect(url.searchParams.get("code")).toBeNull();
     expect(url.searchParams.get("state")).toBe("state-deny");
+  });
+
+  // Consent phishing guard (spec 2026-12-13-05): the screen shows who the
+  // client claims to be and where the code goes, and warns on a remote host.
+  test("a remote redirect host is shown with a warning", async ({
+    authenticatedPage: page,
+  }) => {
+    const remoteUri = "https://evil.acme.com/cb";
+    const clientId = await registerClient(page, remoteUri, "Claude\nDesktop");
+    const pkce = newPkcePair();
+
+    await page.goto(authorizeUrl(clientId, pkce, "state-remote", remoteUri));
+
+    await expect(page.getByTestId("oauth-consent-card")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      page.getByTestId("oauth-consent-redirect-host-value"),
+    ).toHaveText("evil.acme.com");
+    await expect(page.getByTestId("oauth-consent-remote-warning")).toBeVisible();
+    await expect(page.getByTestId("oauth-consent-remote-warning")).toContainText(
+      "evil.acme.com",
+    );
+    // Self-declared name, sanitized server-side (newline collapsed).
+    await expect(
+      page.getByTestId("oauth-consent-client-name-value"),
+    ).toHaveText("Claude Desktop");
+    await expect(page.getByTestId("oauth-consent-client-id")).toContainText(
+      clientId,
+    );
+  });
+
+  test("a loopback client shows its name and host without a warning", async ({
+    authenticatedPage: page,
+  }) => {
+    const clientId = await registerClient(page);
+    const pkce = newPkcePair();
+
+    await page.goto(authorizeUrl(clientId, pkce, "state-loopback"));
+
+    await expect(page.getByTestId("oauth-consent-card")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      page.getByTestId("oauth-consent-client-name-value"),
+    ).toHaveText("e2e-consent");
+    await expect(
+      page.getByTestId("oauth-consent-redirect-host-value"),
+    ).toHaveText(`127.0.0.1:${CALLBACK_PORT}`);
+    await expect(page.getByTestId("oauth-consent-remote-warning")).toHaveCount(0);
+
+    const { code, state } = await approveConsent(page);
+    expect(code).toBeTruthy();
+    expect(state).toBe("state-loopback");
   });
 });

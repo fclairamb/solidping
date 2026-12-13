@@ -363,8 +363,15 @@ func (s *Service) ExchangeAuthCode(
 // soft delete); because the revoking soft-delete is an atomic compare-and-set,
 // a concurrent or replayed use of the same refresh token loses the race and is
 // rejected — the rotation invalidates the prior token.
+//
+// clientID is optional (a presented one must match the grant's binding), but
+// the grant's own client is always authenticated with clientSecret before the
+// rotation (RFC 6749 §6): a no-op for a public client, a hard requirement for
+// a confidential one, whether or not the request named it. Omitting client_id
+// therefore cannot turn a confidential client's refresh token into a bearer
+// credential, and a failed authentication does not burn the grant.
 func (s *Service) ExchangeRefreshToken(
-	ctx context.Context, refreshToken, clientID string,
+	ctx context.Context, refreshToken, clientID, clientSecret string,
 ) (*TokenResult, error) {
 	// Revoked grants are soft-deleted, so a lookup miss covers "never existed"
 	// and "already rotated/revoked" alike.
@@ -387,6 +394,13 @@ func (s *Service) ExchangeRefreshToken(
 	grantClientID := stringFromValue(row.Properties, paramClientID)
 	if clientID != "" && grantClientID != clientID {
 		return nil, errInvalidGrant
+	}
+
+	// Authenticate the grant's client before the rotation, so a missing or
+	// wrong secret leaves the refresh token valid. An unknown client (deleted
+	// since the grant was issued) fails here too.
+	if authErr := s.AuthenticateClient(ctx, grantClientID, clientSecret); authErr != nil {
+		return nil, authErr
 	}
 
 	// Atomic rotation guard: a concurrent redemption finds no live row.

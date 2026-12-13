@@ -240,6 +240,7 @@
     "resetFilters": "Borrar la búsqueda y luego restablecer los filtros",
     "leaveEmptyForm": "Salir de un formulario de comprobación vacío",
     "newCheck": "Nueva comprobación",
+    "stepPreview": "Comprobación siguiente / anterior (vista dividida)",
     "submitForm": "Enviar el formulario",
     "help": "Mostrar esta ayuda",
     "esc": "Esc"

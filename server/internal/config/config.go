@@ -368,6 +368,25 @@ func parseAgentSelfUpdate(value string) AgentSelfUpdate {
 	return AgentSelfUpdateAuto
 }
 
+// SampleChecks reports whether a fresh install seeds sample checks in its
+// default organization.
+func (c *Config) SampleChecks() bool {
+	return c == nil || !c.SampleChecksDisabled
+}
+
+// applySampleChecksEnv reads SP_SAMPLE_CHECKS. An unparseable value keeps the
+// default (on).
+func applySampleChecksEnv(cfg *Config) {
+	if v := os.Getenv(EnvSampleChecks); v != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			cfg.SampleChecksDisabled = !b
+		}
+	}
+}
+
+// EnvSampleChecks turns the first-boot sample checks off when false.
+const EnvSampleChecks = "SP_SAMPLE_CHECKS"
+
 // AgentsConfig is the server side of the deported agents (as opposed to
 // AgentConfig, which configures a process running AS an agent).
 type AgentsConfig struct {
@@ -914,6 +933,12 @@ type Config struct {
 	UserAgent    string             `koanf:"useragent"` // Identity string for protocol checks (SP_USERAGENT)
 	LogLevel     slog.Level         `koanf:"-"`         // Logging level (SP_LOG_LEVEL, LOG_LEVEL as fallback)
 	LogFormat    LogFormat          `koanf:"-"`         // Logging output format (parsed from SP_LOG_FORMAT env var)
+
+	// SampleChecksDisabled skips the sample checks a fresh install seeds in its
+	// default organization: SP_SAMPLE_CHECKS=false. Stored inverted so the zero
+	// value keeps them on. Read by hand in Load (koanf would turn the underscore
+	// into a dot). Normal run mode only: test and demo always seed.
+	SampleChecksDisabled bool `koanf:"-"`
 
 	// StatusSubscribers budgets the public status-page subscribe confirm mail.
 	StatusSubscribers StatusSubscribersConfig `koanf:"status_subscribers"`
@@ -1897,6 +1922,12 @@ type AuthConfig struct {
 	// Config.AutoPersonalOrgEnabled, never this field. snake_case, so
 	// SP_AUTH_AUTO_PERSONAL_ORG is bound by hand in applyAuthEnv.
 	AutoPersonalOrg *bool `koanf:"auto_personal_org"`
+	// RequireTwoFactor makes a second factor (TOTP or a passkey) mandatory in
+	// every organization of the instance (spec 2026-12-13-10), as if each had
+	// its auth.require_two_factor parameter on, and no org setting can turn
+	// it off. Default false. snake_case, so SP_AUTH_REQUIRE_TWO_FACTOR is
+	// bound by hand in applyAuthEnv.
+	RequireTwoFactor bool `koanf:"require_two_factor"`
 }
 
 // EnvLocalLoginEnabled is the env override of auth.local_login_enabled.
@@ -1904,6 +1935,11 @@ const EnvLocalLoginEnabled = "SP_LOCAL_LOGIN_ENABLED"
 
 // EnvAuthAutoPersonalOrg is the env override of auth.auto_personal_org.
 const EnvAuthAutoPersonalOrg = "SP_AUTH_AUTO_PERSONAL_ORG"
+
+// EnvAuthRequireTwoFactor is the env var of auth.require_two_factor (spec
+// 2026-12-13-10): the server-wide switch that makes two-factor
+// authentication mandatory in every organization.
+const EnvAuthRequireTwoFactor = "SP_AUTH_REQUIRE_TWO_FACTOR"
 
 // AutoPersonalOrgEnabled reports whether a user who signs in with no
 // organization gets a personal one created for them: the explicit
@@ -2906,6 +2942,9 @@ func Load() (*Config, error) {
 		cfg.RunMode = runMode
 	}
 
+	// Manually read SP_SAMPLE_CHECKS: an unparseable value keeps the default (on).
+	applySampleChecksEnv(&cfg)
+
 	// Manually read SP_REGION for worker region configuration
 	if region := os.Getenv("SP_REGION"); region != "" {
 		cfg.Server.CheckWorker.Region = region
@@ -3479,6 +3518,10 @@ func applyAuthEnv(cfg *AuthConfig) {
 	// auth.impersonation.enabled and bind nothing.
 	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("SP_AUTH_IMPERSONATION_ENABLED"))); err == nil {
 		cfg.ImpersonationEnabled = v
+	}
+	// auth.require_two_factor: same snake_case reason.
+	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(EnvAuthRequireTwoFactor))); err == nil {
+		cfg.RequireTwoFactor = v
 	}
 	// auth.auto_personal_org: tri-state, unset keeps the mode default.
 	if raw := strings.TrimSpace(os.Getenv(EnvAuthAutoPersonalOrg)); raw != "" {

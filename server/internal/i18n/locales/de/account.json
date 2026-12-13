@@ -206,5 +206,12 @@
   },
   "personalOrg": {
     "name": "Organisation von {firstName}"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} verlangt jetzt die Zwei-Faktor-Authentifizierung",
+    "preheader": "Richten Sie eine Authenticator-App oder einen Passkey ein, um sie weiter zu nutzen.",
+    "title": "Zwei-Faktor-Authentifizierung ist jetzt erforderlich",
+    "body": "{org} verlangt jetzt die Zwei-Faktor-Authentifizierung für alle Mitglieder. Bis Sie eine Authenticator-App oder einen Passkey eingerichtet haben, können Sie diese Organisation in SolidPing nicht nutzen.",
+    "cta": "Zwei-Faktor-Authentifizierung einrichten"
   }
 }

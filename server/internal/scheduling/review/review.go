@@ -51,6 +51,9 @@ type JobInput struct {
 	CostMs float64
 	// DelayMs is the job's start-delay EWMA.
 	DelayMs float64
+	// Slow is true for a slow-lane job: it may not use the runners reserved
+	// for fast checks.
+	Slow bool
 }
 
 // CheckInput is one check and its jobs. The jobs of a check move together:

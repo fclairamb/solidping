@@ -122,6 +122,19 @@ const config: Config = {
 
   plugins: [
     [
+      // Pages that moved keep their old URL alive: the plugin writes a small
+      // HTML page at each "from" path that sends the reader on to the new one
+      // (the Go server serves the docs as static files, so there is no
+      // server-side redirect table to put them in).
+      "@docusaurus/plugin-client-redirects",
+      {
+        redirects: [
+          { from: "/features/3d-printers", to: "/guides/3d-printers" },
+          { from: "/features/prefill-check-links", to: "/guides/prefill-check-links" },
+        ],
+      },
+    ],
+    [
       "docusaurus-plugin-llms",
       {
         generateLLMsTxt: true,

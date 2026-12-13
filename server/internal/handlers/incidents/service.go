@@ -2085,8 +2085,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeAgentConnected, models.EventTypeAgentDisconnected,
 		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
 		models.EventTypeAgentOutOfSync, models.EventTypePrivateRegionSealingSwitched,
-		models.EventTypeOrgActivationSignupCompleted,
-		models.EventTypeOrgActivationFirstCheckCreated,
+		models.EventTypeOrgActivationSignupCompleted, models.EventTypeOrgActivationFirstCheckCreated,
 		models.EventTypeOrgActivationFirstResultReceived,
 		models.EventTypeOrgActivationFirstNotificationConfigured,
 		models.EventTypeOrgActivationFirstIncidentPaged,
@@ -2110,7 +2109,8 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeMaintenanceWindowDeleted,
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
-		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated,
+		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAccessReviewCompleted,
+		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:
 		// No notifications for these event types — operator actions, soft

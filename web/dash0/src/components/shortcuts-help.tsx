@@ -11,6 +11,7 @@ const SHORTCUTS: { keys: string[]; labelKey: string }[] = [
   { keys: ["Esc"], labelKey: "shortcuts.resetFilters" },
   { keys: ["Esc"], labelKey: "shortcuts.leaveEmptyForm" },
   { keys: ["n"], labelKey: "shortcuts.newCheck" },
+  { keys: ["j", "k"], labelKey: "shortcuts.stepPreview" },
   { keys: ["Ctrl/Cmd", "Enter"], labelKey: "shortcuts.submitForm" },
   { keys: ["?"], labelKey: "shortcuts.help" },
 ];

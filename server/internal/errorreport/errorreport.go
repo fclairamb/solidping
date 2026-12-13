@@ -18,6 +18,7 @@ package errorreport
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -131,8 +132,17 @@ func requestException(req *http.Request, err error, stack string) *analytics.Exc
 // canceled: a client that closed the tab or dropped the connection, or the
 // process shutting down. Neither is a server fault. A deadline (ours or an
 // outgoing call's) is not filtered: a timeout stays reported.
+//
+// database/sql rolls a transaction back as soon as its context is canceled, so
+// the COMMIT that follows fails with sql.ErrTxDone, which does not wrap
+// context.Canceled. On a canceled context that error is the same echo. With a
+// live context it is a real double commit or rollback and stays reported.
 func callerCanceled(ctx context.Context, err error) bool {
-	return ctx != nil && errors.Is(err, context.Canceled) && errors.Is(ctx.Err(), context.Canceled)
+	if ctx == nil || !errors.Is(ctx.Err(), context.Canceled) {
+		return false
+	}
+
+	return errors.Is(err, context.Canceled) || errors.Is(err, sql.ErrTxDone)
 }
 
 // CaptureWithTags reports err with the given tags to both sinks, on the context

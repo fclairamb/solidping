@@ -19,6 +19,7 @@
   "noDependents": "还没有任何监控项依赖此监控项。",
   "unknownCheck": "未知监控项",
   "editDependencies": "编辑依赖项",
+  "viewInTree": "在依赖树中查看此检查",
   "remove": "移除依赖",
   "removeConfirmTitle": "移除对 {{parent}} 的依赖？",
   "removeConfirmBody": "这会停止此依赖边的故障级联归并。",

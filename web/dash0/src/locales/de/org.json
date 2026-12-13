@@ -126,6 +126,17 @@
         "status_update_all": "Statusmeldungen",
         "maintenance_window_all": "Wartungsfenster"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "description": "Jedes Mitglied muss eine Authenticator-App oder einen Passkey haben, um diese Organisation zu nutzen.",
+      "label": "Zwei-Faktor-Authentifizierung verlangen",
+      "wouldBlock_one": "{{count}} Mitglied hat keinen zweiten Faktor und wäre gesperrt, bis es einen einrichtet.",
+      "wouldBlock_other": "{{count}} Mitglieder haben keinen zweiten Faktor und wären gesperrt, bis sie einen einrichten.",
+      "blocked_one": "{{count}} Mitglied hat keinen zweiten Faktor und ist gesperrt, bis es einen einrichtet.",
+      "blocked_other": "{{count}} Mitglieder haben keinen zweiten Faktor und sind gesperrt, bis sie einen einrichten.",
+      "enforced": "Durch die Serverkonfiguration für alle Organisationen verlangt.",
+      "actorHasNoFactor": "Richten Sie zuerst in Ihrem eigenen Konto eine Authenticator-App oder einen Passkey ein, sonst sperren Sie sich selbst aus."
     }
   },
   "usage": {
@@ -702,5 +713,37 @@
       "deleted": "Team gelöscht",
       "failed": "Team konnte nicht gelöscht werden"
     }
+  },
+  "accessReview": {
+    "title": "Zugriffsprüfung",
+    "subtitle": "Wer sich anmelden kann, wie, mit welchem zweiten Faktor und welche Zugangsdaten er besitzt. Exportieren Sie sie als Nachweis Ihrer regelmäßigen Zugriffsprüfung.",
+    "link": "Zugriffsprüfung",
+    "lastReview": "Letzte Prüfung: {{date}} von {{email}}",
+    "neverReviewed": "Nie geprüft",
+    "members": "Mitglieder",
+    "withoutTwoFactor": "Ohne 2FA",
+    "activeTokens": "Aktive Zugriffstokens",
+    "exportCsv": "CSV exportieren",
+    "exportFailed": "Die Zugriffsprüfung konnte nicht exportiert werden",
+    "markDone": "Prüfung als erledigt markieren",
+    "confirmTitle": "Zugriffsprüfung als erledigt markieren?",
+    "confirmDescription": "Dies schreibt einen Eintrag ins Audit-Log mit den aktuellen Zahlen zu Mitgliedern, 2FA und Tokens.",
+    "noteLabel": "Notiz (optional)",
+    "notePlaceholder": "Zum Beispiel: Quartalsprüfung, 2 Konten entfernt",
+    "confirm": "Als erledigt markieren",
+    "completed": "Zugriffsprüfung gespeichert",
+    "completeFailed": "Die Zugriffsprüfung konnte nicht gespeichert werden",
+    "email": "Mitglied",
+    "role": "Rolle",
+    "signIn": "Anmeldung",
+    "twoFactor": "Zweiter Faktor",
+    "joined": "Beigetreten",
+    "lastSignIn": "Letzte Anmeldung",
+    "tokens": "Zugriffstokens",
+    "grants": "OAuth-Freigaben",
+    "invitedBy": "Eingeladen von",
+    "twoFactorOn": "2FA aktiv",
+    "twoFactorOff": "Keine 2FA",
+    "never": "Nie"
   }
 }
