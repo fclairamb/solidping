@@ -106,8 +106,8 @@ The review itself is done with tools that already exist: the admin changes a rol
 member, revokes an invitation, or revokes a token from the report screen, and each of those writes
 its own audit event as today. What is new is the record at the end.
 
-- New table `access_reviews` (migration for SQLite and Postgres, next `NNN`, never editing a
-  tagged one):
+- New table `access_reviews` (a `SECTION:` in the current unreleased migration file of each
+  engine, per `wiki/conventions/database.md`; never a file a tag contains):
   `uid`, `organization_uid`, `reviewer_user_uid`, `completed_at`, `note` (text, max 2000),
   `member_count`, `credential_count`, `pending_count`, `findings` (jsonb: count per code),
   `changes` (jsonb: counts of role changes, removals, token and invitation revocations made by the
