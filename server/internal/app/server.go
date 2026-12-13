@@ -5143,7 +5143,14 @@ func newKubernetesClientsetResolver(
 			return nil, notifications.CheckTypeAllowed(cfg, models.ConnectionTypeKubernetes)
 		}
 
-		return integrationk8s.ResolveClientsetByUID(ctx, dbService, credSvc, clusterUID)
+		// The check's own organization, never the connection's: a cluster of
+		// another organization resolves as not found.
+		orgUID := checkerdef.OrganizationUIDFrom(ctx)
+		if orgUID == "" {
+			return nil, integrationk8s.ErrClusterNotFound
+		}
+
+		return integrationk8s.ResolveClientset(ctx, dbService, credSvc, orgUID, clusterUID)
 	}
 }
 
@@ -5156,11 +5163,53 @@ var (
 		"connection has encrypted settings but credentials service is disabled",
 	)
 	errFreeboxNoAppToken = errors.New("connection has no app_token")
+	errFreeboxNotFound   = errors.New("freebox connection not found in the check's organization")
 )
 
+// loadFreeboxConnection loads the freebox connection a freebox_line check
+// names, in the executing check's organization (checkerdef.OrganizationUIDFrom),
+// and refuses it when the operator forbids the type or it is not a freebox row.
+func loadFreeboxConnection(
+	ctx context.Context, dbService db.Service, cfg *config.Config, connectionUID string,
+) (*models.Integration, error) {
+	// The check's own organization: no organization on the context means
+	// no connection, never "any organization's".
+	orgUID := checkerdef.OrganizationUIDFrom(ctx)
+	if orgUID == "" {
+		return nil, fmt.Errorf("%w: %s", errFreeboxNotFound, connectionUID)
+	}
+
+	conn, err := dbService.GetChannel(ctx, connectionUID)
+	if err != nil {
+		return nil, fmt.Errorf("get channel %s: %w", connectionUID, err)
+	}
+
+	// Another organization's connection reads exactly like a missing one,
+	// so a check cannot borrow it nor learn that it exists.
+	if conn.OrganizationUID != orgUID {
+		return nil, fmt.Errorf("%w: %s", errFreeboxNotFound, connectionUID)
+	}
+
+	// A data-source type the operator forbids stops being consumed too
+	// (spec 2026-12-12-06).
+	if policyErr := notifications.CheckTypeAllowed(cfg, conn.Type); policyErr != nil {
+		return nil, policyErr
+	}
+
+	if conn.Type != models.ConnectionTypeFreebox {
+		return nil, fmt.Errorf(
+			"%w: connection %s is %q, expected %q",
+			errFreeboxWrongType, connectionUID, conn.Type, models.ConnectionTypeFreebox,
+		)
+	}
+
+	return conn, nil
+}
+
 // newFreeboxConnectionResolver returns a ConnectionResolver closure that
-// looks up an IntegrationConnection by UID, asserts the type is
-// `freebox`, and merges the decrypted app_token from settings_private
+// looks up an IntegrationConnection by UID, asserts it belongs to the
+// organization of the executing check (checkerdef.OrganizationUIDFrom),
+// asserts the type is `freebox`, and merges the decrypted app_token from settings_private
 // with the public base URL / app_id fields. Returns an error when the
 // connection is missing, of the wrong type, or has no app_token (a
 // connection still in the pairing state).
@@ -5168,22 +5217,9 @@ func newFreeboxConnectionResolver(
 	dbService db.Service, credSvc credentials.Service, cfg *config.Config,
 ) checkfreeboxline.ConnectionResolver {
 	return func(ctx context.Context, connectionUID string) (*checkfreeboxline.ResolvedConnection, error) {
-		conn, err := dbService.GetChannel(ctx, connectionUID)
+		conn, err := loadFreeboxConnection(ctx, dbService, cfg, connectionUID)
 		if err != nil {
-			return nil, fmt.Errorf("get channel %s: %w", connectionUID, err)
-		}
-
-		// A data-source type the operator forbids stops being consumed too
-		// (spec 2026-12-12-06).
-		if policyErr := notifications.CheckTypeAllowed(cfg, conn.Type); policyErr != nil {
-			return nil, policyErr
-		}
-
-		if conn.Type != models.ConnectionTypeFreebox {
-			return nil, fmt.Errorf(
-				"%w: connection %s is %q, expected %q",
-				errFreeboxWrongType, connectionUID, conn.Type, models.ConnectionTypeFreebox,
-			)
+			return nil, err
 		}
 
 		settings, err := models.FreeboxSettingsFromJSONMap(conn.Settings)

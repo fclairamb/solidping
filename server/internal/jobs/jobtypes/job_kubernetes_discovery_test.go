@@ -103,9 +103,9 @@ func (f *k8sDiscoveryFixture) listChecks(t *testing.T) []*models.DiscoveredCheck
 
 // fakeResolver returns a resolver yielding the given clientset (or error).
 func fakeResolver(cs k8sclient.Interface, err error) func(
-	context.Context, db.Service, credentials.Service, string,
+	context.Context, db.Service, credentials.Service, string, string,
 ) (k8sclient.Interface, error) {
-	return func(context.Context, db.Service, credentials.Service, string) (k8sclient.Interface, error) {
+	return func(context.Context, db.Service, credentials.Service, string, string) (k8sclient.Interface, error) {
 		return cs, err
 	}
 }
@@ -165,6 +165,30 @@ func TestKubernetesDiscoveryPersistsGroupedChecks(t *testing.T) {
 	r.Equal("prod", cfg.Namespace)
 	r.Equal("Deployment", cfg.Kind)
 	r.Equal("api", cfg.Name)
+}
+
+// TestKubernetesDiscoveryResolvesInJobOrg pins that the cluster is resolved in
+// the job's organization, so a job can never reach another organization's
+// cluster connection.
+//
+//nolint:paralleltest // swaps the package-level clientset resolver; must run serially.
+func TestKubernetesDiscoveryResolvesInJobOrg(t *testing.T) {
+	r := require.New(t)
+
+	var gotOrg, gotCluster string
+
+	defer jobtypes.SetKubernetesClientsetResolver(func(
+		_ context.Context, _ db.Service, _ credentials.Service, orgUID, clusterUID string,
+	) (k8sclient.Interface, error) {
+		gotOrg, gotCluster = orgUID, clusterUID
+
+		return fake.NewSimpleClientset(), nil
+	})()
+
+	f := newK8sDiscoveryFixture(t)
+	r.NoError(runK8sJob(t, f, jobtypes.KubernetesDiscoveryConfig{ClusterUID: "cluster-1"}))
+	r.Equal(f.org.UID, gotOrg)
+	r.Equal("cluster-1", gotCluster)
 }
 
 //nolint:paralleltest // swaps the package-level clientset resolver; must run serially.
@@ -230,7 +254,7 @@ func TestKubernetesDiscoveryCarriesEgressGuard(t *testing.T) {
 			var sawEnforcing atomic.Bool
 
 			restore := jobtypes.SetKubernetesClientsetResolver(func(
-				ctx context.Context, _ db.Service, _ credentials.Service, _ string,
+				ctx context.Context, _ db.Service, _ credentials.Service, _, _ string,
 			) (k8sclient.Interface, error) {
 				sawEnforcing.Store(egress.FromContext(ctx).Enforcing())
 
