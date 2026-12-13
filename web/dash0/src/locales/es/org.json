@@ -713,5 +713,37 @@
       "deleted": "Equipo eliminado",
       "failed": "No se pudo eliminar el equipo"
     }
+  },
+  "accessReview": {
+    "title": "Revisión de accesos",
+    "subtitle": "Quién puede iniciar sesión, cómo, con qué segundo factor y qué credenciales tiene. Expórtela como evidencia de su revisión periódica de accesos.",
+    "link": "Revisión de accesos",
+    "lastReview": "Última revisión: {{date}} por {{email}}",
+    "neverReviewed": "Nunca revisado",
+    "members": "Miembros",
+    "withoutTwoFactor": "Sin 2FA",
+    "activeTokens": "Tokens activos",
+    "exportCsv": "Exportar CSV",
+    "exportFailed": "No se pudo exportar la revisión de accesos",
+    "markDone": "Marcar revisión como hecha",
+    "confirmTitle": "¿Marcar la revisión de accesos como hecha?",
+    "confirmDescription": "Esto registra una entrada en el registro de auditoría con los recuentos actuales de miembros, 2FA y tokens.",
+    "noteLabel": "Nota (opcional)",
+    "notePlaceholder": "Por ejemplo: revisión trimestral, 2 cuentas eliminadas",
+    "confirm": "Marcar como hecha",
+    "completed": "Revisión de accesos registrada",
+    "completeFailed": "No se pudo registrar la revisión de accesos",
+    "email": "Miembro",
+    "role": "Rol",
+    "signIn": "Inicio de sesión",
+    "twoFactor": "2FA",
+    "joined": "Alta",
+    "lastSignIn": "Último acceso",
+    "tokens": "Tokens",
+    "grants": "Autorizaciones OAuth",
+    "invitedBy": "Invitado por",
+    "twoFactorOn": "2FA activa",
+    "twoFactorOff": "Sin 2FA",
+    "never": "Nunca"
   }
 }

@@ -713,5 +713,37 @@
       "deleted": "Équipe supprimée",
       "failed": "Impossible de supprimer l'équipe"
     }
+  },
+  "accessReview": {
+    "title": "Revue des accès",
+    "subtitle": "Qui peut se connecter, comment, avec quel second facteur et quels identifiants il détient. Exportez-la comme preuve de votre revue périodique des accès.",
+    "link": "Revue des accès",
+    "lastReview": "Dernière revue : {{date}} par {{email}}",
+    "neverReviewed": "Jamais revue",
+    "members": "Membres",
+    "withoutTwoFactor": "Sans 2FA",
+    "activeTokens": "Jetons actifs",
+    "exportCsv": "Exporter en CSV",
+    "exportFailed": "Impossible d'exporter la revue des accès",
+    "markDone": "Marquer la revue comme faite",
+    "confirmTitle": "Marquer la revue des accès comme faite ?",
+    "confirmDescription": "Cela enregistre une entrée dans le journal d'audit avec les nombres actuels de membres, de 2FA et de jetons.",
+    "noteLabel": "Note (facultative)",
+    "notePlaceholder": "Par exemple : revue trimestrielle, 2 comptes supprimés",
+    "confirm": "Marquer comme faite",
+    "completed": "Revue des accès enregistrée",
+    "completeFailed": "Impossible d'enregistrer la revue des accès",
+    "email": "Membre",
+    "role": "Rôle",
+    "signIn": "Connexion",
+    "twoFactor": "2FA",
+    "joined": "Arrivée",
+    "lastSignIn": "Dernière connexion",
+    "tokens": "Jetons",
+    "grants": "Autorisations OAuth",
+    "invitedBy": "Invité par",
+    "twoFactorOn": "2FA activée",
+    "twoFactorOff": "Pas de 2FA",
+    "never": "Jamais"
   }
 }

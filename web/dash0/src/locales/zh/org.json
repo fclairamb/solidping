@@ -713,5 +713,37 @@
       "deleted": "团队已删除",
       "failed": "无法删除团队"
     }
+  },
+  "accessReview": {
+    "title": "访问审查",
+    "subtitle": "谁可以登录、如何登录、使用哪种第二重验证以及持有哪些凭据。可导出作为定期访问审查的证据。",
+    "link": "访问审查",
+    "lastReview": "上次审查：{{date}}，审查人 {{email}}",
+    "neverReviewed": "从未审查",
+    "members": "成员",
+    "withoutTwoFactor": "未启用 2FA",
+    "activeTokens": "有效令牌",
+    "exportCsv": "导出 CSV",
+    "exportFailed": "无法导出访问审查",
+    "markDone": "标记审查已完成",
+    "confirmTitle": "将访问审查标记为已完成？",
+    "confirmDescription": "这会在审计日志中记录一条条目，包含当前的成员、2FA 和令牌数量。",
+    "noteLabel": "备注（可选）",
+    "notePlaceholder": "例如：季度审查，移除 2 个账户",
+    "confirm": "标记为已完成",
+    "completed": "访问审查已记录",
+    "completeFailed": "无法记录访问审查",
+    "email": "成员",
+    "role": "角色",
+    "signIn": "登录方式",
+    "twoFactor": "2FA",
+    "joined": "加入时间",
+    "lastSignIn": "上次登录",
+    "tokens": "令牌",
+    "grants": "OAuth 授权",
+    "invitedBy": "邀请人",
+    "twoFactorOn": "已启用 2FA",
+    "twoFactorOff": "无 2FA",
+    "never": "从未"
   }
 }

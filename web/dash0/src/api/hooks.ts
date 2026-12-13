@@ -5225,6 +5225,102 @@ export function useMembers(org: string, opts?: ListQueryOptions) {
   });
 }
 
+// --- Access review (spec 2026-12-13-11) ---
+
+export interface AccessReviewUserRef {
+  uid: string;
+  email: string;
+}
+
+export interface AccessReviewCredentials {
+  active: number;
+  lastUsedAt: string | null;
+}
+
+export interface AccessReviewRow {
+  userUid: string;
+  email: string;
+  name: string;
+  role: MemberRole;
+  roleSource: string | null;
+  signInMethods: string[];
+  twoFactor: { enabled: boolean; totp: boolean; passkeys: number };
+  joinedAt: string;
+  userCreatedAt: string;
+  lastSignInAt: string | null;
+  lastActiveAt: string | null;
+  tokens: AccessReviewCredentials;
+  oauthGrants: AccessReviewCredentials;
+  invitedBy: AccessReviewUserRef | null;
+}
+
+export interface AccessReviewLast {
+  completedAt: string;
+  completedBy: AccessReviewUserRef | null;
+}
+
+export interface AccessReviewResponse {
+  data: AccessReviewRow[];
+  lastReview: AccessReviewLast | null;
+  generatedAt: string;
+}
+
+export function useAccessReview(org: string) {
+  return useQuery({
+    queryKey: ["access-review", org],
+    queryFn: () =>
+      apiFetch<AccessReviewResponse>(`/api/v1/orgs/${org}/access-review`),
+    enabled: Boolean(org),
+    // A non-admin gets a 403: show Permission Denied, never retry.
+    retry: false,
+  });
+}
+
+export function useCompleteAccessReview(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (note: string) =>
+      apiFetch<{ lastReview: AccessReviewLast }>(
+        `/api/v1/orgs/${org}/access-review/complete`,
+        { method: "POST", body: JSON.stringify(note ? { note } : {}) },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["access-review", org] });
+    },
+  });
+}
+
+/**
+ * Downloads the access review as CSV. Authenticated, so it is fetched with the
+ * session token and handed to the browser as a blob, named by the server.
+ */
+export async function downloadAccessReviewCSV(org: string): Promise<void> {
+  const token = getToken();
+  const response = await fetch(`/api/v1/orgs/${org}/access-review?format=csv`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    throw new Error(i18n.t("accessReview.exportFailed", { ns: "org" }));
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename =
+    /filename="([^"]+)"/.exec(disposition)?.[1] ?? `access-review-${org}.csv`;
+  const url = URL.createObjectURL(await response.blob());
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function useUpdateMember(org: string) {
   const queryClient = useQueryClient();
   return useMutation({

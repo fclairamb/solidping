@@ -713,5 +713,37 @@
       "deleted": "Team deleted",
       "failed": "Could not delete the team"
     }
+  },
+  "accessReview": {
+    "title": "Access review",
+    "subtitle": "Who can sign in, how, with which second factor and which credentials they hold. Export it as evidence for your periodic access review.",
+    "link": "Access review",
+    "lastReview": "Last review: {{date}} by {{email}}",
+    "neverReviewed": "Never reviewed",
+    "members": "Members",
+    "withoutTwoFactor": "Without 2FA",
+    "activeTokens": "Active tokens",
+    "exportCsv": "Export CSV",
+    "exportFailed": "Could not export the access review",
+    "markDone": "Mark review done",
+    "confirmTitle": "Mark the access review as done?",
+    "confirmDescription": "This records an entry in the audit log with the current member, 2FA and token counts.",
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "For example: quarterly review, 2 accounts removed",
+    "confirm": "Mark as done",
+    "completed": "Access review recorded",
+    "completeFailed": "Could not record the access review",
+    "email": "Member",
+    "role": "Role",
+    "signIn": "Sign-in",
+    "twoFactor": "2FA",
+    "joined": "Joined",
+    "lastSignIn": "Last sign-in",
+    "tokens": "Tokens",
+    "grants": "OAuth grants",
+    "invitedBy": "Invited by",
+    "twoFactorOn": "2FA on",
+    "twoFactorOff": "No 2FA",
+    "never": "Never"
   }
 }

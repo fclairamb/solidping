@@ -713,5 +713,37 @@
       "deleted": "Team gelöscht",
       "failed": "Team konnte nicht gelöscht werden"
     }
+  },
+  "accessReview": {
+    "title": "Zugriffsprüfung",
+    "subtitle": "Wer sich anmelden kann, wie, mit welchem zweiten Faktor und welche Zugangsdaten er besitzt. Exportieren Sie sie als Nachweis Ihrer regelmäßigen Zugriffsprüfung.",
+    "link": "Zugriffsprüfung",
+    "lastReview": "Letzte Prüfung: {{date}} von {{email}}",
+    "neverReviewed": "Nie geprüft",
+    "members": "Mitglieder",
+    "withoutTwoFactor": "Ohne 2FA",
+    "activeTokens": "Aktive Tokens",
+    "exportCsv": "CSV exportieren",
+    "exportFailed": "Die Zugriffsprüfung konnte nicht exportiert werden",
+    "markDone": "Prüfung als erledigt markieren",
+    "confirmTitle": "Zugriffsprüfung als erledigt markieren?",
+    "confirmDescription": "Dies schreibt einen Eintrag ins Audit-Log mit den aktuellen Zahlen zu Mitgliedern, 2FA und Tokens.",
+    "noteLabel": "Notiz (optional)",
+    "notePlaceholder": "Zum Beispiel: Quartalsprüfung, 2 Konten entfernt",
+    "confirm": "Als erledigt markieren",
+    "completed": "Zugriffsprüfung gespeichert",
+    "completeFailed": "Die Zugriffsprüfung konnte nicht gespeichert werden",
+    "email": "Mitglied",
+    "role": "Rolle",
+    "signIn": "Anmeldung",
+    "twoFactor": "2FA",
+    "joined": "Beigetreten",
+    "lastSignIn": "Letzte Anmeldung",
+    "tokens": "Tokens",
+    "grants": "OAuth-Freigaben",
+    "invitedBy": "Eingeladen von",
+    "twoFactorOn": "2FA aktiv",
+    "twoFactorOff": "Keine 2FA",
+    "never": "Nie"
   }
 }

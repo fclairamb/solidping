@@ -86,6 +86,72 @@ func (e AICheckGenerationFailedCode) Valid() bool {
 	}
 }
 
+// Defines values for AccessReviewRowRole.
+const (
+	AccessReviewRowRoleAdmin  AccessReviewRowRole = "admin"
+	AccessReviewRowRoleOwner  AccessReviewRowRole = "owner"
+	AccessReviewRowRoleUser   AccessReviewRowRole = "user"
+	AccessReviewRowRoleViewer AccessReviewRowRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowRole enum.
+func (e AccessReviewRowRole) Valid() bool {
+	switch e {
+	case AccessReviewRowRoleAdmin:
+		return true
+	case AccessReviewRowRoleOwner:
+		return true
+	case AccessReviewRowRoleUser:
+		return true
+	case AccessReviewRowRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccessReviewRowSignInMethods.
+const (
+	AccessReviewRowSignInMethodsDiscord   AccessReviewRowSignInMethods = "discord"
+	AccessReviewRowSignInMethodsGithub    AccessReviewRowSignInMethods = "github"
+	AccessReviewRowSignInMethodsGitlab    AccessReviewRowSignInMethods = "gitlab"
+	AccessReviewRowSignInMethodsGoogle    AccessReviewRowSignInMethods = "google"
+	AccessReviewRowSignInMethodsLdap      AccessReviewRowSignInMethods = "ldap"
+	AccessReviewRowSignInMethodsMicrosoft AccessReviewRowSignInMethods = "microsoft"
+	AccessReviewRowSignInMethodsOidc      AccessReviewRowSignInMethods = "oidc"
+	AccessReviewRowSignInMethodsPasskey   AccessReviewRowSignInMethods = "passkey"
+	AccessReviewRowSignInMethodsPassword  AccessReviewRowSignInMethods = "password"
+	AccessReviewRowSignInMethodsSaml      AccessReviewRowSignInMethods = "saml"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowSignInMethods enum.
+func (e AccessReviewRowSignInMethods) Valid() bool {
+	switch e {
+	case AccessReviewRowSignInMethodsDiscord:
+		return true
+	case AccessReviewRowSignInMethodsGithub:
+		return true
+	case AccessReviewRowSignInMethodsGitlab:
+		return true
+	case AccessReviewRowSignInMethodsGoogle:
+		return true
+	case AccessReviewRowSignInMethodsLdap:
+		return true
+	case AccessReviewRowSignInMethodsMicrosoft:
+		return true
+	case AccessReviewRowSignInMethodsOidc:
+		return true
+	case AccessReviewRowSignInMethodsPasskey:
+		return true
+	case AccessReviewRowSignInMethodsPassword:
+		return true
+	case AccessReviewRowSignInMethodsSaml:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddMemberContactRequestType.
 const (
 	AddMemberContactRequestTypePhone    AddMemberContactRequestType = "phone"
@@ -4259,6 +4325,24 @@ func (e DownloadAgentReleaseParamsAsset) Valid() bool {
 	}
 }
 
+// Defines values for GetAccessReviewParamsFormat.
+const (
+	GetAccessReviewParamsFormatCsv  GetAccessReviewParamsFormat = "csv"
+	GetAccessReviewParamsFormatJson GetAccessReviewParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetAccessReviewParamsFormat enum.
+func (e GetAccessReviewParamsFormat) Valid() bool {
+	switch e {
+	case GetAccessReviewParamsFormatCsv:
+		return true
+	case GetAccessReviewParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
 const (
 	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
@@ -4928,6 +5012,61 @@ type AcceptInviteRequest struct {
 
 	// Token Invitation token from the emailed link
 	Token string `json:"token"`
+}
+
+// AccessReviewCredentials defines model for AccessReviewCredentials.
+type AccessReviewCredentials struct {
+	Active     int        `json:"active"`
+	LastUsedAt *time.Time `json:"lastUsedAt"`
+}
+
+// AccessReviewLast defines model for AccessReviewLast.
+type AccessReviewLast struct {
+	CompletedAt time.Time            `json:"completedAt"`
+	CompletedBy *AccessReviewUserRef `json:"completedBy"`
+}
+
+// AccessReviewResponse defines model for AccessReviewResponse.
+type AccessReviewResponse struct {
+	Data        []AccessReviewRow `json:"data"`
+	GeneratedAt time.Time         `json:"generatedAt"`
+	LastReview  *AccessReviewLast `json:"lastReview"`
+}
+
+// AccessReviewRow defines model for AccessReviewRow.
+type AccessReviewRow struct {
+	Email        string                  `json:"email"`
+	InvitedBy    *AccessReviewUserRef    `json:"invitedBy"`
+	JoinedAt     time.Time               `json:"joinedAt"`
+	LastActiveAt *time.Time              `json:"lastActiveAt"`
+	LastSignInAt *time.Time              `json:"lastSignInAt"`
+	Name         string                  `json:"name"`
+	OauthGrants  AccessReviewCredentials `json:"oauthGrants"`
+	Role         AccessReviewRowRole     `json:"role"`
+
+	// RoleSource Who granted the role (`oidc_group`), null for a local grant.
+	RoleSource    *string                        `json:"roleSource"`
+	SignInMethods []AccessReviewRowSignInMethods `json:"signInMethods"`
+	Tokens        AccessReviewCredentials        `json:"tokens"`
+	TwoFactor     struct {
+		Enabled  bool `json:"enabled"`
+		Passkeys int  `json:"passkeys"`
+		Totp     bool `json:"totp"`
+	} `json:"twoFactor"`
+	UserCreatedAt time.Time `json:"userCreatedAt"`
+	UserUid       string    `json:"userUid"`
+}
+
+// AccessReviewRowRole defines model for AccessReviewRow.Role.
+type AccessReviewRowRole string
+
+// AccessReviewRowSignInMethods defines model for AccessReviewRow.SignInMethods.
+type AccessReviewRowSignInMethods string
+
+// AccessReviewUserRef defines model for AccessReviewUserRef.
+type AccessReviewUserRef struct {
+	Email string `json:"email"`
+	Uid   string `json:"uid"`
 }
 
 // ActivationFunnelResponse defines model for ActivationFunnelResponse.
@@ -11699,6 +11838,19 @@ type ListCheckTypeSamplesParams struct {
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// GetAccessReviewParams defines parameters for GetAccessReview.
+type GetAccessReviewParams struct {
+	Format *GetAccessReviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAccessReviewParamsFormat defines parameters for GetAccessReview.
+type GetAccessReviewParamsFormat string
+
+// CompleteAccessReviewJSONBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONBody struct {
+	Note *string `json:"note,omitempty"`
+}
+
 // ListAdminJobsParams defines parameters for ListAdminJobs.
 type ListAdminJobsParams struct {
 	// Status Filter by job status
@@ -12647,6 +12799,9 @@ type DeleteOrgJSONRequestBody = DeleteOrgRequest
 
 // UpdateOrgProfileJSONRequestBody defines body for UpdateOrgProfile for application/json ContentType.
 type UpdateOrgProfileJSONRequestBody = UpdateOrgProfileRequest
+
+// CompleteAccessReviewJSONRequestBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONRequestBody CompleteAccessReviewJSONBody
 
 // ApplyManifestJSONRequestBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONRequestBody = ApplyManifestJSONBody
@@ -13952,6 +14107,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAccessReview Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReviewWithBody Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReview Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAdminJobs List background jobs (admin)
 	//
@@ -18474,6 +18654,61 @@ func (c *Client) UpdateOrgProfileWithBody(ctx context.Context, org OrgPath, cont
 // Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 func (c *Client) UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateOrgProfileRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAccessReview Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *Client) GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccessReviewRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReviewWithBody Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReview Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -27420,6 +27655,114 @@ func NewUpdateOrgProfileRequestWithBody(server string, org OrgPath, contentType 
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAccessReviewRequest constructs an http.Request for the GetAccessReview method
+func NewGetAccessReviewRequest(server string, org OrgPath, params *GetAccessReviewParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCompleteAccessReviewRequest calls the generic CompleteAccessReview builder with application/json body
+func NewCompleteAccessReviewRequest(server string, org OrgPath, body CompleteAccessReviewJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompleteAccessReviewRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCompleteAccessReviewRequestWithBody constructs an http.Request for the CompleteAccessReview method, with any body, and a specified content type
+func NewCompleteAccessReviewRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review/complete"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -43983,6 +44326,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfileWithResponse(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOrgProfileResult, error)
 
+	// GetAccessReviewWithResponse Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error)
+
+	// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
+
+	// CompleteAccessReviewWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
+
 	// ListAdminJobsWithResponse List background jobs (admin)
 	//
 	// Admin-gated list of background jobs for the org, most-recent first.
@@ -50026,6 +50396,148 @@ func (r UpdateOrgProfileResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateOrgProfileResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessReviewResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAccessReviewResult) GetJSON200() *AccessReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAccessReviewResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompleteAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		LastReview AccessReviewLast `json:"lastReview"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON201() *struct {
+	LastReview AccessReviewLast `json:"lastReview"`
+} {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r CompleteAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteAccessReviewResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -69017,6 +69529,51 @@ func (c *ClientWithResponses) UpdateOrgProfileWithResponse(ctx context.Context, 
 	return ParseUpdateOrgProfileResult(rsp)
 }
 
+// GetAccessReviewWithResponse Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *ClientWithResponses) GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error) {
+	rsp, err := c.GetAccessReview(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReviewWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReview(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
+}
+
 // ListAdminJobsWithResponse List background jobs (admin)
 //
 // Admin-gated list of background jobs for the org, most-recent first.
@@ -76715,6 +77272,119 @@ func ParseUpdateOrgProfileResult(rsp *http.Response) (*UpdateOrgProfileResult, e
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAccessReviewResult parses an HTTP response from a GetAccessReviewWithResponse call
+func ParseGetAccessReviewResult(rsp *http.Response) (*GetAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessReviewResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseCompleteAccessReviewResult parses an HTTP response from a CompleteAccessReviewWithResponse call
+func ParseCompleteAccessReviewResult(rsp *http.Response) (*CompleteAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			LastReview AccessReviewLast `json:"lastReview"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

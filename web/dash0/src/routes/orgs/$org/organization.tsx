@@ -68,6 +68,10 @@ function OrganizationLayout() {
       path: "/orgs/$org/organization/parameters",
     },
     { label: t("nav:audit", "Audit"), path: "/orgs/$org/organization/audit" },
+    {
+      label: t("nav:accessReview", "Access review"),
+      path: "/orgs/$org/organization/access-review",
+    },
     { label: t("nav:settings"), path: "/orgs/$org/organization/settings" },
   ];
 
