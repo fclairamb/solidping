@@ -1,0 +1,66 @@
+{
+  "unsubscribe": {
+    "choice": {
+      "title": "Cancelar a subscrição dos alertas do SolidPing",
+      "intro": "Está a ser cancelada a subscrição de <strong>{email}</strong> nos correos de alerta de incidentes.",
+      "checkOnly": "Cancelar a subscrição apenas de {check}",
+      "wholeOrg": "Cancelar a subscrição de todos os correos de alerta desta organização",
+      "undoHint": "É possível desfazer esta operação a qualquer momento na página de confirmação apresentada após o cancelamento, desde que esta hiperligação não tenha expirado."
+    },
+    "success": {
+      "title": "Subscrição cancelada",
+      "org": "<strong>{email}</strong> deixará de receber todos os correos de alerta desta organização.",
+      "check": "<strong>{email}</strong> deixará de receber alertas de {check}.",
+      "thisCheck": "<strong>{email}</strong> deixará de receber alertas deste monitor.",
+      "othersUnaffected": "Os restantes destinatários destes alertas não são afetados.",
+      "changedMind": "Mudou de ideias?",
+      "undo": "Desfazer e voltar a subscrever"
+    },
+    "resubscribed": {
+      "title": "Subscrição reativada",
+      "body": "Voltarão a ser recebidos os correos de alerta deste âmbito."
+    },
+    "missing": {
+      "title": "Token em falta",
+      "undoTitle": "Parâmetros em falta",
+      "heading": "Parâmetros da hiperligação em falta",
+      "body": "Este URL não tem os parâmetros obrigatórios. Utilize, por favor, a hiperligação completa do correio original."
+    },
+    "invalid": {
+      "title": "Hiperligação inválida ou expirada",
+      "heading": "Esta hiperligação é inválida ou expirou",
+      "body": "Não foi possível verificar a hiperligação de cancelamento, ou esta expirou. Se dispuser de um correio de alerta mais recente, utilize a hiperligação dessa mensagem."
+    },
+    "orgNotFound": {
+      "title": "Organização não encontrada",
+      "body": "A organização a que esta hiperligação se refere já não existe."
+    }
+  },
+  "ack": {
+    "success": {
+      "title": "Incidente confirmado",
+      "thanks": "Obrigado, o incidente foi confirmado.",
+      "redirecting": "Redirecionamento para o incidente em {countdown}…",
+      "goNow": "Ir para o incidente agora"
+    },
+    "expired": {
+      "title": "Hiperligação expirada",
+      "heading": "Esta hiperligação expirou",
+      "body_one": "Os tokens de confirmação de hiperligação mágica são válidos durante {count} dia. Abra o painel para confirmar este incidente manualmente.",
+      "body_other": "Os tokens de confirmação de hiperligação mágica são válidos durante {count} dias. Abra o painel para confirmar este incidente manualmente."
+    },
+    "invalid": {
+      "title": "Hiperligação inválida",
+      "heading": "Esta hiperligação é inválida",
+      "body": "Não foi possível verificar a hiperligação de confirmação. Se dispuser de uma notificação válida por correio, utilize a hiperligação dessa mensagem, ou abra o painel para confirmar manualmente."
+    },
+    "missingToken": {
+      "title": "Token em falta",
+      "body": "Este URL não tem o parâmetro de consulta <code>token</code>. Utilize, por favor, a hiperligação completa do correio original."
+    },
+    "error": {
+      "title": "Ocorreu um erro",
+      "body": "Não foi possível confirmar o incidente. Tente novamente, por favor, ou abra o painel para o confirmar manualmente."
+    }
+  }
+}

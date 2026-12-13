@@ -102,8 +102,8 @@ func (t templateSet) render(key templateKey, name string) renderedText {
 	return renderedText{Value: format, I18n: models.NewLocalizedText(I18nKeyPrefix+string(key), params)}
 }
 
-// The Spanish entries below trip the English-only spell checker on words like
-// "problemas"; the table is translated copy, not prose.
+// The Spanish and Portuguese entries below trip the English-only spell
+// checker on words like "problemas"; the table is translated copy, not prose.
 //
 //nolint:gochecknoglobals,misspell // static translation table, treated as a constant.
 var publicTemplates = map[string]templateSet{
@@ -170,6 +170,38 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedTitle:        "%s ya no se supervisa",
 		keyRemovedGenericTitle: "El servicio afectado ya no se supervisa",
 		keyRemovedBody:         "El recurso supervisado se ha eliminado. La incidencia está resuelta.",
+	},
+	"pt-BR": {
+		keyOpenedTitle:         "%s está passando por problemas",
+		keyOpenedBody:          "Estamos investigando um problema que afeta %s.",
+		keyGroupOpenedTitle:    "Alguns serviços estão passando por problemas",
+		keyResolvedTitle:       "%s se recuperou",
+		keyResolvedBody:        "%s voltou a funcionar normalmente. Este incidente está resolvido.",
+		keyMonitoringTitle:     "%s se recuperou",
+		keyMonitoringBody:      "O componente afetado se recuperou. Estamos monitorando a situação.",
+		keyRelapseTitle:        "%s está passando por problemas novamente",
+		keyRelapseBody:         "%s voltou a ser afetado. Estamos investigando.",
+		keyAlsoAffectingTitle:  "Este incidente também está afetando %s",
+		keyAlsoAffectingBody:   "%s agora também é afetado por este incidente.",
+		keyRemovedTitle:        "%s não é mais monitorado",
+		keyRemovedGenericTitle: "O serviço afetado não é mais monitorado",
+		keyRemovedBody:         "O recurso monitorado foi removido. Este incidente está resolvido.",
+	},
+	"pt-PT": {
+		keyOpenedTitle:         "%s está a passar por problemas",
+		keyOpenedBody:          "Estamos a investigar um problema que afeta %s.",
+		keyGroupOpenedTitle:    "Alguns serviços estão a passar por problemas",
+		keyResolvedTitle:       "%s recuperou",
+		keyResolvedBody:        "%s voltou a funcionar normalmente. Este incidente está resolvido.",
+		keyMonitoringTitle:     "%s recuperou",
+		keyMonitoringBody:      "O componente afetado recuperou. Estamos a monitorizar a situação.",
+		keyRelapseTitle:        "%s está de novo a passar por problemas",
+		keyRelapseBody:         "%s voltou a ser afetado. Estamos a investigar.",
+		keyAlsoAffectingTitle:  "Este incidente também está a afetar %s",
+		keyAlsoAffectingBody:   "%s passa agora também a ser afetado por este incidente.",
+		keyRemovedTitle:        "%s já não é monitorizado",
+		keyRemovedGenericTitle: "O serviço afetado já não é monitorizado",
+		keyRemovedBody:         "O recurso monitorizado foi removido. Este incidente está resolvido.",
 	},
 	"zh": {
 		keyOpenedTitle:         "%s 出现故障",

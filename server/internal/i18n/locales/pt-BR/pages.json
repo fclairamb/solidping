@@ -1,0 +1,66 @@
+{
+  "unsubscribe": {
+    "choice": {
+      "title": "Cancelar a inscrição nos alertas do SolidPing",
+      "intro": "Você está cancelando a inscrição de <strong>{email}</strong> nos e-mails de alerta de incidentes.",
+      "checkOnly": "Cancelar a inscrição apenas de {check}",
+      "wholeOrg": "Cancelar a inscrição de todos os e-mails de alerta desta organização",
+      "undoHint": "Você pode desfazer isso a qualquer momento na página de confirmação exibida após o cancelamento, desde que este link não tenha expirado."
+    },
+    "success": {
+      "title": "Inscrição cancelada",
+      "org": "<strong>{email}</strong> não receberá mais todos os e-mails de alerta desta organização.",
+      "check": "<strong>{email}</strong> não receberá mais alertas de {check}.",
+      "thisCheck": "<strong>{email}</strong> não receberá mais alertas deste monitor.",
+      "othersUnaffected": "Os demais destinatários desses alertas não são afetados.",
+      "changedMind": "Mudou de ideia?",
+      "undo": "Desfazer e reinscrever"
+    },
+    "resubscribed": {
+      "title": "Inscrição reativada",
+      "body": "Você voltará a receber os e-mails de alerta deste escopo."
+    },
+    "missing": {
+      "title": "Token ausente",
+      "undoTitle": "Parâmetros ausentes",
+      "heading": "Parâmetros do link ausentes",
+      "body": "Esta URL não tem os parâmetros obrigatórios. Por favor, use o link completo do e-mail original."
+    },
+    "invalid": {
+      "title": "Link inválido ou expirado",
+      "heading": "Este link é inválido ou expirou",
+      "body": "Não foi possível verificar o link de cancelamento, ou ele expirou. Se você tiver um e-mail de alerta mais recente, tente o link dessa mensagem."
+    },
+    "orgNotFound": {
+      "title": "Organização não encontrada",
+      "body": "A organização à qual este link se refere não existe mais."
+    }
+  },
+  "ack": {
+    "success": {
+      "title": "Incidente confirmado",
+      "thanks": "Obrigado, o incidente foi confirmado.",
+      "redirecting": "Redirecionando para o incidente em {countdown}…",
+      "goNow": "Ir para o incidente agora"
+    },
+    "expired": {
+      "title": "Link expirado",
+      "heading": "Este link expirou",
+      "body_one": "Os tokens de confirmação de link mágico são válidos por {count} dia. Abra o painel para confirmar este incidente manualmente.",
+      "body_other": "Os tokens de confirmação de link mágico são válidos por {count} dias. Abra o painel para confirmar este incidente manualmente."
+    },
+    "invalid": {
+      "title": "Link inválido",
+      "heading": "Este link é inválido",
+      "body": "Não foi possível verificar o link de confirmação. Se você tiver uma notificação válida por e-mail, tente o link dessa mensagem, ou abra o painel para confirmar manualmente."
+    },
+    "missingToken": {
+      "title": "Token ausente",
+      "body": "Esta URL não tem o parâmetro de consulta <code>token</code>. Por favor, use o link completo do e-mail original."
+    },
+    "error": {
+      "title": "Algo deu errado",
+      "body": "Não foi possível confirmar o incidente. Por favor, tente novamente, ou abra o painel para confirmar manualmente."
+    }
+  }
+}
