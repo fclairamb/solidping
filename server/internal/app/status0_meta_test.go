@@ -364,3 +364,40 @@ func TestStatus0MetaForPath_NilServiceIsGeneric(t *testing.T) {
 	_, ok := (&Server{}).status0MetaForPath(httpReq, "/acme/public")
 	r.False(ok)
 }
+
+// TestStatus0MetaLinksPageManifest pins issue #1397: a resolved page's shell
+// links that page's own manifest in place of the static one, and names the
+// home-screen label. The org default page (/acme) links its real slug.
+func TestStatus0MetaLinksPageManifest(t *testing.T) {
+	t.Parallel()
+
+	for _, reqPath := range []string{"/acme/public", "/acme"} {
+		t.Run(reqPath, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			ctx, srv := setupStatus0MetaServer(t)
+
+			req, err := http.NewRequestWithContext(
+				ctx, http.MethodGet, "http://status.example.com/s"+reqPath, nil)
+			r.NoError(err)
+
+			meta, ok := srv.status0MetaForPath(req, reqPath)
+			r.True(ok)
+			r.Equal("/api/v1/status-pages/acme/public/manifest.webmanifest", meta.Manifest)
+
+			const doc = `<html><head>
+    <link rel="icon" href="/s/assets/favicon.svg" />
+    <link rel="manifest" href="/s/manifest.webmanifest" />
+    <title>SolidPing - Status Page</title>
+  </head><body></body></html>`
+
+			out := injectStatus0Meta(doc, &meta)
+			r.NotContains(out, "/s/manifest.webmanifest")
+			r.Equal(1, strings.Count(out, `rel="manifest"`))
+			r.Contains(out, `<link rel="manifest" href="/api/v1/status-pages/acme/public/manifest.webmanifest" />`)
+			r.Contains(out, `<meta name="apple-mobile-web-app-title" content="`+status0MetaPublicPageName+`" />`)
+			r.Contains(out, `<link rel="icon" href="/s/assets/favicon.svg" />`)
+		})
+	}
+}
