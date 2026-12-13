@@ -56,7 +56,8 @@ One new table, `mqtt_listeners`, one row per (organization, region, broker ident
 
 Runs inside the check worker (in-process workers in phase A, agents in phase B).
 
-- **Reconcile** every 30 s and on check or integration change events: load the enabled
+- **Reconcile** at every reconcile interval (30 s by default, see "Reconcile interval") and on
+  check or integration change events: load the enabled
   `mqtt-listen` checks of the worker's regions, group them by broker identity, take or renew the
   leases, then open, update or close connections and subscriptions to match.
 - **One connection per organization and broker**, never shared between organizations. Clean
@@ -72,6 +73,47 @@ Runs inside the check worker (in-process workers in phase A, agents in phase B).
   8 KB, the `outputPaths` values, and `messagesSinceLastSignal`.
 - **Credential change**: reconcile compares the broker identity and a hash of the resolved
   settings, and reconnects when they differ.
+
+### Reconcile interval
+
+Change events are the fast path: a check created, edited, paused or deleted reaches the listener
+within a second. The periodic pass exists for what events cannot cover:
+
+- **Lease renewal and takeover.** The holder renews its lease at each pass, and a standby sees an
+  expired lease there. A crashed worker sends no event, so only a timer lets another worker take
+  over.
+- **Missed events.** Events are best effort. A worker that was restarting or cut from the database
+  when a check changed would otherwise keep a wrong subscription until its next restart.
+- **Changes with no event on the check.** A credential change on the integration, a region change,
+  a check type denied by policy.
+- **Agents (phase B).** An agent has no access to the event bus: the periodic pass is how it
+  learns its assignments.
+
+The interval is configurable: `SP_CHECKERS_MQTT_LISTEN_RECONCILE_INTERVAL` (koanf
+`checkers.mqtt_listen.reconcile_interval`, the key follows the type name of decision 1), a Go
+duration, default `30s`, accepted from `5s` to `5m`. A value outside the range stops the server at
+startup with a message naming the variable, like the other validated settings.
+
+Three delays derive from it, and nothing else in the design is a separate timer:
+
+| Delay | Value | With the default |
+|---|---|---|
+| A change with no event (credentials, missed event) is applied within | 1 interval | 30 s |
+| Lease duration, so takeover after a crash happens within | 3 intervals (+ 1 for the standby's own pass) | 90 s to 2 min |
+| "Not monitored" is declared after no listener for | 3 intervals | 90 s |
+
+A shorter interval makes takeover faster and costs one indexed query and one lease renewal per
+worker and per pass. A longer one is cheaper and slows takeover. The allowed silence of a check
+should stay above the lease duration: saving a check whose period is under 3 intervals is accepted
+with a warning in the response and on the check form, because a crash could then delay its `down`
+by up to the takeover time (never cause a false one, see "Listener gaps").
+
+The interval is a server setting. An agent receives it from the server with its assignments, so
+one value applies to the whole deployment.
+
+Documented in `web/docs/` (configuration reference and the MQTT listening page, with the table
+above), in `wiki/runbooks/operations-gotchas.md` (how takeover time follows from it) and in the
+config example.
 
 ### Evaluation
 
@@ -136,6 +178,9 @@ Each phase is its own PR. Phase A is split into `todos/` specs when the decision
 - [ ] 100 messages per second on a matched topic write at most one signal per flush interval.
 - [ ] Two workers in a region: one holds the lease; killing it moves the lease without `down`.
 - [ ] A password change on the integration reconnects within one reconcile interval.
+- [ ] `SP_CHECKERS_MQTT_LISTEN_RECONCILE_INTERVAL` changes the pass, the lease duration and the
+      "Not monitored" delay together; a value outside `5s` to `5m` refuses to start.
+- [ ] The interval and the delays that derive from it are in the docs configuration reference.
 - [ ] Tests run against a real broker (testcontainers), with a positive control for every
       "no false down" assertion.
 
