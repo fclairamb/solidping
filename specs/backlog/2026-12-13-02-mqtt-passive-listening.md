@@ -162,6 +162,39 @@ Runs inside the check worker (in-process workers in phase A, agents in phase B).
 - **Credential change**: reconcile compares the broker identity and a hash of the resolved
   settings, and reconnects when they differ.
 
+### Connection reuse by the `mqtt` check (Florent, 2026-12-13)
+
+The MQTT driver does not open connections itself. It asks a per-worker **connection manager**,
+keyed by organization and endpoint (host, port, username, TLS settings, and a hash of the
+password). The existing `mqtt` check uses the same manager, so on a worker that already holds a
+connection to a broker, a run of the check costs no new connection.
+
+- **No pinning of jobs.** The claim query is not changed and a check is not tied to a worker. The
+  association is the other way round: the check uses the connection of whichever worker runs it.
+  A worker with no connection to that broker opens one, and keeps it for an idle time (two
+  periods of the check, 10 minutes at most) so the next run finds it. With one worker per region,
+  or one agent in a private location, every run reuses.
+- **Subscribe mode reuses.** The run adds its topic filter to the shared connection, publishes
+  its request if any, waits for its message and removes the filter. Filters are reference-counted,
+  so a run never unsubscribes a topic a listening check or another run still needs. A new
+  SUBSCRIBE makes the broker send the retained message again, so "retained messages count" keeps
+  its meaning.
+- **Roundtrip mode never reuses.** Its job is to prove that the broker accepts a new connection:
+  TCP, TLS handshake, certificate, authentication. A long-lived connection would hide an expired
+  certificate, a changed password or a full client table. It keeps its own connection per run.
+- **A broken shared connection is the run's problem.** The run reconnects within its own timeout
+  and reports the connection error if that fails, so a stopped broker is reported as today.
+- **`reuseConnection: false`** on a subscribe check forces a connection per run, for a user who
+  wants subscribe mode to test the connection too.
+- **Not pooled:** a check dialed through a tunnel (`tunnelCheckUid`), whose connection belongs to
+  the tunnel of that run.
+- Result output says `connectionReused: true` and omits the connect-time metric on such runs.
+
+What this buys: no TLS handshake per run, and one client slot per worker on devices and brokers
+that accept few clients. What it costs: a subscribe check no longer notices, by itself, that new
+connections are refused while the old one lives. The docs recommend one roundtrip check per
+broker for that, the same check listening checks depend on.
+
 ### Reconcile interval
 
 Change events are the fast path: a check created, edited, paused or deleted reaches the listener
@@ -244,6 +277,9 @@ The check page shows the listener state (connected since, last error) from `chec
 - **A. In-process listener.** The type, the table, the listener in in-process check workers, the
   evaluator rules, dashboard form, samples, docs. Covers self-hosted installs and brokers the
   server's egress policy allows.
+- **A2. Connection reuse.** The connection manager shared with the `mqtt` check in subscribe
+  mode, in-process and on agents (it needs no protocol change: the pool lives in the process that
+  runs the job). Can ship before or after A, the manager is the common piece.
 - **B. Agents.** The listener inside the agent, for LAN brokers on the hosted service. New agent
   protocol frames: listener assignments (public config plus region-sealed credentials) down,
   signals up. An agent that predates them does not advertise the capability, and the check reads
@@ -271,6 +307,11 @@ Each phase is its own PR. Phase A is split into `todos/` specs when the decision
 - [ ] The interval and the delays that derive from it are in the docs configuration reference.
 - [ ] The framework has no import of the MQTT driver and no `mqtt` in its settings, table or
       metric names; a fake driver in its tests exercises lease, reconcile, flush and gaps.
+- [ ] (A2) Two subscribe checks and one listening check on one broker and one worker hold one
+      connection; a roundtrip check on the same broker opens its own.
+- [ ] (A2) A subscribe run that ends does not remove a filter another check still uses.
+- [ ] (A2) Stopping the broker turns a reusing subscribe check `down` with the connection error
+      within one run.
 - [ ] Tests run against a real broker (testcontainers), with a positive control for every
       "no false down" assertion.
 
