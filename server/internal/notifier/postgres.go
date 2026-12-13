@@ -48,8 +48,12 @@ func NewPgEventNotifier(db *bun.DB, connString string, logger *slog.Logger) (*Pg
 		logger:    logger,
 	}
 
-	// Set up PostgreSQL listener with automatic reconnection
-	n.listener = pq.NewListener(
+	// Set up PostgreSQL listener with automatic reconnection. The dialer sets
+	// TCP_USER_TIMEOUT so a database host that vanishes without closing the
+	// connection is noticed within a ping tick, not after the kernel's
+	// retransmission timeout (see listenerTCPUserTimeout).
+	n.listener = pq.NewDialListener(
+		newListenerDialer(),
 		connString,
 		10*time.Second, // minReconnectInterval
 		time.Minute,    // maxReconnectInterval
