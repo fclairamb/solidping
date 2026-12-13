@@ -1306,6 +1306,16 @@ func (h *Handler) writeUpdateOrgSettingsError(writer http.ResponseWriter, req *h
 		)
 	}
 
+	if errors.Is(err, ErrTwoFactorRequiredForActor) {
+		return h.WriteErrorErr(writer, req, http.StatusConflict,
+			base.ErrorCodeTwoFactorRequiredForActor, err.Error(), err)
+	}
+
+	if errors.Is(err, ErrTwoFactorEnforcedByServer) {
+		return h.WriteErrorErr(writer, req, http.StatusConflict,
+			base.ErrorCodeTwoFactorEnforcedByServer, err.Error(), err)
+	}
+
 	if errors.Is(err, ErrInvalidEscalationPolicy) {
 		return h.WriteErrorErr(
 			writer, req, http.StatusBadRequest,

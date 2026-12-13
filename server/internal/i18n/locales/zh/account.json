@@ -206,5 +206,12 @@
   },
   "personalOrg": {
     "name": "{firstName} 的组织"
+  },
+  "twoFactorRequired": {
+    "subject": "{org} 现在要求开启双重验证",
+    "preheader": "设置身份验证器应用或通行密钥后即可继续使用。",
+    "title": "现在必须开启双重验证",
+    "body": "{org} 现在要求所有成员开启双重验证。在你设置身份验证器应用或通行密钥之前，无法在 SolidPing 上使用该组织。",
+    "cta": "设置双重验证"
   }
 }

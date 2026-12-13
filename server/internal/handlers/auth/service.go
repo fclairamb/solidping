@@ -404,6 +404,26 @@ type UserInfo struct {
 	// stored, so the dashboard knows to report the browser's values. omitempty
 	// keeps it out of the descriptions of OTHER people.
 	Preferences *models.UserPreferences `json:"preferences,omitempty"`
+	// TwoFactorEnrollmentRequired is true when the org of this session
+	// requires two-factor authentication and the user has no second factor
+	// yet (spec 2026-12-13-10). Like MustChangePassword it rides on every
+	// login-shaped response and on /auth/me, so the dashboard routes to the
+	// enrolment page instead of tripping TWO_FACTOR_REQUIRED. omitempty: only
+	// meaningful when true.
+	TwoFactorEnrollmentRequired bool `json:"twoFactorEnrollmentRequired,omitempty"`
+}
+
+// sessionUserInfo is newUserInfo for a session bound to org (nil for an
+// org-less one): it adds the org's two-factor enrolment requirement.
+func (s *Service) sessionUserInfo(
+	ctx context.Context, user *models.User, role string, org *models.Organization,
+) *UserInfo {
+	info := newUserInfo(user, role)
+	if info != nil && org != nil {
+		info.TwoFactorEnrollmentRequired = s.TwoFactorEnrollmentRequired(ctx, user, org.UID)
+	}
+
+	return info
 }
 
 // newUserInfo builds the user payload every login-shaped response and /auth/me
@@ -903,7 +923,7 @@ func (s *Service) completeLogin(
 		slog.ErrorContext(ctx, "Failed to update user last_active_at", "error", updateErr, "userUID", user.UID)
 	}
 
-	userInfo := newUserInfo(user, role)
+	userInfo := s.sessionUserInfo(ctx, user, role, resolvedOrg)
 
 	if resolvedOrg == nil {
 		accessToken, tokenErr := s.generateAccessToken(user.UID, "", role, "", user.Demo, authTime)
@@ -1630,7 +1650,7 @@ func (s *Service) Refresh(ctx context.Context, refreshTokenValue string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -1858,7 +1878,7 @@ func (s *Service) GetUserInfo(ctx context.Context, claims *Claims) (*MeResponse,
 	hasPassword := user.PasswordHash != nil && *user.PasswordHash != ""
 
 	return &MeResponse{
-		User:                      newUserInfo(user, role),
+		User:                      s.sessionUserInfo(ctx, user, role, org),
 		Organization:              newOrganizationInfo(org),
 		Organizations:             orgs,
 		TOTPEnabled:               user.TOTPEnabled,
@@ -2365,7 +2385,7 @@ func (s *Service) SwitchOrg(
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -2982,7 +3002,7 @@ func (s *Service) ConfirmRegistration(ctx context.Context, token string) (*Login
 		RefreshToken: refreshTokenValue,
 		ExpiresIn:    int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:    tokenTypeBearer,
-		User:         newUserInfo(user, role),
+		User:         s.sessionUserInfo(ctx, user, role, org),
 		Organization: newOrganizationInfo(org),
 	}, nil
 }
@@ -4569,7 +4589,7 @@ func (s *Service) AcceptInvite(ctx context.Context, req AcceptInviteRequest, cal
 		RefreshToken:  refreshTokenValue,
 		ExpiresIn:     int(s.cfg.AccessTokenExpiry.Seconds()),
 		TokenType:     tokenTypeBearer,
-		User:          newUserInfo(user, role),
+		User:          s.sessionUserInfo(ctx, user, role, matchedOrg),
 		Organization:  newOrganizationInfo(matchedOrg),
 		Organizations: orgSummaries,
 	}, nil
@@ -4641,6 +4661,16 @@ type OrgSettingsResponse struct {
 	// check) or `required` (plaintext check secrets refused), spec
 	// 2026-11-08-01. ALWAYS PRESENT; `optional` when never set.
 	BrowserSealingMode string `json:"browserSealingMode"`
+	// RequireTwoFactor is whether every member must have a second factor
+	// (TOTP or a passkey) to use the org (spec 2026-12-13-10). ALWAYS
+	// PRESENT; true when the server switch enforces it.
+	RequireTwoFactor bool `json:"requireTwoFactor"`
+	// RequireTwoFactorEnforcedByServer is true when auth.require_two_factor
+	// is on server-wide: the org setting cannot be turned off.
+	RequireTwoFactorEnforcedByServer bool `json:"requireTwoFactorEnforcedByServer"`
+	// MembersWithoutTwoFactor counts the members who have no second factor:
+	// those the requirement blocks, or would block once turned on.
+	MembersWithoutTwoFactor int `json:"membersWithoutTwoFactor"`
 }
 
 // GetOrgSettings returns settings for an organization.
@@ -4704,7 +4734,15 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 		return nil, err
 	}
 
+	twoFactor, err := s.getOrgTwoFactorSettings(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
 	return &OrgSettingsResponse{
+		RequireTwoFactor:                 twoFactor.required,
+		RequireTwoFactorEnforcedByServer: twoFactor.enforcedByServer,
+		MembersWithoutTwoFactor:          twoFactor.membersWithoutTwo,
 		BrowserSealingMode:             sealingMode,
 		ReminderIntervalSeconds:        reminderInterval,
 		RegistrationEmailPattern:       pattern,
@@ -4785,6 +4823,11 @@ type UpdateOrgSettingsRequest struct {
 	// BrowserSealingMode sets `optional` or `required` (spec 2026-11-08-01).
 	// Switching never touches stored checks. Omit to leave it unchanged.
 	BrowserSealingMode *string `json:"browserSealingMode"`
+	// RequireTwoFactor turns the org-wide two-factor requirement on or off
+	// (spec 2026-12-13-10). Turning it on needs a second factor on the
+	// caller's own account; turning it off is refused while the server
+	// switch enforces it. Omit to leave it unchanged.
+	RequireTwoFactor *bool `json:"requireTwoFactor"`
 }
 
 // UpdateOrgSettings updates settings for an organization.
@@ -4800,6 +4843,10 @@ func (s *Service) UpdateOrgSettings(
 	// interval must refuse the whole PATCH, not land a 400 after the fields
 	// above it were saved.
 	if validErr := validateOrgSettingsEnums(&req); validErr != nil {
+		return nil, validErr
+	}
+
+	if validErr := s.validateRequireTwoFactor(ctx, req.RequireTwoFactor); validErr != nil {
 		return nil, validErr
 	}
 
@@ -4831,6 +4878,12 @@ func (s *Service) UpdateOrgSettings(
 
 	if updateErr := s.updateOrgParameters(ctx, org.UID, &req, embedOrigins); updateErr != nil {
 		return nil, updateErr
+	}
+
+	if req.RequireTwoFactor != nil {
+		if updateErr := s.updateRequireTwoFactor(ctx, org, *req.RequireTwoFactor); updateErr != nil {
+			return nil, updateErr
+		}
 	}
 
 	if changed := orgSettingsChangedFields(req); len(changed) > 0 {

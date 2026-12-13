@@ -260,6 +260,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated,
+		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:
 		// Filter only requested activation events; these branches
