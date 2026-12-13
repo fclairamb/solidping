@@ -1819,6 +1819,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	eventsHandler := events.NewHandler(eventsService, s.config)
 	orgEvents := orgGroup("/orgs/:org/events")
 	orgEvents.GET("", eventsHandler.ListEvents)
+	orgEvents.GET("/export", eventsHandler.ExportEvents)
 
 	// Private org event feeds (spec 2026-11-24-12). Management is org ADMIN
 	// only, structurally: a feed URL exposes every in-scope event of the org
