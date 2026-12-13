@@ -164,6 +164,11 @@ for `/orgs/{org}/events/export`.
 2. **Rate limit.** Recommended: keep the export under the normal per-user rate limit (one
    request per export, so it does not hurt) and exempt it only from the request timeout.
 
+## Resolved open questions
+
+1. **Window cap.** Cap one export at 366 days; a larger range is rejected with a 400 validation error on `until`/`since`. (autopilot: recommended answer)
+2. **Rate limit.** Keep the export under the normal per-user rate limit; exempt it only from the request timeout. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1435. The implementing PR body **must** carry a `Closes #1435` line so the
