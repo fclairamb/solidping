@@ -43,6 +43,16 @@ const (
 	blobDownloadTimeout = 15 * time.Minute
 	// indexKey holds the versions in the store and what each references.
 	indexKey = "index.json"
+	// backgroundCacheInterval is the minimum time between two background
+	// caches of a version other than the current one, per process. The
+	// registry is anonymous: without it, a client asking in turn for the
+	// manifests of a few releases would make the server download, store and
+	// evict whole images over and over.
+	backgroundCacheInterval = time.Hour
+	// touchPersistInterval is how stale a version's persisted AddedAt must be
+	// before a request for it rewrites the index; a fresher one is only
+	// refreshed in memory (and persisted with the next index write).
+	touchPersistInterval = time.Minute
 )
 
 var (
@@ -376,6 +386,123 @@ func (r *Registry) cacheVersion(ctx context.Context, version, indexDigest string
 				"digest", digest, "error", err)
 		}
 	}
+}
+
+// useVersion is called when a version other than the current one is pulled
+// by tag. A version the store already holds is marked as recently used, so
+// the pruning (oldest AddedAt first) keeps the versions agents use. Otherwise
+// it is cached in the background only if it is one of the server's recent
+// releases (same or previous minor), and at most once per
+// backgroundCacheInterval. Any other tag is still served, from the upstream.
+func (r *Registry) useVersion(ctx context.Context, version, indexDigest string, index cachedManifest) {
+	if r.touchVersion(ctx, version) {
+		return
+	}
+
+	if !isRecentRelease(version, r.currentVersion()) {
+		r.logger.DebugContext(ctx, "not caching an old agent image version", "version", version)
+
+		return
+	}
+
+	if !r.claimBackgroundCache() {
+		r.logger.DebugContext(ctx, "an agent image version was cached recently, not caching this one",
+			"version", version)
+
+		return
+	}
+
+	r.cacheVersionInBackground(ctx, version, indexDigest, index)
+}
+
+// touchVersion refreshes the AddedAt of a version the store holds and reports
+// whether it holds it. The index is rewritten only when the persisted AddedAt
+// is older than touchPersistInterval, so repeated pulls do not turn into
+// store writes.
+func (r *Registry) touchVersion(ctx context.Context, version string) bool {
+	index := r.loadIndex(ctx)
+	now := time.Now().UTC()
+
+	r.indexMu.Lock()
+
+	entry, ok := index.Versions[version]
+	if !ok {
+		r.indexMu.Unlock()
+
+		return false
+	}
+
+	persist := now.Sub(entry.AddedAt) > touchPersistInterval
+	entry.AddedAt = now
+
+	var (
+		body []byte
+		err  error
+	)
+
+	if persist {
+		body, err = json.Marshal(index)
+	}
+
+	r.indexMu.Unlock()
+
+	if persist && err == nil {
+		err = r.store.Write(ctx, indexKey, bytes.NewReader(body))
+	}
+
+	if err != nil {
+		r.logger.WarnContext(ctx, "could not store the agent image index", "error", err)
+	}
+
+	return true
+}
+
+// claimBackgroundCache reports whether a background cache may start now, and
+// if so records it.
+func (r *Registry) claimBackgroundCache() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	now := time.Now()
+	if !r.lastBackgroundCache.IsZero() && now.Sub(r.lastBackgroundCache) < backgroundCacheInterval {
+		return false
+	}
+
+	r.lastBackgroundCache = now
+
+	return true
+}
+
+// isRecentRelease reports whether version has the same major as current and
+// the same or the previous minor.
+func isRecentRelease(version, current string) bool {
+	major, minor, ok := majorMinor(version)
+	curMajor, curMinor, curOK := majorMinor(current)
+
+	if !ok || !curOK || major != curMajor {
+		return false
+	}
+
+	return minor == curMinor || minor == curMinor-1
+}
+
+// majorMinor parses the "<major>.<minor>" prefix of a version tag.
+func majorMinor(version string) (int, int, bool) {
+	parts := strings.SplitN(version, ".", 3)
+	if len(parts) < 2 {
+		return 0, 0, false
+	}
+
+	minorPart, _, _ := strings.Cut(parts[1], "-")
+
+	major, errMajor := strconv.Atoi(parts[0])
+	minor, errMinor := strconv.Atoi(minorPart)
+
+	if errMajor != nil || errMinor != nil {
+		return 0, 0, false
+	}
+
+	return major, minor, true
 }
 
 // cacheVersionInBackground runs cacheVersion detached from the request, once
