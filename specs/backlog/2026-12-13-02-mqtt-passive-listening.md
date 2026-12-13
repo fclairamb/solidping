@@ -53,6 +53,58 @@ host, port, username and TLS settings),
 `lease_worker_uid`, `lease_expires_at`, `listening_since`, `connected`, `last_error`,
 `updated_at`. The lease makes one worker of the region the holder and the others standby.
 
+### Migration
+
+One new table and no change to an existing one. It goes as a `SECTION: check-listeners` in the
+unreleased migration file of each engine. PostgreSQL:
+
+```sql
+create table if not exists check_listeners (
+  uid               uuid primary key,
+  organization_uid  uuid not null references organizations(uid) on delete cascade,
+  region            text not null,
+  type              text not null,
+  endpoint_key      text not null,
+  lease_worker_uid  uuid references workers(uid) on delete set null,
+  lease_expires_at  timestamptz,
+  listening_since   timestamptz,
+  connected         boolean not null default false,
+  last_error        text,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
+);
+create unique index if not exists check_listeners_endpoint_idx
+  on check_listeners (organization_uid, region, type, endpoint_key);
+create index if not exists check_listeners_region_lease_idx
+  on check_listeners (region, lease_expires_at);
+```
+
+plus the `comment on` statements the conventions require. SQLite is the same with `text` for the
+uuid and timestamp columns and `integer` for `connected`. The down file drops the table.
+
+- Rows are upserted by the reconcile pass and deleted when no enabled check uses the endpoint, so
+  the table stays small (one row per connection that should exist).
+- `endpoint_key` is a hash and holds no credential. The endpoint itself is read from the checks.
+- `listening_since` is NULL while nobody is subscribed. It is set when the holder's subscriptions
+  are in place and reset to NULL on a takeover, which is what lets the evaluator tell silence from
+  a gap.
+- `lease_worker_uid` references `workers`. Phase B decides how an agent holds a lease (its region
+  has a single holder per agent connection); no schema change is expected for it.
+- The link from a check to its listener is not stored: the framework recomputes the endpoint key
+  from the check config, so no column is added to `checks`.
+
+Taking or renewing a lease is one statement, safe on both engines:
+
+```sql
+update check_listeners
+   set lease_worker_uid = :worker,
+       lease_expires_at = :now + :lease,
+       listening_since  = case when lease_worker_uid = :worker then listening_since else null end,
+       updated_at       = :now
+ where uid = :uid
+   and (lease_worker_uid is null or lease_worker_uid = :worker or lease_expires_at < :now);
+```
+
 ### Listener framework
 
 Nothing in the lease, the reconcile pass, the flush of signals or the "silence only counts while
