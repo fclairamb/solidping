@@ -14,14 +14,14 @@ const MaxClientNameLength = 80
 // overrides, zero-width joiners) are dropped, whitespace runs collapse to one
 // space, the result is trimmed and capped at MaxClientNameLength runes.
 func SanitizeClientName(name string) string {
-	cleaned := strings.Map(func(r rune) rune {
+	cleaned := strings.Map(func(char rune) rune {
 		switch {
-		case unicode.IsSpace(r):
+		case unicode.IsSpace(char):
 			return ' '
-		case unicode.IsControl(r), unicode.Is(unicode.Cf, r):
+		case unicode.IsControl(char), unicode.Is(unicode.Cf, char):
 			return -1
 		default:
-			return r
+			return char
 		}
 	}, name)
 

@@ -23,7 +23,7 @@ func TestSanitizeClientName(t *testing.T) {
 		{"plain", "Claude Desktop", "Claude Desktop"},
 		{"trimmed", "  Claude  ", "Claude"},
 		{"control characters", "Cla\x00ude\x1b[31m\nDesktop\t", "Claude[31m Desktop"},
-		{"bidi override", "evil‮gnp.exe", "evilgnp.exe"},
+		{"bidi override", "evil\u202egnp.exe", "evilgnp.exe"},
 		{"empty", " \n\t ", ""},
 		{"capped", strings.Repeat("a", 500), strings.Repeat("a", MaxClientNameLength)},
 		{"capped in runes", strings.Repeat("é", 200), strings.Repeat("é", MaxClientNameLength)},
@@ -134,7 +134,7 @@ func TestRegisterEndpointSanitizesClientName(t *testing.T) {
 
 	var resp registrationResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
-	require.Equal(t, MaxClientNameLength, len([]rune(resp.ClientName)))
+	require.Len(t, []rune(resp.ClientName), MaxClientNameLength)
 	require.True(t, strings.HasPrefix(resp.ClientName, "Evil Client zzz"), resp.ClientName)
 
 	stored, err := h.svc.GetClient(t.Context(), resp.ClientID)
