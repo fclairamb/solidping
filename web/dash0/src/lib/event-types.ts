@@ -101,6 +101,7 @@ export const ALL_EVENT_TYPES = [
   "org.two_factor_requirement.enabled",
   "org.two_factor_requirement.disabled",
   "org.access_review.completed",
+  "org.audit_log.exported",
 
   "auth.login_succeeded",
   "auth.login_failed",

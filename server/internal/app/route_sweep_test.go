@@ -108,6 +108,9 @@ func TestEveryRouteAnswersWithoutAServerError(t *testing.T) {
 
 // sweep issues one request bounded by a short timeout (a streaming route that
 // never ends counts as answered) and returns the status, or 0 on timeout.
+// Redirects are not followed: a 3xx is an answer, and following it would dial
+// the target host (GET /integrations/slack/install redirects to slack.com, so
+// a slow slack.com made main CI red on 2026-12-13).
 func (e *demoEnv) sweep(method, path, token, body string) int {
 	e.t.Helper()
 
@@ -123,7 +126,10 @@ func (e *demoEnv) sweep(method, path, token, body string) int {
 
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := e.ts.Client().Do(req)
+	client := *e.ts.Client()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	resp, err := client.Do(req)
 	if err != nil {
 		return 0
 	}

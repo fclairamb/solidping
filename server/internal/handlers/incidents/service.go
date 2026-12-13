@@ -2104,13 +2104,13 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
 		models.EventTypeOnCallScheduleDeleted,
 		models.EventTypeStatusPageCreated, models.EventTypeStatusPageUpdated,
-		models.EventTypeStatusPageDeleted,
-		models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
+		models.EventTypeStatusPageDeleted, models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
 		models.EventTypeMaintenanceWindowDeleted,
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
-		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAccessReviewCompleted,
-		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
+		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
+		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgTwoFactorRequirementEnabled,
+		models.EventTypeOrgTwoFactorRequirementDisabled,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:
 		// No notifications for these event types — operator actions, soft
