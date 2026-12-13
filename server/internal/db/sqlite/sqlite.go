@@ -1509,6 +1509,66 @@ func (s *Service) TokenActivityByUsers(
 	return db.FoldTokenActivity(tokens), nil
 }
 
+// ListOrgTokensByType returns the live (not soft-deleted) tokens of the given
+// types scoped to one organization, across all its users, in one query.
+func (s *Service) ListOrgTokensByType(
+	ctx context.Context, orgUID string, tokenTypes []models.TokenType,
+) ([]*models.UserToken, error) {
+	if len(tokenTypes) == 0 {
+		return nil, nil
+	}
+
+	var tokens []*models.UserToken
+
+	err := s.db.NewSelect().
+		Model(&tokens).
+		Where("organization_uid = ?", orgUID).
+		Where("type IN (?)", bun.List(tokenTypes)).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+
+	return tokens, err
+}
+
+// ListUserPasskeysByUsers returns the live passkeys of every given user in one
+// query. An empty input skips the query.
+func (s *Service) ListUserPasskeysByUsers(
+	ctx context.Context, userUIDs []string,
+) ([]*models.UserPasskey, error) {
+	if len(userUIDs) == 0 {
+		return nil, nil
+	}
+
+	var rows []*models.UserPasskey
+
+	err := s.db.NewSelect().
+		Model(&rows).
+		Where("user_uid IN (?)", bun.List(userUIDs)).
+		Where("deleted_at IS NULL").
+		Scan(ctx)
+
+	return rows, err
+}
+
+// ListUserProvidersByUsers returns the linked sign-in providers of every given
+// user in one query. An empty input skips the query.
+func (s *Service) ListUserProvidersByUsers(
+	ctx context.Context, userUIDs []string,
+) ([]*models.UserProvider, error) {
+	if len(userUIDs) == 0 {
+		return nil, nil
+	}
+
+	var rows []*models.UserProvider
+
+	err := s.db.NewSelect().
+		Model(&rows).
+		Where("user_uid IN (?)", bun.List(userUIDs)).
+		Scan(ctx)
+
+	return rows, err
+}
+
 // UserPasskey operations
 
 // CreateUserPasskey inserts a new passkey row.

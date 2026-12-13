@@ -6620,6 +6620,101 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/v1/orgs/{org}/access-review:
+    get:
+      tags: [Members]
+      summary: Access review report
+      description: >-
+        Security view of the organization's active members for periodic access
+        reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last
+        sign-in and the personal access tokens and OAuth/MCP grants each member
+        holds in this organization. One row per member, sorted by email.
+        `?format=csv` returns the same rows as a `text/csv` attachment
+        (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet
+        would read as a formula get a leading `'`. Reading the report is not an
+        audit event. Admin only.
+      operationId: getAccessReview
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        "200":
+          description: The report (JSON), or a CSV attachment with `format=csv`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessReviewResponse"
+            text/csv:
+              schema:
+                type: string
+        "400":
+          description: Unknown `format`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/access-review/complete:
+    post:
+      tags: [Members]
+      summary: Mark the access review done
+      description: >-
+        Records an `org.access_review.completed` audit event (reviewer, member
+        count, members without a second factor, active tokens, optional note)
+        and returns it as `lastReview`. Admin only.
+      operationId: completeAccessReview
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  maxLength: 2000
+      responses:
+        "201":
+          description: The recorded review
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lastReview]
+                properties:
+                  lastReview:
+                    $ref: "#/components/schemas/AccessReviewLast"
+        "400":
+          description: Invalid body, or a note over 2000 characters (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/members/coverage:
     get:
       tags: [Members]
@@ -11009,6 +11104,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   # Organization invitation APIs
   /api/v1/orgs/{org}/invitations:
@@ -13625,6 +13722,15 @@ components:
             with the published default admin address. The forced password screen
             then also offers to set a real email through the `email` field of
             POST /auth/change-password. Omitted when false.
+        twoFactorEnrollmentRequired:
+          type: boolean
+          description: >
+            True when the organization of this session requires two-factor
+            authentication and the account has no second factor yet. The
+            session reaches only GET /auth/me, POST /auth/logout, the TOTP
+            setup and passkey registration endpoints, POST /auth/change-password
+            and POST /auth/switch-org; the organization's other endpoints answer
+            403 with code TWO_FACTOR_REQUIRED. Omitted when false.
         preferences:
           $ref: "#/components/schemas/UserPreferences"
 
@@ -22169,6 +22275,25 @@ components:
             rendered into the page's `Content-Security-Policy: frame-ancestors`
             after `'self'`. Empty when only the SolidPing origin itself may
             frame them. See the security headers documentation.
+        requireTwoFactor:
+          type: boolean
+          description: >-
+            Whether every member must have a second factor (an authenticator
+            app or a passkey) to use the organization. A member without one
+            gets 403 `TWO_FACTOR_REQUIRED` on the organization's endpoints
+            until they set one up. True when the server-wide
+            `auth.require_two_factor` switch enforces it.
+        requireTwoFactorEnforcedByServer:
+          type: boolean
+          description: >-
+            True when the server-wide `auth.require_two_factor` switch
+            (`SP_AUTH_REQUIRE_TWO_FACTOR`) enforces two-factor authentication
+            in every organization: `requireTwoFactor` cannot be turned off.
+        membersWithoutTwoFactor:
+          type: integer
+          description: >-
+            How many members have no second factor: those the requirement
+            blocks, or would block once turned on.
 
     UpdateOrgSettingsRequest:
       type: object
@@ -22215,6 +22340,120 @@ components:
             a bare `*`, CSP keywords, whitespace and `;` are refused with a
             `VALIDATION_ERROR`. An empty array clears the list; omit to leave
             it unchanged. Takes effect within a minute.
+        requireTwoFactor:
+          type: boolean
+          description: >-
+            Turns the organization's two-factor requirement on or off. Turning
+            it on is refused with 409 `TWO_FACTOR_REQUIRED_FOR_ACTOR` when the
+            caller has no second factor themselves, and emails every member
+            who has none. Turning it off is refused with 409
+            `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch
+            enforces it. Omit to leave unchanged.
+
+    # Access review schemas
+    AccessReviewUserRef:
+      type: object
+      required: [uid, email]
+      properties:
+        uid:
+          type: string
+        email:
+          type: string
+
+    AccessReviewCredentials:
+      type: object
+      required: [active, lastUsedAt]
+      properties:
+        active:
+          type: integer
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    AccessReviewRow:
+      type: object
+      required: [userUid, email, name, role, roleSource, signInMethods, twoFactor, joinedAt, userCreatedAt,
+                 lastSignInAt, lastActiveAt, tokens, oauthGrants, invitedBy]
+      properties:
+        userUid:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, user, viewer]
+        roleSource:
+          type: string
+          nullable: true
+          description: Who granted the role (`oidc_group`), null for a local grant.
+        signInMethods:
+          type: array
+          items:
+            type: string
+            enum: [password, passkey, google, github, gitlab, microsoft, discord, oidc, saml, ldap]
+        twoFactor:
+          type: object
+          required: [enabled, totp, passkeys]
+          properties:
+            enabled:
+              type: boolean
+            totp:
+              type: boolean
+            passkeys:
+              type: integer
+        joinedAt:
+          type: string
+          format: date-time
+        userCreatedAt:
+          type: string
+          format: date-time
+        lastSignInAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastActiveAt:
+          type: string
+          format: date-time
+          nullable: true
+        tokens:
+          $ref: "#/components/schemas/AccessReviewCredentials"
+        oauthGrants:
+          $ref: "#/components/schemas/AccessReviewCredentials"
+        invitedBy:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AccessReviewUserRef"
+
+    AccessReviewLast:
+      type: object
+      required: [completedAt, completedBy]
+      properties:
+        completedAt:
+          type: string
+          format: date-time
+        completedBy:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AccessReviewUserRef"
+
+    AccessReviewResponse:
+      type: object
+      required: [data, lastReview, generatedAt]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessReviewRow"
+        lastReview:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AccessReviewLast"
+        generatedAt:
+          type: string
+          format: date-time
 
     # Invitation schemas
     CreateInvitationRequest:

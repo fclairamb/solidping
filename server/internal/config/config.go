@@ -1922,6 +1922,12 @@ type AuthConfig struct {
 	// Config.AutoPersonalOrgEnabled, never this field. snake_case, so
 	// SP_AUTH_AUTO_PERSONAL_ORG is bound by hand in applyAuthEnv.
 	AutoPersonalOrg *bool `koanf:"auto_personal_org"`
+	// RequireTwoFactor makes a second factor (TOTP or a passkey) mandatory in
+	// every organization of the instance (spec 2026-12-13-10), as if each had
+	// its auth.require_two_factor parameter on, and no org setting can turn
+	// it off. Default false. snake_case, so SP_AUTH_REQUIRE_TWO_FACTOR is
+	// bound by hand in applyAuthEnv.
+	RequireTwoFactor bool `koanf:"require_two_factor"`
 }
 
 // EnvLocalLoginEnabled is the env override of auth.local_login_enabled.
@@ -1929,6 +1935,11 @@ const EnvLocalLoginEnabled = "SP_LOCAL_LOGIN_ENABLED"
 
 // EnvAuthAutoPersonalOrg is the env override of auth.auto_personal_org.
 const EnvAuthAutoPersonalOrg = "SP_AUTH_AUTO_PERSONAL_ORG"
+
+// EnvAuthRequireTwoFactor is the env var of auth.require_two_factor (spec
+// 2026-12-13-10): the server-wide switch that makes two-factor
+// authentication mandatory in every organization.
+const EnvAuthRequireTwoFactor = "SP_AUTH_REQUIRE_TWO_FACTOR"
 
 // AutoPersonalOrgEnabled reports whether a user who signs in with no
 // organization gets a personal one created for them: the explicit
@@ -3507,6 +3518,10 @@ func applyAuthEnv(cfg *AuthConfig) {
 	// auth.impersonation.enabled and bind nothing.
 	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("SP_AUTH_IMPERSONATION_ENABLED"))); err == nil {
 		cfg.ImpersonationEnabled = v
+	}
+	// auth.require_two_factor: same snake_case reason.
+	if v, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(EnvAuthRequireTwoFactor))); err == nil {
+		cfg.RequireTwoFactor = v
 	}
 	// auth.auto_personal_org: tri-state, unset keeps the mode default.
 	if raw := strings.TrimSpace(os.Getenv(EnvAuthAutoPersonalOrg)); raw != "" {

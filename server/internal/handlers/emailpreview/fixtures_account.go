@@ -92,6 +92,13 @@ func totpDisabledFixture(_ i18n.Locale) map[string]any {
 	}
 }
 
+func twoFactorRequiredFixture(_ i18n.Locale) map[string]any {
+	return map[string]any{
+		"OrgName":      "Acme",
+		keySecurityURL: fixtureDashboardURL + "/orgs/acme/account/security?enroll=required",
+	}
+}
+
 func discordLinkedFixture(_ i18n.Locale) map[string]any {
 	return map[string]any{
 		"LinkedAt":     fixtureChangedAt(),
