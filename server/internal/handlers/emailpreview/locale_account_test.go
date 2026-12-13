@@ -23,6 +23,7 @@ var accountTemplates = []string{
 	"registration.html", "welcome.html", "password-reset.html", "password-reset-sso.html",
 	"password-changed.html", "email-changed.html", "device-token-created.html", "passkey-added.html", "totp-enabled.html",
 	"totp-disabled.html",
+	"two-factor-required.html",
 	"discord-linked.html",
 	"telegram-linked.html",
 	"contact-added.html", "contact-verify-code.html",
@@ -159,6 +160,25 @@ func TestAccountMail_EveryLocale(t *testing.T) {
 				"El 5 jul, 10:00 UTC se desactivó la verificación en dos pasos",
 			},
 			i18n.LangChinese: {"你的 SolidPing 账户已关闭双重验证", "你的 SolidPing 账户已于 7月5日 10:00 UTC 关闭双重验证。"},
+		},
+		"two-factor-required.html": {
+			i18n.LangEnglish: {
+				"Acme now requires two-factor authentication",
+				"Acme now requires two-factor authentication for all its members.",
+			},
+			i18n.LangFrench: {
+				"Acme exige désormais la double authentification",
+				"Acme exige désormais la double authentification pour tous ses membres.",
+			},
+			i18n.LangGerman: {
+				"Acme verlangt jetzt die Zwei-Faktor-Authentifizierung",
+				"Acme verlangt jetzt die Zwei-Faktor-Authentifizierung für alle Mitglieder.",
+			},
+			i18n.LangSpanish: {
+				"Acme ahora exige la verificación en dos pasos",
+				"Acme ahora exige la verificación en dos pasos a todos sus miembros.",
+			},
+			i18n.LangChinese: {"Acme 现在要求开启双重验证", "Acme 现在要求所有成员开启双重验证。"},
 		},
 		"totp-enabled.html": {
 			i18n.LangEnglish: {

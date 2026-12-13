@@ -328,6 +328,7 @@ Users can also enable TOTP two-factor authentication on their accounts. See [Aut
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Runtime mode: `test` (seed test data), `demo` |
+| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks (they reach Google, Cloudflare, GitHub and solidping.io). Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. |
 
 ### Public Live Demo
 

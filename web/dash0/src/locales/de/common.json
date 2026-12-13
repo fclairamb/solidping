@@ -240,6 +240,7 @@
     "resetFilters": "Suche leeren, dann Filter zurücksetzen",
     "leaveEmptyForm": "Leeres Formular einer neuen Prüfung verlassen",
     "newCheck": "Neue Prüfung",
+    "stepPreview": "Nächster / vorheriger Check (geteilte Ansicht)",
     "submitForm": "Formular absenden",
     "help": "Diese Hilfe anzeigen",
     "esc": "Esc"

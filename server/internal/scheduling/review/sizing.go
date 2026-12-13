@@ -55,12 +55,17 @@ const BusiestSecondsCount = 5
 
 // Sizing thresholds (spec 2026-12-08-01, Part 2).
 const (
-	// TargetUtilization is the share of the usable runners the peak may use.
-	TargetUtilization = 0.7
+	// HeadroomFactor is how many times its peak load a region is advised to
+	// have: the recommended runners leave room for the load to double.
+	HeadroomFactor = 2
+	// WarnUtilization is the share of the runners the peak may use before
+	// "add" is advised. The fast-check reserve only caps slow checks (a fast
+	// check may use any free runner), so the whole load is judged against all
+	// the runners, and the slow-lane load against the runners left once the
+	// reserve is set aside.
+	WarnUtilization = 0.7
 	// LowUtilization is the share below which a region is oversized.
 	LowUtilization = 0.2
-	// HighDelayMs is the p95 start delay above which a region needs runners.
-	HighDelayMs = 2000
 	// LowDelayMs is the p95 start delay a region must stay under to shrink.
 	LowDelayMs = 500
 )
@@ -86,11 +91,14 @@ type RegionSizing struct {
 	AvgBusy float64 `json:"avgBusy"`
 	// PeakBusy is the busiest second of the load profile, after spreading.
 	PeakBusy float64 `json:"peakBusy"`
+	// SlowPeakBusy is the same for the slow-lane checks alone: they may only
+	// use Capacity − FastLaneReserved runners.
+	SlowPeakBusy float64 `json:"slowPeakBusy"`
 	// DelayP95Ms is the p95 of the jobs' start-delay EWMA.
 	DelayP95Ms float64 `json:"delayP95Ms"`
 	Verdict    Verdict `json:"verdict"`
-	// RecommendedCapacity is the runner total that keeps the peak at
-	// TargetUtilization (0 with VerdictUnknown).
+	// RecommendedCapacity is the runner total that holds HeadroomFactor times
+	// the peak load, slow-lane included (0 with VerdictUnknown).
 	RecommendedCapacity int `json:"recommendedCapacity"`
 	// Advice says what to do, in a sentence an operator can act on.
 	Advice string `json:"advice"`
@@ -114,7 +122,8 @@ type RegionSizing struct {
 // served by the live workers whose region starts with it (the claim's prefix
 // match), "" by every shared worker; a private region ("@…") only by workers
 // of that private region.
-func Size(checks []CheckInput, profiles map[string]Profile, workers []WorkerCapacity) []RegionSizing {
+// slowProfiles are the same for the slow-lane jobs alone.
+func Size(checks []CheckInput, profiles, slowProfiles map[string]Profile, workers []WorkerCapacity) []RegionSizing {
 	avg := map[string]float64{}
 	delays := map[string][]float64{}
 
@@ -145,6 +154,7 @@ func Size(checks []CheckInput, profiles map[string]Profile, workers []WorkerCapa
 			Region:         region,
 			AvgBusy:        round2(avg[region]),
 			PeakBusy:       round2(profiles[region].Stats(DefaultPeakRatio).Peak),
+			SlowPeakBusy:   round2(peakOf(slowProfiles[region])),
 			DelayP95Ms:     round2(percentile(delays[region], 0.95)),
 			BusiestSeconds: profiles[region].Busiest(BusiestSecondsCount),
 			MinutePeaks:    profiles[region].MinutePeaks(),
@@ -219,16 +229,22 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 		}
 	}
 
-	needed := int(math.Ceil(sizing.PeakBusy / TargetUtilization))
-	sizing.RecommendedCapacity = needed + sizing.FastLaneReserved
-	usable := float64(sizing.Capacity - sizing.FastLaneReserved)
+	needed := neededRunners(sizing.PeakBusy, sizing.SlowPeakBusy, sizing.FastLaneReserved)
+	sizing.RecommendedCapacity = needed
+	usableSlow := float64(sizing.Capacity - sizing.FastLaneReserved)
 	// N+1: what the region would still have, and need, with its largest
 	// worker gone.
 	remaining := sizing.Capacity - largest
-	neededWithout := needed + sizing.FastLaneReserved - largestReserved
+	neededWithout := neededRunners(sizing.PeakBusy, sizing.SlowPeakBusy, sizing.FastLaneReserved-largestReserved)
 
 	switch {
-	case sizing.PeakBusy > TargetUtilization*usable || sizing.DelayP95Ms > HighDelayMs:
+	// Only the peak calls for runners. A high start delay with an idle pool
+	// is not a capacity problem (more runners would sit idle too), and it used
+	// to advise a worker for one runner more than the region already had.
+	// The recommendation leaves room for the load to double, but the warning
+	// only comes once the peak uses WarnUtilization of the runners.
+	case sizing.PeakBusy > WarnUtilization*float64(sizing.Capacity),
+		sizing.SlowPeakBusy > WarnUtilization*usableSlow:
 		sizing.Verdict = VerdictAdd
 		sizing.RecommendedCapacity = max(sizing.RecommendedCapacity, sizing.Capacity+1)
 		sizing.Advice = addAdvice(sizing, hints)
@@ -238,6 +254,24 @@ func decide(sizing *RegionSizing, workers []WorkerCapacity) {
 	default:
 		okAdvice(sizing, workers)
 	}
+}
+
+// neededRunners is the runner total that holds HeadroomFactor times the peak
+// load, and HeadroomFactor times the slow-lane peak outside the reserve.
+func neededRunners(peak, slowPeak float64, reserved int) int {
+	return max(
+		int(math.Ceil(HeadroomFactor*peak)),
+		int(math.Ceil(HeadroomFactor*slowPeak))+reserved,
+	)
+}
+
+// peakOf is the busiest second of a profile, 0 for a region with none.
+func peakOf(profile Profile) float64 {
+	if profile == nil {
+		return 0
+	}
+
+	return profile.Stats(DefaultPeakRatio).Peak
 }
 
 // removeAdvice fills the verdict and advice of a region that can lose its

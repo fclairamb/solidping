@@ -86,6 +86,72 @@ func (e AICheckGenerationFailedCode) Valid() bool {
 	}
 }
 
+// Defines values for AccessReviewRowRole.
+const (
+	AccessReviewRowRoleAdmin  AccessReviewRowRole = "admin"
+	AccessReviewRowRoleOwner  AccessReviewRowRole = "owner"
+	AccessReviewRowRoleUser   AccessReviewRowRole = "user"
+	AccessReviewRowRoleViewer AccessReviewRowRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowRole enum.
+func (e AccessReviewRowRole) Valid() bool {
+	switch e {
+	case AccessReviewRowRoleAdmin:
+		return true
+	case AccessReviewRowRoleOwner:
+		return true
+	case AccessReviewRowRoleUser:
+		return true
+	case AccessReviewRowRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccessReviewRowSignInMethods.
+const (
+	AccessReviewRowSignInMethodsDiscord   AccessReviewRowSignInMethods = "discord"
+	AccessReviewRowSignInMethodsGithub    AccessReviewRowSignInMethods = "github"
+	AccessReviewRowSignInMethodsGitlab    AccessReviewRowSignInMethods = "gitlab"
+	AccessReviewRowSignInMethodsGoogle    AccessReviewRowSignInMethods = "google"
+	AccessReviewRowSignInMethodsLdap      AccessReviewRowSignInMethods = "ldap"
+	AccessReviewRowSignInMethodsMicrosoft AccessReviewRowSignInMethods = "microsoft"
+	AccessReviewRowSignInMethodsOidc      AccessReviewRowSignInMethods = "oidc"
+	AccessReviewRowSignInMethodsPasskey   AccessReviewRowSignInMethods = "passkey"
+	AccessReviewRowSignInMethodsPassword  AccessReviewRowSignInMethods = "password"
+	AccessReviewRowSignInMethodsSaml      AccessReviewRowSignInMethods = "saml"
+)
+
+// Valid indicates whether the value is a known member of the AccessReviewRowSignInMethods enum.
+func (e AccessReviewRowSignInMethods) Valid() bool {
+	switch e {
+	case AccessReviewRowSignInMethodsDiscord:
+		return true
+	case AccessReviewRowSignInMethodsGithub:
+		return true
+	case AccessReviewRowSignInMethodsGitlab:
+		return true
+	case AccessReviewRowSignInMethodsGoogle:
+		return true
+	case AccessReviewRowSignInMethodsLdap:
+		return true
+	case AccessReviewRowSignInMethodsMicrosoft:
+		return true
+	case AccessReviewRowSignInMethodsOidc:
+		return true
+	case AccessReviewRowSignInMethodsPasskey:
+		return true
+	case AccessReviewRowSignInMethodsPassword:
+		return true
+	case AccessReviewRowSignInMethodsSaml:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddMemberContactRequestType.
 const (
 	AddMemberContactRequestTypePhone    AddMemberContactRequestType = "phone"
@@ -4259,6 +4325,24 @@ func (e DownloadAgentReleaseParamsAsset) Valid() bool {
 	}
 }
 
+// Defines values for GetAccessReviewParamsFormat.
+const (
+	GetAccessReviewParamsFormatCsv  GetAccessReviewParamsFormat = "csv"
+	GetAccessReviewParamsFormatJson GetAccessReviewParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetAccessReviewParamsFormat enum.
+func (e GetAccessReviewParamsFormat) Valid() bool {
+	switch e {
+	case GetAccessReviewParamsFormatCsv:
+		return true
+	case GetAccessReviewParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RotateAgentSealingKey202JSONResponseBodyStatus.
 const (
 	RotateAgentSealingKey202JSONResponseBodyStatusRequested RotateAgentSealingKey202JSONResponseBodyStatus = "requested"
@@ -4511,6 +4595,24 @@ func (e GetBadgeParamsFormat) Valid() bool {
 	case GetBadgeParamsFormatStatus:
 		return true
 	case GetBadgeParamsFormatUptime:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetOrgDependencyGraphParamsFormat.
+const (
+	GetOrgDependencyGraphParamsFormatJson    GetOrgDependencyGraphParamsFormat = "json"
+	GetOrgDependencyGraphParamsFormatMermaid GetOrgDependencyGraphParamsFormat = "mermaid"
+)
+
+// Valid indicates whether the value is a known member of the GetOrgDependencyGraphParamsFormat enum.
+func (e GetOrgDependencyGraphParamsFormat) Valid() bool {
+	switch e {
+	case GetOrgDependencyGraphParamsFormatJson:
+		return true
+	case GetOrgDependencyGraphParamsFormatMermaid:
 		return true
 	default:
 		return false
@@ -4910,6 +5012,61 @@ type AcceptInviteRequest struct {
 
 	// Token Invitation token from the emailed link
 	Token string `json:"token"`
+}
+
+// AccessReviewCredentials defines model for AccessReviewCredentials.
+type AccessReviewCredentials struct {
+	Active     int        `json:"active"`
+	LastUsedAt *time.Time `json:"lastUsedAt"`
+}
+
+// AccessReviewLast defines model for AccessReviewLast.
+type AccessReviewLast struct {
+	CompletedAt time.Time            `json:"completedAt"`
+	CompletedBy *AccessReviewUserRef `json:"completedBy"`
+}
+
+// AccessReviewResponse defines model for AccessReviewResponse.
+type AccessReviewResponse struct {
+	Data        []AccessReviewRow `json:"data"`
+	GeneratedAt time.Time         `json:"generatedAt"`
+	LastReview  *AccessReviewLast `json:"lastReview"`
+}
+
+// AccessReviewRow defines model for AccessReviewRow.
+type AccessReviewRow struct {
+	Email        string                  `json:"email"`
+	InvitedBy    *AccessReviewUserRef    `json:"invitedBy"`
+	JoinedAt     time.Time               `json:"joinedAt"`
+	LastActiveAt *time.Time              `json:"lastActiveAt"`
+	LastSignInAt *time.Time              `json:"lastSignInAt"`
+	Name         string                  `json:"name"`
+	OauthGrants  AccessReviewCredentials `json:"oauthGrants"`
+	Role         AccessReviewRowRole     `json:"role"`
+
+	// RoleSource Who granted the role (`oidc_group`), null for a local grant.
+	RoleSource    *string                        `json:"roleSource"`
+	SignInMethods []AccessReviewRowSignInMethods `json:"signInMethods"`
+	Tokens        AccessReviewCredentials        `json:"tokens"`
+	TwoFactor     struct {
+		Enabled  bool `json:"enabled"`
+		Passkeys int  `json:"passkeys"`
+		Totp     bool `json:"totp"`
+	} `json:"twoFactor"`
+	UserCreatedAt time.Time `json:"userCreatedAt"`
+	UserUid       string    `json:"userUid"`
+}
+
+// AccessReviewRowRole defines model for AccessReviewRow.Role.
+type AccessReviewRowRole string
+
+// AccessReviewRowSignInMethods defines model for AccessReviewRow.SignInMethods.
+type AccessReviewRowSignInMethods string
+
+// AccessReviewUserRef defines model for AccessReviewUserRef.
+type AccessReviewUserRef struct {
+	Email string `json:"email"`
+	Uid   string `json:"uid"`
 }
 
 // ActivationFunnelResponse defines model for ActivationFunnelResponse.
@@ -8934,6 +9091,9 @@ type OrgSettingsResponse struct {
 	// InheritingCheckCount How many live checks currently resolve to no policy of their own — the blast radius of setting or changing the org default.
 	InheritingCheckCount int `json:"inheritingCheckCount"`
 
+	// MembersWithoutTwoFactor How many members have no second factor: those the requirement blocks, or would block once turned on.
+	MembersWithoutTwoFactor *int `json:"membersWithoutTwoFactor,omitempty"`
+
 	// RegistrationEmailPattern Auto-join email regex; empty when unset
 	RegistrationEmailPattern string `json:"registrationEmailPattern"`
 
@@ -8941,6 +9101,12 @@ type OrgSettingsResponse struct {
 	//
 	// Example: 0
 	ReminderIntervalSeconds int `json:"reminderIntervalSeconds"`
+
+	// RequireTwoFactor Whether every member must have a second factor (an authenticator app or a passkey) to use the organization. A member without one gets 403 `TWO_FACTOR_REQUIRED` on the organization's endpoints until they set one up. True when the server-wide `auth.require_two_factor` switch enforces it.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
+
+	// RequireTwoFactorEnforcedByServer True when the server-wide `auth.require_two_factor` switch (`SP_AUTH_REQUIRE_TWO_FACTOR`) enforces two-factor authentication in every organization: `requireTwoFactor` cannot be turned off.
+	RequireTwoFactorEnforcedByServer *bool `json:"requireTwoFactorEnforcedByServer,omitempty"`
 
 	// SessionMaxDurationSeconds Org-level session max duration override in seconds; omitted when inherited
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
@@ -9376,6 +9542,9 @@ type RegionHealthReport struct {
 
 // RegionHealthRow defines model for RegionHealthRow.
 type RegionHealthRow struct {
+	// AwakeWorkers Subset of `liveWorkers` seen within the base liveness window (5 minutes), whatever idle window they declared. The difference is workers asleep within their declared `maxIdleSeconds` (a dozing phone agent): the region is not dark, but nothing runs its jobs until one wakes up.
+	AwakeWorkers int `json:"awakeWorkers"`
+
 	// ChecksReferencing Distinct, non-deleted checks whose `regions` array names this slug (for a private region, only the owning org's checks).
 	ChecksReferencing int `json:"checksReferencing"`
 
@@ -10960,6 +11129,9 @@ type UpdateOrgSettingsRequest struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds,omitempty"`
 
+	// RequireTwoFactor Turns the organization's two-factor requirement on or off. Turning it on is refused with 409 `TWO_FACTOR_REQUIRED_FOR_ACTOR` when the caller has no second factor themselves, and emails every member who has none. Turning it off is refused with 409 `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch enforces it. Omit to leave unchanged.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
+
 	// SessionMaxDurationSeconds Session max duration override in seconds; <=0 clears the override
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
 
@@ -11292,9 +11464,12 @@ type UserSummary struct {
 	Name               *string `json:"name,omitempty"`
 
 	// Preferences What the user picked: the language and timezone of their emails, and dashboard settings that follow them across browsers. Present on /auth/me and every login response, `{}` when nothing is set (emails then use English and UTC, the dashboard its defaults).
-	Preferences *UserPreferences    `json:"preferences,omitempty"`
-	Role        *UserSummaryRole    `json:"role,omitempty"`
-	Uid         *openapi_types.UUID `json:"uid,omitempty"`
+	Preferences *UserPreferences `json:"preferences,omitempty"`
+	Role        *UserSummaryRole `json:"role,omitempty"`
+
+	// TwoFactorEnrollmentRequired True when the organization of this session requires two-factor authentication and the account has no second factor yet. The session reaches only GET /auth/me, POST /auth/logout, the TOTP setup and passkey registration endpoints, POST /auth/change-password and POST /auth/switch-org; the organization's other endpoints answer 403 with code TWO_FACTOR_REQUIRED. Omitted when false.
+	TwoFactorEnrollmentRequired *bool               `json:"twoFactorEnrollmentRequired,omitempty"`
+	Uid                         *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // UserSummaryRole defines model for UserSummary.Role.
@@ -11663,6 +11838,19 @@ type ListCheckTypeSamplesParams struct {
 	Type *string `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// GetAccessReviewParams defines parameters for GetAccessReview.
+type GetAccessReviewParams struct {
+	Format *GetAccessReviewParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetAccessReviewParamsFormat defines parameters for GetAccessReview.
+type GetAccessReviewParamsFormat string
+
+// CompleteAccessReviewJSONBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONBody struct {
+	Note *string `json:"note,omitempty"`
+}
+
 // ListAdminJobsParams defines parameters for ListAdminJobs.
 type ListAdminJobsParams struct {
 	// Status Filter by job status
@@ -11956,7 +12144,16 @@ type GetOrgResultParams struct {
 type GetOrgDependencyGraphParams struct {
 	// IncludeIsolated When true, checks with no dependency edges are included as edge-less nodes. Default false.
 	IncludeIsolated *bool `form:"includeIsolated,omitempty" json:"includeIsolated,omitempty"`
+
+	// Format Response format. `json` (default) or `mermaid` (a Mermaid flowchart as `text/plain`).
+	Format *GetOrgDependencyGraphParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Status With `format=mermaid`, adds Mermaid classes for down, degraded, open-incident and disabled checks. Default false: pasted text is a snapshot, and a status in it goes stale.
+	Status *bool `form:"status,omitempty" json:"status,omitempty"`
 }
+
+// GetOrgDependencyGraphParamsFormat defines parameters for GetOrgDependencyGraph.
+type GetOrgDependencyGraphParamsFormat string
 
 // DismissDiscoveredGroupParams defines parameters for DismissDiscoveredGroup.
 type DismissDiscoveredGroupParams struct {
@@ -12602,6 +12799,9 @@ type DeleteOrgJSONRequestBody = DeleteOrgRequest
 
 // UpdateOrgProfileJSONRequestBody defines body for UpdateOrgProfile for application/json ContentType.
 type UpdateOrgProfileJSONRequestBody = UpdateOrgProfileRequest
+
+// CompleteAccessReviewJSONRequestBody defines body for CompleteAccessReview for application/json ContentType.
+type CompleteAccessReviewJSONRequestBody CompleteAccessReviewJSONBody
 
 // ApplyManifestJSONRequestBody defines body for ApplyManifest for application/json ContentType.
 type ApplyManifestJSONRequestBody = ApplyManifestJSONBody
@@ -13581,6 +13781,9 @@ type ClientInterface interface {
 	// attribution. Never includes a secret: no password hash, 2FA seed,
 	// recovery code, passkey public key or token value. The data of an
 	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
 	//
 	// Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
 	ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -13904,6 +14107,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAccessReview Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReviewWithBody Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteAccessReview Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAdminJobs List background jobs (admin)
 	//
@@ -14573,6 +14801,10 @@ type ClientInterface interface {
 	// GetOrgDependencyGraph Org-wide check dependency graph
 	//
 	// Returns every check (node) and every dependency edge in the organization.
+	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 	GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16501,6 +16733,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// StatusPageManifest Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ViewStatusPageSummary Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -17748,6 +17987,9 @@ func (c *Client) UpdateMe(ctx context.Context, body UpdateMeJSONRequestBody, req
 // attribution. Never includes a secret: no password hash, 2FA seed,
 // recovery code, passkey public key or token value. The data of an
 // organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
 //
 // Corresponds with GET /api/v1/auth/me/export (the `ExportMe` operationId).
 func (c *Client) ExportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -18412,6 +18654,61 @@ func (c *Client) UpdateOrgProfileWithBody(ctx context.Context, org OrgPath, cont
 // Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 func (c *Client) UpdateOrgProfile(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateOrgProfileRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAccessReview Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *Client) GetAccessReview(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccessReviewRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReviewWithBody Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReviewWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CompleteAccessReview Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *Client) CompleteAccessReview(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteAccessReviewRequest(c.Server, org, body)
 	if err != nil {
 		return nil, err
 	}
@@ -19958,6 +20255,10 @@ func (c *Client) UpsertCheck(ctx context.Context, org OrgPath, slug string, body
 // GetOrgDependencyGraph Org-wide check dependency graph
 //
 // Returns every check (node) and every dependency edge in the organization.
+//
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 //
 // Corresponds with GET /api/v1/orgs/{org}/dependencies (the `GetOrgDependencyGraph` operationId).
 func (c *Client) GetOrgDependencyGraph(ctx context.Context, org OrgPath, params *GetOrgDependencyGraphParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -24476,6 +24777,23 @@ func (c *Client) ViewPublicStatusPageIncidents(ctx context.Context, org OrgPath,
 	return c.Client.Do(req)
 }
 
+// StatusPageManifest Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *Client) StatusPageManifest(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStatusPageManifestRequest(c.Server, org, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ViewStatusPageSummary Lightweight status summary for a status page
 //
 // Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -27337,6 +27655,114 @@ func NewUpdateOrgProfileRequestWithBody(server string, org OrgPath, contentType 
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAccessReviewRequest constructs an http.Request for the GetAccessReview method
+func NewGetAccessReviewRequest(server string, org OrgPath, params *GetAccessReviewParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCompleteAccessReviewRequest calls the generic CompleteAccessReview builder with application/json body
+func NewCompleteAccessReviewRequest(server string, org OrgPath, body CompleteAccessReviewJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompleteAccessReviewRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCompleteAccessReviewRequestWithBody constructs an http.Request for the CompleteAccessReview method, with any body, and a specified content type
+func NewCompleteAccessReviewRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/access-review/complete"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -31046,6 +31472,30 @@ func NewGetOrgDependencyGraphRequest(server string, org OrgPath, params *GetOrgD
 		if params.IncludeIsolated != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "includeIsolated", *params.IncludeIsolated, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -41341,6 +41791,47 @@ func NewViewPublicStatusPageIncidentsRequest(server string, org OrgPath, slug st
 	return req, nil
 }
 
+// NewStatusPageManifestRequest constructs an http.Request for the StatusPageManifest method
+func NewStatusPageManifestRequest(server string, org OrgPath, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/status-pages/" + pathParam0 + "/" + pathParam1 + "/manifest.webmanifest"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewViewStatusPageSummaryRequest constructs an http.Request for the ViewStatusPageSummary method
 func NewViewStatusPageSummaryRequest(server string, org OrgPath, slug string, params *ViewStatusPageSummaryParams) (*http.Request, error) {
 	var err error
@@ -43478,6 +43969,9 @@ type ClientWithResponsesInterface interface {
 	// attribution. Never includes a secret: no password hash, 2FA seed,
 	// recovery code, passkey public key or token value. The data of an
 	// organization (checks, incidents...) is exported by the organization.
+	// The export spans every organization of the account, so a personal
+	// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+	// session token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -43831,6 +44325,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /api/v1/orgs/{org} (the `UpdateOrgProfile` operationId).
 	UpdateOrgProfileWithResponse(ctx context.Context, org OrgPath, body UpdateOrgProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOrgProfileResult, error)
+
+	// GetAccessReviewWithResponse Access review report
+	//
+	// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+	GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error)
+
+	// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
+
+	// CompleteAccessReviewWithResponse Mark the access review done
+	//
+	// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+	CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error)
 
 	// ListAdminJobsWithResponse List background jobs (admin)
 	//
@@ -44590,6 +45111,10 @@ type ClientWithResponsesInterface interface {
 	// GetOrgDependencyGraphWithResponse Org-wide check dependency graph
 	//
 	// Returns every check (node) and every dependency edge in the organization.
+	//
+	// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+	// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+	// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -46770,6 +47295,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/incidents (the `ViewPublicStatusPageIncidents` operationId).
 	ViewPublicStatusPageIncidentsWithResponse(ctx context.Context, org OrgPath, slug string, params *ViewPublicStatusPageIncidentsParams, reqEditors ...RequestEditorFn) (*ViewPublicStatusPageIncidentsResult, error)
 
+	// StatusPageManifestWithResponse Web app manifest of a status page
+	//
+	// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+	StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error)
+
 	// ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 	//
 	// Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -48625,6 +49159,8 @@ type ExportMeResult struct {
 	JSON200 *map[string]any
 	// JSON401 the response for an HTTP 401 `application/json` response
 	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -48635,6 +49171,11 @@ func (r ExportMeResult) GetJSON200() *map[string]any {
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
 func (r ExportMeResult) GetJSON401() *Unauthorized {
 	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ExportMeResult) GetJSON403() *Forbidden {
+	return r.JSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -49855,6 +50396,148 @@ func (r UpdateOrgProfileResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateOrgProfileResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccessReviewResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAccessReviewResult) GetJSON200() *AccessReviewResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAccessReviewResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompleteAccessReviewResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *struct {
+		LastReview AccessReviewLast `json:"lastReview"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON201() *struct {
+	LastReview AccessReviewLast `json:"lastReview"`
+} {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CompleteAccessReviewResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r CompleteAccessReviewResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteAccessReviewResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteAccessReviewResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteAccessReviewResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -53895,6 +54578,8 @@ type GetOrgDependencyGraphResult struct {
 	JSON401 *Unauthorized
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -53910,6 +54595,11 @@ func (r GetOrgDependencyGraphResult) GetJSON401() *Unauthorized {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r GetOrgDependencyGraphResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetOrgDependencyGraphResult) GetJSON422() *ValidationError {
+	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -60677,6 +61367,8 @@ type UpdateOrgSettingsResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -60702,6 +61394,11 @@ func (r UpdateOrgSettingsResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r UpdateOrgSettingsResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateOrgSettingsResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -65222,6 +65919,87 @@ func (r ViewPublicStatusPageIncidentsResult) ContentType() string {
 	return ""
 }
 
+type StatusPageManifestResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationmanifestJSON200 the response for an HTTP 200 `application/manifest+json` response
+	ApplicationmanifestJSON200 *struct {
+		BackgroundColor *string `json:"background_color,omitempty"`
+		Description     *string `json:"description,omitempty"`
+		Display         *string `json:"display,omitempty"`
+		Icons           *[]struct {
+			Purpose *string `json:"purpose,omitempty"`
+			Sizes   *string `json:"sizes,omitempty"`
+			Src     *string `json:"src,omitempty"`
+			Type    *string `json:"type,omitempty"`
+		} `json:"icons,omitempty"`
+		Name       *string `json:"name,omitempty"`
+		ShortName  *string `json:"short_name,omitempty"`
+		ThemeColor *string `json:"theme_color,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *StatusPageLocked
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetApplicationmanifestJSON200 returns the response for an HTTP 200 `application/manifest+json` response
+func (r StatusPageManifestResult) GetApplicationmanifestJSON200() *struct {
+	BackgroundColor *string `json:"background_color,omitempty"`
+	Description     *string `json:"description,omitempty"`
+	Display         *string `json:"display,omitempty"`
+	Icons           *[]struct {
+		Purpose *string `json:"purpose,omitempty"`
+		Sizes   *string `json:"sizes,omitempty"`
+		Src     *string `json:"src,omitempty"`
+		Type    *string `json:"type,omitempty"`
+	} `json:"icons,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	ShortName  *string `json:"short_name,omitempty"`
+	ThemeColor *string `json:"theme_color,omitempty"`
+} {
+	return r.ApplicationmanifestJSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r StatusPageManifestResult) GetJSON401() *StatusPageLocked {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r StatusPageManifestResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r StatusPageManifestResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r StatusPageManifestResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StatusPageManifestResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r StatusPageManifestResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ViewStatusPageSummaryResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -68184,6 +68962,9 @@ func (c *ClientWithResponses) UpdateMeWithResponse(ctx context.Context, body Upd
 // attribution. Never includes a secret: no password hash, 2FA seed,
 // recovery code, passkey public key or token value. The data of an
 // organization (checks, incidents...) is exported by the organization.
+// The export spans every organization of the account, so a personal
+// access token (bound to one organization) gets 403 PAT_FORBIDDEN: use a
+// session token.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -68746,6 +69527,51 @@ func (c *ClientWithResponses) UpdateOrgProfileWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseUpdateOrgProfileResult(rsp)
+}
+
+// GetAccessReviewWithResponse Access review report
+//
+// Security view of the organization's active members for periodic access reviews (ISO 27001 A.5.18): role, sign-in methods, second factor, last sign-in and the personal access tokens and OAuth/MCP grants each member holds in this organization. One row per member, sorted by email. `?format=csv` returns the same rows as a `text/csv` attachment (`access-review-<org>-<YYYY-MM-DD>.csv`); cells that a spreadsheet would read as a formula get a leading `'`. Reading the report is not an audit event. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/access-review (the `GetAccessReview` operationId).
+func (c *ClientWithResponses) GetAccessReviewWithResponse(ctx context.Context, org OrgPath, params *GetAccessReviewParams, reqEditors ...RequestEditorFn) (*GetAccessReviewResult, error) {
+	rsp, err := c.GetAccessReview(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithBodyWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReviewWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
+}
+
+// CompleteAccessReviewWithResponse Mark the access review done
+//
+// Records an `org.access_review.completed` audit event (reviewer, member count, members without a second factor, active tokens, optional note) and returns it as `lastReview`. Admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/access-review/complete (the `CompleteAccessReview` operationId).
+func (c *ClientWithResponses) CompleteAccessReviewWithResponse(ctx context.Context, org OrgPath, body CompleteAccessReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteAccessReviewResult, error) {
+	rsp, err := c.CompleteAccessReview(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteAccessReviewResult(rsp)
 }
 
 // ListAdminJobsWithResponse List background jobs (admin)
@@ -70027,6 +70853,10 @@ func (c *ClientWithResponses) UpsertCheckWithResponse(ctx context.Context, org O
 // GetOrgDependencyGraphWithResponse Org-wide check dependency graph
 //
 // Returns every check (node) and every dependency edge in the organization.
+//
+// With `format=mermaid` the graph comes back as a Mermaid flowchart (`text/plain`), ready
+// to paste in a README, a wiki or an AI agent's prompt: each check sits below the checks it
+// depends on, hard dependencies are solid arrows (`-->`) and soft ones dotted (`-.->`).
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -73761,6 +74591,21 @@ func (c *ClientWithResponses) ViewPublicStatusPageIncidentsWithResponse(ctx cont
 	return ParseViewPublicStatusPageIncidentsResult(rsp)
 }
 
+// StatusPageManifestWithResponse Web app manifest of a status page
+//
+// The web app manifest the status page links, so a page added to a phone's home screen keeps its own name and icon. It has no `start_url`: the browser reopens the page the visitor saved, on whatever host served it. Same visibility gate and caching as the full page view. No authentication required.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest (the `StatusPageManifest` operationId).
+func (c *ClientWithResponses) StatusPageManifestWithResponse(ctx context.Context, org OrgPath, slug string, reqEditors ...RequestEditorFn) (*StatusPageManifestResult, error) {
+	rsp, err := c.StatusPageManifest(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStatusPageManifestResult(rsp)
+}
+
 // ViewStatusPageSummaryWithResponse Lightweight status summary for a status page
 //
 // Cheap "is it up?" companion to the full page view: overall status, per-category counts, page identity, and the canonical public URL — no sections, no per-resource history. Same visibility gate AND the same caching rule as the full page view: Cache-Control: public, max-age=60, stale-while-revalidate=30 for a `public` page, private, no-store (no grace window) for a `password` or `private` one (unlocked or not) and for every 401/404 answer. A disabled or non-public page returns 404, identical to a page that doesn't exist. No authentication required; a signed-in member of the page's organization (access_token cookie or bearer token, app host only, never a custom domain) also reads its `private` and `password` pages, without unlocking.
@@ -75591,6 +76436,13 @@ func ParseExportMeResult(rsp *http.Response) (*ExportMeResult, error) {
 		}
 		response.JSON401 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
 	}
 
 	return response, nil
@@ -76420,6 +77272,119 @@ func ParseUpdateOrgProfileResult(rsp *http.Response) (*UpdateOrgProfileResult, e
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAccessReviewResult parses an HTTP response from a GetAccessReviewWithResponse call
+func ParseGetAccessReviewResult(rsp *http.Response) (*GetAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccessReviewResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseCompleteAccessReviewResult parses an HTTP response from a CompleteAccessReviewWithResponse call
+func ParseCompleteAccessReviewResult(rsp *http.Response) (*CompleteAccessReviewResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteAccessReviewResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			LastReview AccessReviewLast `json:"lastReview"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -79458,6 +80423,16 @@ func ParseGetOrgDependencyGraphResult(rsp *http.Response) (*GetOrgDependencyGrap
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/plain) unsupported
 
 	}
 
@@ -84537,6 +85512,13 @@ func ParseUpdateOrgSettingsResult(rsp *http.Response) (*UpdateOrgSettingsResult,
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -87904,6 +88886,59 @@ func ParseViewPublicStatusPageIncidentsResult(rsp *http.Response) (*ViewPublicSt
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest StatusPageLocked
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseStatusPageManifestResult parses an HTTP response from a StatusPageManifestWithResponse call
+func ParseStatusPageManifestResult(rsp *http.Response) (*StatusPageManifestResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StatusPageManifestResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			BackgroundColor *string `json:"background_color,omitempty"`
+			Description     *string `json:"description,omitempty"`
+			Display         *string `json:"display,omitempty"`
+			Icons           *[]struct {
+				Purpose *string `json:"purpose,omitempty"`
+				Sizes   *string `json:"sizes,omitempty"`
+				Src     *string `json:"src,omitempty"`
+				Type    *string `json:"type,omitempty"`
+			} `json:"icons,omitempty"`
+			Name       *string `json:"name,omitempty"`
+			ShortName  *string `json:"short_name,omitempty"`
+			ThemeColor *string `json:"theme_color,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationmanifestJSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest StatusPageLocked

@@ -19,6 +19,7 @@
   "noDependents": "Aucun contrôle ne dépend encore de celui-ci.",
   "unknownCheck": "Contrôle inconnu",
   "editDependencies": "Modifier les dépendances",
+  "viewInTree": "Voir ce check dans l'arbre de dépendances",
   "remove": "Supprimer la dépendance",
   "removeConfirmTitle": "Supprimer la dépendance vers {{parent}} ?",
   "removeConfirmBody": "Cela arrête le regroupement d'incidents pour ce lien.",

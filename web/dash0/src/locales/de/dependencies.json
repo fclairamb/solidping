@@ -19,6 +19,7 @@
   "noDependents": "Noch hängt nichts von diesem Check ab.",
   "unknownCheck": "Unbekannter Check",
   "editDependencies": "Abhängigkeiten bearbeiten",
+  "viewInTree": "Diese Prüfung im Abhängigkeitsbaum anzeigen",
   "remove": "Abhängigkeit entfernen",
   "removeConfirmTitle": "Abhängigkeit von {{parent}} entfernen?",
   "removeConfirmBody": "Dies stoppt das Vorfall-Rollup für diese Kante.",

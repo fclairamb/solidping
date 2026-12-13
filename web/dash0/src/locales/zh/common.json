@@ -240,6 +240,7 @@
     "resetFilters": "清除搜索，然后重置筛选",
     "leaveEmptyForm": "离开未填写的新建检查表单",
     "newCheck": "新建检查",
+    "stepPreview": "下一个 / 上一个监控项（分栏视图）",
     "submitForm": "提交表单",
     "help": "显示此帮助",
     "esc": "Esc"

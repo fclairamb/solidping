@@ -5,8 +5,10 @@ import {
   adviceText,
   capacityRegionLabel,
   formatSecondOfHour,
+  axisTicks,
   peakUtilization,
-  usableRunners,
+  slowPeakUtilization,
+  slowRunners,
   capacityStatus,
   statusVariant,
 } from "./capacity";
@@ -49,10 +51,26 @@ describe("capacity helpers", () => {
     expect(statusVariant("unknown")).toBe("secondary");
   });
 
-  it("computes the use of the usable runners", () => {
-    expect(usableRunners(base)).toBe(40);
-    expect(peakUtilization(base)).toBe(0.5);
-    expect(peakUtilization({ ...base, capacity: 5, fastLaneReserved: 5 })).toBeNull();
+  it("judges the whole load against every runner, the reserve included", () => {
+    expect(peakUtilization(base)).toBe(0.4);
+    expect(peakUtilization({ ...base, capacity: 0 })).toBeNull();
+    // 25 runners, 20 reserved for fast checks, a peak of 7.4: 30 %, not 148 %.
+    expect(peakUtilization({ ...base, capacity: 25, fastLaneReserved: 20, peakBusy: 7.4 })).toBeCloseTo(0.296);
+  });
+
+  it("judges the slow-lane load against the runners left to slow checks", () => {
+    expect(slowRunners(base)).toBe(40);
+    expect(slowPeakUtilization({ ...base, slowPeakBusy: 10 })).toBe(0.25);
+    expect(slowPeakUtilization(base)).toBeNull();
+    expect(slowPeakUtilization({ ...base, fastLaneReserved: 0, slowPeakBusy: 10 })).toBeNull();
+    expect(slowPeakUtilization({ ...base, capacity: 10, slowPeakBusy: 1 })).toBeNull();
+  });
+
+  it("picks round axis ticks", () => {
+    expect(axisTicks(25)).toEqual([0, 10, 20, 30]);
+    expect(axisTicks(7.4)).toEqual([0, 2, 4, 6, 8]);
+    expect(axisTicks(100)).toEqual([0, 50, 100]);
+    expect(axisTicks(0)).toEqual([0, 1]);
   });
 
   it("formats a second of the hour", () => {

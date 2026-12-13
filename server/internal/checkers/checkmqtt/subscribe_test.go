@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"math/big"
 	"net"
 	"strings"
@@ -334,6 +335,109 @@ func TestSubscribeOutputPaths(t *testing.T) {
 
 			r.Equal(tt.wantValues, result.Output["values"])
 			r.NotContains(result.Output, "message")
+		})
+	}
+}
+
+// wholeDocumentPaths are 32 distinct spellings of paths that each match a
+// large part of {"a":{"b":<big>}}.
+func wholeDocumentPaths() []any {
+	paths := make([]any, 0, 32)
+
+	for _, root := range []string{"$", "@"} {
+		for _, rest := range []string{
+			"", ".a", "['a']", ".*", "..a", "[*]", ".*[*]", "[*].b",
+			".a.b", ".a['b']", "['a'].b", "['a']['b']", ".*.b", ".a.*", ".*.*", "..b",
+		} {
+			paths = append(paths, root+rest)
+		}
+	}
+
+	return paths
+}
+
+// outputBudgetSlack is what an MQTT output may hold beyond the 8 KiB values
+// budget: the path keys, the truncation markers and the other output keys.
+const outputBudgetSlack = 3 * 1024
+
+func TestSubscribeOutputPathsBudget(t *testing.T) {
+	t.Parallel()
+
+	big := `{"a":{"b":"` + strings.Repeat("x", 900*1024) + `"}}`
+	depth := 2000
+	deep := strings.Repeat(`{"a":`, depth) + `"` + strings.Repeat("y", 100*1024) + `"` + strings.Repeat(`}`, depth)
+
+	tests := []struct {
+		name    string
+		message string
+		paths   []any
+	}{
+		{name: "32 paths on a 900 KiB message", message: big, paths: wholeDocumentPaths()},
+		{name: "recursive descent on a deep message", message: deep, paths: []any{"$..*"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			host, port := (&deviceBroker{retained: []string{tt.message}}).start(t)
+
+			start := time.Now()
+			result := executeMQTT(t, host, port, map[string]any{
+				"mode": "subscribe", "topic": reportTopic, "outputPaths": tt.paths,
+			})
+
+			r.Less(time.Since(start), 10*time.Second)
+			r.Equal(checkerdef.StatusUp, result.Status, "error: %v", result.Output["error"])
+			r.Equal(true, result.Output["valuesTruncated"])
+
+			encoded, err := json.Marshal(result.Output)
+			r.NoError(err)
+			r.LessOrEqual(len(encoded), 8*1024+outputBudgetSlack)
+		})
+	}
+}
+
+func TestSubscribeOutputPathsWithinBudget(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		message    string
+		paths      []any
+		wantValues map[string]any
+	}{
+		{
+			name:       "scalar values",
+			message:    `{"temp": 21.5, "hum": 40}`,
+			paths:      []any{"$.temp", "$.hum"},
+			wantValues: map[string]any{"$.temp": 21.5, "$.hum": float64(40)},
+		},
+		{
+			name:    "several small matches stay a list",
+			message: `{"s":[{"v":1},{"v":2},{"v":3}]}`,
+			paths:   []any{"$.s[*].v", "$.s[1]"},
+			wantValues: map[string]any{
+				"$.s[*].v": []any{float64(1), float64(2), float64(3)},
+				"$.s[1]":   map[string]any{"v": float64(2)},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			host, port := (&deviceBroker{retained: []string{tt.message}}).start(t)
+			result := executeMQTT(t, host, port, map[string]any{
+				"mode": "subscribe", "topic": reportTopic, "outputPaths": tt.paths,
+			})
+
+			r.Equal(checkerdef.StatusUp, result.Status, "error: %v", result.Output["error"])
+			r.Equal(tt.wantValues, result.Output["values"])
+			r.NotContains(result.Output, "valuesTruncated")
 		})
 	}
 }

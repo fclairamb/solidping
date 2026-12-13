@@ -63,6 +63,12 @@ const ParameterValueKey = "value"
 // two subtly different strings.
 const ParamKeyTracerouteEnabled = "diagnostics.traceroute.enabled"
 
+// ParamKeyAuthRequireTwoFactor is the ORG-scoped switch that makes a second
+// factor (TOTP or a passkey) mandatory for every member of the organization
+// (spec 2026-12-13-10). Absent means off. The server-wide config key of the
+// same name (config.AuthConfig.RequireTwoFactor) forces it on for every org.
+const ParamKeyAuthRequireTwoFactor = "auth.require_two_factor"
+
 // ParamKeyIncidentReminderInterval is the ORG-scoped default reminder interval,
 // in seconds, for every check whose own `reminder_interval_seconds` is NULL
 // (spec 2026-10-12-16). Absent means 0, which is off: nobody gets new noise

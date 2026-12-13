@@ -19,6 +19,7 @@
   "noDependents": "Nothing depends on this check yet.",
   "unknownCheck": "Unknown check",
   "editDependencies": "Edit dependencies",
+  "viewInTree": "Show this check in the dependency tree",
   "remove": "Remove dependency",
   "removeConfirmTitle": "Remove dependency on {{parent}}?",
   "removeConfirmBody": "This stops cascading-incident rollup for this edge.",

@@ -19,6 +19,7 @@
   "noDependents": "Nada depende todavía de esta verificación.",
   "unknownCheck": "Verificación desconocida",
   "editDependencies": "Editar dependencias",
+  "viewInTree": "Ver este check en el árbol de dependencias",
   "remove": "Eliminar dependencia",
   "removeConfirmTitle": "¿Eliminar la dependencia de {{parent}}?",
   "removeConfirmBody": "Esto detiene la agrupación de incidentes para esta arista.",

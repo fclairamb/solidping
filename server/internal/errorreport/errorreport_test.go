@@ -2,6 +2,7 @@ package errorreport_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -258,5 +259,32 @@ func TestCaptureWithTags_SkipsShutdownCancellation(t *testing.T) {
 	r.Empty(ph.Exceptions())
 
 	errorreport.CaptureWithTags(t.Context(), fmt.Errorf("job: %w", context.Canceled), map[string]string{"job.type": "x"})
+	r.Len(ph.Exceptions(), 1)
+}
+
+// A transaction whose request context is canceled before COMMIT fails with
+// sql.ErrTxDone: database/sql already rolled it back. That is the client going
+// away, not a server fault. The positive control: the same error on a live
+// request (a real double commit) is still reported.
+//
+//nolint:paralleltest // binds the process-wide analytics client
+func TestCaptureOnRequest_SkipsTxDoneOnClientCancellation(t *testing.T) {
+	r := require.New(t)
+	ph := analyticstest.Install(t)
+
+	hub, transport, err := errorreporttest.NewHub(t)
+	r.NoError(err)
+
+	ctx, cancel := context.WithCancel(sentry.SetHubOnContext(t.Context(), hub))
+	cancel()
+
+	canceledReq := newReq(t).WithContext(ctx)
+	errorreport.CaptureOnRequest(canceledReq, fmt.Errorf("claiming task: %w", sql.ErrTxDone))
+	r.Equal(0, transport.Len())
+	r.Empty(ph.Exceptions())
+
+	liveReq := newReq(t).WithContext(sentry.SetHubOnContext(t.Context(), hub))
+	errorreport.CaptureOnRequest(liveReq, fmt.Errorf("claiming task: %w", sql.ErrTxDone))
+	r.Equal(1, transport.Len())
 	r.Len(ph.Exceptions(), 1)
 }

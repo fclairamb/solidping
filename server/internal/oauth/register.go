@@ -92,7 +92,7 @@ func (h *Handler) Register(writer http.ResponseWriter, req *http.Request) error 
 	isPublic := body.TokenEndpointAuthMethod == "" || body.TokenEndpointAuthMethod == AuthMethodNone
 
 	client, secret, err := h.svc.RegisterClient(
-		req.Context(), body.ClientName, body.RedirectURIs, grantTypes, scopes, isPublic,
+		req.Context(), SanitizeClientName(body.ClientName), body.RedirectURIs, grantTypes, scopes, isPublic,
 	)
 	if err != nil {
 		return h.WriteInternalError(writer, req, err)

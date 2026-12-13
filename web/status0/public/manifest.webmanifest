@@ -2,7 +2,6 @@
   "name": "SolidPing Status",
   "short_name": "Status",
   "description": "Public status page for SolidPing",
-  "start_url": "/status0/",
   "display": "standalone",
   "background_color": "#f5f9fc",
   "theme_color": "#f5f9fc",

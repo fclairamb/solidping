@@ -1,0 +1,14 @@
+{{define "subject"}}{{t "account.twoFactorRequired.subject" "org" .OrgName}}{{end}}
+{{define "preheader"}}{{t "account.twoFactorRequired.preheader"}}{{end}}
+{{template "base.html" .}}
+{{define "content"}}
+    <h1>{{t "account.twoFactorRequired.title"}}</h1>
+    <p>{{t "account.twoFactorRequired.body" "org" .OrgName}}</p>
+    <div class="cta-wrap">{{template "button" dict "URL" .SecurityURL "Label" (t "account.twoFactorRequired.cta") "Variant" "primary"}}</div>
+{{end}}
+{{define "text"}}{{t "account.twoFactorRequired.title"}}
+
+{{t "account.twoFactorRequired.body" "org" .OrgName}}
+
+{{t "account.twoFactorRequired.cta"}}: {{.SecurityURL}}
+{{end}}

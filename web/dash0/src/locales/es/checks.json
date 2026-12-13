@@ -2013,5 +2013,29 @@
     "resetting": "Restableciendo…",
     "done": "Historial restablecido antes de {{date}}",
     "failed": "No se pudo restablecer el historial"
+  },
+  "groupRail": {
+    "title": "Grupos",
+    "all": "Todas las comprobaciones",
+    "failing_one": "{{count}} comprobación caída",
+    "failing_other": "{{count}} comprobaciones caídas",
+    "total_one": "{{count}} comprobación",
+    "total_other": "{{count}} comprobaciones",
+    "resize": "Redimensionar el panel de grupos",
+    "hide": "Ocultar grupos",
+    "show": "Mostrar grupos"
+  },
+  "splitView": {
+    "toggle": "Vista dividida",
+    "turnOn": "Vista dividida: vista previa de una comprobación bajo la lista",
+    "turnOff": "Volver a la lista a ancho completo",
+    "paneLabel": "Vista previa de la comprobación",
+    "resize": "Redimensionar la vista previa",
+    "empty": "Seleccione una comprobación para verla",
+    "emptyHintBefore": "Haga clic en el nombre de una comprobación, o pulse",
+    "emptyHintAfter": "para recorrer la lista.",
+    "openFull": "Abrir",
+    "close": "Cerrar la vista previa",
+    "notFound": "No se pudo cargar esta comprobación."
   }
 }

@@ -27,6 +27,8 @@ type Plan struct {
 	Dropped bool `json:"dropped"`
 	// Profiles are the per-region load profiles after the plan, for sizing.
 	Profiles map[string]Profile `json:"-"`
+	// SlowProfiles are the same, counting the slow-lane jobs only.
+	SlowProfiles map[string]Profile `json:"-"`
 }
 
 type spreader struct {
@@ -76,11 +78,17 @@ func Spread(checks []CheckInput, params Params) Plan {
 
 	after := planner.stats()
 
-	plan := Plan{Before: before, After: after, Moves: moves, Profiles: planner.profiles}
+	plan := Plan{
+		Before: before, After: after, Moves: moves,
+		Profiles: planner.profiles, SlowProfiles: BuildSlowProfiles(planner.checks),
+	}
 
 	if len(moves) > 0 && !enoughGain(before, after) {
 		// Recompute the untouched layout for sizing.
-		plan = Plan{Before: before, After: before, Dropped: true, Profiles: BuildProfiles(checks)}
+		plan = Plan{
+			Before: before, After: before, Dropped: true,
+			Profiles: BuildProfiles(checks), SlowProfiles: BuildSlowProfiles(checks),
+		}
 	}
 
 	if plan.Moves == nil {
@@ -92,6 +100,16 @@ func Spread(checks []CheckInput, params Params) Plan {
 
 // BuildProfiles is the per-region load of the checks as they are.
 func BuildProfiles(checks []CheckInput) map[string]Profile {
+	return buildProfiles(checks, false)
+}
+
+// BuildSlowProfiles is BuildProfiles counting the slow-lane jobs only: the
+// load that may not use the runners reserved for fast checks.
+func BuildSlowProfiles(checks []CheckInput) map[string]Profile {
+	return buildProfiles(checks, true)
+}
+
+func buildProfiles(checks []CheckInput, slowOnly bool) map[string]Profile {
 	profiles := map[string]Profile{}
 
 	for ci := range checks {
@@ -99,6 +117,9 @@ func BuildProfiles(checks []CheckInput) map[string]Profile {
 
 		for ji := range check.Jobs {
 			job := &check.Jobs[ji]
+			if slowOnly && !job.Slow {
+				continue
+			}
 
 			profile, ok := profiles[job.Region]
 			if !ok {

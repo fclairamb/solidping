@@ -8,7 +8,8 @@ title: Worker Sizing
 Every check runs on a **runner**: a slot in a worker's pool. A worker has
 `SP_SERVER_CHECK_WORKER_NB` runners (25 by default), and
 `SP_SCHEDULING_FAST_LANE_RESERVED` of them (5 by default) are kept free for
-fast checks, so that a slow check never blocks them. Right-sizing means giving
+fast checks, so that a slow check never blocks them. Fast checks may use every
+runner, the reserved ones included. Right-sizing means giving
 each region enough runners for its load, and not many more.
 
 ## Why it matters
@@ -33,15 +34,19 @@ Once a day, the scheduling review looks at each region:
 2. It spreads the checks that start together, moving a few of them by a few
    seconds, so the busiest seconds get lighter.
 3. It compares the busiest second with the runners of the region's live
-   workers, leaving the fast-check reserve aside.
+   workers, and the busiest second of the slow checks alone with the runners
+   left once the fast-check reserve is set aside.
 
-The recommended number of runners keeps the busiest second at **70 %** of the
-usable runners, plus the fast-check reserve. The region then gets one of these
+The recommended number of runners holds **twice** the busiest second, and
+twice the slow-check peak beside the fast-check reserve, so the load can double
+before it runs short. A region is only flagged once its busiest second goes
+past **70 %** of the runners, though, so a region with fewer runners than
+recommended but under 70 % is still right-sized. The region gets one of these
 verdicts:
 
 | Verdict | When | What to do |
 |---|---|---|
-| Needs more capacity | The busiest second uses more than 70 % of the usable runners, or the start delay (p95) is above 2 s | Raise `SP_SERVER_CHECK_WORKER_NB` if the host has the memory for it, otherwise add a worker |
+| Needs more capacity | The busiest second uses more than 70 % of the runners, or the slow checks use more than 70 % of the runners left to them. A high start delay alone does not count: more runners would not shorten it | Raise `SP_SERVER_CHECK_WORKER_NB` if the host has the memory for it, otherwise add a worker |
 | Over-sized | The region has more than twice the recommended runners | Lower `SP_SERVER_CHECK_WORKER_NB` to the suggested value, or remove a worker when the others can carry the load alone |
 | Right-sized | Neither of the above | Nothing |
 | Unknown | No live worker serves the region, or one did not report its pool (a deported agent or an older version) | Check the region's workers |
@@ -52,7 +57,7 @@ is read at start, and the number of workers belongs to whatever runs them.
 ## Where to see it
 
 - **Dashboard, Server, Capacity** (super admins): each region's verdict and
-  advice, its workers and runners, the busiest second against the 70 % target,
+  advice, its workers and runners, the busiest second against the 70 % warning mark,
   the start delay, the load over the hour and the busiest seconds. The figures
   are computed when the page opens and refresh every minute.
 - **A banner** on every page for super admins when the last daily review found

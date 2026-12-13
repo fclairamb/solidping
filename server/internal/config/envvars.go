@@ -189,6 +189,7 @@ func manualReaderServerEnvVars() []string {
 		// Bare reads in Load itself.
 		"SP_REDIRECTS",
 		"SP_RUN_MODE",
+		EnvSampleChecks,
 		"SP_REGION",
 		// Entitlements runaway caps — underscores collapse to dots under the
 		// env provider, so Load reads these by hand (see envInt calls).
@@ -262,7 +263,7 @@ func manualReaderServerEnvVars() []string {
 		"SP_AUTH_ACCESS_TOKEN_EXPIRY",
 		"SP_AUTH_REFRESH_TOKEN_EXPIRY",
 		"SP_AUTH_IMPERSONATION_ENABLED",
-		"SP_AUTH_AUTO_PERSONAL_ORG",
+		"SP_AUTH_AUTO_PERSONAL_ORG", "SP_AUTH_REQUIRE_TWO_FACTOR",
 		"SP_AUTH_ADMIN_EMAIL",
 		"SP_ADMIN_EMAIL",
 		"SP_AUTH_ADMIN_PASSWORD",

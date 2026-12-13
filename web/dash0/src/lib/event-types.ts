@@ -98,6 +98,9 @@ export const ALL_EVENT_TYPES = [
   "org.activation.first_notification_configured",
   "org.activation.first_incident_paged",
   "org.settings_updated",
+  "org.two_factor_requirement.enabled",
+  "org.two_factor_requirement.disabled",
+  "org.access_review.completed",
 
   "auth.login_succeeded",
   "auth.login_failed",
