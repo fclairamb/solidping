@@ -2013,5 +2013,29 @@
     "resetting": "正在重置…",
     "done": "已重置 {{date}} 之前的历史",
     "failed": "无法重置历史"
+  },
+  "groupRail": {
+    "title": "分组",
+    "all": "全部监控项",
+    "failing_one": "{{count}} 个监控项宕机",
+    "failing_other": "{{count}} 个监控项宕机",
+    "total_one": "{{count}} 个监控项",
+    "total_other": "{{count}} 个监控项",
+    "resize": "调整分组面板宽度",
+    "hide": "隐藏分组",
+    "show": "显示分组"
+  },
+  "splitView": {
+    "toggle": "分栏视图",
+    "turnOn": "分栏视图：在列表下方预览监控项",
+    "turnOff": "返回全宽列表",
+    "paneLabel": "监控项预览",
+    "resize": "调整预览宽度",
+    "empty": "选择一个监控项进行预览",
+    "emptyHintBefore": "点击监控项名称，或按",
+    "emptyHintAfter": "在列表中移动。",
+    "openFull": "打开",
+    "close": "关闭预览",
+    "notFound": "无法加载此监控项。"
   }
 }

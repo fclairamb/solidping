@@ -240,6 +240,7 @@
     "resetFilters": "Clear search, then reset filters",
     "leaveEmptyForm": "Leave a new check form left empty",
     "newCheck": "New check",
+    "stepPreview": "Next / previous check (split view)",
     "submitForm": "Submit the form",
     "help": "Show this help",
     "esc": "Esc"
