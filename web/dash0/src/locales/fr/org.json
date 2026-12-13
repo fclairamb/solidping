@@ -126,6 +126,17 @@
         "status_update_all": "Mises à jour de statut",
         "maintenance_window_all": "Fenêtres de maintenance"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Double authentification",
+      "description": "Exiger de chaque membre une application d'authentification ou une clé d'accès pour utiliser cette organisation.",
+      "label": "Exiger la double authentification",
+      "wouldBlock_one": "{{count}} membre n'a pas de second facteur et serait bloqué jusqu'à ce qu'il en configure un.",
+      "wouldBlock_other": "{{count}} membres n'ont pas de second facteur et seraient bloqués jusqu'à ce qu'ils en configurent un.",
+      "blocked_one": "{{count}} membre n'a pas de second facteur et reste bloqué jusqu'à ce qu'il en configure un.",
+      "blocked_other": "{{count}} membres n'ont pas de second facteur et restent bloqués jusqu'à ce qu'ils en configurent un.",
+      "enforced": "Exigée pour toutes les organisations par la configuration du serveur.",
+      "actorHasNoFactor": "Configurez d'abord une application d'authentification ou une clé d'accès sur votre propre compte, sinon vous vous bloqueriez."
     }
   },
   "usage": {
@@ -702,5 +713,37 @@
       "deleted": "Équipe supprimée",
       "failed": "Impossible de supprimer l'équipe"
     }
+  },
+  "accessReview": {
+    "title": "Revue des accès",
+    "subtitle": "Qui peut se connecter, comment, avec quel second facteur et quels identifiants il détient. Exportez-la comme preuve de votre revue périodique des accès.",
+    "link": "Revue des accès",
+    "lastReview": "Dernière revue : {{date}} par {{email}}",
+    "neverReviewed": "Jamais revue",
+    "members": "Membres",
+    "withoutTwoFactor": "Sans 2FA",
+    "activeTokens": "Jetons actifs",
+    "exportCsv": "Exporter en CSV",
+    "exportFailed": "Impossible d'exporter la revue des accès",
+    "markDone": "Marquer la revue comme faite",
+    "confirmTitle": "Marquer la revue des accès comme faite ?",
+    "confirmDescription": "Cela enregistre une entrée dans le journal d'audit avec les nombres actuels de membres, de 2FA et de jetons.",
+    "noteLabel": "Note (facultative)",
+    "notePlaceholder": "Par exemple : revue trimestrielle, 2 comptes supprimés",
+    "confirm": "Marquer comme faite",
+    "completed": "Revue des accès enregistrée",
+    "completeFailed": "Impossible d'enregistrer la revue des accès",
+    "email": "Membre",
+    "role": "Rôle",
+    "signIn": "Connexion",
+    "twoFactor": "Second facteur",
+    "joined": "Arrivée",
+    "lastSignIn": "Dernière connexion",
+    "tokens": "Jetons",
+    "grants": "Autorisations OAuth",
+    "invitedBy": "Invité par",
+    "twoFactorOn": "2FA activée",
+    "twoFactorOff": "Pas de 2FA",
+    "never": "Jamais"
   }
 }

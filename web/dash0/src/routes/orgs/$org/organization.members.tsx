@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
-import { Loader2, Trash2, BellPlus, Monitor, KeyRound } from "lucide-react";
+import { Loader2, Trash2, BellPlus, Monitor, KeyRound, ShieldCheck } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -269,8 +269,24 @@ function MembersPage() {
     <TooltipProvider>
       <Card>
         <CardHeader>
-          <CardTitle>{t("members.title")}</CardTitle>
-          <CardDescription>{t("members.subtitle")}</CardDescription>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>{t("members.title")}</CardTitle>
+              <CardDescription>{t("members.subtitle")}</CardDescription>
+            </div>
+            {isAdmin && (
+              <Button variant="outline" asChild data-testid="access-review-link">
+                <Link
+                  to="/orgs/$org/organization/access-review"
+                  params={{ org }}
+                  data-testid="access-review-link"
+                >
+                  <ShieldCheck className="h-4 w-4 mr-1" />
+                  {t("accessReview.link")}
+                </Link>
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (

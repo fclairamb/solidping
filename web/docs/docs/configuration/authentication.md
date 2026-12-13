@@ -710,6 +710,31 @@ Users can secure their accounts with **TOTP** two-factor authentication (compati
 - Each code works once (RFC 6238 §5.2). After a code is accepted, at sign-in or when turning 2FA on or off, that code and earlier ones are refused like a wrong code, and the refusal counts as a failed attempt. To do a second operation right away, wait for the next code.
 - Turning 2FA on or off sends a notice email to the account's address.
 
+### Requiring two-factor authentication
+
+An owner or admin can require a second factor from every member of an organization: **Organization → Settings → Require two-factor authentication**. A second factor is an authenticator app (TOTP) or a passkey. The setting shows how many members have neither.
+
+- You can only turn it on once your own account has a second factor (otherwise `409 TWO_FACTOR_REQUIRED_FOR_ACTOR`), so you cannot lock yourself out.
+- Turning it on emails every member who has no second factor yet, with a link to their security page. There is no grace period: they are blocked at once.
+- Turning it on or off is recorded in the organization's audit log (`org.two_factor_requirement.enabled` / `.disabled`).
+
+What a member without a second factor sees:
+
+- Signing in still works (password, SSO or LDAP). The dashboard then opens the account security page with a banner naming the organization, where they can set up an authenticator app or a passkey, or sign out. Once enrolled, they go back to where they were.
+- Every other endpoint of that organization answers `403` with code `TWO_FACTOR_REQUIRED`, including the MCP server and the live updates socket. What stays reachable: `GET /auth/me`, signing out, TOTP setup, passkey registration, changing the password, and switching to another organization.
+- The block is per organization: the same member keeps full access to their other organizations that do not require it.
+- Personal access tokens and OAuth (MCP) tokens of such a member are refused on that organization too. Agent, heartbeat and status-page tokens are not user credentials and keep working.
+- A sign-in through an identity provider (OIDC, SAML, LDAP, OAuth) still needs a SolidPing second factor: the identity provider's own MFA is not trusted for this yet.
+
+Self-hosters can require it in every organization of the instance:
+
+```yaml
+auth:
+  require_two_factor: true # env: SP_AUTH_REQUIRE_TWO_FACTOR=true
+```
+
+Each organization then behaves as if its setting were on, the switch is shown locked in the settings, and turning it off answers `409 TWO_FACTOR_ENFORCED_BY_SERVER`.
+
 ## Configuration File
 
 ```yaml

@@ -72,6 +72,10 @@
       "failed": "无法确认你的身份。",
       "signInAgainBody": "为了你的安全，请重新登录以完成此更改。你上次登录已超过 10 分钟。",
       "signInAgain": "重新登录"
+    },
+    "enrollRequired": {
+      "message": "{{org}} 要求开启双重验证。请在下方设置身份验证器应用或通行密钥以继续使用。",
+      "signOut": "退出登录"
     }
   },
   "profile": {

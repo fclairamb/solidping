@@ -281,6 +281,16 @@ type Service interface {
 	// nil, nil for an empty input without touching the database.
 	TokenActivityByUsers(ctx context.Context, userUIDs []string) (map[string]UserTokenActivity, error)
 
+	// ListOrgTokensByType returns the live tokens of the given types scoped to
+	// one organization, across all its users, in one query (access review).
+	ListOrgTokensByType(ctx context.Context, orgUID string, tokenTypes []models.TokenType) ([]*models.UserToken, error)
+	// ListUserPasskeysByUsers returns the live passkeys of every given user in
+	// one query. Nil, nil for an empty input.
+	ListUserPasskeysByUsers(ctx context.Context, userUIDs []string) ([]*models.UserPasskey, error)
+	// ListUserProvidersByUsers returns the linked providers of every given user
+	// in one query. Nil, nil for an empty input.
+	ListUserProvidersByUsers(ctx context.Context, userUIDs []string) ([]*models.UserProvider, error)
+
 	// OAuth (MCP authorization server) operations. Only the client registry
 	// has dedicated storage: authorization codes are issued/redeemed through
 	// the generic State Storage operations below (state_entries, keyed by

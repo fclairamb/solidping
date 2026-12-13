@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
-import { AlertCircle, KeyRound, Loader2, Lock, Trash2, ShieldCheck } from "lucide-react";
+import { AlertCircle, KeyRound, Loader2, Lock, Trash2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import {
   startRegistration,
@@ -33,12 +33,24 @@ import { TOTPDisableDialog } from "@/components/security/TOTPDisableDialog";
 import { ReauthPasswordDialog, SignInAgainAlert } from "@/components/security/reauth";
 import { isReauthRequired } from "@/components/security/reauth-errors";
 import { changePassword } from "@/api/password";
-import { ApiError, apiFetch } from "@/api/client";
+import { ApiError, apiFetch, safeReturnTo, TWO_FACTOR_ENROLL_REQUIRED } from "@/api/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { useProviders } from "@/api/hooks";
 
 const MIN_PASSWORD_LENGTH = 8;
 
+type SecuritySearch = {
+  /** "required" when the org requires a second factor this account lacks (spec 2026-12-13-10). */
+  enroll?: string;
+  /** Where to go back to once enrolled. */
+  returnTo?: string;
+};
+
 export const Route = createFileRoute("/orgs/$org/account/security")({
+  validateSearch: (search: Record<string, unknown>): SecuritySearch => ({
+    enroll: typeof search.enroll === "string" ? search.enroll : undefined,
+    returnTo: typeof search.returnTo === "string" ? search.returnTo : undefined,
+  }),
   component: SecurityPage,
 });
 
@@ -46,6 +58,35 @@ interface MeSecurity {
   totpEnabled: boolean;
   passkeyCount: number;
   hasPassword: boolean;
+  user?: { twoFactorEnrollmentRequired?: boolean };
+  organization?: { slug: string; name?: string };
+}
+
+/**
+ * The banner of a member the org's two-factor requirement blocks (spec
+ * 2026-12-13-10): it names the org and offers the way out (the two cards
+ * below) or signing out.
+ */
+function TwoFactorRequiredBanner({ orgName }: { orgName: string }) {
+  const { t } = useTranslation(["account"]);
+  const { logout } = useAuth();
+
+  return (
+    <Alert data-testid="two-factor-required-banner">
+      <ShieldAlert className="h-4 w-4" />
+      <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <span>{t("account:security.enrollRequired.message", { org: orgName })}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="two-factor-required-sign-out"
+          onClick={() => void logout()}
+        >
+          {t("account:security.enrollRequired.signOut")}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 /**
@@ -205,6 +246,9 @@ function PasswordCard({
 
 function SecurityPage() {
   const { t } = useTranslation(["account", "common"]);
+  const { org } = Route.useParams();
+  const { enroll, returnTo } = Route.useSearch();
+  const enrolling = enroll === TWO_FACTOR_ENROLL_REQUIRED;
   // Local login off (spec 2026-11-21-02): the server refuses a password
   // change, so the card is not offered.
   const { data: providersData } = useProviders();
@@ -236,6 +280,15 @@ function SecurityPage() {
   useEffect(() => {
     refreshAll();
   }, []);
+
+  // Sent here by the org's two-factor requirement and now enrolled: go back
+  // where the member was, with a full load so nothing refused stays cached.
+  const enrolled = enrolling && me !== null && !me.user?.twoFactorEnrollmentRequired;
+  useEffect(() => {
+    if (!enrolled) return;
+    const basepath = import.meta.env.VITE_BASE_URL || "";
+    window.location.href = safeReturnTo(returnTo) ?? `${basepath}/orgs/${org}`;
+  }, [enrolled, returnTo, org]);
 
   // A new passkey needs a re-authentication (spec 2026-10-31-02): the
   // current password first when the account has one.
@@ -339,6 +392,10 @@ function SecurityPage() {
 
   return (
     <div className="space-y-6">
+      {me.user?.twoFactorEnrollmentRequired && (
+        <TwoFactorRequiredBanner orgName={me.organization?.name || org} />
+      )}
+
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
