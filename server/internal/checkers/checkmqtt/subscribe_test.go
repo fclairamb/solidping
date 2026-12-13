@@ -342,7 +342,7 @@ func TestSubscribeOutputPaths(t *testing.T) {
 // wholeDocumentPaths are 32 distinct spellings of paths that each match a
 // large part of {"a":{"b":<big>}}.
 func wholeDocumentPaths() []any {
-	var paths []any
+	paths := make([]any, 0, 32)
 
 	for _, root := range []string{"$", "@"} {
 		for _, rest := range []string{
@@ -415,10 +415,13 @@ func TestSubscribeOutputPathsWithinBudget(t *testing.T) {
 			wantValues: map[string]any{"$.temp": 21.5, "$.hum": float64(40)},
 		},
 		{
-			name:       "several small matches stay a list",
-			message:    `{"s":[{"v":1},{"v":2},{"v":3}]}`,
-			paths:      []any{"$.s[*].v", "$.s[1]"},
-			wantValues: map[string]any{"$.s[*].v": []any{float64(1), float64(2), float64(3)}, "$.s[1]": map[string]any{"v": float64(2)}},
+			name:    "several small matches stay a list",
+			message: `{"s":[{"v":1},{"v":2},{"v":3}]}`,
+			paths:   []any{"$.s[*].v", "$.s[1]"},
+			wantValues: map[string]any{
+				"$.s[*].v": []any{float64(1), float64(2), float64(3)},
+				"$.s[1]":   map[string]any{"v": float64(2)},
+			},
 		},
 	}
 

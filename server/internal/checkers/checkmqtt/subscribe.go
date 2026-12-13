@@ -264,11 +264,11 @@ func locateMatches(expr jp.Expr, data any) []any {
 // jsonSizeWithin returns the JSON-encoded size of a decoded value, and false
 // as soon as it exceeds limit, without encoding the whole value.
 func jsonSizeWithin(value any, limit int) (int, bool) {
-	switch v := value.(type) {
+	switch typed := value.(type) {
 	case map[string]any:
-		size := max(len(v)+1, 2) // braces and commas, colons are counted with the keys
+		size := max(len(typed)+1, 2) // braces and commas, colons are counted with the keys
 
-		for key, item := range v {
+		for key, item := range typed {
 			keySize, ok := jsonSizeWithin(key, limit-size)
 			if !ok {
 				return 0, false
@@ -286,9 +286,9 @@ func jsonSizeWithin(value any, limit int) (int, bool) {
 
 		return size, size <= limit
 	case []any:
-		size := max(len(v)+1, 2)
+		size := max(len(typed)+1, 2)
 
-		for _, item := range v {
+		for _, item := range typed {
 			itemSize, ok := jsonSizeWithin(item, limit-size)
 			if !ok {
 				return 0, false
@@ -300,7 +300,7 @@ func jsonSizeWithin(value any, limit int) (int, bool) {
 		return size, size <= limit
 	case string:
 		// The quotes alone make the encoding longer than the string.
-		if len(v)+2 > limit {
+		if len(typed)+2 > limit {
 			return 0, false
 		}
 	}
