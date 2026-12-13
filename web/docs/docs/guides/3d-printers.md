@@ -1,19 +1,19 @@
 ---
-sidebar_position: 11.6
-title: 3D printers
+sidebar_position: 1
+title: Monitor 3D printers
 ---
 
-# Monitoring 3D printers
+# Monitor 3D printers
 
 SolidPing can tell you when a print fails, using check types it already has. A printer sits on
-your local network, so run these checks from a [private location](./private-locations.md): the
+your local network, so run these checks from a [private location](../features/private-locations.md): the
 agent runs at home, next to the printer, and only sends results out.
 
 | Printer | Check type | What it reads |
 |---|---|---|
-| Bambu Lab (X1, P1, A1, H2) | [MQTT](./check-types.md#mqtt), subscribe mode | the state the printer publishes over MQTT |
-| Klipper (Moonraker) | [HTTP](./check-types.md#httphttps) with JSONPath assertions | `/printer/objects/query` |
-| OctoPrint | [HTTP](./check-types.md#httphttps) with JSONPath assertions | `/api/job` |
+| Bambu Lab (X1, P1, A1, H2) | [MQTT](../features/check-types.md#mqtt), subscribe mode | the state the printer publishes over MQTT |
+| Klipper (Moonraker) | [HTTP](../features/check-types.md#httphttps) with JSONPath assertions | `/printer/objects/query` |
+| OctoPrint | [HTTP](../features/check-types.md#httphttps) with JSONPath assertions | `/api/job` |
 
 Each one is in the sample picker of the create-check page: pick it, then replace the address and
 the placeholders.
@@ -115,6 +115,6 @@ Create the API key in OctoPrint under Settings, then Application Keys.
 
 - **A printer switched off.** An unreachable printer is down, like any other check. If you switch
   the printer off when you do not use it, put the check in a
-  [maintenance window](./maintenance-windows.md) for those hours, or pause it.
+  [maintenance window](../features/maintenance-windows.md) for those hours, or pause it.
 - **A print stuck at the same percentage.** That needs the previous run's value, which checks do
   not keep. The printer's own detection, which pauses with an error, covers most of these cases.
