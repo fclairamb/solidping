@@ -246,7 +246,7 @@ This document is the design. Each phase is its own spec and PR, in this order:
    runbooks with triggers, the agent token kind, agent notes with the validation queue.
 3. [`2026-12-11-04-agent-autonomy-and-approvals`](2026-12-11-04-agent-autonomy-and-approvals.md):
    autonomy policy, approval broker, chat buttons, verification run, agent-first window.
-4. [`2026-12-11-05-knowledge-actions`](2026-12-11-05-knowledge-actions.md): HTTP actions SolidPing
+4. [`2026-12-11-05-remediation-actions`](2026-12-11-05-remediation-actions.md): HTTP actions SolidPing
    runs itself, offered to agents and as buttons to humans.
 
 ## Decisions (Florent, 2026-12-11)

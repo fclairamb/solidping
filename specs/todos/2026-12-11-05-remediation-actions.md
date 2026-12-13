@@ -3,7 +3,7 @@ model: opus
 effort: high
 ---
 
-# Knowledge, phase 4: actions SolidPing runs itself (predefined HTTP calls)
+# Knowledge, phase 4: remediation actions SolidPing runs itself (predefined HTTP calls)
 
 Design and decision Q7: [`2026-12-11-01-ops-knowledge-and-agent-autonomy`](2026-12-11-01-ops-knowledge-and-agent-autonomy.md).
 Needs phase 3 ([`2026-12-11-04-agent-autonomy-and-approvals`](2026-12-11-04-agent-autonomy-and-approvals.md)).
@@ -21,7 +21,7 @@ the customer's side (a webhook daemon or script on the host, a CI workflow dispa
 a Kubernetes or cloud API, an ntfy topic a script listens on). SolidPing never runs commands on a
 host and deported agents keep running checks only.
 
-- Table `knowledge_actions`: `uid`, `organization_uid`, `scope_type`, `scope_uid`, `name`,
+- Table `remediation_actions`: `uid`, `organization_uid`, `scope_type`, `scope_uid`, `name`,
   `slug`, `verb` (phase 3 list; risk class follows), `description`, `method`, `url_template`,
   `headers` (non-secret), `body_template`, `secret_headers` (sealed like check secrets, never
   returned by the API), `parameters` (list of `{name, values: [..]}`: enumerated only, no free
