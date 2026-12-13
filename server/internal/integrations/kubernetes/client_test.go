@@ -93,21 +93,6 @@ func TestResolveClientsetTokenAuth(t *testing.T) {
 	r.NotNil(cs)
 }
 
-//nolint:paralleltest // swaps the package-level clientset factory; must run serially.
-func TestResolveClientsetByUID(t *testing.T) {
-	withFakeFactory(t)
-
-	r := require.New(t)
-	f := newFixture(t)
-	conn := f.newClusterConnection(t, &models.KubernetesSettings{
-		APIServer: "https://10.0.0.1:6443",
-	}, "sa-token")
-
-	cs, err := integrationk8s.ResolveClientsetByUID(t.Context(), f.dbSvc, f.creds, conn.UID)
-	r.NoError(err)
-	r.NotNil(cs)
-}
-
 func TestResolveClientsetUnknownUID(t *testing.T) {
 	t.Parallel()
 
@@ -141,9 +126,6 @@ func TestResolveClientsetWrongType(t *testing.T) {
 	r.NoError(f.dbSvc.CreateChannel(t.Context(), other))
 
 	_, err := integrationk8s.ResolveClientset(t.Context(), f.dbSvc, f.creds, f.org.UID, other.UID)
-	r.ErrorIs(err, integrationk8s.ErrClusterNotFound)
-
-	_, err = integrationk8s.ResolveClientsetByUID(t.Context(), f.dbSvc, f.creds, other.UID)
 	r.ErrorIs(err, integrationk8s.ErrClusterNotFound)
 }
 
