@@ -31,9 +31,24 @@ what the agent did is only known from its own comments.
 | reversible | `service.restart`, `cache.flush`, `job.rerun`, `scale.up`, `scale.down` |
 | disruptive | `deploy.rollback`, `host.reboot`, `failover`, `config.change`, `service.stop` |
 | destructive | `data.delete`, `disk.cleanup`, `firewall.change`, `user.change` |
+| unrestricted | `command.run` |
 
+- `command.run` (Florent, 2026-12-13): any command on the target, written in full in the
+  request's `command`. It is the escape hatch for what the verb list does not name, so it gets its
+  own class above destructive and these guardrails:
+  - Only a rule that names it covers it: `command.run` or `command.run:<target-pattern>`. A
+    `*` verb pattern, or any other wildcard, never matches it.
+  - `command` and `rationale` are required; the approval card and the timeline show the command
+    verbatim.
+  - It is allowed without approval only when the org ceiling and the scope level are both
+    `autonomous`, the rule names it, and the request is inside the window. In every other case
+    it is `pending`.
+  - The `never` rules of the other verbs cannot read a free command (`rm -rf` is not
+    `data.delete` to the broker). The UI says so next to the rule, and the docs too.
+  - SolidPing records and approves it, but the agent runs it with its own access, as for every
+    verb in this phase. Phase 4 actions never run free commands.
 - Defaults when no row exists: ceiling `approve`, level `investigate`, `never` = every
-  destructive verb.
+  destructive verb and `command.run`.
 - Effective policy of a check: nearest `level` up the chain (check, its group, ancestors, org),
   capped by the org ceiling; `never` is the union of the chain; `allow` is the nearest non-empty
   one; window and cap from the nearest row that sets them.

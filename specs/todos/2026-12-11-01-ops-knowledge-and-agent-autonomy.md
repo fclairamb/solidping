@@ -170,6 +170,7 @@ Actions are a small vocabulary with a risk class, so rules stay readable and com
 | reversible | `service.restart`, `cache.flush`, `job.rerun`, `scale.up` |
 | disruptive | `deploy.rollback`, `host.reboot`, `failover`, `config.change` |
 | destructive | `data.delete`, `disk.cleanup`, `firewall.change` (in `never` by default) |
+| unrestricted | `command.run`: any command, written in full (in `never` by default; only a rule naming it covers it, no wildcard; without approval only at ceiling and level `autonomous`) |
 
 A rule is `verb` plus an optional target pattern (`service.restart:nginx`, `host.reboot:*`).
 Free-form verbs are accepted and treated as `disruptive` (Q6).
@@ -264,6 +265,8 @@ This document is the design. Each phase is its own spec and PR, in this order:
 - **Q9**: no git sync in v1; knowledge goes through `sp apply` and Terraform. Revisit if asked.
 - **Q10**: every plan gets everything for now, self-hosted and SaaS; no new entitlement field.
 - **Q7**: yes, SolidPing runs predefined HTTP actions itself, as phase 4 (after the broker).
+- **Wide scope** (2026-12-13): a class above destructive, `unrestricted`, with one verb,
+  `command.run`, for any command on the host. Guardrails in the phase 3 spec.
 
 ## Open questions for Florent
 
