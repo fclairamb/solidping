@@ -93,6 +93,8 @@
     "team.links_changed": "Permisos del equipo modificados",
     "config.applied": "Configuración aplicada",
     "org.settings_updated": "Ajustes de la organización actualizados",
+    "org.two_factor_requirement.enabled": "Verificación en dos pasos exigida",
+    "org.two_factor_requirement.disabled": "Verificación en dos pasos ya no exigida",
     "auth.token_misuse": "Intento de uso indebido de token",
     "auth.impersonation_started": "Suplantación iniciada",
     "auth.email_changed": "Correo electrónico cambiado",

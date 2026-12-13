@@ -126,6 +126,17 @@
         "status_update_all": "Actualizaciones de estado",
         "maintenance_window_all": "Ventanas de mantenimiento"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Verificación en dos pasos",
+      "description": "Exige a cada miembro una aplicación de autenticación o una llave de acceso para usar esta organización.",
+      "label": "Exigir la verificación en dos pasos",
+      "wouldBlock_one": "{{count}} miembro no tiene segundo factor y quedaría bloqueado hasta que configure uno.",
+      "wouldBlock_other": "{{count}} miembros no tienen segundo factor y quedarían bloqueados hasta que configuren uno.",
+      "blocked_one": "{{count}} miembro no tiene segundo factor y está bloqueado hasta que configure uno.",
+      "blocked_other": "{{count}} miembros no tienen segundo factor y están bloqueados hasta que configuren uno.",
+      "enforced": "Exigida para todas las organizaciones por la configuración del servidor.",
+      "actorHasNoFactor": "Configura primero una aplicación de autenticación o una llave de acceso en tu propia cuenta, o te quedarías bloqueado."
     }
   },
   "usage": {

@@ -344,6 +344,9 @@ function LoginPage() {
         return;
       }
 
+      // Already on its way to the two-factor enrolment page.
+      if (result.twoFactorEnrollmentRequired) return;
+
       switch (result.loginAction) {
         case "noOrg":
           if (isInviteReturnTo(returnTo, BASE_PATH)) {

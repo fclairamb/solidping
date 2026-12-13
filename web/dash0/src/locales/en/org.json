@@ -126,6 +126,17 @@
         "status_update_all": "Status updates",
         "maintenance_window_all": "Maintenance windows"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Two-factor authentication",
+      "description": "Require every member to have an authenticator app or a passkey before they can use this organization.",
+      "label": "Require two-factor authentication",
+      "wouldBlock_one": "{{count}} member has no second factor and would be blocked until they set one up.",
+      "wouldBlock_other": "{{count}} members have no second factor and would be blocked until they set one up.",
+      "blocked_one": "{{count}} member has no second factor and is blocked until they set one up.",
+      "blocked_other": "{{count}} members have no second factor and are blocked until they set one up.",
+      "enforced": "Required for every organization by the server configuration.",
+      "actorHasNoFactor": "Set up an authenticator app or a passkey on your own account first, or you would lock yourself out."
     }
   },
   "usage": {

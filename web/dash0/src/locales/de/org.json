@@ -126,6 +126,17 @@
         "status_update_all": "Statusmeldungen",
         "maintenance_window_all": "Wartungsfenster"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "description": "Jedes Mitglied muss eine Authenticator-App oder einen Passkey haben, um diese Organisation zu nutzen.",
+      "label": "Zwei-Faktor-Authentifizierung verlangen",
+      "wouldBlock_one": "{{count}} Mitglied hat keinen zweiten Faktor und wäre gesperrt, bis es einen einrichtet.",
+      "wouldBlock_other": "{{count}} Mitglieder haben keinen zweiten Faktor und wären gesperrt, bis sie einen einrichten.",
+      "blocked_one": "{{count}} Mitglied hat keinen zweiten Faktor und ist gesperrt, bis es einen einrichtet.",
+      "blocked_other": "{{count}} Mitglieder haben keinen zweiten Faktor und sind gesperrt, bis sie einen einrichten.",
+      "enforced": "Durch die Serverkonfiguration für alle Organisationen verlangt.",
+      "actorHasNoFactor": "Richten Sie zuerst in Ihrem eigenen Konto eine Authenticator-App oder einen Passkey ein, sonst sperren Sie sich selbst aus."
     }
   },
   "usage": {

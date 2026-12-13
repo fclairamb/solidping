@@ -128,6 +128,10 @@
       "failed": "Ihre Identität konnte nicht bestätigt werden.",
       "signInAgainBody": "Melden Sie sich zu Ihrer Sicherheit erneut an, um diese Änderung vorzunehmen. Ihre letzte Anmeldung liegt mehr als 10 Minuten zurück.",
       "signInAgain": "Erneut anmelden"
+    },
+    "enrollRequired": {
+      "message": "{{org}} verlangt die Zwei-Faktor-Authentifizierung. Richten Sie unten eine Authenticator-App oder einen Passkey ein, um sie weiter zu nutzen.",
+      "signOut": "Abmelden"
     }
   },
   "sessions": {

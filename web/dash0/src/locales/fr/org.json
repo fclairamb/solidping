@@ -126,6 +126,17 @@
         "status_update_all": "Mises à jour de statut",
         "maintenance_window_all": "Fenêtres de maintenance"
       }
+    },
+    "requireTwoFactor": {
+      "title": "Double authentification",
+      "description": "Exiger de chaque membre une application d'authentification ou une clé d'accès pour utiliser cette organisation.",
+      "label": "Exiger la double authentification",
+      "wouldBlock_one": "{{count}} membre n'a pas de second facteur et serait bloqué jusqu'à ce qu'il en configure un.",
+      "wouldBlock_other": "{{count}} membres n'ont pas de second facteur et seraient bloqués jusqu'à ce qu'ils en configurent un.",
+      "blocked_one": "{{count}} membre n'a pas de second facteur et reste bloqué jusqu'à ce qu'il en configure un.",
+      "blocked_other": "{{count}} membres n'ont pas de second facteur et restent bloqués jusqu'à ce qu'ils en configurent un.",
+      "enforced": "Exigée pour toutes les organisations par la configuration du serveur.",
+      "actorHasNoFactor": "Configurez d'abord une application d'authentification ou une clé d'accès sur votre propre compte, sinon vous vous bloqueriez."
     }
   },
   "usage": {

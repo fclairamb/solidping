@@ -5455,6 +5455,13 @@ export interface OrgSettings {
   // `optional` or `required` browser sealing of check secrets (spec
   // 2026-11-08-01). Always present.
   browserSealingMode?: "optional" | "required";
+  // Org-wide two-factor requirement (spec 2026-12-13-10). Always present;
+  // true when the server switch enforces it.
+  requireTwoFactor?: boolean;
+  // The server switch (auth.require_two_factor) enforces it: the toggle is locked.
+  requireTwoFactorEnforcedByServer?: boolean;
+  // Members with no second factor: blocked, or blocked once it is turned on.
+  membersWithoutTwoFactor?: number;
 }
 
 export function useOrgSettings(org: string, options: { enabled?: boolean } = {}) {
@@ -5514,6 +5521,9 @@ export interface UpdateOrgSettingsRequest {
   // omit to leave it untouched.
   reminderIntervalSeconds?: number;
   browserSealingMode?: "optional" | "required";
+  // Turns the org-wide two-factor requirement on or off; 409 when the caller
+  // has no second factor (on) or the server enforces it (off).
+  requireTwoFactor?: boolean;
 }
 
 export function useUpdateOrgSettings(org: string) {

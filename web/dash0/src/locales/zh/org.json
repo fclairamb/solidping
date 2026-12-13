@@ -126,6 +126,17 @@
         "status_update_all": "状态更新",
         "maintenance_window_all": "维护窗口"
       }
+    },
+    "requireTwoFactor": {
+      "title": "双重验证",
+      "description": "要求每位成员设置身份验证器应用或通行密钥后才能使用该组织。",
+      "label": "要求开启双重验证",
+      "wouldBlock_one": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
+      "wouldBlock_other": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
+      "blocked_one": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
+      "blocked_other": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
+      "enforced": "服务器配置要求所有组织开启。",
+      "actorHasNoFactor": "请先在你自己的账户上设置身份验证器应用或通行密钥，否则你会把自己锁在外面。"
     }
   },
   "usage": {

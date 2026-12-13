@@ -93,6 +93,8 @@
     "team.links_changed": "Team Rights Changed",
     "config.applied": "Configuration Applied",
     "org.settings_updated": "Organization Settings Updated",
+    "org.two_factor_requirement.enabled": "Two-Factor Requirement Enabled",
+    "org.two_factor_requirement.disabled": "Two-Factor Requirement Disabled",
     "auth.token_misuse": "Token Misuse Attempt",
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",
