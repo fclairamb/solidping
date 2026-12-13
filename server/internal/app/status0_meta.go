@@ -33,6 +33,10 @@ const (
 // non-greedy; the head only ever contains a single title tag.
 var status0TitleTagRegexp = regexp.MustCompile(`(?is)<title>.*?</title>`)
 
+// status0ManifestLinkRegexp matches the static manifest link of the status0
+// index.html, whatever base Vite rebased its href onto.
+var status0ManifestLinkRegexp = regexp.MustCompile(`(?is)<link\s+rel="manifest"[^>]*>`)
+
 // ogMetadata holds the resolved Open Graph / Twitter Card values injected into
 // a status page's served index.html.
 type ogMetadata struct {
@@ -45,6 +49,13 @@ type ogMetadata struct {
 	// (custom domains) rather than from the URL path. Empty on path-based
 	// serving, so the tag never appears there.
 	Page string
+	// Manifest, when set, is the path of the page's own web app manifest. It
+	// replaces the shell's static manifest link, so a page added to a phone's
+	// home screen keeps its name and reopens on itself (issue #1397). Empty
+	// keeps the static manifest, which has no start_url either.
+	Manifest string
+	// AppTitle is the home-screen label iOS offers (apple-mobile-web-app-title).
+	AppTitle string
 }
 
 // statusPagePathParts extracts (org, slug) from a status0 request path whose
@@ -149,6 +160,10 @@ func buildStatus0MetaTags(meta *ogMetadata) string {
 		writeTag(`<meta name="sp-page" content="` + html.EscapeString(meta.Page) + `" />`)
 	}
 
+	if meta.AppTitle != "" {
+		writeTag(`<meta name="apple-mobile-web-app-title" content="` + html.EscapeString(meta.AppTitle) + `" />`)
+	}
+
 	return builder.String()
 }
 
@@ -159,6 +174,11 @@ func injectStatus0Meta(htmlDoc string, meta *ogMetadata) string {
 	block := buildStatus0MetaTags(meta)
 
 	htmlDoc = status0TitleTagRegexp.ReplaceAllString(htmlDoc, "")
+
+	if meta.Manifest != "" {
+		link := `<link rel="manifest" href="` + html.EscapeString(meta.Manifest) + `" />`
+		htmlDoc = status0ManifestLinkRegexp.ReplaceAllLiteralString(htmlDoc, link)
+	}
 
 	idx := strings.LastIndex(htmlDoc, "</head>")
 	if idx == -1 {
@@ -179,12 +199,12 @@ func injectStatus0Meta(htmlDoc string, meta *ogMetadata) string {
 // private pages, so a missing page and a private page produce byte-for-byte
 // identical responses and metadata cannot be used to probe page existence.
 func (s *Server) status0MetaForPath(req *http.Request, reqPath string) (ogMetadata, bool) {
-	page, _, ok := s.status0PageForPath(req, reqPath)
+	page, orgSlug, ok := s.status0PageForPath(req, reqPath)
 	if !ok {
 		return ogMetadata{}, false
 	}
 
-	return status0MetaForPage(req, &page), true
+	return status0MetaForPage(req, &page, orgSlug), true
 }
 
 // status0PageForPath resolves the public status page a status0 shell request
@@ -212,7 +232,7 @@ func (s *Server) status0PageForPath(
 }
 
 // status0MetaForPage builds the Open Graph metadata of a resolved page.
-func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse) ogMetadata {
+func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse, orgSlug string) ogMetadata {
 	description := ogFallbackDescription
 	if page.Description != nil && strings.TrimSpace(*page.Description) != "" {
 		description = *page.Description
@@ -225,6 +245,8 @@ func status0MetaForPage(req *http.Request, page *statuspages.StatusPageResponse)
 		Description: description,
 		URL:         origin + req.URL.Path,
 		Image:       origin + ogDefaultImagePath,
+		Manifest:    statuspages.ManifestPath(orgSlug, page.Slug),
+		AppTitle:    page.Name,
 	}
 }
 

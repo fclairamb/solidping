@@ -74,6 +74,13 @@ func publicEndpoints() []publicEndpoint {
 				return h.GetBadge(w, r)
 			},
 		},
+		{
+			name:    "manifest",
+			request: newManifestRequest,
+			call: func(h *Handler, w http.ResponseWriter, r *http.Request) error {
+				return h.ViewStatusPageManifest(w, r)
+			},
+		},
 	}
 }
 
