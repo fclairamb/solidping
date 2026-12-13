@@ -240,6 +240,7 @@
     "resetFilters": "Vider la recherche, puis réinitialiser les filtres",
     "leaveEmptyForm": "Quitter un formulaire de vérification resté vide",
     "newCheck": "Nouvelle vérification",
+    "stepPreview": "Contrôle suivant / précédent (vue partagée)",
     "submitForm": "Valider le formulaire",
     "help": "Afficher cette aide",
     "esc": "Échap"

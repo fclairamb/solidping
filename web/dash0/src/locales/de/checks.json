@@ -2022,5 +2022,18 @@
     "resize": "Gruppenbereich anpassen",
     "hide": "Gruppen ausblenden",
     "show": "Gruppen einblenden"
+  },
+  "splitView": {
+    "toggle": "Geteilte Ansicht",
+    "turnOn": "Geteilte Ansicht: Vorschau eines Checks neben der Liste",
+    "turnOff": "Zurück zur Liste in voller Breite",
+    "paneLabel": "Check-Vorschau",
+    "resize": "Vorschau anpassen",
+    "empty": "Wählen Sie einen Check für die Vorschau",
+    "emptyHintBefore": "Klicken Sie auf einen Check-Namen oder drücken Sie",
+    "emptyHintAfter": "um durch die Liste zu gehen.",
+    "openFull": "Öffnen",
+    "close": "Vorschau schließen",
+    "notFound": "Dieser Check konnte nicht geladen werden."
   }
 }

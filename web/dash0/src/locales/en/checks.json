@@ -2022,5 +2022,18 @@
     "resize": "Resize the groups panel",
     "hide": "Hide groups",
     "show": "Show groups"
+  },
+  "splitView": {
+    "toggle": "Split view",
+    "turnOn": "Split view: preview a check beside the list",
+    "turnOff": "Back to the full-width list",
+    "paneLabel": "Check preview",
+    "resize": "Resize the preview",
+    "empty": "Select a check to preview it",
+    "emptyHintBefore": "Click a check name, or press",
+    "emptyHintAfter": "to move through the list.",
+    "openFull": "Open",
+    "close": "Close the preview",
+    "notFound": "This check could not be loaded."
   }
 }

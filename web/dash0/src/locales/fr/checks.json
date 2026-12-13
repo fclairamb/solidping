@@ -2022,5 +2022,18 @@
     "resize": "Redimensionner le panneau des groupes",
     "hide": "Masquer les groupes",
     "show": "Afficher les groupes"
+  },
+  "splitView": {
+    "toggle": "Vue partagée",
+    "turnOn": "Vue partagée : aperçu d'un contrôle à côté de la liste",
+    "turnOff": "Revenir à la liste pleine largeur",
+    "paneLabel": "Aperçu du contrôle",
+    "resize": "Redimensionner l'aperçu",
+    "empty": "Sélectionnez un contrôle pour l'afficher",
+    "emptyHintBefore": "Cliquez sur le nom d'un contrôle, ou appuyez sur",
+    "emptyHintAfter": "pour parcourir la liste.",
+    "openFull": "Ouvrir",
+    "close": "Fermer l'aperçu",
+    "notFound": "Impossible de charger ce contrôle."
   }
 }
