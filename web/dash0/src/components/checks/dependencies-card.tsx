@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Pencil } from "lucide-react";
+import { Network, Pencil } from "lucide-react";
 
 import {
   useCheckDependencies,
@@ -33,12 +33,13 @@ interface DependenciesCardProps {
 // form's Dependencies section (deep-linked from the header button below).
 // Nothing on this card mutates anything.
 export function DependenciesCard({ org, checkUid }: DependenciesCardProps) {
-  const { t } = useTranslation(["dependencies", "common"]);
+  const { t } = useTranslation(["dependencies", "common", "nav"]);
 
   const { data: deps, isLoading } = useCheckDependencies(org, checkUid);
 
   const dependsOn = deps?.dependsOn ?? [];
   const dependedOnBy = deps?.dependedOnBy ?? [];
+  const hasDependencies = dependsOn.length > 0 || dependedOnBy.length > 0;
 
   // Warnings only ever concern hard `dependsOn` edges (soft edges are never
   // linted — see the server's confirmationMarginWarnings), so this map is
@@ -61,6 +62,28 @@ export function DependenciesCard({ org, checkUid }: DependenciesCardProps) {
           <CardTitle>{t("dependencies:title")}</CardTitle>
           <DocsLink href="/docs/features/check-dependencies" />
         </div>
+        <div className="flex items-center gap-1">
+        {/* The tree, focused on this check, shows the whole chain around it,
+            not only its direct parents and children. */}
+        {hasDependencies && (
+          <Button
+            asChild
+            size="sm"
+            variant="ghost"
+            data-testid="dependencies-tree-link"
+          >
+            <Link
+              to="/orgs/$org/dependency-tree"
+              params={{ org }}
+              search={{ focus: checkUid }}
+              title={t("dependencies:viewInTree")}
+              data-testid="dependencies-tree-link-anchor"
+            >
+              <Network className="h-3.5 w-3.5" />
+              {t("nav:dependencyTree")}
+            </Link>
+          </Button>
+        )}
         <Button
           asChild
           size="sm"
@@ -81,6 +104,7 @@ export function DependenciesCard({ org, checkUid }: DependenciesCardProps) {
             {t("common:edit", { defaultValue: "Edit" })}
           </Link>
         </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         <DependencyEdgeSection

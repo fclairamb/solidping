@@ -17,6 +17,7 @@ import {
   Link2,
   Loader2,
   MapPin,
+  Network,
   Pencil,
   Power,
   Terminal,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  useCheckDependencies,
   useCloneCheck,
   useDeleteCheck,
   useIncidents,
@@ -102,7 +104,11 @@ export function CheckDetailHeader({
   publishOpen: boolean;
   onPublishOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useTranslation(["checks", "common"]);
+  const { t } = useTranslation(["checks", "common", "nav", "dependencies"]);
+  // Same query as the Dependencies card below, so it costs no extra request.
+  const { data: deps } = useCheckDependencies(org, checkUid);
+  const hasDependencies =
+    (deps?.dependsOn?.length ?? 0) > 0 || (deps?.dependedOnBy?.length ?? 0) > 0;
   const navigate = useNavigate();
   const router = useRouter();
   const { user: authUser } = useAuth();
@@ -621,6 +627,20 @@ export function CheckDetailHeader({
                   {t("checks:detail.badges")}
                 </Link>
               </DropdownMenuItem>
+              {hasDependencies && (
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/orgs/$org/dependency-tree"
+                    params={{ org }}
+                    search={{ focus: checkUid }}
+                    title={t("dependencies:viewInTree")}
+                    data-testid="check-dependency-tree-link"
+                  >
+                    <Network className="mr-2 h-4 w-4" />
+                    {t("nav:dependencyTree")}
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link
                   to="/orgs/$org/checks/$checkUid/history"
