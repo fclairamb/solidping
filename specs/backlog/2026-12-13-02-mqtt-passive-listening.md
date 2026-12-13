@@ -104,8 +104,8 @@ uuid and timestamp columns and `integer` for `connected`. The down file drops th
 - `listening_since` is NULL while nobody is subscribed. It is set when the holder's subscriptions
   are in place and reset to NULL on a takeover, which is what lets the evaluator tell silence from
   a gap.
-- `lease_worker_uid` references `workers`. Phase B decides how an agent holds a lease (its region
-  has a single holder per agent connection); no schema change is expected for it.
+- `lease_worker_uid` references `workers`. An agent holds a lease under the worker row it already
+  has (see "Worker and agent implementation"), so phase B needs no schema change.
 - The link from a check to its listener is not stored: the framework recomputes the endpoint key
   from the check config, so no column is added to `checks`.
 
@@ -130,7 +130,7 @@ once, in a `checklistener` package, and MQTT is its first driver:
 
 - The **framework** owns the `check_listeners` table and its leases, the reconcile pass and its
   interval, the grouping of checks by endpoint, the signal flush and its rate bound, the
-  `listening_since` bookkeeping, the per-organization limit, the metrics and the agent frames.
+  `listening_since` bookkeeping, the per-organization limit, the metrics and the agent routes.
 - A **driver** is registered per listener type and implements a small interface: the endpoint key
   of a check, `Open(endpoint)`, `Sync(subscriptions)`, `Close()`, and a callback that hands the
   framework each accepted message with its verdict.
@@ -140,14 +140,67 @@ once, in a `checklistener` package, and MQTT is its first driver:
 Settings, table, metrics and the entitlement limit carry no `mqtt` in their name. Only the config
 keys of the check and the driver are MQTT-specific.
 
+### Worker and agent implementation
+
+A listener is neither a check job nor a worker task. A check job runs and ends. A worker task
+(`workertasks`, spec 2026-10-22-02) is the closest existing mechanism, but it is built for finite
+work cut in slices: `Step` hands the task back to any worker, a heartbeat carries no data, its
+slots are shared with crawls, a slice is given up after three claims, and its parent must be a
+check or a job. What is reused is its **pattern and plumbing**: the worker pulls and the server
+never pushes, one loop runs in workers and agents alike, and only the client differs.
+
+**One loop, two clients.** `checklistener.Loop` starts next to the task loop in every process
+that has at least one driver. It talks to the server through a `Client` interface with two
+implementations, as `tasks.Client` has: `DirectClient` (cloud worker, calls the service
+in-process) and `HTTPClient` (agent, signed POSTs with the agent's key, never the WebSocket).
+
+**Two calls.**
+
+| Call | When | Worker sends | Server does and answers |
+|---|---|---|---|
+| `Sync` | every reconcile interval, and at once on a hint | the listeners it holds, each with the revision it runs | In one transaction: creates the missing `check_listeners` rows for the enabled listening checks in the worker's scope, takes or renews the leases, and returns the listeners to hold (endpoint, credentials, subscriptions per check, revision) and those to drop |
+| `Report` | every flush interval, and at once on a change of verdict or of connection state | signals (each with its own time), `connected`, `lastError`, `listeningSince` | Checks the lease (fenced update), writes the signals as result rows through the path heartbeat beats use, updates the row. Answers "gone" when the lease is lost: the worker closes that listener |
+
+The reconcile pass is therefore the `Sync` call. The server builds the wanted set; the worker
+never reads checks by itself, which is what lets the same code run in an agent with no database.
+
+- **Scope** is the worker-task rule (`WorkerIdentity`): a cloud worker serves every organization
+  of its public region and never a private one; an agent serves its own organization in its exact
+  region.
+- **Capacity**: a process holds at most `SP_LISTENERS_MAX_PER_WORKER` listeners (default 200).
+  `Sync` takes no new lease beyond it, so the load spreads over the workers of a region.
+- **Revision**: a hash of what the server would send for a listener (endpoint, settings,
+  subscriptions). It is computed at each `Sync`, not stored: the worker sends the one it runs and
+  gets the full assignment back only when it differs.
+- **Hints**: an in-process worker runs `Sync` at once on a check or integration change event. An
+  agent does it on the "jobs available" frame it already receives. Without a hint, a change
+  waits for the next interval.
+- **Credentials**: in-process, the resolved settings are merged in memory. For an agent they are
+  sealed to its region, as a check's secrets are, and never cross the wire in clear.
+- **Capability**: a process advertises `listen-<type>` for each driver it has (`listen-mqtt`).
+  The server offers a listener only to a worker that advertises its type. An agent that predates
+  the feature never syncs, and its checks read "Not monitored".
+- **Agent routes**: `POST /api/v1/agent/listeners/sync` and
+  `POST /api/v1/agent/listeners/:uid/report`, in a `handlers/agentlisteners` package modelled on
+  `handlers/agenttasks` (same signature check, 404 from an old server read as "not supported").
+- **Lease owner**: `lease_worker_uid` is the worker row an agent already has, the one its check
+  jobs are leased under.
+- **Server link lost**: an agent keeps its broker connection and buffers signals (bounded). If its
+  lease is still its own when the link returns, it reports them with their times and nothing was
+  missed. If another agent took the lease, its report is answered "gone" and it drops them.
+- **Shutdown**: the loop sends a last `Report` and releases its leases, so a standby takes over at
+  its next `Sync` instead of waiting for the lease to expire.
+
+Drivers register at startup, like `tasks.Register`. A driver is the only type-specific code in
+the process: the loop owns the batching of signals, the flush, the buffer and the calls.
+
 ### MQTT driver
 
 Runs inside the check worker (in-process workers in phase A, agents in phase B).
 
-- **Reconcile** (framework) at every reconcile interval (30 s by default, see "Reconcile
-  interval") and on check or integration change events: load the enabled
-  listener-backed checks of the worker's regions, group them by endpoint, take or renew the
-  leases, then open, update or close connections and subscriptions to match.
+- **Reconcile** (framework): at every reconcile interval (30 s by default, see "Reconcile
+  interval") and on a hint, the loop calls `Sync`, then the driver opens, updates or closes
+  connections and subscriptions to match what the server returned.
 - **One connection per organization and broker**, never shared between organizations. Clean
   session, QoS 0, client ID `solidping-<worker slug>-<hash>`, paho auto-reconnect, resubscribe in
   the connect handler. Dials go through the worker's egress guard and the incoming packet cap
@@ -280,10 +333,11 @@ The check page shows the listener state (connected since, last error) from `chec
 - **A2. Connection reuse.** The connection manager shared with the `mqtt` check in subscribe
   mode, in-process and on agents (it needs no protocol change: the pool lives in the process that
   runs the job). Can ship before or after A, the manager is the common piece.
-- **B. Agents.** The listener inside the agent, for LAN brokers on the hosted service. New agent
-  protocol frames: listener assignments (public config plus region-sealed credentials) down,
-  signals up. An agent that predates them does not advertise the capability, and the check reads
-  "Not monitored" there. Android agent: a later look, a phone may not keep a connection open.
+- **B. Agents.** The listener inside the agent, for LAN brokers on the hosted service. The loop
+  and the drivers are the ones of phase A: this phase adds the `HTTPClient`, the two signed
+  routes, the sealing of credentials to the agent's region and the signal buffer. An agent that
+  predates it does not advertise the capability, and the check reads "Not monitored" there.
+  Android agent: a later look, a phone may not keep a connection open.
 - **C. Extras.** Uptime Kuma import of its MQTT monitors into this type where they fit; Home
   Assistant discovery of the listening checks through the MQTT channel.
 
