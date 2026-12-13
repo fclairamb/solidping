@@ -93,4 +93,5 @@ explicit host settings and runs on an agent. The docs say so.
 
 ## Out of scope
 
-Passive listening ("no message for X"): `specs/backlog/2026-12-13-02-mqtt-passive-listening.md`.
+Passive listening ("no message for X"):
+`specs/backlog/2026-12-13-07-mqtt-listening-through-a-broker-check.md`.
