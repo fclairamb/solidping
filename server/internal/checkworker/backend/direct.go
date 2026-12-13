@@ -165,6 +165,8 @@ func (b *DirectBackend) mergeClaimedSecrets(
 				continue
 			}
 
+			b.attachBrokerListeners(ctx, job)
+
 			out = append(out, job)
 
 			continue
@@ -329,8 +331,20 @@ func (b *DirectBackend) SubmitResult(
 	}
 
 	releaseStart := time.Now()
+
+	// A broker check's job stays with the worker that keeps its connection
+	// (spec 2026-12-13-07). A no-op for every other job.
+	b.updateStickyWorker(ctx, job, workerUID, req)
+
 	releaseErr := b.releaseAfterResult(ctx, job, workerUID, req)
 	prommetrics.RecordCheckStage("release_lease", time.Since(releaseStart).Seconds())
+
+	// What the listening checks heard is recorded only by the worker that
+	// still held the job: a worker that lost it has lost the connection's
+	// turn with it.
+	if releaseErr == nil && len(req.Signals) > 0 {
+		b.recordBrokerSignals(ctx, job, req)
+	}
 
 	if saveErr != nil {
 		return fmt.Errorf("failed to save result: %w", saveErr)

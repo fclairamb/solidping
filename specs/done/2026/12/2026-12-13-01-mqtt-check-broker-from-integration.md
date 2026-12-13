@@ -195,6 +195,6 @@ change.
 ## Out of scope
 
 - Passive listening ("no message for X"):
-  `specs/backlog/2026-12-13-07-mqtt-listening-through-a-broker-check.md`.
+  `specs/done/2026/12/2026-12-13-07-mqtt-listening-through-a-broker-check.md`.
 - Moving `freebox_line` to the same overlay.
 - Other integration types as a source of check settings.

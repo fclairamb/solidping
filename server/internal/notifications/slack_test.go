@@ -350,6 +350,12 @@ func (m *mockDBService) ListChecksByTunnelCheckUID(
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListChecksByBrokerCheckUID(
+	_ context.Context, _, _ string,
+) ([]*models.Check, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) UpdateCheck(_ context.Context, _ string, _ *models.CheckUpdate) error {
 	panic("not implemented")
 }

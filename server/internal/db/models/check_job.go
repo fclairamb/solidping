@@ -32,7 +32,12 @@ type CheckJob struct {
 	LeaseWorkerUID *string            `bun:"lease_worker_uid"`
 	LeaseExpiresAt *time.Time         `bun:"lease_expires_at"`
 	LeaseStarts    int                `bun:"lease_starts,notnull"`
-	UpdatedAt      time.Time          `bun:"updated_at,notnull,default:current_timestamp"`
+	// StickyWorkerUID is the worker that holds the kept connection of a
+	// broker check (an `mqtt` check with shareConnection, spec 2026-12-13-07).
+	// While it is set, only that worker may claim the job until scheduled_at
+	// plus the lease margin. NULL for every other job.
+	StickyWorkerUID *string   `bun:"sticky_worker_uid"`
+	UpdatedAt       time.Time `bun:"updated_at,notnull,default:current_timestamp"`
 
 	// Cost-aware, plan-weighted scheduling (spec 2026-06-30-09).
 	//
@@ -126,6 +131,14 @@ type CheckJob struct {
 	// resolved to (issue #1410). The worker masks them in the result like a
 	// resolved reference. Transient, never persisted, serialized or logged.
 	OverlaySecretValues []string `bun:"-" json:"-"`
+
+	// KeepsConnection and BrokerListeners are set at the claim boundary for
+	// the job of a broker check (an `mqtt` check with shareConnection, spec
+	// 2026-12-13-07): the run keeps its connection, and serves the listening
+	// checks attached to it. Transient, in-process only: a deported agent runs
+	// such a check on a connection per run.
+	KeepsConnection bool                        `bun:"-" json:"-"`
+	BrokerListeners []checkerdef.BrokerListener `bun:"-" json:"-"`
 
 	// DisplayURL is config["url"] rendered for the stored result: `${var:…}`
 	// replaced by this run's generated values, `${env:…}` / `${param:…}` left

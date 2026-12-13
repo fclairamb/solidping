@@ -5,7 +5,7 @@ title: Check Types
 
 # Check Types
 
-SolidPing supports **47 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
+SolidPing supports **48 check types** across multiple categories for monitoring your services. Each check type has specific configuration options and validation capabilities.
 
 <!--
   Keep this number equal to the number of `###` sections above "Common Options"
@@ -1446,6 +1446,73 @@ config:
   an agent.
 - `sp checks validate` applies the exclusivity rule offline; that the integration exists is checked
   by `POST /api/v1/orgs/:org/checks/validate` only, as for `${param:}` references.
+
+**Usable by other checks** (`shareConnection: true`) makes the check keep its connection to the
+broker open between runs, instead of opening a new one each time. Each run then probes the
+broker on that connection, and reports `connectionReused`, `connectedSince` and the number of
+[listening checks](#mqtt-listening) attached to it (`attachedChecks`). The connection is opened
+again when it drops, when the check's settings change, or when the check has not run for two
+periods.
+
+| Constraint | Detail |
+|------------|--------|
+| Regions | Only the regions of SolidPing's own workers. A check that runs on a [private location](./private-locations.md) cannot share its connection yet |
+| Client ID | Left empty, SolidPing generates one per connection. A fixed `clientId` works with one region only: a broker allows one connection per client ID |
+| Broker from an integration | Combines with `connectionUid`: a change on the integration reopens the connection at the next run |
+| Deleting, or turning the option off | Refused while listening checks use the check: move or delete them first |
+
+### MQTT listening {#mqtt-listening}
+
+A passive check (`mqtt-listen`) that alerts when a topic stays silent: "no message on
+`sensors/boiler/temperature` for 15 minutes". It has no broker settings of its own. It listens on
+the connection of an [MQTT check](#mqtt) that has **Usable by other checks** turned on, its
+**broker check**, so one connection per region serves up to 200 listening checks.
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `brokerCheckUid` | The MQTT check it listens through (same organization, `shareConnection` on) | - (required) |
+| `topic` | Topic filter, `+` and `#` allowed | `sensors/+/temperature` |
+| Period | The longest silence allowed | `15m` |
+| `waitForPath` | Ignore messages that are not JSON or lack this JSONPath | `$.temperature` |
+| `jsonPathAssertions` | The HTTP check's assertion tree, applied to each accepted message | `$.temperature` lt `90` |
+| `outputPaths` | JSONPaths whose values each result keeps, instead of the whole message | `[$.temperature]` |
+| `countRetained` | Count a retained message as a message. Off by default: a broker replays it to every new subscription, however old it is | `false` |
+
+Like a [heartbeat check](#heartbeat), a listening check has no regions and its history holds two
+kinds of rows: one **signal** each time its broker check runs and a message arrived since the
+previous run (the latest message, its `receivedAt` time and `messagesSinceLastSignal`), and the
+**verdict** SolidPing writes every minute:
+
+| Situation | Status | Message |
+|-----------|--------|---------|
+| A message arrived within the period | up | `Message on time` |
+| The last message failed its assertions | down | `Last message failed its assertions` |
+| No message yet, but the connection has been listening for less than the period | up | `Listening on <topic>` |
+| Silence for longer than the period | down | `No message on <topic> for <duration>` |
+| Nothing is listening | error | `Not listening: <reason>` |
+
+**Timings.** A message is recorded when the broker check next runs, not when it arrives, so:
+
+- the silence alert comes after the listening check's period **plus one period of the broker
+  check**. With a 15 minute period and a broker check every minute, that is 16 minutes;
+- keep the listening period at least three times the broker check's period. The form warns when
+  it is tighter;
+- silence is counted from the moment the connection started listening on the topic, so a new
+  check, or a connection that was just reopened, is given a full period before it alerts.
+
+**Not listening** is an error, not a down, and never the silence alert: SolidPing cannot tell
+whether the device is silent when it is not listening. It is reported when the broker check is
+paused, deleted, down, has stopped running or no longer shares its connection, and the reason is
+in the message. The broker check's own incident tells you the broker is unreachable.
+
+A broker check with several regions listens once per region, and a message heard by any of them
+counts. The roundtrip messages that MQTT checks publish are ignored by listening checks, so a
+filter as wide as `#` does not stay up because of SolidPing's own probes.
+
+Prometheus metrics: `solidping_broker_connections{state}`,
+`solidping_broker_connections_opened_total`, `solidping_broker_messages_total`,
+`solidping_broker_signals_total` and `solidping_broker_takeovers_total` (a kept connection moved
+to another worker).
 
 ## Telephony
 

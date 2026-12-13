@@ -390,6 +390,9 @@ its `maxChecksPerMinute` cap, so executions would be skipped; passive types are
 exempt). `ORG_RATE_OVER_LIMIT` is deliberately never blocking — an over-limit
 org has to be able to edit its way back under the cap — and it is the frontend's
 cue to link to the check scheduling page.
+`LISTEN_PERIOD_TIGHT` on the `period` field of an `mqtt-listen` check reports a
+period shorter than three periods of its broker check (messages are recorded
+when the broker check runs).
 
 **One validator, two callers.** The config-level rules (uniform timeout cap,
 address family, tunnel reference, SMTP send-mode) live in one list that both

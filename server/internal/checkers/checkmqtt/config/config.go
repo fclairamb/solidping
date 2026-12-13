@@ -98,6 +98,10 @@ type MQTTConfig struct {
 	// OutputPaths (subscribe mode) are JSONPaths: when set, the result keeps
 	// only their values instead of the whole message.
 	OutputPaths []string `json:"outputPaths,omitempty" jsonschema:"maxItems=32"`
+	// ShareConnection ("Usable by other checks") makes the check a broker
+	// check: it keeps its connection between runs, and `mqtt-listen` checks
+	// listen through it (spec 2026-12-13-07).
+	ShareConnection bool `json:"shareConnection,omitempty"`
 }
 
 // IsSubscribe reports whether the check reads messages instead of a round trip.
@@ -196,6 +200,12 @@ func (c *MQTTConfig) subscribeFromMap(configMap map[string]any) error {
 		c.VerifySsl = &v
 	} else if configMap[keyVerifySsl] != nil {
 		return checkerdef.NewConfigError(keyVerifySsl, "must be a boolean")
+	}
+
+	if v, ok := configMap[checkerdef.ShareConnectionConfigKey].(bool); ok {
+		c.ShareConnection = v
+	} else if configMap[checkerdef.ShareConnectionConfigKey] != nil {
+		return checkerdef.NewConfigError(checkerdef.ShareConnectionConfigKey, "must be a boolean")
 	}
 
 	if raw := configMap[keyJSONPathAssertions]; raw != nil {
@@ -313,6 +323,10 @@ func (c *MQTTConfig) addSubscribeConfig(cfg map[string]any) {
 
 	if len(c.OutputPaths) > 0 {
 		cfg[keyOutputPaths] = c.OutputPaths
+	}
+
+	if c.ShareConnection {
+		cfg[checkerdef.ShareConnectionConfigKey] = true
 	}
 }
 

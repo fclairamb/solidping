@@ -68,11 +68,24 @@ type KeepAlive struct {
 	entry *keepAliveEntry
 }
 
+// keepAliveEntry is one kept connection of the registry. The registry has two
+// classes of entry that share its map, its sweep and its discard, and nothing
+// of their policy (spec 2026-12-13-07):
+//   - evictable (HTTP `reuseConnections`): a cache. Rebuilt at keepAliveMaxAge,
+//     dropped after keepAliveIdleEviction without a probe;
+//   - pinned (a broker check, see pinned.go): state. It has no max age, and is
+//     closed only when its check stopped running for idleLimit.
 type keepAliveEntry struct {
 	transport http.RoundTripper
 	close     func()
 	proxy     func(*http.Request) (*url.URL, error)
 	created   time.Time
+
+	// pinned entries only.
+	pinned    bool
+	idleLimit time.Duration
+	conn      PinnedConn
+	tag       string
 
 	mu       sync.Mutex
 	lastUsed time.Time
@@ -84,6 +97,10 @@ type keepAlivePool struct {
 	entries   map[string]*keepAliveEntry
 	lastSweep time.Time
 	now       func() time.Time
+
+	// sweepStop stops the background sweep of pinned entries. It is nil when
+	// no sweep runs, which is whenever the registry holds no pinned entry.
+	sweepStop chan struct{}
 }
 
 var defaultKeepAlivePool = &keepAlivePool{ //nolint:gochecknoglobals // process-wide pool, like checkTransport
@@ -148,6 +165,13 @@ func (p *keepAlivePool) sweepLocked(now time.Time) {
 		return
 	}
 
+	p.sweepNowLocked(now)
+}
+
+// sweepNowLocked closes every entry idle for longer than its class allows:
+// keepAliveIdleEviction for an evictable entry, its own idleLimit for a pinned
+// one.
+func (p *keepAlivePool) sweepNowLocked(now time.Time) {
 	p.lastSweep = now
 
 	for key, entry := range p.entries {
@@ -155,7 +179,12 @@ func (p *keepAlivePool) sweepLocked(now time.Time) {
 		idle := now.Sub(entry.lastUsed)
 		entry.mu.Unlock()
 
-		if idle >= keepAliveIdleEviction {
+		limit := keepAliveIdleEviction
+		if entry.pinned {
+			limit = entry.idleLimit
+		}
+
+		if idle >= limit {
 			delete(p.entries, key)
 			entry.close()
 		}

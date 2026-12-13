@@ -2220,9 +2220,10 @@ paths:
         is reported in `skipped` with a code and the others are still deleted.
         Codes: `not_found` (also a check of another organization), `read_only`
         (demo), `internal`, `managed` (carries the `solidping-managed` label,
-        the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun`
-        evaluates every check and deletes nothing. Same permission as a single
-        delete.
+        the next apply would recreate it), `tunnel_in_use`, `broker_in_use`
+        (an `mqtt` check that `mqtt-listen` checks listen through), `error`.
+        `dryRun` evaluates every check and deletes nothing. Same permission as
+        a single delete.
       operationId: bulkDeleteChecks
       security:
         - bearerAuth: []
@@ -2265,7 +2266,7 @@ paths:
                         checkUid: {type: string}
                         code:
                           type: string
-                          enum: [not_found, read_only, internal, managed, tunnel_in_use, error]
+                          enum: [not_found, read_only, internal, managed, tunnel_in_use, broker_in_use, error]
                         detail: {type: string}
         "400":
           description: No check, or more than 1000 entries in `checkUids`
@@ -14328,7 +14329,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, mqtt-listen, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type. Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -15016,7 +15017,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, mqtt-listen, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -15410,7 +15411,7 @@ components:
           type: string
           # Every registered check type (checkerdef.ListCheckTypes), pinned by
           # TestCheckTypeEnumsMatchTheRegistry.
-          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
+          enum: [http, tcp, icmp, dns, heartbeat, email, domain, ssl, smtp, udp, ssh, pop3, imap, websocket, postgresql, ftp, sftp, js, mysql, redis, mongodb, mssql, oracle, clickhouse, grpc, kafka, mqtt, mqtt-listen, a2s, minecraft, rabbitmq, snmp, docker, systemd, host, browser, freebox_line, dnsbl, sip, kubernetes, ntp, rdp, vnc, socks5, prometheus, private-location, crawl, health, vendor-status, sleep]
           description: >-
             Check type (auto-inferred from URL if not provided). Built-in check types are enumerated. A deployment may also accept and return plugin check types, always `x-` prefixed (e.g. `x-gopher`, spec 2026-10-17-05): they are not listed because they depend on the server's plugin directory and on the organization's agents, so a client must accept an unlisted `x-` value.
         config:
@@ -15819,7 +15820,11 @@ components:
             checks-per-minute demand over its `maxChecksPerMinute` cap, so some
             executions would be skipped; it never blocks, precisely because an
             over-limit organization has to be able to edit its way back under
-            the cap. Passive check types (heartbeat, email) are exempt from it.
+            the cap. Passive check types (heartbeat, email, mqtt-listen) are
+            exempt from it. `LISTEN_PERIOD_TIGHT` on the `period` field of an
+            `mqtt-listen` check reports a period shorter than three periods of
+            its broker check: messages are recorded when the broker check
+            runs, so a tight period alerts on one late run.
           items:
             $ref: "#/components/schemas/ValidationErrorField"
 

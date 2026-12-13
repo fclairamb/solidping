@@ -292,7 +292,8 @@ func TestPassiveCheckTypesMatchesIsPassive(t *testing.T) {
 	}
 
 	// Every registered type IsPassive accepts is listed, and nothing more:
-	// heartbeat, email and the private-location monitor (spec 2026-09-25-05).
+	// heartbeat, email, the private-location monitor (spec 2026-09-25-05) and
+	// the check that listens through a broker check (spec 2026-12-13-07).
 	passive := 0
 
 	for _, checkType := range checkerdef.ListCheckTypes(nil) {
@@ -302,7 +303,8 @@ func TestPassiveCheckTypesMatchesIsPassive(t *testing.T) {
 	}
 
 	r.Len(checkerdef.PassiveCheckTypes(), passive)
-	r.Len(checkerdef.PassiveCheckTypes(), 3)
+	r.Len(checkerdef.PassiveCheckTypes(), 4)
 	r.True(checkerdef.CheckTypePrivateLocation.IsPassive())
+	r.True(checkerdef.CheckTypeMQTTListen.IsPassive())
 	r.False(checkerdef.CheckTypeHTTP.IsPassive())
 }

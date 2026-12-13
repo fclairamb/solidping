@@ -200,6 +200,7 @@ export const checkTypes: {
   { value: "grpc", label: "gRPC", description: "Check gRPC service health" },
   { value: "kafka", label: "Kafka", description: "Check Kafka cluster health" },
   { value: "mqtt", label: "MQTT", description: "Check MQTT broker connectivity" },
+  { value: "mqtt-listen", label: "MQTT listening", description: "Alert when an MQTT topic stays silent" },
   { value: "a2s", label: "A2S Game Server", description: "Monitor Source engine game servers via A2S" },
   { value: "minecraft", label: "Minecraft", description: "Monitor Minecraft servers (Java + Bedrock)" },
   { value: "rabbitmq", label: "RabbitMQ", description: "Check RabbitMQ server health" },
@@ -1261,8 +1262,15 @@ const showSlugFromNameOffer =
         : {}),
       slug,
       // Passive checks have no probe cadence, so their "expected interval" is
-      // not a schedule and must not be projected against the rate cap.
-      period: isPassiveCheckType(type) ? undefined : period,
+      // not a schedule and must not be projected against the rate cap. A
+      // listening check still sends it: the server compares it with the period
+      // of its broker check (LISTEN_PERIOD_TIGHT), and exempts it from the cap.
+      period:
+        type === "mqtt-listen"
+          ? formatPeriod(periodValue, periodUnit)
+          : isPassiveCheckType(type)
+            ? undefined
+            : period,
       enabled,
       // On edit, the check must not collide with its own slug, and the rate
       // projection must replace its stored row rather than add a second one.
@@ -1297,6 +1305,12 @@ const showSlugFromNameOffer =
   const rateWarning = findFinding(
     fieldWarnings,
     VALIDATION_CODES.orgRateOverLimit,
+  );
+  // Advisory (spec 2026-12-13-07): a listening check whose period is too close
+  // to the period of its broker check, which is when messages are recorded.
+  const listenPeriodWarning = findFinding(
+    fieldWarnings,
+    VALIDATION_CODES.listenPeriodTight,
   );
 
   // Advisory: a browser check that no worker can run. The API message names
@@ -1581,10 +1595,11 @@ const showSlugFromNameOffer =
           escalationPolicyUid || (mode === "edit" ? "" : undefined),
         period: isPassiveCheckType(type) ? formatPeriod(periodValue, periodUnit) : period,
         // Passive edits omit config: heartbeat has no editable key and a
-        // private location's region is read-only. Email is the exception, its
-        // sender-authentication options live in config. The server keeps the
-        // stored token when a PATCH leaves it out.
-        ...(isPassiveCheckType(type) && type !== "email" && mode === "edit"
+        // private location's region is read-only. Email is an exception, its
+        // sender-authentication options live in config, and so is a listening
+        // check (broker check, topic, assertions). The server keeps the stored
+        // token when a PATCH leaves it out.
+        ...(isPassiveCheckType(type) && type !== "email" && type !== "mqtt-listen" && mode === "edit"
           ? {}
           : { config: submittedConfig }),
         // Automatic placement sends the count and lets the server choose the
@@ -2185,8 +2200,21 @@ const showSlugFromNameOffer =
                     </AlertDescription>
                   </Alert>
                 )}
+                {listenPeriodWarning && (
+                  <Alert
+                    variant="warning"
+                    className="mt-2"
+                    data-testid="check-listen-period-warning"
+                  >
+                    <AlertTriangle />
+                    <AlertDescription>{listenPeriodWarning.message}</AlertDescription>
+                  </Alert>
+                )}
                 {type === "heartbeat" && (
                   <p className="text-xs text-muted-foreground">{t("form.heartbeatIntervalHint")}</p>
+                )}
+                {type === "mqtt-listen" && (
+                  <p className="text-xs text-muted-foreground">{t("form.mqttListenIntervalHint")}</p>
                 )}
                 {type === "email" && (
                   <p className="text-xs text-muted-foreground">{t("form.emailIntervalHint")}</p>
