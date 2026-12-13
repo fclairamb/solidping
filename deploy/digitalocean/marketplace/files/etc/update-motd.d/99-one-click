@@ -1,0 +1,24 @@
+#!/bin/sh
+# Configured as part of the SolidPing 1-Click image build process
+
+myip=$(hostname -I | awk '{print$1}')
+url=$(sed -n 's/^SP_BASE_URL=//p' /var/lib/solidping/config.env 2>/dev/null | tail -n 1)
+cat <<EOM
+********************************************************************************
+
+Welcome to the SolidPing 1-Click Droplet.
+
+  * Dashboard:   ${url:-http://$myip:4000}
+  * First login: admin@solidping.io, with the password printed once at the
+    first start:  journalctl -u solidping | grep "First login"
+  * HTTPS:       point a domain's A record at $myip, then run
+                 solidping-set-domain status.acme.com
+  * Data:        /var/lib/solidping (SQLite), settings in config.env there
+  * Upgrades:    apt update && apt upgrade
+
+The UFW firewall allows only 22 (SSH), 80, 443 and 4000.
+Docs: https://solidping.io/docs/installation/digitalocean
+
+********************************************************************************
+To delete this message of the day: rm -rf $(readlink -f ${0})
+EOM

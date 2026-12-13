@@ -3,6 +3,7 @@
 # from every `git add`.
 /solidping
 bin/
+!deploy/digitalocean/marketplace/files/usr/local/bin/
 
 # Private stuff
 *.local*
