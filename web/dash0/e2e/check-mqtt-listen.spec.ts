@@ -132,12 +132,16 @@ test.describe("MQTT listening checks", () => {
       "sensors/boiler/temperature",
     );
 
-    // A broker check in use cannot be deleted.
-    const refused = await page.request.delete(
-      `${API_BASE}/api/v1/orgs/test/checks/${broker.uid}`,
-      { headers: { Authorization: `Bearer ${token}` } },
+    // A broker check in use cannot be deleted, and the dashboard says which
+    // check uses it.
+    await page.getByTestId("check-more-actions").click();
+    await page.getByTestId("check-delete-item").click();
+    await expect(page.getByTestId("delete-check-dialog")).toBeVisible();
+    await page.getByTestId("delete-check-confirm").click();
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      "used as a broker check by other checks",
     );
-    expect(refused.status()).toBe(409);
+    expect((await getCheck(page, token, broker.uid)).uid).toBe(broker.uid);
 
     // Editing the listening check keeps its configuration.
     await page.goto(`orgs/test/checks/${uid}/edit`);

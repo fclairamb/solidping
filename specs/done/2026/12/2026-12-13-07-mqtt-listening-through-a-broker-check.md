@@ -342,8 +342,9 @@ Delivered for in-process workers. What differs from the proposal above, and why:
   re-enabled one, a changed topic or a reopened connection each get a full period. The check's
   `updated_at` could not serve: status tracking bumps it.
 - **One broker period of tolerance.** A message is on record when the broker check's next run
-  ends, so the silence alert comes after the listening period plus one broker period. The
-  validate endpoint warns (`LISTEN_PERIOD_TIGHT`) under three broker periods; the write path
+  ends, so a topic counts as silent after the listening period plus one broker period. The
+  verdict is written once per period, like a heartbeat's, so the check goes down between that
+  delay and one listening period later. The validate endpoint warns (`LISTEN_PERIOD_TIGHT`) under three broker periods; the write path
   does not refuse it.
 - **Signals are written at submit time**, with the message time in `receivedAt`, and only when
   the job release succeeded: the signals of a lost job are dropped.

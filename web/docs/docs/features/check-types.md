@@ -1450,7 +1450,7 @@ the connection of an [MQTT check](#mqtt) that has **Usable by other checks** tur
 Like a [heartbeat check](#heartbeat), a listening check has no regions and its history holds two
 kinds of rows: one **signal** each time its broker check runs and a message arrived since the
 previous run (the latest message, its `receivedAt` time and `messagesSinceLastSignal`), and the
-**verdict** SolidPing writes every minute:
+**verdict** SolidPing writes once per period:
 
 | Situation | Status | Message |
 |-----------|--------|---------|
@@ -1462,17 +1462,26 @@ previous run (the latest message, its `receivedAt` time and `messagesSinceLastSi
 
 **Timings.** A message is recorded when the broker check next runs, not when it arrives, so:
 
-- the silence alert comes after the listening check's period **plus one period of the broker
-  check**. With a 15 minute period and a broker check every minute, that is 16 minutes;
+- a topic counts as silent after the listening check's period **plus one period of the broker
+  check**. The verdict is written once per period, so the check goes down at the first verdict
+  after that: with a 15 minute period and a broker check every minute, between 16 and 31 minutes
+  after the last message. A message that arrives brings the check back up when the broker check
+  next runs;
+- like every check, it then shows **Validating** and opens its [incident](./incidents.md) when
+  the silence lasts for the confirmation period (2 minutes by default);
+- a new check that has never received a message stays pending for its first two periods, like a
+  [heartbeat check](#heartbeat);
 - keep the listening period at least three times the broker check's period. The form warns when
   it is tighter;
 - silence is counted from the moment the connection started listening on the topic, so a new
   check, or a connection that was just reopened, is given a full period before it alerts.
 
-**Not listening** is an error, not a down, and never the silence alert: SolidPing cannot tell
+**Not listening** is an `error` result, never the silence message: SolidPing cannot tell
 whether the device is silent when it is not listening. It is reported when the broker check is
 paused, deleted, down, has stopped running or no longer shares its connection, and the reason is
-in the message. The broker check's own incident tells you the broker is unreachable.
+in the message. Like any failing check, the listening check then shows Down and opens its own
+incident. To be paged once, for the broker, when it goes down, make each listening check
+[depend on](./check-dependencies.md) its broker check.
 
 A broker check with several regions listens once per region, and a message heard by any of them
 counts. The roundtrip messages that MQTT checks publish are ignored by listening checks, so a

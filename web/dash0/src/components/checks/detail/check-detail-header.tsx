@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ApiError } from "@/api/client";
 import {
   useCheckDependencies,
   useCloneCheck,
@@ -176,8 +177,15 @@ export function CheckDetailHeader({
       await deleteCheck.mutateAsync(checkUid);
       toast.success(t("checks:toast.deleted"));
       navigate({ to: "/orgs/$org/checks", params: { org } });
-    } catch {
-      toast.error(t("checks:detail.toast.deleteFailed"));
+    } catch (err) {
+      // A refused delete (409) says why: the check is a tunnel or a broker
+      // check that others use, and the server names them.
+      toast.error(t("checks:detail.toast.deleteFailed"), {
+        description:
+          err instanceof ApiError && err.status === 409
+            ? err.message
+            : undefined,
+      });
     }
   };
 
@@ -727,6 +735,7 @@ export function CheckDetailHeader({
                 <AlertDialogAction
                   onClick={handleDelete}
                   variant="destructive"
+                  data-testid="delete-check-confirm"
                 >
                   {deleteCheck.isPending ? (
                     <>
