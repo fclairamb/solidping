@@ -24,7 +24,8 @@ h3{font-size:15px;margin:20px 0 6px}.meta{color:#64748b;font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
 th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:6px 8px;vertical-align:top}
 th{color:#64748b;font-weight:600}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:12px}
-.incident{page-break-inside:avoid;margin-bottom:24px}.postmortem{background:#f8fafc;border-left:3px solid #cbd5e1;padding:4px 16px}
+.incident{page-break-inside:avoid;margin-bottom:24px}
+.postmortem{background:#f8fafc;border-left:3px solid #cbd5e1;padding:4px 16px}
 @media print{body{background:#fff;padding:0}main{border:0;padding:0}}`
 
 // fileDescription is a README line: what a file holds and the Annex A controls
@@ -90,6 +91,7 @@ var packFiles = []fileDescription{
 	},
 }
 
+//nolint:gochecknoglobals // parsed once, immutable
 var readmeTemplate = template.Must(template.New("readme").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Evidence pack - {{.OrgName}}</title>
 <style>` + pageStyle + `</style></head><body><main>
@@ -108,7 +110,7 @@ RFC 3339.</p>
 </main></body></html>
 `))
 
-func (s *Service) writeREADME(pw *packWriter, pack *Pack) error {
+func (s *Service) writeREADME(archive *packWriter, pack *Pack) error {
 	loc := pack.Params.Location
 	stamp := func(value time.Time) string { return value.In(loc).Format("2006-01-02 15:04 MST") }
 
@@ -126,7 +128,7 @@ func (s *Service) writeREADME(pw *packWriter, pack *Pack) error {
 		return fmt.Errorf("render readme: %w", err)
 	}
 
-	return pw.addBytes(fileREADME, buf.Bytes())
+	return archive.addBytes(fileREADME, buf.Bytes())
 }
 
 type timelineLine struct {
@@ -148,6 +150,7 @@ type incidentView struct {
 	Postmortem   template.HTML
 }
 
+//nolint:gochecknoglobals // parsed once, immutable
 var incidentsTemplate = template.Must(template.New("incidents").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Incidents - {{.OrgName}}</title>
 <style>` + pageStyle + `</style></head><body><main>
@@ -182,7 +185,7 @@ var incidentsTemplate = template.Must(template.New("incidents").Parse(`<!doctype
 const timelineLimit = 1000
 
 func (s *Service) writeIncidentsHTML(
-	ctx context.Context, pw *packWriter, dir *directory, pack *Pack, incidents []*models.Incident,
+	ctx context.Context, archive *packWriter, dir *directory, pack *Pack, incidents []*models.Incident,
 ) error {
 	loc := pack.Params.Location
 	stamp := func(value *time.Time) string {
@@ -210,7 +213,7 @@ func (s *Service) writeIncidentsHTML(
 				return fmt.Errorf("render post-mortem of %s: %w", incident.UID, err)
 			}
 
-			view.Postmortem = template.HTML(rendered.String()) //nolint:gosec // sanitized by goldmark
+			view.Postmortem = template.HTML(rendered.String()) // sanitized by goldmark
 		}
 
 		timeline, err := s.timeline(ctx, dir, incident, stamp)
@@ -241,7 +244,7 @@ func (s *Service) writeIncidentsHTML(
 		return fmt.Errorf("render incidents: %w", err)
 	}
 
-	return pw.addBytes(fileIncidentsHTM, buf.Bytes())
+	return archive.addBytes(fileIncidentsHTM, buf.Bytes())
 }
 
 func (s *Service) timeline(

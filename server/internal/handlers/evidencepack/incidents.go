@@ -77,9 +77,9 @@ func severityOf(incident *models.Incident) string {
 }
 
 func (s *Service) writeIncidentsCSV(
-	ctx context.Context, pw *packWriter, dir *directory, incidents []*models.Incident,
+	ctx context.Context, archive *packWriter, dir *directory, incidents []*models.Incident,
 ) error {
-	return pw.add(fileIncidentsCSV, func(out io.Writer) error {
+	return archive.add(fileIncidentsCSV, func(out io.Writer) error {
 		writer := csv.NewWriter(out)
 
 		if err := writer.Write(incidentsHeader); err != nil {
@@ -113,7 +113,7 @@ func (s *Service) writeIncidentsCSV(
 }
 
 func (s *Service) writePostmortems(
-	ctx context.Context, pw *packWriter, dir *directory, incidents []*models.Incident,
+	ctx context.Context, archive *packWriter, dir *directory, incidents []*models.Incident,
 ) error {
 	for _, incident := range incidents {
 		if !hasPostmortem(incident) {
@@ -128,7 +128,7 @@ func (s *Service) writePostmortems(
 
 		content := []byte(header + *incident.Postmortem + "\n")
 
-		if err := pw.addBytes(filePostmortems+incident.UID+".md", content); err != nil {
+		if err := archive.addBytes(filePostmortems+incident.UID+".md", content); err != nil {
 			return err
 		}
 	}

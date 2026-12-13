@@ -18,21 +18,21 @@ import (
 // writeAuditLog writes the CSV of the audit log export (spec 2026-12-13-12 of
 // the audit log), same columns, same redaction, same bytes. The export event
 // itself is left out: the pack records its own.
-func (s *Service) writeAuditLog(ctx context.Context, pw *packWriter, pack *Pack) error {
-	from, to := pack.Params.From, pack.Params.To
+func (s *Service) writeAuditLog(ctx context.Context, archive *packWriter, pack *Pack) error {
+	from, until := pack.Params.From, pack.Params.To
 
 	var rows *events.CSVWriter
 
 	err := s.events.ExportEvents(ctx, pack.Org.Slug, &events.ExportOptions{
 		Filters: events.ListEventsOptions{
 			Since:  &from,
-			Until:  &to,
+			Until:  &until,
 			Caller: events.Caller{UserUID: pack.User.UID, SuperAdmin: pack.User.SuperAdmin},
 		},
 		Format:    events.FormatCSV,
 		SkipAudit: true,
 	}, func() error {
-		out, err := pw.open(fileAuditLog)
+		out, err := archive.open(fileAuditLog)
 		if err != nil {
 			return err
 		}
@@ -47,7 +47,7 @@ func (s *Service) writeAuditLog(ctx context.Context, pw *packWriter, pack *Pack)
 		return fmt.Errorf("export audit log: %w", err)
 	}
 
-	return pw.closeEntry()
+	return archive.closeEntry()
 }
 
 // changesHeader is the column list of changes.csv.
@@ -64,13 +64,13 @@ const (
 
 // writeChanges writes the check versions created in the period, then the
 // maintenance windows overlapping it.
-func (s *Service) writeChanges(ctx context.Context, pw *packWriter, dir *directory, pack *Pack) error {
+func (s *Service) writeChanges(ctx context.Context, archive *packWriter, dir *directory, pack *Pack) error {
 	checks, err := s.listChecks(ctx, pack.Org.UID)
 	if err != nil {
 		return err
 	}
 
-	from, to := pack.Params.From, pack.Params.To
+	from, until := pack.Params.From, pack.Params.To
 
 	var versions []*models.CheckVersion
 
@@ -81,7 +81,7 @@ func (s *Service) writeChanges(ctx context.Context, pw *packWriter, dir *directo
 		}
 
 		for _, version := range all {
-			if !version.CreatedAt.Before(from) && version.CreatedAt.Before(to) {
+			if !version.CreatedAt.Before(from) && version.CreatedAt.Before(until) {
 				versions = append(versions, version)
 			}
 		}
@@ -94,7 +94,7 @@ func (s *Service) writeChanges(ctx context.Context, pw *packWriter, dir *directo
 		return err
 	}
 
-	return pw.add(fileChanges, func(out io.Writer) error {
+	return archive.add(fileChanges, func(out io.Writer) error {
 		writer := csv.NewWriter(out)
 
 		if err = writer.Write(changesHeader); err != nil {
@@ -140,7 +140,7 @@ func (s *Service) windowsOverlapping(ctx context.Context, pack *Pack) ([]*models
 		return nil, fmt.Errorf("list maintenance windows: %w", err)
 	}
 
-	from, to := pack.Params.From, pack.Params.To
+	from, until := pack.Params.From, pack.Params.To
 	out := make([]*models.MaintenanceWindow, 0, len(all))
 
 	for _, window := range all {
@@ -152,7 +152,7 @@ func (s *Service) windowsOverlapping(ctx context.Context, pack *Pack) ([]*models
 			}
 		}
 
-		if window.StartAt.Before(to) && end.After(from) {
+		if window.StartAt.Before(until) && end.After(from) {
 			out = append(out, window)
 		}
 	}
@@ -215,13 +215,13 @@ var inventoryHeader = []string{
 
 // writeInventory writes the checks as they are now. The config is never read
 // beyond the target, which is sanitized.
-func (s *Service) writeInventory(ctx context.Context, pw *packWriter, dir *directory) error {
+func (s *Service) writeInventory(ctx context.Context, archive *packWriter, dir *directory) error {
 	checks, err := s.listChecks(ctx, dir.orgUID)
 	if err != nil {
 		return err
 	}
 
-	return pw.add(fileInventory, func(out io.Writer) error {
+	return archive.add(fileInventory, func(out io.Writer) error {
 		writer := csv.NewWriter(out)
 
 		if err = writer.Write(inventoryHeader); err != nil {
@@ -287,13 +287,13 @@ func (s *Service) inventoryRecord(ctx context.Context, dir *directory, check *mo
 
 // writeAccessReview writes the access review as it is now, with the latest
 // completed review on every line.
-func (s *Service) writeAccessReview(ctx context.Context, pw *packWriter, pack *Pack) error {
+func (s *Service) writeAccessReview(ctx context.Context, archive *packWriter, pack *Pack) error {
 	report, err := s.access.Report(ctx, pack.Org.Slug)
 	if err != nil {
 		return fmt.Errorf("access review: %w", err)
 	}
 
-	return pw.add(fileAccessReview, func(out io.Writer) error {
+	return archive.add(fileAccessReview, func(out io.Writer) error {
 		return accessreview.WriteCSVWithReview(out, report.Data, report.LastReview)
 	})
 }

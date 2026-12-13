@@ -49,7 +49,9 @@ func seedPack(t *testing.T) *packEnv {
 	check := models.NewCheck(env.orgUID, "pack-http", "http")
 	name := "Pack HTTP"
 	check.Name = &name
-	check.Config = models.JSONMap{"url": "https://bob:" + packSecretPassword + "@example.com/path?token=" + packSecretToken}
+	check.Config = models.JSONMap{
+		"url": "https://bob:" + packSecretPassword + "@example.com/path?token=" + packSecretToken,
+	}
 	private := packSecretPrivate
 	check.ConfigPrivate = &private
 	sealed := packSecretSealed
@@ -98,11 +100,11 @@ func (e *packEnv) packPath(extra string) string {
 	return "/api/v1/orgs/" + e.orgSlug + "/evidence-pack?" + query.Encode() + extra
 }
 
-func (e *packEnv) download(t *testing.T) (map[string][]byte, []byte) {
+func (e *packEnv) download(t *testing.T) map[string][]byte {
 	t.Helper()
 
 	resp := e.do(http.MethodGet, e.packPath(""), e.jwts[models.MemberRoleAdmin], "", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Equal(t, "application/zip", resp.Header.Get("Content-Type"))
@@ -127,7 +129,7 @@ func (e *packEnv) download(t *testing.T) (map[string][]byte, []byte) {
 		files[entry.Name] = content
 	}
 
-	return files, raw
+	return files
 }
 
 func csvOf(t *testing.T, content []byte) [][]string {
@@ -186,7 +188,7 @@ func TestEvidencePackContent(t *testing.T) {
 	t.Parallel()
 
 	env := seedPack(t)
-	files, _ := env.download(t)
+	files := env.download(t)
 
 	wantFiles := []string{
 		"README.html", "availability.html", "incidents.csv", "incidents.html", "audit-log.csv",
@@ -198,16 +200,23 @@ func TestEvidencePackContent(t *testing.T) {
 
 	// Manifest: every other file, with its size and SHA-256.
 	var manifest struct {
-		Period       struct{ From, To, Timezone string }
-		GeneratedBy  struct{ UID, Email string }
-		Organization struct{ UID, Slug string }
-		Files        []struct {
-			Name   string
-			Bytes  int
-			Sha256 string
-		}
-		SolidpingVersion string
-		Commit           string
+		Period struct {
+			From     string `json:"from"`
+			To       string `json:"to"`
+			Timezone string `json:"timezone"`
+		} `json:"period"`
+		GeneratedBy struct {
+			Email string `json:"email"`
+		} `json:"generatedBy"`
+		Organization struct {
+			Slug string `json:"slug"`
+		} `json:"organization"`
+		Files []struct {
+			Name   string `json:"name"`
+			Bytes  int    `json:"bytes"`
+			SHA256 string `json:"sha256"`
+		} `json:"files"`
+		SolidpingVersion string `json:"solidpingVersion"`
 	}
 
 	require.NoError(t, json.Unmarshal(files["manifest.json"], &manifest))
@@ -219,7 +228,7 @@ func TestEvidencePackContent(t *testing.T) {
 
 	for _, file := range manifest.Files {
 		sum := sha256.Sum256(files[file.Name])
-		require.Equal(t, hex.EncodeToString(sum[:]), file.Sha256, file.Name)
+		require.Equal(t, hex.EncodeToString(sum[:]), file.SHA256, file.Name)
 		require.Len(t, files[file.Name], file.Bytes, file.Name)
 	}
 
@@ -290,7 +299,7 @@ func TestEvidencePackContent(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Len(t, events, 1)
-	require.Contains(t, toJSON(t, events[0].Payload), manifest.Files[0].Sha256)
+	require.Contains(t, toJSON(t, events[0].Payload), manifest.Files[0].SHA256)
 }
 
 func toJSON(t *testing.T, value any) string {
@@ -308,16 +317,22 @@ func TestEvidencePackAuditLogMatchesExport(t *testing.T) {
 	t.Parallel()
 
 	env := seedPack(t)
-	files, _ := env.download(t)
+	files := env.download(t)
 
-	var manifest struct{ Period struct{ From, To string } }
+	var manifest struct {
+		Period struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"period"`
+	}
+
 	require.NoError(t, json.Unmarshal(files["manifest.json"], &manifest))
 
 	query := url.Values{"since": {manifest.Period.From}, "until": {manifest.Period.To}, "format": {"csv"}}
 	resp := env.do(http.MethodGet, "/api/v1/orgs/"+env.orgSlug+"/events/export?"+query.Encode(),
 		env.jwts[models.MemberRoleAdmin], "", nil)
 
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 

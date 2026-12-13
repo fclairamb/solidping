@@ -55,17 +55,15 @@ type Service struct {
 func NewService(
 	dbService db.Service, eventsService *events.Service, accessService *accessreview.Service,
 	builder *uptimereport.Builder,
-) (*Service, error) {
+) *Service {
 	// No base URL: the pack must not point at, or load from, any server.
-	formatter, err := email.NewFormatter()
-	if err != nil {
-		return nil, fmt.Errorf("evidence pack formatter: %w", err)
-	}
+	// NewFormatter only applies its options and never fails.
+	formatter, _ := email.NewFormatter()
 
 	return &Service{
 		db: dbService, events: eventsService, access: accessService, builder: builder,
 		formatter: formatter, now: time.Now,
-	}, nil
+	}
 }
 
 // Now returns the service's clock (the handler clamps "to" with it).
@@ -203,7 +201,7 @@ func (p *packWriter) addBytes(name string, content []byte) error {
 // recorded once every file has been hashed and before the manifest, so it
 // carries the hashes the manifest carries.
 func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
-	pw := newPackWriter(out, pack.GeneratedAt)
+	archive := newPackWriter(out, pack.GeneratedAt)
 
 	dir := newDirectory(s.db, pack.Org.UID)
 
@@ -213,15 +211,15 @@ func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
 	}
 
 	steps := []func() error{
-		func() error { return s.writeREADME(pw, pack) },
-		func() error { return pw.addBytes(fileAvailability, pack.availability) },
-		func() error { return s.writeIncidentsCSV(ctx, pw, dir, incidents) },
-		func() error { return s.writeIncidentsHTML(ctx, pw, dir, pack, incidents) },
-		func() error { return s.writePostmortems(ctx, pw, dir, incidents) },
-		func() error { return s.writeAuditLog(ctx, pw, pack) },
-		func() error { return s.writeChanges(ctx, pw, dir, pack) },
-		func() error { return s.writeInventory(ctx, pw, dir) },
-		func() error { return s.writeAccessReview(ctx, pw, pack) },
+		func() error { return s.writeREADME(archive, pack) },
+		func() error { return archive.addBytes(fileAvailability, pack.availability) },
+		func() error { return s.writeIncidentsCSV(ctx, archive, dir, incidents) },
+		func() error { return s.writeIncidentsHTML(ctx, archive, dir, pack, incidents) },
+		func() error { return s.writePostmortems(ctx, archive, dir, incidents) },
+		func() error { return s.writeAuditLog(ctx, archive, pack) },
+		func() error { return s.writeChanges(ctx, archive, dir, pack) },
+		func() error { return s.writeInventory(ctx, archive, dir) },
+		func() error { return s.writeAccessReview(ctx, archive, pack) },
 	}
 
 	for _, step := range steps {
@@ -230,17 +228,17 @@ func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
 		}
 	}
 
-	if err = pw.closeEntry(); err != nil {
+	if err = archive.closeEntry(); err != nil {
 		return err
 	}
 
-	s.recordGenerated(ctx, pack, pw.files)
+	s.recordGenerated(ctx, pack, archive.files)
 
-	if err = s.writeManifest(pw, pack); err != nil {
+	if err = s.writeManifest(archive, pack); err != nil {
 		return err
 	}
 
-	if err = pw.zip.Close(); err != nil {
+	if err = archive.zip.Close(); err != nil {
 		return fmt.Errorf("finish zip: %w", err)
 	}
 
@@ -249,8 +247,8 @@ func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
 
 func (s *Service) recordGenerated(ctx context.Context, pack *Pack, files []fileEntry) {
 	hashes := make([]any, 0, len(files))
-	for _, file := range files {
-		hashes = append(hashes, map[string]any{"name": file.Name, "sha256": file.SHA256})
+	for i := range files {
+		hashes = append(hashes, map[string]any{"name": files[i].Name, "sha256": files[i].SHA256})
 	}
 
 	audit.Record(ctx, s.db, pack.Org.UID, models.EventTypeOrgEvidencePackGenerated,
@@ -288,8 +286,8 @@ type manifestOrganization struct {
 	Slug string `json:"slug"`
 }
 
-func (s *Service) writeManifest(pw *packWriter, pack *Pack) error {
-	files := pw.files
+func (s *Service) writeManifest(archive *packWriter, pack *Pack) error {
+	files := archive.files
 	if files == nil {
 		files = []fileEntry{}
 	}
@@ -311,7 +309,9 @@ func (s *Service) writeManifest(pw *packWriter, pack *Pack) error {
 		return fmt.Errorf("marshal manifest: %w", err)
 	}
 
-	out, err := pw.zip.CreateHeader(&zip.FileHeader{Name: fileManifest, Method: zip.Deflate, Modified: pw.modified})
+	header := &zip.FileHeader{Name: fileManifest, Method: zip.Deflate, Modified: archive.modified}
+
+	out, err := archive.zip.CreateHeader(header)
 	if err != nil {
 		return fmt.Errorf("create manifest: %w", err)
 	}

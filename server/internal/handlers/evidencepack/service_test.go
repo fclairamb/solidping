@@ -49,11 +49,11 @@ func newEnv(t *testing.T) *env {
 
 	admin := models.NewUser("admin@pack.example")
 	require.NoError(t, dbSvc.CreateUser(ctx, admin))
-	require.NoError(t, dbSvc.CreateOrganizationMember(ctx, models.NewOrganizationMember(org.UID, admin.UID, models.MemberRoleAdmin)))
+	member := models.NewOrganizationMember(org.UID, admin.UID, models.MemberRoleAdmin)
+	require.NoError(t, dbSvc.CreateOrganizationMember(ctx, member))
 
-	svc, err := evidencepack.NewService(dbSvc, events.NewService(dbSvc), accessreview.NewService(dbSvc),
+	svc := evidencepack.NewService(dbSvc, events.NewService(dbSvc), accessreview.NewService(dbSvc),
 		uptimereport.NewBuilder(dbSvc, &config.Config{}, nil))
-	require.NoError(t, err)
 
 	return &env{db: dbSvc, org: org, admin: admin, svc: svc}
 }
@@ -102,7 +102,6 @@ func TestHandlerErrors(t *testing.T) {
 
 	ghost := models.NewUser("ghost@pack.example")
 	req := e.request(t, validQuery, ghost)
-	req.SetPathValue("org", "x")
 
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("org", "no-such-org")
@@ -128,7 +127,7 @@ func TestHandlerStreamsAnEmptyOrganization(t *testing.T) {
 	reader, err := zip.NewReader(bytes.NewReader(rec.Body.Bytes()), int64(rec.Body.Len()))
 	require.NoError(t, err)
 
-	names := make([]string, 0)
+	names := make([]string, 0, len(reader.File))
 	for _, file := range reader.File {
 		names = append(names, file.Name)
 	}
@@ -182,6 +181,7 @@ func TestInventoryChangesAndWindows(t *testing.T) {
 	e := newEnv(t)
 	ctx := t.Context()
 	now := time.Now().UTC()
+	past := now.AddDate(0, -3, 0)
 
 	policy := models.NewEscalationPolicy(e.org.UID, "Primary on-call")
 	require.NoError(t, e.db.CreateEscalationPolicy(ctx, policy))
@@ -207,18 +207,18 @@ func TestInventoryChangesAndWindows(t *testing.T) {
 	orgWide := models.NewMaintenanceWindow(e.org.UID, "Org-wide freeze", now.Add(-time.Hour), now.Add(time.Hour))
 	require.NoError(t, e.db.CreateMaintenanceWindow(ctx, orgWide))
 
-	recurring := models.NewMaintenanceWindow(e.org.UID, "Weekly patching", now.AddDate(0, -3, 0), now.AddDate(0, -3, 0).Add(time.Hour))
+	recurring := models.NewMaintenanceWindow(e.org.UID, "Weekly patching", past, past.Add(time.Hour))
 	recurring.Recurrence = "weekly"
 	require.NoError(t, e.db.CreateMaintenanceWindow(ctx, recurring))
 	require.NoError(t, e.db.SetMaintenanceWindowChecks(ctx, recurring.UID, nil, []string{group.UID}))
 
-	ended := models.NewMaintenanceWindow(e.org.UID, "Old window", now.AddDate(0, -3, 0), now.AddDate(0, -3, 0).Add(time.Hour))
+	ended := models.NewMaintenanceWindow(e.org.UID, "Old window", past, past.Add(time.Hour))
 	recurrenceEnd := now.AddDate(0, -2, 0)
 	ended.Recurrence = "weekly"
 	ended.RecurrenceEnd = &recurrenceEnd
 	require.NoError(t, e.db.CreateMaintenanceWindow(ctx, ended))
 
-	bounded := models.NewMaintenanceWindow(e.org.UID, "Bounded", now.AddDate(0, -3, 0), now.AddDate(0, -3, 0).Add(time.Hour))
+	bounded := models.NewMaintenanceWindow(e.org.UID, "Bounded", past, past.Add(time.Hour))
 	require.NoError(t, e.db.CreateMaintenanceWindow(ctx, bounded))
 
 	// A post-mortem-less active incident, an open one with no title.
@@ -268,6 +268,98 @@ func TestInventoryChangesAndWindows(t *testing.T) {
 
 	incidents := contents["incidents.csv"]
 	require.Contains(t, incidents, "sev-1,active,")
-	require.True(t, strings.Contains(contents["incidents.html"], "Incident #"))
+	require.Contains(t, contents["incidents.html"], "Incident #")
 	require.Contains(t, contents["incidents.html"], "no sample")
+}
+
+func unzipAll(t *testing.T, raw []byte) map[string]string {
+	t.Helper()
+
+	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	require.NoError(t, err)
+
+	contents := map[string]string{}
+
+	for _, file := range reader.File {
+		handle, openErr := file.Open()
+		require.NoError(t, openErr)
+
+		var buf bytes.Buffer
+		_, _ = buf.ReadFrom(handle)
+		_ = handle.Close()
+
+		contents[file.Name] = buf.String()
+	}
+
+	return contents
+}
+
+// TestIncidentsPagesActorsAndPostmortems: more incidents than one page, the
+// actors named by email (or as recorded when they are not users), the
+// timeline and the post-mortem, the insights line.
+func TestIncidentsPagesActorsAndPostmortems(t *testing.T) {
+	t.Parallel()
+
+	e := newEnv(t)
+	ctx := t.Context()
+	now := time.Now().UTC()
+
+	check := models.NewCheck(e.org.UID, "api", "http")
+	require.NoError(t, e.db.CreateCheck(ctx, check))
+
+	// 205 incidents: the listing needs a second page.
+	for i := range 205 {
+		incident := models.NewIncident(e.org.UID, check.UID, now.Add(-time.Duration(i+10)*time.Minute), "bulk")
+		require.NoError(t, e.db.CreateIncident(ctx, incident))
+	}
+
+	incident := models.NewIncident(e.org.UID, check.UID, now.Add(-6*time.Hour), "Checkout down")
+	require.NoError(t, e.db.CreateIncident(ctx, incident))
+
+	acked, resolved, marker := now.Add(-5*time.Hour), now.Add(-4*time.Hour), "auto"
+	state := models.IncidentStateResolved
+	postmortem := "## Summary\n\n[the runbook](https://runbook.example/x) and <b>raw html</b> " +
+		"and [bad](javascript:alert(1))\n"
+	require.NoError(t, e.db.UpdateIncident(ctx, incident.UID, &models.IncidentUpdate{
+		State: &state, AcknowledgedAt: &acked, AcknowledgedBy: &e.admin.UID, ResolvedAt: &resolved, ResolvedBy: &marker,
+		Postmortem: &postmortem, PostmortemUpdatedAt: &resolved, PostmortemUpdatedBy: &e.admin.UID,
+	}))
+
+	event := models.NewEvent(e.org.UID, models.EventTypeIncidentAcknowledged, models.ActorTypeUser)
+	event.IncidentUID = &incident.UID
+	event.ActorUID = &e.admin.UID
+	require.NoError(t, e.db.CreateEvent(ctx, event))
+
+	// A check edited after its creation: two versions, both in the period.
+	name := "API renamed"
+	require.NoError(t, e.db.UpdateCheck(ctx, check.UID, &models.CheckUpdate{Name: &name}))
+
+	time.Sleep(1100 * time.Millisecond)
+
+	params, err := evidencepack.ParseParams(
+		now.AddDate(0, 0, -1).Format(time.DateOnly), now.AddDate(0, 0, 1).Format(time.DateOnly), "", now.Add(2*time.Second))
+	require.NoError(t, err)
+
+	pack, err := e.svc.Prepare(ctx, e.org.Slug, params, e.admin)
+	require.NoError(t, err)
+
+	var out bytes.Buffer
+	require.NoError(t, e.svc.Write(ctx, &out, pack))
+
+	files := unzipAll(t, out.Bytes())
+
+	require.Equal(t, 206+1, strings.Count(files["incidents.csv"], "\n"), "header and every incident")
+	require.Contains(t, files["incidents.csv"], "admin@pack.example")
+	require.Contains(t, files["incidents.csv"], ",auto,")
+
+	html := files["incidents.html"]
+	require.Contains(t, html, "Checkout down")
+	require.Contains(t, html, "incident.acknowledged")
+	require.Contains(t, html, "median")
+	require.Contains(t, html, `href="https://runbook.example/x"`)
+	require.NotContains(t, html, "<b>raw html</b>")
+	require.NotContains(t, html, "javascript:")
+
+	require.Contains(t, files["postmortems/"+incident.UID+".md"], "Last edited by: admin@pack.example")
+	require.Equal(t, 2, strings.Count(files["changes.csv"], "check_version,"), "creation and edit")
 }

@@ -1925,17 +1925,13 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Evidence pack (spec 2026-12-13-12): one zip of a period for auditors,
 	// admin-only, streamed, no entitlement.
 	// Same builder inputs as the scheduled uptime report job, so the numbers match.
-	evidencePackService, packErr := evidencepack.NewService(
+	evidencePackService := evidencepack.NewService(
 		s.dbService, eventsService, accessreview.NewService(s.dbService),
 		uptimereport.NewBuilder(s.dbService, s.config, slos.NewService(s.dbService, s.config, nil)))
-	if packErr != nil {
-		slog.Error("Evidence pack disabled", "error", packErr)
-	} else {
-		orgEvidencePack := api.NewGroup("/orgs/:org/evidence-pack").
-			Use(orgSlugRedirect.Middleware,
-				authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
-		orgEvidencePack.GET("", evidencepack.NewHandler(evidencePackService, s.config).Get)
-	}
+	orgEvidencePack := api.NewGroup("/orgs/:org/evidence-pack").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgEvidencePack.GET("", evidencepack.NewHandler(evidencePackService, s.config).Get)
 
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,

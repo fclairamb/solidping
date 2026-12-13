@@ -28,7 +28,7 @@ type Params struct {
 	// From is inclusive, To exclusive.
 	From time.Time
 	To   time.Time
-	// Timezone is the IANA name the period is labelled in.
+	// Timezone is the IANA name the period is labeled in.
 	Timezone string
 	Location *time.Location
 }
@@ -59,26 +59,26 @@ func ParseParams(fromRaw, toRaw, timezoneRaw string, now time.Time) (*Params, er
 		return nil, fmt.Errorf("from: %w", err)
 	}
 
-	to, err := parseInstant(toRaw, loc)
+	until, err := parseInstant(toRaw, loc)
 	if err != nil {
 		return nil, fmt.Errorf("to: %w", err)
 	}
 
-	if to.After(now) {
+	if until.After(now) {
 		// Whole seconds: the manifest and the filenames carry RFC 3339 seconds,
 		// and the data must be filtered on exactly what they say.
-		to = now.Truncate(time.Second)
+		until = now.Truncate(time.Second)
 	}
 
-	if !from.Before(to) {
+	if !from.Before(until) {
 		return nil, errBadRange
 	}
 
-	if to.Sub(from) > MaxPeriod {
+	if until.Sub(from) > MaxPeriod {
 		return nil, errTooLong
 	}
 
-	return &Params{From: from.UTC(), To: to.UTC(), Timezone: timezone, Location: loc}, nil
+	return &Params{From: from.UTC(), To: until.UTC(), Timezone: timezone, Location: loc}, nil
 }
 
 func parseInstant(raw string, loc *time.Location) (time.Time, error) {
