@@ -12,8 +12,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
+	integrationk8s "github.com/fclairamb/solidping/server/internal/integrations/kubernetes"
 	"github.com/fclairamb/solidping/server/internal/notifications"
 )
 
@@ -254,6 +256,10 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 
 	resolve := newFreeboxConnectionResolver(server.dbService, server.services.Credentials, server.config)
 
+	// The resolver runs in the executing check's organization.
+	orgCtx := ctx
+	ctx = checkerdef.WithOrganizationUID(orgCtx, org.UID)
+
 	_, err := resolve(ctx, "00000000-0000-0000-0000-000000000000")
 	require.ErrorContains(t, err, "get channel")
 
@@ -274,6 +280,15 @@ func TestFreeboxConnectionResolver(t *testing.T) {
 	got, err := resolve(ctx, plain.UID)
 	require.NoError(t, err)
 	require.Equal(t, "tok", got.AppToken)
+
+	// Another organization's check cannot use it, and an execution with no
+	// organization resolves nothing.
+	other := models.NewOrganization("freebox-res-other", "")
+	require.NoError(t, server.dbService.CreateOrganization(orgCtx, other))
+	_, err = resolve(checkerdef.WithOrganizationUID(orgCtx, other.UID), plain.UID)
+	require.ErrorIs(t, err, errFreeboxNotFound)
+	_, err = resolve(orgCtx, plain.UID)
+	require.ErrorIs(t, err, errFreeboxNotFound)
 
 	// A forbidden data-source type is no longer consumed (spec 2026-12-12-06).
 	forbidden := &config.Config{Integrations: config.IntegrationsConfig{Disabled: []string{"freebox"}}}
@@ -302,8 +317,41 @@ func TestKubernetesClientsetResolverForbidden(t *testing.T) {
 	require.ErrorIs(t, err, notifications.ErrTypeDisabled)
 
 	// Allowed type: falls through to the real resolver (unknown UID fails there).
-	_, err = newKubernetesClientsetResolver(server.dbService, server.services.Credentials, server.config)(
-		ctx, "00000000-0000-0000-0000-000000000000")
-	require.Error(t, err)
+	resolve := newKubernetesClientsetResolver(server.dbService, server.services.Credentials, server.config)
+
+	org := models.NewOrganization("k8s-res", "")
+	require.NoError(t, server.dbService.CreateOrganization(ctx, org))
+
+	_, err = resolve(checkerdef.WithOrganizationUID(ctx, org.UID), "00000000-0000-0000-0000-000000000000")
+	require.ErrorIs(t, err, integrationk8s.ErrClusterNotFound)
 	require.NotErrorIs(t, err, notifications.ErrTypeDisabled)
+}
+
+// TestKubernetesClientsetResolverOrgScoped pins that a kubernetes check only
+// resolves a cluster connection of its own organization.
+func TestKubernetesClientsetResolverOrgScoped(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	server, _ := bootWithConfig(ctx, t, func(*config.Config) {})
+	resolve := newKubernetesClientsetResolver(server.dbService, server.services.Credentials, server.config)
+
+	owner := models.NewOrganization("k8s-owner", "")
+	require.NoError(t, server.dbService.CreateOrganization(ctx, owner))
+	other := models.NewOrganization("k8s-other", "")
+	require.NoError(t, server.dbService.CreateOrganization(ctx, other))
+
+	cluster := models.NewIntegration(owner.UID, models.ConnectionTypeKubernetes, "cluster")
+	cluster.Settings = models.JSONMap{"apiServer": "https://10.0.0.1:6443", "token": "sa-token"}
+	require.NoError(t, server.dbService.CreateChannel(ctx, cluster))
+
+	cs, err := resolve(checkerdef.WithOrganizationUID(ctx, owner.UID), cluster.UID)
+	require.NoError(t, err)
+	require.NotNil(t, cs)
+
+	_, err = resolve(checkerdef.WithOrganizationUID(ctx, other.UID), cluster.UID)
+	require.ErrorIs(t, err, integrationk8s.ErrClusterNotFound)
+
+	_, err = resolve(ctx, cluster.UID)
+	require.ErrorIs(t, err, integrationk8s.ErrClusterNotFound)
 }

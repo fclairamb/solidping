@@ -27,15 +27,15 @@ var errKubernetesNoCluster = errors.New("kubernetes discovery job requires a clu
 // wires the real DB+credentials resolver; tests swap in one returning a fake
 // clientset so the job's Run path is exercised without a live cluster.
 type k8sClientsetResolver func(
-	ctx context.Context, dbSvc db.Service, creds credentials.Service, clusterUID string,
+	ctx context.Context, dbSvc db.Service, creds credentials.Service, orgUID, clusterUID string,
 ) (kubernetes.Interface, error)
 
 // resolveK8sClientset is the active resolver, defaulting to the integrations
-// package's ResolveClientsetByUID. Overridable in tests via
+// package's ResolveClientset, scoped to the job's organization. Overridable in tests via
 // SetKubernetesClientsetResolver.
 //
 //nolint:gochecknoglobals // package-level test seam, mirrors the checker/integration indirection.
-var resolveK8sClientset k8sClientsetResolver = integrationk8s.ResolveClientsetByUID
+var resolveK8sClientset k8sClientsetResolver = integrationk8s.ResolveClientset
 
 // SetKubernetesClientsetResolver overrides the clientset resolver and returns a
 // restore function. Intended for tests:
@@ -117,7 +117,7 @@ func (r *KubernetesDiscoveryJobRun) Run(ctx context.Context, jctx *jobdef.JobCon
 
 	creds := credsFrom(jctx)
 
-	client, err := resolveK8sClientset(ctx, jctx.DBService, creds, r.config.ClusterUID)
+	client, err := resolveK8sClientset(ctx, jctx.DBService, creds, orgUID, r.config.ClusterUID)
 	if err != nil {
 		return fmt.Errorf("resolve kubernetes cluster connection: %w", err)
 	}

@@ -198,12 +198,12 @@ func TestBuildRestConfigInClusterAllowed(t *testing.T) {
 	r.True(integrationk8s.InClusterAllowed())
 }
 
-// TestResolveClientsetByUIDRejectsExecKubeconfig pins that the worker /
+// TestResolveClientsetRejectsExecKubeconfig pins that the worker /
 // discovery entry point surfaces the use-time rejection for a stored row
 // (e.g. one written before the save-time check existed) and never execs.
 //
 //nolint:paralleltest // uses the real clientset factory alongside serial seam tests.
-func TestResolveClientsetByUIDRejectsExecKubeconfig(t *testing.T) {
+func TestResolveClientsetRejectsExecKubeconfig(t *testing.T) {
 	r := require.New(t)
 	f := newFixture(t)
 	marker := filepath.Join(t.TempDir(), "pwned")
@@ -212,7 +212,7 @@ func TestResolveClientsetByUIDRejectsExecKubeconfig(t *testing.T) {
 	conn.Settings = models.JSONMap{"kubeconfig": execKubeconfig(marker)}
 	r.NoError(f.dbSvc.CreateChannel(t.Context(), conn))
 
-	cs, err := integrationk8s.ResolveClientsetByUID(t.Context(), f.dbSvc, f.creds, conn.UID)
+	cs, err := integrationk8s.ResolveClientset(t.Context(), f.dbSvc, f.creds, f.org.UID, conn.UID)
 	r.ErrorIs(err, integrationk8s.ErrKubeconfigExec)
 	r.Nil(cs)
 
