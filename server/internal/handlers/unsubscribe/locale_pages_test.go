@@ -212,7 +212,7 @@ func TestPages_UnsupportedAcceptLanguageIsEnglish(t *testing.T) {
 
 	token := f.checkToken("nobody@example.com", time.Now().Add(time.Hour))
 
-	for _, header := range []string{"it-IT, pt-BR;q=0.8", "*", ""} {
+	for _, header := range []string{"it-IT, ja;q=0.8", "*", ""} {
 		rec := doLocalizedRequest(t, router, "/unsubscribe?token="+token, header)
 		requirePage(t, rec, "en", http.StatusOK, "pages.unsubscribe.choice.title", "pages.unsubscribe.choice.title")
 	}

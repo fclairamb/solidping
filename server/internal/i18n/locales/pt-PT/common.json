@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "jan",
+      "feb": "fev",
+      "mar": "mar",
+      "apr": "abr",
+      "may": "mai",
+      "jun": "jun",
+      "jul": "jul",
+      "aug": "ago",
+      "sep": "set",
+      "oct": "out",
+      "nov": "nov",
+      "dec": "dez"
+    },
+    "long": {
+      "jan": "janeiro",
+      "feb": "fevereiro",
+      "mar": "março",
+      "apr": "abril",
+      "may": "maio",
+      "jun": "junho",
+      "jul": "julho",
+      "aug": "agosto",
+      "sep": "setembro",
+      "oct": "outubro",
+      "nov": "novembro",
+      "dec": "dezembro"
+    }
+  },
+  "date": {
+    "dateTime": "{day} {month}, {time} {zone}",
+    "dateTimeYear": "{day} {month} {year}, {time} {zone}",
+    "day": "{day} {month}",
+    "dayYear": "{day} {month} {year}",
+    "month": "{month} de {year}"
+  },
+  "duration": {
+    "days": "{n} d",
+    "hours": "{n} h",
+    "minutes": "{n} min",
+    "seconds": "{n} s"
+  },
+  "header": {
+    "sentBy": "enviado pelo SolidPing",
+    "logoAlt": "Logotipo"
+  },
+  "footer": {
+    "orgSentBy": "{org} · enviado pelo",
+    "sentBy": "Enviado pelo",
+    "dashboard": "Painel",
+    "stopAlerts": "Parar os alertas de {check}",
+    "unsubscribe": "Cancelar a subscrição",
+    "automated": "Esta é uma notificação automática do SolidPing."
+  },
+  "incidentActions": {
+    "ack": "Estou nisso",
+    "viewIncident": "Ver incidente",
+    "ackExplain": "«Estou nisso» informa a equipa de que o incidente está a ser tratado e interrompe o escalonamento.",
+    "ackExpires": "O link funciona até {date}."
+  },
+  "labels": {
+    "check": "Monitor",
+    "target": "Destino",
+    "affects": "Afeta",
+    "checkURL": "URL do monitor",
+    "since": "Desde",
+    "incident": "Incidente",
+    "docs": "Documentação"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "O botão não está a funcionar? Cole este link no navegador:",
+  "supportReply": {
+    "notice": "Pode responder diretamente a este e-mail para falar com uma pessoa — lemos todas as respostas."
+  },
+  "list": {
+    "and": "{head} e {last}",
+    "andBeforeVowel": "{head} e {last}",
+    "or": "{head} ou {last}",
+    "orBeforeVowel": "{head} ou {last}"
+  }
+}

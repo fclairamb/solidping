@@ -26,7 +26,7 @@ SolidPing is a **distributed monitoring platform** designed for checking the ava
 - **MCP Server** - Expose checks, incidents, and status pages to AI assistants over the Model Context Protocol
 - **Observability** - Sentry error tracking, Prometheus metrics, OpenTelemetry support
 - **CLI Client** - Manage checks, incidents, and results from the terminal with the `sp` binary
-- **Internationalized Dashboard** - Available in English, French, German, Spanish, and Simplified Chinese. Add `?lang=fr` (or `en`, `de`, `es`, `zh`) to any dashboard or status page URL to switch language
+- **Internationalized Dashboard** - Available in English, French, German, Spanish, Simplified Chinese, and Portuguese (Brazil and Portugal; a bare `pt` maps to Portugal). Add `?lang=fr` (or `en`, `de`, `es`, `zh`, `pt-BR`, `pt-PT`) to any dashboard or status page URL to switch language
 
 ## Architecture Overview
 

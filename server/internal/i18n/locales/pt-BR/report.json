@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: {pct} de disponibilidade",
+  "heading": "Relatório de disponibilidade de {org}, {period}",
+  "preheader": {
+    "withData": "{pct} de disponibilidade · {incidents} · {period}.",
+    "noData": "Sem dados de disponibilidade · {incidents} · {period}."
+  },
+  "incidents_one": "{count} incidente",
+  "incidents_other": "{count} incidentes",
+  "title": "Relatório de disponibilidade",
+  "noData": "Sem dados",
+  "metricLabel": "Disponibilidade · {period}",
+  "versus": "em relação a {period} ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "Todos os monitores ({count})",
+    "named_one": "{name} ({count} monitor)",
+    "named_other": "{name} ({count} monitores)"
+  },
+  "downAll": {
+    "check": "{check} ficou em baixo durante todo o período.",
+    "every": "Todos os monitores monitorados ficaram em baixo durante todo o período."
+  },
+  "labels": {
+    "checksMonitored": "Monitores acompanhados",
+    "incidents": "Incidentes",
+    "totalDowntime": "Tempo total de inatividade"
+  },
+  "incidentStats": {
+    "longest": "mais longa {duration}",
+    "average": "média {duration}"
+  },
+  "delta": {
+    "points": "{value} pts",
+    "percent": "{value}%",
+    "noChange": "sem alteração"
+  },
+  "latency": {
+    "title": "Tempo de resposta",
+    "average": "Média",
+    "range": "Mais rápido / mais lento",
+    "slowProbes": "Sondas lentas"
+  },
+  "units": {
+    "ms": "{value} ms",
+    "s": "{value} s"
+  },
+  "slow": {
+    "samples_one": "{count} amostra",
+    "samples_other": "{count} amostras",
+    "peaks_one": "{count} pico",
+    "peaks_other": "{count} picos",
+    "both": "{samples} e {peaks} acima de {threshold}",
+    "some": "{counted} acima de {threshold}",
+    "none": "nenhuma acima de {threshold}",
+    "peakNote": "Um pico é um período agregado cuja amostra mais lenta excedeu {threshold}; os dados mais antigos são armazenados como agregações, que não permitem informar um número exato de amostras.",
+    "includesFailures": "Os tempos de resposta incluem as amostras com falha."
+  },
+  "checks": {
+    "title": "Por monitor · as piores primeiro",
+    "truncated": "São mostrados os {shown} monitores com menor disponibilidade de um total de {total}.",
+    "downAllPeriod": "em baixo todo o período"
+  },
+  "strip": {
+    "label": "Disponibilidade diária, {start} – {end} (UTC)",
+    "legend": "{label}: verde ≥ {good}, âmbar ≥ {warn}, laranja ≥ {poor}, vermelho abaixo. Cinza significa que nada foi registrado naquele dia, então um monitor criado no meio do período aparece em cinza, não em vermelho.",
+    "maintenance": "Azul significa manutenção planejada: as sondas registradas durante uma janela de manutenção ficam de fora dos percentuais.",
+    "budgetNote_one": "As faixas diárias são mostradas apenas para {count} monitor, o de menor disponibilidade; os demais foram omitidos para que este e-mail não ultrapasse o tamanho em que os clientes de e-mail o recortam.",
+    "budgetNote_other": "As faixas diárias são mostradas apenas para os {count} monitores com menor disponibilidade; os demais foram omitidos para que este e-mail não ultrapasse o tamanho em que os clientes de e-mail o recortam."
+  },
+  "slo": {
+    "title": "Objetivos",
+    "vsTarget": "{value} / meta {target}",
+    "budgetRemaining": "Orçamento restante: {budget}",
+    "state": {
+      "healthy": "Saudável",
+      "atRisk": "Em risco",
+      "breached": "Violado"
+    }
+  },
+  "cta": "Abrir o painel",
+  "text": {
+    "overall": "Disponibilidade geral",
+    "versus": "em relação a {period}: {previous}",
+    "latencyHeading": "Tempo de resposta:",
+    "perCheck": "Por monitor, as piores primeiro:",
+    "perCheckTruncated": "Por monitor, as piores primeiro (são mostrados os {shown} monitores com menor disponibilidade de um total de {total}):",
+    "objectivesHeading": "Objetivos:",
+    "budgetRemaining": "orçamento restante {budget}"
+  },
+  "insights": {
+    "title": "Mais incidentes",
+    "resolve": "Tempo mediano de resolução: {duration}",
+    "acknowledge": "Tempo mediano de confirmação: {duration}",
+    "acknowledged": "{count} de {total} confirmados",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "{count} reincidência",
+    "relapses_other": "{count} reincidências"
+  }
+}

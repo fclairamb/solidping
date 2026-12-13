@@ -1,0 +1,195 @@
+{
+  "subtitle": "O que está fora do ar agora, o que mudou e para onde ir",
+  "updatedAgo": "Atualizado {{time}} atrás",
+  "justUpdated": "Atualizado agora",
+  "refresh": "Atualizar",
+  "welcome": {
+    "title": "Bem-vindo ao SolidPing",
+    "subtitle": "Crie seu primeiro monitor para começar o monitoramento.",
+    "firstCheckSubtitle": "Escolha um tipo de monitor e nos diga o que acompanhar.",
+    "cta": "Criar seu primeiro monitor",
+    "create": "Criar monitor",
+    "creating": "Criando...",
+    "advancedHint": "Precisa de mais controle?",
+    "advancedLink": "Abrir o editor completo de monitores",
+    "unexpectedError": "Ocorreu um erro inesperado.",
+    "or": "ou",
+    "mcp": {
+      "title": "Deixe a IA configurar tudo",
+      "description": "Conecte o Claude, o Cursor ou o VS Code ao servidor MCP do SolidPing e peça para ele criar e configurar todos os seus monitores.",
+      "cta": "Configurar MCP"
+    },
+    "quick": {
+      "http": "HTTP",
+      "icmp": "Ping",
+      "ssl": "SSL"
+    },
+    "quickLabel": {
+      "http": "URL a monitorar",
+      "icmp": "Host para ping",
+      "ssl": "Domínio para verificação de SSL"
+    },
+    "validation": {
+      "empty": {
+        "http": "Informe a URL ou o nome de host que deseja monitorar.",
+        "icmp": "Informe o host que deseja pingar.",
+        "ssl": "Informe o domínio cujo certificado SSL deseja verificar."
+      },
+      "invalid": {
+        "http": "Isso não parece uma URL. Tente example.com ou https://example.com.",
+        "icmp": "Informe apenas um nome de host ou endereço IP — sem http://, sem porta, sem caminho.",
+        "ssl": "Informe apenas um nome de domínio — sem http://, sem porta, sem caminho."
+      }
+    }
+  },
+  "onboarding": {
+    "title": "Primeiros passos",
+    "progress": "{{done}} de {{total}} concluídos",
+    "dismiss": "Ocultar a lista de primeiros passos",
+    "doneLabel": "Concluído",
+    "todoLabel": "Ainda não concluído",
+    "nextUp": "Próximo",
+    "reenableHint": "Ocultou por engano? Recupere em Conta → Perfil.",
+    "allSet": {
+      "title": "Tudo pronto",
+      "body": "Tudo está configurado, então esta lista não voltará por conta própria."
+    },
+    "steps": {
+      "check": {
+        "title": "Crie seu primeiro monitor",
+        "description": "Escolha algo para acompanhar — uma URL, um host, um certificado.",
+        "cta": "Ver monitores"
+      },
+      "alerts": {
+        "title": "Seja alertado quando algo cair",
+        "description": "Adicione um canal de notificação para que uma indisponibilidade chegue até você em vez de esperar ser notada.",
+        "cta": "Configurar alertas"
+      },
+      "report": {
+        "title": "Receba um relatório semanal de disponibilidade",
+        "description": "Um resumo da sua disponibilidade, enviado por e-mail em um agendamento.",
+        "cta": "Agendar um relatório"
+      },
+      "statusPage": {
+        "title": "Publique uma página de status",
+        "description": "Informe seus usuários o que está acontecendo antes que precisem perguntar.",
+        "cta": "Criar uma página de status",
+        "ctaDone": "Ver páginas de status"
+      },
+      "team": {
+        "title": "Convide um colega de equipe",
+        "description": "Compartilhe o monitoramento — e o plantão — com outra pessoa.",
+        "cta": "Convidar alguém"
+      }
+    },
+    "testAlert": {
+      "cta": "Envie-me um alerta de teste",
+      "sent": "Alerta de teste enviado",
+      "sentDetail": "Ele deve chegar à sua caixa de entrada em instantes.",
+      "failed": "Falha no alerta de teste",
+      "failedFallback": "Não foi possível entregar o alerta. Verifique suas configurações de e-mail."
+    }
+  },
+  "banner": {
+    "allGreen": "Todos os sistemas operacionais",
+    "allGreenSub_one": "{{count}} monitor acompanhado, {{availability}}% de disponibilidade em 24h",
+    "allGreenSub_other": "{{count}} monitores acompanhados, {{availability}}% de disponibilidade em 24h",
+    "allGreenSub_7d_one": "{{count}} monitor acompanhado, {{availability}}% de disponibilidade em 7 dias",
+    "allGreenSub_7d_other": "{{count}} monitores acompanhados, {{availability}}% de disponibilidade em 7 dias",
+    "allGreenSub_30d_one": "{{count}} monitor acompanhado, {{availability}}% de disponibilidade em 30 dias",
+    "allGreenSub_30d_other": "{{count}} monitores acompanhados, {{availability}}% de disponibilidade em 30 dias",
+    "allGreenSubNoData_one": "{{count}} monitor acompanhado, ainda sem dados de disponibilidade",
+    "allGreenSubNoData_other": "{{count}} monitores acompanhados, ainda sem dados de disponibilidade",
+    "issues": "Problemas detectados",
+    "issuesSubDown_one": "{{count}} monitor em baixo",
+    "issuesSubDown_other": "{{count}} monitores em baixo",
+    "issuesSubIncidents_one": "{{count}} incidente ativo",
+    "issuesSubIncidents_other": "{{count}} incidentes ativos",
+    "warning": "Alguns monitores degradados",
+    "warningSub": "Tempos limite detectados em {{count}} monitores",
+    "slaOperational": "SLA de 24h operacional",
+    "slaOperational_7d": "SLA de 7d operacional",
+    "slaOperational_30d": "SLA de 30d operacional",
+    "activeOutage": "Indisponibilidade ativa",
+    "degradedPerformance": "Desempenho degradado"
+  },
+  "kpi": {
+    "monitored": "Monitores acompanhados",
+    "monitoredDisabled": "{{count}} desativados",
+    "down": "Em baixo no momento",
+    "downSubNone": "Todos operacionais",
+    "incidents": "Incidentes ativos",
+    "incidentsSubNone": "Nenhum ativo",
+    "availabilityBadge": {
+      "noData": "Sem dados",
+      "operational": "Operacional",
+      "degraded": "Abaixo de 99,9%",
+      "down": "Abaixo de 99%"
+    },
+    "availabilityNoDataSub": "Ainda sem dados",
+    "availability": "Disponibilidade de 24h",
+    "availability_7d": "Disponibilidade de 7d",
+    "availability_30d": "Disponibilidade de 30d",
+    "availabilitySub": "Últimas 24 h, todos os monitores",
+    "availabilitySub_7d": "Últimos 7 dias, todos os monitores",
+    "availabilitySub_30d": "Últimos 30 dias, todos os monitores",
+    "totalEndpoints": "{{count}} endpoints no total",
+    "badgeNeedsAction": "Precisa de ação"
+  },
+  "glance": {
+    "title": "Monitores em resumo",
+    "footer_one": "Ver {{count}} monitor →",
+    "footer_other": "Ver todos os {{count}} monitores →",
+    "since": "desde {{time}}",
+    "description": "Prévia da saúde da frota e telemetria de resposta ao vivo",
+    "viewAll": "Ver todos ({{count}})",
+    "rows": "Linhas exibidas"
+  },
+  "activeIncidents": {
+    "title": "Incidentes ativos",
+    "footer": "Ver todos os incidentes →",
+    "empty": "Nenhum incidente ativo",
+    "untitled": "Incidente sem título"
+  },
+  "recentActivity": {
+    "title": "Atividade recente",
+    "footer": "Ver todos os eventos →",
+    "empty": "Nenhuma atividade recente"
+  },
+  "errors": {
+    "section": "Falha ao carregar.",
+    "retry": "Tentar novamente"
+  },
+  "githubStar": {
+    "title": "Gostando do SolidPing?",
+    "body": "Obrigado por usar o SolidPing. Se ele é útil para você, uma estrela no GitHub ajuda outras pessoas a encontrá-lo.",
+    "star": "Dar estrela no GitHub",
+    "later": "Agora não",
+    "close": "Fechar"
+  },
+  "acquisition": {
+    "title": "Como você conheceu o SolidPing?",
+    "body": "Uma resposta opcional nos ajuda a saber onde as pessoas nos encontram.",
+    "placeholder": "Escolha uma resposta",
+    "otherPlaceholder": "Onde? (opcional)",
+    "detailsPlaceholder": "Algo mais que gostaria de nos dizer? (opcional)",
+    "send": "Enviar",
+    "close": "Fechar",
+    "privacy": "Sua resposta, o que você escrever e seu endereço de e-mail são enviados à equipe do SolidPing. O endereço desta instância não é.",
+    "sources": {
+      "search": "Um mecanismo de busca",
+      "github": "GitHub",
+      "article": "Um artigo ou um vídeo",
+      "listing": "Uma lista ou uma loja de aplicativos",
+      "friend": "Um amigo ou um colega",
+      "ai": "Um assistente de IA",
+      "other": "Outro"
+    }
+  },
+  "window": {
+    "label": "Janela de disponibilidade",
+    "24h": "24h",
+    "7d": "7 dias",
+    "30d": "30 dias"
+  }
+}

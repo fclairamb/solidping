@@ -1,0 +1,62 @@
+{
+  "title": "Caixa de entrada de suporte",
+  "subtitle": "Mensagens humanas capturadas nos canais do bot. Em toda a instância, apenas para superadministradores.",
+  "empty": "Ainda não há mensagens de suporte.",
+  "emptyFiltered": "Nenhuma conversa corresponde a estes filtros.",
+  "search": "Pesquisar remetente ou assunto",
+  "allChannels": "Todos os canais",
+  "allStatuses": "Todos os status",
+  "backToInbox": "Voltar para a caixa de entrada",
+  "sections": {
+    "active": "Ativas",
+    "activeHelp": "Conversas abertas e pendentes que ainda podemos responder.",
+    "expired": "Sem resposta possível",
+    "expiredHelp": "Ainda sem resposta, e não podemos responder — a janela de respostas livres expirou, ou não há rota de volta ao remetente.",
+    "closed": "Encerradas",
+    "closedHelp": "Tratadas. Apagadas após o período de retenção."
+  },
+  "status": {
+    "open": "Aberta",
+    "pending": "Pendente",
+    "closed": "Encerrada",
+    "label": "Status"
+  },
+  "thread": {
+    "unread_one": "{{count}} não lida",
+    "unread_other": "{{count}} não lidas",
+    "lastMessage": "Última mensagem",
+    "attribution": "Atribuída a",
+    "attributionHelp": "Uma dica sobre quem escreveu. Não dá a essa organização acesso a esta conversa.",
+    "noAttribution": "Remetente não atribuído",
+    "truncated": "Esta mensagem foi truncada quando foi armazenada.",
+    "inbound": "Eles",
+    "outbound": "Nós",
+    "deliveryFailed": "Falha na entrega",
+    "noMessages": "Esta conversa não tem mensagens."
+  },
+  "window": {
+    "open": "Janela de resposta aberta",
+    "expired": "Janela de resposta encerrada",
+    "expiresAt": "Respostas livres permitidas até {{time}}",
+    "costsMoney": "Cada resposta tem custo",
+    "cannotReply": "Não é possível responder a esta conversa"
+  },
+  "reply": {
+    "placeholder": "Escreva uma resposta…",
+    "send": "Enviar resposta",
+    "sending": "Enviando…",
+    "sent": "Resposta enviada",
+    "failed": "Não foi possível enviar a resposta",
+    "disabledNoRoute": "Esta conversa não pode ser respondida a partir daqui.",
+    "costWarning": "Este canal cobra por segmento de mensagem. As respostas passam pelos mesmos limites de gasto dos alertas.",
+    "resend": "Reenviar",
+    "resending": "Reenviando…",
+    "resent": "Resposta reenviada",
+    "resendFailed": "Não foi possível reenviar a resposta"
+  },
+  "actions": {
+    "markPending": "Marcar como pendente",
+    "reopen": "Reabrir",
+    "close": "Encerrar conversa"
+  }
+}

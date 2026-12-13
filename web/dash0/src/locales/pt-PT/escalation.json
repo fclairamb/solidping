@@ -1,0 +1,74 @@
+{
+  "list": {
+    "title": "Políticas de escalonamento",
+    "subtitle": "Orquestração reutilizável de etapas de chamada com atrasos e cancelamento ao confirmar/silenciar/resolver.",
+    "create": "Nova política",
+    "empty": "Crie uma para começar a acionar em incidentes.",
+    "repeats": "Repete {{count}}× a cada {{duration}}",
+    "editToSeeSteps": "Abra para ver as etapas.",
+    "searchPlaceholder": "Pesquisar por nome…",
+    "noMatches": "Nenhuma política corresponde à sua pesquisa.",
+    "silentBadge": "0 etapas — silenciosa",
+    "deleteUsage": "Usada por {{checks}} monitores e {{groups}} grupos — passarão a usar o escalonamento herdado.",
+    "col": {
+      "name": "Nome",
+      "description": "Descrição",
+      "repeats": "Repetições",
+      "steps": "Etapas",
+      "usedBy": "Usada por"
+    },
+    "usedChecks_one": "{{count}} monitor",
+    "usedChecks_other": "{{count}} monitores",
+    "usedGroups_one": "{{count}} grupo",
+    "usedGroups_other": "{{count}} grupos",
+    "unused": "Não usada",
+    "emptyTitle": "Ainda não existem políticas de escalonamento",
+    "stepsLabel_one": "etapa",
+    "stepsLabel_other": "etapas",
+    "silentBadgeTooltip": "Política sem etapas — não chama ninguém"
+  },
+  "new": {
+    "title": "Nova política de escalonamento"
+  },
+  "editor": {
+    "basics": "Informações básicas",
+    "name": "Nome",
+    "description": "Descrição",
+    "steps": "Etapas",
+    "step": "Etapa",
+    "delaySeconds": "Atraso (s)",
+    "addStep": "Adicionar etapa",
+    "repeat": "Repetir",
+    "repeatMax": "Máximo de repetições (0 = sem repetição)",
+    "repeatAfterSeconds": "Repetir após (s)",
+    "create": "Criar política",
+    "deleteConfirm": "Eliminar esta política de escalonamento? Os incidentes abertos que a referenciam serão verificados primeiro.",
+    "targetUidPlaceholder": "UID de destino",
+    "loadingTargets": "A carregar…",
+    "pickSchedule": "Escolher um piquete",
+    "pickUser": "Escolher um utilizador",
+    "pickConnection": "Escolher um canal",
+    "noSchedules": "Ainda não há piquetes —",
+    "noMembers": "Sem membros nesta organização.",
+    "noConnections": "Ainda não há canais —",
+    "createSchedule": "criar um",
+    "createConnection": "criar um",
+    "targetMissing": "O {{kind}} anteriormente selecionado já não existe. Escolha outro ou remova este destino.",
+    "targetMissingShort": "em falta",
+    "namePlaceholder": "Chamada de produção"
+  },
+  "targets": {
+    "user": "Utilizador",
+    "schedule": "Piquete",
+    "connection": "Ligação de notificação",
+    "all_admins": "Todos os administradores"
+  },
+  "timeline": {
+    "title": "Cronologia de escalonamento",
+    "fired": "Chamado",
+    "pending": "Pendente",
+    "failed": "Falha no escalonamento",
+    "stepSuffix": "· etapa {{step}}",
+    "cycleSuffix": "· ciclo {{cycle}}"
+  }
+}

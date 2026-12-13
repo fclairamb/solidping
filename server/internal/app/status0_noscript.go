@@ -15,6 +15,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/statuspages"
+	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/uptimebar"
 )
 
@@ -92,18 +93,16 @@ type noScriptStrings struct {
 	NoData              string `json:"noData"`
 }
 
-// noScriptLanguage picks the snapshot language from the page's own setting.
+// noScriptLanguage picks the snapshot language from the page's own setting,
+// resolved region-aware ("pt-BR" stays "pt-BR", bare "pt" lands on "pt-PT").
 // Not from Accept-Language: the shell is shared-cacheable per URL, so it must
 // not vary per visitor.
 func noScriptLanguage(page *statuspages.StatusPageResponse) string {
 	if page.Language != nil {
-		lang := strings.ToLower(strings.TrimSpace(*page.Language))
-		if idx := strings.IndexAny(lang, "-_"); idx > 0 {
-			lang = lang[:idx]
-		}
-
-		if _, ok := noScriptLocales()[lang]; ok {
-			return lang
+		if lang := i18n.Normalize(*page.Language); lang != "" {
+			if _, ok := noScriptLocales()[lang]; ok {
+				return lang
+			}
 		}
 	}
 
