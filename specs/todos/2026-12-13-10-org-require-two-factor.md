@@ -110,3 +110,9 @@ ISO 27001 auditors ask "Is MFA enforced?" (Annex A 8.5). Today 2FA (TOTP or a pa
   this spec; block at once, as the email warns. Add it later if someone asks.
 - Should owners be able to exempt a specific member (break-glass, service accounts)? Recommended: no. Service
   access should use agent or scoped tokens, not a human account without 2FA.
+
+## Resolved open questions
+- Grace period: none in this spec. Block members without a second factor as soon as the setting is enabled, as the
+  email warns. (autopilot: recommended answer)
+- Per-member exemptions: none. Service access uses agent or scoped tokens, not a human account without 2FA.
+  (autopilot: recommended answer)
