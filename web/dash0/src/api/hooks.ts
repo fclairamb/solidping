@@ -5975,6 +5975,8 @@ export interface RegionCapacity {
   fastLaneReserved: number;
   avgBusy: number;
   peakBusy: number;
+  /** Busiest second of the slow-lane checks alone (absent from older servers). */
+  slowPeakBusy?: number;
   delayP95Ms: number;
   verdict: CapacityVerdict;
   recommendedCapacity: number;

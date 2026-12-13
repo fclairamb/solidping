@@ -13031,6 +13031,9 @@ components:
           type: number
         peakBusy:
           type: number
+        slowPeakBusy:
+          type: number
+          description: Busiest second of the slow-lane checks alone, which may not use the fastLaneReserved runners.
         delayP95Ms:
           type: number
         verdict:
