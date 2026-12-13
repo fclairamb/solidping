@@ -51,9 +51,11 @@ func acceptedLanguage(header string) string {
 	}
 
 	for _, tag := range tags {
-		// Exact only: "*" has no language, and Base would guess one.
-		if base, confidence := tag.Base(); confidence == language.Exact {
-			if lang := i18n.Normalize(base.String()); lang != "" {
+		// Exact only: "*" has no language and parses as "und", which Normalize
+		// refuses. The full tag, not Base(): Base() drops the region, and a
+		// Brazilian browser's "pt-BR" would resolve to pt-PT without it.
+		if _, confidence := tag.Base(); confidence == language.Exact {
+			if lang := i18n.Normalize(tag.String()); lang != "" {
 				return lang
 			}
 		}

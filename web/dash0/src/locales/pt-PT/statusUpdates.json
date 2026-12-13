@@ -1,0 +1,77 @@
+{
+  "title": "Atualizações e avisos",
+  "subtitle": "Publicações narrativas apresentadas nas suas páginas de estado — avisos de manutenção, anúncios gerais e atualizações associadas a um incidente publicado.",
+  "newStatusUpdate": "Nova atualização",
+  "editStatusUpdate": "Editar atualização",
+  "noStatusUpdates": "Ainda sem atualizações",
+  "noStatusUpdatesHint": "Publique a sua primeira atualização para manter os utilizadores informados durante os incidentes.",
+  "noMatch": "Nenhuma atualização corresponde aos filtros",
+  "searchPlaceholder": "Pesquisar por título…",
+  "viewPublic": "Ver atualização pública",
+  "partOfPublication": "Parte de um incidente publicado",
+  "table": {
+    "title": "Título",
+    "kind": "Tipo",
+    "date": "Data"
+  },
+  "filters": {
+    "allPages": "Todas as páginas",
+    "allSections": "Todas as secções",
+    "allChecks": "Todos os monitores",
+    "allKinds": "Todos os tipos"
+  },
+  "kinds": {
+    "investigating": "A investigar",
+    "identified": "Identificado",
+    "monitoring": "A monitorizar",
+    "resolved": "Resolvido",
+    "maintenance": "Manutenção",
+    "info": "Informação"
+  },
+  "deleteDialog": {
+    "title": "Eliminar atualização de estado?",
+    "description": "Isto removerá a atualização da página de estado. Esta ação não pode ser anulada."
+  },
+  "toast": {
+    "created": "Atualização de estado criada",
+    "updated": "Atualização de estado guardada",
+    "deleted": "Atualização de estado eliminada",
+    "deleteFailed": "Falha ao eliminar atualização de estado"
+  },
+  "form": {
+    "details": "Detalhes",
+    "createDescription": "Publique uma nova atualização na sua página de estado.",
+    "editDescription": "Edite esta atualização de estado.",
+    "statusPage": "Página de estado",
+    "selectStatusPage": "Selecione uma página de estado",
+    "section": "Secção (opcional)",
+    "noSection": "Sem secção",
+    "check": "Monitor (opcional)",
+    "kind": "Tipo",
+    "title": "Título",
+    "noCheck": "Sem monitor",
+    "titlePlaceholder": "A investigar taxas de erro elevadas",
+    "body": "Corpo",
+    "bodyPlaceholder": "Estamos a investigar um problema com…",
+    "linkUrl": "URL da ligação (opcional)",
+    "linkUrlPlaceholder": "https://status.example.com/incident/123",
+    "publishedAt": "Publicado em",
+    "cancel": "Cancelar",
+    "saving": "A guardar…",
+    "create": "Criar",
+    "saveChanges": "Guardar alterações"
+  },
+  "translations": {
+    "heading": "Outros idiomas",
+    "description": "Escreva o título e o corpo completos noutro idioma. Os visitantes que leem a página nesse idioma veem este texto; todos os restantes veem o texto acima. Deixe um grupo vazio para não haver tradução.",
+    "titleLabel": "Título",
+    "bodyLabel": "Corpo (markdown)",
+    "languages": {
+      "en": "Inglês",
+      "fr": "Francês",
+      "de": "Alemão",
+      "es": "Espanhol",
+      "zh": "Chinês (simplificado)"
+    }
+  }
+}

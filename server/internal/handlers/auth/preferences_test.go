@@ -112,7 +112,9 @@ func TestSignupPreferences(t *testing.T) {
 		"an unsupported language is dropped, the zone kept")
 	r.Equal(&models.UserPreferences{Locale: "de"}, signupPreferences("de", "Not/A_Zone"))
 	r.Nil(signupPreferences("", ""))
-	r.Nil(signupPreferences("pt", "Local"))
+	r.Nil(signupPreferences("it", "Local"), "an unsupported language and an unknown zone leave no preference")
+	r.Equal(&models.UserPreferences{Locale: "pt-PT"}, signupPreferences("pt", "Local"),
+		"bare pt resolves to pt-PT, the unknown zone is dropped")
 
 	r.Equal(&models.UserPreferences{Locale: "es"},
 		signupPreferencesFromState(map[string]any{"locale": "es", "timezone": "nope"}))

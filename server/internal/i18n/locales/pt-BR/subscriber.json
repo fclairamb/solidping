@@ -1,0 +1,51 @@
+{
+  "confirm": {
+    "subject": "Confirme sua assinatura de atualizações de {page}",
+    "preheader": "Confirme seu endereço de e-mail para começar a receber as atualizações de {page}.",
+    "heading": "Confirme sua assinatura",
+    "intro": "Você pediu para receber as atualizações de status de <strong>{page}</strong>. Por favor, confirme seu endereço de e-mail para começar a receber as notificações.",
+    "button": "Confirmar assinatura",
+    "ignore": "Se você não fez esta solicitação, pode ignorar este e-mail sem problema.",
+    "textIntro": "Você pediu para receber as atualizações de status. Confirme seu endereço de e-mail:"
+  },
+  "update": {
+    "subject": "{page}: {title}",
+    "kind": {
+      "incidentOpened": "Novo incidente",
+      "update": "Atualização de status",
+      "resolved": "Resolvido",
+      "maintenance": "Manutenção programada"
+    },
+    "viewStatusPage": "Ver a página de status",
+    "moreInfo": "Mais informações",
+    "reason": "Você está recebendo este e-mail porque assinou as atualizações de {page}.",
+    "components": "Componentes afetados",
+    "componentChange": "{name}: {from} → {to}",
+    "componentImpact": "{name}: {impact}",
+    "impact": {
+      "operational": "Operacional",
+      "degraded_performance": "Desempenho degradado",
+      "partial_outage": "Indisponibilidade parcial",
+      "major_outage": "Indisponibilidade grave"
+    }
+  },
+  "landing": {
+    "confirmed": {
+      "title": "Assinatura confirmada",
+      "body": "A partir de agora você receberá as atualizações de {page}."
+    },
+    "unsubscribed": {
+      "title": "Assinatura cancelada",
+      "body": "Você deixará de receber as atualizações de {page}."
+    },
+    "expired": {
+      "title": "Link expirado",
+      "body": "Este link não é mais válido. Talvez ele já tenha sido usado."
+    },
+    "failed": {
+      "title": "Algo deu errado",
+      "body": "Por favor, tente novamente mais tarde."
+    },
+    "back": "Voltar para a página de status"
+  }
+}

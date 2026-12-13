@@ -46,7 +46,10 @@ export function LanguageSwitcher() {
             onClick={() => pick(code)}
             data-testid={`language-switcher-option-${code}`}
           >
-            <span className="w-6 font-mono text-xs text-muted-foreground">{code.toUpperCase()}</span>
+            {/* w-10 fits a regional code ("PT-BR"), not just a two-letter one. */}
+            <span className="w-10 shrink-0 font-mono text-xs tracking-tight text-muted-foreground">
+              {code.toUpperCase()}
+            </span>
             {label}
             {currentLang === code && <span className="ml-auto">&#10003;</span>}
           </DropdownMenuItem>

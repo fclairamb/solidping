@@ -33,7 +33,7 @@ import (
 //	{"<namespace>.<key>": {"<lang>": "<why>"}}
 var (
 	errAllowlistForeignKey = errors.New("allowlist key outside its file's namespace")
-	errAllowlistLang       = errors.New("allowlist language must be fr, de, es or zh")
+	errAllowlistLang       = errors.New("allowlist language must be one of the supported codes other than en")
 	errAllowlistNoReason   = errors.New("allowlist entry without a reason")
 )
 
@@ -95,7 +95,15 @@ func identicalAllowlist(t *testing.T) map[string][]string {
 }
 
 func otherLangs() []string {
-	return []string{LangFrench, LangGerman, LangSpanish, LangChinese}
+	out := []string{}
+
+	for _, lang := range Supported() {
+		if lang != LangEnglish {
+			out = append(out, lang)
+		}
+	}
+
+	return out
 }
 
 // missingAndExtra compares the key set of other against en.

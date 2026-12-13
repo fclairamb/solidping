@@ -24,7 +24,11 @@ func TestAcceptedLanguage(t *testing.T) {
 		{header: "it-IT, de;q=0.5", want: "de"},    // the first supported one
 		{header: "de;q=0.4, es;q=0.9", want: "es"}, // by weight, not order
 		{header: "fr;q=0, de", want: "de"},         // q=0 means "not this one"
-		{header: "it-IT, pt-BR;q=0.8", want: ""},
+		{header: "it-IT, pt-BR;q=0.8", want: "pt-BR"},
+		{header: "pt", want: "pt-PT"},
+		{header: "pt-AO", want: "pt-PT"},
+		{header: "pt_PT", want: "pt-PT"},
+		{header: "it-IT, ja;q=0.8", want: ""},
 		{header: "*", want: ""},
 		{header: "not a tag;;", want: ""},
 	}

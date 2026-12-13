@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/email"
@@ -53,12 +54,14 @@ const schemeLight = "light"
 const localeParam = "locale"
 
 // errLocaleMessage is the 400 body of an unsupported ?locale.
-const errLocaleMessage = "locale must be 'en', 'fr', 'de', 'es' or 'zh'"
+//
+//nolint:gochecknoglobals // derived once from the supported set at init.
+var errLocaleMessage = "locale must be one of " + strings.Join(i18n.Supported(), ", ")
 
-// localeFromQuery reads ?locale=en|fr|de|es|zh. Absent means English, the
-// rendering the mailer produces for a reader it knows nothing about; any other
-// value (including a full tag like fr-FR) is refused, so a typo is a 400
-// rather than a silent English preview.
+// localeFromQuery reads ?locale=<an exact supported code>. Absent means
+// English, the rendering the mailer produces for a reader it knows nothing
+// about; any other value (including a full tag like fr-FR or pt-BR's bare
+// "pt") is refused, so a typo is a 400 rather than a silent English preview.
 func localeFromQuery(req *http.Request) (i18n.Locale, bool) {
 	raw := req.URL.Query().Get(localeParam)
 	if raw == "" {
@@ -91,7 +94,8 @@ func NewHandler(formatter email.Formatter, cfg *config.Config) *Handler {
 
 // Preview renders a template with fixture data.
 // GET /api/mgmt/email-preview/{template}?format=html|text (default html)
-// &colorScheme=light|dark (default light)&locale=en|fr|de|es|zh (default en).
+// &colorScheme=light|dark (default light)&locale=<an exact supported code>
+// (default en).
 //
 // colorScheme only affects the HTML format: `dark` activates the template's
 // own prefers-color-scheme block (see forceDarkScheme) so the dashboard can

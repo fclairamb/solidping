@@ -6,6 +6,8 @@ import frStatus from "./locales/fr/status.json";
 import deStatus from "./locales/de/status.json";
 import esStatus from "./locales/es/status.json";
 import zhStatus from "./locales/zh/status.json";
+import ptBRStatus from "./locales/pt-BR/status.json";
+import ptPTStatus from "./locales/pt-PT/status.json";
 
 i18n
   .use(LanguageDetector)
@@ -17,13 +19,16 @@ i18n
       de: { status: deStatus },
       es: { status: esStatus },
       zh: { status: zhStatus },
+      "pt-BR": { status: ptBRStatus },
+      "pt-PT": { status: ptPTStatus },
     },
     defaultNS: "status",
-    fallbackLng: "en",
+    fallbackLng: { pt: ["pt-PT"], default: ["en"] },
     // `?lang=` is free text: only the supported languages are accepted, and a
-    // regional variant (fr-CA) resolves to its language (fr). Anything else
-    // falls back to English instead of reaching Intl as an invalid tag.
-    supportedLngs: ["en", "fr", "de", "es", "zh"],
+    // regional variant (fr-CA) resolves to its language (fr). Bare `pt`
+    // resolves to pt-PT; anything else falls back to English instead of
+    // reaching Intl as an invalid tag.
+    supportedLngs: ["en", "fr", "de", "es", "zh", "pt-BR", "pt-PT"],
     nonExplicitSupportedLngs: true,
     interpolation: { escapeValue: false },
     detection: {
