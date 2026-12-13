@@ -54,6 +54,7 @@ import {
   IntegrationsAdminOnlyNote,
   isPermissionDenied,
 } from "@/components/integrations/admin-only-note";
+import { integrationDeleteErrorMessage } from "@/components/integrations/delete-error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute(
@@ -335,11 +336,7 @@ function IntegrationDetailPage() {
       toast.success(t("deleted", "Integration deleted"));
       navigate({ to: "/orgs/$org/integrations", params: { org } });
     } catch (err) {
-      toast.error(
-        isPermissionDenied(err)
-          ? t("permissionDenied", { ns: "common" })
-          : t("deleteFailed", "Delete failed"),
-      );
+      toast.error(integrationDeleteErrorMessage(err, t));
     }
   };
 

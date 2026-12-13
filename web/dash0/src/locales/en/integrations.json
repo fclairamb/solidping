@@ -20,6 +20,7 @@
   "createFailed": "Failed to create integration",
   "deleted": "Integration deleted",
   "deleteFailed": "Delete failed",
+  "deleteInUse": "Checks take their broker from this integration: {{checks}}. Point them elsewhere before deleting it.",
   "delete": "Delete integration",
   "cancel": "Cancel",
   "changeType": "Change type",

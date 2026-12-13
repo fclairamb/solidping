@@ -217,6 +217,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "checks:resultDetail.worker": ["fr", "de", "es"], // "Worker"
   "checks:mail.mailFrom": ["de"], // "Mail From"
   "checks:messaging.brokers": ["es"], // "Brokers"
+  "checks:messaging.mqttBroker": ["fr", "de", "es"], // "Broker"
   "checks:messaging.topicOptional": ["de"], // "Topic (optional)"
   "checks:misc.jitterMsOptional": ["de"], // "Jitter (ms, optional)"
   "checks:misc.statusTimeout": ["de"], // "Timeout"
