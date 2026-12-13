@@ -2109,7 +2109,8 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeTeamCreated, models.EventTypeTeamUpdated, models.EventTypeTeamDeleted,
 		models.EventTypeTeamMembersChanged, models.EventTypeTeamLinksChanged,
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
-		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgTwoFactorRequirementEnabled,
+		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgEvidencePackGenerated,
+		models.EventTypeOrgTwoFactorRequirementEnabled,
 		models.EventTypeOrgTwoFactorRequirementDisabled,
 		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
 		models.EventTypeDiscoveryChunkRefused:

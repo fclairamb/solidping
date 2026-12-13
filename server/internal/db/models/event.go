@@ -331,6 +331,10 @@ const (
 	// a CSV or NDJSON file (spec 2026-12-13-12). Recorded when the export
 	// starts. Payload: format, since, until and the filters given.
 	EventTypeOrgAuditLogExported EventType = "org.audit_log.exported"
+	// EventTypeOrgEvidencePackGenerated records an admin downloading the
+	// evidence pack of a period (spec 2026-12-13-12). Payload: from, to and the
+	// SHA-256 of every file of the pack but the manifest (never the content).
+	EventTypeOrgEvidencePackGenerated EventType = "org.evidence_pack.generated"
 
 	// EventTypeAgentConnected records one of the org's private-location agents
 	// opening its connection (spec 2026-09-25-05). Target is the agent; the

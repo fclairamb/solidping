@@ -85,6 +85,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/escalationpolicies"
 	"github.com/fclairamb/solidping/server/internal/handlers/eventfeeds"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
+	"github.com/fclairamb/solidping/server/internal/handlers/evidencepack"
 	"github.com/fclairamb/solidping/server/internal/handlers/feedback"
 	"github.com/fclairamb/solidping/server/internal/handlers/files"
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
@@ -167,6 +168,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 	"github.com/fclairamb/solidping/server/internal/testruns"
 	"github.com/fclairamb/solidping/server/internal/tlsedge"
+	"github.com/fclairamb/solidping/server/internal/uptimereport"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
 	"github.com/fclairamb/solidping/server/internal/utils/passwords"
 	"github.com/fclairamb/solidping/server/internal/version"
@@ -1919,6 +1921,21 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
 	orgAccessReview.GET("", accessReviewHandler.Get)
 	orgAccessReview.POST("/complete", accessReviewHandler.Complete)
+
+	// Evidence pack (spec 2026-12-13-12): one zip of a period for auditors,
+	// admin-only, streamed, no entitlement.
+	// Same builder inputs as the scheduled uptime report job, so the numbers match.
+	evidencePackService, packErr := evidencepack.NewService(
+		s.dbService, eventsService, accessreview.NewService(s.dbService),
+		uptimereport.NewBuilder(s.dbService, s.config, slos.NewService(s.dbService, s.config, nil)))
+	if packErr != nil {
+		slog.Error("Evidence pack disabled", "error", packErr)
+	} else {
+		orgEvidencePack := api.NewGroup("/orgs/:org/evidence-pack").
+			Use(orgSlugRedirect.Middleware,
+				authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+		orgEvidencePack.GET("", evidencepack.NewHandler(evidencePackService, s.config).Get)
+	}
 
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,

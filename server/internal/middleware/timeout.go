@@ -23,9 +23,14 @@ const aiAuthoringSegment = "/checks/ai/"
 // normal per-user rate limit still applies.
 const auditExportSuffix = "/events/export"
 
+// evidencePackSuffix marks the streamed evidence pack (spec 2026-12-13-12),
+// which builds a year of reports and exports before its last byte.
+const evidencePackSuffix = "/evidence-pack"
+
 func isLongRunningAI(path string) bool {
 	return strings.HasPrefix(path, "/api/v1/orgs/") &&
-		(strings.Contains(path, aiAuthoringSegment) || strings.HasSuffix(path, auditExportSuffix))
+		(strings.Contains(path, aiAuthoringSegment) || strings.HasSuffix(path, auditExportSuffix) ||
+			strings.HasSuffix(path, evidencePackSuffix))
 }
 
 // RequestTimeout returns a middleware that aborts a request with

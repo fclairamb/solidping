@@ -3,6 +3,7 @@ package accessreview
 import (
 	"encoding/csv"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,9 +23,35 @@ var csvHeader = []string{
 // WriteCSV writes the report rows as CSV: a header line, then one line per
 // member, times in RFC 3339 UTC.
 func WriteCSV(out io.Writer, rows []*Row) error {
+	return writeCSV(out, rows, nil, false)
+}
+
+// WriteCSVWithReview is WriteCSV plus two trailing columns, last_review_at and
+// last_review_by, repeating the latest completed review on every line (empty
+// when there is none). The evidence pack uses it so the file alone shows when
+// the access was last reviewed, and by whom.
+func WriteCSVWithReview(out io.Writer, rows []*Row, last *LastReview) error {
+	return writeCSV(out, rows, last, true)
+}
+
+func writeCSV(out io.Writer, rows []*Row, last *LastReview, withReview bool) error {
 	writer := csv.NewWriter(out)
 
-	if err := writer.Write(csvHeader); err != nil {
+	header := csvHeader
+	if withReview {
+		header = append(slices.Clone(csvHeader), "last_review_at", "last_review_by")
+	}
+
+	reviewAt, reviewBy := "", ""
+	if last != nil {
+		reviewAt = formatTime(&last.CompletedAt)
+
+		if last.CompletedBy != nil {
+			reviewBy = last.CompletedBy.Email
+		}
+	}
+
+	if err := writer.Write(header); err != nil {
 		return err //nolint:wrapcheck // the writer's error is the answer
 	}
 
@@ -41,6 +68,10 @@ func WriteCSV(out io.Writer, rows []*Row) error {
 			strconv.Itoa(row.Tokens.Active), formatTime(row.Tokens.LastUsedAt),
 			strconv.Itoa(row.OAuthGrants.Active), formatTime(row.OAuthGrants.LastUsedAt),
 			invitedBy,
+		}
+
+		if withReview {
+			record = append(record, reviewAt, reviewBy)
 		}
 
 		for i, cell := range record {

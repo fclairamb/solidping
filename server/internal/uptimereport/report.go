@@ -255,6 +255,11 @@ type Data struct {
 
 	SLOs []SLORow `json:"SLOs,omitempty"`
 
+	// PrintMode renders the evidence pack variant: no unsubscribe link, no
+	// "sent by" footer, nothing that loads from or points to another origin.
+	// Never marshaled: only the pack renders it, directly from the struct.
+	PrintMode bool `json:"-"`
+
 	DashboardURL   string `json:"DashboardURL,omitempty"`
 	DocsURL        string `json:"DocsURL,omitempty"`
 	UnsubscribeURL string `json:"UnsubscribeURL,omitempty"`
@@ -343,7 +348,7 @@ func (b *Builder) Build(
 	ctx context.Context, org *models.Organization, schedule *models.ReportSchedule,
 	window slo.Window, now time.Time,
 ) (*Data, error) {
-	data, err := b.measure(ctx, org, schedule, window, now)
+	data, err := b.measure(ctx, org, schedule, window, now, measureOptions{})
 	if err != nil {
 		return nil, err
 	}
@@ -354,10 +359,55 @@ func (b *Builder) Build(
 	return data, nil
 }
 
+// measureOptions are the knobs the evidence pack turns; the zero value is the
+// scheduled email.
+type measureOptions struct {
+	// uncapped lists every check instead of the maxCheckRows worst ones.
+	uncapped bool
+	// noTrend skips the period-over-period comparison: an arbitrary audit
+	// window has no meaningful "previous period".
+	noTrend bool
+	// noLinks leaves every dashboard link out: the pack is an offline document.
+	noLinks bool
+}
+
+// BuildWindow assembles the org-wide report of an explicit window, for the
+// evidence pack (spec 2026-12-13-12). It shares everything with Build (the
+// same measure code path, so the numbers match the scheduled report) except
+// that it lists every check and has no previous-period trend. The window reads
+// as a date range in timezone (an IANA name, "" meaning UTC).
+func (b *Builder) BuildWindow(
+	ctx context.Context, org *models.Organization, window slo.Window, timezone string, now time.Time,
+) (*Data, error) {
+	if _, err := slo.LoadLocation(timezone); err != nil || timezone == "" {
+		timezone = "UTC"
+	}
+
+	schedule := &models.ReportSchedule{
+		Name:        "Evidence pack",
+		Frequency:   models.ReportFrequencyWeekly, // a date range label, not a month name
+		Timezone:    timezone,
+		IncludeSLOs: true,
+		Enabled:     true,
+	}
+
+	data, err := b.measure(ctx, org, schedule, window, now, measureOptions{uncapped: true, noTrend: true, noLinks: true})
+	if err != nil {
+		return nil, err
+	}
+
+	data.readers = recipient.NewResolver(b.db)
+	data.PrintMode = true
+	data.OrgLogoURL = "" // an offline document loads nothing
+	data.write(i18n.English)
+
+	return data, nil
+}
+
 // measure fills the report's flags and figures, no text yet.
 func (b *Builder) measure(
 	ctx context.Context, org *models.Organization, schedule *models.ReportSchedule,
-	window slo.Window, now time.Time,
+	window slo.Window, now time.Time, opts measureOptions,
 ) (*Data, error) {
 	checks, err := b.scopeChecks(ctx, org.UID, schedule)
 	if err != nil {
@@ -379,7 +429,7 @@ func (b *Builder) measure(
 	}
 
 	baseURL := ""
-	if b.cfg != nil {
+	if b.cfg != nil && !opts.noLinks {
 		data.DashboardURL = orgReportURL(b.cfg.Server.BaseURL, org.Slug)
 		baseURL = b.cfg.Server.BaseURL
 	}
@@ -398,7 +448,8 @@ func (b *Builder) measure(
 		return nil, err
 	}
 
-	overall := b.applyCheckTable(ctx, data, org, checks, byCheck, checkUIDs, window, hints, policy, baseURL)
+	overall := b.applyCheckTable(
+		ctx, data, org, checks, byCheck, checkUIDs, window, hints, policy, baseURL, opts.uncapped)
 
 	applyOverall(data, overall, checks)
 
@@ -413,10 +464,12 @@ func (b *Builder) measure(
 		return nil, insightsErr
 	}
 
-	if trendErr := b.applyPreviousPeriod(
-		ctx, org.UID, schedule, checkUIDs, window, now, hints, policy, data, overall, incidents.Count,
-	); trendErr != nil {
-		return nil, trendErr
+	if !opts.noTrend {
+		if trendErr := b.applyPreviousPeriod(
+			ctx, org.UID, schedule, checkUIDs, window, now, hints, policy, data, overall, incidents.Count,
+		); trendErr != nil {
+			return nil, trendErr
+		}
 	}
 
 	if schedule.IncludeSLOs {
@@ -463,7 +516,7 @@ func (b *Builder) readWindow(
 func (b *Builder) applyCheckTable(
 	ctx context.Context, data *Data, org *models.Organization, checks []*models.Check,
 	byCheck map[string]uptimebar.BucketStats, checkUIDs []string,
-	window slo.Window, hints uptimebar.Hints, policy uptimebar.Policy, baseURL string,
+	window slo.Window, hints uptimebar.Hints, policy uptimebar.Policy, baseURL string, uncapped bool,
 ) uptimebar.BucketStats {
 	plan := planDayStrip(window)
 	strips := b.dayStrips(ctx, org.UID, checkUIDs, plan, hints, policy)
@@ -472,7 +525,7 @@ func (b *Builder) applyCheckTable(
 
 	sortWorstFirst(rows)
 
-	if len(rows) > maxCheckRows {
+	if !uncapped && len(rows) > maxCheckRows {
 		data.Truncated = true
 		data.TruncatedShown = maxCheckRows
 		data.TruncatedTotal = len(rows)
