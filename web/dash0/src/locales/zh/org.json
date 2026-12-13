@@ -736,7 +736,7 @@
     "email": "成员",
     "role": "角色",
     "signIn": "登录方式",
-    "twoFactor": "2FA",
+    "twoFactor": "第二重验证",
     "joined": "加入时间",
     "lastSignIn": "上次登录",
     "tokens": "令牌",

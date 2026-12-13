@@ -150,7 +150,10 @@ func TestReportTokens(t *testing.T) {
 
 	mk(user.UID, &org.UID, models.TokenTypePAT, func(tk *models.UserToken) { tk.LastActiveAt = &older })
 	mk(user.UID, &org.UID, models.TokenTypePAT, func(tk *models.UserToken) { tk.LastActiveAt = &newer })
-	mk(user.UID, &org.UID, models.TokenTypePAT, func(tk *models.UserToken) { tk.ExpiresAt = &past; tk.LastActiveAt = &now })
+	mk(user.UID, &org.UID, models.TokenTypePAT, func(tk *models.UserToken) {
+		tk.ExpiresAt = &past
+		tk.LastActiveAt = &now
+	})
 	mk(user.UID, &org.UID, models.TokenTypePAT, func(tk *models.UserToken) { tk.DeletedAt = &now })
 	mk(user.UID, &otherOrg.UID, models.TokenTypePAT, nil)
 	mk(user.UID, &org.UID, models.TokenTypeRefresh, nil)

@@ -276,7 +276,11 @@ function MembersPage() {
             </div>
             {isAdmin && (
               <Button variant="outline" asChild data-testid="access-review-link">
-                <Link to="/orgs/$org/organization/access-review" params={{ org }}>
+                <Link
+                  to="/orgs/$org/organization/access-review"
+                  params={{ org }}
+                  data-testid="access-review-link"
+                >
                   <ShieldCheck className="h-4 w-4 mr-1" />
                   {t("accessReview.link")}
                 </Link>

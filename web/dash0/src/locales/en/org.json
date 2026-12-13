@@ -736,7 +736,7 @@
     "email": "Member",
     "role": "Role",
     "signIn": "Sign-in",
-    "twoFactor": "2FA",
+    "twoFactor": "Second factor",
     "joined": "Joined",
     "lastSignIn": "Last sign-in",
     "tokens": "Tokens",

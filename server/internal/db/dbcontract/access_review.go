@@ -12,6 +12,8 @@ import (
 
 // runAccessReviewBatchReads checks the three batch reads behind the access
 // review: org-scoped tokens by type, and passkeys and providers by user.
+//
+//nolint:funlen // one scenario, sequential assertions
 func runAccessReviewBatchReads(t *testing.T, fix *fixture) {
 	t.Helper()
 
@@ -44,7 +46,8 @@ func runAccessReviewBatchReads(t *testing.T, fix *fixture) {
 	mkToken(org.UID, models.TokenTypePAT, true)
 	mkToken(other.UID, models.TokenTypePAT, false)
 
-	tokens, err := svc.ListOrgTokensByType(ctx, org.UID, []models.TokenType{models.TokenTypePAT, models.TokenTypeOAuthRefresh})
+	tokens, err := svc.ListOrgTokensByType(ctx, org.UID,
+		[]models.TokenType{models.TokenTypePAT, models.TokenTypeOAuthRefresh})
 	must.NoError(err)
 	must.Len(tokens, 2)
 

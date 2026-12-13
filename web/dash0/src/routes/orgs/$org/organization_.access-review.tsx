@@ -117,6 +117,7 @@ function AccessReviewPage() {
         to="/orgs/$org/organization/members"
         params={{ org }}
         className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+        data-testid="access-review-back-link"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t("layout.title")}
