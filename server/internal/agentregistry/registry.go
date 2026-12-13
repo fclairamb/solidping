@@ -160,6 +160,9 @@ type Registry struct {
 	downloads    singleflight.Group
 	indexMu      sync.Mutex
 	index        *storeIndex
+	// lastBackgroundCache is when the last background cache of a version
+	// other than the current one started (guarded by mu).
+	lastBackgroundCache time.Time
 }
 
 // New creates a Registry.
@@ -311,10 +314,10 @@ func (r *Registry) serveManifest(writer http.ResponseWriter, req *http.Request, 
 		return
 	}
 
-	// A version asked by tag (an agent pinned to another release) is cached
-	// too, in the background; the current one already is, by Run.
+	// A version asked by tag (an agent pinned to another release) may be
+	// cached too, in the background; the current one already is, by Run.
 	if r.store != nil && !digestPattern.MatchString(ref) && ref != r.currentVersion() {
-		r.cacheVersionInBackground(req.Context(), ref, digest, manifest)
+		r.useVersion(req.Context(), ref, digest, manifest)
 	}
 
 	header := writer.Header()

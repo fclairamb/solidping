@@ -3,6 +3,7 @@ package agentregistry_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -364,4 +365,184 @@ func TestPinnedVersionIsCachedOnFirstPull(t *testing.T) {
 	rec = do(t, reg, http.MethodGet, "/v2/solidping/blobs/"+pinned.layerDigest)
 	r.Equal(http.StatusOK, rec.Code)
 	r.Equal(pinned.blobs[pinned.layerDigest], rec.Body.Bytes())
+}
+
+// waitIdle waits until the upstream has served no layer for a while, i.e. the
+// background caches started so far are done.
+func waitIdle(t *testing.T, up *imageUpstream) {
+	t.Helper()
+
+	last := up.cdnCalls.Load()
+
+	for range 100 {
+		time.Sleep(20 * time.Millisecond)
+
+		now := up.cdnCalls.Load()
+		if now == last {
+			return
+		}
+
+		last = now
+	}
+
+	t.Fatal("the background caches never settled")
+}
+
+// TestOldTagsDoNotChurnTheCache is the regression for the anonymous
+// amplification: asking in turn for the manifests of many releases must not
+// make the server download (and evict) whole images. Old releases are not
+// cached at all, and recent ones at most once per hour.
+func TestOldTagsDoNotChurnTheCache(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	old := []string{"1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"}
+	recent := []string{"2.4.0", "2.4.1", "2.5.1", "2.4.2", "2.5.2"}
+	up := newImageUpstream(t, append(append([]string{"2.5.0"}, old...), recent...)...)
+	store := newMemStore()
+	reg := newStoredRegistry(up, store, func() string { return "2.5.0" })
+
+	for range 2 {
+		for _, version := range old {
+			rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/"+version)
+			r.Equal(http.StatusOK, rec.Code, "an old tag is still served")
+		}
+	}
+
+	waitIdle(t, up)
+	r.Zero(up.cdnCalls.Load(), "no layer of an old release is downloaded")
+	r.False(store.has("index.json"), "no old release is recorded")
+
+	for range 2 {
+		for _, version := range recent {
+			rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/"+version)
+			r.Equal(http.StatusOK, rec.Code)
+		}
+
+		waitIdle(t, up)
+	}
+
+	first := up.image(recent[0])
+	r.Equal(int32(len(first.blobs)), up.cdnCalls.Load(), "only one recent release is cached per hour")
+	r.True(store.hasBlob(first.layerDigest))
+
+	for _, version := range recent[1:] {
+		r.False(store.hasBlob(up.image(version).layerDigest), version)
+	}
+}
+
+// TestAllowedPinnedVersionServedWhileUpstreamIsDown: a pinned release of the
+// previous minor, pulled once, is then served from the store by a fresh
+// server with the upstream gone.
+func TestAllowedPinnedVersionServedWhileUpstreamIsDown(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newImageUpstream(t, "2.5.0", "2.4.3")
+	store := newMemStore()
+	current := func() string { return "2.5.0" }
+	reg := newStoredRegistry(up, store, current)
+
+	warmOnce(t, reg)
+	r.True(store.hasBlob(up.image("2.5.0").layerDigest), "the current version is cached by Run")
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/2.4.3")
+	r.Equal(http.StatusOK, rec.Code)
+
+	pinned := up.image("2.4.3")
+	r.Eventually(func() bool { return store.hasBlob(pinned.layerDigest) }, 5*time.Second, 5*time.Millisecond)
+	waitIdle(t, up)
+
+	up.server.Close()
+
+	fresh := newStoredRegistry(up, store, current)
+
+	rec = do(t, fresh, http.MethodGet, "/v2/solidping/manifests/2.4.3")
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+	r.Equal(pinned.index, rec.Body.Bytes())
+
+	rec = do(t, fresh, http.MethodGet, "/v2/solidping/blobs/"+pinned.layerDigest)
+	r.Equal(http.StatusOK, rec.Code)
+	r.Equal(pinned.blobs[pinned.layerDigest], rec.Body.Bytes())
+}
+
+// TestRequestedVersionIsKeptOverOlderOnes: pulling a cached version moves it
+// to the front of the keep list (and persists it), so one new version drops
+// a version nobody pulls instead.
+func TestRequestedVersionIsKeptOverOlderOnes(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newImageUpstream(t, "2.3.0", "2.4.0", "2.5.0", "2.6.0")
+	store := newMemStore()
+
+	var current atomic.Value
+
+	version := func() string { v, _ := current.Load().(string); return v }
+	newReg := func() *agentregistry.Registry {
+		return agentregistry.New(&agentregistry.Config{
+			Upstream:           up.server.URL,
+			UpstreamRepository: "acme/solidping",
+			Version:            version,
+			TagTTL:             time.Hour,
+			Store:              store,
+			KeepVersions:       3,
+		})
+	}
+
+	reg := newReg()
+	for _, v := range []string{"2.3.0", "2.4.0", "2.5.0"} {
+		current.Store(v)
+		warmOnce(t, reg)
+	}
+
+	// Age the persisted versions, oldest first, as if cached hours ago.
+	var index struct {
+		Versions map[string]map[string]any `json:"versions"`
+	}
+
+	raw, err := io.ReadAll(must(store.Read(t.Context(), "index.json")))
+	r.NoError(err)
+	r.NoError(json.Unmarshal(raw, &index))
+
+	for i, v := range []string{"2.3.0", "2.4.0", "2.5.0"} {
+		index.Versions[v]["addedAt"] = time.Now().Add(time.Duration(i-3) * time.Hour).UTC()
+	}
+
+	raw, err = json.Marshal(index)
+	r.NoError(err)
+	r.NoError(store.Write(t.Context(), "index.json", bytes.NewReader(raw)))
+
+	reg = newReg()
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/2.3.0")
+	r.Equal(http.StatusOK, rec.Code)
+
+	// The refreshed AddedAt is persisted, the version is not downloaded again.
+	raw, err = io.ReadAll(must(store.Read(t.Context(), "index.json")))
+	r.NoError(err)
+	r.NoError(json.Unmarshal(raw, &index))
+
+	addedAtText, ok := index.Versions["2.3.0"]["addedAt"].(string)
+	r.True(ok)
+
+	addedAt, err := time.Parse(time.RFC3339Nano, addedAtText)
+	r.NoError(err)
+	r.WithinDuration(time.Now(), addedAt, time.Minute)
+
+	current.Store("2.6.0")
+	warmOnce(t, reg)
+
+	r.True(store.hasBlob(up.image("2.3.0").layerDigest), "the pulled version is kept")
+	r.True(store.hasBlob(up.image("2.5.0").layerDigest))
+	r.True(store.hasBlob(up.image("2.6.0").layerDigest))
+	r.False(store.hasBlob(up.image("2.4.0").layerDigest), "the unused version is dropped")
+}
+
+func must(reader io.ReadCloser, err error) io.ReadCloser {
+	if err != nil {
+		panic(err)
+	}
+
+	return reader
 }

@@ -79,7 +79,7 @@ func TestOAuthGrantRotationIsSilent(t *testing.T) {
 	refresh := res.RefreshToken
 
 	for range 3 {
-		rotated, rotateErr := f.svc.ExchangeRefreshToken(f.ctx, refresh, f.client.ClientID)
+		rotated, rotateErr := f.svc.ExchangeRefreshToken(f.ctx, refresh, f.client.ClientID, "")
 		r.NoError(rotateErr)
 
 		refresh = rotated.RefreshToken

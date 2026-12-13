@@ -1409,6 +1409,10 @@ first message it accepts.
 No accepted message before the timeout is a timeout; a failed assertion is down. See
 [3D printers](../guides/3d-printers.md) for a complete example.
 
+The values kept with `outputPaths` share an 8 KiB budget, like the raw message they replace: a path
+keeps at most 100 matches, a value that does not fit becomes `…(truncated)`, and the result then
+carries `valuesTruncated: true`.
+
 **Message size limit:** in both modes, a message larger than 1 MiB makes the check down with
 "the broker sent a message larger than the 1 MiB limit". The check refuses it before reading it,
 so a broker cannot exhaust the worker's memory. Device status messages are a few KiB.
