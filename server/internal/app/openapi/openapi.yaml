@@ -11009,6 +11009,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   # Organization invitation APIs
   /api/v1/orgs/{org}/invitations:
@@ -13625,6 +13627,15 @@ components:
             with the published default admin address. The forced password screen
             then also offers to set a real email through the `email` field of
             POST /auth/change-password. Omitted when false.
+        twoFactorEnrollmentRequired:
+          type: boolean
+          description: >
+            True when the organization of this session requires two-factor
+            authentication and the account has no second factor yet. The
+            session reaches only GET /auth/me, POST /auth/logout, the TOTP
+            setup and passkey registration endpoints, POST /auth/change-password
+            and POST /auth/switch-org; the organization's other endpoints answer
+            403 with code TWO_FACTOR_REQUIRED. Omitted when false.
         preferences:
           $ref: "#/components/schemas/UserPreferences"
 
@@ -22169,6 +22180,25 @@ components:
             rendered into the page's `Content-Security-Policy: frame-ancestors`
             after `'self'`. Empty when only the SolidPing origin itself may
             frame them. See the security headers documentation.
+        requireTwoFactor:
+          type: boolean
+          description: >-
+            Whether every member must have a second factor (an authenticator
+            app or a passkey) to use the organization. A member without one
+            gets 403 `TWO_FACTOR_REQUIRED` on the organization's endpoints
+            until they set one up. True when the server-wide
+            `auth.require_two_factor` switch enforces it.
+        requireTwoFactorEnforcedByServer:
+          type: boolean
+          description: >-
+            True when the server-wide `auth.require_two_factor` switch
+            (`SP_AUTH_REQUIRE_TWO_FACTOR`) enforces two-factor authentication
+            in every organization: `requireTwoFactor` cannot be turned off.
+        membersWithoutTwoFactor:
+          type: integer
+          description: >-
+            How many members have no second factor: those the requirement
+            blocks, or would block once turned on.
 
     UpdateOrgSettingsRequest:
       type: object
@@ -22215,6 +22245,15 @@ components:
             a bare `*`, CSP keywords, whitespace and `;` are refused with a
             `VALIDATION_ERROR`. An empty array clears the list; omit to leave
             it unchanged. Takes effect within a minute.
+        requireTwoFactor:
+          type: boolean
+          description: >-
+            Turns the organization's two-factor requirement on or off. Turning
+            it on is refused with 409 `TWO_FACTOR_REQUIRED_FOR_ACTOR` when the
+            caller has no second factor themselves, and emails every member
+            who has none. Turning it off is refused with 409
+            `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch
+            enforces it. Omit to leave unchanged.
 
     # Invitation schemas
     CreateInvitationRequest:

@@ -8952,6 +8952,9 @@ type OrgSettingsResponse struct {
 	// InheritingCheckCount How many live checks currently resolve to no policy of their own — the blast radius of setting or changing the org default.
 	InheritingCheckCount int `json:"inheritingCheckCount"`
 
+	// MembersWithoutTwoFactor How many members have no second factor: those the requirement blocks, or would block once turned on.
+	MembersWithoutTwoFactor *int `json:"membersWithoutTwoFactor,omitempty"`
+
 	// RegistrationEmailPattern Auto-join email regex; empty when unset
 	RegistrationEmailPattern string `json:"registrationEmailPattern"`
 
@@ -8959,6 +8962,12 @@ type OrgSettingsResponse struct {
 	//
 	// Example: 0
 	ReminderIntervalSeconds int `json:"reminderIntervalSeconds"`
+
+	// RequireTwoFactor Whether every member must have a second factor (an authenticator app or a passkey) to use the organization. A member without one gets 403 `TWO_FACTOR_REQUIRED` on the organization's endpoints until they set one up. True when the server-wide `auth.require_two_factor` switch enforces it.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
+
+	// RequireTwoFactorEnforcedByServer True when the server-wide `auth.require_two_factor` switch (`SP_AUTH_REQUIRE_TWO_FACTOR`) enforces two-factor authentication in every organization: `requireTwoFactor` cannot be turned off.
+	RequireTwoFactorEnforcedByServer *bool `json:"requireTwoFactorEnforcedByServer,omitempty"`
 
 	// SessionMaxDurationSeconds Org-level session max duration override in seconds; omitted when inherited
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
@@ -9394,6 +9403,9 @@ type RegionHealthReport struct {
 
 // RegionHealthRow defines model for RegionHealthRow.
 type RegionHealthRow struct {
+	// AwakeWorkers Subset of `liveWorkers` seen within the base liveness window (5 minutes), whatever idle window they declared. The difference is workers asleep within their declared `maxIdleSeconds` (a dozing phone agent): the region is not dark, but nothing runs its jobs until one wakes up.
+	AwakeWorkers int `json:"awakeWorkers"`
+
 	// ChecksReferencing Distinct, non-deleted checks whose `regions` array names this slug (for a private region, only the owning org's checks).
 	ChecksReferencing int `json:"checksReferencing"`
 
@@ -10978,6 +10990,9 @@ type UpdateOrgSettingsRequest struct {
 	// Example: 3600
 	ReminderIntervalSeconds *int `json:"reminderIntervalSeconds,omitempty"`
 
+	// RequireTwoFactor Turns the organization's two-factor requirement on or off. Turning it on is refused with 409 `TWO_FACTOR_REQUIRED_FOR_ACTOR` when the caller has no second factor themselves, and emails every member who has none. Turning it off is refused with 409 `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch enforces it. Omit to leave unchanged.
+	RequireTwoFactor *bool `json:"requireTwoFactor,omitempty"`
+
 	// SessionMaxDurationSeconds Session max duration override in seconds; <=0 clears the override
 	SessionMaxDurationSeconds *int `json:"sessionMaxDurationSeconds,omitempty"`
 
@@ -11310,9 +11325,12 @@ type UserSummary struct {
 	Name               *string `json:"name,omitempty"`
 
 	// Preferences What the user picked: the language and timezone of their emails, and dashboard settings that follow them across browsers. Present on /auth/me and every login response, `{}` when nothing is set (emails then use English and UTC, the dashboard its defaults).
-	Preferences *UserPreferences    `json:"preferences,omitempty"`
-	Role        *UserSummaryRole    `json:"role,omitempty"`
-	Uid         *openapi_types.UUID `json:"uid,omitempty"`
+	Preferences *UserPreferences `json:"preferences,omitempty"`
+	Role        *UserSummaryRole `json:"role,omitempty"`
+
+	// TwoFactorEnrollmentRequired True when the organization of this session requires two-factor authentication and the account has no second factor yet. The session reaches only GET /auth/me, POST /auth/logout, the TOTP setup and passkey registration endpoints, POST /auth/change-password and POST /auth/switch-org; the organization's other endpoints answer 403 with code TWO_FACTOR_REQUIRED. Omitted when false.
+	TwoFactorEnrollmentRequired *bool               `json:"twoFactorEnrollmentRequired,omitempty"`
+	Uid                         *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // UserSummaryRole defines model for UserSummary.Role.
@@ -60837,6 +60855,8 @@ type UpdateOrgSettingsResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -60862,6 +60882,11 @@ func (r UpdateOrgSettingsResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r UpdateOrgSettingsResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateOrgSettingsResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -84816,6 +84841,13 @@ func ParseUpdateOrgSettingsResult(rsp *http.Response) (*UpdateOrgSettingsResult,
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
