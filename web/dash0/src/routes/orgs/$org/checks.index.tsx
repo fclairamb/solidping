@@ -2127,6 +2127,13 @@ function ChecksIndexPage() {
         groups={groups || []}
         open={moveGroupOpen}
         onOpenChange={setMoveGroupOpen}
+        onMoved={(moved) =>
+          setSelectedUids((current) => {
+            const next = new Set(current);
+            moved.forEach((uid) => next.delete(uid));
+            return next;
+          })
+        }
       />
       <SetPeriodBulkDialog
         org={org}

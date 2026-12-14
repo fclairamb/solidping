@@ -23,6 +23,10 @@ const NO_GROUP = "none";
  * The selection bar's "Move to group" (a controlled dialog): puts every
  * selected check into the chosen group, or takes them out of their group,
  * through the bulk check PATCH.
+ *
+ * The moved checks jump to another group, often a collapsed one, where the
+ * user no longer sees them ticked: `onMoved` lets the list drop them from its
+ * selection, so the next bulk action applies only to what is ticked next.
  */
 export function MoveGroupBulkDialog({
   org,
@@ -30,12 +34,15 @@ export function MoveGroupBulkDialog({
   groups,
   open,
   onOpenChange,
+  onMoved,
 }: {
   org: string;
   checkUids: string[];
   groups: CheckGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called with the uids the move was applied to, once it succeeded. */
+  onMoved?: (checkUids: string[]) => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -48,6 +55,7 @@ export function MoveGroupBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("bulkSelection.move.moved", { count: result.data.length }));
+          onMoved?.(checkUids);
           onOpenChange(false);
         },
         onError: () => {
