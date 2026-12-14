@@ -31,7 +31,7 @@ test.describe("icmp check on a server without an ICMP socket", () => {
               code: "REGION_NO_ICMP",
               severity: "warning",
               message:
-                "this is an ICMP check, but default report no ICMP socket (missing CAP_NET_RAW or ping group) on their live workers",
+                "this is an ICMP check, but default report no ICMP socket on their live workers (net.ipv4.ping_group_range does not cover the server",
             },
           ],
         }),
@@ -45,7 +45,7 @@ test.describe("icmp check on a server without an ICMP socket", () => {
     const warning = page.getByTestId("check-icmp-warning");
     await expect(warning).toBeVisible({ timeout: 15_000 });
     await expect(warning).toContainText("`icmp` capability");
-    await expect(warning).toContainText("NET_RAW");
+    await expect(warning).toContainText("ping_group_range");
 
     const link = page.getByTestId("check-icmp-warning-link");
     await expect(link).toHaveAttribute("href", /\/docs\/features\/check-types#icmp$/);

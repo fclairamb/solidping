@@ -505,7 +505,8 @@ func TestICMPPlacementRefusalNamesTheMissingCapability(t *testing.T) {
 		Type: "icmp", Config: map[string]any{"host": "1.1.1.1"},
 	})
 	r.ErrorContains(err, "`icmp` capability")
-	r.ErrorContains(err, "NET_RAW")
+	r.ErrorContains(err, "ping_group_range")
+	r.ErrorContains(err, "NET_RAW alone does not help")
 	r.ErrorContains(err, "https://solidping.io/docs/features/check-types#icmp")
 
 	// A refusal for another capability keeps the generic message.
