@@ -79,7 +79,7 @@ Prefer someone else runs it? [www.solidping.io](https://www.solidping.io), no ca
 
 </details>
 
-### No Docker? One line
+### 📜 No Docker? One line
 
 ```bash
 curl -fsSL https://solidping.io/install.sh | sh
