@@ -23,7 +23,7 @@ incidents and on-call escalation, in a single Go binary.
 | [Tour](https://solidping.io/docs/tour) | [Status](https://status.solidping.io) | [Releases](https://github.com/fclairamb/solidping/releases/latest) | [Container](https://github.com/fclairamb/solidping/pkgs/container/solidping) | [Slack](https://app.slack.com/t/solidping/join/KrZm7v8PkWB) | [Changelog](https://solidping.io/docs/changelog) |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 
-<img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/dashboard.png" alt="The SolidPing dashboard: all systems operational, check uptime at a glance" width="900">
+<img src="res/screenshots/dashboard.png" alt="The SolidPing dashboard: all systems operational, check uptime at a glance" width="900">
 
 </div>
 
@@ -72,8 +72,9 @@ Prefer someone else runs it? [www.solidping.io](https://www.solidping.io), no ca
 curl -fsSL https://solidping.io/install.sh | sh
 ```
 
-<details>
-<summary><strong>All the other ways to install it</strong></summary>
+## 📦 Install it your way
+
+A single Go binary means SolidPing runs pretty much anywhere — pick the channel you already use:
 
 | | |
 |---|---|
@@ -89,8 +90,6 @@ curl -fsSL https://solidping.io/install.sh | sh
 | TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi | [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores) |
 | DigitalOcean | [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean)) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
-
-</details>
 
 ## ✨ Highlights
 
@@ -129,9 +128,6 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 <sub>From <code>docker run</code> to the first result in 41 seconds, recorded from a real server with <code>make showcase</code>. <a href="https://solidping.io/docs/tour">The Tour page</a> has the same cut if the player does not load.</sub>
 
 ## 🧩 Check types
-
-<details>
-<summary><strong>All 48 check types</strong> — click to expand</summary>
 
 | Check | Type | What it checks |
 |---|---|---|
@@ -184,8 +180,6 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 | [JavaScript](https://solidping.io/docs/features/javascript-checks) | `js` | Sandboxed scripts: multi-step API flows, logins, aggregation |
 | [Browser](https://solidping.io/docs/features/check-types#browser) | `browser` | Headless Chrome: full render, screenshots |
 
-</details>
-
 ## 💡 Inspiration
 
 - [Uptime Kuma](https://github.com/louislam/uptime-kuma): a self-hosted monitor that is easy to run ([migration guide](https://solidping.io/docs/features/migrate/from-uptime-kuma)).
@@ -195,7 +189,7 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 - [Healthchecks.io](https://healthchecks.io): heartbeat monitoring for cron jobs.
 - [Checkly](https://www.checklyhq.com): scripted API and browser checks.
 
-## 📦 Related repositories
+## 🔗 Related repositories
 
 The project spans these repositories, all under the same maintainer:
 
