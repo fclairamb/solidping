@@ -85,27 +85,33 @@ curl -fsSL https://solidping.io/install.sh | sh
 
 A single Go binary means SolidPing runs pretty much anywhere — pick the channel you already use:
 
-<table>
-  <tr><th align="left">Platform</th><th align="left">Install</th></tr>
-  <tr><th colspan="2" align="center">CONTAINERS</th></tr>
-  <tr><td>Docker Compose</td><td><a href="https://solidping.io/docs/installation/docker-compose">guide</a></td></tr>
-  <tr><td>Kubernetes</td><td><a href="deploy/helm/solidping">Helm chart</a>, <a href="https://solidping.io/docs/installation/kubernetes">guide</a></td></tr>
-  <tr><th colspan="2" align="center">PACKAGE MANAGERS</th></tr>
-  <tr><td>Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch</td><td>signed <code>apt</code> / <code>dnf</code> / <code>zypper</code> / <code>apk</code> / <code>pacman</code> repositories at <a href="https://github.com/fclairamb/solidping-packages">pkg.solidping.io</a>, <a href="https://solidping.io/docs/installation/linux">guide</a></td></tr>
-  <tr><td>Homebrew</td><td><code>brew install fclairamb/tap/solidping</code></td></tr>
-  <tr><td>Nix</td><td><code>nix run github:fclairamb/nur-packages#solidping -- serve</code> (<a href="https://github.com/fclairamb/nur-packages">NUR</a>)</td></tr>
-  <tr><td>Windows, winget</td><td><code>winget install fclairamb.SolidPing</code></td></tr>
-  <tr><td>Windows, Scoop</td><td><code>scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket</code>, then <code>scoop install solidping</code></td></tr>
-  <tr><td>Windows, Chocolatey</td><td><code>choco install solidping</code> (<a href="https://community.chocolatey.org/packages/solidping">package</a>)</td></tr>
-  <tr><th colspan="2" align="center">PLAIN BINARY</th></tr>
-  <tr><td>Linux, macOS, Windows, FreeBSD</td><td><a href="https://github.com/fclairamb/solidping/releases/latest">releases</a>, guides for <a href="https://solidping.io/docs/installation/linux">Linux</a>, <a href="https://solidping.io/docs/installation/macos">macOS</a>, <a href="https://solidping.io/docs/installation/windows">Windows</a> and <a href="https://solidping.io/docs/installation/freebsd">FreeBSD</a></td></tr>
-  <tr><th colspan="2" align="center">NO SERVER AT ALL</th></tr>
-  <tr><td>Hosted</td><td><a href="https://www.solidping.io">www.solidping.io</a>, no card needed</td></tr>
-  <tr><th colspan="2" align="center">PLATFORMS &amp; APP STORES</th></tr>
-  <tr><td>DigitalOcean</td><td><a href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main"><img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean"></a> (<a href="https://solidping.io/docs/installation/digitalocean">guide</a>)</td></tr>
-  <tr><td>Railway, Fly.io, Coolify, CasaOS, YunoHost</td><td><a href="https://solidping.io/docs/installation/railway">installation guides</a></td></tr>
-  <tr><td>TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi</td><td><a href="https://solidping.io/docs/installation/app-stores">app stores and one-click platforms</a></td></tr>
-</table>
+### Containers
+
+- [Docker Compose](https://solidping.io/docs/installation/docker-compose)
+- Kubernetes — [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes)
+
+### Package managers
+
+- Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch — signed `apt` / `dnf` / `zypper` / `apk` / `pacman` repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), [guide](https://solidping.io/docs/installation/linux)
+- Homebrew — `brew install fclairamb/tap/solidping`
+- Nix — `nix run github:fclairamb/nur-packages#solidping -- serve` ([NUR](https://github.com/fclairamb/nur-packages))
+- Windows, winget — `winget install fclairamb.SolidPing`
+- Windows, Scoop — `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket`, then `scoop install solidping`
+- Windows, Chocolatey — `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping))
+
+### Plain binary
+
+- Linux, macOS, Windows, FreeBSD — [releases](https://github.com/fclairamb/solidping/releases/latest), guides for [Linux](https://solidping.io/docs/installation/linux), [macOS](https://solidping.io/docs/installation/macos), [Windows](https://solidping.io/docs/installation/windows) and [FreeBSD](https://solidping.io/docs/installation/freebsd)
+
+### No server at all
+
+- Hosted — [www.solidping.io](https://www.solidping.io), no card needed
+
+### Platforms & app stores
+
+- DigitalOcean — [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean))
+- Railway, Fly.io, Coolify, CasaOS, YunoHost — [installation guides](https://solidping.io/docs/installation/railway)
+- TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi — [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores)
 
 ## ✨ Highlights
 
@@ -119,19 +125,17 @@ A single Go binary means SolidPing runs pretty much anywhere — pick the channe
 
 ## 📚 Documentation
 
-| | |
-|---|---|
-| **The Tour** — what SolidPing looks like, in 5 minutes | [solidping.io/docs/tour](https://solidping.io/docs/tour) |
-| **Installation** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores | [solidping.io/docs/category/installation](https://solidping.io/docs/category/installation) |
-| **Configuration** — every `SP_` environment variable, PostgreSQL, reverse proxies | [solidping.io/docs/configuration](https://solidping.io/docs/configuration) |
-| **Check types** — the 48 checks and their options | [solidping.io/docs/features/check-types](https://solidping.io/docs/features/check-types) |
-| **Status pages, incidents, on-call** | [status pages](https://solidping.io/docs/features/status-pages), [incidents](https://solidping.io/docs/features/incidents), [on-call](https://solidping.io/docs/features/on-call) |
-| **Private locations & multi-region workers** | [solidping.io/docs/features/private-locations](https://solidping.io/docs/features/private-locations) |
-| **REST API & OpenAPI explorer** | [solidping.io/docs/api](https://solidping.io/docs/api), [openapi.solidping.io](https://solidping.io/openapi) |
-| **CLI** — `sp` command line | [solidping.io/docs/cli](https://solidping.io/docs/cli) |
-| **Config as code** — Terraform, Ansible, SDKs | [terraform](https://solidping.io/docs/terraform), [ansible](https://solidping.io/docs/ansible), [SDKs](https://solidping.io/docs/sdks) |
-| **AI agents** — built-in MCP server: create checks, read incidents, diagnose failures | [solidping.io/docs/features/mcp](https://solidping.io/docs/features/mcp) |
-| **Migration guides** — Uptime Kuma, Gatus, UptimeRobot, Better Stack | [solidping.io/docs/features/migrate/](https://solidping.io/docs/features/migrate/) |
+- **[The Tour](https://solidping.io/docs/tour)** — what SolidPing looks like, in 5 minutes
+- **[Installation](https://solidping.io/docs/category/installation)** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores
+- **[Configuration](https://solidping.io/docs/configuration)** — every `SP_` environment variable, PostgreSQL, reverse proxies
+- **[Check types](https://solidping.io/docs/features/check-types)** — the 48 checks and their options
+- **[Status pages](https://solidping.io/docs/features/status-pages), [incidents](https://solidping.io/docs/features/incidents), [on-call](https://solidping.io/docs/features/on-call)**
+- **[Private locations & multi-region workers](https://solidping.io/docs/features/private-locations)**
+- **[REST API](https://solidping.io/docs/api) & [OpenAPI explorer](https://solidping.io/openapi)**
+- **[CLI](https://solidping.io/docs/cli)** — the `sp` command line
+- **[Terraform](https://solidping.io/docs/terraform), [Ansible](https://solidping.io/docs/ansible), [SDKs](https://solidping.io/docs/sdks)** — config as code
+- **[AI agents](https://solidping.io/docs/features/mcp)** — built-in MCP server: create checks, read incidents, diagnose failures
+- **[Migration guides](https://solidping.io/docs/features/migrate/)** — Uptime Kuma, Gatus, UptimeRobot, Better Stack
 
 ## 🖥️ Screenshots
 
@@ -209,15 +213,12 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 
 The project spans these repositories, all under the same maintainer:
 
-| Repository | What it holds |
-|---|---|
-| [solidping](https://github.com/fclairamb/solidping) | Server, agent, CLI, dashboard, status pages, docs (this repository) |
-| [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) | Terraform / OpenTofu provider |
-| [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) | Ansible collection |
-| [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) | Official SDKs (the Go client is [`server/pkg/client`](server/pkg/client)) |
-| [solidping-plugin](https://github.com/fclairamb/solidping-plugin) | Plugin for Codex and Claude Code (MCP) |
-| [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) | Signed apt / dnf / zypper / apk and pacman repositories |
-| [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) | Homebrew, Scoop, Nix and Chocolatey packaging |
+- [terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping) — Terraform / OpenTofu provider
+- [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) — Ansible collection
+- [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) — official SDKs (the Go client is [`server/pkg/client`](server/pkg/client))
+- [solidping-plugin](https://github.com/fclairamb/solidping-plugin) — plugin for Codex and Claude Code (MCP)
+- [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) — signed apt / dnf / zypper / apk and pacman repositories
+- [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
 
 ## 🤝 Contributing
 
