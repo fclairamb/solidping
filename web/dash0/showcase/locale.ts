@@ -16,14 +16,14 @@
  * Pure on purpose, so `locale.test.ts` covers it under `bun run test:unit`.
  */
 
-export const SHOWCASE_LOCALES = ["en", "fr", "de", "es", "zh"] as const;
+export const SHOWCASE_LOCALES = ["en", "fr", "de", "es", "zh", "pt-BR"] as const;
 export type ShowcaseLocale = (typeof SHOWCASE_LOCALES)[number];
 
 /** Parses `SHOWCASE_LOCALE`. Unset or empty is English; anything unknown throws. */
 export function parseShowcaseLocale(raw: string | undefined): ShowcaseLocale {
   const value = (raw ?? "").trim().toLowerCase();
   if (value === "") return "en";
-  const match = SHOWCASE_LOCALES.find((l) => l === value);
+  const match = SHOWCASE_LOCALES.find((l) => l.toLowerCase() === value);
   if (!match) {
     throw new Error(
       `SHOWCASE_LOCALE=${raw} is not one of ${SHOWCASE_LOCALES.join(", ")}.`,
@@ -34,7 +34,7 @@ export function parseShowcaseLocale(raw: string | undefined): ShowcaseLocale {
 
 /** The BCP 47 tag the browser context reports (`navigator.language`, `Intl`). */
 export function browserLocaleTag(locale: ShowcaseLocale): string {
-  return { en: "en-US", fr: "fr-FR", de: "de-DE", es: "es-ES", zh: "zh-CN" }[locale];
+  return { en: "en-US", fr: "fr-FR", de: "de-DE", es: "es-ES", zh: "zh-CN", "pt-BR": "pt-BR" }[locale];
 }
 
 /**
@@ -106,6 +106,13 @@ const NAMES: Record<
     featured: "生产环境 API",
     user: "王晓明",
   },
+  "pt-BR": {
+    marketing: "Site institucional",
+    docs: "Documentação",
+    checkout: "API de pagamentos",
+    featured: "API de produção",
+    user: "Mariana Souza",
+  },
 };
 
 /** The demo content for a locale. */
@@ -171,6 +178,13 @@ const CAPTIONS: Record<ShowcaseLocale, ShowcaseCaptions> = {
     check: "第一个监控项",
     results: "第一批结果",
     speed: (n) => `${n} 倍速`,
+  },
+  "pt-BR": {
+    run: "Execute",
+    login: "Primeiro acesso",
+    check: "Primeiro monitor",
+    results: "Primeiros resultados",
+    speed: (n) => `Velocidade ${n}×`,
   },
 };
 
