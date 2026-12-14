@@ -43,6 +43,7 @@ import {
   X,
   PanelLeftOpen,
   Columns2,
+  Copy,
 } from "lucide-react";
 import { useAIChecksEnabled } from "@/api/public-config";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ import {
   useInfiniteChecks,
   useRegions,
   useDeleteCheck,
+  useCloneCheck,
   useCheckGroups,
   useCreateCheckGroup,
   useImportChecks,
@@ -566,6 +568,23 @@ function CheckRow({
     return checkTargetOf(check.config) || check.slug;
   }
 
+  const navigate = useNavigate();
+  const cloneCheck = useCloneCheck(org);
+  // Same flow as the detail page's Clone (check-detail-header.tsx): the copy
+  // opens in its edit form, since a clone is made to be changed (#1482).
+  const handleClone = async () => {
+    try {
+      const newCheck = await cloneCheck.mutateAsync(check.uid);
+      toast.success(t("checks:detail.cloned"));
+      navigate({
+        to: "/orgs/$org/checks/$checkUid/edit",
+        params: { org, checkUid: newCheck.uid! },
+      });
+    } catch {
+      toast.error(t("checks:detail.cloneFailed"));
+    }
+  };
+
   const durationMs = check.lastResult?.durationMs;
   const selection = useChecksSelection();
   const preview = useChecksPreview();
@@ -667,7 +686,7 @@ function CheckRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
+            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="check-row-menu">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -693,6 +712,14 @@ function CheckRow({
                 </Link>
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem
+              disabled={cloneCheck.isPending}
+              onSelect={handleClone}
+              data-testid="check-row-clone-action"
+            >
+              <Copy className="mr-2 h-4 w-4" />
+              {t("checks:detail.clone")}
+            </DropdownMenuItem>
             {canEdit && groups.length > 0 && (
               <>
                 <DropdownMenuSeparator />
