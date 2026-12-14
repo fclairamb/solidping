@@ -20,7 +20,8 @@
     "users": "Usuarios",
     "notifications": "Notificaciones",
     "activation": "Activación",
-    "usage": "Uso"
+    "usage": "Uso",
+    "regions": "Regiones"
   },
   "tabGroups": {
     "general": "General",
@@ -654,6 +655,53 @@
       "regionRemove": "{{region}}: se puede quitar un worker",
       "open": "Abrir la capacidad de los workers",
       "dismiss": "Ocultar hasta la próxima revisión diaria"
+    }
+  },
+  "regions": {
+    "title": "Regiones",
+    "description": "Todas las regiones cloud de este servidor: qué las atiende (workers y agentes del sistema), qué depende de ellas y las regiones predeterminadas de las comprobaciones nuevas.",
+    "managedByEnvTitle": "Definido por SP_REGIONS",
+    "managedByEnv": "Este servidor reescribe su lista de regiones desde la variable de entorno SP_REGIONS en cada arranque. Los cambios hechos aquí duran hasta el próximo reinicio: cambia SP_REGIONS para conservarlos.",
+    "defaults": "Las comprobaciones nuevas de una organización sin predeterminado propio se ejecutan desde: {{regions}}.",
+    "defaultsAll": "Las comprobaciones nuevas de una organización sin predeterminado propio se ejecutan desde todas las regiones.",
+    "region": "Región",
+    "status": "Estado",
+    "workers": "Workers",
+    "workersCount": "{{live}} activos, {{awake}} despiertos",
+    "lastSeen": "Visto por última vez",
+    "checks": "Comprobaciones",
+    "jobs": "Tareas",
+    "jobsOverdue": "{{jobs}} ({{overdue}} con retraso)",
+    "never": "nunca",
+    "defaultBadge": "Predeterminada",
+    "undeclared": "Fuera de la lista",
+    "statuses": {
+      "online": "En línea",
+      "asleep": "En reposo",
+      "offline": "Sin conexión",
+      "idle": "Sin uso"
+    },
+    "agentsHint": "Cada worker y agente del sistema, con su versión y su último contacto:",
+    "edit": {
+      "button": "Editar regiones",
+      "title": "Editar regiones",
+      "description": "Las regiones cloud ofrecidas a todas las organizaciones, y desde las que se ejecutan por defecto las comprobaciones nuevas.",
+      "back": "Volver a las regiones",
+      "emoji": "Emoji",
+      "name": "Nombre",
+      "slug": "Slug",
+      "slugLocked": "Comprobaciones, tareas y workers usan este slug: no puede cambiar.",
+      "default": "Predeterminada",
+      "remove": "Eliminar región",
+      "add": "Añadir una región",
+      "defaultsHint": "Las regiones predeterminadas se aplican a las organizaciones sin predeterminado propio. Ninguna marcada significa todas las regiones.",
+      "removeHint": "No se puede eliminar una región que aún usan comprobaciones, tareas o workers activos: muévelos primero.",
+      "saved": "Regiones guardadas",
+      "problems": {
+        "noRegions": "Conserva al menos una región.",
+        "invalidSlug": "Un slug usa minúsculas, dígitos, '.', '_' y '-', y empieza por una letra o un dígito.",
+        "duplicateSlug": "Dos regiones tienen el mismo slug."
+      }
     }
   }
 }

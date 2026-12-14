@@ -1370,6 +1370,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	api.GET("/regions", regionsHandler.ListGlobalRegions) // Public, no auth
 	orgRegions := orgGroup("/orgs/:org/regions")
 	orgRegions.GET("", regionsHandler.ListOrgRegions)
+	// Default regions of an org (spec 2026-12-14-01): org admin only.
+	orgRegionsAdmin := api.NewGroup("/orgs/:org/regions/defaults").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgRegionsAdmin.GET("", regionsHandler.GetOrgDefaultRegions)
+	orgRegionsAdmin.PUT("", regionsHandler.SetOrgDefaultRegions)
 
 	// Check group routes (authentication required)
 	checkGroupsService := checkgroups.NewService(s.dbService)
@@ -2041,6 +2047,9 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// the migration above — one row per region slug seen anywhere, so an
 	// operator knows which `from` slugs to migrate before ever running one.
 	systemActions.GET("/regions/health", checksHandler.RegionHealth)
+	// Cloud region list + system default regions (spec 2026-12-14-01).
+	systemActions.GET("/regions", checksHandler.GetRegionConfig)
+	systemActions.PUT("/regions", checksHandler.SetRegionConfig)
 
 	// Org entitlements routes. The handler does its own auth gating
 	// (trusted service preferred for the SaaS billing service; admin user

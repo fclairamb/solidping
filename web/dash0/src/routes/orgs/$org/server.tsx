@@ -36,6 +36,7 @@ function ServerLayout() {
     { label: t("tabs.discord", "Discord"), path: "/orgs/$org/server/discord", group: integrations },
     { label: t("tabs.performance"), path: "/orgs/$org/server/performance", group: runtime },
     { label: t("tabs.capacity"), path: "/orgs/$org/server/capacity", group: runtime },
+    { label: t("tabs.regions"), path: "/orgs/$org/server/regions", group: runtime },
     { label: t("tabs.agents"), path: "/orgs/$org/server/agents", group: runtime },
     { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation", group: runtime },
     {

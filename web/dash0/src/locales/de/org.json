@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} Mitglieder haben keinen zweiten Faktor und sind gesperrt, bis sie einen einrichten.",
       "enforced": "Durch die Serverkonfiguration für alle Organisationen verlangt.",
       "actorHasNoFactor": "Richten Sie zuerst in Ihrem eigenen Konto eine Authenticator-App oder einen Passkey ein, sonst sperren Sie sich selbst aus."
+    },
+    "defaultRegions": {
+      "title": "Standardregionen",
+      "description": "Wo ein neuer Check läuft, der keine eigenen Regionen wählt. Cloud-Regionen und Ihre privaten Standorte können beide Standard sein.",
+      "inherit": "Standardregionen des Servers verwenden",
+      "inheritHint": "Aktuell: {{regions}}",
+      "pickOne": "Wählen Sie mindestens eine Region oder verwenden Sie den Standard des Servers.",
+      "private": "Privat",
+      "offline": "Offline",
+      "existingChecks": "Bestehende Checks behalten ihre Regionen: ändern Sie diese am jeweiligen Check."
     }
   },
   "usage": {

@@ -20,7 +20,8 @@
     "users": "Users",
     "notifications": "Notifications",
     "activation": "Activation",
-    "usage": "Usage"
+    "usage": "Usage",
+    "regions": "Regions"
   },
   "tabGroups": {
     "general": "General",
@@ -654,6 +655,53 @@
       "regionRemove": "{{region}}: one worker can go",
       "open": "Open worker capacity",
       "dismiss": "Hide until the next daily review"
+    }
+  },
+  "regions": {
+    "title": "Regions",
+    "description": "Every cloud region of this server: what serves it (workers and system agents), what depends on it, and the default regions of new checks.",
+    "managedByEnvTitle": "Set by SP_REGIONS",
+    "managedByEnv": "This server rewrites its region list from the SP_REGIONS environment variable at every start. Changes made here last until the next restart: change SP_REGIONS to keep them.",
+    "defaults": "New checks of an organization without its own default run from: {{regions}}.",
+    "defaultsAll": "New checks of an organization without its own default run from every region.",
+    "region": "Region",
+    "status": "Status",
+    "workers": "Workers",
+    "workersCount": "{{live}} live, {{awake}} awake",
+    "lastSeen": "Last seen",
+    "checks": "Checks",
+    "jobs": "Jobs",
+    "jobsOverdue": "{{jobs}} ({{overdue}} late)",
+    "never": "never",
+    "defaultBadge": "Default",
+    "undeclared": "Not in the list",
+    "statuses": {
+      "online": "Online",
+      "asleep": "Asleep",
+      "offline": "Offline",
+      "idle": "Unused"
+    },
+    "agentsHint": "Each worker and system agent, with its version and last check-in:",
+    "edit": {
+      "button": "Edit regions",
+      "title": "Edit regions",
+      "description": "The cloud regions offered to every organization, and the ones new checks run from by default.",
+      "back": "Back to regions",
+      "emoji": "Emoji",
+      "name": "Name",
+      "slug": "Slug",
+      "slugLocked": "Checks, jobs and workers use this slug: it cannot change.",
+      "default": "Default",
+      "remove": "Remove region",
+      "add": "Add a region",
+      "defaultsHint": "Default regions apply to organizations without their own default. None checked means every region.",
+      "removeHint": "A region that checks, jobs or live workers still use cannot be removed: move them first.",
+      "saved": "Regions saved",
+      "problems": {
+        "noRegions": "Keep at least one region.",
+        "invalidSlug": "A slug uses lowercase letters, digits, '.', '_' and '-', and starts with a letter or a digit.",
+        "duplicateSlug": "Two regions have the same slug."
+      }
     }
   }
 }

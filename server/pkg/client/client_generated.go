@@ -8978,6 +8978,15 @@ type OncallUserRef struct {
 	Uid   openapi_types.UUID `json:"uid"`
 }
 
+// OrgDefaultRegions defines model for OrgDefaultRegions.
+type OrgDefaultRegions struct {
+	// Inherited The system default regions, else every cloud region.
+	Inherited []string `json:"inherited"`
+
+	// Regions The organization's own default regions, empty when it inherits.
+	Regions []string `json:"regions"`
+}
+
 // OrgDependencyGraphResponse defines model for OrgDependencyGraphResponse.
 type OrgDependencyGraphResponse struct {
 	Data *struct {
@@ -10775,6 +10784,19 @@ type SystemParameterListResponse struct {
 	Data *[]SystemParameter `json:"data,omitempty"`
 }
 
+// SystemRegionConfig defines model for SystemRegionConfig.
+type SystemRegionConfig struct {
+	DefaultRegions []string `json:"defaultRegions"`
+
+	// ManagedByEnv SP_REGIONS is set and rewrites the list at every boot.
+	ManagedByEnv *bool `json:"managedByEnv,omitempty"`
+	Regions      []struct {
+		Emoji *string `json:"emoji,omitempty"`
+		Name  *string `json:"name,omitempty"`
+		Slug  string  `json:"slug"`
+	} `json:"regions"`
+}
+
 // Team A named list of members of the organization, linked to entities with a right (spec 2026-12-08-03).
 type Team struct {
 	CreatedAt   time.Time          `json:"createdAt"`
@@ -12525,6 +12547,11 @@ type PreviewOncallScheduleParams struct {
 	Days *int `form:"days,omitempty" json:"days,omitempty"`
 }
 
+// SetOrgDefaultRegionsJSONBody defines body for SetOrgDefaultRegions for application/json ContentType.
+type SetOrgDefaultRegionsJSONBody struct {
+	Regions []string `json:"regions"`
+}
+
 // TestReportScheduleJSONBody defines body for TestReportSchedule for application/json ContentType.
 type TestReportScheduleJSONBody struct {
 	Recipient *openapi_types.Email `json:"recipient,omitempty"`
@@ -13056,6 +13083,9 @@ type CreateOncallOverrideJSONRequestBody = CreateOncallOverrideRequest
 // SetOrgParameterJSONRequestBody defines body for SetOrgParameter for application/json ContentType.
 type SetOrgParameterJSONRequestBody = SetOrgParameterRequest
 
+// SetOrgDefaultRegionsJSONRequestBody defines body for SetOrgDefaultRegions for application/json ContentType.
+type SetOrgDefaultRegionsJSONRequestBody SetOrgDefaultRegionsJSONBody
+
 // CreateReportScheduleJSONRequestBody defines body for CreateReportSchedule for application/json ContentType.
 type CreateReportScheduleJSONRequestBody = CreateReportScheduleRequest
 
@@ -13175,6 +13205,9 @@ type SetAdminEntitlementsJSONRequestBody = SetEntitlementsRequest
 
 // SetSystemParameterJSONRequestBody defines body for SetSystemParameter for application/json ContentType.
 type SetSystemParameterJSONRequestBody = SetSystemParameterRequest
+
+// SetSystemRegionsJSONRequestBody defines body for SetSystemRegions for application/json ContentType.
+type SetSystemRegionsJSONRequestBody = SystemRegionConfig
 
 // MigrateRegionJSONRequestBody defines body for MigrateRegion for application/json ContentType.
 type MigrateRegionJSONRequestBody = RegionMigrationRequest
@@ -15904,6 +15937,31 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/regions (the `ListRegions` operationId).
 	ListRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetOrgDefaultRegions Get an organization's default regions
+	//
+	// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+	GetOrgDefaultRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetOrgDefaultRegionsWithBody Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetOrgDefaultRegions Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegions(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListReportSchedules List scheduled uptime reports
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/report-schedules (the `ListReportSchedules` operationId).
@@ -17129,6 +17187,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 	SetSystemParameter(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSystemRegions Get the cloud region list and the system default regions
+	//
+	// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+	GetSystemRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSystemRegionsWithBody Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetSystemRegions Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegions(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetRegionHealth Ghost-region detection report
 	//
@@ -22754,6 +22837,61 @@ func (c *Client) ListRegions(ctx context.Context, org OrgPath, reqEditors ...Req
 	return c.Client.Do(req)
 }
 
+// GetOrgDefaultRegions Get an organization's default regions
+//
+// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+func (c *Client) GetOrgDefaultRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgDefaultRegionsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetOrgDefaultRegionsWithBody Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *Client) SetOrgDefaultRegionsWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetOrgDefaultRegionsRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetOrgDefaultRegions Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *Client) SetOrgDefaultRegions(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetOrgDefaultRegionsRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListReportSchedules List scheduled uptime reports
 //
 // Corresponds with GET /api/v1/orgs/{org}/report-schedules (the `ListReportSchedules` operationId).
@@ -25540,6 +25678,61 @@ func (c *Client) SetSystemParameterWithBody(ctx context.Context, key string, con
 // Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 func (c *Client) SetSystemParameter(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetSystemParameterRequest(c.Server, key, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSystemRegions Get the cloud region list and the system default regions
+//
+// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+func (c *Client) GetSystemRegions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSystemRegionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSystemRegionsWithBody Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *Client) SetSystemRegionsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSystemRegionsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetSystemRegions Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *Client) SetSystemRegions(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetSystemRegionsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -37395,6 +37588,87 @@ func NewListRegionsRequest(server string, org OrgPath) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetOrgDefaultRegionsRequest constructs an http.Request for the GetOrgDefaultRegions method
+func NewGetOrgDefaultRegionsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/regions/defaults"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetOrgDefaultRegionsRequest calls the generic SetOrgDefaultRegions builder with application/json body
+func NewSetOrgDefaultRegionsRequest(server string, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetOrgDefaultRegionsRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewSetOrgDefaultRegionsRequestWithBody constructs an http.Request for the SetOrgDefaultRegions method, with any body, and a specified content type
+func NewSetOrgDefaultRegionsRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/regions/defaults"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListReportSchedulesRequest constructs an http.Request for the ListReportSchedules method
 func NewListReportSchedulesRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -43461,6 +43735,73 @@ func NewSetSystemParameterRequestWithBody(server string, key string, contentType
 	return req, nil
 }
 
+// NewGetSystemRegionsRequest constructs an http.Request for the GetSystemRegions method
+func NewGetSystemRegionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetSystemRegionsRequest calls the generic SetSystemRegions builder with application/json body
+func NewSetSystemRegionsRequest(server string, body SetSystemRegionsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetSystemRegionsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetSystemRegionsRequestWithBody constructs an http.Request for the SetSystemRegions method, with any body, and a specified content type
+func NewSetSystemRegionsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetRegionHealthRequest constructs an http.Request for the GetRegionHealth method
 func NewGetRegionHealthRequest(server string) (*http.Request, error) {
 	var err error
@@ -46658,6 +46999,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/regions (the `ListRegions` operationId).
 	ListRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListRegionsResult, error)
 
+	// GetOrgDefaultRegionsWithResponse Get an organization's default regions
+	//
+	// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+	GetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDefaultRegionsResult, error)
+
+	// SetOrgDefaultRegionsWithBodyWithResponse Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error)
+
+	// SetOrgDefaultRegionsWithResponse Set an organization's default regions
+	//
+	// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+	SetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error)
+
 	// ListReportSchedulesWithResponse List scheduled uptime reports
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -48037,6 +48405,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /api/v1/system/parameters/{key} (the `SetSystemParameter` operationId).
 	SetSystemParameterWithResponse(ctx context.Context, key string, body SetSystemParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemParameterResult, error)
+
+	// GetSystemRegionsWithResponse Get the cloud region list and the system default regions
+	//
+	// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+	GetSystemRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSystemRegionsResult, error)
+
+	// SetSystemRegionsWithBodyWithResponse Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error)
+
+	// SetSystemRegionsWithResponse Replace the cloud region list and the system default regions
+	//
+	// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+	SetSystemRegionsWithResponse(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error)
 
 	// GetRegionHealthWithResponse Ghost-region detection report
 	//
@@ -61318,6 +61713,123 @@ func (r ListRegionsResult) ContentType() string {
 	return ""
 }
 
+type GetOrgDefaultRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgDefaultRegions
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON200() *OrgDefaultRegions {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetOrgDefaultRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOrgDefaultRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrgDefaultRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrgDefaultRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrgDefaultRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetOrgDefaultRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OrgDefaultRegions
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON200() *OrgDefaultRegions {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetOrgDefaultRegionsResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetOrgDefaultRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetOrgDefaultRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetOrgDefaultRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetOrgDefaultRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListReportSchedulesResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -68186,6 +68698,130 @@ func (r SetSystemParameterResult) ContentType() string {
 	return ""
 }
 
+type GetSystemRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SystemRegionConfig
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSystemRegionsResult) GetJSON200() *SystemRegionConfig {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetSystemRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSystemRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSystemRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSystemRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSystemRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSystemRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetSystemRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SystemRegionConfig
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *ValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetSystemRegionsResult) GetJSON200() *SystemRegionConfig {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetSystemRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetSystemRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetSystemRegionsResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetSystemRegionsResult) GetJSON422() *ValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetSystemRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetSystemRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetSystemRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetSystemRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetRegionHealthResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -73372,6 +74008,51 @@ func (c *ClientWithResponses) ListRegionsWithResponse(ctx context.Context, org O
 	return ParseListRegionsResult(rsp)
 }
 
+// GetOrgDefaultRegionsWithResponse Get an organization's default regions
+//
+// `regions` is the organization's own default list (empty when it inherits), `inherited` what applies without one: the system default regions, else every cloud region. A check created without regions runs from the first non-empty of the two. Org admins only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/regions/defaults (the `GetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) GetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetOrgDefaultRegionsResult, error) {
+	rsp, err := c.GetOrgDefaultRegions(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrgDefaultRegionsResult(rsp)
+}
+
+// SetOrgDefaultRegionsWithBodyWithResponse Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) SetOrgDefaultRegionsWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error) {
+	rsp, err := c.SetOrgDefaultRegionsWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetOrgDefaultRegionsResult(rsp)
+}
+
+// SetOrgDefaultRegionsWithResponse Set an organization's default regions
+//
+// Each region is a cloud region or one of the organization's private locations (`@slug`). An empty list puts the organization back on the inherited default. Existing checks keep their regions. Org admins only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/orgs/{org}/regions/defaults (the `SetOrgDefaultRegions` operationId).
+func (c *ClientWithResponses) SetOrgDefaultRegionsWithResponse(ctx context.Context, org OrgPath, body SetOrgDefaultRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgDefaultRegionsResult, error) {
+	rsp, err := c.SetOrgDefaultRegions(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetOrgDefaultRegionsResult(rsp)
+}
+
 // ListReportSchedulesWithResponse List scheduled uptime reports
 //
 // Returns a wrapper object for the known response body format(s).
@@ -75692,6 +76373,51 @@ func (c *ClientWithResponses) SetSystemParameterWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseSetSystemParameterResult(rsp)
+}
+
+// GetSystemRegionsWithResponse Get the cloud region list and the system default regions
+//
+// The declared cloud regions (the `regions` system parameter) and the system default regions, which new checks of an organization without default regions of its own run from (empty means every region). `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites the list from it at every boot. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/regions (the `GetSystemRegions` operationId).
+func (c *ClientWithResponses) GetSystemRegionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSystemRegionsResult, error) {
+	rsp, err := c.GetSystemRegions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSystemRegionsResult(rsp)
+}
+
+// SetSystemRegionsWithBodyWithResponse Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *ClientWithResponses) SetSystemRegionsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error) {
+	rsp, err := c.SetSystemRegionsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSystemRegionsResult(rsp)
+}
+
+// SetSystemRegionsWithResponse Replace the cloud region list and the system default regions
+//
+// Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and `-`, starting with a letter or a digit, and unique; a missing name falls back to the slug. `defaultRegions` must name listed regions; an empty list removes the system default. Removing a region that checks, jobs or live workers still use is refused with 409: move them with `POST /system/regions/migrate` first. `managedByEnv` is ignored. Super-admin only.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/v1/system/regions (the `SetSystemRegions` operationId).
+func (c *ClientWithResponses) SetSystemRegionsWithResponse(ctx context.Context, body SetSystemRegionsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetSystemRegionsResult, error) {
+	rsp, err := c.SetSystemRegions(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetSystemRegionsResult(rsp)
 }
 
 // GetRegionHealthWithResponse Ghost-region detection report
@@ -85699,6 +86425,93 @@ func ParseListRegionsResult(rsp *http.Response) (*ListRegionsResult, error) {
 	return response, nil
 }
 
+// ParseGetOrgDefaultRegionsResult parses an HTTP response from a GetOrgDefaultRegionsWithResponse call
+func ParseGetOrgDefaultRegionsResult(rsp *http.Response) (*GetOrgDefaultRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrgDefaultRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgDefaultRegions
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetOrgDefaultRegionsResult parses an HTTP response from a SetOrgDefaultRegionsWithResponse call
+func ParseSetOrgDefaultRegionsResult(rsp *http.Response) (*SetOrgDefaultRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetOrgDefaultRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OrgDefaultRegions
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListReportSchedulesResult parses an HTTP response from a ListReportSchedulesWithResponse call
 func ParseListReportSchedulesResult(rsp *http.Response) (*ListReportSchedulesResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -90851,6 +91664,100 @@ func ParseSetSystemParameterResult(rsp *http.Response) (*SetSystemParameterResul
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSystemRegionsResult parses an HTTP response from a GetSystemRegionsWithResponse call
+func ParseGetSystemRegionsResult(rsp *http.Response) (*GetSystemRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSystemRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SystemRegionConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetSystemRegionsResult parses an HTTP response from a SetSystemRegionsWithResponse call
+func ParseSetSystemRegionsResult(rsp *http.Response) (*SetSystemRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetSystemRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SystemRegionConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

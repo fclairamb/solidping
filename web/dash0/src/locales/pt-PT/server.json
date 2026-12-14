@@ -20,7 +20,8 @@
     "users": "Utilizadores",
     "notifications": "Notificações",
     "activation": "Ativação",
-    "usage": "Utilização"
+    "usage": "Utilização",
+    "regions": "Regiões"
   },
   "tabGroups": {
     "general": "Geral",
@@ -655,5 +656,52 @@
     "slowUtilization_other": "Utilização de pico dos {{count}} runners que os monitores lentos podem utilizar",
     "warnAt": "Aviso acima de {{percent}} %",
     "runnersValue": "{{value}} runners"
+  },
+  "regions": {
+    "title": "Regiões",
+    "description": "Todas as regiões de nuvem deste servidor: o que as serve (workers e agentes do sistema), o que depende delas e as regiões predefinidas dos monitores novos.",
+    "managedByEnvTitle": "Definido por SP_REGIONS",
+    "managedByEnv": "Este servidor reescreve a sua lista de regiões a partir da variável de ambiente SP_REGIONS em cada arranque. As alterações feitas aqui duram até ao próximo reinício: altere SP_REGIONS para as manter.",
+    "defaults": "Os monitores novos de uma organização sem predefinição própria são executados a partir de: {{regions}}.",
+    "defaultsAll": "Os monitores novos de uma organização sem predefinição própria são executados a partir de todas as regiões.",
+    "region": "Região",
+    "status": "Estado",
+    "workers": "Workers",
+    "workersCount": "{{live}} ativos, {{awake}} despertos",
+    "lastSeen": "Visto pela última vez",
+    "checks": "Monitores",
+    "jobs": "Tarefas",
+    "jobsOverdue": "{{jobs}} ({{overdue}} atrasados)",
+    "never": "nunca",
+    "defaultBadge": "Predefinida",
+    "undeclared": "Fora da lista",
+    "statuses": {
+      "online": "Online",
+      "asleep": "Em repouso",
+      "offline": "Offline",
+      "idle": "Sem uso"
+    },
+    "agentsHint": "Cada worker e agente do sistema, com a sua versão e o seu último contacto:",
+    "edit": {
+      "button": "Editar regiões",
+      "title": "Editar regiões",
+      "description": "As regiões de nuvem oferecidas a todas as organizações, e aquelas a partir das quais os monitores novos são executados por predefinição.",
+      "back": "Voltar às regiões",
+      "emoji": "Emoji",
+      "name": "Nome",
+      "slug": "Slug",
+      "slugLocked": "Checks, tarefas e workers usam este slug: não pode mudar.",
+      "default": "Predefinida",
+      "remove": "Remover região",
+      "add": "Adicionar uma região",
+      "defaultsHint": "As regiões predefinidas aplicam-se a organizações sem predefinição própria. Nenhuma marcada significa todas as regiões.",
+      "removeHint": "Uma região ainda usada por monitores, tarefas ou workers ativos não pode ser removida: mova-os primeiro.",
+      "saved": "Regiões guardadas",
+      "problems": {
+        "noRegions": "Mantenha pelo menos uma região.",
+        "invalidSlug": "Um slug usa letras minúsculas, dígitos, '.', '_' e '-', e começa com uma letra ou um dígito.",
+        "duplicateSlug": "Duas regiões têm o mesmo slug."
+      }
+    }
   }
 }
