@@ -7,7 +7,7 @@
 
 services:
   solidping:
-    image: ghcr.io/fclairamb/solidping:0.68
+    image: ghcr.io/fclairamb/solidping:0.69
     environment:
       - SERVICE_URL_SOLIDPING_4000
     volumes:
