@@ -284,6 +284,8 @@
     "customPeriod": "{{period}} (personalizado)",
     "browserWarning": "Los checks de navegador necesitan Chrome headless. Usa la imagen -chrome o inicia el perfil compose browser.",
     "browserWarningLink": "Cómo activar los checks de navegador",
+    "icmpWarning": "Los checks ICMP necesitan la capacidad `icmp`: los workers de estas regiones no pueden abrir un socket ICMP. Concede NET_RAW al contenedor o configura net.ipv4.ping_group_range.",
+    "icmpWarningLink": "Cómo activar los checks ICMP",
     "reviewScheduling": "Revisar la planificación de checks",
     "editCheckSubtitle": "Actualizar los parámetros de monitoreo del check",
     "newCheckSubtitle": "Crear un nuevo check de monitoreo",

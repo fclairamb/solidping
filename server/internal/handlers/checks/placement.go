@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkicmp"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	entcore "github.com/fclairamb/solidping/server/internal/entitlements"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
@@ -62,6 +63,13 @@ var (
 	errNoEligibleRegion  = errors.New(
 		"regions: no cloud region can run this check automatically (check the regionPool and the regions' " +
 			"capabilities), so it cannot be placed")
+	// errNoICMPRegion is errNoEligibleRegion when the `icmp` capability alone
+	// rules every region out (issue #1467): the generic message does not tell
+	// a self-hosted operator that the fix is a socket permission.
+	errNoICMPRegion = errors.New(
+		"regions: no region can run this ICMP check: the workers of every candidate region report no `icmp` capability " +
+			"(they cannot open an ICMP socket). Grant the container NET_RAW or set net.ipv4.ping_group_range, " +
+			"see " + checkicmp.DocsURL)
 	errPrivateRegionAuto = errors.New(
 		"regions: a check whose regions include a private (@) region cannot use automatic placement — " +
 			"remove the private region first, or keep placement \"pinned\"")
@@ -77,6 +85,7 @@ func isPlacementError(err error) bool {
 		errors.Is(err, errAutoFieldsOnPinned) ||
 		errors.Is(err, errRegionPoolUnknown) ||
 		errors.Is(err, errNoEligibleRegion) ||
+		errors.Is(err, errNoICMPRegion) ||
 		errors.Is(err, errPrivateRegionAuto)
 }
 
@@ -88,7 +97,7 @@ func placementFieldOf(err error) string {
 	case errors.Is(err, errRegionPoolPrivate), errors.Is(err, errRegionPoolUnknown):
 		return fieldRegionPool
 	case errors.Is(err, errRegionsWithAutoPlacement), errors.Is(err, errNoEligibleRegion),
-		errors.Is(err, errPrivateRegionAuto):
+		errors.Is(err, errNoICMPRegion), errors.Is(err, errPrivateRegionAuto):
 		return fieldRegions
 	default:
 		return fieldPlacement
@@ -565,7 +574,7 @@ func (s *Service) autoPlace(
 
 	eligible := regions.Eligible(input)
 	if len(eligible) == 0 {
-		return nil, errNoEligibleRegion
+		return nil, noEligibleRegionError(input)
 	}
 
 	var warnings []base.ValidationErrorField
@@ -605,6 +614,26 @@ func (s *Service) autoPlace(
 		regionPool:  pool,
 		warnings:    warnings,
 	}, nil
+}
+
+// noEligibleRegionError explains why no region is eligible: when dropping the
+// `icmp` requirement alone would leave one, the missing capability is named
+// with its fix; otherwise the generic message stands.
+func noEligibleRegionError(input *regions.PlacementInput) error {
+	if !slices.Contains(input.Required, regions.CapabilityICMP) {
+		return errNoEligibleRegion
+	}
+
+	withoutICMP := *input
+	withoutICMP.Required = slices.DeleteFunc(slices.Clone(input.Required), func(name string) bool {
+		return name == regions.CapabilityICMP
+	})
+
+	if len(regions.Eligible(&withoutICMP)) == 0 {
+		return errNoEligibleRegion
+	}
+
+	return errNoICMPRegion
 }
 
 // capRegionCountForRate returns the largest N in [floor, count] whose

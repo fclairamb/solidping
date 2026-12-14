@@ -284,6 +284,8 @@
     "customPeriod": "{{period}} (custom)",
     "browserWarning": "Browser checks need headless Chrome. Use the -chrome image or start the compose browser profile.",
     "browserWarningLink": "How to enable browser checks",
+    "icmpWarning": "ICMP checks need the `icmp` capability: the workers of these regions cannot open an ICMP socket. Grant the container NET_RAW or set net.ipv4.ping_group_range.",
+    "icmpWarningLink": "How to enable ICMP checks",
     "reviewScheduling": "Review check scheduling",
     "editCheckSubtitle": "Update the monitoring check parameters",
     "newCheckSubtitle": "Create a new monitoring check",
