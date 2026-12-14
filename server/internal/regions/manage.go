@@ -125,7 +125,7 @@ func (s *Service) knownOrgRegions(ctx context.Context, orgUID string) (map[strin
 		return nil, err
 	}
 
-	known := make(map[string]struct{}, len(defs)+len(private))
+	known := make(map[string]struct{})
 	for i := range defs {
 		known[defs[i].Slug] = struct{}{}
 	}
