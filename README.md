@@ -92,12 +92,89 @@ A single Go binary means SolidPing runs pretty much anywhere — pick the channe
 
 ### Package managers
 
-- Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch — signed `apt` / `dnf` / `zypper` / `apk` / `pacman` repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), [guide](https://solidping.io/docs/installation/linux)
-- Homebrew — `brew install fclairamb/tap/solidping`
-- Nix — `nix run github:fclairamb/nur-packages#solidping -- serve` ([NUR](https://github.com/fclairamb/nur-packages))
-- Windows, winget — `winget install fclairamb.SolidPing`
-- Windows, Scoop — `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket`, then `scoop install solidping`
-- Windows, Chocolatey — `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping))
+Signed repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), details in the [Linux guide](https://solidping.io/docs/installation/linux).
+
+**Debian, Ubuntu**
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/solidping.gpg https://pkg.solidping.io/solidping.gpg
+echo "deb [signed-by=/etc/apt/keyrings/solidping.gpg] https://pkg.solidping.io/deb stable main" | sudo tee /etc/apt/sources.list.d/solidping.list
+sudo apt update
+sudo apt install solidping
+sudo systemctl enable --now solidping
+```
+
+**Fedora, RHEL, Rocky, AlmaLinux**
+
+```sh
+sudo curl -fsSL -o /etc/yum.repos.d/solidping.repo https://pkg.solidping.io/solidping.repo
+sudo dnf install solidping
+sudo systemctl enable --now solidping
+```
+
+**openSUSE**
+
+```sh
+sudo rpm --import https://pkg.solidping.io/solidping.asc
+sudo zypper addrepo https://pkg.solidping.io/solidping.repo
+sudo zypper install solidping
+sudo systemctl enable --now solidping
+```
+
+**Alpine**
+
+```sh
+sudo wget -O /etc/apk/keys/solidping-packages.rsa.pub https://pkg.solidping.io/solidping-packages.rsa.pub
+echo "https://pkg.solidping.io/apk" | sudo tee -a /etc/apk/repositories
+sudo apk update
+sudo apk add solidping
+sudo rc-update add solidping
+sudo rc-service solidping start
+```
+
+**Arch**
+
+```sh
+curl -fsSL https://pkg.solidping.io/solidping-arch.gpg | sudo pacman-key --add -
+sudo pacman-key --lsign-key 57503231B9BC8463C99BC31087F4C87E46723C31
+echo -e "[solidping]\nServer = https://pkg.solidping.io/arch/$arch" | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy solidping-bin
+sudo systemctl enable --now solidping
+```
+
+**Homebrew (macOS, Linux)**
+
+```sh
+brew install fclairamb/tap/solidping
+```
+
+**Nix**
+
+```sh
+nix run github:fclairamb/nur-packages#solidping -- serve
+```
+
+([NUR](https://github.com/fclairamb/nur-packages))
+
+**Windows, winget**
+
+```powershell
+winget install fclairamb.SolidPing
+```
+
+**Windows, Scoop**
+
+```powershell
+scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket
+scoop install solidping
+```
+
+**Windows, Chocolatey** ([package](https://community.chocolatey.org/packages/solidping))
+
+```powershell
+choco install solidping
+```
 
 ### Plain binary
 
