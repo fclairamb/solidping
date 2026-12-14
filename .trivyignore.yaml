@@ -1,0 +1,28 @@
+# Findings accepted from the nightly Trivy scan (.github/workflows/nightly.yml,
+# job `trivy`). Each entry says why it is accepted; scope it with `paths` so
+# the same finding elsewhere is still reported.
+# Format: https://trivy.dev/latest/docs/configuration/filtering/#trivyignoreyaml
+
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - deploy/fly/Dockerfile
+      - deploy/fly/server/Dockerfile
+    statement: >-
+      Root on purpose, inside a single-tenant Firecracker VM: Fly machines have
+      no unprivileged ICMP sockets and mount the volume root-owned (see the
+      comments in both files and web/docs/docs/installation/fly-io.md).
+  - id: KSV-0119
+    paths:
+      - deploy/helm/solidping/templates/deployment.yaml
+    statement: >-
+      NET_RAW is what ICMP checks need, added only when icmp.enabled is set.
+
+vulnerabilities:
+  - id: CVE-2026-73231
+    paths:
+      - web/docs/bun.lock
+    statement: >-
+      @faker-js/faker 5.5.3 is pinned by postman-collection (docusaurus OpenAPI
+      plugin). Build-time only, fed our own openapi.yaml, never shipped. The
+      fix is faker 10, an API rewrite an override cannot force.
