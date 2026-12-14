@@ -4,6 +4,8 @@ import fr from "../locales/fr/status.json";
 import de from "../locales/de/status.json";
 import es from "../locales/es/status.json";
 import zh from "../locales/zh/status.json";
+import ptBR from "../locales/pt-BR/status.json";
+import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
 
 /**
@@ -16,7 +18,7 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh } as const;
+const LOCALES = { fr, de, es, zh, "pt-BR": ptBR, "pt-PT": ptPT } as const;
 
 function flatten(value: unknown, prefix = ""): Map<string, string> {
   const out = new Map<string, string>();
