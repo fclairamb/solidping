@@ -348,7 +348,7 @@ jobs:
   #
   # Released images are scanned too, not only the nightly: an unchanged image
   # picks up new CVEs as its base packages (Alpine, Chromium) get advisories.
-  # Accepted findings go in .trivyignore, one reason per entry.
+  # Accepted findings go in .trivyignore.yaml, each with its reason.
   trivy:
     name: Trivy (${{ matrix.name }})
     needs: docker-nightly
@@ -403,7 +403,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           limit-severities-for-sarif: true
-          trivyignores: .trivyignore
+          trivyignores: .trivyignore.yaml
           format: sarif
           output: trivy-${{ matrix.name }}.sarif
           exit-code: "0"
