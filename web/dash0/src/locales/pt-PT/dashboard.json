@@ -26,18 +26,18 @@
     },
     "quickLabel": {
       "http": "URL a monitorizar",
-      "icmp": "Anfitrião para ping",
+      "icmp": "Host para ping",
       "ssl": "Domínio para verificação de SSL"
     },
     "validation": {
       "empty": {
-        "http": "Indique o URL ou o nome de anfitrião que pretende monitorizar.",
-        "icmp": "Indique o anfitrião para o qual pretende fazer ping.",
+        "http": "Indique o URL ou o nome de host que pretende monitorizar.",
+        "icmp": "Indique o host para o qual pretende fazer ping.",
         "ssl": "Indique o domínio cujo certificado SSL pretende verificar."
       },
       "invalid": {
         "http": "Isto não parece um URL. Experimente example.com ou https://example.com.",
-        "icmp": "Indique apenas um nome de anfitrião ou endereço IP — sem http://, sem porta, sem caminho.",
+        "icmp": "Indique apenas um nome de host ou endereço IP — sem http://, sem porta, sem caminho.",
         "ssl": "Indique apenas um nome de domínio — sem http://, sem porta, sem caminho."
       }
     }
@@ -57,7 +57,7 @@
     "steps": {
       "check": {
         "title": "Crie o seu primeiro monitor",
-        "description": "Escolha algo para acompanhar — um URL, um anfitrião, um certificado.",
+        "description": "Escolha algo para acompanhar — um URL, um host, um certificado.",
         "cta": "Ver monitores"
       },
       "alerts": {

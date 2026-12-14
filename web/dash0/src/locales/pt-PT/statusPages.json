@@ -433,7 +433,7 @@
     "uploaded": "Imagem atualizada",
     "removed": "Imagem removida",
     "unexpectedError": "Algo correu mal. Tente novamente.",
-    "hideBranding": "Ocultar «Powered by SolidPing»",
+    "hideBranding": "Ocultar «Desenvolvido por SolidPing.io»",
     "hideBrandingHint": "Remove a ligação do SolidPing do rodapé da página pública.",
     "hideBrandingLocked": "A marca branca não está incluída no seu plano atual. A definição é guardada e entra em vigor assim que o plano a incluir.",
     "unsupportedType": "Este tipo de ficheiro não é suportado. Use um PNG, JPEG, WebP, GIF ou SVG.",

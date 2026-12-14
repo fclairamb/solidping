@@ -6,28 +6,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-// A language is shown by its code ("EN"), never by a flag: a flag is a country,
-// and a language is spoken in many (issue #1113).
-const LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
-  { code: "es", label: "Español" },
-  { code: "zh", label: "简体中文" },
-] as const;
-
-type LanguageCode = (typeof LANGUAGES)[number]["code"];
-
-function resolveLang(lang: string | undefined): LanguageCode {
-  const prefix = lang?.split("-")[0]?.toLowerCase();
-  const match = LANGUAGES.find((l) => l.code === prefix);
-  return match ? match.code : "en";
-}
+import { LANGUAGES, resolveLang } from "@/lib/languages";
 
 export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const currentLang = resolveLang(i18n.language);
+  const currentLang = resolveLang(i18n.resolvedLanguage ?? i18n.language);
 
   const switchLanguage = (code: string) => {
     i18n.changeLanguage(code);
@@ -56,7 +39,10 @@ export function LanguageSwitcher() {
             onClick={() => switchLanguage(code)}
             data-testid={`language-switcher-option-${code}`}
           >
-            <span className="w-6 font-mono text-xs text-muted-foreground">{code.toUpperCase()}</span>
+            {/* w-10 fits a regional code ("PT-BR"), not just a two-letter one. */}
+            <span className="w-10 shrink-0 font-mono text-xs tracking-tight text-muted-foreground">
+              {code.toUpperCase()}
+            </span>
             <span>{label}</span>
             {currentLang === code && <span className="ml-auto">&#10003;</span>}
           </DropdownMenuItem>

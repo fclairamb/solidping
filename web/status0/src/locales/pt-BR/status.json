@@ -14,7 +14,7 @@
   "sectionOperationalCount": "{{ok}}/{{total}} operacionais",
   "noResourcesConfigured": "Nenhum recurso configurado",
   "noSectionsConfigured": "Nenhuma seção configurada ainda",
-  "poweredBy": "Desenvolvido por SolidPing",
+  "poweredBy": "Desenvolvido por SolidPing.io",
   "loading": "Carregando...",
   "statusPageNotFound": "Página de status não encontrada",
   "statusPageNotFoundDescription": "Não foi possível encontrar a página de status solicitada.",

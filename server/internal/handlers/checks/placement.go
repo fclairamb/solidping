@@ -153,6 +153,34 @@ func (o *placementOutcome) applyToUpdate(update *models.CheckUpdate) {
 	}
 }
 
+// placementRuleOf names the machine-readable rule behind a placement error.
+// The strings are a wire contract consumed by the dashboard
+// (`checks:validation.placement.<rule>`), so they must not be renamed.
+// errRegionCountOutOfRange is deliberately left without a rule: its message
+// embeds regions.MaxAutoRegionCount, so clients keep the server sentence.
+func placementRuleOf(err error) string {
+	switch {
+	case errors.Is(err, errInvalidPlacement):
+		return "invalidPlacement"
+	case errors.Is(err, errRegionPoolPrivate):
+		return "regionPoolPrivate"
+	case errors.Is(err, errRegionsWithAutoPlacement):
+		return "regionsWithAutoPlacement"
+	case errors.Is(err, errAutoFieldsOnPinned):
+		return "autoFieldsOnPinned"
+	case errors.Is(err, errRegionPoolUnknown):
+		return "regionPoolUnknown"
+	case errors.Is(err, errNoEligibleRegion):
+		return "noEligibleRegion"
+	case errors.Is(err, errNoICMPRegion):
+		return "regionNoICMP"
+	case errors.Is(err, errPrivateRegionAuto):
+		return "privateRegionAuto"
+	default:
+		return ""
+	}
+}
+
 // placementRequestFindings is the placement half of requestFieldFindings:
 // every rule decidable from the request alone.
 func placementRequestFindings(req *placementRequest) []requestFieldFinding {
@@ -161,7 +189,8 @@ func placementRequestFindings(req *placementRequest) []requestFieldFinding {
 
 	for _, err := range errs {
 		findings = append(findings, requestFieldFinding{
-			Name: placementFieldOf(err), Code: CodeInvalidPlacement, Message: err.Error(), Err: err,
+			Name: placementFieldOf(err), Code: CodeInvalidPlacement, Message: err.Error(),
+			Rule: placementRuleOf(err), Err: err,
 		})
 	}
 
@@ -833,7 +862,7 @@ func (s *Service) validatePlacementFindings(
 	outcome, err := s.resolveCreatePlacement(ctx, subject, placementReq)
 	if err != nil {
 		if isPlacementError(err) {
-			findings.addError(placementFieldOf(err), CodeInvalidPlacement, err.Error())
+			findings.addErrorRule(placementFieldOf(err), CodeInvalidPlacement, err.Error(), placementRuleOf(err))
 		}
 
 		return req.Regions
