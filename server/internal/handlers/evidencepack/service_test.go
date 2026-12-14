@@ -336,8 +336,11 @@ func TestIncidentsPagesActorsAndPostmortems(t *testing.T) {
 
 	time.Sleep(1100 * time.Millisecond)
 
+	// The export ends at the instant passed here: take it after the edit, not
+	// from the test's start (206 inserts under -race outlast a fixed margin).
 	params, err := evidencepack.ParseParams(
-		now.AddDate(0, 0, -1).Format(time.DateOnly), now.AddDate(0, 0, 1).Format(time.DateOnly), "", now.Add(2*time.Second))
+		now.AddDate(0, 0, -1).Format(time.DateOnly), now.AddDate(0, 0, 1).Format(time.DateOnly), "",
+		time.Now().UTC().Add(time.Second))
 	require.NoError(t, err)
 
 	pack, err := e.svc.Prepare(ctx, e.org.Slug, params, e.admin)
