@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkicmp"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/regions"
 )
@@ -248,8 +249,8 @@ func (s *Service) icmpRegionWarnings(
 	return []base.ValidationErrorField{{
 		Name: browserWarningField,
 		Message: "this is an ICMP check, but " + strings.Join(lacking, ", ") +
-			" report no ICMP socket (missing CAP_NET_RAW or ping group) on their live workers, " +
-			"so pings there will not run. The check is still saved - this is only what the region last reported.",
+			" report no ICMP socket on their live workers (net.ipv4.ping_group_range does not cover the server, see " +
+			checkicmp.DocsURL + "), so pings there will not run. The check is still saved - this is only what the region last reported.",
 		Severity: base.SeverityWarning,
 		Code:     CodeRegionNoICMP,
 	}}
