@@ -206,9 +206,9 @@ func TestMalformedJobUIDRefusedBeforeLookup(t *testing.T) {
 }
 
 // TestLateResultIsNotLoggedAsRejected: a result whose lease a peer has
-// re-claimed meanwhile is answered with the same error frame as before, but
-// without the "agent result rejected" WARN: the release path already logs it
-// once, as a late agent result. The result row itself is kept.
+// re-claimed meanwhile is answered CONFLICT (not INTERNAL_ERROR: nothing
+// failed), without the "agent result rejected" WARN: the release path already
+// logs it once, as a late agent result. The result row itself is kept.
 func TestLateResultIsNotLoggedAsRejected(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
@@ -236,8 +236,8 @@ func TestLateResultIsNotLoggedAsRejected(t *testing.T) {
 		Status: int(models.ResultStatusUp), Output: map[string]any{}, ExecStart: &execStart,
 	})
 	r.Equal(agentcrypto.MsgTypeError, resp.Type)
-	r.Equal("INTERNAL_ERROR", resp.Code)
-	r.Equal("result submission failed", resp.Title)
+	r.Equal("CONFLICT", resp.Code)
+	r.Equal("result recorded, but the job lease was re-claimed", resp.Title)
 	r.Empty(logs.messages(logResultRejected), "a late result is logged once, by the release path")
 
 	results, err := e.dbSvc.GetLastResultForChecks(ctx, e.org.UID, []string{check.UID})

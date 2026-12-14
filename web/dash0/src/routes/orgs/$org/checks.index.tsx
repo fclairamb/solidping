@@ -1717,6 +1717,9 @@ function ChecksIndexPage() {
     [selectedUids],
   );
   const selectedList = useMemo(() => Array.from(selectedUids), [selectedUids]);
+  // A bulk action applied: the selection must not outlive it, or the next
+  // action would silently cover the checks it already moved or changed.
+  const clearSelection = useCallback(() => setSelectedUids(new Set()), []);
   // The selection bar is fixed to the bottom of the screen, over the page's
   // own column: it follows the column's edges as the sidebar opens or folds.
   const hasSelection = selectedList.length > 0;
@@ -2120,6 +2123,7 @@ function ChecksIndexPage() {
         }}
         open={setRegionsOpen}
         onOpenChange={setSetRegionsOpen}
+        onApplied={clearSelection}
       />
       <MoveGroupBulkDialog
         org={org}
@@ -2127,12 +2131,14 @@ function ChecksIndexPage() {
         groups={groups || []}
         open={moveGroupOpen}
         onOpenChange={setMoveGroupOpen}
+        onApplied={clearSelection}
       />
       <SetPeriodBulkDialog
         org={org}
         checkUids={selectedList}
         open={setPeriodOpen}
         onOpenChange={setSetPeriodOpen}
+        onApplied={clearSelection}
       />
       <DeleteBulkDialog
         org={org}

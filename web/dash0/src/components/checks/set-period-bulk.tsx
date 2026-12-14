@@ -36,11 +36,14 @@ export function SetPeriodBulkDialog({
   checkUids,
   open,
   onOpenChange,
+  onApplied,
 }: {
   org: string;
   checkUids: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called once the period is set, so the page can clear its selection. */
+  onApplied: () => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -60,6 +63,7 @@ export function SetPeriodBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("bulkSelection.period.updated", { count: result.data.length }));
+          onApplied();
           onOpenChange(false);
         },
         onError: () => {

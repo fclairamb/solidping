@@ -16,16 +16,20 @@ import (
 
 // TestWSBackendSubmitResultJobGone: a result the server answers NOT_FOUND
 // (its job was deleted while the agent ran it) surfaces as ErrJobGone, so the
-// worker drops it quietly; a FORBIDDEN answer stays a plain server error.
+// worker drops it quietly; a CONFLICT answer (its lease was re-claimed after
+// the result was stored) surfaces as ErrLeaseReclaimed; a FORBIDDEN answer
+// stays a plain server error.
 func TestWSBackendSubmitResultJobGone(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		code string
-		gone bool
+		code      string
+		gone      bool
+		reclaimed bool
 	}{
 		{code: "NOT_FOUND", gone: true},
-		{code: "FORBIDDEN", gone: false},
+		{code: "CONFLICT", reclaimed: true},
+		{code: "FORBIDDEN"},
 	} {
 		t.Run(tc.code, func(t *testing.T) {
 			t.Parallel()
@@ -60,6 +64,7 @@ func TestWSBackendSubmitResultJobGone(t *testing.T) {
 
 			r.ErrorIs(err, backend.ErrServerError)
 			r.Equal(tc.gone, errors.Is(err, backend.ErrJobGone))
+			r.Equal(tc.reclaimed, errors.Is(err, backend.ErrLeaseReclaimed))
 		})
 	}
 }

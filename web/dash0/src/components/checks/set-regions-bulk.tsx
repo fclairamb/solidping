@@ -35,6 +35,7 @@ export function SetRegionsBulkDialog({
   checkUids,
   open,
   onOpenChange,
+  onApplied,
 }: {
   org: string;
   filters: BulkCheckFilters;
@@ -42,6 +43,8 @@ export function SetRegionsBulkDialog({
   checkUids?: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Called once the regions are pinned, so the page can clear its selection. */
+  onApplied: () => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -71,6 +74,7 @@ export function SetRegionsBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("setRegions.updated", { count: result.data.length }));
+          onApplied();
           onOpenChange(false);
         },
         onError: () => {

@@ -1958,12 +1958,14 @@ func (h *Handler) handleResult(
 	if errors.Is(err, checkjobsvc.ErrJobClaimedByAnother) {
 		// SubmitResult already logged this one as a late agent result, with
 		// the agent and how late it was: answer the agent without a second
-		// WARN for the same event. The frame is unchanged for the agent.
+		// WARN for the same event. The result is stored; only the lease went
+		// to a peer, so the agent gets CONFLICT, not INTERNAL_ERROR, and can
+		// tell this normal race from a server failure.
 		h.logger.DebugContext(ctx, "agent result answered: lease already re-claimed",
 			"agent", state.agent.UID, "job_uid", logPrefix(frame.JobUID))
 		_ = wsjson.Write(ctx, conn, agentcrypto.ServerFrame{
 			Type: agentcrypto.MsgTypeError, ID: frame.ID,
-			Code: string(base.ErrorCodeInternalError), Title: "result submission failed",
+			Code: string(base.ErrorCodeConflict), Title: leaseReclaimedReason,
 		})
 
 		return
@@ -2016,6 +2018,10 @@ func (h *Handler) rejectResult(
 		Code: string(code), Title: reason,
 	})
 }
+
+// leaseReclaimedReason is the title of the error frame answering a result
+// that was stored after its lease expired and another worker re-claimed the job.
+const leaseReclaimedReason = "result recorded, but the job lease was re-claimed"
 
 // jobGoneReason is the title of the error frame answering a result whose job
 // no longer exists.

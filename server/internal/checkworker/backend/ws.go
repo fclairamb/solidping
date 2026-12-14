@@ -46,6 +46,11 @@ var (
 	// exists: the check was deleted or reconciled while the agent ran it. A
 	// normal race, not a failure: the worker drops the result quietly.
 	ErrJobGone = errors.New("job no longer exists")
+	// ErrLeaseReclaimed wraps a result the server stored after the job's lease
+	// expired and another worker re-claimed it (the device was slow, or asleep,
+	// e.g. a phone held back by Android). The result is not lost: the worker
+	// logs it at INFO, not as a failed job.
+	ErrLeaseReclaimed = errors.New("result recorded after the job was re-claimed")
 	// ErrConnLost fails an in-flight request the moment its connection is
 	// retired, instead of waiting out the full requestTimeout.
 	ErrConnLost = errors.New("agent connection lost")
@@ -83,6 +88,9 @@ const (
 	// codeJobGone is the error-frame code the server answers a result with
 	// when the result's job no longer exists (base.ErrorCodeNotFound).
 	codeJobGone = "NOT_FOUND"
+	// codeLeaseReclaimed is the error-frame code the server answers a stored
+	// result with when the job's lease was re-claimed (base.ErrorCodeConflict).
+	codeLeaseReclaimed = "CONFLICT"
 )
 
 // Identity is the persisted agent identity: its two keypairs plus the
@@ -703,6 +711,10 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 
 			if frame.Type == agents.MsgTypeResult && resp.Code == codeJobGone {
 				return nil, fmt.Errorf("%w: %w: %s (%s)", ErrServerError, ErrJobGone, resp.Title, resp.Code)
+			}
+
+			if frame.Type == agents.MsgTypeResult && resp.Code == codeLeaseReclaimed {
+				return nil, fmt.Errorf("%w: %w: %s (%s)", ErrServerError, ErrLeaseReclaimed, resp.Title, resp.Code)
 			}
 
 			return nil, fmt.Errorf("%w: %s (%s)", ErrServerError, resp.Title, resp.Code)
