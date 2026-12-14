@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sync/singleflight"
@@ -163,6 +164,10 @@ type Registry struct {
 	// lastBackgroundCache is when the last background cache of a version
 	// other than the current one started (guarded by mu).
 	lastBackgroundCache time.Time
+	// pulled is set by the first manifest served by this process. Until
+	// then, or until the store holds a version, nothing is written to the
+	// store (see inUse).
+	pulled atomic.Bool
 }
 
 // New creates a Registry.
@@ -314,10 +319,17 @@ func (r *Registry) serveManifest(writer http.ResponseWriter, req *http.Request, 
 		return
 	}
 
+	firstPull := !r.pulled.Swap(true)
+
 	// A version asked by tag (an agent pinned to another release) may be
-	// cached too, in the background; the current one already is, by Run.
-	if r.store != nil && !digestPattern.MatchString(ref) && ref != r.currentVersion() {
-		r.useVersion(req.Context(), ref, digest, manifest)
+	// cached too, in the background. The current one is cached by Run once
+	// the registry is in use, and right away on the first pull.
+	if r.store != nil && !digestPattern.MatchString(ref) {
+		if ref != r.currentVersion() {
+			r.useVersion(req.Context(), ref, digest, manifest)
+		} else if firstPull && !r.touchVersion(req.Context(), ref) {
+			r.cacheVersionInBackground(req.Context(), ref, digest, manifest)
+		}
 	}
 
 	header := writer.Header()
