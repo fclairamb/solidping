@@ -6258,6 +6258,99 @@ export function useRegions(org: string) {
   });
 }
 
+// Region management (spec 2026-12-14-01).
+
+/** An org's default regions: its own list (empty when it inherits) and the
+ * list it inherits (the system default regions, else every cloud region). */
+export interface OrgDefaultRegions {
+  regions: string[];
+  inherited: string[];
+}
+
+export function useOrgDefaultRegions(org: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: ["org-default-regions", org],
+    queryFn: () => apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`),
+    // Admin-only endpoint.
+    enabled: !!org && (options.enabled ?? true),
+  });
+}
+
+export function useSetOrgDefaultRegions(org: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (regions: string[]) =>
+      apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`, {
+        method: "PUT",
+        body: JSON.stringify({ regions }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["org-default-regions", org] });
+      queryClient.invalidateQueries({ queryKey: ["regions", org] });
+    },
+  });
+}
+
+/** The cloud region list and the system default regions (super admin). */
+export interface SystemRegionConfig {
+  regions: { slug: string; emoji: string; name: string }[];
+  defaultRegions: string[];
+  /** SP_REGIONS is set: the server rewrites the list from it at every boot. */
+  managedByEnv?: boolean;
+}
+
+export function useSystemRegionConfig() {
+  return useQuery({
+    queryKey: ["system-regions"],
+    queryFn: () => apiFetch<SystemRegionConfig>("/api/v1/system/regions"),
+  });
+}
+
+export function useSetSystemRegionConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (config: Omit<SystemRegionConfig, "managedByEnv">) =>
+      apiFetch<SystemRegionConfig>("/api/v1/system/regions", {
+        method: "PUT",
+        body: JSON.stringify(config),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["system-regions"] });
+      queryClient.invalidateQueries({ queryKey: ["system-region-health"] });
+      queryClient.invalidateQueries({ queryKey: ["regions"] });
+      queryClient.invalidateQueries({ queryKey: ["org-default-regions"] });
+    },
+  });
+}
+
+/** One row of GET /system/regions/health. */
+export interface RegionHealthRow {
+  slug: string;
+  /** Owning org of a private (`@`) region; absent for a cloud region. */
+  organization?: string;
+  declared: boolean;
+  liveWorkers: number;
+  awakeWorkers: number;
+  lastWorkerSeenAt: string | null;
+  checksReferencing: number;
+  jobs: number;
+  jobsOverdue: number;
+  oldestOverdueAt: string | null;
+  /** Something depends on the region and nothing live serves it. */
+  ghost: boolean;
+}
+
+export function useSystemRegionHealth() {
+  return useQuery({
+    queryKey: ["system-region-health"],
+    queryFn: () =>
+      apiFetch<{ regions: RegionHealthRow[]; ghostCount: number; generatedAt: string }>(
+        "/api/v1/system/regions/health",
+      ),
+    refetchInterval: 60_000,
+  });
+}
+
 export interface SampleConfig {
   name: string;
   slug: string;

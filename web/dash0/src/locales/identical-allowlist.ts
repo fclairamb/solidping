@@ -28,6 +28,19 @@ export type AllowlistLang = "fr" | "de" | "es" | "zh" | "pt-BR" | "pt-PT";
 export type IdenticalAllowlist = Readonly<Record<string, readonly AllowlistLang[]>>;
 
 export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
+  // Server → Regions and the org default regions (spec 2026-12-14-01): the
+  // same word in these languages, or a technical term kept as-is.
+  "server:regions.workers": ["fr", "es", "pt-BR", "pt-PT"], // "Workers"
+  "server:regions.region": ["de"], // "Region"
+  "server:regions.checks": ["de"], // "Checks"
+  "server:regions.jobs": ["de"], // "Jobs"
+  "server:regions.status": ["de", "pt-BR"], // "Status"
+  "server:regions.statuses.online": ["de", "pt-BR", "pt-PT"], // "Online"
+  "server:regions.statuses.offline": ["de", "pt-BR", "pt-PT"], // "Offline"
+  "org:settings.defaultRegions.offline": ["de", "pt-BR", "pt-PT"], // "Offline"
+  "server:regions.edit.emoji": ["fr", "de", "es", "pt-BR", "pt-PT"], // "Emoji"
+  "server:regions.edit.name": ["de"], // "Name"
+  "server:regions.edit.slug": ["fr", "de", "es", "zh", "pt-BR", "pt-PT"], // "Slug"
   // Key caps are spelled "Esc" on most keyboards.
   "common:shortcuts.esc": ["de", "es", "zh", "pt-BR", "pt-PT"], // "Esc"
   // Brand, product, protocol and format names: never translated.

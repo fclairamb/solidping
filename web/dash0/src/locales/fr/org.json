@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} membres n'ont pas de second facteur et restent bloqués jusqu'à ce qu'ils en configurent un.",
       "enforced": "Exigée pour toutes les organisations par la configuration du serveur.",
       "actorHasNoFactor": "Configurez d'abord une application d'authentification ou une clé d'accès sur votre propre compte, sinon vous vous bloqueriez."
+    },
+    "defaultRegions": {
+      "title": "Régions par défaut",
+      "description": "Là où s'exécute un nouveau contrôle qui ne choisit pas ses régions. Les régions cloud comme vos emplacements privés peuvent servir de défaut.",
+      "inherit": "Utiliser les régions par défaut du serveur",
+      "inheritHint": "Actuellement : {{regions}}",
+      "pickOne": "Choisissez au moins une région, ou utilisez le défaut du serveur.",
+      "private": "Privée",
+      "offline": "Hors ligne",
+      "existingChecks": "Les contrôles existants gardent leurs régions : modifiez-les sur chaque contrôle."
     }
   },
   "usage": {

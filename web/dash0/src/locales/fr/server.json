@@ -20,7 +20,8 @@
     "users": "Utilisateurs",
     "notifications": "Notifications",
     "activation": "Activation",
-    "usage": "Utilisation"
+    "usage": "Utilisation",
+    "regions": "Régions"
   },
   "tabGroups": {
     "general": "Général",
@@ -654,6 +655,53 @@
       "regionRemove": "{{region}} : un worker peut être retiré",
       "open": "Voir la capacité des workers",
       "dismiss": "Masquer jusqu'à la prochaine revue quotidienne"
+    }
+  },
+  "regions": {
+    "title": "Régions",
+    "description": "Toutes les régions cloud de ce serveur : ce qui les sert (workers et agents système), ce qui en dépend, et les régions par défaut des nouveaux contrôles.",
+    "managedByEnvTitle": "Défini par SP_REGIONS",
+    "managedByEnv": "Ce serveur réécrit sa liste de régions depuis la variable d'environnement SP_REGIONS à chaque démarrage. Les changements faits ici durent jusqu'au prochain redémarrage : modifiez SP_REGIONS pour les garder.",
+    "defaults": "Les nouveaux contrôles d'une organisation sans défaut propre s'exécutent depuis : {{regions}}.",
+    "defaultsAll": "Les nouveaux contrôles d'une organisation sans défaut propre s'exécutent depuis toutes les régions.",
+    "region": "Région",
+    "status": "Statut",
+    "workers": "Workers",
+    "workersCount": "{{live}} actifs, {{awake}} éveillés",
+    "lastSeen": "Vu pour la dernière fois",
+    "checks": "Contrôles",
+    "jobs": "Tâches",
+    "jobsOverdue": "{{jobs}} ({{overdue}} en retard)",
+    "never": "jamais",
+    "defaultBadge": "Défaut",
+    "undeclared": "Hors de la liste",
+    "statuses": {
+      "online": "En ligne",
+      "asleep": "En veille",
+      "offline": "Hors ligne",
+      "idle": "Inutilisée"
+    },
+    "agentsHint": "Chaque worker et agent système, avec sa version et son dernier contact :",
+    "edit": {
+      "button": "Modifier les régions",
+      "title": "Modifier les régions",
+      "description": "Les régions cloud proposées à toutes les organisations, et celles d'où s'exécutent par défaut les nouveaux contrôles.",
+      "back": "Retour aux régions",
+      "emoji": "Emoji",
+      "name": "Nom",
+      "slug": "Slug",
+      "slugLocked": "Des contrôles, tâches et workers utilisent ce slug : il ne peut pas changer.",
+      "default": "Par défaut",
+      "remove": "Supprimer la région",
+      "add": "Ajouter une région",
+      "defaultsHint": "Les régions par défaut s'appliquent aux organisations sans défaut propre. Aucune cochée signifie toutes les régions.",
+      "removeHint": "Une région encore utilisée par des contrôles, des tâches ou des workers actifs ne peut pas être supprimée : déplacez-les d'abord.",
+      "saved": "Régions enregistrées",
+      "problems": {
+        "noRegions": "Gardez au moins une région.",
+        "invalidSlug": "Un slug utilise des minuscules, des chiffres, '.', '_' et '-', et commence par une lettre ou un chiffre.",
+        "duplicateSlug": "Deux régions ont le même slug."
+      }
     }
   }
 }
