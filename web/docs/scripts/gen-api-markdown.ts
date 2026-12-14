@@ -24,8 +24,8 @@ const siteDir =join(dirname(fileURLToPath(import.meta.url)), "..");
 const specPath = join(siteDir, "..", "..", "server", "internal", "app", "openapi", "openapi.yaml");
 const apiDocsDir = join(siteDir, "docs", "api");
 const buildDir = join(siteDir, "build");
-// Origin-relative, so links work on every host serving /docs and from llms-full.txt.
-const linkBase = "/docs/api/";
+// Origin-relative, so links work on every host serving the site and from llms-full.txt.
+const linkBase = "/api/";
 
 function frontMatter(source: string, key: string): string | undefined {
   const m = source.match(new RegExp(`^${key}: "?(.*?)"?$`, "m"));

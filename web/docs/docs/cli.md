@@ -164,7 +164,7 @@ sp checks export --file config.yaml
 
 **Import never deletes.** `sp checks import` is an idempotent upsert keyed on each check's `slug`: a check present in SolidPing but absent from the file is left untouched. If a check was removed from the file on purpose, delete it explicitly with `sp checks remove`, or use `sp apply --prune` (a separate, declarative-reconcile command) for delete-by-absence semantics. Always start from a fresh `sp checks export` before hand-editing so the file reflects live state.
 
-`sp checks import --from <source> <file>` converts a **third-party** file instead of a SolidPing export document — today the only source is `uptime-kuma-db`, for migrating off [Uptime Kuma](/docs/features/migrate/from-uptime-kuma). The file is read and converted on your machine; only the resulting check definitions are sent, never the source file itself. Unlike the plain import, `--from` **previews by default** (the input is a file another product wrote, and the warning list is the point) — pass `--apply` to write:
+`sp checks import --from <source> <file>` converts a **third-party** file instead of a SolidPing export document — today the only source is `uptime-kuma-db`, for migrating off [Uptime Kuma](/features/migrate/from-uptime-kuma). The file is read and converted on your machine; only the resulting check definitions are sent, never the source file itself. Unlike the plain import, `--from` **previews by default** (the input is a file another product wrote, and the warning list is the point) — pass `--apply` to write:
 
 ```bash
 sp checks import --from uptime-kuma-db ./data/kuma.db            # preview only

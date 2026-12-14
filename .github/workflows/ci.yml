@@ -134,21 +134,6 @@ jobs:
           # matching the real build's layout (spec 2026-09-22-04).
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          # Docusaurus emits 404.html into the real docs build; serveDocsFile
-          # falls back to it for an unknown path and only degrades to a plain
-          # http.Error when it is missing, so TestServeDocsFileResolutionAndHeaders
-          # sees text/plain instead of the 404 page without this.
-          echo "placeholder" > internal/app/docsres/404.html
-          # docusaurus-plugin-llms emits these into the real docs build; the
-          # root /llms.txt and /llms-full.txt routes resolve them out of the
-          # embedded FS, so they must exist here too or those tests 404.
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          # @easyops-cn/docusaurus-search-local emits this lunr index into the
-          # real docs build; TestEmbeddedDocsContainSearchIndex asserts it's
-          # present in the embedded FS, so it must exist here too.
-          echo '[]' > internal/app/docsres/search-index.json
 
       # pkg/client/client_generated.go is committed once per batch/release,
       # not per commit (wiki/conventions/generated-client.md), so it can
@@ -271,11 +256,6 @@ jobs:
           echo "(()=>{})();" > internal/app/status0res/embed/v1/widget.js
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          echo "placeholder" > internal/app/docsres/404.html
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          echo '[]' > internal/app/docsres/search-index.json
 
       # -p 4 runs four packages at once (the runner has 4 vCPUs). It used to be
       # -p 1, because concurrent embedded-postgres instances killed each other:
@@ -627,7 +607,7 @@ jobs:
   build:
     name: Build Binary
     runs-on: ubuntu-26.04
-    needs: [changes, dash0, status0, docs]
+    needs: [changes, dash0, status0]
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
     steps:
       - uses: actions/checkout@v7
@@ -648,12 +628,6 @@ jobs:
         with:
           name: status0-dist
           path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
 
       - name: Build binary
         working-directory: server
@@ -961,12 +935,6 @@ jobs:
         with:
           name: status0-dist
           path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
 
       - name: Download solidping binary
         uses: actions/download-artifact@v8
@@ -1885,7 +1853,7 @@ jobs:
         with:
           node-version: "26"
 
-      # dash0/status0/docs are skipped entirely on tag pushes (see their
+      # dash0 and status0 are skipped entirely on tag pushes (see their
       # `if:` above: !startsWith(github.ref, 'refs/tags/')), so their dists
       # don't exist as artifacts on this run — this job builds them itself.
       # No lint/unit steps: the tag commit already passed them on `main`
@@ -1902,18 +1870,11 @@ jobs:
           bun install
           bun run build
 
-      - name: Build docs dist
-        working-directory: web/docs
-        run: |
-          bun install
-          bun run build
-
       - name: Place web dists where the server embeds them
         run: |
-          mkdir -p server/internal/app/dash0res server/internal/app/status0res server/internal/app/docsres
+          mkdir -p server/internal/app/dash0res server/internal/app/status0res
           cp -r web/dash0/dist/. server/internal/app/dash0res/
           cp -r web/status0/dist/. server/internal/app/status0res/
-          cp -r web/docs/build/. server/internal/app/docsres/
 
       - uses: actions/setup-go@v7
         with:
@@ -1922,7 +1883,7 @@ jobs:
 
       # Source tarball for distributions that build offline (nixpkgs, Alpine
       # aports, MacPorts, Void, FreeBSD ports...): the tagged tree, plus the
-      # three built web dists the server embeds (gitignored, so `git archive`
+      # two built web dists the server embeds (gitignored, so `git archive`
       # lacks them), plus server/vendor/. Staged in a scratch copy so the
       # checkout stays clean. Its sha256 line comes from the checksums step
       # below (the solidping-*.gz glob). See wiki/distribution/source-tarball.md.
@@ -1937,7 +1898,7 @@ jobs:
 
           mkdir -p dist
           git archive --prefix="${NAME}/" HEAD | tar -x -C "$STAGE"
-          for res in dash0res status0res docsres; do
+          for res in dash0res status0res; do
             cp -r "server/internal/app/${res}/." "${STAGE}/${NAME}/server/internal/app/${res}/"
           done
           (cd "${STAGE}/${NAME}/server" && go mod vendor)
@@ -1954,11 +1915,10 @@ jobs:
       # version is latest. Compressed only, never a bare executable (spec
       # 2026-09-25-08) — unlike `sp`, whose audience (CI jobs) pins versions,
       # a self-hosted server is downloaded once and is the largest file we
-      # publish (it embeds dash0, status0 and the docs), so shipping it bare
+      # publish (it embeds dash0 and status0), so shipping it bare
       # was always the odd one out. Windows still gets a runnable file with
       # no separate extraction tool needed: `.zip` instead of `.gz`, since
-      # Windows has no built-in gunzip. -s -w strips symbols/DWARF (the
-      # unstripped binary is ~250MB — the embedded docs alone are ~49MB);
+      # Windows has no built-in gunzip. -s -w strips symbols/DWARF;
       # pclntab is kept regardless, so panics still print symbolic stack
       # traces and pprof still works.
       - name: Build the server for every published platform
