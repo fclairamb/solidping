@@ -42,6 +42,7 @@ func requireDurationFieldError(t *testing.T, rec *httptest.ResponseRecorder, fie
 	var body base.ValidationError
 	r.NoError(json.Unmarshal(rec.Body.Bytes(), &body))
 	r.Equal(string(base.ErrorCodeValidationError), body.Code)
+	r.Equal("Invalid "+field, body.Title)
 	r.Len(body.Fields, 1, rec.Body.String())
 	r.Equal(field, body.Fields[0].Name)
 	r.Equal(code, body.Fields[0].Code)

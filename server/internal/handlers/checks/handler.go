@@ -1220,7 +1220,7 @@ func (h *Handler) writeCheckFieldValidationError(
 	}
 
 	return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
-		Title: fieldErr.Error(),
+		Title: "Invalid " + fieldErr.Field,
 		Code:  string(base.ErrorCodeValidationError),
 		Fields: []base.ValidationErrorField{
 			{Name: fieldErr.Field, Message: fieldErr.Error(), Code: fieldErr.Code},
