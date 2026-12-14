@@ -9,7 +9,6 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/db/models"
-	"github.com/fclairamb/solidping/server/internal/utils/timeutils"
 )
 
 // DryRunCaveat names one validation an import dry run provably cannot perform
@@ -322,8 +321,8 @@ func (s *Service) planPeriod(
 	period := time.Duration(0)
 
 	if raw != nil && *raw != "" {
-		var duration timeutils.Duration
-		if scanErr := duration.Scan(*raw); scanErr != nil {
+		duration, scanErr := scanPeriod(*raw)
+		if scanErr != nil {
 			return 0, scanErr
 		}
 
@@ -362,8 +361,8 @@ func (s *Service) plannedUpdatePeriod(
 		return time.Duration(existing.Period), nil
 	}
 
-	var duration timeutils.Duration
-	if scanErr := duration.Scan(*req.Period); scanErr != nil {
+	duration, scanErr := scanPeriod(*req.Period)
+	if scanErr != nil {
 		return 0, scanErr
 	}
 

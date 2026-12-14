@@ -1069,8 +1069,7 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	case errors.Is(err, ErrSlugConflict):
 		return h.WriteValidationError(writer, "Slug already exists", []base.ValidationErrorField{
 			{
@@ -1151,8 +1150,7 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		return h.WriteErrorErr(
 			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	case errors.Is(err, ErrSlugConflict):
 		return h.WriteValidationError(writer, "Slug already exists", []base.ValidationErrorField{
 			{
@@ -1182,8 +1180,6 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 // bounds) that should surface as a 400 VALIDATION_ERROR rather than a 500.
 // These are returned (possibly wrapped) by CreateCheck / UpdateCheck.
 func isCheckFieldValidationError(err error) bool {
-	var periodErr *periodBoundError
-
 	return models.IsLabelValidationError(err) ||
 		errors.Is(err, ErrCheckGroupNotFound) ||
 		errors.Is(err, errIncidentPeriodOutOfRange) ||
@@ -1202,7 +1198,34 @@ func isCheckFieldValidationError(err error) bool {
 		// Placement (spec 2026-09-25-06): a contradictory or unplaceable
 		// placement request is the caller's to fix.
 		isPlacementError(err) ||
-		errors.As(err, &periodErr)
+		isDurationFieldError(err)
+}
+
+// isDurationFieldError reports a period outside its type's bounds, or a
+// malformed period / regionSpread (issue #1440).
+func isDurationFieldError(err error) bool {
+	return errors.As(err, new(*periodBoundError)) || errors.As(err, new(*durationFieldError))
+}
+
+// writeCheckFieldValidationError answers an isCheckFieldValidationError error
+// with a 400 VALIDATION_ERROR. A malformed duration (issue #1440) also names
+// its field, so a client can point at it.
+func (h *Handler) writeCheckFieldValidationError(
+	writer http.ResponseWriter, request *http.Request, err error,
+) error {
+	var fieldErr *durationFieldError
+	if !errors.As(err, &fieldErr) {
+		return h.WriteErrorErr(
+			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+	}
+
+	return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+		Title: "Invalid " + fieldErr.Field,
+		Code:  string(base.ErrorCodeValidationError),
+		Fields: []base.ValidationErrorField{
+			{Name: fieldErr.Field, Message: fieldErr.Error(), Code: fieldErr.Code},
+		},
+	})
 }
 
 // handleUpsertError handles errors from UpsertCheck.
@@ -1241,8 +1264,7 @@ func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Re
 			},
 		})
 	case isCheckFieldValidationError(err):
-		return h.WriteErrorErr(
-			writer, request, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		return h.writeCheckFieldValidationError(writer, request, err)
 	default:
 		return h.WriteInternalError(writer, request, err)
 	}
