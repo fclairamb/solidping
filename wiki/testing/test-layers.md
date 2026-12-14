@@ -201,7 +201,7 @@ The same workflow runs **Trivy** (job `trivy`), report-only: it scans the tree
 `nightly`, `latest`, `latest-chrome` and `sp:latest` images, then uploads the
 HIGH/CRITICAL fixable findings to the Security tab (code scanning, one category
 per target). It never fails the run. Accept a finding by adding its ID to
-`.trivyignore` with the reason.
+`.trivyignore.yaml` with the reason, scoped to its path.
 
 Note: `internal/db/postgres/support_inbox_migration_postgres_test.go` mentions
 `testcontainers` in a comment but does **not** use it — it is a pure text

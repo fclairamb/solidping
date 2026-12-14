@@ -1,6 +1,0 @@
-# Findings accepted from the nightly Trivy scan (.github/workflows/nightly.yml,
-# job `trivy`). One ID per line, each preceded by a comment saying why it is
-# accepted and when to look at it again, e.g.:
-#
-#   # Not reachable: we never call the affected parser. Review by 2027-03-01.
-#   CVE-2026-12345

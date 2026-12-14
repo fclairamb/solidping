@@ -46,6 +46,10 @@ extraEnv: {}
 icmp:
   enabled: true
 
+# The container's root filesystem is read-only; the server writes to /data and
+# /tmp, both mounted volumes. Set to false only if an extension writes elsewhere.
+readOnlyRootFilesystem: true
+
 service:
   type: ClusterIP
   port: 4000
