@@ -22,11 +22,12 @@ under `<orgUid>/archives/`: those Vortex files have no row in the `files` table.
 |---|---|---|
 | `<orgUid>/…` | Organization logos, status-page logos and favicons, incident screenshots | Usually a few MB |
 | `<orgUid>/archives/` | The optional [result archive](/configuration/result-archive) | Grows with your checks; off by default |
-| `00000000-0000-0000-0000-000000000000/agent-images/` | A copy of the SolidPing container image, served to [private-location agents](/features/private-locations) by the server's own registry, so they can restart while `ghcr.io` is down | A few hundred MB: every platform (amd64, arm64) of the server's version, plus up to two recent versions that agents pulled |
+| `00000000-0000-0000-0000-000000000000/agent-images/` | A copy of the SolidPing container image, served to [private-location agents](/features/private-locations) by the server's own registry, so they can restart while `ghcr.io` is down | Empty until an agent pulls from the registry. Then a few hundred MB: every platform (amd64, arm64) of the server's version, plus up to two recent versions that agents pulled |
 
-The agent image cache is filled right after each upgrade, even with no agent
-deployed, and older versions are dropped on their own (three versions at most).
-It is a cache: deleting the `agent-images` directory is safe, and the server
+The agent image cache stays empty until something pulls from the server's
+registry. From that first pull on, the server downloads the image of its new
+version right after each upgrade, and drops older versions on its own (three
+versions at most). It is a cache: deleting the `agent-images` directory is safe, and the server
 downloads the image again. When the directory cannot be written, the server
 logs `agent image cache disabled` once at startup and the registry passes
 requests through to `ghcr.io` instead.

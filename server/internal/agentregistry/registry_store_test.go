@@ -204,11 +204,53 @@ func newStoredRegistry(up *imageUpstream, store agentregistry.Store, version fun
 	})
 }
 
-// warmOnce runs one warm-up pass to completion.
+// warmOnce runs one warm-up pass to completion, on a registry agents already
+// pull from (an unused one caches nothing, see TestUnusedRegistryCachesNothing).
 func warmOnce(t *testing.T, reg *agentregistry.Registry) {
 	t.Helper()
 
+	reg.MarkPulled()
 	reg.Warm(t.Context())
+}
+
+// TestUnusedRegistryCachesNothing: a server no agent pulls from never
+// downloads the image into its store (issue #1483), however often it warms.
+// The first pull caches the current version, and a restarted server whose
+// store holds a version keeps caching the next ones.
+func TestUnusedRegistryCachesNothing(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	up := newImageUpstream(t, "1.2.3", "1.3.0")
+	store := newMemStore()
+
+	var current atomic.Value
+
+	current.Store("1.2.3")
+
+	version := func() string { v, _ := current.Load().(string); return v }
+
+	reg := newStoredRegistry(up, store, version)
+	reg.Warm(t.Context())
+	reg.Warm(t.Context())
+
+	_, err := store.Read(t.Context(), "index.json")
+	r.ErrorIs(err, agentregistry.ErrStoreMiss, "no index without a pull")
+	r.False(store.hasBlob(up.image("1.2.3").layerDigest), "no layer without a pull")
+	r.Zero(up.cdnCalls.Load(), "nothing downloaded")
+
+	rec := do(t, reg, http.MethodGet, "/v2/solidping/manifests/current")
+	r.Equal(http.StatusOK, rec.Code, rec.Body.String())
+
+	r.Eventually(func() bool { return store.hasBlob(up.image("1.2.3").layerDigest) },
+		5*time.Second, 5*time.Millisecond, "the first pull caches the current version")
+
+	current.Store("1.3.0")
+
+	restarted := newStoredRegistry(up, store, version)
+	restarted.Warm(t.Context())
+
+	r.True(store.hasBlob(up.image("1.3.0").layerDigest), "a used registry caches the next version at warm-up")
 }
 
 // TestNewServerInstallsAgentWhileUpstreamIsDown is the target scenario: a
