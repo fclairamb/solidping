@@ -20,7 +20,8 @@
     "users": "用户",
     "notifications": "通知",
     "activation": "上手进度",
-    "usage": "使用情况"
+    "usage": "使用情况",
+    "regions": "区域"
   },
   "tabGroups": {
     "general": "常规",
@@ -654,6 +655,53 @@
       "regionRemove": "{{region}}：可以移除一个 worker",
       "open": "查看 worker 容量",
       "dismiss": "隐藏至下一次每日评审"
+    }
+  },
+  "regions": {
+    "title": "区域",
+    "description": "此服务器的所有云区域：由什么提供服务（工作节点和系统代理）、什么依赖它们，以及新监控项的默认区域。",
+    "managedByEnvTitle": "由 SP_REGIONS 设置",
+    "managedByEnv": "此服务器每次启动时都会根据环境变量 SP_REGIONS 重写区域列表。此处的更改在下次重启前有效：请修改 SP_REGIONS 以保留它们。",
+    "defaults": "没有自己默认设置的组织，其新监控项从以下区域运行：{{regions}}。",
+    "defaultsAll": "没有自己默认设置的组织，其新监控项从所有区域运行。",
+    "region": "区域",
+    "status": "状态",
+    "workers": "工作节点",
+    "workersCount": "{{live}} 个在线，{{awake}} 个活跃",
+    "lastSeen": "上次在线",
+    "checks": "监控",
+    "jobs": "任务",
+    "jobsOverdue": "{{jobs}}（{{overdue}} 个延迟）",
+    "never": "从未",
+    "defaultBadge": "默认",
+    "undeclared": "不在列表中",
+    "statuses": {
+      "online": "在线",
+      "asleep": "休眠",
+      "offline": "离线",
+      "idle": "未使用"
+    },
+    "agentsHint": "每个工作节点和系统代理，及其版本和最后一次连接：",
+    "edit": {
+      "button": "编辑区域",
+      "title": "编辑区域",
+      "description": "提供给所有组织的云区域，以及新监控项默认运行的区域。",
+      "back": "返回区域",
+      "emoji": "表情",
+      "name": "名称",
+      "slug": "Slug",
+      "slugLocked": "监控项、任务和工作节点使用此 slug：不能更改。",
+      "default": "默认",
+      "remove": "删除区域",
+      "add": "添加区域",
+      "defaultsHint": "默认区域适用于没有自己默认设置的组织。不勾选任何区域表示所有区域。",
+      "removeHint": "仍被监控项、任务或在线工作节点使用的区域不能删除：请先迁移它们。",
+      "saved": "区域已保存",
+      "problems": {
+        "noRegions": "请至少保留一个区域。",
+        "invalidSlug": "slug 由小写字母、数字、'.'、'_' 和 '-' 组成，并以字母或数字开头。",
+        "duplicateSlug": "两个区域的 slug 相同。"
+      }
     }
   }
 }

@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} miembros no tienen segundo factor y están bloqueados hasta que configuren uno.",
       "enforced": "Exigida para todas las organizaciones por la configuración del servidor.",
       "actorHasNoFactor": "Configura primero una aplicación de autenticación o una llave de acceso en tu propia cuenta, o te quedarías bloqueado."
+    },
+    "defaultRegions": {
+      "title": "Regiones predeterminadas",
+      "description": "Dónde se ejecuta una comprobación nueva que no elige sus regiones. Tanto las regiones cloud como tus ubicaciones privadas pueden ser predeterminadas.",
+      "inherit": "Usar las regiones predeterminadas del servidor",
+      "inheritHint": "Actualmente: {{regions}}",
+      "pickOne": "Elige al menos una región, o usa la predeterminada del servidor.",
+      "private": "Privada",
+      "offline": "Sin conexión",
+      "existingChecks": "Las comprobaciones existentes conservan sus regiones: cámbialas en cada comprobación."
     }
   },
   "usage": {

@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
       "enforced": "服务器配置要求所有组织开启。",
       "actorHasNoFactor": "请先在你自己的账户上设置身份验证器应用或通行密钥，否则你会把自己锁在外面。"
+    },
+    "defaultRegions": {
+      "title": "默认区域",
+      "description": "未指定区域的新监控项在何处运行。云区域和你的私有位置都可以作为默认区域。",
+      "inherit": "使用服务器的默认区域",
+      "inheritHint": "当前：{{regions}}",
+      "pickOne": "请至少选择一个区域，或使用服务器的默认设置。",
+      "private": "私有",
+      "offline": "离线",
+      "existingChecks": "现有监控项保留其区域：请在各个监控项中修改。"
     }
   },
   "usage": {
