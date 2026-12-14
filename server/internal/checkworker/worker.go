@@ -1166,21 +1166,7 @@ func (r *CheckWorker) runnerLoop(ctx context.Context, id int) {
 
 		// Execute the job
 		if err := r.executeJob(ctx, logger, job); err != nil {
-			switch {
-			case isConnLoss(err):
-				// Expected transient state of a remote agent: the job is left
-				// for re-claim once the connection is back.
-				r.outage.noteLoss(ctx, logger, "submit", err)
-			case errors.Is(err, backend.ErrJobGone):
-				// The check was deleted or reconciled while it ran: the
-				// result has nowhere to go, and nothing went wrong.
-				logger.DebugContext(ctx, "Result dropped: job no longer exists",
-					"check_uid", job.CheckUID)
-			default:
-				logger.ErrorContext(ctx, "Error executing job",
-					"error", err,
-					"check_uid", job.CheckUID)
-			}
+			r.logJobError(ctx, logger, job, err)
 		}
 
 		// A finished slow-lane job frees its reserved-budget slot (the
@@ -1195,6 +1181,33 @@ func (r *CheckWorker) runnerLoop(ctx context.Context, id int) {
 		default:
 			// Channel already has a signal, that's fine
 		}
+	}
+}
+
+// logJobError logs a failed job at the level its cause deserves: the normal
+// races of a remote agent (connection loss, a gone job, a re-claimed lease)
+// are not errors.
+func (r *CheckWorker) logJobError(ctx context.Context, logger *slog.Logger, job *models.CheckJob, err error) {
+	switch {
+	case isConnLoss(err):
+		// Expected transient state of a remote agent: the job is left
+		// for re-claim once the connection is back.
+		r.outage.noteLoss(ctx, logger, "submit", err)
+	case errors.Is(err, backend.ErrJobGone):
+		// The check was deleted or reconciled while it ran: the
+		// result has nowhere to go, and nothing went wrong.
+		logger.DebugContext(ctx, "Result dropped: job no longer exists",
+			"check_uid", job.CheckUID)
+	case errors.Is(err, backend.ErrLeaseReclaimed):
+		// The run outlasted its lease (a slow or sleeping device) and
+		// another runner took the job: the server stored this result
+		// anyway, so nothing is lost and nothing is broken.
+		logger.InfoContext(ctx, "Result recorded late: the job was re-claimed meanwhile",
+			"check_uid", job.CheckUID)
+	default:
+		logger.ErrorContext(ctx, "Error executing job",
+			"error", err,
+			"check_uid", job.CheckUID)
 	}
 }
 
