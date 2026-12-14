@@ -69,6 +69,7 @@
 
 ### Bug Fixes
 
+* **availability:** badges and the uptime report email no longer count planned maintenance as downtime, like the dashboard: a maintenance day shows in blue and its failed probes are left out of the percentage. Turning off **Exclude planned maintenance** in the organization settings brings back the raw numbers ([#1342](https://github.com/fclairamb/solidping/issues/1342)) ([37436e1](https://github.com/fclairamb/solidping/commit/37436e15988fb1a3ec7bef7bd855cc7a03e3ea10))
 * **deps:** Go dependency updates, including the AWS SDK, anthropic-sdk-go v2.20.0, goja, posthog-go and golang.org/x ([#1344](https://github.com/fclairamb/solidping/issues/1344)) ([06d6f0d](https://github.com/fclairamb/solidping/commit/06d6f0d73f01483fe08d5b0106b59329c490cd21))
 
 ## [0.67.0](https://github.com/fclairamb/solidping/compare/v0.66.0...v0.67.0) (2026-12-10)
