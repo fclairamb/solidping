@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -152,4 +153,46 @@ func TestLocalFS_DeletePrefix(t *testing.T) {
 		_, err = backend.DeletePrefix(ctx, orgA, filestorage.GroupTypeArchives, bad)
 		r.ErrorIs(err, filestorage.ErrInvalidPrefix, bad)
 	}
+}
+
+// TestLocalFS_StaysInsideRoot: a file ID that climbs out of the storage
+// directory, or a symlink inside it pointing out, never reaches the outside
+// file, whatever the caller validated.
+func TestLocalFS_StaysInsideRoot(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+
+	base := t.TempDir()
+	root := filepath.Join(base, "files")
+	outside := filepath.Join(base, "secret.txt")
+	r.NoError(os.WriteFile(outside, []byte("secret"), 0o600))
+
+	backend := localfs.New(root)
+	orgUID := uuid.New()
+	group := filestorage.GroupType("g")
+
+	// Positive control: a plain write lands inside the root.
+	_, err := backend.WriteFile(ctx, orgUID, group, "ok", bytes.NewReader([]byte("x")), filestorage.FileMetadata{})
+	r.NoError(err)
+
+	climb := "../../../secret.txt"
+
+	_, err = backend.WriteFile(ctx, orgUID, group, climb, bytes.NewReader([]byte("pwned")), filestorage.FileMetadata{})
+	r.Error(err)
+
+	_, _, err = backend.ReadFile(ctx, orgUID, group, climb)
+	r.Error(err)
+
+	r.Error(backend.DeleteFile(ctx, orgUID, group, climb))
+
+	r.NoError(os.Symlink(outside, filepath.Join(root, orgUID.String(), string(group), "link")))
+
+	_, _, err = backend.ReadFile(ctx, orgUID, group, "link")
+	r.Error(err)
+
+	got, err := os.ReadFile(outside)
+	r.NoError(err)
+	r.Equal("secret", string(got))
 }
