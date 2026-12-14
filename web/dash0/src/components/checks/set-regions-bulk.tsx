@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { regionName } from "@/lib/region-label";
 
 /**
  * The checks list's bulk action "Set regions…" (spec 2026-11-05-01), a
@@ -115,7 +116,7 @@ export function SetRegionsBulkDialog({
                     data-testid={`set-regions-checkbox-${region.slug}`}
                   />
                   <span className="text-sm">
-                    {region.emoji} {region.name}
+                    {region.emoji} {regionName(region)}
                   </span>
                 </label>
               ))}

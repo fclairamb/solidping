@@ -1,4 +1,20 @@
 import type { RegionDefinition } from "@/api/hooks";
+import i18n from "@/i18n";
+
+// The built-in region's slug. Its seeded name is the literal "Default" — an
+// operator-facing English word the server sends as-is, so the client renders
+// it in the UI language (see regionName below).
+export const DEFAULT_REGION_SLUG = "default";
+
+// The user-visible name of a region definition. Only the untouched seed
+// (slug "default" named "Default") is localized — an operator who renamed
+// the default region (e.g. "EU1 (default)") keeps their own name verbatim.
+export function regionName(region: { slug: string; name: string }): string {
+  if (region.slug === DEFAULT_REGION_SLUG && region.name === "Default") {
+    return i18n.t("checks:detail.freshness.defaultRegion");
+  }
+  return region.name || region.slug;
+}
 
 // regionDisplayLabel resolves a region slug to its friendly "{emoji} {name}"
 // display label from the region definitions (the `regions` system parameter,
@@ -10,7 +26,7 @@ export function regionDisplayLabel(
   slug: string,
 ): string {
   const def = regions?.find((r) => r.slug === slug);
-  return def ? `${def.emoji} ${def.name}` : slug;
+  return def ? `${def.emoji} ${regionName(def)}` : slug;
 }
 
 // sortRegionSlugs orders region slugs into a single canonical chip order,

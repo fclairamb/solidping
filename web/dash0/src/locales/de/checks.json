@@ -1647,7 +1647,16 @@
     "hostPercentInvalid": "Der Prozentwert muss eine Zahl in (0, 100] sein",
     "hostOrderInvalid": "Warnung muss unter dem kritischen Wert liegen",
     "topicRequired": "Topic ist erforderlich",
-    "brokerCheckRequired": "Broker-Check ist erforderlich"
+    "brokerCheckRequired": "Broker-Check ist erforderlich",    "placement": {
+      "invalidPlacement": "Die Platzierung muss „pinned“ (genau aus den gewählten Regionen ausführen) oder „auto“ (der Scheduler platziert den Check) sein.",
+      "regionPoolPrivate": "Der Region-Pool darf nur Cloud-Regionen nennen: private (@) Regionen sind nur fest platzierbar — listen Sie sie in regions mit placement „pinned“ auf.",
+      "regionsWithAutoPlacement": "Regionen lassen sich nicht mit automatischer Platzierung kombinieren: bei „auto“ wählt der Scheduler die Regionen (Kandidaten mit dem Region-Pool einschränken), und eine explizite Regionsliste bedeutet placement „pinned“.",
+      "autoFieldsOnPinned": "Regionenzahl und Region-Pool gelten nur für die automatische Platzierung.",
+      "regionPoolUnknown": "Der Region-Pool nennt eine Region, die nicht deklariert ist.",
+      "noEligibleRegion": "Keine Cloud-Region kann diesen Check automatisch ausführen (prüfen Sie den Region-Pool und die Fähigkeiten der Regionen), daher kann er nicht platziert werden.",
+      "regionNoICMP": "Keine Region kann diesen ICMP-Check ausführen: Die Worker aller Kandidatenregionen melden keine ICMP-Fähigkeit (sie können kein ICMP-Socket öffnen). Geben Sie dem Container NET_RAW oder setzen Sie net.ipv4.ping_group_range.",
+      "privateRegionAuto": "Ein Check mit einer privaten (@) Region kann keine automatische Platzierung nutzen — entfernen Sie zuerst die private Region oder behalten Sie placement „pinned“ bei."
+    }
   },
   "health": {
     "format": "Health-Format",
