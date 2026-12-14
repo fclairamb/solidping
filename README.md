@@ -192,7 +192,8 @@ choco install solidping
 
 ### No server at all
 
-- Hosted — [www.solidping.io](https://www.solidping.io), no card needed
+> [!TIP]
+> Don't want to run anything? We host it for you at **[www.solidping.io](https://www.solidping.io)** — no card needed.
 
 ### Platforms & app stores
 
