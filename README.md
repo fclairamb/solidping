@@ -109,7 +109,7 @@ A single Go binary means SolidPing runs pretty much anywhere — pick the channe
 
 ### Platforms & app stores
 
-- DigitalOcean — [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean))
+- DigitalOcean — [one-click deploy](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean))
 - Railway, Fly.io, Coolify, CasaOS, YunoHost — [installation guides](https://solidping.io/docs/installation/railway)
 - TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi — [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores)
 
