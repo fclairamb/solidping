@@ -568,6 +568,12 @@ jobs:
       - name: Run unit tests
         run: bun run test:unit
 
+      # Fails on manifest/file inconsistencies, translated code blocks that
+      # were modified, or link targets that drifted from the English source.
+      # Stale or missing translations are warnings until the locale set grows.
+      - name: Check docs translations
+        run: bun run check:i18n
+
       # `bun run build` runs gen-api-docs first, generating the API reference
       # from ../../server/internal/app/openapi/openapi.yaml (same repo).
       # onBrokenLinks is "throw", so a broken doc link fails the build here.
@@ -580,6 +586,14 @@ jobs:
           name: docs-dist
           path: web/docs/build
           retention-days: 1
+
+      # Build the translated locale on top of the English build to catch broken
+      # locale links (onBrokenLinks throws) and unreachable translated pages.
+      # Runs after the upload so docs-dist stays the English-only build that
+      # ships embedded in the release binaries; the cloud docs build opts into
+      # the full locale list via DOCS_LOCALES (see Dockerfile).
+      - name: Build and verify locale (fr)
+        run: bun run build:fr && DOCS_LOCALES=en,fr bun run verify:i18n
 
       # deploy/coolify/solidping.yaml is embedded verbatim in
       # installation/coolify.md, so a malformed file must fail CI here rather

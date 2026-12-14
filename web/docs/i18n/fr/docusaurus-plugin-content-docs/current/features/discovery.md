@@ -1,0 +1,136 @@
+---
+sidebar_position: 15
+title: Découverte réseau
+---
+
+# Découverte réseau
+
+La découverte analyse un réseau à la recherche d'hôtes supervisables et
+transforme ce qu'elle trouve en contrôles suggérés — un démarrage plus rapide
+que l'ajout de contrôles un par un. Vous la trouvez sous **Organization →
+Discovery** dans le tableau de bord
+(`/orgs/:org/organization/discovery`).
+
+La découverte est **réservée aux administrateurs** : lancer une analyse,
+promouvoir un contrôle découvert, annuler une analyse et ignorer des résultats
+nécessitent tous un administrateur d'organisation (ou un propriétaire). Les
+autres membres ne peuvent pas accéder du tout à la page — elle se trouve dans
+la section Organization, réservée aux administrateurs de bout en bout.
+
+**Une seule analyse peut s'exécuter à la fois par organisation** ; le
+démarrage d'une nouvelle analyse alors qu'une autre est encore en cours ou en
+attente est refusé jusqu'à ce que vous arrêtiez la première ou attendiez sa
+fin.
+
+## Sources {#sources}
+
+| Source | Analyse | Nécessite |
+|---|---|---|
+| LAN | Une ou plusieurs plages CIDR, p. ex. `192.168.1.0/24` | Rien de plus |
+| Containers | Un ou plusieurs endpoints compatibles Docker (`unix:///var/run/docker.sock` ou `tcp://host:2375`) | Rien de plus |
+| Freebox | Les périphériques connus d'une Freebox appairée | Un canal d'intégration Freebox accordé |
+| Kubernetes | Les workloads et leurs endpoints dans un ou plusieurs namespaces | Une connexion à un cluster Kubernetes |
+
+Freebox et Kubernetes n'apparaissent comme méthodes d'analyse sélectionnables
+qu'une fois l'intégration/connexion correspondante créée.
+
+Sous une [politique d'egress](../configuration/egress-policy.md#discovery) qui
+refuse les cibles privées (le défaut SaaS, ou `SP_EGRESS_ALLOW_PRIVATE=false`
+sur un serveur auto-hébergé), le serveur n'offre que les sources qu'il peut
+exécuter sans risque :
+
+| Source | Auto-hébergé (défaut) | Cibles privées refusées | SaaS |
+|---|---|---|---|
+| LAN | Disponible | Seulement depuis une [localisation privée](./private-locations.md#scan-the-locations-network) | Seulement depuis une [localisation privée](./private-locations.md#scan-the-locations-network) |
+| Containers | Disponible | `tcp://` uniquement, via la politique | Non proposée |
+| Freebox | Disponible | Hôtes listés depuis la box, sans sondage | Hôtes listés depuis la box, sans sondage |
+| Kubernetes | Disponible | Serveurs d'API publics uniquement | Serveurs d'API publics uniquement |
+
+Une source non proposée est masquée dans le formulaire d'analyse, et son
+démarrage via l'API renvoie `403 DISCOVERY_NOT_AVAILABLE`. Le LAN fait
+exception : il reste dans le formulaire, et l'analyse nécessite alors une
+localisation privée (ci-dessous).
+
+### Options d'analyse LAN {#lan-scan-options}
+
+En plus de la liste des CIDR, une section **Advanced options** expose les ports
+(séparés par des virgules, valeurs par défaut si vide), le délai d'expiration
+par sondage (p. ex. `1s`, `500ms`, défaut `1s`) et la concurrence (défaut
+`64` ; le formulaire la limite à `256`, quoiqu'il s'agisse d'une garde-fou de
+l'interface plutôt que d'un plafond appliqué par le serveur). Une plage
+estimée à plus de 4096 adresses affiche un avertissement indiquant que
+l'analyse peut prendre de plusieurs heures à plusieurs jours, car les grandes
+plages sont découpées en tranches bornées analysées progressivement.
+
+### Options d'analyse Kubernetes {#kubernetes-scan-options}
+
+Choisissez une connexion de cluster et, facultativement, une liste de
+namespaces séparés par des virgules — laissez-la vide pour analyser tous les
+namespaces visibles par la connexion.
+
+Chaque analyse exige de confirmer *« I confirm I own or have permission to
+scan the listed network(s) »* avant de pouvoir démarrer.
+
+### Lancer une analyse LAN depuis une localisation privée {#running-a-lan-scan-from-a-private-location}
+
+Par défaut, une analyse LAN s'exécute sur le worker in-process (l'hôte du
+serveur). Pour analyser un réseau que le serveur ne peut pas atteindre, ou un
+réseau qu'il n'est pas autorisé à analyser, choisissez une [localisation
+privée](./private-locations.md#scan-the-locations-network) dans le champ
+**Run from** du formulaire d'analyse. L'agent de la localisation effectue
+alors le sondage, à l'intérieur de son propre réseau, et uniquement sur les
+plages autorisées par son opérateur.
+
+- Seules les analyses LAN peuvent s'exécuter depuis une localisation.
+  Containers, Freebox et Kubernetes s'exécutent toujours sur le serveur.
+- Le sélecteur ne liste que les localisations privées. Une localisation dont
+  l'agent ne signale pas la découverte est désactivée tant que son opérateur
+  n'a pas défini `SP_AGENT_DISCOVERY_ENABLED=true` sur l'agent.
+- Lorsque le serveur ne peut pas analyser lui-même le LAN (voir le tableau
+  ci-dessus), **Server** n'est pas proposé et une localisation est requise.
+- Lancer une analyse depuis une localisation nécessite une appartenance
+  administrateur à l'organisation, et est refusé pendant l'impersonnalisation
+  d'un utilisateur.
+- Une analyse LAN du serveur et une analyse depuis une localisation ne peuvent
+  pas s'exécuter en même temps dans une même organisation.
+- Sous SaaS, les adresses analysées depuis les localisations comptent dans une
+  limite quotidienne (`maxDiscoveryAgentAddressesPerDay`, 65 536 par jour UTC).
+  Les serveurs auto-hébergés n'ont aucune limite.
+- La page d'analyse indique **Runs from @dc1**, et les contrôles promus depuis
+  celle-ci s'exécutent depuis cette localisation.
+- Si l'agent refuse une tranche (plage non autorisée, découverte désactivée),
+  la carte de progression affiche les tranches en échec avec la raison, et un
+  événement `discovery.chunk_refused` est consigné.
+
+## Cycle de vie {#lifecycle}
+
+Une analyse passe par `pending` → `running` → `success` ou `failed`. Pendant
+l'exécution d'une analyse LAN (du type à tranches), une carte de progression
+affiche les tranches terminées sur le total, ainsi que les compteurs en cours
+des groupes et contrôles trouvés jusqu'ici, et elle peut être arrêtée — les
+tranches en file d'attente sont abandonnées avant de démarrer, et les tranches
+déjà en cours sont activement annulées (le worker s'en aperçoit dans son
+intervalle de polling), et non laissées jusqu'à leur terme. Pour une analyse
+lancée depuis une localisation privée, l'agent s'arrête à son prochain
+heartbeat, 30 secondes au plus.
+
+## Résultats et promotion des contrôles {#findings-and-promoting-checks}
+
+Les hôtes découverts sont regroupés (par hôte, conteneur ou workload
+Kubernetes) et chaque groupe porte des indices propres à la source : ports
+ouverts et accessibilité ICMP pour LAN/Freebox, image/état/santé pour les
+conteneurs, et kind, nombres de réplicas ready/désirés et endpoints
+accessibles pour Kubernetes.
+
+Au sein d'un groupe, vous pouvez sélectionner des contrôles suggérés
+individuellement, ou sélectionner le groupe entier, puis **Promote selected**
+pour les créer comme vrais contrôles. Un contrôle déjà promu ne peut plus être
+sélectionné ni ignoré. **Dismiss** supprime un seul contrôle suggéré, ou un
+groupe entier, sans le promouvoir — il ne réapparaîtra pas pour cette analyse.
+
+## API {#api}
+
+Référence complète des endpoints, tous sous `/api/v1/orgs/:org/discovery/...` :
+`GET /types`, `GET /scans`, `POST /scans`, `GET /scans/:jobUid` et
+`POST /scans/:jobUid/cancel`. La référence de l'API générée documente chaque
+schéma de requête et de réponse sous le tag **Discovery**.

@@ -5,6 +5,7 @@
  */
 import React from "react";
 import Link from "@docusaurus/Link";
+import { translate } from "@docusaurus/Translate";
 import Layout from "@theme/Layout";
 import Heading from "@theme/Heading";
 import CodeBlock from "@theme/CodeBlock";
@@ -27,12 +28,19 @@ function Icon({ children }: { children: React.ReactNode }): React.JSX.Element {
   );
 }
 
+// Landing-page text goes through translate() so `write-translations` extracts
+// it into code.json and a locale build renders the translated copy. The ids
+// are explicit and stable so a reworded English string keeps its translation
+// slot in the catalog.
 const SECTIONS = [
   {
     id: "installation",
-    title: "Installation",
+    title: translate({ id: "docsHome.section.installation.title", message: "Installation" }),
     to: "/category/installation",
-    text: "Docker, Docker Compose, Kubernetes, Linux and Windows binaries, and one-click platforms.",
+    text: translate({
+      id: "docsHome.section.installation.text",
+      message: "Docker, Docker Compose, Kubernetes, Linux and Windows binaries, and one-click platforms.",
+    }),
     icon: (
       <>
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -43,9 +51,12 @@ const SECTIONS = [
   },
   {
     id: "configuration",
-    title: "Configuration",
+    title: translate({ id: "docsHome.section.configuration.title", message: "Configuration" }),
     to: "/configuration",
-    text: "Environment variables, database, authentication, notifications and security settings.",
+    text: translate({
+      id: "docsHome.section.configuration.text",
+      message: "Environment variables, database, authentication, notifications and security settings.",
+    }),
     icon: (
       <>
         <line x1="4" y1="21" x2="4" y2="14" />
@@ -62,16 +73,22 @@ const SECTIONS = [
   },
   {
     id: "features",
-    title: "Features",
+    title: translate({ id: "docsHome.section.features.title", message: "Features" }),
     to: "/category/features",
-    text: "Check types, incidents, on-call, status pages, maintenance windows and more.",
+    text: translate({
+      id: "docsHome.section.features.text",
+      message: "Check types, incidents, on-call, status pages, maintenance windows and more.",
+    }),
     icon: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
   },
   {
     id: "api",
-    title: "API reference",
+    title: translate({ id: "docsHome.section.api.title", message: "API reference" }),
     to: "/api",
-    text: "Every REST endpoint, generated from the OpenAPI spec the server ships with.",
+    text: translate({
+      id: "docsHome.section.api.text",
+      message: "Every REST endpoint, generated from the OpenAPI spec the server ships with.",
+    }),
     icon: (
       <>
         <polyline points="16 18 22 12 16 6" />
@@ -81,9 +98,12 @@ const SECTIONS = [
   },
   {
     id: "cli",
-    title: "CLI client",
+    title: translate({ id: "docsHome.section.cli.title", message: "CLI client" }),
     to: "/cli",
-    text: "Manage checks from a terminal or a CI pipeline with the sp command.",
+    text: translate({
+      id: "docsHome.section.cli.text",
+      message: "Manage checks from a terminal or a CI pipeline with the sp command.",
+    }),
     icon: (
       <>
         <polyline points="4 17 10 11 4 5" />
@@ -93,9 +113,12 @@ const SECTIONS = [
   },
   {
     id: "changelog",
-    title: "Changelog",
+    title: translate({ id: "docsHome.section.changelog.title", message: "Changelog" }),
     to: "/changelog",
-    text: "What changed in each release, breaking changes first.",
+    text: translate({
+      id: "docsHome.section.changelog.text",
+      message: "What changed in each release, breaking changes first.",
+    }),
     icon: (
       <>
         <circle cx="12" cy="12" r="10" />
@@ -106,36 +129,88 @@ const SECTIONS = [
 ];
 
 const POPULAR = [
-  { label: "Install with Docker", to: "/installation/docker" },
-  { label: "Deploy on Kubernetes", to: "/installation/kubernetes" },
-  { label: "Check types", to: "/features/check-types" },
-  { label: "Notifications", to: "/configuration/notifications" },
-  { label: "Status pages", to: "/features/status-pages" },
-  { label: "On-call and escalation", to: "/features/on-call" },
-  { label: "MCP server", to: "/features/mcp" },
-  { label: "Migrate from Uptime Kuma", to: "/features/migrate/from-uptime-kuma" },
+  {
+    id: "docker",
+    label: translate({ id: "docsHome.popular.docker", message: "Install with Docker" }),
+    to: "/installation/docker",
+  },
+  {
+    id: "kubernetes",
+    label: translate({ id: "docsHome.popular.kubernetes", message: "Deploy on Kubernetes" }),
+    to: "/installation/kubernetes",
+  },
+  {
+    id: "check-types",
+    label: translate({ id: "docsHome.popular.checkTypes", message: "Check types" }),
+    to: "/features/check-types",
+  },
+  {
+    id: "notifications",
+    label: translate({ id: "docsHome.popular.notifications", message: "Notifications" }),
+    to: "/configuration/notifications",
+  },
+  {
+    id: "status-pages",
+    label: translate({ id: "docsHome.popular.statusPages", message: "Status pages" }),
+    to: "/features/status-pages",
+  },
+  {
+    id: "on-call",
+    label: translate({ id: "docsHome.popular.onCall", message: "On-call and escalation" }),
+    to: "/features/on-call",
+  },
+  {
+    id: "mcp",
+    label: translate({ id: "docsHome.popular.mcp", message: "MCP server" }),
+    to: "/features/mcp",
+  },
+  {
+    id: "uptime-kuma",
+    label: translate({ id: "docsHome.popular.uptimeKuma", message: "Migrate from Uptime Kuma" }),
+    to: "/features/migrate/from-uptime-kuma",
+  },
 ];
 
 const HELP = [
   {
     id: "discussions",
-    title: "Ask a question",
-    text: "Setups, ideas and answers from other users on GitHub Discussions.",
+    title: translate({ id: "docsHome.help.discussions.title", message: "Ask a question" }),
+    text: translate({
+      id: "docsHome.help.discussions.text",
+      message: "Setups, ideas and answers from other users on GitHub Discussions.",
+    }),
     href: "https://github.com/fclairamb/solidping/discussions",
   },
   {
     id: "issues",
-    title: "Report a bug",
-    text: "Something broken, or missing from these pages? Open a GitHub issue.",
+    title: translate({ id: "docsHome.help.issues.title", message: "Report a bug" }),
+    text: translate({
+      id: "docsHome.help.issues.text",
+      message: "Something broken, or missing from these pages? Open a GitHub issue.",
+    }),
     href: "https://github.com/fclairamb/solidping/issues",
   },
   {
     id: "tour",
-    title: "See it first",
-    text: "A video and screenshots of the dashboard, recorded from the real UI.",
+    title: translate({ id: "docsHome.help.tour.title", message: "See it first" }),
+    text: translate({
+      id: "docsHome.help.tour.text",
+      message: "A video and screenshots of the dashboard, recorded from the real UI.",
+    }),
     to: "/tour",
   },
 ];
+
+/** Splits a translated template containing {placeholders} into React nodes. */
+function withValues(template: string, values: Record<string, React.ReactNode>): React.ReactNode[] {
+  return template.split(/(\{[a-zA-Z]+\})/g).map((part, index) => {
+    const key = part.startsWith("{") && part.endsWith("}") ? part.slice(1, -1) : undefined;
+    if (key && key in values) {
+      return <React.Fragment key={`${key}-${index}`}>{values[key]}</React.Fragment>;
+    }
+    return part;
+  });
+}
 
 const DOCKER_RUN = `docker run -d \\
   --name solidping \\
@@ -147,16 +222,30 @@ const check = <polyline points="20 6 9 17 4 12" />;
 
 export default function DocsHome(): React.JSX.Element {
   return (
-    <Layout description="Install, configure and run SolidPing, the open-source uptime monitoring platform: guides, configuration reference, REST API and CLI.">
+    <Layout
+      description={translate({
+        id: "docsHome.meta.description",
+        message:
+          "Install, configure and run SolidPing, the open-source uptime monitoring platform: guides, configuration reference, REST API and CLI.",
+      })}
+    >
       <header className={`sp-aurora ${styles.hero}`}>
         <div className={`container ${styles.heroInner}`}>
-          <span className={styles.badge}>Open source · AGPL-3.0 · Self-host or cloud</span>
+          <span className={styles.badge}>
+            {translate({
+              id: "docsHome.hero.badge",
+              message: "Open source · AGPL-3.0 · Self-host or cloud",
+            })}
+          </span>
           <Heading as="h1" className={styles.heroTitle}>
-            SolidPing documentation
+            {translate({ id: "docsHome.hero.title", message: "SolidPing documentation" })}
           </Heading>
           <p className={styles.heroLead}>
-            Install SolidPing, configure it and monitor your first service. Every setting, check
-            type and API endpoint is documented here.
+            {translate({
+              id: "docsHome.hero.lead",
+              message:
+                "Install SolidPing, configure it and monitor your first service. Every setting, check type and API endpoint is documented here.",
+            })}
           </p>
           <div className={styles.heroCtas}>
             <Link
@@ -164,27 +253,32 @@ export default function DocsHome(): React.JSX.Element {
               to="/intro"
               data-testid="docs-home-get-started"
             >
-              Get started
+              {translate({ id: "docsHome.hero.getStarted", message: "Get started" })}
             </Link>
             <Link
               className="button button--onNavy button--lg"
               to="/api"
               data-testid="docs-home-api-reference"
             >
-              API reference
+              {translate({ id: "docsHome.hero.apiReference", message: "API reference" })}
             </Link>
           </div>
           <ul className={styles.heroMeta}>
             <li>
-              <Icon>{check}</Icon>Free to self-host
+              <Icon>{check}</Icon>
+              {translate({ id: "docsHome.hero.meta.selfHost", message: "Free to self-host" })}
             </li>
             <li>
-              <Icon>{check}</Icon>One binary, SQLite or PostgreSQL
+              <Icon>{check}</Icon>
+              {translate({
+                id: "docsHome.hero.meta.binary",
+                message: "One binary, SQLite or PostgreSQL",
+              })}
             </li>
             <li>
               <Icon>{check}</Icon>
               <a href="https://solidping.io/demo" data-testid="docs-home-demo">
-                Live demo, no signup
+                {translate({ id: "docsHome.hero.meta.demo", message: "Live demo, no signup" })}
               </a>
             </li>
           </ul>
@@ -195,7 +289,7 @@ export default function DocsHome(): React.JSX.Element {
         <section className={styles.section}>
           <div className="container">
             <Heading as="h2" className={styles.sectionTitle}>
-              Browse the docs
+              {translate({ id: "docsHome.browse.title", message: "Browse the docs" })}
             </Heading>
             <div className={styles.grid}>
               {SECTIONS.map((section) => (
@@ -220,30 +314,41 @@ export default function DocsHome(): React.JSX.Element {
           <div className={`container ${styles.split}`}>
             <div>
               <Heading as="h2" className={styles.sectionTitle}>
-                Run it in one command
+                {translate({ id: "docsHome.quick.title", message: "Run it in one command" })}
               </Heading>
               <p className={styles.sectionLead}>
-                One container, its data in a volume, SQLite by default. Switch to PostgreSQL when
-                you need it.
+                {translate({
+                  id: "docsHome.quick.lead",
+                  message:
+                    "One container, its data in a volume, SQLite by default. Switch to PostgreSQL when you need it.",
+                })}
               </p>
               <CodeBlock language="bash">{DOCKER_RUN}</CodeBlock>
               <p className={styles.after}>
-                Then open <code>http://localhost:4000</code> and sign in as{" "}
-                <code>admin@solidping.io</code> with the password printed once in the logs
-                (<code>docker logs solidping 2&gt;&amp;1 | grep "First login"</code>). The first
-                login asks for a new password.
+                {withValues(
+                  translate({
+                    id: "docsHome.quick.after",
+                    message:
+                      "Then open {url} and sign in as {email} with the password printed once in the logs ({command}). The first login asks for a new password.",
+                  }),
+                  {
+                    url: <code>http://localhost:4000</code>,
+                    email: <code>admin@solidping.io</code>,
+                    command: <code>docker logs solidping 2&gt;&amp;1 | grep "First login"</code>,
+                  },
+                )}
               </p>
               <Link
                 to="/installation/docker"
                 className={styles.more}
                 data-testid="docs-home-docker-guide"
               >
-                Full Docker guide →
+                {translate({ id: "docsHome.quick.dockerGuide", message: "Full Docker guide →" })}
               </Link>
             </div>
             <div>
               <Heading as="h2" className={styles.sectionTitle}>
-                Popular pages
+                {translate({ id: "docsHome.popular.title", message: "Popular pages" })}
               </Heading>
               <ul className={styles.popular}>
                 {POPULAR.map((page) => (

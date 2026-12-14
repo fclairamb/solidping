@@ -50,6 +50,11 @@ STATUS0_DIR := web/status0
 STATUS0_DIST := $(STATUS0_DIR)/dist
 DOCS_DIR := web/docs
 DOCS_DIST := $(DOCS_DIR)/build
+# Docs locales embedded in the build. English-only by default: the docs are
+# embedded in every self-hosted binary and each extra locale adds tens of MB.
+# Use `make build DOCS_LOCALES=en,fr` (or the cloud's full list) for a
+# translated docs build.
+DOCS_LOCALES ?= en
 BACK_DIR := server
 BACK_DASH0_RES := $(BACK_DIR)/internal/app/dash0res/
 BACK_STATUS0_RES := $(BACK_DIR)/internal/app/status0res/
@@ -126,9 +131,9 @@ copy-status0: ## Copy status0 dist to backend status0res directory
 	@cp -r $(STATUS0_DIST)/* $(BACK_STATUS0_RES)/
 	@echo "Status0 resources copied to $(BACK_STATUS0_RES)"
 
-build-docs: ## Build docs site (Docusaurus, incl. generated API ref) with bun
-	@echo "Building docs..."
-	@cd $(DOCS_DIR) && bun install && bun run build
+build-docs: ## Build docs site (Docusaurus, incl. generated API ref) with bun; DOCS_LOCALES=en by default
+	@echo "Building docs (locales: $(DOCS_LOCALES))..."
+	@cd $(DOCS_DIR) && bun install && DOCS_LOCALES='$(DOCS_LOCALES)' bun run build
 	@echo "Docs build complete"
 
 copy-docs: ## Copy docs build to backend docsres directory

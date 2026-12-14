@@ -57,6 +57,13 @@ RUN apk add --no-cache curl unzip bash && \
 
 WORKDIR /build/web/docs
 
+# Locales to build into the embedded docs. Defaults to English only (the
+# published image / release binaries stay small); the cloud docs build passes
+# --build-arg DOCS_LOCALES=en,fr,de,es,pt-BR,pt-PT,zh so solidping.io/docs can
+# serve the translated copies. See web/docs/docusaurus.config.ts.
+ARG DOCS_LOCALES=en
+ENV DOCS_LOCALES=${DOCS_LOCALES}
+
 # Copy docs package files
 COPY web/docs/package.json web/docs/bun.lock ./
 
@@ -76,7 +83,8 @@ COPY CHANGELOG.md /build/CHANGELOG.md
 # Copy docs source
 COPY web/docs/ ./
 
-# Build docs (runs gen-api-docs then docusaurus build)
+# Build docs (runs gen-api-docs then docusaurus build, with the locales from
+# DOCS_LOCALES)
 RUN bun run build
 
 # Stage 2: Backend Build

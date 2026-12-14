@@ -30,7 +30,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 Secrets (passwords, API keys, tokens, private keys) are never written: the file
 says `secrets: stripped`, and you re-enter them in the next tool. Monitoring
 results and incident history are not part of the export. Read them from the
-[REST API](/docs/api) (results, incidents) if you want to keep them.
+[REST API](/api) (results, incidents) if you want to keep them.
 
 ## The file format
 
@@ -69,17 +69,17 @@ Each check has:
 | Field | Meaning |
 |---|---|
 | `name`, `slug` | Display name, and the stable identifier (unique in the organization) |
-| `type` | The check type: `http`, `tcp`, `udp`, `icmp`, `dns`, `ssl`, `domain`, `ssh`, `websocket`, `heartbeat`, and the others listed in [check types](/docs/features/check-types) |
+| `type` | The check type: `http`, `tcp`, `udp`, `icmp`, `dns`, `ssl`, `domain`, `ssh`, `websocket`, `heartbeat`, and the others listed in [check types](/features/check-types) |
 | `config` | The type's settings. For network checks, `url` or `host` and `port` hold the target |
 | `period` | How often the check runs, as a duration (`30s`, `5m`). Absent: the value under `defaults` |
-| `group`, `labels` | The [check group](/docs/features/check-groups) and labels |
+| `group`, `labels` | The [check group](/features/check-groups) and labels |
 | `disabled` | `true` for a paused check |
 | `regions` | Where the check runs, when pinned. Absent: the value under `defaults` |
 
 A field missing from a check takes its value from the `defaults` block.
 
 The settings of each type, with an example, are in
-[check types](/docs/features/check-types). They are also served by the API:
+[check types](/features/check-types). They are also served by the API:
 `GET /api/v1/check-types` and the samples of each type.
 
 ### How it maps to other tools
@@ -144,5 +144,5 @@ file, check by check, so nothing goes missing silently:
 There is no direct Uptime Kuma export: Uptime Kuma 2.x has no backup import any
 more, so writing to it means driving its internal API. Use the file above and
 the mapping table to recreate the monitors, or give the file to any AI
-assistant, or read your checks live through the [MCP server](/docs/features/mcp)
+assistant, or read your checks live through the [MCP server](/features/mcp)
 (`list_checks`, `get_check`).

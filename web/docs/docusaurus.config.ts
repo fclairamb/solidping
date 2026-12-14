@@ -35,6 +35,36 @@ function isGeneratedApiCategory(item: { type: string; items?: unknown[] }): bool
   );
 }
 
+// Locale set the site knows how to build. Matches the dashboard's supported
+// languages (web/dash0/src/locales) so docs and product agree on codes.
+const ALLOWED_LOCALES = ["en", "fr", "de", "es", "pt-BR", "pt-PT", "zh"] as const;
+
+// Which locales this build includes. Defaults to English-only: the docs are
+// embedded in every self-hosted server binary (server/internal/app/docsres),
+// and each extra locale adds tens of MB of HTML to it. Cloud/docs-host builds
+// opt in with DOCS_LOCALES=en,fr,de,es,pt-BR,pt-PT,zh (see Makefile and
+// Dockerfile). Unknown codes fail the build instead of silently skipping a
+// language.
+function docsLocalesFromEnv(): string[] {
+  const requested = (process.env.DOCS_LOCALES ?? "en")
+    .split(",")
+    .map((locale) => locale.trim())
+    .filter((locale) => locale !== "");
+
+  const unknown = requested.filter((locale) => !(ALLOWED_LOCALES as readonly string[]).includes(locale));
+  if (unknown.length > 0) {
+    throw new Error(
+      `DOCS_LOCALES contains unsupported locale(s): ${unknown.join(", ")}. ` +
+        `Supported: ${ALLOWED_LOCALES.join(", ")}`,
+    );
+  }
+
+  // "en" is the defaultLocale and must always be present and first.
+  return Array.from(new Set<string>(["en", ...requested]));
+}
+
+const docsLocales = docsLocalesFromEnv();
+
 const config: Config = {
   title: "SolidPing Docs",
   tagline: "Documentation for SolidPing — open-source uptime monitoring & alerting",
@@ -78,7 +108,19 @@ const config: Config = {
 
   i18n: {
     defaultLocale: "en",
-    locales: ["en"],
+    locales: docsLocales,
+    // Keep Docusaurus's default prefix behaviour: English stays at /docs/<page>
+    // (no prefix, so existing URLs and backlinks are untouched) and every
+    // other locale is served under /docs/<locale>/<page>.
+    localeConfigs: {
+      en: { label: "English", direction: "ltr", htmlLang: "en" },
+      fr: { label: "Français", direction: "ltr", htmlLang: "fr" },
+      de: { label: "Deutsch", direction: "ltr", htmlLang: "de" },
+      es: { label: "Español", direction: "ltr", htmlLang: "es" },
+      "pt-BR": { label: "Português (Brasil)", direction: "ltr", htmlLang: "pt-BR" },
+      "pt-PT": { label: "Português (Portugal)", direction: "ltr", htmlLang: "pt-PT" },
+      zh: { label: "简体中文", direction: "ltr", htmlLang: "zh-Hans" },
+    },
   },
 
   presets: [
@@ -238,6 +280,11 @@ const config: Config = {
         },
         { to: "/api", label: "API", position: "left", activeBasePath: "api" },
         { to: "/changelog", label: "Changelog", position: "left" },
+        // Only rendered on multi-locale builds, so the English-only self-hosted
+        // binary keeps today's navbar. Switching preserves the current path.
+        ...(docsLocales.length > 1
+          ? [{ type: "localeDropdown" as const, position: "right" as const }]
+          : []),
         { type: "search", position: "right" },
         {
           href: "https://www.solidping.io",
