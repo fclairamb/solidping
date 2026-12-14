@@ -265,14 +265,14 @@ func appendRegionSpreadFinding(findings []requestFieldFinding, values *requestFi
 		return findings
 	}
 
-	var spread timeutils.Duration
-	if err := spread.Scan(*values.RegionSpread); err != nil {
+	spread, err := scanRegionSpread(*values.RegionSpread)
+	if err != nil {
 		return append(findings, requestFieldFinding{
 			Name: fieldRegionSpread, Code: CodeInvalidRegionSpread, Message: err.Error(), Err: err,
 		})
 	}
 
-	if err := validateRegionSpread(time.Duration(spread), values.RegionSpreadPeriod); err != nil {
+	if err = validateRegionSpread(time.Duration(spread), values.RegionSpreadPeriod); err != nil {
 		return append(findings, requestFieldFinding{
 			Name: fieldRegionSpread, Code: CodeInvalidRegionSpread, Message: err.Error(), Err: err,
 		})
