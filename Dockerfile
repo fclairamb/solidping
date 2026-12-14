@@ -176,4 +176,8 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["/app/solidping", "healthcheck"]
 
 # Set entrypoint
+# The nonroot user of the distroless base, stated so the image's user is
+# explicit (and scanners do not read the missing USER as root).
+USER 65532:65532
+
 ENTRYPOINT ["/app/solidping", "serve"]

@@ -65,11 +65,14 @@ spec:
             - name: {{ $k }}
               value: {{ $v | quote }}
             {{- end }}
-          {{- if .Values.icmp.enabled }}
           securityContext:
+            # The server writes only to /data and /tmp (both mounted below).
+            readOnlyRootFilesystem: {{ .Values.readOnlyRootFilesystem }}
+            allowPrivilegeEscalation: false
+            {{- if .Values.icmp.enabled }}
             capabilities:
               add: ["NET_RAW"]
-          {{- end }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /api/mgmt/health
@@ -88,7 +91,12 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            # S3 upload spools and large multipart bodies go to the temp dir.
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
           {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
