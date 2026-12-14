@@ -339,3 +339,77 @@ jobs:
           done
           curl -sf http://localhost:4000/api/mgmt/version
           docker rm -f sp-nightly
+
+  # Trivy, report-only. Each target is scanned and its findings are uploaded to
+  # the repository's Security tab (code scanning), where they are deduplicated
+  # day to day and close by themselves once fixed. It never fails the run and is
+  # not part of ci.yml: a newly published advisory against an image we already
+  # shipped shows up as an alert the next morning, nothing gets blocked.
+  #
+  # Released images are scanned too, not only the nightly: an unchanged image
+  # picks up new CVEs as its base packages (Alpine, Chromium) get advisories.
+  # Accepted findings go in .trivyignore, one reason per entry.
+  trivy:
+    name: Trivy (${{ matrix.name }})
+    needs: docker-nightly
+    # Still scan the released images and the tree when the nightly build fails
+    # (the nightly target then scans yesterday's image).
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: repo
+            scan-type: fs
+            scan-ref: .
+            scanners: vuln
+          - name: config
+            scan-type: config
+            scan-ref: .
+            scanners: misconfig
+          - name: image-nightly
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:nightly
+            scanners: vuln
+          - name: image-latest
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:latest
+            scanners: vuln
+          - name: image-latest-chrome
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping:latest-chrome
+            scanners: vuln
+          - name: image-sp
+            scan-type: image
+            scan-ref: ghcr.io/fclairamb/solidping/sp:latest
+            scanners: vuln
+    steps:
+      - uses: actions/checkout@v7
+
+      # Pinned by commit: trivy-action's tags were rewritten in a supply-chain
+      # attack before, a tag is not a safe reference for it.
+      - name: Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: ${{ matrix.scan-type }}
+          scan-ref: ${{ matrix.scan-type != 'image' && matrix.scan-ref || '' }}
+          image-ref: ${{ matrix.scan-type == 'image' && matrix.scan-ref || '' }}
+          scanners: ${{ matrix.scanners }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          trivyignores: .trivyignore
+          format: sarif
+          output: trivy-${{ matrix.name }}.sarif
+          exit-code: "0"
+
+      - name: Report to the Security tab
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-${{ matrix.name }}.sarif
+          category: trivy-${{ matrix.name }}
