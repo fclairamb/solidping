@@ -250,7 +250,8 @@ func (s *Service) icmpRegionWarnings(
 		Name: browserWarningField,
 		Message: "this is an ICMP check, but " + strings.Join(lacking, ", ") +
 			" report no ICMP socket on their live workers (net.ipv4.ping_group_range does not cover the server, see " +
-			checkicmp.DocsURL + "), so pings there will not run. The check is still saved - this is only what the region last reported.",
+			checkicmp.DocsURL + "), so pings there will not run. " +
+			"The check is still saved - this is only what the region last reported.",
 		Severity: base.SeverityWarning,
 		Code:     CodeRegionNoICMP,
 	}}
