@@ -20,8 +20,17 @@ incidents and on-call escalation, in a single Go binary.
 [![License](https://img.shields.io/github/license/fclairamb/solidping?color=blue)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
-| [Tour](https://solidping.io/docs/tour) | [Status](https://status.solidping.io) | [Releases](https://github.com/fclairamb/solidping/releases/latest) | [Container](https://github.com/fclairamb/solidping/pkgs/container/solidping) | [Slack](https://app.slack.com/t/solidping/join/KrZm7v8PkWB) | [Changelog](https://solidping.io/docs/changelog) |
-|:---:|:---:|:---:|:---:|:---:|:---:|
+<p align="center">
+  <a href="https://solidping.io/docs/tour"><b>Tour</b></a> ·
+  <a href="https://status.solidping.io">Status</a> ·
+  <a href="https://github.com/fclairamb/solidping/releases/latest">Releases</a> ·
+  <a href="https://github.com/fclairamb/solidping/pkgs/container/solidping">Container</a> ·
+  <a href="https://solidping.io/docs/changelog">Changelog</a> ·
+  <a href="https://github.com/fclairamb/solidping/issues">Issues</a> ·
+  <a href="https://github.com/fclairamb/solidping/discussions">Discussions</a> ·
+  <a href="https://discord.gg/sdEQSynua8"><b>Discord</b></a> ·
+  <a href="https://app.slack.com/t/solidping/join/KrZm7v8PkWB">Slack</a>
+</p>
 
 <img src="res/screenshots/dashboard.png" alt="The SolidPing dashboard: all systems operational, check uptime at a glance" width="900">
 
