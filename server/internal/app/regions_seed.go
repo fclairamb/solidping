@@ -13,7 +13,7 @@ import (
 // envRegions is read manually with os.Getenv: koanf collapses underscores in
 // SP_* names into dots, so single-purpose seed vars follow the same manual
 // pattern as the SP_ENTITLEMENTS_* seeds in saas.go.
-const envRegions = "SP_REGIONS"
+const envRegions = regions.EnvRegions
 
 // SeedRegionsFromEnv seeds the `regions` system parameter from the SP_REGIONS
 // env var — a JSON list of region definitions, e.g.

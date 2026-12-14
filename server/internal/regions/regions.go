@@ -276,28 +276,8 @@ func (s *Service) ResolveRegionsForCheck(ctx context.Context, checkRegions []str
 		return s.normalizeStoredRegionsForOrg(ctx, orgUID, orgDefaults), nil
 	}
 
-	// 3. Check system default
-	systemDefaults, err := s.getSystemDefaultRegions(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(systemDefaults) > 0 {
-		return systemDefaults, nil
-	}
-
-	// 4. Fall back to all defined region slugs
-	defs, err := s.GetGlobalRegions(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	slugs := make([]string, len(defs))
-	for i := range defs {
-		slugs[i] = defs[i].Slug
-	}
-
-	return slugs, nil
+	// 3. System default, else every defined region.
+	return s.InheritedDefaultRegions(ctx)
 }
 
 // ValidateWorkerRegion checks that a worker's region matches at least one defined

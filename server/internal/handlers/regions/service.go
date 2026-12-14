@@ -177,3 +177,64 @@ func (s *Service) ListOrgRegions(ctx context.Context, orgSlug string) (*ListOrgR
 		DefaultRegions: defaultRegions,
 	}, nil
 }
+
+// OrgDefaultRegionsResponse is the body of GET/PUT /orgs/:org/regions/defaults
+// (spec 2026-12-14-01).
+type OrgDefaultRegionsResponse struct {
+	// Regions is the org's own default list, empty when the org inherits.
+	Regions []string `json:"regions"`
+	// Inherited is what a check without regions gets when the org has no list
+	// of its own: the system default regions, else every cloud region.
+	Inherited []string `json:"inherited"`
+}
+
+// SetOrgDefaultRegionsRequest is the body of PUT /orgs/:org/regions/defaults.
+// An empty list puts the org back on the inherited default.
+type SetOrgDefaultRegionsRequest struct {
+	Regions []string `json:"regions"`
+}
+
+// GetOrgDefaultRegions returns the org's own default regions and the inherited ones.
+func (s *Service) GetOrgDefaultRegions(ctx context.Context, orgSlug string) (*OrgDefaultRegionsResponse, error) {
+	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil {
+		return nil, fmt.Errorf("organization not found: %w", err)
+	}
+
+	own, err := s.regions.GetOrgDefaultRegions(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.orgDefaultRegionsResponse(ctx, own)
+}
+
+// SetOrgDefaultRegions stores the org's default regions (empty clears them).
+func (s *Service) SetOrgDefaultRegions(
+	ctx context.Context, orgSlug string, req *SetOrgDefaultRegionsRequest,
+) (*OrgDefaultRegionsResponse, error) {
+	org, err := s.db.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil {
+		return nil, fmt.Errorf("organization not found: %w", err)
+	}
+
+	own, err := s.regions.SetOrgDefaultRegions(ctx, org.UID, req.Regions)
+	if err != nil {
+		return nil, err
+	}
+
+	return s.orgDefaultRegionsResponse(ctx, own)
+}
+
+func (s *Service) orgDefaultRegionsResponse(ctx context.Context, own []string) (*OrgDefaultRegionsResponse, error) {
+	inherited, err := s.regions.InheritedDefaultRegions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve inherited default regions: %w", err)
+	}
+
+	if own == nil {
+		own = []string{}
+	}
+
+	return &OrgDefaultRegionsResponse{Regions: own, Inherited: inherited}, nil
+}

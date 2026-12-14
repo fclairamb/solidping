@@ -20,7 +20,8 @@
     "users": "Benutzer",
     "notifications": "Benachrichtigungen",
     "activation": "Aktivierung",
-    "usage": "Nutzung"
+    "usage": "Nutzung",
+    "regions": "Regionen"
   },
   "tabGroups": {
     "general": "Allgemein",
@@ -654,6 +655,53 @@
       "regionRemove": "{{region}}: ein Worker kann entfernt werden",
       "open": "Worker-Kapazität öffnen",
       "dismiss": "Bis zur nächsten täglichen Prüfung ausblenden"
+    }
+  },
+  "regions": {
+    "title": "Regionen",
+    "description": "Alle Cloud-Regionen dieses Servers: was sie bedient (Worker und System-Agenten), was von ihnen abhängt, und die Standardregionen neuer Checks.",
+    "managedByEnvTitle": "Durch SP_REGIONS festgelegt",
+    "managedByEnv": "Dieser Server schreibt seine Regionsliste bei jedem Start aus der Umgebungsvariable SP_REGIONS neu. Änderungen hier gelten bis zum nächsten Neustart: ändern Sie SP_REGIONS, um sie zu behalten.",
+    "defaults": "Neue Checks einer Organisation ohne eigenen Standard laufen von: {{regions}}.",
+    "defaultsAll": "Neue Checks einer Organisation ohne eigenen Standard laufen von allen Regionen.",
+    "region": "Region",
+    "status": "Status",
+    "workers": "Worker",
+    "workersCount": "{{live}} aktiv, {{awake}} wach",
+    "lastSeen": "Zuletzt gesehen",
+    "checks": "Checks",
+    "jobs": "Jobs",
+    "jobsOverdue": "{{jobs}} ({{overdue}} verspätet)",
+    "never": "nie",
+    "defaultBadge": "Standard",
+    "undeclared": "Nicht in der Liste",
+    "statuses": {
+      "online": "Online",
+      "asleep": "Schlafend",
+      "offline": "Offline",
+      "idle": "Unbenutzt"
+    },
+    "agentsHint": "Jeder Worker und System-Agent, mit Version und letzter Meldung:",
+    "edit": {
+      "button": "Regionen bearbeiten",
+      "title": "Regionen bearbeiten",
+      "description": "Die Cloud-Regionen, die allen Organisationen angeboten werden, und die, von denen neue Checks standardmäßig laufen.",
+      "back": "Zurück zu den Regionen",
+      "emoji": "Emoji",
+      "name": "Name",
+      "slug": "Slug",
+      "slugLocked": "Checks, Jobs und Worker verwenden diesen Slug: er kann sich nicht ändern.",
+      "default": "Standard",
+      "remove": "Region entfernen",
+      "add": "Region hinzufügen",
+      "defaultsHint": "Standardregionen gelten für Organisationen ohne eigenen Standard. Keine ausgewählt bedeutet alle Regionen.",
+      "removeHint": "Eine Region, die Checks, Jobs oder aktive Worker noch verwenden, kann nicht entfernt werden: verschieben Sie diese zuerst.",
+      "saved": "Regionen gespeichert",
+      "problems": {
+        "noRegions": "Behalten Sie mindestens eine Region.",
+        "invalidSlug": "Ein Slug besteht aus Kleinbuchstaben, Ziffern, '.', '_' und '-' und beginnt mit einem Buchstaben oder einer Ziffer.",
+        "duplicateSlug": "Zwei Regionen haben denselben Slug."
+      }
     }
   }
 }

@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} membros não têm um segundo fator e estão bloqueados até configurarem um.",
       "enforced": "Exigido para todas as organizações pela configuração do servidor.",
       "actorHasNoFactor": "Configure um aplicativo autenticador ou uma chave de acesso na sua própria conta primeiro, ou você se trancaria para fora."
+    },
+    "defaultRegions": {
+      "title": "Regiões padrão",
+      "description": "Onde um monitor novo é executado quando não escolhe suas regiões. Tanto as regiões de nuvem quanto suas localizações privadas podem ser padrão.",
+      "inherit": "Usar as regiões padrão do servidor",
+      "inheritHint": "Atualmente: {{regions}}",
+      "pickOne": "Escolha pelo menos uma região, ou use o padrão do servidor.",
+      "private": "Privada",
+      "offline": "Offline",
+      "existingChecks": "Os monitores existentes mantêm suas regiões: altere-as em cada monitor."
     }
   },
   "usage": {
