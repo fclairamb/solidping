@@ -28,10 +28,21 @@ describe("regionDisplayLabel", () => {
     expect(regionDisplayLabel(undefined, "us-1")).toBe("us-1");
   });
 
-  it("localizes the built-in seed region ({slug: 'default', name: 'Default'})", () => {
+  it("localizes the built-in seed region ({slug: 'default', name: 'Default'})", async () => {
     const SEED = { slug: "default", emoji: "📍", name: "Default" };
-    expect(regionName(SEED)).toBe("Default region");
-    expect(regionDisplayLabel([SEED], "default")).toBe("📍 Default region");
+    // English keeps the short "Default" label the API seeds (the E2E spec pins
+    // "📍 Default"); the Portuguese catalogs render it as the UI language.
+    expect(regionName(SEED)).toBe("Default");
+    expect(regionDisplayLabel([SEED], "default")).toBe("📍 Default");
+    try {
+      await i18n.changeLanguage("pt-BR");
+      expect(regionName(SEED)).toBe("Padrão");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 Padrão");
+      await i18n.changeLanguage("pt-PT");
+      expect(regionName(SEED)).toBe("Predefinida");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("keeps an operator's own name for a renamed default region", () => {

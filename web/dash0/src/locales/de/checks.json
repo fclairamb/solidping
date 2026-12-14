@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} ist gerade offline. Ein Check, der nur dort läuft, läuft erst wieder, wenn sie zurück ist.",
     "offlineBadge": "Offline"
   },
+  "regionLabel": {
+    "default": "Standard"
+  },
   "autoPlacement": {
     "button": "Automatische Platzierung",
     "title": "Auf automatische Platzierung umstellen",
@@ -1647,7 +1650,8 @@
     "hostPercentInvalid": "Der Prozentwert muss eine Zahl in (0, 100] sein",
     "hostOrderInvalid": "Warnung muss unter dem kritischen Wert liegen",
     "topicRequired": "Topic ist erforderlich",
-    "brokerCheckRequired": "Broker-Check ist erforderlich",    "placement": {
+    "brokerCheckRequired": "Broker-Check ist erforderlich",
+    "placement": {
       "invalidPlacement": "Die Platzierung muss „pinned“ (genau aus den gewählten Regionen ausführen) oder „auto“ (der Scheduler platziert den Check) sein.",
       "regionPoolPrivate": "Der Region-Pool darf nur Cloud-Regionen nennen: private (@) Regionen sind nur fest platzierbar — listen Sie sie in regions mit placement „pinned“ auf.",
       "regionsWithAutoPlacement": "Regionen lassen sich nicht mit automatischer Platzierung kombinieren: bei „auto“ wählt der Scheduler die Regionen (Kandidaten mit dem Region-Pool einschränken), und eine explizite Regionsliste bedeutet placement „pinned“.",

@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} is offline right now. A check that runs only from it will not run until it is back.",
     "offlineBadge": "Offline"
   },
+  "regionLabel": {
+    "default": "Default"
+  },
   "autoPlacement": {
     "button": "Automatic placement",
     "title": "Switch to automatic placement",

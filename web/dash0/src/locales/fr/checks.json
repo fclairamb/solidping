@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} est hors ligne. Un check qui ne s'exécute que depuis cette région ne tournera pas avant son retour.",
     "offlineBadge": "Hors ligne"
   },
+  "regionLabel": {
+    "default": "Par défaut"
+  },
   "autoPlacement": {
     "button": "Placement automatique",
     "title": "Passer au placement automatique",
@@ -1647,7 +1650,8 @@
     "hostPercentInvalid": "Le pourcentage doit être un nombre dans ]0, 100]",
     "hostOrderInvalid": "L'avertissement doit être inférieur au seuil critique",
     "topicRequired": "Le sujet est requis",
-    "brokerCheckRequired": "Le contrôle de broker est requis",    "placement": {
+    "brokerCheckRequired": "Le contrôle de broker est requis",
+    "placement": {
       "invalidPlacement": "Le positionnement doit être « pinned » (exécuter exactement depuis les régions choisies) ou « auto » (le planificateur place le contrôle).",
       "regionPoolPrivate": "Le pool de régions ne peut nommer que des régions cloud : les régions privées (@) n'acceptent qu'un positionnement figé — listez-les dans regions avec placement « pinned ».",
       "regionsWithAutoPlacement": "Impossible de combiner des régions avec un positionnement automatique : en « auto », le planificateur choisit les régions (restreignez les candidates avec le pool de régions) ; une liste explicite de régions implique placement « pinned ».",

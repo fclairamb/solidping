@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} 当前离线。仅从该区域运行的监控项在它恢复前不会运行。",
     "offlineBadge": "离线"
   },
+  "regionLabel": {
+    "default": "默认"
+  },
   "autoPlacement": {
     "button": "自动放置",
     "title": "切换到自动放置",
@@ -1647,7 +1650,8 @@
     "hostPercentInvalid": "百分比必须是 (0, 100] 范围内的数字",
     "hostOrderInvalid": "警告阈值必须低于严重阈值",
     "topicRequired": "主题为必填项",
-    "brokerCheckRequired": "Broker 监控项为必填项",    "placement": {
+    "brokerCheckRequired": "Broker 监控项为必填项",
+    "placement": {
       "invalidPlacement": "放置方式必须是 \"pinned\"（仅从所选区域运行）或 \"auto\"（由调度器放置监控项）。",
       "regionPoolPrivate": "区域池只能指定云区域：私有（@）区域只能固定放置——请将它们以 placement \"pinned\" 列在 regions 中。",
       "regionsWithAutoPlacement": "区域不能与自动放置同时使用：在 \"auto\" 下由调度器选择区域（用区域池限制候选），显式列出区域则意味着 placement \"pinned\"。",

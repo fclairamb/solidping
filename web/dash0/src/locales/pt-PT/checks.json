@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} está offline neste momento. Um monitor que executa apenas a partir dela não correrá até ela voltar.",
     "offlineBadge": "Offline"
   },
+  "regionLabel": {
+    "default": "Predefinida"
+  },
   "autoPlacement": {
     "button": "Posicionamento automático",
     "title": "Mudar para posicionamento automático",

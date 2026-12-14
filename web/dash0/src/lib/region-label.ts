@@ -11,7 +11,7 @@ export const DEFAULT_REGION_SLUG = "default";
 // the default region (e.g. "EU1 (default)") keeps their own name verbatim.
 export function regionName(region: { slug: string; name: string }): string {
   if (region.slug === DEFAULT_REGION_SLUG && region.name === "Default") {
-    return i18n.t("checks:detail.freshness.defaultRegion");
+    return i18n.t("checks:regionLabel.default");
   }
   return region.name || region.slug;
 }
