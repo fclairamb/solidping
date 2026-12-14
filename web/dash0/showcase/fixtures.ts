@@ -388,6 +388,12 @@ export async function deleteAllChecks(
     .catch(() => null);
   if (!listResp?.ok()) return;
   const checks: Json[] = (await listResp.json().catch(() => ({}))).data ?? [];
+  // Listening checks first: the server refuses to delete a broker check while
+  // others listen through it.
+  checks.sort(
+    (a, b) =>
+      Number(b.type === "mqtt-listen") - Number(a.type === "mqtt-listen"),
+  );
   for (const check of checks) {
     await page.request
       .delete(

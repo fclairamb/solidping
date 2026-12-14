@@ -5,7 +5,7 @@
 # SolidPing
 
 **Distributed, self-hostable uptime monitoring.**
-47 check types, multi-region workers, private agents, status pages,
+48 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
 https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
@@ -125,6 +125,7 @@ Other ways to run it:
 | [Kafka](https://solidping.io/docs/features/check-types#kafka) | `kafka` | Broker connectivity |
 | [RabbitMQ](https://solidping.io/docs/features/check-types#rabbitmq) | `rabbitmq` | Broker connectivity |
 | [MQTT](https://solidping.io/docs/features/check-types#mqtt) | `mqtt` | Broker connectivity |
+| [MQTT listening](https://solidping.io/docs/features/check-types#mqtt-listening) | `mqtt-listen` | Passive: alerts when a topic stays silent |
 | [SIP](https://solidping.io/docs/features/check-types#sip-voip) | `sip` | VoIP server OPTIONS ping |
 | [NTP](https://solidping.io/docs/features/check-types#ntp-time-server) | `ntp` | Reachability and clock drift |
 | [SNMP](https://solidping.io/docs/features/check-types#snmp) | `snmp` | Device monitoring |

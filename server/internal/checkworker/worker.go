@@ -394,6 +394,7 @@ func NewCheckWorker(
 	directBackend := backend.NewDirectBackend(
 		dbService, checkJobSvc, incidentSvc, svc.EventNotifier, svc.Credentials,
 	)
+	directBackend.SetConfig(cfg)
 	worker := newCheckWorker(cfg, directBackend)
 	worker.dbService = dbService
 	worker.services = svc
@@ -641,6 +642,10 @@ func (r *CheckWorker) Run(ctx context.Context) error {
 	// 7. Wait for all goroutines to finish
 	// The fetcherLoop closes jobsChan on exit, which signals runners to stop
 	r.wg.Wait()
+
+	// The connections of broker checks do not outlive their worker (spec
+	// 2026-12-13-07).
+	r.releaseKeptConnections(ctx)
 	r.logger.DebugContext(ctx, "Check worker stopped")
 
 	return ctx.Err()
@@ -1270,7 +1275,8 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	}
 
 	if len(checkJob.ParamOverlay) == 0 && !secretref.ContainsInConfig(checkJob.Config) {
-		checkJob.ResolvedRefValues = secretref.ReferenceValues(template, checkJob.Config)
+		checkJob.ResolvedRefValues = appendMissing(
+			secretref.ReferenceValues(template, checkJob.Config), checkJob.OverlaySecretValues)
 
 		return nil
 	}
@@ -1316,16 +1322,26 @@ func (r *CheckWorker) materializeConfig(checkJob *models.CheckJob) error {
 	// ${env:…} values are known exactly; ${param:…} ones arrived resolved, in
 	// the overlay, and are read back against the template.
 	values := secretref.ReferenceValues(template, resolved)
-	for _, value := range envValues {
-		if !slices.Contains(values, value) {
-			values = append(values, value)
-		}
-	}
+	values = appendMissing(values, envValues)
+	// The password an mqtt check's connectionUid resolved to replaces no
+	// reference, so ReferenceValues cannot find it: it is added by name.
+	values = appendMissing(values, checkJob.OverlaySecretValues)
 
 	checkJob.Config = models.JSONMap(resolved)
 	checkJob.ResolvedRefValues = values
 
 	return nil
+}
+
+// appendMissing appends to values each of extra it does not hold yet.
+func appendMissing(values, extra []string) []string {
+	for _, value := range extra {
+		if !slices.Contains(values, value) {
+			values = append(values, value)
+		}
+	}
+
+	return values
 }
 
 // resultOutput is the output map to store for a result. When the job's URL
@@ -1605,7 +1621,13 @@ func (r *CheckWorker) executeJob(
 	// down when this job finishes. Establishing it here (rather than inside the
 	// checker) is what keeps DB/credential concerns out of the checkers: they
 	// only see a dialer on their context.
-	activeTun, tunnelErr := r.setupTunnel(execCtx, checkJob)
+	//
+	// A broker check (spec 2026-12-13-07) keeps its connection between runs,
+	// and the tunnel with it: setupJobTunnel opens one only for a run that has
+	// no usable kept connection.
+	share := r.brokerShareFor(checkJob, storedConfig)
+
+	activeTun, tunnelErr := r.setupJobTunnel(execCtx, checkJob, share)
 	if tunnelErr != nil {
 		// The tunnel is the prerequisite: the target probe never runs, and the
 		// result says "tunnel failed" rather than blaming the target.
@@ -1616,9 +1638,13 @@ func (r *CheckWorker) executeJob(
 	}
 
 	if activeTun != nil {
-		defer activeTun.close()
+		defer closeJobTunnel(activeTun, share)
 
 		execCtx = checkerdef.WithTunnelDialer(execCtx, activeTun.dialer())
+	}
+
+	if share != nil {
+		execCtx = checkerdef.WithBrokerShare(execCtx, share)
 	}
 
 	// Address family pinning (`ipVersion` in config, spec 2026-08-09-02). Read
@@ -1735,8 +1761,11 @@ func (r *CheckWorker) executeJob(
 	// just-measured cost into the same post-exec write (no extra query on the
 	// hot path). Timeouts are pinned to the ceiling so a chronic offender's
 	// cost reflects its worst-case occupancy.
+	submitReq := r.buildSubmitRequest(checkJob, *result, execStart)
+	attachBrokerOutcome(submitReq, share)
+
 	if submitErr := r.backend.SubmitResult(
-		saveCtx, checkJob, r.getWorker().UID, r.buildSubmitRequest(checkJob, *result, execStart),
+		saveCtx, checkJob, r.getWorker().UID, submitReq,
 	); submitErr != nil {
 		return fmt.Errorf("failed to submit result: %w", submitErr)
 	}
@@ -2439,6 +2468,12 @@ func passiveVerdict(
 	// counts the location's connected agents.
 	if checkerdef.CheckType(checkJob.Type) == checkerdef.CheckTypePrivateLocation {
 		return privateLocationVerdict(ctx, workerBackend, checkJob, now)
+	}
+
+	// A check that listens through a broker check (spec 2026-12-13-07) has a
+	// second input: whether its broker check was listening.
+	if checkerdef.CheckType(checkJob.Type) == checkerdef.CheckTypeMQTTListen {
+		return mqttListenVerdict(ctx, workerBackend, checkJob, now)
 	}
 
 	period := time.Duration(checkJob.Period)

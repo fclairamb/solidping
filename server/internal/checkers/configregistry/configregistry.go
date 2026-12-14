@@ -129,6 +129,8 @@ func ParseConfig(checkType checkerdef.CheckType) (checkerdef.Config, bool) {
 		return &kafkaconfig.KafkaConfig{}, true
 	case checkerdef.CheckTypeMQTT:
 		return &mqttconfig.MQTTConfig{}, true
+	case checkerdef.CheckTypeMQTTListen:
+		return &mqttconfig.ListenConfig{}, true
 	case checkerdef.CheckTypeA2S:
 		return &a2sconfig.A2SConfig{}, true
 	case checkerdef.CheckTypeMinecraft:
@@ -257,6 +259,8 @@ func ValidateSpec(checkType checkerdef.CheckType, spec *checkerdef.CheckSpec) er
 		return kafkaconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeMQTT:
 		return mqttconfig.ValidateSpec(spec)
+	case checkerdef.CheckTypeMQTTListen:
+		return mqttconfig.ValidateListenSpec(spec)
 	case checkerdef.CheckTypeA2S:
 		return a2sconfig.ValidateSpec(spec)
 	case checkerdef.CheckTypeMinecraft:

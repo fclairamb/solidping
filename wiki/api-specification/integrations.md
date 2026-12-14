@@ -27,6 +27,9 @@ Update an integration. Auth: required
 
 ### DELETE /api/v1/orgs/:org/integrations/:uid (alias: /api/v1/orgs/:org/channels/:uid)
 Delete an integration. Auth: required
+`409 CONFLICT` when mqtt checks take their broker from this MQTT integration
+(their `connectionUid`): the title names the checks. Disabling it is allowed; those
+checks then report an error at each run.
 
 ### POST /api/v1/orgs/:org/integrations/:uid/rotate-secret
 Rotate the integration's shared secret (e.g. a webhook signing key). The old

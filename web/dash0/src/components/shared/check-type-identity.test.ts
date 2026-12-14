@@ -47,6 +47,7 @@ const ALL_CHECK_TYPES: Record<CheckType, true> = {
   grpc: true,
   kafka: true,
   mqtt: true,
+  "mqtt-listen": true,
   a2s: true,
   minecraft: true,
   rabbitmq: true,

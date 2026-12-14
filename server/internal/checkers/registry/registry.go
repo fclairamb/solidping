@@ -97,6 +97,7 @@ var builtinCheckers = []struct {
 	{checkerdef.CheckTypeGRPC, func() checkerdef.Checker { return &checkgrpc.GRPCChecker{} }},
 	{checkerdef.CheckTypeKafka, func() checkerdef.Checker { return &checkkafka.KafkaChecker{} }},
 	{checkerdef.CheckTypeMQTT, func() checkerdef.Checker { return &checkmqtt.MQTTChecker{} }},
+	{checkerdef.CheckTypeMQTTListen, func() checkerdef.Checker { return &checkmqtt.ListenChecker{} }},
 	{checkerdef.CheckTypeA2S, func() checkerdef.Checker { return &checka2s.A2SChecker{} }},
 	{checkerdef.CheckTypeMinecraft, func() checkerdef.Checker { return &checkminecraft.MinecraftChecker{} }},
 	{checkerdef.CheckTypeRabbitMQ, func() checkerdef.Checker { return &checkrabbitmq.RabbitMQChecker{} }},

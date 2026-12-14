@@ -52,6 +52,14 @@ type SubmitResultRequest struct {
 	Sched *SchedulingState `json:"sched,omitempty"`
 	// ConfigPatch is the result's config patch (checkerdef.Result.ConfigPatch).
 	ConfigPatch map[string]any `json:"configPatch,omitempty"`
+	// Signals are what the listening checks of a broker check heard since its
+	// previous run (spec 2026-12-13-07). Set by the in-process worker only: a
+	// deported agent does not keep a connection, and the server ignores the
+	// field on its frames.
+	Signals []checkerdef.BrokerSignal `json:"-"`
+	// KeepsConnection is true when the run left a live kept connection on this
+	// worker: the next run of the check is then reserved to it.
+	KeepsConnection bool `json:"-"`
 }
 
 // PrivateLocationReader is the extra read the private-location liveness
@@ -77,6 +85,50 @@ type DeliveryTimeoutReader interface {
 	// LastEvaluation returns the newest raw row of the check, of any origin, or
 	// nil when there is none.
 	LastEvaluation(ctx context.Context, orgUID, checkUID string) (*models.Result, error)
+}
+
+// BrokerCoverage is what the verdict of a listening check needs to know about
+// its broker check (spec 2026-12-13-07).
+type BrokerCoverage struct {
+	// Name is the broker check's name, its slug or its UID.
+	Name string
+	// Enabled is false when the broker check is paused.
+	Enabled bool
+	// Shares is false when the check stopped keeping its connection.
+	Shares bool
+	Period time.Duration
+	// LastResultAt is when the broker check last produced a result, ever.
+	LastResultAt *time.Time
+	// Latest is the newest result of the broker check in each of its regions,
+	// among those of the last BrokerCoverageWindow.
+	Latest []*models.Result
+}
+
+// brokerCoveragePeriods is how many periods of a broker check one of its
+// results stands for: a listening check is covered by a region whose latest
+// result is up and younger than that.
+const brokerCoveragePeriods = 2
+
+// BrokerCoverageWindow is how long a result of a broker check of this period
+// stands for.
+func BrokerCoverageWindow(period time.Duration) time.Duration {
+	return brokerCoveragePeriods * period
+}
+
+// BrokerCoverageReader is the extra read the verdict of an `mqtt-listen`
+// check needs: is its broker check listening, and since when. Like
+// PrivateLocationReader it is not part of WorkerBackend: only the jobs node
+// evaluates passive checks.
+type BrokerCoverageReader interface {
+	// BrokerCoverage returns nil when the broker check no longer exists.
+	BrokerCoverage(ctx context.Context, orgUID, brokerCheckUID string, now time.Time) (*BrokerCoverage, error)
+}
+
+// StickyJobReleaser frees the jobs reserved to a worker that keeps the
+// connections of broker checks (spec 2026-12-13-07), when it stops. Only the
+// in-process backend implements it: a deported agent keeps no connection.
+type StickyJobReleaser interface {
+	ReleaseStickyJobs(ctx context.Context, workerUID string) (int, error)
 }
 
 // WorkerBackend abstracts how a check worker communicates with the master.

@@ -68,6 +68,7 @@ describe("isPassiveCheckType", () => {
   it("matches the server's IsPassive() exactly", () => {
     expect(isPassiveCheckType("heartbeat")).toBe(true);
     expect(isPassiveCheckType("email")).toBe(true);
+    expect(isPassiveCheckType("mqtt-listen")).toBe(true);
     // Positive control: every other type is active and DOES cost budget.
     for (const type of ["http", "tcp", "icmp", "dns", "ssl", "smtp", "sleep"]) {
       expect(isPassiveCheckType(type)).toBe(false);

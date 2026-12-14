@@ -57,6 +57,7 @@ export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   kafka: "kafka",
   rabbitmq: "rabbitmq",
   mqtt: "mqtt",
+  "mqtt-listen": "mqtt-listening",
   sip: "sip-voip",
   ntp: "ntp-time-server",
   snmp: "snmp",

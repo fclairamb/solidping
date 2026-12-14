@@ -604,6 +604,7 @@ const (
 	CheckTypeMinecraft       CheckType = "minecraft"
 	CheckTypeMongodb         CheckType = "mongodb"
 	CheckTypeMqtt            CheckType = "mqtt"
+	CheckTypeMqttListen      CheckType = "mqtt-listen"
 	CheckTypeMssql           CheckType = "mssql"
 	CheckTypeMysql           CheckType = "mysql"
 	CheckTypeNtp             CheckType = "ntp"
@@ -681,6 +682,8 @@ func (e CheckType) Valid() bool {
 	case CheckTypeMongodb:
 		return true
 	case CheckTypeMqtt:
+		return true
+	case CheckTypeMqttListen:
 		return true
 	case CheckTypeMssql:
 		return true
@@ -949,6 +952,7 @@ const (
 	CheckListItemTypeMinecraft       CheckListItemType = "minecraft"
 	CheckListItemTypeMongodb         CheckListItemType = "mongodb"
 	CheckListItemTypeMqtt            CheckListItemType = "mqtt"
+	CheckListItemTypeMqttListen      CheckListItemType = "mqtt-listen"
 	CheckListItemTypeMssql           CheckListItemType = "mssql"
 	CheckListItemTypeMysql           CheckListItemType = "mysql"
 	CheckListItemTypeNtp             CheckListItemType = "ntp"
@@ -1026,6 +1030,8 @@ func (e CheckListItemType) Valid() bool {
 	case CheckListItemTypeMongodb:
 		return true
 	case CheckListItemTypeMqtt:
+		return true
+	case CheckListItemTypeMqttListen:
 		return true
 	case CheckListItemTypeMssql:
 		return true
@@ -1285,6 +1291,7 @@ const (
 	CreateCheckRequestTypeMinecraft       CreateCheckRequestType = "minecraft"
 	CreateCheckRequestTypeMongodb         CreateCheckRequestType = "mongodb"
 	CreateCheckRequestTypeMqtt            CreateCheckRequestType = "mqtt"
+	CreateCheckRequestTypeMqttListen      CreateCheckRequestType = "mqtt-listen"
 	CreateCheckRequestTypeMssql           CreateCheckRequestType = "mssql"
 	CreateCheckRequestTypeMysql           CreateCheckRequestType = "mysql"
 	CreateCheckRequestTypeNtp             CreateCheckRequestType = "ntp"
@@ -1362,6 +1369,8 @@ func (e CreateCheckRequestType) Valid() bool {
 	case CreateCheckRequestTypeMongodb:
 		return true
 	case CreateCheckRequestTypeMqtt:
+		return true
+	case CreateCheckRequestTypeMqttListen:
 		return true
 	case CreateCheckRequestTypeMssql:
 		return true
@@ -3967,6 +3976,7 @@ const (
 	UpsertCheckRequestTypeMinecraft       UpsertCheckRequestType = "minecraft"
 	UpsertCheckRequestTypeMongodb         UpsertCheckRequestType = "mongodb"
 	UpsertCheckRequestTypeMqtt            UpsertCheckRequestType = "mqtt"
+	UpsertCheckRequestTypeMqttListen      UpsertCheckRequestType = "mqtt-listen"
 	UpsertCheckRequestTypeMssql           UpsertCheckRequestType = "mssql"
 	UpsertCheckRequestTypeMysql           UpsertCheckRequestType = "mysql"
 	UpsertCheckRequestTypeNtp             UpsertCheckRequestType = "ntp"
@@ -4044,6 +4054,8 @@ func (e UpsertCheckRequestType) Valid() bool {
 	case UpsertCheckRequestTypeMongodb:
 		return true
 	case UpsertCheckRequestTypeMqtt:
+		return true
+	case UpsertCheckRequestTypeMqttListen:
 		return true
 	case UpsertCheckRequestTypeMssql:
 		return true
@@ -4366,6 +4378,7 @@ func (e RotateAgentSealingKey202JSONResponseBodyStatus) Valid() bool {
 
 // Defines values for BulkDeleteChecks200JSONResponseBodySkippedCode.
 const (
+	BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse BulkDeleteChecks200JSONResponseBodySkippedCode = "broker_in_use"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeError       BulkDeleteChecks200JSONResponseBodySkippedCode = "error"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeInternal    BulkDeleteChecks200JSONResponseBodySkippedCode = "internal"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeManaged     BulkDeleteChecks200JSONResponseBodySkippedCode = "managed"
@@ -4377,6 +4390,8 @@ const (
 // Valid indicates whether the value is a known member of the BulkDeleteChecks200JSONResponseBodySkippedCode enum.
 func (e BulkDeleteChecks200JSONResponseBodySkippedCode) Valid() bool {
 	switch e {
+	case BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse:
+		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeError:
 		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeInternal:
@@ -11547,7 +11562,7 @@ type ValidateCheckResponse struct {
 	// Valid False exactly when `fields` is non-empty. Warnings never make a configuration invalid.
 	Valid bool `json:"valid"`
 
-	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email) are exempt from it.
+	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email, mqtt-listen) are exempt from it. `LISTEN_PERIOD_TIGHT` on the `period` field of an `mqtt-listen` check reports a period shorter than three periods of its broker check: messages are recorded when the broker check runs, so a tight period alerts on one late run.
 	Warnings *[]ValidationErrorField `json:"warnings,omitempty"`
 }
 
@@ -14282,6 +14297,8 @@ type ClientInterface interface {
 
 	// DeleteChannel Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 	DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14423,7 +14440,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecksWithBody Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14432,7 +14449,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecks Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -18982,6 +18999,8 @@ func (c *Client) CreateChannel(ctx context.Context, org OrgPath, body CreateChan
 
 // DeleteChannel Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 func (c *Client) DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteChannelRequest(c.Server, org, uid)
@@ -19313,7 +19332,7 @@ func (c *Client) GetOrgCheckConfigSchema(ctx context.Context, org OrgPath, pType
 
 // BulkDeleteChecksWithBody Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type.
 //
@@ -19332,7 +19351,7 @@ func (c *Client) BulkDeleteChecksWithBody(ctx context.Context, org OrgPath, cont
 
 // BulkDeleteChecks Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -44804,6 +44823,8 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteChannelWithResponse Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -44967,7 +44988,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -44976,7 +44997,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -51429,6 +51450,8 @@ type DeleteChannelResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -51444,6 +51467,11 @@ func (r DeleteChannelResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeleteChannelResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteChannelResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -70220,6 +70248,8 @@ func (c *ClientWithResponses) CreateChannelWithResponse(ctx context.Context, org
 
 // DeleteChannelWithResponse Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -70497,7 +70527,7 @@ func (c *ClientWithResponses) GetOrgCheckConfigSchemaWithResponse(ctx context.Co
 
 // BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -70512,7 +70542,7 @@ func (c *ClientWithResponses) BulkDeleteChecksWithBodyWithResponse(ctx context.C
 
 // BulkDeleteChecksWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -78319,6 +78349,13 @@ func ParseDeleteChannelResult(rsp *http.Response) (*DeleteChannelResult, error) 
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
