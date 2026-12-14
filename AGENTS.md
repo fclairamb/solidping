@@ -157,6 +157,9 @@ Exceptions:
 - Active: `specs/todos/`, Done: `specs/done/YYYY/MM/`, Backlog: `specs/backlog/`, Cancelled: `specs/cancelled/`
 - Never delete the `specs/todos/` directory itself, even when it is empty.
 
+## Before fixing an issue
+Check that nobody already works on it: `gh pr list --state open --search "<issue number>"`, and the issue's labels. An `autopilot` label means autopilot owns it and opens its own PR (on 2026-12-14 a parallel session duplicated autopilot's #1469 as #1470). Push to that PR instead of opening another.
+
 ## Batch branches
 `/implement-todos` integrates each spec on the branch of the PR that delivers it: the batch PR (`feat/todos-<date>`, a draft until all its specs are done), or the PR of a spec filed with `/todo --own` or `--group`.
 - Never change the current branch of a checkout a batch is working in. The working tree is shared with subagents and concurrent automations: a `git checkout` can strand the batch branch or race their git operations.
