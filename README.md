@@ -76,26 +76,27 @@ curl -fsSL https://solidping.io/install.sh | sh
 
 A single Go binary means SolidPing runs pretty much anywhere — pick the channel you already use:
 
-| Platform | Install |
-|---|---|
-| **Containers** | |
-| Docker Compose | [guide](https://solidping.io/docs/installation/docker-compose) |
-| Kubernetes | [Helm chart](deploy/helm/solidping), [guide](https://solidping.io/docs/installation/kubernetes) |
-| **Package managers** | |
-| Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch | signed `apt` / `dnf` / `zypper` / `apk` / `pacman` repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), [guide](https://solidping.io/docs/installation/linux) |
-| Homebrew | `brew install fclairamb/tap/solidping` |
-| Nix | `nix run github:fclairamb/nur-packages#solidping -- serve` ([NUR](https://github.com/fclairamb/nur-packages)) |
-| Windows, winget | `winget install fclairamb.SolidPing` |
-| Windows, Scoop | `scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket`, then `scoop install solidping` |
-| Windows, Chocolatey | `choco install solidping` ([package](https://community.chocolatey.org/packages/solidping)) |
-| **Plain binary** | |
-| Linux, macOS, Windows, FreeBSD | [releases](https://github.com/fclairamb/solidping/releases/latest), guides for [Linux](https://solidping.io/docs/installation/linux), [macOS](https://solidping.io/docs/installation/macos), [Windows](https://solidping.io/docs/installation/windows) and [FreeBSD](https://solidping.io/docs/installation/freebsd) |
-| **Platforms & app stores** | |
-| DigitalOcean | [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean)) |
-| Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
-| TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi | [app stores and one-click platforms](https://solidping.io/docs/installation/app-stores) |
-| **No server at all** | |
-| Hosted | [www.solidping.io](https://www.solidping.io), no card needed |
+<table>
+  <tr><th align="left">Platform</th><th align="left">Install</th></tr>
+  <tr><th colspan="2" align="center">CONTAINERS</th></tr>
+  <tr><td>Docker Compose</td><td><a href="https://solidping.io/docs/installation/docker-compose">guide</a></td></tr>
+  <tr><td>Kubernetes</td><td><a href="deploy/helm/solidping">Helm chart</a>, <a href="https://solidping.io/docs/installation/kubernetes">guide</a></td></tr>
+  <tr><th colspan="2" align="center">PACKAGE MANAGERS</th></tr>
+  <tr><td>Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch</td><td>signed <code>apt</code> / <code>dnf</code> / <code>zypper</code> / <code>apk</code> / <code>pacman</code> repositories at <a href="https://github.com/fclairamb/solidping-packages">pkg.solidping.io</a>, <a href="https://solidping.io/docs/installation/linux">guide</a></td></tr>
+  <tr><td>Homebrew</td><td><code>brew install fclairamb/tap/solidping</code></td></tr>
+  <tr><td>Nix</td><td><code>nix run github:fclairamb/nur-packages#solidping -- serve</code> (<a href="https://github.com/fclairamb/nur-packages">NUR</a>)</td></tr>
+  <tr><td>Windows, winget</td><td><code>winget install fclairamb.SolidPing</code></td></tr>
+  <tr><td>Windows, Scoop</td><td><code>scoop bucket add fclairamb https://github.com/fclairamb/scoop-bucket</code>, then <code>scoop install solidping</code></td></tr>
+  <tr><td>Windows, Chocolatey</td><td><code>choco install solidping</code> (<a href="https://community.chocolatey.org/packages/solidping">package</a>)</td></tr>
+  <tr><th colspan="2" align="center">PLAIN BINARY</th></tr>
+  <tr><td>Linux, macOS, Windows, FreeBSD</td><td><a href="https://github.com/fclairamb/solidping/releases/latest">releases</a>, guides for <a href="https://solidping.io/docs/installation/linux">Linux</a>, <a href="https://solidping.io/docs/installation/macos">macOS</a>, <a href="https://solidping.io/docs/installation/windows">Windows</a> and <a href="https://solidping.io/docs/installation/freebsd">FreeBSD</a></td></tr>
+  <tr><th colspan="2" align="center">NO SERVER AT ALL</th></tr>
+  <tr><td>Hosted</td><td><a href="https://www.solidping.io">www.solidping.io</a>, no card needed</td></tr>
+  <tr><th colspan="2" align="center">PLATFORMS &amp; APP STORES</th></tr>
+  <tr><td>DigitalOcean</td><td><a href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main"><img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean"></a> (<a href="https://solidping.io/docs/installation/digitalocean">guide</a>)</td></tr>
+  <tr><td>Railway, Fly.io, Coolify, CasaOS, YunoHost</td><td><a href="https://solidping.io/docs/installation/railway">installation guides</a></td></tr>
+  <tr><td>TrueNAS, Unraid, Home Assistant, Dokploy, Easypanel, openmediavault, Portainer, DietPi</td><td><a href="https://solidping.io/docs/installation/app-stores">app stores and one-click platforms</a></td></tr>
+</table>
 
 ## ✨ Highlights
 
