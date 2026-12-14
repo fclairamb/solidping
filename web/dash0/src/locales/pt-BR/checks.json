@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} está offline agora. Um monitor que executa apenas a partir dela não rodará até ela voltar.",
     "offlineBadge": "Offline"
   },
+  "regionLabel": {
+    "default": "Padrão"
+  },
   "autoPlacement": {
     "button": "Posicionamento automático",
     "title": "Mudar para posicionamento automático",
@@ -1647,7 +1650,17 @@
     "hostPercentInvalid": "O percentual deve ser um número em (0, 100]",
     "hostOrderInvalid": "O aviso deve estar abaixo do crítico",
     "topicRequired": "O tópico é obrigatório",
-    "brokerCheckRequired": "O monitor de broker é obrigatório"
+    "brokerCheckRequired": "O monitor de broker é obrigatório",
+    "placement": {
+      "invalidPlacement": "O posicionamento deve ser \"pinned\" (rodar exatamente das regiões escolhidas) ou \"auto\" (o agendador escolhe as regiões).",
+      "regionPoolPrivate": "O pool de regiões só pode citar regiões de nuvem: regiões privadas (@) só aceitam posicionamento fixo — liste-as em regions com placement \"pinned\".",
+      "regionsWithAutoPlacement": "Não é possível combinar regiões com posicionamento automático: em \"auto\" o agendador escolhe as regiões (restrinja os candidatos pelo pool de regiões), e uma lista explícita de regiões significa placement \"pinned\".",
+      "autoFieldsOnPinned": "O número de regiões e o pool de regiões só se aplicam ao posicionamento automático.",
+      "regionPoolUnknown": "O pool de regiões cita uma região que não foi declarada.",
+      "noEligibleRegion": "Nenhuma região de nuvem pode executar este monitor automaticamente (verifique o pool de regiões e as capacidades das regiões), por isso ele não pode ser posicionado.",
+      "regionNoICMP": "Nenhuma região consegue executar este monitor ICMP: os workers de todas as regiões candidatas informam não ter a capacidade ICMP (não conseguem abrir um socket ICMP). Conceda NET_RAW ao contêiner ou configure net.ipv4.ping_group_range.",
+      "privateRegionAuto": "Um monitor cujas regiões incluem uma região privada (@) não pode usar posicionamento automático — remova a região privada primeiro ou mantenha o placement \"pinned\"."
+    }
   },
   "health": {
     "format": "Formato de integridade",

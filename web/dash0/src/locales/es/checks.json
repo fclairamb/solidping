@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} está fuera de línea. Un check que solo se ejecuta desde ella no correrá hasta que vuelva.",
     "offlineBadge": "Fuera de línea"
   },
+  "regionLabel": {
+    "default": "Predeterminada"
+  },
   "autoPlacement": {
     "button": "Ubicación automática",
     "title": "Pasar a ubicación automática",
@@ -1647,7 +1650,17 @@
     "hostPercentInvalid": "El porcentaje debe ser un número en (0, 100]",
     "hostOrderInvalid": "La advertencia debe ser inferior al umbral crítico",
     "topicRequired": "El tema es obligatorio",
-    "brokerCheckRequired": "La comprobación de broker es obligatoria"
+    "brokerCheckRequired": "La comprobación de broker es obligatoria",
+    "placement": {
+      "invalidPlacement": "La ubicación debe ser \"pinned\" (ejecutar exactamente desde las regiones elegidas) o \"auto\" (el planificador ubica la comprobación).",
+      "regionPoolPrivate": "El grupo de regiones solo puede nombrar regiones de nube: las regiones privadas (@) solo admiten ubicación fija; inclúyalas en regions con placement \"pinned\".",
+      "regionsWithAutoPlacement": "No se pueden combinar regiones con ubicación automática: con \"auto\" el planificador elige las regiones (restrinja los candidatos con el grupo de regiones), y una lista explícita de regiones implica placement \"pinned\".",
+      "autoFieldsOnPinned": "El número de regiones y el grupo de regiones solo se aplican a la ubicación automática.",
+      "regionPoolUnknown": "El grupo de regiones nombra una región que no está declarada.",
+      "noEligibleRegion": "Ninguna región de nube puede ejecutar esta comprobación automáticamente (revise el grupo de regiones y las capacidades de las regiones), así que no se puede ubicar.",
+      "regionNoICMP": "Ninguna región puede ejecutar esta comprobación ICMP: los workers de todas las regiones candidatas indican que no tienen capacidad ICMP (no pueden abrir un socket ICMP). Conceda NET_RAW al contenedor o configure net.ipv4.ping_group_range.",
+      "privateRegionAuto": "Una comprobación cuyas regiones incluyen una región privada (@) no puede usar ubicación automática: quite primero la región privada o mantenga placement \"pinned\"."
+    }
   },
   "health": {
     "format": "Formato de salud",

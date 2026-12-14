@@ -1,4 +1,5 @@
 import type { RegionDefinition } from "@/api/hooks";
+import { regionName } from "@/lib/region-label";
 
 /**
  * Region outages as dash0 sees them (spec 2026-09-25-03).
@@ -112,5 +113,7 @@ export function summarizeRegionOutage(
 
 /** "🇫🇷 Lauterbourg, 🇩🇪 Frankfurt" — the offline regions as one label. */
 export function offlineRegionNames(regions: RegionDefinition[]): string {
-  return regions.map((r) => (r.name ? `${r.emoji ? `${r.emoji} ` : ""}${r.name}` : r.slug)).join(", ");
+  return regions
+    .map((r) => (r.name ? `${r.emoji ? `${r.emoji} ` : ""}${regionName(r)}` : r.slug))
+    .join(", ");
 }

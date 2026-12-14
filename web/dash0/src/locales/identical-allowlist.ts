@@ -418,7 +418,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "incidents:detail.failureDetails.status": ["de", "pt-BR"], // "Status"
   "incidents:detail.failureDetails.region": ["de"], // "Region"
   "incidents:detail.probeResponse.headerName": ["de"], // "Header"
-  "incidents:detail.traceroute.columns.host": ["de", "es", "pt-BR"], // "Host"
+  "incidents:detail.traceroute.columns.host": ["de", "es", "pt-BR", "pt-PT"], // "Host"
   "incidents:detail.traceroute.msValue": ["fr", "de", "es", "zh", "pt-BR", "pt-PT"], // "{{ms}} ms"
   "incidents:eventLog.actor": ["es"], // "Actor"
   "incidents:comments.viaSlack": ["fr", "pt-BR", "pt-PT"], // "via Slack"
