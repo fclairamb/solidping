@@ -40,6 +40,9 @@ export const VALIDATION_CODES = {
    * `maxChecksPerMinute` cap. Advisory: it renders the link to the check
    * scheduling page, and never blocks the save. */
   orgRateOverLimit: "ORG_RATE_OVER_LIMIT",
+  /** A listening check's period is under three periods of its broker check,
+   * which is when its messages are recorded (spec 2026-12-13-07). Advisory. */
+  listenPeriodTight: "LISTEN_PERIOD_TIGHT",
   /** Automatic placement will run from fewer regions than asked: fewer
    * eligible regions, or the org's checks-per-minute limit (spec 2026-09-25-06).
    * Advisory. */

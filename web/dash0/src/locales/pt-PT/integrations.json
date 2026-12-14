@@ -20,6 +20,7 @@
   "createFailed": "Falha ao criar a integração",
   "deleted": "Integração eliminada",
   "deleteFailed": "Falha ao eliminar",
+  "deleteInUse": "Há monitores que usam o broker desta integração: {{checks}}. Aponte-os para outro sítio antes de a eliminar.",
   "delete": "Eliminar integração",
   "cancel": "Cancelar",
   "changeType": "Alterar tipo",

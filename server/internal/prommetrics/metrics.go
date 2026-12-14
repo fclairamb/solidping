@@ -816,6 +816,53 @@ var (
 		},
 	)
 
+	// BrokerConnections is how many connections of broker checks this process
+	// keeps between runs (spec 2026-12-13-07), by state: "alive", or "lost"
+	// for one that broke and waits for the next run of its check to be
+	// reopened.
+	BrokerConnections = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "solidping_broker_connections",
+			Help: "Connections of broker checks kept between runs by this process, by state",
+		},
+		[]string{"state"},
+	)
+
+	// BrokerConnectionsOpened counts the connections broker checks opened to
+	// keep. A check that keeps reopening its connection shows here.
+	BrokerConnectionsOpened = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_connections_opened_total",
+			Help: "Connections opened by broker checks to be kept between runs",
+		},
+	)
+
+	// BrokerSignals counts the signals recorded for listening checks: at most
+	// one per listening check and per run of its broker check.
+	BrokerSignals = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_signals_total",
+			Help: "Signals recorded for listening checks",
+		},
+	)
+
+	// BrokerMessages counts the messages those signals stand for.
+	BrokerMessages = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_messages_total",
+			Help: "Messages accepted by listening checks",
+		},
+	)
+
+	// BrokerTakeovers counts the runs of a broker check that moved its kept
+	// connection to another worker, after the one that held it went away.
+	BrokerTakeovers = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "solidping_broker_takeovers_total",
+			Help: "Broker checks whose kept connection moved to another worker",
+		},
+	)
+
 	// AgentLegacySignatureRequests counts agent requests still authenticated
 	// with the legacy v1 signature, by channel ("http" for the signed plain
 	// HTTP calls, "reconnect" for the WebSocket reconnect). The deprecation
@@ -856,6 +903,7 @@ var (
 		StatusPageMemoHits, StatusPageMemoMisses, StatusPageMemoSingleflightShared,
 		AgentWSConnStale, AgentWSConnClosed, AgentWSReconnects,
 		AgentLegacySignatureRequests,
+		BrokerConnections, BrokerConnectionsOpened, BrokerSignals, BrokerMessages, BrokerTakeovers,
 		RegionCheckCapacity,
 		RegionCheckPeakBusy,
 		RegionCheckLoadPeakRatio,

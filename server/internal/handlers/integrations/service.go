@@ -25,6 +25,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/activation"
 	"github.com/fclairamb/solidping/server/internal/app/services"
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -46,6 +47,10 @@ var (
 	ErrOrganizationNotFound = errors.New("organization not found")
 	// ErrConnectionNotFound is returned when a connection is not found.
 	ErrConnectionNotFound = errors.New("connection not found")
+	// ErrIntegrationInUse is returned when deleting an MQTT integration that
+	// mqtt checks take their broker from (issue #1410): they would all fail
+	// on their next run, so the API answers 409 and names them.
+	ErrIntegrationInUse = errors.New("integration is used by checks")
 	// ErrIntegrationTypeDisabled is returned when the integrations.enabled /
 	// integrations.disabled policy forbids the connection type.
 	ErrIntegrationTypeDisabled = errors.New("integration type is disabled on this deployment")
@@ -1992,6 +1997,10 @@ func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID 
 		return ErrConnectionNotFound
 	}
 
+	if err := s.assertIntegrationNotUsed(ctx, conn); err != nil {
+		return err
+	}
+
 	if err := s.db.DeleteChannel(ctx, connectionUID); err != nil {
 		return err
 	}
@@ -2000,6 +2009,39 @@ func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID 
 		auditTarget(conn), models.JSONMap{"integration_type": string(conn.Type)})
 
 	return nil
+}
+
+// assertIntegrationNotUsed refuses to delete an MQTT integration that mqtt
+// checks name as their broker (issue #1410), naming them. Disabling it is not
+// refused: the checks then report the error at each run.
+func (s *Service) assertIntegrationNotUsed(ctx context.Context, conn *models.Integration) error {
+	if conn.Type != models.ConnectionTypeMQTT {
+		return nil
+	}
+
+	dependents, err := s.db.ListChecksByConnectionUID(
+		ctx, conn.OrganizationUID, string(checkerdef.CheckTypeMQTT), conn.UID)
+	if err != nil {
+		return fmt.Errorf("failed to list the checks using the integration: %w", err)
+	}
+
+	if len(dependents) == 0 {
+		return nil
+	}
+
+	labels := make([]string, 0, len(dependents))
+	for _, check := range dependents {
+		label := check.UID
+		if check.Name != nil && *check.Name != "" {
+			label = *check.Name
+		} else if check.Slug != nil && *check.Slug != "" {
+			label = *check.Slug
+		}
+
+		labels = append(labels, label)
+	}
+
+	return fmt.Errorf("%w: %s", ErrIntegrationInUse, strings.Join(labels, ", "))
 }
 
 // TestResultCodeMisconfigured is IntegrationTestResult.Code when the sender

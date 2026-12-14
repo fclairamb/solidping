@@ -168,6 +168,7 @@ export const CHECK_TYPE_IDENTITY: Partial<Record<string, CheckTypeIdentity>> = {
   grpc: { label: "gRPC", tone: TONE_FUCHSIA, icon: Workflow },
   kafka: { label: "Kafka", tone: TONE_FUCHSIA, icon: Logs },
   mqtt: { label: "MQTT", tone: TONE_FUCHSIA, icon: Rss },
+  "mqtt-listen": { label: "MQTT listening", tone: TONE_FUCHSIA, icon: Radio },
   rabbitmq: { label: "RabbitMQ", tone: TONE_FUCHSIA, icon: Rabbit },
 
   // Game.
@@ -252,6 +253,7 @@ const TRANSLATABLE_LABEL_KEYS: Record<string, string> = {
   "Freebox Line": "types.freebox_line",
   Health: "types.health",
   Heartbeat: "types.heartbeat",
+  "MQTT listening": "types.mqtt-listen",
   "Private location": "types.private-location",
   Sleep: "types.sleep",
   Unknown: "status.unknown",

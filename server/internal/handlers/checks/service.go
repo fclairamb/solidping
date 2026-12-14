@@ -2445,10 +2445,8 @@ func (s *Service) prepareCheckUpdate(
 		// 2026-07-18-07, decisions 1–2). When req.Config is set, applyConfigUpdate
 		// already ran this against the new regions; here we run it against the
 		// unchanged stored config (its tunnelCheckUid is on the public side).
-		if tunnelErr := s.validateTunnelConfig(
-			withTunnelSelf(ctx, check.UID), check.OrganizationUID, check.Type, check.Config, check.Regions,
-		); tunnelErr != nil {
-			return nil, tunnelErr
+		if refErr := s.validateReferencesOnRegionChange(ctx, check); refErr != nil {
+			return nil, refErr
 		}
 	}
 	// Guard the SSH check's own side: narrowing its regions (or making it
@@ -3060,6 +3058,12 @@ func (s *Service) assertCheckDeletable(ctx context.Context, check *models.Check)
 	// therefore is not a demo session — from being blocked by its own rule.
 	if demoErr := assertDemoMayWriteCheck(ctx, check); demoErr != nil {
 		return demoErr
+	}
+
+	// Refuse to delete a broker check other checks listen through (spec
+	// 2026-12-13-07): they would all stop hearing their topics.
+	if brokerErr := s.assertNotUsedAsBroker(ctx, check); brokerErr != nil {
+		return brokerErr
 	}
 
 	// Refuse to delete a bastion other checks tunnel through — they would all
