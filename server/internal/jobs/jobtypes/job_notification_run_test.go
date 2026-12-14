@@ -28,7 +28,10 @@ type notificationEnv struct {
 	server   *httptest.Server
 	status   atomic.Int64
 	received atomic.Int64
-	job      *models.Job
+	// drop makes the receiver cut each connection without answering: a network
+	// failure on a port the test still owns.
+	drop atomic.Bool
+	job  *models.Job
 }
 
 func newNotificationEnv(t *testing.T) *notificationEnv {
@@ -40,6 +43,14 @@ func newNotificationEnv(t *testing.T) *notificationEnv {
 	env.status.Store(http.StatusOK)
 
 	env.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if env.drop.Load() {
+			if conn, _, err := http.NewResponseController(w).Hijack(); err == nil {
+				_ = conn.Close()
+			}
+
+			return
+		}
+
 		env.received.Add(1)
 		w.WriteHeader(int(env.status.Load()))
 	}))
@@ -203,11 +214,13 @@ func TestNotificationJob_DeliveryOutcomes(t *testing.T) {
 
 		r := require.New(t)
 		env := newNotificationEnv(t)
-		env.server.Close()
+		// Not env.server.Close(): a closed port can be reused at once by another
+		// parallel test's server, which then answers (CI failure of 2026-12-14).
+		env.drop.Store(true)
 
 		err := env.run(t, env.webhook.UID, env.incident.UID)
 		r.Error(err)
-		r.True(jobdef.IsRetryable(err), "a network failure is worth a retry")
+		r.True(jobdef.IsRetryable(err), "a network failure is worth a retry: %v", err)
 
 		status, _, _ := env.audit(t)
 		r.Equal(models.IncidentNotificationStatusPending, status, "the retry will settle the row")
