@@ -62,4 +62,8 @@ COPY --from=build /solidping /app/solidping
 
 EXPOSE 4000
 
+# The nonroot user of the distroless base, stated so the image's user is
+# explicit (and scanners do not read the missing USER as root).
+USER 65532:65532
+
 ENTRYPOINT ["/app/solidping", "serve"]

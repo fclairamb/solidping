@@ -59,4 +59,8 @@ WORKDIR /w
 
 COPY --from=builder /sp /usr/local/bin/sp
 
+# The nonroot user of the distroless base, stated so the image's user is
+# explicit (and scanners do not read the missing USER as root).
+USER 65532:65532
+
 ENTRYPOINT ["/usr/local/bin/sp"]
