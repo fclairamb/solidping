@@ -51,6 +51,9 @@ export const VALIDATION_CODES = {
    * whole server has none). Advisory: the UI shows a translated text with a
    * link to the docs instead of the API sentence alone. */
   regionNoBrowser: "REGION_NO_BROWSER",
+  /** An icmp check targets regions whose workers cannot open an ICMP socket
+   * (no `icmp` capability). Advisory: the UI adds the fix and a docs link. */
+  regionNoICMP: "REGION_NO_ICMP",
 } as const;
 
 interface ValidateResponse {

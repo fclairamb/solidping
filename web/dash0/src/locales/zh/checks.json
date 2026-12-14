@@ -284,6 +284,8 @@
     "customPeriod": "{{period}}（自定义）",
     "browserWarning": "浏览器检查需要无头 Chrome。请使用 -chrome 镜像或启动 compose 的 browser profile。",
     "browserWarningLink": "如何启用浏览器检查",
+    "icmpWarning": "ICMP 检查需要 `icmp` 能力：这些区域的 worker 无法打开 ICMP 套接字。请为容器授予 NET_RAW 或设置 net.ipv4.ping_group_range。",
+    "icmpWarningLink": "如何启用 ICMP 检查",
     "reviewScheduling": "查看监控调度",
     "editCheckSubtitle": "更新监控项参数",
     "newCheckSubtitle": "创建新的监控项",
