@@ -196,6 +196,13 @@ would otherwise skip them into invisibility.
 `golangci-lint` is configured with `build-tags: [slowtests]`, so these files are
 still linted on every PR even though they are not compiled into any PR test run.
 
+The same workflow runs **Trivy** (job `trivy`), report-only: it scans the tree
+(Go and bun dependencies), the Dockerfiles/Helm/compose config, and the
+`nightly`, `latest`, `latest-chrome` and `sp:latest` images, then uploads the
+HIGH/CRITICAL fixable findings to the Security tab (code scanning, one category
+per target). It never fails the run. Accept a finding by adding its ID to
+`.trivyignore` with the reason.
+
 Note: `internal/db/postgres/support_inbox_migration_postgres_test.go` mentions
 `testcontainers` in a comment but does **not** use it — it is a pure text
 assertion over a shipped `.sql` file, needs nothing, and deliberately stays in
