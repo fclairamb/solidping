@@ -1039,15 +1039,15 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 		return accessErr
 	}
 
+	if handled, durationErr := h.writeFieldError(writer, err); handled {
+		return durationErr
+	}
+
 	if handled, writeErr := h.writeConfigOrSealingError(writer, request, err); handled {
 		return writeErr
 	}
 
 	switch {
-	case isDemoFieldError(err):
-		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
-			{Name: demoFieldName(err), Message: err.Error()},
-		})
 	case errors.Is(err, ErrInternalFieldNotWritable):
 		return h.writeInternalFieldError(writer)
 	case errors.Is(err, entcore.ErrEntitlementExceeded):
@@ -1095,6 +1095,30 @@ func (h *Handler) handleCreateError(writer http.ResponseWriter, request *http.Re
 	}
 }
 
+// writeFieldError answers the errors that name one request field: a duration
+// field that is not a duration (issue #1440), with a 400 VALIDATION_ERROR (the
+// status the period bounds use), and a field the demo refuses, with a 422.
+// handled is false for any other error.
+func (h *Handler) writeFieldError(writer http.ResponseWriter, err error) (bool, error) {
+	if fieldErr := asInvalidDurationField(err); fieldErr != nil {
+		return true, h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title: "Invalid " + fieldErr.Field,
+			Code:  string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{
+				{Name: fieldErr.Field, Message: fieldErr.Error()},
+			},
+		})
+	}
+
+	if isDemoFieldError(err) {
+		return true, h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
+			{Name: demoFieldName(err), Message: err.Error()},
+		})
+	}
+
+	return false, nil
+}
+
 // handleGetError handles errors from GetCheck.
 func (h *Handler) handleGetError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
@@ -1115,6 +1139,10 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 		return accessErr
 	}
 
+	if handled, durationErr := h.writeFieldError(writer, err); handled {
+		return durationErr
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1132,10 +1160,6 @@ func (h *Handler) handleUpdateError(writer http.ResponseWriter, request *http.Re
 	}
 
 	switch {
-	case isDemoFieldError(err):
-		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
-			{Name: demoFieldName(err), Message: err.Error()},
-		})
 	case errors.Is(err, ErrInternalFieldNotWritable):
 		return h.writeInternalFieldError(writer)
 	case errors.Is(err, ErrOrganizationNotFound):
@@ -1207,6 +1231,10 @@ func isCheckFieldValidationError(err error) bool {
 
 // handleUpsertError handles errors from UpsertCheck.
 func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if handled, durationErr := h.writeFieldError(writer, err); handled {
+		return durationErr
+	}
+
 	if handled, sealErr := h.writeSealingError(writer, request, err); handled {
 		return sealErr
 	}
@@ -1224,10 +1252,6 @@ func (h *Handler) handleUpsertError(writer http.ResponseWriter, request *http.Re
 	switch {
 	case errors.Is(err, ErrDemoReadOnly):
 		return h.writeDemoReadOnlyError(writer, request, err)
-	case isDemoFieldError(err):
-		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
-			{Name: demoFieldName(err), Message: err.Error()},
-		})
 	case errors.Is(err, ErrInternalFieldNotWritable):
 		return h.writeInternalFieldError(writer)
 	case errors.Is(err, ErrOrganizationNotFound):

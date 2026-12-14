@@ -284,8 +284,8 @@ func applyRegionSpreadUpdate(update *models.CheckUpdate, raw string, effectivePe
 		return nil
 	}
 
-	var spread timeutils.Duration
-	if err := spread.Scan(raw); err != nil {
+	spread, err := scanDurationField(fieldRegionSpread, raw)
+	if err != nil {
 		return err
 	}
 
@@ -1827,8 +1827,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	// floor. See NewCheck's own comment for why NewCheck keeps that flat
 	// constant instead of resolving it there.
 	if req.Period != nil && *req.Period != "" {
-		var duration timeutils.Duration
-		if err := duration.Scan(*req.Period); err != nil { //nolint:govet
+		duration, err := scanDurationField(fieldPeriod, *req.Period) //nolint:govet
+		if err != nil {
 			return CheckResponse{}, err
 		}
 		check.Period = duration
@@ -1845,8 +1845,8 @@ func (s *Service) CreateCheck(ctx context.Context, orgSlug string, req CreateChe
 	// Set the optional inter-region spread override (spec 2026-07-20-05).
 	// Empty string = default. Bound already checked above.
 	if req.RegionSpread != nil && *req.RegionSpread != "" {
-		var spread timeutils.Duration
-		if err := spread.Scan(*req.RegionSpread); err != nil { //nolint:govet
+		spread, err := scanDurationField(fieldRegionSpread, *req.RegionSpread) //nolint:govet
+		if err != nil {
 			return CheckResponse{}, err
 		}
 		check.RegionSpread = &spread
@@ -2467,8 +2467,8 @@ func (s *Service) prepareCheckUpdate(
 		update.Enabled = req.Enabled
 	}
 	if req.Period != nil {
-		var duration timeutils.Duration
-		if errScan := duration.Scan(*req.Period); errScan != nil {
+		duration, errScan := scanDurationField(fieldPeriod, *req.Period)
+		if errScan != nil {
 			return nil, errScan
 		}
 		// Enforce per-type period bounds on the new value (spec

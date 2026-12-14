@@ -103,6 +103,7 @@ func newCheckHandlerRouter(t *testing.T) (*httpx.Router, string) {
 	group.POST("", handler.CreateCheck)
 	group.GET("/:checkUid", handler.GetCheck)
 	group.PATCH("/:checkUid", handler.UpdateCheck)
+	group.PUT("/:slug", handler.UpsertCheck)
 
 	return router, org.Slug
 }
