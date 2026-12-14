@@ -1,6 +1,10 @@
 // Package localfs implements the FileStorage interface backed by a
 // directory on the local filesystem. Layout is "<root>/<orgUID>/<group>/<fileID>";
 // no per-file metadata sidecar — the `files` table is the truth.
+//
+// Every access goes through an os.Root opened on Root, so no file ID, prefix
+// or symlink can reach a file outside the storage directory, whatever the
+// caller validated.
 package localfs
 
 import (
@@ -10,7 +14,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
+	"path"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -29,6 +34,22 @@ type Backend struct {
 // as a write error rather than a startup error.
 func New(root string) *Backend {
 	return &Backend{Root: root}
+}
+
+// openRoot opens the storage directory, creating it when create is set.
+func (b *Backend) openRoot(create bool) (*os.Root, error) {
+	if create {
+		if err := os.MkdirAll(b.Root, 0o750); err != nil {
+			return nil, fmt.Errorf("create root: %w", err)
+		}
+	}
+
+	root, err := os.OpenRoot(b.Root)
+	if err != nil {
+		return nil, fmt.Errorf("open root: %w", err)
+	}
+
+	return root, nil
 }
 
 // Register installs the local FS factory under the "file://" scheme. Called
@@ -51,13 +72,19 @@ func (b *Backend) WriteFile(
 	reader io.Reader, _ filestorage.FileMetadata,
 ) (string, error) {
 	rel := filestorage.BuildPath(orgUID, group, fileID)
-	full := filepath.Join(b.Root, rel)
 
-	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+	root, err := b.openRoot(true)
+	if err != nil {
+		return "", err
+	}
+
+	defer func() { _ = root.Close() }()
+
+	if err = root.MkdirAll(path.Dir(rel), 0o750); err != nil {
 		return "", fmt.Errorf("create dir: %w", err)
 	}
 
-	file, err := os.OpenFile(full, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	file, err := root.OpenFile(rel, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return "", fmt.Errorf("open file: %w", err)
 	}
@@ -77,9 +104,20 @@ func (b *Backend) ReadFile(
 	_ context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
 ) (io.ReadCloser, *filestorage.FileMetadata, error) {
 	rel := filestorage.BuildPath(orgUID, group, fileID)
-	full := filepath.Join(b.Root, rel)
 
-	file, err := os.Open(full)
+	root, err := b.openRoot(false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil, filestorage.ErrFileNotFound
+	}
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// The file stays open after the root is closed.
+	defer func() { _ = root.Close() }()
+
+	file, err := root.Open(rel)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, nil, filestorage.ErrFileNotFound
@@ -96,7 +134,7 @@ func (b *Backend) ReadFile(
 	}
 
 	meta := &filestorage.FileMetadata{
-		Filename: filepath.Base(full),
+		Filename: path.Base(rel),
 		Size:     stat.Size(),
 	}
 
@@ -107,9 +145,18 @@ func (b *Backend) ReadFile(
 func (b *Backend) DeleteFile(
 	_ context.Context, orgUID uuid.UUID, group filestorage.GroupType, fileID string,
 ) error {
-	full := filepath.Join(b.Root, filestorage.BuildPath(orgUID, group, fileID))
+	root, err := b.openRoot(false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
 
-	if err := os.Remove(full); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = root.Close() }()
+
+	if err := root.Remove(filestorage.BuildPath(orgUID, group, fileID)); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("remove file: %w", err)
 	}
 
@@ -125,11 +172,23 @@ func (b *Backend) DeletePrefix(
 		return 0, err
 	}
 
-	dir := filepath.Join(b.Root, filestorage.BuildPath(orgUID, group, prefix))
+	root, err := b.openRoot(false)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+
+	if err != nil {
+		return 0, err
+	}
+
+	defer func() { _ = root.Close() }()
+
+	// io/fs paths take no trailing slash, and a prefix always ends with one.
+	dir := strings.TrimSuffix(filestorage.BuildPath(orgUID, group, prefix), "/")
 
 	count := 0
 
-	walkErr := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, err error) error {
+	walkErr := fs.WalkDir(root.FS(), dir, func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -148,7 +207,7 @@ func (b *Backend) DeletePrefix(
 		return 0, fmt.Errorf("walk dir: %w", walkErr)
 	}
 
-	if err := os.RemoveAll(dir); err != nil {
+	if err := root.RemoveAll(dir); err != nil {
 		return 0, fmt.Errorf("remove dir: %w", err)
 	}
 

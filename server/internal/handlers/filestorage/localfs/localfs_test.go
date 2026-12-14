@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -152,4 +153,130 @@ func TestLocalFS_DeletePrefix(t *testing.T) {
 		_, err = backend.DeletePrefix(ctx, orgA, filestorage.GroupTypeArchives, bad)
 		r.ErrorIs(err, filestorage.ErrInvalidPrefix, bad)
 	}
+}
+
+// TestLocalFS_StaysInsideRoot: a file ID that climbs out of the storage
+// directory, or a symlink inside it pointing out, never reaches the outside
+// file, whatever the caller validated.
+func TestLocalFS_StaysInsideRoot(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+
+	base := t.TempDir()
+	root := filepath.Join(base, "files")
+	outside := filepath.Join(base, "secret.txt")
+	r.NoError(os.WriteFile(outside, []byte("secret"), 0o600))
+
+	backend := localfs.New(root)
+	orgUID := uuid.New()
+	group := filestorage.GroupType("g")
+
+	// Positive control: a plain write lands inside the root.
+	_, err := backend.WriteFile(ctx, orgUID, group, "ok", bytes.NewReader([]byte("x")), filestorage.FileMetadata{})
+	r.NoError(err)
+
+	climb := "../../../secret.txt"
+
+	_, err = backend.WriteFile(ctx, orgUID, group, climb, bytes.NewReader([]byte("pwned")), filestorage.FileMetadata{})
+	r.Error(err)
+
+	_, _, err = backend.ReadFile(ctx, orgUID, group, climb)
+	r.Error(err)
+
+	r.Error(backend.DeleteFile(ctx, orgUID, group, climb))
+
+	r.NoError(os.Symlink(outside, filepath.Join(root, orgUID.String(), string(group), "link")))
+
+	_, _, err = backend.ReadFile(ctx, orgUID, group, "link")
+	r.Error(err)
+
+	got, err := os.ReadFile(outside)
+	r.NoError(err)
+	r.Equal("secret", string(got))
+}
+
+func TestLocalFS_MissingRoot(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+	orgUID := uuid.New()
+	backend := localfs.New(filepath.Join(t.TempDir(), "absent"))
+
+	_, _, err := backend.ReadFile(ctx, orgUID, filestorage.GroupTypeReports, "f")
+	r.ErrorIs(err, filestorage.ErrFileNotFound)
+
+	r.NoError(backend.DeleteFile(ctx, orgUID, filestorage.GroupTypeReports, "f"))
+
+	count, err := backend.DeletePrefix(ctx, orgUID, filestorage.GroupTypeReports, "p/")
+	r.NoError(err)
+	r.Zero(count)
+
+	// Writing creates the missing root.
+	_, err = backend.WriteFile(
+		ctx, orgUID, filestorage.GroupTypeReports, "f", bytes.NewReader([]byte("x")), filestorage.FileMetadata{},
+	)
+	r.NoError(err)
+	r.DirExists(backend.Root)
+}
+
+func TestLocalFS_RootIsAFile(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+	orgUID := uuid.New()
+
+	rootFile := filepath.Join(t.TempDir(), "root")
+	r.NoError(os.WriteFile(rootFile, []byte("not a dir"), 0o600))
+
+	backend := localfs.New(rootFile)
+
+	_, err := backend.WriteFile(
+		ctx, orgUID, filestorage.GroupTypeReports, "f", bytes.NewReader(nil), filestorage.FileMetadata{},
+	)
+	r.ErrorContains(err, "create root")
+
+	_, _, err = backend.ReadFile(ctx, orgUID, filestorage.GroupTypeReports, "f")
+	r.ErrorContains(err, "open root")
+	r.NotErrorIs(err, filestorage.ErrFileNotFound)
+
+	err = backend.DeleteFile(ctx, orgUID, filestorage.GroupTypeReports, "f")
+	r.ErrorContains(err, "open root")
+
+	_, err = backend.DeletePrefix(ctx, orgUID, filestorage.GroupTypeReports, "p/")
+	r.ErrorContains(err, "open root")
+}
+
+func TestLocalFS_BlockedPaths(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+	orgUID := uuid.New()
+	root := t.TempDir()
+	backend := localfs.New(root)
+
+	// A regular file where the org directory should be: the directory cannot be created.
+	r.NoError(os.WriteFile(filepath.Join(root, orgUID.String()), []byte("x"), 0o600))
+
+	_, err := backend.WriteFile(
+		ctx, orgUID, filestorage.GroupTypeReports, "f", bytes.NewReader(nil), filestorage.FileMetadata{},
+	)
+	r.ErrorContains(err, "create dir")
+
+	// A directory where the file should be: it cannot be opened for writing.
+	otherOrg := uuid.New()
+	r.NoError(os.MkdirAll(filepath.Join(root, otherOrg.String(), "reports", "f"), 0o750))
+
+	_, err = backend.WriteFile(
+		ctx, otherOrg, filestorage.GroupTypeReports, "f", bytes.NewReader(nil), filestorage.FileMetadata{},
+	)
+	r.ErrorContains(err, "open file")
+
+	// Removing a non-empty directory as a file is a real error, not "not found".
+	r.NoError(os.WriteFile(filepath.Join(root, otherOrg.String(), "reports", "f", "child"), []byte("x"), 0o600))
+	r.ErrorContains(backend.DeleteFile(ctx, otherOrg, filestorage.GroupTypeReports, "f"), "remove file")
 }
