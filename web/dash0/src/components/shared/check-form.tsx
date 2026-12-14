@@ -1319,8 +1319,14 @@ const showSlugFromNameOffer =
     fieldWarnings,
     VALIDATION_CODES.regionNoBrowser,
   );
+  // Advisory: an icmp check that no worker can ping from (issue #1467). Same
+  // treatment as the browser one: the fix and a link to it.
+  const icmpWarning = findFinding(fieldWarnings, VALIDATION_CODES.regionNoICMP);
   const regionsWarning = fieldWarnings.find(
-    (w) => w.name === "regions" && w.code !== VALIDATION_CODES.regionNoBrowser,
+    (w) =>
+      w.name === "regions" &&
+      w.code !== VALIDATION_CODES.regionNoBrowser &&
+      w.code !== VALIDATION_CODES.regionNoICMP,
   )?.message;
 
   const toggleRegion = (slug: string) => {
@@ -2250,6 +2256,35 @@ const showSlugFromNameOffer =
                   >
                     {t("form.browserWarningLink", {
                       defaultValue: "How to enable browser checks",
+                    })}
+                  </a>
+                </AlertDescription>
+              </Alert>
+            )}
+            {icmpWarning && (
+              <Alert
+                variant="warning"
+                className="mt-2"
+                data-testid="check-icmp-warning"
+              >
+                <AlertTriangle />
+                <AlertDescription className="space-y-2">
+                  <span className="block">
+                    {t("form.icmpWarning", {
+                      defaultValue:
+                        "ICMP checks need the `icmp` capability: the workers of these regions cannot open an ICMP socket. Grant the container NET_RAW or set net.ipv4.ping_group_range.",
+                    })}
+                  </span>
+                  <span className="block text-xs">{icmpWarning.message}</span>
+                  <a
+                    href="/docs/features/check-types#icmp"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                    data-testid="check-icmp-warning-link"
+                  >
+                    {t("form.icmpWarningLink", {
+                      defaultValue: "How to enable ICMP checks",
                     })}
                   </a>
                 </AlertDescription>

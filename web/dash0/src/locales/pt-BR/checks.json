@@ -284,6 +284,8 @@
     "customPeriod": "{{period}} (personalizado)",
     "browserWarning": "Monitores de navegador precisam do Chrome headless. Use a imagem -chrome ou inicie o perfil browser do compose.",
     "browserWarningLink": "Como ativar monitores de navegador",
+    "icmpWarning": "Monitores ICMP precisam da capacidade `icmp`: os workers dessas regiões não conseguem abrir um socket ICMP. Conceda NET_RAW ao contêiner ou defina net.ipv4.ping_group_range.",
+    "icmpWarningLink": "Como ativar monitores ICMP",
     "reviewScheduling": "Revisar o agendamento do monitor",
     "editCheckSubtitle": "Atualize os parâmetros do monitor",
     "newCheckSubtitle": "Crie um novo monitor",

@@ -478,3 +478,37 @@ func TestCapabilityRefusalIsAutomaticPlacementOnly(t *testing.T) {
 	})
 	r.ErrorContains(err, "no cloud region can run this check")
 }
+
+// TestICMPPlacementRefusalNamesTheMissingCapability: when every region lacks
+// the `icmp` capability (Docker without NET_RAW nor ping_group_range), the
+// refusal says so and points at the fix instead of the generic "no cloud
+// region can run this check" (issue #1467).
+func TestICMPPlacementRefusalNamesTheMissingCapability(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := t.Context()
+
+	w := newPlacementWorld(t, 0, "tokyo", "gravelines", "lauterbourg", "paris")
+
+	workers, listErr := w.db.ListLiveWorkers(ctx, time.Now().Add(-regions.WorkerLivenessWindow))
+	r.NoError(listErr)
+	r.Len(workers, 4)
+
+	for _, worker := range workers {
+		r.NoError(w.db.UpdateWorkerHeartbeat(ctx, worker.UID, []string{models.CapabilityIPv4}, ""))
+	}
+
+	_, err := w.svc.CreateCheck(ctx, w.org.Slug, checks.CreateCheckRequest{
+		Type: "icmp", Config: map[string]any{"host": "1.1.1.1"},
+	})
+	r.ErrorContains(err, "`icmp` capability")
+	r.ErrorContains(err, "NET_RAW")
+	r.ErrorContains(err, "https://solidping.io/docs/features/check-types#icmp")
+
+	// A refusal for another capability keeps the generic message.
+	_, err = w.svc.CreateCheck(ctx, w.org.Slug, checks.CreateCheckRequest{
+		Type: "browser", Config: map[string]any{"url": "https://acme.com"},
+	})
+	r.ErrorContains(err, "no cloud region can run this check")
+}
