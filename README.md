@@ -178,7 +178,13 @@ choco install solidping
 
 ### Plain binary
 
-- Linux, macOS, Windows, FreeBSD — [releases](https://github.com/fclairamb/solidping/releases/latest), guides for [Linux](https://solidping.io/docs/installation/linux), [macOS](https://solidping.io/docs/installation/macos), [Windows](https://solidping.io/docs/installation/windows) and [FreeBSD](https://solidping.io/docs/installation/freebsd)
+> [!TIP]
+> Every release publishes prebuilt, checksummed binaries for all platforms — find them all on the [releases page](https://github.com/fclairamb/solidping/releases/latest).
+
+- Linux — [guide](https://solidping.io/docs/installation/linux)
+- macOS — [guide](https://solidping.io/docs/installation/macos)
+- Windows — [guide](https://solidping.io/docs/installation/windows)
+- FreeBSD — [guide](https://solidping.io/docs/installation/freebsd)
 
 ### No server at all
 
