@@ -97,6 +97,7 @@
     "org.two_factor_requirement.disabled": "Two-Factor Requirement Disabled",
     "org.access_review.completed": "Access Review Completed",
     "org.audit_log.exported": "Audit Log Exported",
+    "org.evidence_pack.generated": "Evidence Pack Generated",
     "auth.token_misuse": "Token Misuse Attempt",
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",

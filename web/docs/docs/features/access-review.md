@@ -55,6 +55,11 @@ The "Without 2FA" count is the number of members the organization's
 [two-factor requirement](../configuration/authentication.md) would block.
 Review the list, turn the requirement on, and mark the review done.
 
+## Evidence pack
+
+The access review is one of the files of the [evidence pack](./evidence-pack.md),
+which gathers the evidence of a period for auditors.
+
 ## API
 
 - `GET /api/v1/orgs/{org}/access-review` (add `?format=csv` for the export)

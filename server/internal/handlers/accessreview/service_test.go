@@ -341,6 +341,32 @@ func TestWriteCSV(t *testing.T) {
 	require.Contains(t, lines[2], ",no,no,0,")
 }
 
+func TestWriteCSVWithReview(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	rows := []*Row{{Email: "a@acme.test", SignInMethods: []string{}, JoinedAt: now}}
+
+	var out strings.Builder
+
+	last := &LastReview{CompletedAt: now, CompletedBy: &UserRef{UID: "u", Email: "r@acme.test"}}
+	require.NoError(t, WriteCSVWithReview(&out, rows, last))
+
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	require.Len(t, lines, 2)
+	require.True(t, strings.HasSuffix(lines[0], ",invited_by,last_review_at,last_review_by"))
+	require.True(t, strings.HasSuffix(lines[1], ",,2026-12-13T10:00:00Z,r@acme.test"))
+
+	// No review yet, or one without a known author: the columns stay empty.
+	out.Reset()
+	require.NoError(t, WriteCSVWithReview(&out, rows, nil))
+	require.True(t, strings.HasSuffix(strings.TrimSpace(out.String()), ",,,"))
+
+	out.Reset()
+	require.NoError(t, WriteCSVWithReview(&out, rows, &LastReview{CompletedAt: now}))
+	require.True(t, strings.HasSuffix(strings.TrimSpace(out.String()), ",2026-12-13T10:00:00Z,"))
+}
+
 type failingWriter struct{ after int }
 
 func (f *failingWriter) Write(p []byte) (int, error) {

@@ -72,6 +72,10 @@ function OrganizationLayout() {
       label: t("nav:accessReview", "Access review"),
       path: "/orgs/$org/organization/access-review",
     },
+    {
+      label: t("nav:compliance", "Compliance"),
+      path: "/orgs/$org/organization/compliance",
+    },
     { label: t("nav:settings"), path: "/orgs/$org/organization/settings" },
   ];
 

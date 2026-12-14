@@ -257,6 +257,31 @@ func TestExportIsAudited(t *testing.T) {
 	assert.NotContains(t, second.Payload, "source_ip")
 }
 
+// TestExportSkipAudit: a caller that records its own event (the evidence pack)
+// asks for no org.audit_log.exported event.
+func TestExportSkipAudit(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	since, until := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+
+	started := false
+	err := f.svc.ExportEvents(t.Context(), f.orgSlug, &events.ExportOptions{
+		Filters:   events.ListEventsOptions{Since: &since, Until: &until, Caller: events.Caller{UserUID: f.admin.UID}},
+		Format:    events.FormatCSV,
+		SkipAudit: true,
+	}, func() error { started = true; return nil }, func([]events.EventResponse) error { return nil })
+	require.NoError(t, err)
+	require.True(t, started)
+
+	page, err := f.svc.ListEvents(t.Context(), f.orgSlug, &events.ListEventsOptions{
+		EventTypes: []string{"org.audit_log.exported"}, Size: 10,
+		Caller: events.Caller{UserUID: f.admin.UID},
+	})
+	require.NoError(t, err)
+	require.Empty(t, page.Data)
+}
+
 func TestExportUnknownOrg(t *testing.T) {
 	t.Parallel()
 

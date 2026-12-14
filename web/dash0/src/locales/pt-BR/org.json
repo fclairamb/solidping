@@ -745,5 +745,35 @@
     "twoFactorOn": "2FA ativo",
     "twoFactorOff": "Sem 2FA",
     "never": "Nunca"
+  },
+  "compliance": {
+    "title": "Pacote de evidências de conformidade",
+    "subtitle": "Um zip com o que um auditor pede sobre um período: disponibilidade, incidentes, mudanças, logs e acessos. Os hashes de cada arquivo estão no manifesto.",
+    "link": "Conformidade",
+    "period": "Período",
+    "lastMonth": "Mês passado",
+    "lastQuarter": "Último trimestre",
+    "lastYear": "Ano passado",
+    "custom": "Período personalizado",
+    "from": "De",
+    "to": "Até (incluído)",
+    "invalidRange": "Escolha uma data de início anterior à data de término, com no máximo 366 dias de intervalo.",
+    "download": "Baixar o pacote de evidências",
+    "downloading": "Preparando o pacote...",
+    "downloadFailed": "Não foi possível gerar o pacote de evidências",
+    "snapshotNote": "O inventário e a revisão de acessos são um retrato tirado no momento do download do pacote, não no fim do período.",
+    "filesTitle": "O que há no pacote",
+    "files": {
+      "readme": "O que é o pacote, o período, os arquivos e os controles do Anexo A que eles sustentam.",
+      "availability": "Disponibilidade de cada monitor, cumprimento dos SLOs, orçamentos de erro e resumo dos incidentes.",
+      "incidentsCsv": "Cada incidente do período, com quem o reconheceu e resolveu, e os tempos.",
+      "incidentsHtml": "Tempo mediano de reconhecimento e de resolução, cada incidente com sua linha do tempo e seu post-mortem.",
+      "postmortems": "Cada post-mortem como foi escrito, em markdown.",
+      "auditLog": "O registro de auditoria do período, o mesmo arquivo da exportação do registro de auditoria.",
+      "changes": "As versões dos monitores com sua origem, e as janelas de manutenção.",
+      "inventory": "Os monitores como estão agora: alvo sem credenciais, intervalo, regiões, rótulos, roteamento de alertas.",
+      "accessReview": "A revisão de acessos como está agora, com a data e o autor da última revisão concluída.",
+      "manifest": "Período, autor, versão do produto e o SHA-256 de cada arquivo."
+    }
   }
 }

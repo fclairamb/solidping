@@ -96,6 +96,7 @@
     "org.two_factor_requirement.enabled": "Zwei-Faktor-Pflicht aktiviert",
     "org.two_factor_requirement.disabled": "Zwei-Faktor-Pflicht deaktiviert",
     "org.access_review.completed": "Zugriffsprüfung abgeschlossen",
+    "org.evidence_pack.generated": "Nachweispaket erstellt",
     "org.audit_log.exported": "Audit-Protokoll exportiert",
     "auth.token_misuse": "Missbrauchsversuch mit Token",
     "auth.impersonation_started": "Identitätsübernahme gestartet",
