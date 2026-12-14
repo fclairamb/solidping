@@ -487,7 +487,7 @@ showcase-mqtt-listening: ## Record and publish the MQTT listening stills (needs 
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts mqtt-listening
 	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts --feature-stills mqtt-listening
 
-showcase-stills: ## Record only the three dashboard stills, in SHOWCASE_LOCALE (en, fr, de, es, zh)
+showcase-stills: ## Record only the three dashboard stills, in SHOWCASE_LOCALE (en, fr, de, es, zh, pt-BR)
 	@echo "Recording showcase stills (needs a FRESH SolidPing server)..."
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts setup-to-first-result
 	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts --stills-only
