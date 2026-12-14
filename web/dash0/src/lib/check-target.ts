@@ -1,8 +1,9 @@
 /**
  * The target a check probes, as shown in the checks list and the check
  * header: its Unix socket path when it dials one, else its `url` when it has
- * one, else its `host` followed by its `port` (`localhost:5432`). Types with
- * none of them (heartbeat, email, …) have none.
+ * one, else its `host` followed by its `port` (`localhost:5432`). An MQTT
+ * listening check has no broker settings of its own: its target is the topic
+ * it listens on. Types with none of them (heartbeat, email, …) have none.
  *
  * A socket check has no host (tcp, postgres, redis… keep the path in `socket`),
  * so it showed no target at all; an http check keeps its `url` for the request
@@ -22,7 +23,7 @@ export function checkTargetOf(config: Record<string, unknown> | undefined): stri
   if (typeof url === "string" && url) return url;
 
   const host = config?.host;
-  if (typeof host !== "string" || !host) return undefined;
+  if (typeof host !== "string" || !host) return listenedTopicOf(config);
 
   const port = portOf(config?.port);
   if (port === undefined || hasPort(host)) return host;
@@ -30,6 +31,13 @@ export function checkTargetOf(config: Record<string, unknown> | undefined): stri
   // A bare IPv6 literal needs brackets, or its port reads as one more group.
   const shown = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
   return `${shown}:${port}`;
+}
+
+/** The topic of a check that listens through a broker check (`mqtt-listen`). */
+function listenedTopicOf(config: Record<string, unknown> | undefined): string | undefined {
+  const topic = config?.topic;
+  if (typeof config?.brokerCheckUid !== "string" || !config.brokerCheckUid) return undefined;
+  return typeof topic === "string" && topic ? topic : undefined;
 }
 
 /** A usable port number from a config value (number or numeric string). */

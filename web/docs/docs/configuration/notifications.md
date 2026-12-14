@@ -904,6 +904,12 @@ home automation tools: Home Assistant, Node-RED, n8n.
 Incident events carry the webhook JSON. Topics, payloads and a Home Assistant example:
 [Home Assistant and Node-RED (MQTT)](../features/home-assistant-mqtt.md).
 
+### Also usable by checks
+
+An `mqtt` check can take its broker from this integration instead of repeating the broker URL,
+credentials and TLS option: see [the MQTT check](../features/check-types.md#mqtt). Such an
+integration cannot be deleted while checks use it.
+
 ## Matrix
 
 [Matrix](https://matrix.org) is an open, decentralized chat protocol — the standard for

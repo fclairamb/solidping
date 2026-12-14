@@ -45,6 +45,18 @@ describe("checkTargetOf", () => {
     ).toBe("/run/app.sock");
   });
 
+  it("shows the topic of an MQTT listening check", () => {
+    expect(
+      checkTargetOf({ brokerCheckUid: "b52261b4", topic: "greenhouse/+/temperature" }),
+    ).toBe("greenhouse/+/temperature");
+    // A topic alone is not a target: only a check that listens through a
+    // broker check has nothing else to show.
+    expect(checkTargetOf({ topic: "solidping/healthcheck" })).toBeUndefined();
+    expect(
+      checkTargetOf({ host: "mqtt.acme.com", port: 1883, topic: "solidping/healthcheck" }),
+    ).toBe("mqtt.acme.com:1883");
+  });
+
   it("has no target without url or host", () => {
     expect(checkTargetOf(undefined)).toBeUndefined();
     expect(checkTargetOf({ token: "abc" })).toBeUndefined();

@@ -111,9 +111,12 @@ type Handler struct {
 	entitlements *entitlements.Service
 	events       notifier.EventNotifier
 	// creds opens a cloud job's server-side credential envelope so it can be
-	// re-sealed to a claiming system agent (seal-at-claim). Never used on the
-	// org-agent path, which stays zero-decrypt.
-	creds   credentials.Service
+	// re-sealed to a claiming system agent (seal-at-claim). On the org-agent
+	// path it only opens the MQTT integration an mqtt check names.
+	creds credentials.Service
+	// cfg carries the integration policy applied to the MQTT integration an
+	// mqtt check names (issue #1410). nil allows every type.
+	cfg     *config.Config
 	regions *regions.Service
 	// nonces is the reconnect-replay guard. It is the SHARED (database-backed)
 	// one in production — see agentcrypto.NonceGuard for why a per-process
@@ -223,6 +226,7 @@ func NewHandler(
 		entitlements: entSvc,
 		events:       events,
 		creds:        creds,
+		cfg:          cfg,
 		regions:      regions.NewService(dbService),
 		nonces:       agentcrypto.NewStoredNonceGuard(dbService, db.ErrAgentNonceReplayed),
 		reseal:       reseal,
@@ -1504,6 +1508,10 @@ func (h *Handler) handleClaim(
 
 				continue
 			}
+		} else if sealErr := h.sealConnectionForOrgAgent(ctx, state.agent, job, &wireJob); sealErr != nil {
+			h.dropUnsealableJob(ctx, state, job, sealErr)
+
+			continue
 		}
 
 		// A tunneled job (`tunnelCheckUid` in its config) needs every hop of
@@ -1681,6 +1689,18 @@ func (h *Handler) sealJobForSystemAgent(
 		return refErr
 	}
 
+	// An mqtt check's connectionUid travels the same way (issue #1410): the
+	// broker settings of its integration go in the envelope, the reference
+	// stays in the wire config.
+	connOverlay, connErr := h.connectionOverlay(ctx, job)
+	if connErr != nil {
+		return connErr
+	}
+
+	for key, value := range connOverlay {
+		overlay[key] = value
+	}
+
 	sealed, err := h.sealSecretsFor(
 		ctx, agent, job.OrganizationUID, job.ConfigPrivate, overlay, "check", job.CheckUID)
 	if err != nil {
@@ -1688,6 +1708,71 @@ func (h *Handler) sealJobForSystemAgent(
 	}
 
 	wireJob.ConfigSealed = sealed
+
+	return nil
+}
+
+// connectionSource is what resolving an mqtt check's connectionUid reads.
+func (h *Handler) connectionSource() checkjobsvc.ConnectionSource {
+	return checkjobsvc.ConnectionSource{Store: h.dbService, Creds: h.creds, Config: h.cfg}
+}
+
+// connectionOverlay resolves the connectionUid of a job's config into the
+// broker settings of its MQTT integration (issue #1410). Empty for any job
+// without one.
+func (h *Handler) connectionOverlay(ctx context.Context, job *models.CheckJob) (map[string]any, error) {
+	return checkjobsvc.ConnectionOverlay(ctx, h.connectionSource(), job.OrganizationUID, job.Type, job.Config)
+}
+
+var (
+	// errConnectionWithSealedSecrets is a job that both names an MQTT
+	// integration and carries an envelope sealed at save: the server cannot
+	// add the integration's settings to an envelope it cannot open.
+	errConnectionWithSealedSecrets = errors.New(
+		"MQTT integration cannot be combined with credentials sealed for agents: remove them from the check")
+	// errConnectionNoAgentKey is an org agent with no sealing key to ship the
+	// integration's settings to.
+	errConnectionNoAgentKey = errors.New(
+		"MQTT integration settings cannot be sent to this agent: it has no sealing key, upgrade it")
+)
+
+// sealConnectionForOrgAgent ships the broker settings of an mqtt check's
+// integration to an organization's own agent (issue #1410). Such an agent
+// opens envelopes sealed to its own key, and the job of a check that takes its
+// broker from an integration carries no envelope of its own (its password is
+// the integration's), so the resolved settings are sealed to the agent here,
+// exactly as for a system agent. A job without connectionUid is untouched:
+// the zero-decrypt path of org agents stays as it is.
+func (h *Handler) sealConnectionForOrgAgent(
+	ctx context.Context, agent *models.Agent, job *models.CheckJob, wireJob *agentcrypto.AgentJob,
+) error {
+	overlay, err := h.connectionOverlay(ctx, job)
+	if err != nil {
+		return err
+	}
+
+	if len(overlay) == 0 {
+		return nil
+	}
+
+	if wireJob.ConfigSealed != nil && *wireJob.ConfigSealed != "" {
+		return errConnectionWithSealedSecrets
+	}
+
+	recipient := agent.SingleRecipientKey()
+	if recipient == "" {
+		return errConnectionNoAgentKey
+	}
+
+	sealed, sealErr := credentials.SealForRecipients([]string{recipient}, overlay)
+	if sealErr != nil {
+		h.logger.ErrorContext(ctx, "failed to seal MQTT integration settings for agent",
+			"error", sealErr, "check_uid", job.CheckUID, "agent", agent.UID)
+
+		return checkjobsvc.ErrSecretsUndecryptable
+	}
+
+	wireJob.ConfigSealed = &sealed
 
 	return nil
 }

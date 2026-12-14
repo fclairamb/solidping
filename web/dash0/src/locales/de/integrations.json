@@ -20,6 +20,7 @@
   "createFailed": "Erstellung fehlgeschlagen",
   "deleted": "Kanal gelöscht",
   "deleteFailed": "Löschen fehlgeschlagen",
+  "deleteInUse": "Diese Checks beziehen ihren Broker aus dieser Integration: {{checks}}. Ändern Sie sie, bevor Sie sie löschen.",
   "delete": "Kanal löschen",
   "cancel": "Abbrechen",
   "changeType": "Typ ändern",

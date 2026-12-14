@@ -1282,7 +1282,7 @@ func (h *Handler) handleDeleteError(writer http.ResponseWriter, request *http.Re
 		return h.WriteValidationError(writer, "Not available in the demo", []base.ValidationErrorField{
 			{Name: demoFieldName(err), Message: err.Error()},
 		})
-	case errors.Is(err, ErrTunnelInUse):
+	case errors.Is(err, ErrTunnelInUse), errors.Is(err, ErrBrokerCheckInUse):
 		return h.WriteErrorErr(
 			writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrOrganizationNotFound):

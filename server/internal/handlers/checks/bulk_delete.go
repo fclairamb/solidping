@@ -17,6 +17,7 @@ const (
 	BulkDeleteSkipInternal     = "internal"
 	BulkDeleteSkipManaged      = "managed"
 	BulkDeleteSkipTunnelInUse  = "tunnel_in_use"
+	BulkDeleteSkipBrokerInUse  = "broker_in_use"
 	BulkDeleteSkipError        = "error"
 	bulkDeleteManagedDetail    = "managed by a config-as-code apply: the next apply would recreate it"
 	bulkDeleteInternalDetail   = "internal checks cannot be deleted"
@@ -138,6 +139,8 @@ func (s *Service) bulkDeleteOne(
 			return skip(BulkDeleteSkipReadOnly, bulkDeleteReadOnlyDetail)
 		case errors.Is(guardErr, ErrTunnelInUse):
 			return skip(BulkDeleteSkipTunnelInUse, guardErr.Error())
+		case errors.Is(guardErr, ErrBrokerCheckInUse):
+			return skip(BulkDeleteSkipBrokerInUse, guardErr.Error())
 		default:
 			return skip(BulkDeleteSkipError, bulkDeleteGenericErrDetail)
 		}
