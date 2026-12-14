@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,15 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   JsonAssertionEditor,
   type AssertionNode,
@@ -546,7 +556,14 @@ function KafkaFields({ state, onChange }: CheckTypeFieldsProps<KafkaState>) {
 }
 
 // ── MQTT ──
+/** Where an mqtt check takes its broker from (issue #1410). */
+export type MqttBrokerSource = "settings" | "integration";
+
 export interface MqttState {
+  brokerSource: MqttBrokerSource;
+  // The MQTT integration whose broker URL, credentials and TLS option the
+  // check uses, when brokerSource is "integration".
+  connectionUid: string;
   host: string;
   port: string;
   username: string;
@@ -563,6 +580,9 @@ export interface MqttState {
   verifySsl: boolean;
   // One JSONPath per line; when set, results keep only these values.
   outputPaths: string;
+  // Keep the connection open between runs, so that listening checks can use
+  // it (spec 2026-12-13-07).
+  shareConnection: boolean;
 }
 
 function seedMqttAssertions(config: CheckConfig): AssertionNode | null {
@@ -574,6 +594,7 @@ function seedMqttAssertions(config: CheckConfig): AssertionNode | null {
 export const mqttModule: CheckTypeModule<MqttState> = {
   types: ["mqtt"],
   ownedKeys: [
+    "connectionUid",
     "host",
     "port",
     "username",
@@ -587,8 +608,14 @@ export const mqttModule: CheckTypeModule<MqttState> = {
     "jsonPathAssertions",
     "verifySsl",
     "outputPaths",
+    "shareConnection",
   ],
   fromConfig: (config) => ({
+    brokerSource: getConfigField(config, "connectionUid")
+      ? "integration"
+      : "settings",
+    connectionUid: getConfigField(config, "connectionUid"),
+    shareConnection: config.shareConnection === true,
     host: getConfigField(config, "host"),
     port: getConfigField(config, "port"),
     username: getConfigField(config, "username"),
@@ -607,14 +634,30 @@ export const mqttModule: CheckTypeModule<MqttState> = {
   }),
   toConfig: (state) => {
     const cfg: CheckConfig = {};
-    if (state.host) cfg.host = state.host;
-    if (state.port) cfg.port = parseInt(state.port, 10);
-    if (state.username) cfg.username = state.username;
-    if (state.password) cfg.password = state.password;
+    let errors: FieldErrors;
+    if (state.brokerSource === "integration") {
+      // The integration holds the broker settings: the server refuses them
+      // next to connectionUid, so none is saved.
+      if (state.connectionUid) cfg.connectionUid = state.connectionUid;
+      errors = state.connectionUid
+        ? []
+        : [
+            {
+              name: "connectionUid",
+              message: validationMessage("mqttConnectionRequired"),
+            },
+          ];
+    } else {
+      if (state.host) cfg.host = state.host;
+      if (state.port) cfg.port = parseInt(state.port, 10);
+      if (state.username) cfg.username = state.username;
+      if (state.password) cfg.password = state.password;
+      if (state.tls) cfg.tls = true;
+      if (state.tls && !state.verifySsl) cfg.verifySsl = false;
+      errors = hostRequired(state.host);
+    }
     if (state.topic) cfg.topic = state.topic;
-    if (state.tls) cfg.tls = true;
-    if (state.tls && !state.verifySsl) cfg.verifySsl = false;
-    const errors = hostRequired(state.host);
+    if (state.shareConnection) cfg.shareConnection = true;
     if (state.subscribe) {
       cfg.mode = "subscribe";
       if (state.requestTopic) cfg.requestTopic = state.requestTopic;
@@ -643,6 +686,115 @@ export const mqttModule: CheckTypeModule<MqttState> = {
 };
 
 function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>) {
+  const { t } = useTranslation("checks");
+  const integration = state.brokerSource === "integration";
+  return (
+    <>
+      <div className="space-y-2">
+        <Label>{t("messaging.mqttBroker")}</Label>
+        <div>
+          <SegmentedControl<MqttBrokerSource>
+            value={state.brokerSource}
+            onValueChange={(brokerSource) => onChange({ ...state, brokerSource })}
+            aria-label={t("messaging.mqttBroker")}
+            data-testid="check-mqtt-broker-source"
+            options={[
+              {
+                value: "settings",
+                label: t("messaging.mqttBrokerSettings"),
+                testId: "check-mqtt-broker-settings",
+              },
+              {
+                value: "integration",
+                label: t("messaging.mqttBrokerIntegration"),
+                testId: "check-mqtt-broker-integration",
+              },
+            ]}
+          />
+        </div>
+      </div>
+      {integration ? (
+        <MqttIntegrationPicker
+          state={state}
+          onChange={onChange}
+          errors={errors}
+        />
+      ) : (
+        <MqttBrokerSettingsFields
+          state={state}
+          onChange={onChange}
+          errors={errors}
+        />
+      )}
+      <MqttTopicFields state={state} onChange={onChange} errors={errors} />
+    </>
+  );
+}
+
+function MqttIntegrationPicker({
+  state,
+  onChange,
+  errors,
+}: CheckTypeFieldsProps<MqttState>) {
+  const { t } = useTranslation("checks");
+  const { org, connections } = useCheckFormFields();
+  const mqttConnections = (connections ?? []).filter((c) => c.type === "mqtt");
+  const error = getFieldError(errors, "connectionUid");
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="mqttConnectionUid">{t("messaging.mqttIntegration")}</Label>
+      {mqttConnections.length === 0 ? (
+        <Alert data-testid="check-mqtt-no-integration">
+          <AlertDescription>
+            {t("messaging.mqttNoIntegrations")}{" "}
+            <Link
+              to="/orgs/$org/integrations"
+              params={{ org }}
+              className="underline"
+              data-testid="check-mqtt-create-integration-link"
+            >
+              {t("messaging.mqttCreateIntegration")}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Select
+          value={state.connectionUid}
+          onValueChange={(connectionUid) => onChange({ ...state, connectionUid })}
+        >
+          <SelectTrigger
+            id="mqttConnectionUid"
+            className={cn(error && "border-destructive")}
+            data-testid="check-mqtt-connection-select"
+          >
+            <SelectValue placeholder={t("messaging.mqttIntegration")} />
+          </SelectTrigger>
+          <SelectContent>
+            {mqttConnections.map((c) => (
+              <SelectItem
+                key={c.uid}
+                value={c.uid}
+                data-testid={`check-mqtt-connection-option-${c.uid}`}
+              >
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground">
+        {t("messaging.mqttIntegrationHelp")}
+      </p>
+    </div>
+  );
+}
+
+function MqttBrokerSettingsFields({
+  state,
+  onChange,
+  errors,
+}: CheckTypeFieldsProps<MqttState>) {
   const { t } = useTranslation("checks");
   return (
     <>
@@ -708,29 +860,6 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
           />
         </div>
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="topic">
-          {state.subscribe
-            ? t("messaging.mqttSubscribeTopic")
-            : t("messaging.topicOptional")}
-        </Label>
-        <Input
-          id="topic"
-          type="text"
-          placeholder={
-            state.subscribe ? "device/SERIAL/report" : "solidping/healthcheck"
-          }
-          value={state.topic}
-          onChange={(e) => onChange({ ...state, topic: e.target.value })}
-          className={cn(getFieldError(errors, "topic") && "border-destructive")}
-          data-testid="check-topic-input"
-        />
-        {getFieldError(errors, "topic") && (
-          <p className="text-xs text-destructive">
-            {getFieldError(errors, "topic")}
-          </p>
-        )}
-      </div>
       <div className="space-y-3">
         <label className="flex items-center gap-2">
           <Checkbox
@@ -756,6 +885,41 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
         {state.tls && !state.verifySsl && (
           <p className="text-xs text-yellow-700 dark:text-yellow-400">
             {t("grpc.tlsSkipVerifyWarning")}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function MqttTopicFields({
+  state,
+  onChange,
+  errors,
+}: CheckTypeFieldsProps<MqttState>) {
+  const { t } = useTranslation("checks");
+  return (
+    <>
+      <div className="space-y-2">
+        <Label htmlFor="topic">
+          {state.subscribe
+            ? t("messaging.mqttSubscribeTopic")
+            : t("messaging.topicOptional")}
+        </Label>
+        <Input
+          id="topic"
+          type="text"
+          placeholder={
+            state.subscribe ? "device/SERIAL/report" : "solidping/healthcheck"
+          }
+          value={state.topic}
+          onChange={(e) => onChange({ ...state, topic: e.target.value })}
+          className={cn(getFieldError(errors, "topic") && "border-destructive")}
+          data-testid="check-topic-input"
+        />
+        {getFieldError(errors, "topic") && (
+          <p className="text-xs text-destructive">
+            {getFieldError(errors, "topic")}
           </p>
         )}
       </div>
@@ -854,6 +1018,32 @@ function MqttFields({ state, onChange, errors }: CheckTypeFieldsProps<MqttState>
               </p>
             </div>
           </>
+        )}
+      </div>
+      <div className="space-y-1 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id="mqtt-share-connection"
+            checked={state.shareConnection}
+            onCheckedChange={(shareConnection) =>
+              onChange({ ...state, shareConnection })
+            }
+            data-testid="check-mqtt-share-connection-switch"
+          />
+          <Label htmlFor="mqtt-share-connection">
+            {t("messaging.mqttShareConnection")}
+          </Label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("messaging.mqttShareConnectionHelp")}
+        </p>
+        {getFieldError(errors, "shareConnection") && (
+          <p
+            className="text-xs text-destructive"
+            data-testid="check-mqtt-share-connection-error"
+          >
+            {getFieldError(errors, "shareConnection")}
+          </p>
         )}
       </div>
     </>

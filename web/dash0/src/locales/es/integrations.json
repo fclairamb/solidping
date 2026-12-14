@@ -20,6 +20,7 @@
   "createFailed": "No se pudo crear",
   "deleted": "Canal eliminado",
   "deleteFailed": "No se pudo eliminar",
+  "deleteInUse": "Estos checks toman su broker de esta integración: {{checks}}. Cámbialos antes de eliminarla.",
   "delete": "Eliminar canal",
   "cancel": "Cancelar",
   "changeType": "Cambiar tipo",

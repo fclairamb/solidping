@@ -61,10 +61,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DemoReadOnlyNote } from "@/components/shared/demo-read-only-note";
 import { cn } from "@/lib/utils";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
-import {
-  IntegrationsAdminOnlyNote,
-  isPermissionDenied,
-} from "@/components/integrations/admin-only-note";
+import { IntegrationsAdminOnlyNote } from "@/components/integrations/admin-only-note";
+import { integrationDeleteErrorMessage } from "@/components/integrations/delete-error";
 import { hasNotifiableIntegration } from "@/lib/onboarding-checklist";
 import { buildEmailAlertsWandPayload } from "@/lib/onboarding-wand";
 
@@ -129,12 +127,7 @@ function IntegrationsListPage() {
         toast.success(t("deleted", "Integration deleted"));
         setPendingDelete(null);
       },
-      onError: (err) =>
-        toast.error(
-          isPermissionDenied(err)
-            ? t("permissionDenied", { ns: "common" })
-            : t("deleteFailed", "Delete failed"),
-        ),
+      onError: (err) => toast.error(integrationDeleteErrorMessage(err, t)),
     });
   };
 

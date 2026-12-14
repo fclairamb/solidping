@@ -35,6 +35,8 @@ export const PERIOD_STEP_SECONDS = [
  *
  * The private-location liveness monitor (spec 2026-09-25-05) is passive too:
  * SolidPing evaluates it from the location's agents, never inside a region.
+ * So is an MQTT listening check (spec 2026-12-13-07): its messages arrive on
+ * the connection its broker check keeps, and that check is the one counted.
  *
  * This is dash0's ONE definition of "passive" (spec 2026-09-25-04): the check
  * form (which hides the region picker for these types, since they are
@@ -42,7 +44,12 @@ export const PERIOD_STEP_SECONDS = [
  * detail page import it rather than keep their own copy.
  */
 export function isPassiveCheckType(type?: string | null): boolean {
-  return type === "heartbeat" || type === "email" || type === "private-location";
+  return (
+    type === "heartbeat" ||
+    type === "email" ||
+    type === "private-location" ||
+    type === "mqtt-listen"
+  );
 }
 
 /**

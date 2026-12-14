@@ -196,6 +196,11 @@ func (h *Handler) DeleteIntegration(writer http.ResponseWriter, req *http.Reques
 	}
 
 	if err := h.svc.DeleteIntegration(req.Context(), orgSlug, connectionUID); err != nil {
+		// Checks take their broker from it (issue #1410): the message names them.
+		if errors.Is(err, ErrIntegrationInUse) {
+			return h.WriteError(writer, http.StatusConflict, base.ErrorCodeConflict, err.Error())
+		}
+
 		return h.handleError(writer, req, err)
 	}
 

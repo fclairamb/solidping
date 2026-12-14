@@ -111,6 +111,7 @@ import type { CrawlState } from "./crawl";
 import { pluginModule } from "./plugin";
 import { systemdModule } from "./systemd";
 import { hostModule } from "./host";
+import { mqttListenModule } from "./mqtt-listen";
 
 // Widen a concrete `CheckTypeModule<S>` to the registry's `unknown` state type.
 // The form only ever pairs a module with the `configState` it produced, so the
@@ -142,6 +143,7 @@ const modules: CheckTypeModule[] = [
   entry(grpcModule),
   entry(kafkaModule),
   entry(mqttModule),
+  entry(mqttListenModule),
   entry(a2sModule),
   entry(minecraftModule),
   entry(snmpModule),

@@ -604,6 +604,7 @@ const (
 	CheckTypeMinecraft       CheckType = "minecraft"
 	CheckTypeMongodb         CheckType = "mongodb"
 	CheckTypeMqtt            CheckType = "mqtt"
+	CheckTypeMqttListen      CheckType = "mqtt-listen"
 	CheckTypeMssql           CheckType = "mssql"
 	CheckTypeMysql           CheckType = "mysql"
 	CheckTypeNtp             CheckType = "ntp"
@@ -681,6 +682,8 @@ func (e CheckType) Valid() bool {
 	case CheckTypeMongodb:
 		return true
 	case CheckTypeMqtt:
+		return true
+	case CheckTypeMqttListen:
 		return true
 	case CheckTypeMssql:
 		return true
@@ -949,6 +952,7 @@ const (
 	CheckListItemTypeMinecraft       CheckListItemType = "minecraft"
 	CheckListItemTypeMongodb         CheckListItemType = "mongodb"
 	CheckListItemTypeMqtt            CheckListItemType = "mqtt"
+	CheckListItemTypeMqttListen      CheckListItemType = "mqtt-listen"
 	CheckListItemTypeMssql           CheckListItemType = "mssql"
 	CheckListItemTypeMysql           CheckListItemType = "mysql"
 	CheckListItemTypeNtp             CheckListItemType = "ntp"
@@ -1026,6 +1030,8 @@ func (e CheckListItemType) Valid() bool {
 	case CheckListItemTypeMongodb:
 		return true
 	case CheckListItemTypeMqtt:
+		return true
+	case CheckListItemTypeMqttListen:
 		return true
 	case CheckListItemTypeMssql:
 		return true
@@ -1285,6 +1291,7 @@ const (
 	CreateCheckRequestTypeMinecraft       CreateCheckRequestType = "minecraft"
 	CreateCheckRequestTypeMongodb         CreateCheckRequestType = "mongodb"
 	CreateCheckRequestTypeMqtt            CreateCheckRequestType = "mqtt"
+	CreateCheckRequestTypeMqttListen      CreateCheckRequestType = "mqtt-listen"
 	CreateCheckRequestTypeMssql           CreateCheckRequestType = "mssql"
 	CreateCheckRequestTypeMysql           CreateCheckRequestType = "mysql"
 	CreateCheckRequestTypeNtp             CreateCheckRequestType = "ntp"
@@ -1362,6 +1369,8 @@ func (e CreateCheckRequestType) Valid() bool {
 	case CreateCheckRequestTypeMongodb:
 		return true
 	case CreateCheckRequestTypeMqtt:
+		return true
+	case CreateCheckRequestTypeMqttListen:
 		return true
 	case CreateCheckRequestTypeMssql:
 		return true
@@ -3967,6 +3976,7 @@ const (
 	UpsertCheckRequestTypeMinecraft       UpsertCheckRequestType = "minecraft"
 	UpsertCheckRequestTypeMongodb         UpsertCheckRequestType = "mongodb"
 	UpsertCheckRequestTypeMqtt            UpsertCheckRequestType = "mqtt"
+	UpsertCheckRequestTypeMqttListen      UpsertCheckRequestType = "mqtt-listen"
 	UpsertCheckRequestTypeMssql           UpsertCheckRequestType = "mssql"
 	UpsertCheckRequestTypeMysql           UpsertCheckRequestType = "mysql"
 	UpsertCheckRequestTypeNtp             UpsertCheckRequestType = "ntp"
@@ -4044,6 +4054,8 @@ func (e UpsertCheckRequestType) Valid() bool {
 	case UpsertCheckRequestTypeMongodb:
 		return true
 	case UpsertCheckRequestTypeMqtt:
+		return true
+	case UpsertCheckRequestTypeMqttListen:
 		return true
 	case UpsertCheckRequestTypeMssql:
 		return true
@@ -4366,6 +4378,7 @@ func (e RotateAgentSealingKey202JSONResponseBodyStatus) Valid() bool {
 
 // Defines values for BulkDeleteChecks200JSONResponseBodySkippedCode.
 const (
+	BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse BulkDeleteChecks200JSONResponseBodySkippedCode = "broker_in_use"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeError       BulkDeleteChecks200JSONResponseBodySkippedCode = "error"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeInternal    BulkDeleteChecks200JSONResponseBodySkippedCode = "internal"
 	BulkDeleteChecks200JSONResponseBodySkippedCodeManaged     BulkDeleteChecks200JSONResponseBodySkippedCode = "managed"
@@ -4377,6 +4390,8 @@ const (
 // Valid indicates whether the value is a known member of the BulkDeleteChecks200JSONResponseBodySkippedCode enum.
 func (e BulkDeleteChecks200JSONResponseBodySkippedCode) Valid() bool {
 	switch e {
+	case BulkDeleteChecks200JSONResponseBodySkippedCodeBrokerInUse:
+		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeError:
 		return true
 	case BulkDeleteChecks200JSONResponseBodySkippedCodeInternal:
@@ -4637,6 +4652,24 @@ func (e ListEventsParamsOrder) Valid() bool {
 	case ListEventsParamsOrderAsc:
 		return true
 	case ListEventsParamsOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportEventsParamsFormat.
+const (
+	ExportEventsParamsFormatCsv    ExportEventsParamsFormat = "csv"
+	ExportEventsParamsFormatNdjson ExportEventsParamsFormat = "ndjson"
+)
+
+// Valid indicates whether the value is a known member of the ExportEventsParamsFormat enum.
+func (e ExportEventsParamsFormat) Valid() bool {
+	switch e {
+	case ExportEventsParamsFormatCsv:
+		return true
+	case ExportEventsParamsFormatNdjson:
 		return true
 	default:
 		return false
@@ -9999,9 +10032,12 @@ type SchedulingRegionSizing struct {
 	RecommendedCapacity *int `json:"recommendedCapacity,omitempty"`
 
 	// Region Job region; empty for region-less jobs.
-	Region  *string                        `json:"region,omitempty"`
-	Verdict *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
-	Workers *int                           `json:"workers,omitempty"`
+	Region *string `json:"region,omitempty"`
+
+	// SlowPeakBusy Busiest second of the slow-lane checks alone, which may not use the fastLaneReserved runners.
+	SlowPeakBusy *float32                       `json:"slowPeakBusy,omitempty"`
+	Verdict      *SchedulingRegionSizingVerdict `json:"verdict,omitempty"`
+	Workers      *int                           `json:"workers,omitempty"`
 }
 
 // SchedulingRegionSizingVerdict defines model for SchedulingRegionSizing.Verdict.
@@ -11526,7 +11562,7 @@ type ValidateCheckResponse struct {
 	// Valid False exactly when `fields` is non-empty. Warnings never make a configuration invalid.
 	Valid bool `json:"valid"`
 
-	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email) are exempt from it.
+	// Warnings Advisory, per-field notes that do NOT make the configuration invalid — `valid` stays true and the write path accepts it. `REGION_NO_IPV6` / `REGION_NO_BROWSER` report a region whose live workers advertise no IPv6 egress or no headless Chrome; those are deliberately warnings and never rejections, because the advertised capability lags reality and the run-time probe is the authority. `ORG_RATE_OVER_LIMIT` on the `period` field reports that the proposed period/regions would put the organization's scheduled checks-per-minute demand over its `maxChecksPerMinute` cap, so some executions would be skipped; it never blocks, precisely because an over-limit organization has to be able to edit its way back under the cap. Passive check types (heartbeat, email, mqtt-listen) are exempt from it. `LISTEN_PERIOD_TIGHT` on the `period` field of an `mqtt-listen` check reports a period shorter than three periods of its broker check: messages are recorded when the broker check runs, so a tight period alerts on one late run.
 	Warnings *[]ValidationErrorField `json:"warnings,omitempty"`
 }
 
@@ -12247,6 +12283,36 @@ type ListEventsParams struct {
 
 // ListEventsParamsOrder defines parameters for ListEvents.
 type ListEventsParamsOrder string
+
+// ExportEventsParams defines parameters for ExportEvents.
+type ExportEventsParams struct {
+	// Format Output format (required unless the Accept header names one)
+	Format *ExportEventsParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Since Start of the period (RFC 3339)
+	Since time.Time `form:"since" json:"since"`
+
+	// Until End of the period (RFC 3339), defaults to now
+	Until *time.Time `form:"until,omitempty" json:"until,omitempty"`
+
+	// Type Filter by category (comma-separated family prefixes)
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// EventType Filter by event type (comma-separated)
+	EventType    *string `form:"eventType,omitempty" json:"eventType,omitempty"`
+	ActorUserUid *string `form:"actorUserUid,omitempty" json:"actorUserUid,omitempty"`
+	TargetType   *string `form:"targetType,omitempty" json:"targetType,omitempty"`
+	TargetUid    *string `form:"targetUid,omitempty" json:"targetUid,omitempty"`
+
+	// Target Target UID or part of its name
+	Target *string `form:"target,omitempty" json:"target,omitempty"`
+
+	// SourceIp Filter by client address (admins and owners only)
+	SourceIp *string `form:"sourceIp,omitempty" json:"sourceIp,omitempty"`
+}
+
+// ExportEventsParamsFormat defines parameters for ExportEvents.
+type ExportEventsParamsFormat string
 
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
@@ -14219,6 +14285,8 @@ type ClientInterface interface {
 
 	// DeleteChannel Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 	DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14360,7 +14428,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecksWithBody Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -14369,7 +14437,7 @@ type ClientInterface interface {
 
 	// BulkDeleteChecks Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -15094,6 +15162,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExportEvents Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -18905,6 +18980,8 @@ func (c *Client) CreateChannel(ctx context.Context, org OrgPath, body CreateChan
 
 // DeleteChannel Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
 func (c *Client) DeleteChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteChannelRequest(c.Server, org, uid)
@@ -19236,7 +19313,7 @@ func (c *Client) GetOrgCheckConfigSchema(ctx context.Context, org OrgPath, pType
 
 // BulkDeleteChecksWithBody Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type.
 //
@@ -19255,7 +19332,7 @@ func (c *Client) BulkDeleteChecksWithBody(ctx context.Context, org OrgPath, cont
 
 // BulkDeleteChecks Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20869,6 +20946,23 @@ func (c *Client) RotateEventFeed(ctx context.Context, org OrgPath, uid EventFeed
 // Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 func (c *Client) ListEvents(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExportEvents Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExportEventsRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32876,6 +32970,171 @@ func NewListEventsRequest(server string, org OrgPath, params *ListEventsParams) 
 	return req, nil
 }
 
+// NewExportEventsRequest constructs an http.Request for the ExportEvents method
+func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/events/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "since", params.Since, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Until != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "until", *params.Until, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.EventType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "eventType", *params.EventType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActorUserUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "actorUserUid", *params.ActorUserUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetType", *params.TargetType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TargetUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "targetUid", *params.TargetUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Target != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target", *params.Target, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SourceIp != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sourceIp", *params.SourceIp, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportManifestRequest constructs an http.Request for the ExportManifest method
 func NewExportManifestRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -44451,6 +44710,8 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteChannelWithResponse Delete a notification channel
 	//
+	// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -44614,7 +44875,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -44623,7 +44884,7 @@ type ClientWithResponsesInterface interface {
 
 	// BulkDeleteChecksWithResponse Delete several checks at once
 	//
-	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+	// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -45442,6 +45703,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events (the `ListEvents` operationId).
 	ListEventsWithResponse(ctx context.Context, org OrgPath, params *ListEventsParams, reqEditors ...RequestEditorFn) (*ListEventsResult, error)
+
+	// ExportEventsWithResponse Export the audit log
+	//
+	// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
@@ -51058,6 +51328,8 @@ type DeleteChannelResult struct {
 	JSON403 *Forbidden
 	// JSON404 the response for an HTTP 404 `application/json` response
 	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
 }
 
 // GetJSON401 returns the response for an HTTP 401 `application/json` response
@@ -51073,6 +51345,11 @@ func (r DeleteChannelResult) GetJSON403() *Forbidden {
 // GetJSON404 returns the response for an HTTP 404 `application/json` response
 func (r DeleteChannelResult) GetJSON404() *NotFound {
 	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteChannelResult) GetJSON409() *Conflict {
+	return r.JSON409
 }
 
 // GetBody returns the raw response body bytes
@@ -56095,6 +56372,61 @@ func (r ListEventsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExportEventsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExportEventsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExportEventsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExportEventsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExportEventsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExportEventsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExportEventsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExportEventsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -69732,6 +70064,8 @@ func (c *ClientWithResponses) CreateChannelWithResponse(ctx context.Context, org
 
 // DeleteChannelWithResponse Delete a notification channel
 //
+// Refused with 409 CONFLICT, naming the checks in the title, when mqtt checks take their broker from this MQTT integration (`connectionUid`).
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/channels/{uid} (the `DeleteChannel` operationId).
@@ -70009,7 +70343,7 @@ func (c *ClientWithResponses) GetOrgCheckConfigSchemaWithResponse(ctx context.Co
 
 // BulkDeleteChecksWithBodyWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -70024,7 +70358,7 @@ func (c *ClientWithResponses) BulkDeleteChecksWithBodyWithResponse(ctx context.C
 
 // BulkDeleteChecksWithResponse Delete several checks at once
 //
-// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
+// Deletes the checks of `checkUids` with the rules of a single check delete (spec 2026-11-21-03). Per-check: a check that cannot be deleted is reported in `skipped` with a code and the others are still deleted. Codes: `not_found` (also a check of another organization), `read_only` (demo), `internal`, `managed` (carries the `solidping-managed` label, the next apply would recreate it), `tunnel_in_use`, `broker_in_use` (an `mqtt` check that `mqtt-listen` checks listen through), `error`. `dryRun` evaluates every check and deletes nothing. Same permission as a single delete.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -71381,6 +71715,21 @@ func (c *ClientWithResponses) ListEventsWithResponse(ctx context.Context, org Or
 		return nil, err
 	}
 	return ParseListEventsResult(rsp)
+}
+
+// ExportEventsWithResponse Export the audit log
+//
+// Streams the organization's events over a period as a CSV or NDJSON attachment (ISO 27001 A.8.15), oldest first. Takes the same filters as the event list, with the same visibility rules (non-admins do not get the authentication family, IP addresses or user agents, and `sourceIp` is ignored for them). `since` is required and `until` defaults to now; the window is at most 366 days. The format comes from `format`, else from the `Accept` header (`text/csv`, `application/x-ndjson`). Each export is itself recorded as an `org.audit_log.exported` event. Exempt from the request timeout.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
+func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error) {
+	rsp, err := c.ExportEvents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExportEventsResult(rsp)
 }
 
 // ExportManifestWithResponse Export every kind as one manifest
@@ -77802,6 +78151,13 @@ func ParseDeleteChannelResult(rsp *http.Response) (*DeleteChannelResult, error) 
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	}
 
 	return response, nil
@@ -81508,6 +81864,46 @@ func ParseListEventsResult(rsp *http.Response) (*ListEventsResult, error) {
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExportEventsResult parses an HTTP response from a ExportEventsWithResponse call
+func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExportEventsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
