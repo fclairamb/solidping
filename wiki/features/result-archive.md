@@ -5,7 +5,7 @@ files (`github.com/fclairamb/vortex-go`, pure Go) through the generic file
 storage. Off by default (`archive.enabled`, `SP_ARCHIVE_ENABLED`); with it off,
 nothing is written and compaction is unchanged. Spec
 `2026-11-25-01-vortex-archive-on-compaction`. Operator doc:
-`web/docs/docs/configuration/result-archive.md`.
+`solidping-docs/docs/configuration/result-archive.md`.
 
 ## Where the code is
 

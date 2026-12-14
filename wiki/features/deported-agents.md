@@ -7,7 +7,7 @@ without the customer opening a single inbound firewall port.
 
 Shipped in **v0.5.0** (spec
 [`2026-07-16-02-per-org-deported-agent-websocket`](../../specs/done/2026/07/2026-07-16-02-per-org-deported-agent-websocket.md)).
-User-facing docs: [`web/docs/docs/features/private-locations.md`](../../web/docs/docs/features/private-locations.md).
+User-facing docs: [`solidping-docs/docs/features/private-locations.md`](https://github.com/fclairamb/solidping-docs/blob/main/docs/features/private-locations.md).
 
 > **Naming.** "Deported agent" is the internal/engineering term; the dashboard and
 > public docs say **private location**. They are the same thing. The region a
@@ -108,7 +108,7 @@ The steady-state deployment then runs from `SP_AGENT_KEYS` alone
 **stateless**: no volume to pin it to a node, nothing to migrate, nothing to
 lose on recreate. That is the recommendation, and what our own production
 deployment runs. The full sequence is in the public doc's
-[Kubernetes section](../../web/docs/docs/features/private-locations.md#kubernetes).
+[Kubernetes section](https://github.com/fclairamb/solidping-docs/blob/main/docs/features/private-locations.md#kubernetes).
 Load-bearing details that are easy to miss:
 
 - `securityContext.fsGroup: 65532` on the **enrollment** Pod — distroless

@@ -125,7 +125,7 @@ func (r *EscalationStepJobRun) pageWhatsApp(
 // The base URL deliberately lives in the approved template rather than in
 // config: a WhatsApp URL button takes a fixed prefix plus one variable, so a
 // template is not portable across installations and each one creates its own
-// (see web/docs/docs/configuration/whatsapp.md).
+// (see solidping-docs/docs/configuration/whatsapp.md).
 //
 // Returns "" when the org slug or check UID is unknown, which makes the caller
 // send with no button at all — a link pointing at the wrong place is worse than

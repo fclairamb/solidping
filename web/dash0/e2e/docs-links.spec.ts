@@ -5,8 +5,7 @@ import { test, expect, API_BASE, mockSloCoverage, type Page } from "./fixtures";
 // genuinely relevant docs page exists — never a forced link to /docs/intro.
 //
 // Which page links where is a hard-coded href, pinned without a browser by
-// src/docs-links.test.ts (per-page hrefs, the unmapped Jobs page, and every
-// target being a real docs page) and src/components/shared/page-header.test.tsx
+// src/docs-links.test.ts (per-page hrefs and the unmapped Jobs page) and src/components/shared/page-header.test.tsx
 // (PageHeader renders `docsHref` as the link, and nothing without it). What
 // stays here is the one link computed at runtime: the per-type anchor on the
 // check detail page.

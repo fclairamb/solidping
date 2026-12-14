@@ -3323,7 +3323,7 @@ func (s *Server) serveEmbedWidgetV1(writer http.ResponseWriter, req *http.Reques
 }
 
 // demoShortcutLocation is the canonical published link the /demo shortcut
-// redirects to (see web/docs/docs/intro.md and configuration/index.md). The
+// redirects to (see solidping-docs/docs/intro.md and configuration/index.md). The
 // incoming request's query string is never forwarded: a stray ?returnTo= on a
 // demo link is ignored by the auto-login anyway (web/dash0/src/routes/login.tsx).
 const demoShortcutLocation = config.DashboardBasePath + "/login?demo=true"

@@ -7,15 +7,13 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
 - **Dashboard**: React + TanStack Router (see `web/dash0/AGENTS.md` for details)
 - **Infrastructure**: Docker Compose with PostgreSQL for monitoring data storage
 - **Monitoring**: Multi-protocol ping/health checking with distributed worker system
-- **Docs site**: Docusaurus in `web/docs/` (baseUrl `/`).
-  - Published as a static site on `https://docs.solidping.io` (GitHub Pages, `.github/workflows/docs-deploy.yml`, on each release tag). It is not embedded in the binary.
-  - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`). Link `docs.solidping.io` in new text.
-  - The API reference is generated at build from `server/internal/app/openapi/openapi.yaml`. The OpenAPI explorer is at `/openapi`.
-  - `/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
-  - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`, at the root of the docs site. The server's `/llms.txt` and `/llms-full.txt` redirect to them.
+- **Docs site**: its sources are **not in this repository**. They live in [`fclairamb/solidping-docs`](https://github.com/fclairamb/solidping-docs) (Docusaurus, published on `https://docs.solidping.io`).
+  - Every documentation change (a page, an image, a translation, the sidebar) is a pull request on `fclairamb/solidping-docs`, never here. A user-visible change in this repo needs its docs PR there (checkout expected at `../solidping-docs`).
+  - That repo builds the API reference from `server/internal/app/openapi/openapi.yaml` and the `/changelog` page from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`), both read at the release tag it pins. They reach the site at the next release, not at merge.
+  - Nothing here checks the docs pages any more: when a default, an anchor, a check-type count or a documented example changes, update the page by hand.
+  - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`), and `/llms.txt` / `/llms-full.txt` redirect to the docs site. Link `docs.solidping.io` in new text. The OpenAPI explorer stays in the binary at `/openapi`.
   - The marketing site (`www.solidping.io`) is the separate `solidping-website` repo. Internal engineering notes live in `wiki/`.
-  - Never put competitor comparisons in the docs site. They go in `wiki/competitors/` (one `{name}.md` each, indexed in `wiki/README.md`).
-  - The only competitor-facing pages in `web/docs/` are the `migrate-from-*.md` import guides.
+  - Never put competitor comparisons in the docs site. They go in `wiki/competitors/` (one `{name}.md` each, indexed in `wiki/README.md`). The only competitor-facing pages of the docs site are the `migrate-from-*.md` import guides.
 
 ## Development workflow
 Laptop only: if a server already runs on port 4000, apply code changes directly (`make dev` / `make dev-test` hot-reload). Never stop or `pkill` that devloop: run anything else on another port and kill it by PID. `rtk` prefixes, the k8xp VPN and `gopass` are user-global setup, not part of the repo. The maintainer's dev instance (`solidping.k8xp.com`) and the prod fleet are operated from the private `k8xp` repo (`k8s/solidping/OPERATIONS.md`). When a git answer gates a decision (current branch, did a merge land), check it with plain `git`: `rtk git` has reported stale and even invented branch names. Sandboxes and Claude cloud sessions: see [Without Docker](#without-docker-cloud-sessions-ci-like-sandboxes).
@@ -89,7 +87,7 @@ Frontend rules:
 - 401: redirect to login with `?returnTo={currentPath}`. 403: show "Permission Denied", never redirect (causes loops). See `wiki/conventions/frontend-errors.md`.
 - Editing always navigates to a dedicated route (`/<resource>/new`, `/<resource>/$id`) — never in a modal dialog.
 - Row actions: prefer two ghost icon buttons (`Pencil` / `Trash2`) over a `MoreVertical` menu.
-- Every page runs under a Content-Security-Policy (spec 2026-09-25-28, `server/internal/securityheaders`, docs `web/docs/docs/configuration/security-headers.md`).
+- Every page runs under a Content-Security-Policy (spec 2026-09-25-28, `server/internal/securityheaders`, docs page `configuration/security-headers` of the docs site).
   - No `eval` / `new Function` anywhere (dash0 sets zod `jitless` for this).
   - No new inline `<script>` outside the SPA shell (shell scripts are hashed from the embedded build).
   - status0 may only fetch first-party (`img-src` / `font-src` / `connect-src 'self'`).

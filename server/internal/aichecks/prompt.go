@@ -9,7 +9,7 @@ import (
 )
 
 // jsAPIReference is the condensed js check API the model writes against. It
-// mirrors web/docs/docs/features/javascript-checks.md; the samples appended
+// mirrors solidping-docs/docs/features/javascript-checks.md; the samples appended
 // by systemPrompt are the same scripts the docs harness executes.
 const jsAPIReference = `# SolidPing js check API
 

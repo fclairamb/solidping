@@ -4,7 +4,7 @@ SolidPing signs users in with a local password (and LDAP), passkeys, and the
 federated providers: Google, GitHub, GitLab, Microsoft, Discord, Slack, a
 generic OIDC provider and SAML. This page covers how an instance runs with
 OIDC as the only way in (spec 2026-11-21-02). The operator docs are in
-`web/docs/docs/configuration/authentication.md`, the endpoints in
+`solidping-docs/docs/configuration/authentication.md`, the endpoints in
 [api-specification/auth.md](../api-specification/auth.md).
 
 ## Auto-provisioning

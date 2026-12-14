@@ -234,14 +234,14 @@ content it ghosts, doubling half-typed characters and the text caret.
 
 | Path | What |
 |---|---|
-| `web/docs/static/showcase/setup-to-first-result.mp4` | AV1 recording of the whole flow |
-| `web/docs/static/showcase/setup-to-first-result.h264.mp4` | The same cut in H.264, for browsers without AV1 |
-| `web/docs/static/showcase/01-checks-list.png` | Checks list |
-| `web/docs/static/showcase/02-check-form-filled.png` | New-check form, filled in |
-| `web/docs/static/showcase/03-check-detail.png` | Check detail page |
+| `solidping-docs/static/showcase/setup-to-first-result.mp4` | AV1 recording of the whole flow |
+| `solidping-docs/static/showcase/setup-to-first-result.h264.mp4` | The same cut in H.264, for browsers without AV1 |
+| `solidping-docs/static/showcase/01-checks-list.png` | Checks list |
+| `solidping-docs/static/showcase/02-check-form-filled.png` | New-check form, filled in |
+| `solidping-docs/static/showcase/03-check-detail.png` | Check detail page |
 | `res/screenshots/checks-list.png`, `check-form.png`, `check-detail.png` | The root README's screenshot table |
 
-The `web/docs/static/showcase/` files ship with the docs site and are served at
+The `solidping-docs/static/showcase/` files ship with the docs site and are served at
 `/showcase/<file>` there, e.g.
 <https://docs.solidping.io/showcase/setup-to-first-result.mp4>.
 The `res/screenshots/` ones are read straight off `raw.githubusercontent.com`
@@ -344,7 +344,7 @@ they match the run log line for line.
 
 ## Where they are surfaced
 
-- **Docs site (this repo):** [`web/docs/docs/tour.mdx`](../../web/docs/docs/tour.mdx)
+- **Docs site (this repo):** [`solidping-docs/docs/tour.mdx`](https://github.com/fclairamb/solidping-docs/blob/main/docs/tour.mdx)
   — the "Tour" page, reachable from the docs sidebar right after the
   introduction.
 
@@ -362,7 +362,7 @@ prefer:
 - reference them at their served URLs under `https://solidping.io/docs/showcase/…`, or
 - copy the committed files out of this repo at build time.
 
-Either way, the source of truth is `web/docs/static/showcase/` here, and the
+Either way, the source of truth is `solidping-docs/static/showcase/` here, and the
 regeneration command is `make showcase` from the `solidping` repo root. When a
 flow's UI changes, regenerate here first; the website picks up the new assets
 from this same set.
@@ -371,7 +371,7 @@ Two items the website side still owes, recorded when spec 2026-09-05-03 re-cut
 the media (that repo was deliberately out of scope):
 
 1. the homepage `<video>` needs two `<source>` children, AV1 first, mirroring
-   `web/docs/docs/tour.mdx` — otherwise Safari without an AV1 hardware decoder
+   `solidping-docs/docs/tour.mdx` — otherwise Safari without an AV1 hardware decoder
    shows fallback text where the demo should be;
 2. the caption hard-codes *"A 18-second setup"* (`src/pages/index.tsx`). The
    duration moves with every re-cut — this one is 46.7 s — so it must not name

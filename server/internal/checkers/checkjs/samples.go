@@ -17,15 +17,12 @@ return { status: "down", output: { error: "unexpected status: " + resp.statusCod
 // sampleBearerChainSlug / sampleAggregateSlug identify the two samples
 // promoted from the "Bearer-token login, then an authenticated call" and
 // "Aggregating sub-checks" examples on the JavaScript checks doc page
-// (web/docs/docs/features/javascript-checks.md). The docs_examples_test.go
-// harness runs these SAME scripts against its httptest fixture, so the
-// sample picker and the docs page cannot silently drift apart — a change to
-// one that breaks the other fails the test suite, not a user's check.
+// (solidping-docs/docs/features/javascript-checks.md). The docs
+// page lives in another repository (fclairamb/solidping-docs) and nothing
+// compares the two any more: change both together.
 // sampleBrowserLoginSlug is the third promoted example: the "Form login
-// through a real browser" section. Its script is the SAME text as the doc
-// fence tagged `<!-- test: browser-login -->`, asserted character for
-// character by docs_examples_test.go — the sample picker and the docs page
-// cannot drift apart.
+// through a real browser" section. Its script is meant to be the same text as the doc
+// fence tagged `<!-- test: browser-login -->`.
 // sampleTCPRedisPingSlug is the fourth promoted example: the "Redis: AUTH,
 // then PING" section. Like the browser one it is asserted character for
 // character against its doc fence (`<!-- test: tcp-redis-ping -->`), and

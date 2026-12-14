@@ -104,11 +104,12 @@ for the full rule and why.
 
 ## Docs & wiki
 
-[`web/docs/`](web/docs/) is the published documentation site
-(solidping.io/docs); [`wiki/`](wiki/) is internal engineering notes. Competitor
-comparisons never go in `web/docs/` — they belong in `wiki/competitors/`. The
-only competitor-facing pages `web/docs/` carries are the `migrate-from-*`
-import guides.
+The published documentation site (<https://docs.solidping.io>) lives in its own
+repository, [`fclairamb/solidping-docs`](https://github.com/fclairamb/solidping-docs):
+every documentation change is a pull request there, not here. [`wiki/`](wiki/)
+is internal engineering notes. Competitor comparisons never go in the docs
+site — they belong in `wiki/competitors/`. The only competitor-facing pages the
+docs site carries are the `migrate-from-*` import guides.
 
 ## License
 

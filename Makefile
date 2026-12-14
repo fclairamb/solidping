@@ -1,6 +1,6 @@
-.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
-	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
-	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
+.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
+	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-backend \
+	test test-cover test-postgres test-slow test-scenario test-dash0 lint lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
 	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
 	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres \
 	build-scenario scenario-test
@@ -48,8 +48,6 @@ DASH0_DIR := web/dash0
 DASH0_DIST := $(DASH0_DIR)/dist
 STATUS0_DIR := web/status0
 STATUS0_DIST := $(STATUS0_DIR)/dist
-DOCS_DIR := web/docs
-DOCS_DIST := $(DOCS_DIR)/build
 BACK_DIR := server
 BACK_DASH0_RES := $(BACK_DIR)/internal/app/dash0res/
 BACK_STATUS0_RES := $(BACK_DIR)/internal/app/status0res/
@@ -84,9 +82,7 @@ sync-brand-assets: ## Copy res/logo.svg + favicon set into web/{dash0,status0}/p
 		cp res/favicons/*.png web/dash0/public/assets/; \
 		cp res/favicons/*.png web/status0/public/assets/; \
 	fi
-	@mkdir -p web/docs/static/img
-	@cp res/logo.png web/docs/static/img/logo.png
-	@echo "Brand assets synced to web/dash0/public/ (favicons in assets/), web/status0/public/ (favicons in assets/), and web/docs/static/"
+	@echo "Brand assets synced to web/dash0/public/ and web/status0/public/ (favicons in assets/). The docs site keeps its own copy in fclairamb/solidping-docs (static/img/logo.png)."
 
 build-favicons: ## Generate favicon PNG set from res/logo.svg into res/favicons/
 	@./scripts/build-favicons.sh
@@ -124,11 +120,6 @@ copy-status0: ## Copy status0 dist to backend status0res directory
 	@find $(BACK_STATUS0_RES) -mindepth 1 ! -name .gitkeep -delete
 	@cp -r $(STATUS0_DIST)/* $(BACK_STATUS0_RES)/
 	@echo "Status0 resources copied to $(BACK_STATUS0_RES)"
-
-build-docs: ## Build the docs site published on docs.solidping.io (not part of the binary)
-	@echo "Building docs..."
-	@cd $(DOCS_DIR) && bun install && bun run build
-	@echo "Docs build complete"
 
 build-backend: ## Build backend Go binary
 	@echo "Building backend for $(GOOS)/$(GOARCH)..."
@@ -451,11 +442,6 @@ test-dash0: ## Run dash0 unit tests (mirrors the CI step)
 	@cd $(DASH0_DIR) && bun run test:unit
 	@echo "Dash0 unit tests complete"
 
-test-docs: ## Run docs site unit tests (mirrors the CI step)
-	@echo "Running docs unit tests..."
-	@cd $(DOCS_DIR) && bun run test:unit
-	@echo "Docs unit tests complete"
-
 showcase: ## Regenerate the showcase media (terminal + dashboard cut, stills, docs video)
 	@echo "Filming the terminal segment (needs docker and vhs)..."
 	@cd $(DASH0_DIR) && bun run showcase/terminal.ts
@@ -463,7 +449,7 @@ showcase: ## Regenerate the showcase media (terminal + dashboard cut, stills, do
 	@cd $(DASH0_DIR) && bunx playwright test --config=showcase/playwright.config.ts
 	@echo "Post-processing (stitch + label + AV1/H.264)..."
 	@cd $(DASH0_DIR) && bun run showcase/postprocess.ts
-	@echo "Showcase media written to web/docs/static/showcase/ and res/screenshots/ — commit the changed assets."
+	@echo "Showcase media written to solidping-docs/static/showcase/ and res/screenshots/ — commit the changed assets."
 
 showcase-terminal: ## Re-film only the terminal segment of the showcase cut
 	@cd $(DASH0_DIR) && bun run showcase/terminal.ts
@@ -530,10 +516,6 @@ dev-dash0: ## Start dash0 development server
 dev-status0: ## Start status0 development server
 	@echo "Starting status0 dev server..."
 	@cd $(STATUS0_DIR) && bun run dev
-
-dev-docs: ## Start docs (Docusaurus) dev server on :3000
-	@echo "Starting docs dev server..."
-	@cd $(DOCS_DIR) && bun run gen-api-docs && bun run start
 
 dev-backend: ## Start backend development server (hot reload via cmd/devloop, rotating log; demo on)
 	@echo "Starting backend dev server (demo: $(DEMO))..."

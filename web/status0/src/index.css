@@ -249,7 +249,7 @@
    Public theming hooks (`sp-*`).
 
    These class names are a DOCUMENTED PUBLIC API used by operator-authored
-   custom CSS — see web/docs/docs/features/status-pages.md ("Element hooks").
+   custom CSS — see solidping-docs/docs/features/status-pages.md ("Element hooks").
    Do not rename them casually; a rename silently breaks every customer
    stylesheet in the field.
 

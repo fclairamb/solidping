@@ -41,7 +41,7 @@
 > counts the registered types minus those flagged `ExcludedFromTally` (`sleep`,
 > a testing type, and `private-location`, which is system-created).
 > `TestAdvertisedCheckTypeCountInDocs` fails the build when `README.md` or
-> `web/docs/` quote another number. Raw constants for a quick check:
+> `solidping-docs/` quote another number. Raw constants for a quick check:
 >
 > ```bash
 > grep -rhoE 'CheckType = "[a-z0-9_-]+"' \
@@ -60,7 +60,7 @@
 >   (`POST /api/v1/endpoints/{key}/external?success=`), and any heartbeat that
 >   takes a failure signal does the same.
 >   *Runs your own script or executable*: SolidPing has check plugins since
->   v0.39.0 (`web/docs/docs/features/plugins.md`). The operator installs a plugin
+>   v0.39.0 (`solidping-docs/docs/features/plugins.md`). The operator installs a plugin
 >   folder under `SP_PLUGINS_DIR`, on the server or on a private-location agent.
 >   Protocols: `js` (sandboxed), `exec` (long-lived process, JSON-RPC over
 >   stdin/stdout), `nagios` (a `check_*` script, exit code 0 / 1 / 2 / 3 mapped to

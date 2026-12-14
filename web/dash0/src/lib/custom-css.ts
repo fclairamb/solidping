@@ -3,7 +3,7 @@
  * commented listing of the theming API — every custom property status0 reads,
  * plus the stable `sp-*` element hooks — so the editor itself is the
  * documentation. Keep it in sync with
- * web/docs/docs/features/status-pages.md ("Custom CSS").
+ * solidping-docs/docs/features/status-pages.md ("Custom CSS").
  *
  * It must pass the server validation as is: the server rejects the text
  * "@import" anywhere, comments included, so the template never mentions it.

@@ -90,12 +90,11 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "SolidPing image pinned in the one-click templates and their install guides (the docker-compose manager does not read these files)",
+      "description": "SolidPing image pinned in the one-click templates (the docker-compose manager does not read these files)",
       "managerFilePatterns": [
         "/^deploy/coolify/.+\\.ya?ml$/",
         "/^deploy/railway/.+\\.ts$/",
-        "/^deploy/digitalocean/Dockerfile$/",
-        "/^web/docs/docs/installation/(coolify|railway|digitalocean)\\.md$/"
+        "/^deploy/digitalocean/Dockerfile$/"
       ],
       "matchStrings": [
         "ghcr\\.io/fclairamb/solidping:(?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\\b"
@@ -109,9 +108,7 @@
       "managerFilePatterns": [
         "//^docker-compose\\.dev\\.yml$//",
         "//^docker-compose\\.yml$//",
-        "//^Dockerfile\\.chrome$//",
-        "//^web/docs/docs/installation/docker-compose\\.md$//",
-        "//^web/docs/docs/installation/kubernetes\\.md$//"
+        "//^Dockerfile\\.chrome$//"
       ],
       "matchStrings": [
         "image: chromedp/headless-shell:(?<currentValue>\\d+\\.\\d+\\.\\d+\\.\\d+)",

@@ -384,7 +384,7 @@ config & UI, defaults tightening), `2026-07-24-02` (dropping `output` /
 - **`duration_min` can seed to 0**: aggregation state seeds min/max from
   `results[0]` (newest-first ordering); if that row has a nil duration the min
   comparison never fires. `duration_avg` is nil-safe and unaffected.
-- **No user-facing docs**: `web/docs/` says nothing about retention or
+- **No user-facing docs**: `solidping-docs/` says nothing about retention or
   rollups — a self-hoster can't learn that raising retention won't restore
   compacted history.
 

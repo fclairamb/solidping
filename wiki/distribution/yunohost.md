@@ -8,7 +8,7 @@ developed in the SolidPing repo — it lives in its own repository.
 
 **Status: the package does not exist yet.** This page is the groundwork: where it will
 live, who maintains it, and the one upstream-repo change that silently breaks it. The
-user-facing page, [`web/docs/docs/installation/yunohost.md`](../../web/docs/docs/installation/yunohost.md),
+user-facing page, [`solidping-docs/docs/installation/yunohost.md`](https://github.com/fclairamb/solidping-docs/blob/main/docs/installation/yunohost.md),
 says as much and points YunoHost users at the Linux-binary instructions in the meantime.
 
 The design constraints the package has to respect (full domain only, own

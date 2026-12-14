@@ -81,7 +81,7 @@ func operationTags(spec openAPITagIndex) ([]string, int) {
 
 // TestOpenAPI_EveryOperationTagIsDeclared guards the API reference sidebar.
 //
-// `web/docs` groups the reference by tag (`groupPathsBy: "tag"` with
+// `solidping-docs` groups the reference by tag (`groupPathsBy: "tag"` with
 // `categoryLinkSource: "tag"`), and the generator builds one category — and one
 // category landing page — per *globally declared* tag that is referenced. An
 // operation carrying a tag that is missing from the top-level `tags:` block

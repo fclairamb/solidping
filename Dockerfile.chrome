@@ -40,7 +40,7 @@ COPY --from=app /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificate
 # Only the image owns --no-sandbox: the checker keeps Chrome's sandbox on
 # everywhere else (spec 2026-12-06-01), so a host install or an agent is not
 # left unsandboxed. Chrome here runs as the server's user, next to /data: see
-# the trust-boundary note in web/docs/docs/installation/docker.md.
+# the trust-boundary note in solidping-docs/docs/installation/docker.md.
 # A COPY, not a RUN: the arm64 image is built without emulation (no QEMU in
 # chrome-image.yml), so nothing may execute in this stage at build time.
 COPY --chmod=0755 <<"EOF" /usr/local/bin/chrome

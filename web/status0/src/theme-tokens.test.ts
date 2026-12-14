@@ -84,7 +84,7 @@ const MIRRORED = [
   "--chart-5",
 ];
 
-// Every variable documented in web/docs/docs/features/status-pages.md.
+// Every variable documented in features/status-pages.md of the docs site (fclairamb/solidping-docs).
 const DOCUMENTED = [
   "--brand",
   "--brand-foreground",
@@ -162,8 +162,7 @@ describe("customer theming keeps precedence", () => {
     expect(code).not.toContain("!important");
   });
 
-  test("the docs and the dash0 starter template list the button variables", () => {
-    const docs = read(repo, "web", "docs", "docs", "features", "status-pages.md");
+  test("the dash0 starter template lists the button variables", () => {
     const template = read(
       repo,
       "web",
@@ -178,7 +177,6 @@ describe("customer theming keeps precedence", () => {
       "--primary-gradient",
       "--gradient-foreground",
     ]) {
-      expect(docs).toContain(`| \`${token}\` |`);
       expect(template).toContain(`${token}:`);
     }
     // The template's default neutrals are the electric ones.

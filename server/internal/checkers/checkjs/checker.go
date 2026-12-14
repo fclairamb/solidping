@@ -420,7 +420,7 @@ func (r *jsRuntime) resultFor(
 	// The check's OWN deadline expiring is a `timeout`, not an `error`: the
 	// runtime cut the script off, which is exactly what the status is for and
 	// what the result contract already promises
-	// (web/docs/docs/features/javascript-checks.md#result-contract). A
+	// (solidping-docs/docs/features/javascript-checks.md#result-contract). A
 	// cancellation (worker shutdown) is not a timeout and stays `error`.
 	//
 	// Checked BEFORE the returned value, and that ordering is load-bearing

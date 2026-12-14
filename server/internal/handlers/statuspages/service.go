@@ -3697,7 +3697,7 @@ func (s *Service) enrichWithAvailability(
 // arguably truer to how customers experience an outage, but it cannot be
 // reconciled with the rows above it without explaining probe weighting, so it
 // would read as a number that disagrees with the page it sits on. The docs
-// (web/docs/docs/features/status-page-tv-mode.md) state the definition.
+// (solidping-docs/docs/features/status-page-tv-mode.md) state the definition.
 //
 // Resources with NO data are EXCLUDED rather than counted as 0 % or 100 %:
 // a check that has never reported is not an outage, and it is not perfect
