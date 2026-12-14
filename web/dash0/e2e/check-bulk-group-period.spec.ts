@@ -93,8 +93,11 @@ test.describe("Bulk selection: overlay, group checkbox, move, period", () => {
       const viewport = page.viewportSize();
       const barBox = await bar.boundingBox();
       expect(barBox!.y + barBox!.height).toBeGreaterThan(viewport!.height - 40);
-      // Over the page's column, not over the sidebar.
-      expect(barBox!.x).toBeGreaterThanOrEqual(before!.x - 1);
+      // Over the page's column, not over the sidebar. Measured against the
+      // sidebar, not the first row: when the org has check groups, the group
+      // rail sits between the two and pushes the rows right of the bar.
+      const sidebar = await page.getByTestId("app-sidebar").boundingBox();
+      expect(barBox!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width - 1);
 
       // Automatic placement is an option of the "Set regions" menu.
       await page.getByTestId("checks-bulk-set-regions-button").click();
