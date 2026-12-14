@@ -189,6 +189,19 @@ SP_REGIONS='[{"slug": "default", "emoji": "🇪🇺", "name": "EU1 (default)"}, 
 When unset, the stored parameter (or the built-in `default` region) is
 used, so edits made through the API are preserved across restarts.
 
+A super admin can also edit the region list in the dashboard, under
+**Server → Regions**. The page shows each region's status, the workers and
+system agents serving it, and the checks and jobs that depend on it. It
+also sets the **system default regions**: where new checks run when their
+organization has no default of its own (every region when none is set). A
+region that checks, jobs or live workers still use cannot be removed there.
+While `SP_REGIONS` is set, changes made on that page last until the next
+restart, and the page says so.
+
+Each organization admin picks the organization's own default regions,
+cloud regions and private locations alike, under **Organization →
+Settings → Default regions**. Existing checks keep their regions.
+
 ### Agent Nodes
 
 `SP_NODE_ROLE=agent` runs the same binary as an agent. An agent executes checks

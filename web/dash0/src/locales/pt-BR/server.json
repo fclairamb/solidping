@@ -20,7 +20,8 @@
     "users": "Usuários",
     "notifications": "Notificações",
     "activation": "Ativação",
-    "usage": "Uso"
+    "usage": "Uso",
+    "regions": "Regiões"
   },
   "tabGroups": {
     "general": "Geral",
@@ -655,5 +656,52 @@
     "slowUtilization_other": "Uso de pico dos {{count}} runners que os monitores lentos podem usar",
     "warnAt": "Aviso acima de {{percent}} %",
     "runnersValue": "{{value}} runners"
+  },
+  "regions": {
+    "title": "Regiões",
+    "description": "Todas as regiões de nuvem deste servidor: o que as atende (workers e agentes do sistema), o que depende delas e as regiões padrão dos monitores novos.",
+    "managedByEnvTitle": "Definido por SP_REGIONS",
+    "managedByEnv": "Este servidor reescreve sua lista de regiões a partir da variável de ambiente SP_REGIONS a cada inicialização. As alterações feitas aqui duram até a próxima reinicialização: altere SP_REGIONS para mantê-las.",
+    "defaults": "Os monitores novos de uma organização sem padrão próprio são executados a partir de: {{regions}}.",
+    "defaultsAll": "Os monitores novos de uma organização sem padrão próprio são executados a partir de todas as regiões.",
+    "region": "Região",
+    "status": "Status",
+    "workers": "Workers",
+    "workersCount": "{{live}} ativos, {{awake}} acordados",
+    "lastSeen": "Visto por último",
+    "checks": "Monitores",
+    "jobs": "Tarefas",
+    "jobsOverdue": "{{jobs}} ({{overdue}} atrasados)",
+    "never": "nunca",
+    "defaultBadge": "Padrão",
+    "undeclared": "Fora da lista",
+    "statuses": {
+      "online": "Online",
+      "asleep": "Em repouso",
+      "offline": "Offline",
+      "idle": "Sem uso"
+    },
+    "agentsHint": "Cada worker e agente do sistema, com sua versão e seu último contato:",
+    "edit": {
+      "button": "Editar regiões",
+      "title": "Editar regiões",
+      "description": "As regiões de nuvem oferecidas a todas as organizações, e aquelas a partir das quais os monitores novos são executados por padrão.",
+      "back": "Voltar às regiões",
+      "emoji": "Emoji",
+      "name": "Nome",
+      "slug": "Slug",
+      "slugLocked": "Checks, tarefas e workers usam este slug: ele não pode mudar.",
+      "default": "Padrão",
+      "remove": "Remover região",
+      "add": "Adicionar uma região",
+      "defaultsHint": "As regiões padrão valem para organizações sem padrão próprio. Nenhuma marcada significa todas as regiões.",
+      "removeHint": "Uma região ainda usada por monitores, tarefas ou workers ativos não pode ser removida: mova-os primeiro.",
+      "saved": "Regiões salvas",
+      "problems": {
+        "noRegions": "Mantenha pelo menos uma região.",
+        "invalidSlug": "Um slug usa letras minúsculas, dígitos, '.', '_' e '-', e começa com uma letra ou um dígito.",
+        "duplicateSlug": "Duas regiões têm o mesmo slug."
+      }
+    }
   }
 }
