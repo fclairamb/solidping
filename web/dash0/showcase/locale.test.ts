@@ -18,6 +18,7 @@ describe("parseShowcaseLocale", () => {
   it("accepts every dashboard language, case-insensitively", () => {
     expect(parseShowcaseLocale("fr")).toBe("fr");
     expect(parseShowcaseLocale(" DE ")).toBe("de");
+    expect(parseShowcaseLocale("pt-br")).toBe("pt-BR");
   });
 
   it("refuses an unknown language rather than filming English", () => {
@@ -29,7 +30,8 @@ describe("parseShowcaseLocale", () => {
 describe("browserLocaleTag / localeSubdir", () => {
   it("maps to a region tag the dashboard resolves back to the same language", () => {
     for (const locale of SHOWCASE_LOCALES) {
-      expect(browserLocaleTag(locale).split("-")[0]).toBe(locale);
+      expect(browserLocaleTag(locale).startsWith(locale.split("-")[0])).toBe(true);
+      if (locale.includes("-")) expect(browserLocaleTag(locale)).toBe(locale);
     }
   });
 
