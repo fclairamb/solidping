@@ -1647,7 +1647,17 @@
     "hostPercentInvalid": "Percent must be a number in (0, 100]",
     "hostOrderInvalid": "Warning must be below critical",
     "topicRequired": "Topic is required",
-    "brokerCheckRequired": "Broker check is required"
+    "brokerCheckRequired": "Broker check is required",
+    "placement": {
+      "invalidPlacement": "Placement must be \"pinned\" (run exactly from the chosen regions) or \"auto\" (the scheduler places the check).",
+      "regionPoolPrivate": "The region pool may only name cloud regions: private (@) regions are pinned-only — list them under regions with placement \"pinned\".",
+      "regionsWithAutoPlacement": "Regions cannot be combined with automatic placement: with placement \"auto\" the scheduler chooses the regions (restrict the candidates with the region pool), and an explicit region list means placement \"pinned\".",
+      "autoFieldsOnPinned": "Region count and region pool only apply to automatic placement.",
+      "regionPoolUnknown": "The region pool names a region that is not declared.",
+      "noEligibleRegion": "No cloud region can run this check automatically (check the region pool and the regions' capabilities), so it cannot be placed.",
+      "regionNoICMP": "No region can run this ICMP check: the workers of every candidate region report no ICMP capability (they cannot open an ICMP socket). Grant the container NET_RAW or set net.ipv4.ping_group_range.",
+      "privateRegionAuto": "A check whose regions include a private (@) region cannot use automatic placement — remove the private region first, or keep placement \"pinned\"."
+    }
   },
   "health": {
     "format": "Health format",

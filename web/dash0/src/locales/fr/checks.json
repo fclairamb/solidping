@@ -1647,7 +1647,16 @@
     "hostPercentInvalid": "Le pourcentage doit être un nombre dans ]0, 100]",
     "hostOrderInvalid": "L'avertissement doit être inférieur au seuil critique",
     "topicRequired": "Le sujet est requis",
-    "brokerCheckRequired": "Le contrôle de broker est requis"
+    "brokerCheckRequired": "Le contrôle de broker est requis",    "placement": {
+      "invalidPlacement": "Le positionnement doit être « pinned » (exécuter exactement depuis les régions choisies) ou « auto » (le planificateur place le contrôle).",
+      "regionPoolPrivate": "Le pool de régions ne peut nommer que des régions cloud : les régions privées (@) n'acceptent qu'un positionnement figé — listez-les dans regions avec placement « pinned ».",
+      "regionsWithAutoPlacement": "Impossible de combiner des régions avec un positionnement automatique : en « auto », le planificateur choisit les régions (restreignez les candidates avec le pool de régions) ; une liste explicite de régions implique placement « pinned ».",
+      "autoFieldsOnPinned": "Le nombre de régions et le pool de régions ne s'appliquent qu'au positionnement automatique.",
+      "regionPoolUnknown": "Le pool de régions nomme une région qui n'est pas déclarée.",
+      "noEligibleRegion": "Aucune région cloud ne peut exécuter ce contrôle automatiquement (vérifiez le pool de régions et les capacités des régions), il ne peut donc pas être placé.",
+      "regionNoICMP": "Aucune région ne peut exécuter ce contrôle ICMP : les workers de toutes les régions candidates déclarent ne pas avoir la capacité ICMP (impossible d'ouvrir un socket ICMP). Accordez NET_RAW au conteneur ou définissez net.ipv4.ping_group_range.",
+      "privateRegionAuto": "Un contrôle dont les régions incluent une région privée (@) ne peut pas utiliser le positionnement automatique — retirez d'abord la région privée ou gardez placement « pinned »."
+    }
   },
   "health": {
     "format": "Format de santé",

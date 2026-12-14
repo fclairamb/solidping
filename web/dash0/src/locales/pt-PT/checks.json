@@ -36,7 +36,7 @@
   "groupBy": {
     "label": "Agrupar por:",
     "byGroup": "Por grupo",
-    "byHost": "Por anfitrião"
+    "byHost": "Por host"
   },
   "noHostBucket": "Sem host",
   "hostBucketDescription": "Derivado da configuração de cada monitor — renomear um host move-o para uma secção diferente.",
@@ -1193,12 +1193,12 @@
     "encryptedEnterNewValues": "(encriptado — introduza novos valores para substituir)",
     "followRedirects": "Seguir redirecionamentos",
     "followRedirectsOffHelp": "O monitor avalia a primeira resposta (p. ex., um 3XX) em vez de a seguir até ao destino.",
-    "redirectHostPolicy": "Política de anfitrião de redirecionamento",
-    "redirectHostPolicyAny": "Qualquer anfitrião",
-    "redirectHostPolicySameHost": "Apenas o mesmo anfitrião",
-    "redirectHostPolicySameHostHelp": "Um redirecionamento para um anfitrião diferente faz o monitor falhar em vez de ser seguido.",
+    "redirectHostPolicy": "Política de host de redirecionamento",
+    "redirectHostPolicyAny": "Qualquer host",
+    "redirectHostPolicySameHost": "Apenas o mesmo host",
+    "redirectHostPolicySameHostHelp": "Um redirecionamento para um host diferente faz o monitor falhar em vez de ser seguido.",
     "expectedFinalUrl": "URL final esperado",
-    "expectedFinalUrlHelp": "Onde a cadeia de redirecionamentos deve terminar. O esquema e o anfitrião são insensíveis a maiúsculas, as portas predefinidas e o #fragmento são ignorados, o caminho e a query têm de corresponder exatamente.",
+    "expectedFinalUrlHelp": "Onde a cadeia de redirecionamentos deve terminar. O esquema e o host são insensíveis a maiúsculas, as portas predefinidas e o #fragmento são ignorados, o caminho e a query têm de corresponder exatamente.",
     "httpVersion": "Versão do HTTP",
     "httpVersion11": "HTTP/1.1 (predefinição)",
     "httpVersion2": "HTTP/2",
@@ -1208,7 +1208,7 @@
     "captureFailingResponse": "Capturar a resposta com falha",
     "captureFailingResponseHelp": "Quando este monitor falha, a resposta recebida (linha de estado, cabeçalhos com valores sensíveis ocultados e até 16 KB do corpo) é guardada no incidente que abre. Os corpos de resposta podem conter dados pessoais — a captura é visível apenas para a sua equipa e nunca aparece numa página de estado.",
     "reuseConnections": "Reutilizar a ligação entre sondas",
-    "reuseConnectionsHelp": "Mantém a ligação aberta entre sondas, para que o tempo de resposta meça o próprio pedido em vez de uma nova consulta DNS, ligação e handshake TLS a cada vez. O anfitrião continua a ser resolvido a cada sonda, e a ligação é substituída pelo menos a cada 10 minutos ou após uma sonda com falha. Requer um período de 90 segundos ou menos.",
+    "reuseConnectionsHelp": "Mantém a ligação aberta entre sondas, para que o tempo de resposta meça o próprio pedido em vez de uma nova consulta DNS, ligação e handshake TLS a cada vez. O host continua a ser resolvido a cada sonda, e a ligação é substituída pelo menos a cada 10 minutos ou após uma sonda com falha. Requer um período de 90 segundos ou menos.",
     "requestBody": "Corpo do pedido",
     "requestBodyDescription": "Enviado tal como está. Defina um cabeçalho Content-Type correspondente (p. ex., application/json).",
     "requestHeaders": "Cabeçalhos do pedido",
@@ -1223,7 +1223,7 @@
     "ipv4Only": "Apenas IPv4",
     "ipv6Only": "Apenas IPv6",
     "tunneledHelp": "Não disponível num monitor por túnel: o bastion SSH resolve o hostname e estabelece a ligação, pelo que a família de endereço cabe ao túnel escolher, não a este monitor.",
-    "autoHelp": "O automático mantém o comportamento atual — um endereço, o primeiro a que o destino resolver. Fixe uma família para a verificar de facto: um monitor IPv4 nunca prova que o destino é alcançável por IPv6, pelo que um anfitrião dual-stack com um caminho AAAA partido continua a reportar operacional. Para vigiar ambos, crie dois monitores."
+    "autoHelp": "O automático mantém o comportamento atual — um endereço, o primeiro a que o destino resolver. Fixe uma família para a verificar de facto: um monitor IPv4 nunca prova que o destino é alcançável por IPv6, pelo que um host dual-stack com um caminho AAAA partido continua a reportar operacional. Para vigiar ambos, crie dois monitores."
   },
   "jsonAssertionAnd": "AND",
   "jsonAssertionOr": "OR",
@@ -1321,7 +1321,7 @@
     "rdpCertCriticalHelp": "Em baixo (chama) quando o certificado expira em, no máximo, este número de dias.",
     "certWarningDays": "Cert de aviso (dias)",
     "rdpCertWarningHelp": "Aviso âmbar (não chama). Tem de ser ≥ Crítico.",
-    "rdpPreAuthHelp": "Apenas handshake de pré-autenticação — não são enviadas credenciais. Os workers precisam de acesso de rede ao anfitrião RDP (normalmente interno).",
+    "rdpPreAuthHelp": "Apenas handshake de pré-autenticação — não são enviadas credenciais. Os workers precisam de acesso de rede ao host RDP (normalmente interno).",
     "script": "Script",
     "scriptHelp": "Script JavaScript que devolve um objeto com estado (\"up\", \"down\" ou \"error\") — nunca \"timeout\", que o runtime comunica quando interrompe o script — além de métricas e saída opcionais. Pode controlar uma página real do headless-Chrome com a API `browser` — um script que abre uma corre no período mínimo de 1m do monitor de browser.",
     "jsEnv": "Ambiente (público)",
@@ -1358,10 +1358,10 @@
     "vncTlsVerify": "Verificar o certificado TLS",
     "vncTlsVerifyHelp": "Apenas VeNCrypt. Desativado por predefinição: os certificados VeNCrypt são quase sempre autoassinados. O certificado é comunicado de qualquer forma.",
     "vncScreenshot": "Capturar um ecrã do ambiente de trabalho após iniciar sessão",
-    "vncSharedHelp": "O monitor liga-se em modo partilhado, por isso nunca desliga um visualizador já ligado. Os workers precisam de acesso de rede ao anfitrião VNC (normalmente interno).",
+    "vncSharedHelp": "O monitor liga-se em modo partilhado, por isso nunca desliga um visualizador já ligado. Os workers precisam de acesso de rede ao host VNC (normalmente interno).",
     "privateLocationRegion": "Local privado",
     "privateLocationHelp": "O SolidPing criou este monitor com a localização. Acompanha os agentes da localização e fica em baixo quando nenhum está ligado. A localização acompanhada não pode ser alterada.",
-    "defaultsToHost": "usa o anfitrião por predefinição",
+    "defaultsToHost": "usa o host por predefinição",
     "offPlaceholder": "desativado",
     "emailAuthTitle": "Verificações de autenticação",
     "emailAuthHelp": "Opcional. Verifica quem enviou a mensagem, como faria um servidor de e-mail recetor. Um requisito falhado torna o resultado em baixo; timeouts de DNS nunca o fazem.",
@@ -1389,8 +1389,8 @@
     "emailAuthProvider": "O fornecedor diz"
   },
   "network": {
-    "hostKeyFingerprintOptional": "Fingerprint da chave do anfitrião (opcional)",
-    "sftpFingerprintHelp": "Fixa a chave do anfitrião do servidor. Deixe vazio para aceitar qualquer chave — o fingerprint apresentado pelo servidor é sempre comunicado na saída do monitor, para que o possa copiar aqui depois.",
+    "hostKeyFingerprintOptional": "Fingerprint da chave do host (opcional)",
+    "sftpFingerprintHelp": "Fixa a chave do host do servidor. Deixe vazio para aceitar qualquer chave — o fingerprint apresentado pelo servidor é sempre comunicado na saída do monitor, para que o possa copiar aqui depois.",
     "fingerprintHelpPrefix": "Verifica a identidade do servidor em cada verificação e é obrigatório para usar este monitor como",
     "tunnelBastionLabel": "Executar através de um túnel",
     "fingerprintHelpSuffix": "bastião para outros monitores. Obtenha-o com",
@@ -1423,13 +1423,13 @@
     "burstMaxAvgRtt": "Máximo de ida e volta média (ms)",
     "burstLossCountHint": "Com 1 pacote, a perda é 0% ou 100%. Envie pelo menos 10 pacotes para uma percentagem útil.",
     "targetMode": "Alvo",
-    "targetHostPort": "Anfitrião e porta",
+    "targetHostPort": "Host e porta",
     "targetSocket": "Socket Unix",
     "socketPath": "Caminho do socket",
-    "socketHelp": "Um caminho absoluto para um socket Unix no anfitrião que corre o monitor. O servidor só liga aos caminhos que o operador dele permitiu.",
+    "socketHelp": "Um caminho absoluto para um socket Unix no host que corre o monitor. O servidor só liga aos caminhos que o operador dele permitiu.",
     "socks5Help": "Outros monitores podem alcançar o alvo deles através deste proxy: escolha-o no seletor \"Executar através de um túnel\" deles.",
     "socks5TestTargetOptional": "Alvo de teste (opcional)",
-    "socks5TestTargetHelp": "anfitrião:porta ao qual se pede ao proxy para ligar, para provar que encaminha e não apenas autentica. O proxy resolve o nome do anfitrião."
+    "socks5TestTargetHelp": "host:porta ao qual se pede ao proxy para ligar, para provar que encaminha e não apenas autentica. O proxy resolve o nome do host."
   },
   "prometheus": {
     "mode": "Modo",
@@ -1647,7 +1647,17 @@
     "hostPercentInvalid": "A percentagem tem de ser um número em (0, 100]",
     "hostOrderInvalid": "O aviso tem de estar abaixo do crítico",
     "topicRequired": "O tópico é obrigatório",
-    "brokerCheckRequired": "O monitor de broker é obrigatório"
+    "brokerCheckRequired": "O monitor de broker é obrigatório",
+    "placement": {
+      "invalidPlacement": "O posicionamento tem de ser \"pinned\" (executar exatamente a partir das regiões escolhidas) ou \"auto\" (o agendador escolhe as regiões).",
+      "regionPoolPrivate": "O pool de regiões só pode indicar regiões de nuvem: regiões privadas (@) só aceitam posicionamento fixo — indique-as em regions com placement \"pinned\".",
+      "regionsWithAutoPlacement": "Não é possível combinar regiões com posicionamento automático: em \"auto\" o agendador escolhe as regiões (restrinja os candidatos pelo pool de regiões), e uma lista explícita de regiões significa placement \"pinned\".",
+      "autoFieldsOnPinned": "O número de regiões e o pool de regiões só se aplicam ao posicionamento automático.",
+      "regionPoolUnknown": "O pool de regiões indica uma região que não foi declarada.",
+      "noEligibleRegion": "Nenhuma região de nuvem pode executar este monitor automaticamente (verifique o pool de regiões e as capacidades das regiões), pelo que não pode ser colocado.",
+      "regionNoICMP": "Nenhuma região consegue executar este monitor ICMP: os workers de todas as regiões candidatas indicam não ter a capacidade ICMP (não conseguem abrir um socket ICMP). Conceda NET_RAW ao contentor ou configure net.ipv4.ping_group_range.",
+      "privateRegionAuto": "Um monitor cujas regiões incluem uma região privada (@) não pode usar posicionamento automático — remova primeiro a região privada ou mantenha o placement \"pinned\"."
+    }
   },
   "health": {
     "format": "Formato de integridade",

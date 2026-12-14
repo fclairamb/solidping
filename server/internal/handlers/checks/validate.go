@@ -223,8 +223,11 @@ type requestFieldValues struct {
 // in the list, CreateCheck's typed error (Err) — so mapping back never has to
 // re-derive it from the message.
 type requestFieldFinding struct {
-	Name    string
-	Code    string
+	Name string
+	Code string
+	// Rule names the specific rule behind the finding (wire contract with the
+	// dashboard); empty when the code alone is the contract.
+	Rule    string
 	Message string
 	Err     error
 }
@@ -361,8 +364,13 @@ type validateFindings struct {
 }
 
 func (f *validateFindings) addError(name, code, message string) {
+	f.addErrorRule(name, code, message, "")
+}
+
+// addErrorRule adds a field finding that carries a machine-readable rule.
+func (f *validateFindings) addErrorRule(name, code, message, rule string) {
 	f.fields = append(f.fields, base.ValidationErrorField{
-		Name: name, Message: message, Severity: base.SeverityError, Code: code,
+		Name: name, Message: message, Severity: base.SeverityError, Code: code, Rule: rule,
 	})
 }
 
@@ -871,7 +879,7 @@ func validateRequestFieldFindings(req *ValidateCheckRequest, period time.Duratio
 		Placement:                 validatePlacementRequest(req),
 	})
 	for i := range fieldFindings {
-		findings.addError(fieldFindings[i].Name, fieldFindings[i].Code, fieldFindings[i].Message)
+		findings.addErrorRule(fieldFindings[i].Name, fieldFindings[i].Code, fieldFindings[i].Message, fieldFindings[i].Rule)
 	}
 }
 

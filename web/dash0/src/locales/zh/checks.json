@@ -1647,7 +1647,16 @@
     "hostPercentInvalid": "百分比必须是 (0, 100] 范围内的数字",
     "hostOrderInvalid": "警告阈值必须低于严重阈值",
     "topicRequired": "主题为必填项",
-    "brokerCheckRequired": "Broker 监控项为必填项"
+    "brokerCheckRequired": "Broker 监控项为必填项",    "placement": {
+      "invalidPlacement": "放置方式必须是 \"pinned\"（仅从所选区域运行）或 \"auto\"（由调度器放置监控项）。",
+      "regionPoolPrivate": "区域池只能指定云区域：私有（@）区域只能固定放置——请将它们以 placement \"pinned\" 列在 regions 中。",
+      "regionsWithAutoPlacement": "区域不能与自动放置同时使用：在 \"auto\" 下由调度器选择区域（用区域池限制候选），显式列出区域则意味着 placement \"pinned\"。",
+      "autoFieldsOnPinned": "区域数量和区域池仅适用于自动放置。",
+      "regionPoolUnknown": "区域池指定了未声明的区域。",
+      "noEligibleRegion": "没有任何云区域能自动运行此监控项（请检查区域池和各区域的能力），因此无法放置。",
+      "regionNoICMP": "没有区域能运行此 ICMP 监控项：所有候选区域的 worker 都未报告 ICMP 能力（无法打开 ICMP 套接字）。请授予容器 NET_RAW 或设置 net.ipv4.ping_group_range。",
+      "privateRegionAuto": "包含私有（@）区域的监控项不能使用自动放置——请先移除私有区域，或保持 placement \"pinned\"。"
+    }
   },
   "health": {
     "format": "健康检查格式",

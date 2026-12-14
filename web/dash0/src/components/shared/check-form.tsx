@@ -12,6 +12,7 @@ import {
   findFinding,
   VALIDATION_CODES,
   localizeFieldError,
+  PLACEMENT_RULES,
 } from "@/hooks/use-check-validation";
 import { cn, slugify } from "@/lib/utils";
 import { resolveCheckRefLabel } from "@/lib/dependency-graph";
@@ -96,7 +97,7 @@ import type {
   RegionDefinition,
   SampleConfig,
 } from "@/api/hooks";
-import { regionDisplayLabel } from "@/lib/region-label";
+import { regionDisplayLabel, regionName } from "@/lib/region-label";
 import {
   useChecks,
   useCheckTypes,
@@ -1705,15 +1706,28 @@ const showSlugFromNameOffer =
         return;
       }
       if (err instanceof ApiError && err.code === "VALIDATION_ERROR" && err.fields?.length) {
-        // The title is the server's English ("Configuration validation
-        // failed"): name the refused fields in the UI language instead.
-        setError(
-          t("form.invalidFields", {
-            fields: err.fields
-              .map((field) => `${field.name}: ${localizeFieldError(field).message}`)
-              .join("; "),
-          }),
-        );
+        const localized = err.fields.map(localizeFieldError);
+        // A placement finding is a single long sentence about the regions
+        // config as a whole: prefixing "regions:" and wrapping it in the
+        // invalidFields sentence reads badly. Show the localized message
+        // alone; every other shape keeps the field-name wrapper.
+        const isSolePlacementRule =
+          err.fields.length === 1 &&
+          err.fields[0].rule !== undefined &&
+          PLACEMENT_RULES.has(err.fields[0].rule);
+        if (isSolePlacementRule) {
+          setError(localized[0].message);
+        } else {
+          // The title is the server's English ("Configuration validation
+          // failed"): name the refused fields in the UI language instead.
+          setError(
+            t("form.invalidFields", {
+              fields: localized
+                .map((field) => `${field.name}: ${field.message}`)
+                .join("; "),
+            }),
+          );
+        }
       } else if (err instanceof ApiError) {
         setError(err.message);
       } else {
@@ -2369,7 +2383,7 @@ const showSlugFromNameOffer =
                                 data-testid={`region-checkbox-${region.slug}`}
                               />
                               <span className="text-sm" data-testid={`region-name-${region.slug}`}>
-                                {region.emoji} {region.name}
+                                {region.emoji} {regionName(region)}
                               </span>
                               {/* The badges explain the region; a click on one must not
                                   reach the <label> and toggle the region. */}

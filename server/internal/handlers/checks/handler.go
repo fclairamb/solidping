@@ -1213,6 +1213,22 @@ func isDurationFieldError(err error) bool {
 func (h *Handler) writeCheckFieldValidationError(
 	writer http.ResponseWriter, request *http.Request, err error,
 ) error {
+	// A placement rejection carries a machine-readable finding: the dashboard
+	// localizes it by rule (`checks:validation.placement.<rule>`), while curl
+	// and CLI users keep the English message verbatim in fields[0].message.
+	if isPlacementError(err) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title: "Invalid placement",
+			Code:  string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{{
+				Name:    placementFieldOf(err),
+				Message: err.Error(),
+				Code:    CodeInvalidPlacement,
+				Rule:    placementRuleOf(err),
+			}},
+		})
+	}
+
 	var fieldErr *durationFieldError
 	if !errors.As(err, &fieldErr) {
 		return h.WriteErrorErr(
