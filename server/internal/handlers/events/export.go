@@ -34,6 +34,9 @@ type ExportOptions struct {
 	Format  string
 	// BatchSize overrides the default batch size (tests).
 	BatchSize int
+	// SkipAudit leaves the org.audit_log.exported event out: the evidence pack
+	// records its own event, with the hashes of what it wrote.
+	SkipAudit bool
 }
 
 // ExportEvents streams the trail matching opts, oldest first, one rendered batch
@@ -85,9 +88,11 @@ func (s *Service) ExportEvents(
 	}
 
 	// Recorded before the first byte, so an aborted download is still on the trail.
-	audit.Record(ctx, s.db, org.UID, models.EventTypeOrgAuditLogExported,
-		audit.Target{Type: "organization", UID: org.UID, Name: org.Slug},
-		exportPayload(opts, filter.SourceIP))
+	if !opts.SkipAudit {
+		audit.Record(ctx, s.db, org.UID, models.EventTypeOrgAuditLogExported,
+			audit.Target{Type: "organization", UID: org.UID, Name: org.Slug},
+			exportPayload(opts, filter.SourceIP))
+	}
 
 	if err = start(); err != nil {
 		return err

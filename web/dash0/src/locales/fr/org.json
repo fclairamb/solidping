@@ -745,5 +745,35 @@
     "twoFactorOn": "2FA activée",
     "twoFactorOff": "Pas de 2FA",
     "never": "Jamais"
+  },
+  "compliance": {
+    "title": "Dossier de preuves de conformité",
+    "subtitle": "Un zip avec ce que demande un auditeur sur une période : disponibilité, incidents, changements, journaux et accès. Les empreintes de chaque fichier sont dans le manifeste.",
+    "link": "Conformité",
+    "period": "Période",
+    "lastMonth": "Mois dernier",
+    "lastQuarter": "Trimestre dernier",
+    "lastYear": "Année dernière",
+    "custom": "Période personnalisée",
+    "from": "Du",
+    "to": "Au (inclus)",
+    "invalidRange": "Choisissez une date de début avant la date de fin, à 366 jours au plus.",
+    "download": "Télécharger le dossier de preuves",
+    "downloading": "Préparation du dossier...",
+    "downloadFailed": "Impossible de générer le dossier de preuves",
+    "snapshotNote": "L'inventaire et la revue des accès sont une photo prise au téléchargement, pas à la fin de la période.",
+    "filesTitle": "Contenu du dossier",
+    "files": {
+      "readme": "Ce qu'est le dossier, la période, les fichiers et les contrôles de l'Annexe A qu'ils appuient.",
+      "availability": "Disponibilité de chaque check, respect des SLO, budgets d'erreur et synthèse des incidents.",
+      "incidentsCsv": "Chaque incident de la période, qui l'a acquitté et résolu, et les délais.",
+      "incidentsHtml": "Délais médians d'acquittement et de résolution, chaque incident avec sa chronologie et son post-mortem.",
+      "postmortems": "Chaque post-mortem tel qu'écrit, en markdown.",
+      "auditLog": "Le journal d'audit de la période, le même fichier que l'export du journal d'audit.",
+      "changes": "Les versions des checks avec leur origine, et les fenêtres de maintenance.",
+      "inventory": "Les checks tels qu'ils sont : cible sans identifiants, intervalle, régions, labels, routage des alertes.",
+      "accessReview": "La revue des accès telle qu'elle est, avec la date et l'auteur de la dernière revue terminée.",
+      "manifest": "Période, auteur, version du produit et SHA-256 de chaque fichier."
+    }
   }
 }

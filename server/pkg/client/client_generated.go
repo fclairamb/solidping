@@ -12314,6 +12314,18 @@ type ExportEventsParams struct {
 // ExportEventsParamsFormat defines parameters for ExportEvents.
 type ExportEventsParamsFormat string
 
+// GetEvidencePackParams defines parameters for GetEvidencePack.
+type GetEvidencePackParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From string `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now
+	To string `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates and labels the period (default UTC)
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
 	// Q Filter by filename substring
@@ -13802,8 +13814,8 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -13833,8 +13845,8 @@ type ClientInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -15169,6 +15181,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidencePack Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -17997,8 +18016,8 @@ func (c *Client) GetCurrentUser(ctx context.Context, reqEditors ...RequestEditor
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -18038,8 +18057,8 @@ func (c *Client) UpdateMeWithBody(ctx context.Context, contentType string, body 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -20963,6 +20982,23 @@ func (c *Client) ListEvents(ctx context.Context, org OrgPath, params *ListEvents
 // Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewExportEventsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidencePack Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *Client) GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidencePackRequest(c.Server, org, params)
 	if err != nil {
 		return nil, err
 	}
@@ -33135,6 +33171,83 @@ func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsPara
 	return req, nil
 }
 
+// NewGetEvidencePackRequest constructs an http.Request for the GetEvidencePack method
+func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePackParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence-pack"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewExportManifestRequest constructs an http.Request for the ExportManifest method
 func NewExportManifestRequest(server string, org OrgPath) (*http.Request, error) {
 	var err error
@@ -44183,8 +44296,8 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -44214,8 +44327,8 @@ type ClientWithResponsesInterface interface {
 	// `preferences` sets the language and timezone the server writes this
 	// user's emails in, and the dashboard's availability window. Every field
 	// is optional (a preferences-only body is valid); an empty string clears
-	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-	// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+	// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+	// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 	// IANA database does not know, or a dashboard window other than 24h, 7d,
 	// 30d.
 	// Nothing is written when any field is refused.
@@ -45712,6 +45825,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
+
+	// GetEvidencePackWithResponse Download the evidence pack of a period
+	//
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+	GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error)
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
@@ -56427,6 +56549,68 @@ func (r ExportEventsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ExportEventsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidencePackResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidencePackResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidencePackResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidencePackResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidencePackResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidencePackResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidencePackResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidencePackResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidencePackResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -69237,8 +69421,8 @@ func (c *ClientWithResponses) GetCurrentUserWithResponse(ctx context.Context, re
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -69274,8 +69458,8 @@ func (c *ClientWithResponses) UpdateMeWithBodyWithResponse(ctx context.Context, 
 // `preferences` sets the language and timezone the server writes this
 // user's emails in, and the dashboard's availability window. Every field
 // is optional (a preferences-only body is valid); an empty string clears
-// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR, pt-PT (a full
-// tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
+// one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+// pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
 // IANA database does not know, or a dashboard window other than 24h, 7d,
 // 30d.
 // Nothing is written when any field is refused.
@@ -71730,6 +71914,21 @@ func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org 
 		return nil, err
 	}
 	return ParseExportEventsResult(rsp)
+}
+
+// GetEvidencePackWithResponse Download the evidence pack of a period
+//
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
+func (c *ClientWithResponses) GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error) {
+	rsp, err := c.GetEvidencePack(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidencePackResult(rsp)
 }
 
 // ExportManifestWithResponse Export every kind as one manifest
@@ -81915,6 +82114,53 @@ func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidencePackResult parses an HTTP response from a GetEvidencePackWithResponse call
+func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidencePackResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound

@@ -745,5 +745,35 @@
     "twoFactorOn": "2FA on",
     "twoFactorOff": "No 2FA",
     "never": "Never"
+  },
+  "compliance": {
+    "title": "Compliance evidence pack",
+    "subtitle": "One zip with what an auditor asks for over a period: availability, incidents, changes, logs and access. Hashes of every file are in the manifest.",
+    "link": "Compliance",
+    "period": "Period",
+    "lastMonth": "Last month",
+    "lastQuarter": "Last quarter",
+    "lastYear": "Last year",
+    "custom": "Custom range",
+    "from": "From",
+    "to": "To (included)",
+    "invalidRange": "Pick a start date before the end date, at most 366 days apart.",
+    "download": "Download evidence pack",
+    "downloading": "Preparing the pack...",
+    "downloadFailed": "Could not generate the evidence pack",
+    "snapshotNote": "The inventory and the access review are a snapshot taken when you download the pack, not at the end of the period.",
+    "filesTitle": "What is in the pack",
+    "files": {
+      "readme": "What the pack is, the period, the files and the Annex A controls they support.",
+      "availability": "Availability of every check, SLO attainment, error budgets and incident summary.",
+      "incidentsCsv": "Every incident of the period with who acknowledged and resolved it, and the delays.",
+      "incidentsHtml": "Median time to acknowledge and to resolve, each incident with its timeline and post-mortem.",
+      "postmortems": "Each post-mortem as written, in markdown.",
+      "auditLog": "The audit log of the period, same file as the audit log export.",
+      "changes": "Check versions with their origin, and maintenance windows.",
+      "inventory": "The checks as they are now: target without credentials, interval, regions, labels, alert routing.",
+      "accessReview": "The access review as it is now, with the date and author of the last completed review.",
+      "manifest": "Period, author, product version and the SHA-256 of every file."
+    }
   }
 }

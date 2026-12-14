@@ -112,6 +112,9 @@
     "org": {
       "audit_log": {
         "exported": "Registo de auditoria exportado"
+      },
+      "evidence_pack": {
+        "generated": "Pacote de evidências gerado"
       }
     }
   },

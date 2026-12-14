@@ -5323,6 +5323,50 @@ export async function downloadAccessReviewCSV(org: string): Promise<void> {
   }
 }
 
+/**
+ * Downloads the evidence pack of a period (spec 2026-12-13-12). Authenticated
+ * with the session token, so it is fetched and handed to the browser as a blob
+ * named by the server; `from` and `to` are plain dates read in `timezone`.
+ */
+export async function downloadEvidencePack(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+): Promise<void> {
+  const token = getToken();
+  const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
+  const response = await fetch(`/api/v1/orgs/${org}/evidence-pack?${query.toString()}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    let message = i18n.t("compliance.downloadFailed", { ns: "org" });
+    try {
+      const body = (await response.json()) as { title?: string; detail?: string };
+      message = body.detail || body.title || message;
+    } catch {
+      // The failure had no JSON body: keep the generic message.
+    }
+    throw new Error(message);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename =
+    /filename="([^"]+)"/.exec(disposition)?.[1] ?? `solidping-evidence-${org}.zip`;
+  const url = URL.createObjectURL(await response.blob());
+
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function useUpdateMember(org: string) {
   const queryClient = useQueryClient();
   return useMutation({

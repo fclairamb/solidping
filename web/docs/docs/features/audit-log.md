@@ -167,4 +167,6 @@ admins or owners get no authentication events, IP addresses or user agents.
 Every export is itself recorded as an `org.audit_log.exported` event, with who
 exported which period and filters.
 
+The audit log is also one of the files of the [evidence pack](./evidence-pack.md).
+
 Streaming export to a SIEM (webhook or syslog) is not available yet.

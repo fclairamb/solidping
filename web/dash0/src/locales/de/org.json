@@ -745,5 +745,35 @@
     "twoFactorOn": "2FA aktiv",
     "twoFactorOff": "Keine 2FA",
     "never": "Nie"
+  },
+  "compliance": {
+    "title": "Compliance-Nachweispaket",
+    "subtitle": "Ein Zip mit dem, was ein Auditor für einen Zeitraum verlangt: Verfügbarkeit, Vorfälle, Änderungen, Protokolle und Zugriffe. Die Prüfsummen aller Dateien stehen im Manifest.",
+    "link": "Konformität",
+    "period": "Zeitraum",
+    "lastMonth": "Letzter Monat",
+    "lastQuarter": "Letztes Quartal",
+    "lastYear": "Letztes Jahr",
+    "custom": "Eigener Zeitraum",
+    "from": "Von",
+    "to": "Bis (einschließlich)",
+    "invalidRange": "Wählen Sie ein Startdatum vor dem Enddatum, höchstens 366 Tage auseinander.",
+    "download": "Nachweispaket herunterladen",
+    "downloading": "Paket wird erstellt...",
+    "downloadFailed": "Das Nachweispaket konnte nicht erstellt werden",
+    "snapshotNote": "Inventar und Zugriffsprüfung sind eine Momentaufnahme beim Download, nicht vom Ende des Zeitraums.",
+    "filesTitle": "Inhalt des Pakets",
+    "files": {
+      "readme": "Was das Paket ist, der Zeitraum, die Dateien und die Annex-A-Kontrollen, die sie stützen.",
+      "availability": "Verfügbarkeit jedes Checks, SLO-Erfüllung, Fehlerbudgets und Vorfallübersicht.",
+      "incidentsCsv": "Jeder Vorfall des Zeitraums mit Bestätigung, Lösung und Zeiten.",
+      "incidentsHtml": "Mediane Zeit bis zur Bestätigung und Lösung, jeder Vorfall mit Verlauf und Post-Mortem.",
+      "postmortems": "Jedes Post-Mortem wie geschrieben, als Markdown.",
+      "auditLog": "Das Audit-Protokoll des Zeitraums, dieselbe Datei wie der Audit-Log-Export.",
+      "changes": "Check-Versionen mit Herkunft und Wartungsfenster.",
+      "inventory": "Die Checks wie sie jetzt sind: Ziel ohne Zugangsdaten, Intervall, Regionen, Labels, Alarm-Routing.",
+      "accessReview": "Die Zugriffsprüfung wie sie jetzt ist, mit Datum und Autor der letzten abgeschlossenen Prüfung.",
+      "manifest": "Zeitraum, Autor, Produktversion und SHA-256 jeder Datei."
+    }
   }
 }

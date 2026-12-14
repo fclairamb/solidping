@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, FileArchive, Loader2, ShieldCheck } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -142,6 +142,16 @@ function AccessReviewPage() {
               >
                 <Download className="h-4 w-4 mr-1" />
                 {t("accessReview.exportCsv")}
+              </Button>
+              <Button variant="outline" asChild data-testid="access-review-compliance-link">
+                <Link
+                  to="/orgs/$org/organization/compliance"
+                  params={{ org }}
+                  data-testid="access-review-compliance-link-anchor"
+                >
+                  <FileArchive className="h-4 w-4 mr-1" />
+                  {t("compliance.link")}
+                </Link>
               </Button>
               <Button
                 onClick={() => setConfirmOpen(true)}
