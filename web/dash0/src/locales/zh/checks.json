@@ -284,7 +284,7 @@
     "customPeriod": "{{period}}（自定义）",
     "browserWarning": "浏览器检查需要无头 Chrome。请使用 -chrome 镜像或启动 compose 的 browser profile。",
     "browserWarningLink": "如何启用浏览器检查",
-    "icmpWarning": "ICMP 检查需要 `icmp` 能力：这些区域的 worker 无法打开 ICMP 套接字。请为容器授予 NET_RAW 或设置 net.ipv4.ping_group_range。",
+    "icmpWarning": "ICMP 检查需要 `icmp` 能力：这些区域的 worker 无法打开 ICMP 套接字。请在容器中设置 net.ipv4.ping_group_range=\"0 2147483647\"。仅授予 NET_RAW 无效，因为镜像以非 root 用户运行。",
     "icmpWarningLink": "如何启用 ICMP 检查",
     "reviewScheduling": "查看监控调度",
     "editCheckSubtitle": "更新监控项参数",
@@ -341,7 +341,7 @@
     "crawlAgentUpgradeHint": "此位置的代理尚不能运行网站爬取。请升级代理后再选择它。",
     "checkTypeAgentUpgradeHint": "此区域的代理不支持 {{type}}：请升级它们。",
     "icmpNoPingBadge": "无 ping",
-    "icmpNoPingTitle": "此区域没有可打开 ICMP 套接字的在线工作节点（缺少 CAP_NET_RAW 或 ping 组）。",
+    "icmpNoPingTitle": "此区域没有可打开 ICMP 套接字的在线工作节点（net.ipv4.ping_group_range 未覆盖它）。",
     "privateRegionBadge": "私有",
     "selectRegionsHint": "选择此监控项应运行的区域",
     "authenticationAndSecrets": "认证与密钥",
@@ -1658,7 +1658,7 @@
       "autoFieldsOnPinned": "区域数量和区域池仅适用于自动放置。",
       "regionPoolUnknown": "区域池指定了未声明的区域。",
       "noEligibleRegion": "没有任何云区域能自动运行此监控项（请检查区域池和各区域的能力），因此无法放置。",
-      "regionNoICMP": "没有区域能运行此 ICMP 监控项：所有候选区域的 worker 都未报告 ICMP 能力（无法打开 ICMP 套接字）。请授予容器 NET_RAW 或设置 net.ipv4.ping_group_range。",
+      "regionNoICMP": "没有区域能运行此 ICMP 监控项：所有候选区域的 worker 都未报告 ICMP 能力（无法打开 ICMP 套接字）。请在容器中设置 net.ipv4.ping_group_range=\"0 2147483647\"。仅授予 NET_RAW 无效，因为镜像以非 root 用户运行。",
       "privateRegionAuto": "包含私有（@）区域的监控项不能使用自动放置——请先移除私有区域，或保持 placement \"pinned\"。"
     }
   },

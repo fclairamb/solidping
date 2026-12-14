@@ -24,7 +24,7 @@ func TestProbeICMPNothingOpens(t *testing.T) {
 
 	var tried []string
 
-	got := ProbeICMP(func(network, _ string) (net.PacketConn, error) {
+	got, err := ProbeICMP(func(network, _ string) (net.PacketConn, error) {
 		tried = append(tried, network)
 
 		return nil, errDenied
@@ -33,6 +33,9 @@ func TestProbeICMPNothingOpens(t *testing.T) {
 	require := require.New(t)
 	require.False(got)
 	require.Equal([]string{"udp4", "ip4:icmp", "udp6", "ip6:ipv6-icmp"}, tried, "both kinds, both families")
+	require.ErrorIs(err, errDenied)
+	require.Contains(err.Error(), "udp4: "+errDenied.Error(), "each failure names its socket kind")
+	require.Contains(err.Error(), "ip4:icmp: "+errDenied.Error())
 }
 
 func TestProbeICMPRawOnlyWorksAndSocketIsClosed(t *testing.T) {
@@ -40,7 +43,7 @@ func TestProbeICMPRawOnlyWorksAndSocketIsClosed(t *testing.T) {
 
 	closed := 0
 
-	got := ProbeICMP(func(network, _ string) (net.PacketConn, error) {
+	got, err := ProbeICMP(func(network, _ string) (net.PacketConn, error) {
 		if network != "ip4:icmp" {
 			return nil, errDenied
 		}
@@ -49,6 +52,7 @@ func TestProbeICMPRawOnlyWorksAndSocketIsClosed(t *testing.T) {
 	})
 
 	require.True(t, got)
+	require.NoError(t, err)
 	require.Equal(t, 1, closed)
 }
 
@@ -60,6 +64,7 @@ func TestNoSocketErrorIsActionable(t *testing.T) {
 	require.True(t, IsNoSocket(err))
 	require.ErrorIs(t, err, errDenied)
 	require.Contains(t, err.Error(), "CAP_NET_RAW")
+	require.Contains(t, err.Error(), "--sysctl net.ipv4.ping_group_range=")
 	require.Contains(t, err.Error(), DocsURL)
 }
 
