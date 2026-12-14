@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.69.1](https://github.com/fclairamb/solidping/compare/v0.69.0...v0.69.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **dash0:** after a bulk "Move to group", "Set period" or "Set regions", the checks list clears its selection. The moved checks used to stay ticked, out of sight in their new group, so the next bulk move took them along ([#1469](https://github.com/fclairamb/solidping/issues/1469)) ([72e3213](https://github.com/fclairamb/solidping/commit/72e321321501592032f073ed8930cbd3c1af2881))
+* **agents:** a result that arrives after its job was handed to another runner (a slow or sleeping device, such as a phone held back by Android) is no longer reported as an `INTERNAL_ERROR`. The result is still recorded, the server answers `CONFLICT`, and the agent logs it as INFO instead of ERROR ([#1468](https://github.com/fclairamb/solidping/issues/1468)) ([ca70f29](https://github.com/fclairamb/solidping/commit/ca70f29d7747eb8d8770ed39770c56cd20b72cf2))
+* **checks:** creating or updating a check with a malformed `period` or `regionSpread` answers 400 `VALIDATION_ERROR` naming the field, instead of 500 `INTERNAL_ERROR` ([#1453](https://github.com/fclairamb/solidping/issues/1453)) ([6e6e7ec](https://github.com/fclairamb/solidping/commit/6e6e7ecb29e593ff8005be21250ae7c2cbc41159))
+* **security:** the findings of the first nightly Trivy and CodeQL scan are fixed, mostly by updating web dependencies of the dashboard, the status pages and the docs ([#1464](https://github.com/fclairamb/solidping/issues/1464)) ([28a9f40](https://github.com/fclairamb/solidping/commit/28a9f40ecdf526b74ac3e8ba339fe75d4665b87d))
+* **deps:** goldmark, the Markdown renderer of the evidence pack, moves to v2 (it no longer allows SVG in `data:image` URLs) ([#1456](https://github.com/fclairamb/solidping/issues/1456), [#1460](https://github.com/fclairamb/solidping/issues/1460)) ([270da56](https://github.com/fclairamb/solidping/commit/270da5659f79958a4fe66dea6806ba40df5dd6fb), [2d364e7](https://github.com/fclairamb/solidping/commit/2d364e741a5bc27d52c723807f35440325d8f7a1))
+
 ## [0.69.0](https://github.com/fclairamb/solidping/compare/v0.68.0...v0.69.0) (2026-12-14)
 
 
