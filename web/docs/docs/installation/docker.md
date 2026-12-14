@@ -102,6 +102,12 @@ creates a missing host directory as `root:root`, which that user cannot write.
 SolidPing then refuses to start with `data directory not writable`. Older
 versions reported `unable to open database file (14)` instead.
 
+This applies with PostgreSQL too: `/data/files` still holds uploads and the
+[agent image cache](../configuration/file-storage.md#what-it-holds). There the
+server starts anyway, and logs `agent image cache disabled: the file storage
+directory is not writable` (older versions: `could not cache an agent image
+layer ... permission denied`).
+
 Fix it in one of three ways:
 
 - Give the directory to the container's user: `sudo chown -R 65532:65532 /srv/solidping`.
