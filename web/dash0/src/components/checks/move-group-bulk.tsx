@@ -22,7 +22,8 @@ const NO_GROUP = "none";
 /**
  * The selection bar's "Move to group" (a controlled dialog): puts every
  * selected check into the chosen group, or takes them out of their group,
- * through the bulk check PATCH.
+ * through the bulk check PATCH. `onApplied` lets the page clear its selection
+ * once the move is done, so the next bulk action only covers what is ticked next.
  */
 export function MoveGroupBulkDialog({
   org,
@@ -30,12 +31,14 @@ export function MoveGroupBulkDialog({
   groups,
   open,
   onOpenChange,
+  onApplied,
 }: {
   org: string;
   checkUids: string[];
   groups: CheckGroup[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onApplied: () => void;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -48,6 +51,7 @@ export function MoveGroupBulkDialog({
       {
         onSuccess: (result) => {
           toast.success(t("bulkSelection.move.moved", { count: result.data.length }));
+          onApplied();
           onOpenChange(false);
         },
         onError: () => {
