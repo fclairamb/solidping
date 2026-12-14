@@ -8,9 +8,9 @@
 48 check types, multi-region workers, private agents, status pages,
 incidents and on-call escalation, in a single Go binary.
 
-https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
-
-<sub>From <code>docker run</code> to the first result in 41 seconds, recorded from a real server with <code>make showcase</code>. <a href="https://solidping.io/docs/tour">The Tour page</a> has the same cut if the player does not load.</sub>
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
+[![Docs](https://img.shields.io/badge/docs-solidping.io%2Fdocs-informational?style=for-the-badge&logo=readthedocs&logoColor=white)](https://solidping.io/docs/)
+[![Website](https://img.shields.io/badge/hosted-www.solidping.io-2ea44f?style=for-the-badge&logo=icloud&logoColor=white)](https://www.solidping.io)
 
 [![Build](https://img.shields.io/github/actions/workflow/status/fclairamb/solidping/ci.yml?branch=main&label=build&logo=github)](https://github.com/fclairamb/solidping/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/fclairamb/solidping/graph/badge.svg)](https://codecov.io/gh/fclairamb/solidping)
@@ -20,16 +20,16 @@ https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
 [![License](https://img.shields.io/github/license/fclairamb/solidping?color=blue)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17405/badge)](https://www.bestpractices.dev/projects/17405)
 
-[![Live](https://img.shields.io/badge/live-www.solidping.io-2ea44f?logo=icloud&logoColor=white)](https://www.solidping.io)
-[![Status](https://img.shields.io/badge/status-status.solidping.io-2ea44f?logo=statuspage&logoColor=white)](https://status.solidping.io)
-[![Docs](https://img.shields.io/badge/docs-solidping.io%2Fdocs-informational?logo=readthedocs&logoColor=white)](https://solidping.io/docs/)
-[![Container](https://img.shields.io/badge/ghcr.io-fclairamb%2Fsolidping-blue?logo=docker&logoColor=white)](https://github.com/fclairamb/solidping/pkgs/container/solidping)
-[![Slack](https://img.shields.io/badge/slack-join%20us-4A154B?logo=slack&logoColor=white)](https://app.slack.com/t/solidping/join/KrZm7v8PkWB)
-[![Discord](https://img.shields.io/badge/discord-join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/sdEQSynua8)
+| [Tour](https://solidping.io/docs/tour) | [Status](https://status.solidping.io) | [Releases](https://github.com/fclairamb/solidping/releases/latest) | [Container](https://github.com/fclairamb/solidping/pkgs/container/solidping) | [Slack](https://app.slack.com/t/solidping/join/KrZm7v8PkWB) | [Changelog](https://solidping.io/docs/changelog) |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+
+<img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/dashboard.png" alt="The SolidPing dashboard: all systems operational, check uptime at a glance" width="900">
 
 </div>
 
-## Run it
+## 🚀 Quick start
+
+One command, one open port, and you are monitoring:
 
 ```bash
 docker run --pull always -p 4000:4000 --name solidping --hostname solidping -v solidping-data:/data \
@@ -45,7 +45,10 @@ Without `SP_ADMIN_PASSWORD`, the server generates a password and prints it once 
 - Data (SQLite database and uploads) lives in `/data`, so keep the volume.
 - For production, use PostgreSQL: add `-e SP_DB_TYPE=postgres -e SP_DB_URL='postgresql://user:pass@host:5432/solidping'`. Migrations run on first boot.
 
-For production, with PostgreSQL and persistent volumes, from a clone of this repository ([`docker-compose.yml`](docker-compose.yml), no default credential):
+<details>
+<summary><strong>Running it in production</strong> (compose, secrets, encryption key)</summary>
+
+With PostgreSQL and persistent volumes, from a clone of this repository ([`docker-compose.yml`](docker-compose.yml), no default credential):
 
 ```bash
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
@@ -59,12 +62,21 @@ Stored secrets are encrypted with a master key the server generates on first sta
 
 Every other setting is an `SP_` environment variable, all optional: see the [configuration docs](https://solidping.io/docs/configuration/).
 
-Other ways to run it:
+Prefer someone else runs it? [www.solidping.io](https://www.solidping.io), no card needed.
+
+</details>
+
+### No Docker? One line
+
+```bash
+curl -fsSL https://solidping.io/install.sh | sh
+```
+
+<details>
+<summary><strong>All the other ways to install it</strong></summary>
 
 | | |
 |---|---|
-| Hosted | [www.solidping.io](https://www.solidping.io), no card needed |
-| Linux, one line | `curl -fsSL https://solidping.io/install.sh \| sh` ([Linux guide](https://solidping.io/docs/installation/linux)) |
 | Docker Compose | [guide](https://solidping.io/docs/installation/docker-compose) |
 | Binary (Linux, macOS, Windows, FreeBSD) | [releases](https://github.com/fclairamb/solidping/releases/latest), [Linux guide](https://solidping.io/docs/installation/linux), [macOS guide](https://solidping.io/docs/installation/macos), [Windows guide](https://solidping.io/docs/installation/windows), [FreeBSD guide](https://solidping.io/docs/installation/freebsd) |
 | Debian, Ubuntu, Fedora, RHEL, openSUSE, Alpine, Arch | signed `apt` / `dnf` / `zypper` / `apk` / `pacman` repositories at [pkg.solidping.io](https://github.com/fclairamb/solidping-packages), [Linux guide](https://solidping.io/docs/installation/linux) |
@@ -78,17 +90,48 @@ Other ways to run it:
 | DigitalOcean | [![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/fclairamb/solidping/tree/main) ([guide](https://solidping.io/docs/installation/digitalocean)) |
 | Railway, Fly.io, Coolify, CasaOS, YunoHost | [installation guides](https://solidping.io/docs/installation/railway) |
 
-**Coming from Uptime Kuma, Gatus, UptimeRobot or Better Stack?** The [migration guides](https://solidping.io/docs/features/migrate/) ([Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot), [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack)) convert your existing monitors into checks, with a preview before anything is written. From Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
+</details>
 
-**Working with an AI agent?** The built-in [MCP server](https://solidping.io/docs/features/mcp) lets it create checks, read incidents and diagnose failing checks.
+## ✨ Highlights
 
-## Screenshots
+- **48 check types** — from a plain ping to PostgreSQL, Kafka, Kubernetes workloads and headless-browser flows ([full list below](#-check-types)).
+- **Monitor from where your users are** — run workers in multiple regions, and private agents behind NAT for hosts the internet cannot reach.
+- **More than pings** — incidents with timelines, on-call escalation, maintenance windows, and status pages with custom domains.
+- **Config as code** — a [Terraform provider](https://solidping.io/docs/terraform), an [Ansible collection](https://solidping.io/docs/ansible), a CLI, and [SDKs](https://solidping.io/docs/sdks) in four languages.
+- **AI-friendly** — the built-in [MCP server](https://solidping.io/docs/features/mcp) lets your coding agent create checks, read incidents and diagnose failures.
+- **One binary, zero dependencies** — SQLite by default, PostgreSQL when you grow. No Node, no Redis, no sidecars.
+- **Migrating?** Bring your monitors from [Uptime Kuma](https://solidping.io/docs/features/migrate/from-uptime-kuma), [Gatus](https://solidping.io/docs/features/migrate/from-gatus), [UptimeRobot](https://solidping.io/docs/features/migrate/from-uptimerobot) or [Better Stack](https://solidping.io/docs/features/migrate/from-better-stack) — from Uptime Kuma it is one command: `sp checks import --from uptime-kuma-db ./kuma.db --apply`.
+
+## 📚 Documentation
+
+| | |
+|---|---|
+| **The Tour** — what SolidPing looks like, in 5 minutes | [solidping.io/docs/tour](https://solidping.io/docs/tour) |
+| **Installation** — Linux, macOS, Windows, FreeBSD, Docker, Compose, Kubernetes, app stores | [solidping.io/docs/category/installation](https://solidping.io/docs/category/installation) |
+| **Configuration** — every `SP_` environment variable, PostgreSQL, reverse proxies | [solidping.io/docs/configuration](https://solidping.io/docs/configuration) |
+| **Check types** — the 48 checks and their options | [solidping.io/docs/features/check-types](https://solidping.io/docs/features/check-types) |
+| **Status pages, incidents, on-call** | [status pages](https://solidping.io/docs/features/status-pages), [incidents](https://solidping.io/docs/features/incidents), [on-call](https://solidping.io/docs/features/on-call) |
+| **Private locations & multi-region workers** | [solidping.io/docs/features/private-locations](https://solidping.io/docs/features/private-locations) |
+| **REST API & OpenAPI explorer** | [solidping.io/docs/api](https://solidping.io/docs/api), [openapi.solidping.io](https://solidping.io/openapi) |
+| **CLI** — `sp` command line | [solidping.io/docs/cli](https://solidping.io/docs/cli) |
+| **Config as code** — Terraform, Ansible, SDKs | [terraform](https://solidping.io/docs/terraform), [ansible](https://solidping.io/docs/ansible), [SDKs](https://solidping.io/docs/sdks) |
+| **AI agents** — built-in MCP server: create checks, read incidents, diagnose failures | [solidping.io/docs/features/mcp](https://solidping.io/docs/features/mcp) |
+| **Migration guides** — Uptime Kuma, Gatus, UptimeRobot, Better Stack | [solidping.io/docs/features/migrate/](https://solidping.io/docs/features/migrate/) |
+
+## 🖥️ Screenshots
 
 | Checks list | New-check form | Check detail |
 |:---:|:---:|:---:|
 | <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/checks-list.png" alt="Checks list in the SolidPing dashboard" width="270"> | <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/check-form.png" alt="New-check form, filled in" width="270"> | <img src="https://raw.githubusercontent.com/fclairamb/solidping/main/res/screenshots/check-detail.png" alt="Check detail page with response-time history" width="270"> |
 
-## Check types
+https://github.com/user-attachments/assets/fe207622-7957-4e85-8a3c-d33281799f4b
+
+<sub>From <code>docker run</code> to the first result in 41 seconds, recorded from a real server with <code>make showcase</code>. <a href="https://solidping.io/docs/tour">The Tour page</a> has the same cut if the player does not load.</sub>
+
+## 🧩 Check types
+
+<details>
+<summary><strong>All 48 check types</strong> — click to expand</summary>
 
 | Check | Type | What it checks |
 |---|---|---|
@@ -141,7 +184,9 @@ Other ways to run it:
 | [JavaScript](https://solidping.io/docs/features/javascript-checks) | `js` | Sandboxed scripts: multi-step API flows, logins, aggregation |
 | [Browser](https://solidping.io/docs/features/check-types#browser) | `browser` | Headless Chrome: full render, screenshots |
 
-## Inspiration
+</details>
+
+## 💡 Inspiration
 
 - [Uptime Kuma](https://github.com/louislam/uptime-kuma): a self-hosted monitor that is easy to run ([migration guide](https://solidping.io/docs/features/migrate/from-uptime-kuma)).
 - [Better Stack](https://betterstack.com): incidents, on-call escalation and status pages in one product ([migration guide](https://solidping.io/docs/features/migrate/from-better-stack)).
@@ -150,7 +195,7 @@ Other ways to run it:
 - [Healthchecks.io](https://healthchecks.io): heartbeat monitoring for cron jobs.
 - [Checkly](https://www.checklyhq.com): scripted API and browser checks.
 
-## Related repositories
+## 📦 Related repositories
 
 The project spans these repositories, all under the same maintainer:
 
@@ -164,12 +209,12 @@ The project spans these repositories, all under the same maintainer:
 | [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) | Signed apt / dnf / zypper / apk and pacman repositories |
 | [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) | Homebrew, Scoop, Nix and Chocolatey packaging |
 
-## Contributing
+## 🤝 Contributing
 
 Bug reports, ideas and use cases are welcome, in [issues](https://github.com/fclairamb/solidping/issues) or
-[discussions](https://github.com/fclairamb/solidping/discussions). Before writing code, read
-[`CONTRIBUTING.md`](CONTRIBUTING.md): most changes are made by the maintainer from the issue. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
+[discussions](https://github.com/fclairamb/solidping/discussions) — and the community lives on [Discord](https://discord.gg/sdEQSynua8): come say hi before writing code.
+Before contributing, read [`CONTRIBUTING.md`](CONTRIBUTING.md): most changes are made by the maintainer from the issue. Found a security issue? See [`SECURITY.md`](SECURITY.md) rather than opening a public issue.
 
-## License
+## ⚖️ License
 
 AGPL-3.0 - See [LICENSE](LICENSE).
