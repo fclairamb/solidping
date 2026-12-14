@@ -7,7 +7,8 @@ import (
 	"html/template"
 	"time"
 
-	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentinsights"
@@ -208,8 +209,11 @@ func (s *Service) writeIncidentsHTML(
 
 		if hasPostmortem(incident) {
 			var rendered bytes.Buffer
-			// goldmark's default renderer drops raw HTML and unsafe link schemes.
-			if err := goldmark.Convert([]byte(*incident.Postmortem), &rendered); err != nil {
+
+			source := []byte(*incident.Postmortem)
+			// goldmark's default renderer (no html.WithUnsafe) drops raw HTML
+			// and unsafe link schemes.
+			if err := html.New().Render(&rendered, source, parser.New().Parse(source)); err != nil {
 				return fmt.Errorf("render post-mortem of %s: %w", incident.UID, err)
 			}
 
