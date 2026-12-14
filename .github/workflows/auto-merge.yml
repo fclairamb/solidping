@@ -47,6 +47,14 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Fork PRs: pull_request events carry no repo secrets, so CI_PAT is
+          # empty here. Nothing to do from this event — the half-hourly
+          # schedule (which runs with the PAT) picks the labelled PR up.
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::notice::CI_PAT unavailable (fork pull_request event); the scheduled run will handle this PR."
+            exit 0
+          fi
+
           if [ -n "${PR_NUMBER}" ]; then
             prs="${PR_NUMBER}"
           else
