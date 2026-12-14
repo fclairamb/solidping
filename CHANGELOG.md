@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.69.1](https://github.com/fclairamb/solidping/compare/v0.69.0...v0.69.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **agents:** a late result whose job was re-claimed is answered CONFLICT, not INTERNAL_ERROR ([#1468](https://github.com/fclairamb/solidping/issues/1468)) ([ca70f29](https://github.com/fclairamb/solidping/commit/ca70f29d7747eb8d8770ed39770c56cd20b72cf2))
+* block positions ([270da56](https://github.com/fclairamb/solidping/commit/270da5659f79958a4fe66dea6806ba40df5dd6fb))
+* **checks:** return 400 VALIDATION_ERROR for a malformed period ([#1453](https://github.com/fclairamb/solidping/issues/1453)) ([6e6e7ec](https://github.com/fclairamb/solidping/commit/6e6e7ecb29e593ff8005be21250ae7c2cbc41159))
+* clear the Trivy and CodeQL findings of the first nightly scan ([#1464](https://github.com/fclairamb/solidping/issues/1464)) ([28a9f40](https://github.com/fclairamb/solidping/commit/28a9f40ecdf526b74ac3e8ba339fe75d4665b87d))
+* **dash0:** clear the checks selection after a bulk action ([#1469](https://github.com/fclairamb/solidping/issues/1469)) ([72e3213](https://github.com/fclairamb/solidping/commit/72e321321501592032f073ed8930cbd3c1af2881))
+* **deps:** update module github.com/yuin/goldmark to v1.8.7 ([#1456](https://github.com/fclairamb/solidping/issues/1456)) ([270da56](https://github.com/fclairamb/solidping/commit/270da5659f79958a4fe66dea6806ba40df5dd6fb))
+* **deps:** update module github.com/yuin/goldmark to v2 ([#1460](https://github.com/fclairamb/solidping/issues/1460)) ([2d364e7](https://github.com/fclairamb/solidping/commit/2d364e741a5bc27d52c723807f35440325d8f7a1))
+* disable svg in data:image urls ([270da56](https://github.com/fclairamb/solidping/commit/270da5659f79958a4fe66dea6806ba40df5dd6fb))
+* setext headings positions ([270da56](https://github.com/fclairamb/solidping/commit/270da5659f79958a4fe66dea6806ba40df5dd6fb))
+
+
+### Performance Improvements
+
+* **parser:** eliminate regexps ([2d364e7](https://github.com/fclairamb/solidping/commit/2d364e741a5bc27d52c723807f35440325d8f7a1))
+
 ## [0.69.0](https://github.com/fclairamb/solidping/compare/v0.68.0...v0.69.0) (2026-12-14)
 
 
