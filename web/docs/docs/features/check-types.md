@@ -454,12 +454,12 @@ icmp://hostname
 Both limits are strict (a value equal to the limit is up) and only apply when at least one reply came back; total loss is always down. When a limit is breached, the failure reason says which one, for example `packet loss 40% > 20%`. For a softer, notify-only signal on latency, use `slow_threshold_ms`.
 
 :::note Permissions
-ICMP checks may require elevated permissions on some systems. Docker containers typically need `NET_RAW` capability.
+ICMP checks may require elevated permissions on some systems. The official Docker image needs no flag: it opens an unprivileged socket when the host allows it, and otherwise its binary raises its own `CAP_NET_RAW` file capability at start. See [below](#icmp) for the two cases where it cannot.
 :::
 
 #### Workers that cannot open an ICMP socket {#icmp}
 
-A worker opens an unprivileged datagram ICMP socket (needs its group inside `net.ipv4.ping_group_range`) or a raw one (needs `CAP_NET_RAW`). At start it probes both and reports an `icmp` capability. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. If a check still fails with `this worker cannot open an ICMP socket`, grant `NET_RAW` (Kubernetes/Docker), or on fly.io run the agent as root (see `deploy/fly/README.md`).
+A worker opens an unprivileged datagram ICMP socket (needs its group inside `net.ipv4.ping_group_range`) or a raw one (needs `CAP_NET_RAW`). At start it probes both and reports an `icmp` capability. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. If a check still fails with `this worker cannot open an ICMP socket`, allow unprivileged ping sockets with `--sysctl net.ipv4.ping_group_range="0 2147483647"` (Docker; `sysctls` in Compose and Kubernetes). The official image only lacks ICMP when `NET_RAW` is dropped (`--cap-drop=ALL`, restricted pods) or privilege escalation is blocked (`--security-opt no-new-privileges`, `allowPrivilegeEscalation: false`), because both disable the binary's file capability; the sysctl covers both. Granting `NET_RAW` alone does not help a non-root container. On fly.io run the agent as root (see `deploy/fly/README.md`).
 
 ### DNS {#dns}
 

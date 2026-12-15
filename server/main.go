@@ -16,6 +16,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/agentmode"
 	"github.com/fclairamb/solidping/server/internal/app"
+	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -39,6 +40,10 @@ func main() {
 	// environment variables config.Load reads, so startup logs already honor
 	// them.
 	setupLogger(config.LogLevelFromEnv(os.Getenv), config.ParseLogFormat(os.Getenv("SP_LOG_FORMAT")))
+
+	// Raise the binary's file capability CAP_NET_RAW (Docker image) for raw ICMP
+	// sockets; best effort, before any goroutine opens a socket.
+	caps.RaiseNetRaw()
 
 	os.Exit(run(context.Background(), buildRootCommand(), os.Args))
 }
