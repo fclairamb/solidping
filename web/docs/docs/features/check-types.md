@@ -754,6 +754,17 @@ Monitor domain name registration expiration. Lookups go through RDAP
 automatic fallback to WHOIS when RDAP can't answer (no RDAP service for the
 TLD, a request error, or a response with no expiration date).
 
+A few ccTLDs (`.io`, `.sh`, `.ac`) have an RDAP service that the IANA
+bootstrap registry does not list: SolidPing knows their RDAP server and uses it
+rather than WHOIS. When WHOIS is needed, the WHOIS server of each TLD is looked
+up once a day, not on every run.
+
+A lookup that fails on a network error (connection reset or refused, an HTTP
+429 or 5xx) is retried once after 2 seconds. If it fails again, the check
+reports **error** rather than **down**: the registry could not be reached,
+which says nothing about the domain. A domain the registry does not know stays
+**down**.
+
 | Option | Description | Example |
 |--------|-------------|---------|
 | Domain | Domain name to check | `example.com` |
