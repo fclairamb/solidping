@@ -570,6 +570,12 @@ jobs:
       - name: Run unit tests
         run: bun run test:unit
 
+      # Fails on manifest/file inconsistencies, translated code blocks that
+      # were modified, or link targets that drifted from the English source.
+      # Stale or missing translations are warnings until the locale set grows.
+      - name: Check docs translations
+        run: bun run check:i18n
+
       # The docs media live in this repository: keep them small.
       - name: Docs media size limits
         working-directory: ${{ github.workspace }}
@@ -587,6 +593,13 @@ jobs:
           name: docs-dist
           path: web/docs/build
           retention-days: 1
+
+      # Build the translated locale on top of the English build to catch broken
+      # locale links (onBrokenLinks throws) and unreachable translated pages.
+      # docs.solidping.io is published with the same locale set
+      # (.github/workflows/docs-deploy.yml).
+      - name: Build and verify locale (fr)
+        run: bun run build:fr && DOCS_LOCALES=en,fr bun run verify:i18n
 
       # deploy/coolify/solidping.yaml is embedded verbatim in
       # installation/coolify.md, so a malformed file must fail CI here rather

@@ -36,7 +36,7 @@ becomes a private location. See [Android agent app](./android-agent.md).
 :::note Your own worker
 The agent protocol is documented: to run checks from a stack of your own
 instead of the `solidping` binary, see
-[Agent WebSocket protocol](../internal/agent-websocket-protocol.md).
+[Agent WebSocket protocol](/internal/agent-websocket-protocol).
 :::
 
 ## 1. Create a private location

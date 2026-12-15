@@ -50,6 +50,10 @@ STATUS0_DIR := web/status0
 STATUS0_DIST := $(STATUS0_DIR)/dist
 DOCS_DIR := web/docs
 DOCS_DIST := $(DOCS_DIR)/build
+# Docs locales built by `make build-docs`. English-only by default to keep local
+# builds fast; docs.solidping.io is published with every translated locale
+# (.github/workflows/docs-deploy.yml). Use `make build-docs DOCS_LOCALES=en,fr`.
+DOCS_LOCALES ?= en
 BACK_DIR := server
 BACK_DASH0_RES := $(BACK_DIR)/internal/app/dash0res/
 BACK_STATUS0_RES := $(BACK_DIR)/internal/app/status0res/
@@ -128,9 +132,9 @@ copy-status0: ## Copy status0 dist to backend status0res directory
 	@cp -r $(STATUS0_DIST)/* $(BACK_STATUS0_RES)/
 	@echo "Status0 resources copied to $(BACK_STATUS0_RES)"
 
-build-docs: ## Build the docs site published on docs.solidping.io (not part of the binary)
-	@echo "Building docs..."
-	@cd $(DOCS_DIR) && bun install && bun run build
+build-docs: ## Build the docs site published on docs.solidping.io (not part of the binary); DOCS_LOCALES=en by default
+	@echo "Building docs (locales: $(DOCS_LOCALES))..."
+	@cd $(DOCS_DIR) && bun install && DOCS_LOCALES='$(DOCS_LOCALES)' bun run build
 	@echo "Docs build complete"
 
 build-backend: ## Build backend Go binary

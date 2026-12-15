@@ -67,8 +67,12 @@ jobs:
 
       # Generates the changelog page and the API reference, then builds.
       # onBrokenLinks is "throw", so a broken link stops the deployment.
+      # DOCS_LOCALES lists every translated locale published on the site
+      # (English under /, the others under /<locale>/).
       - name: Build
         run: bun run build
+        env:
+          DOCS_LOCALES: en,fr
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v5
