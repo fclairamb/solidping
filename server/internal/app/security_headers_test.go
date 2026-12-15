@@ -341,16 +341,11 @@ func TestDashboardThirdPartyOrigins(t *testing.T) {
 	}
 }
 
-func TestBaselineOnDocsOpenAPIAndNotFound(t *testing.T) {
+func TestBaselineOnOpenAPIAndNotFound(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
 	server := &Server{config: &config.Config{}}
-
-	docs := httptest.NewRecorder()
-	server.serveDocsFile(docs, "/")
-	r.Equal("frame-ancestors 'self'; base-uri 'self'; object-src 'none'", docs.Header().Get(securityheaders.HeaderCSP))
-	r.Equal("SAMEORIGIN", docs.Header().Get(securityheaders.HeaderFrameOptions))
 
 	openapi := httptest.NewRecorder()
 	r.NoError(server.serveFile(openAPIFiles, "openapi/index.html")(
@@ -375,6 +370,7 @@ func TestSecurityHeadersThroughTheRealRouter(t *testing.T) {
 	cfg.Database.Type = dbTypeSQLiteMemory
 	cfg.Auth.JWTSecret = "security-headers-secret"
 	cfg.Headers.CSPExtraSources = "img-src https://cdn.acme.com; sandbox allow-scripts"
+	cfg.Server.DocsHost = "docs.acme.com"
 
 	server, err := NewServer(ctx, cfg)
 	r.NoError(err)
@@ -430,9 +426,10 @@ func TestSecurityHeadersThroughTheRealRouter(t *testing.T) {
 	r.Contains(cspDirective(t, dashCSP, "script-src"), "'self'")
 	r.Equal("SAMEORIGIN", dash.Get(securityheaders.HeaderFrameOptions))
 
-	docs := get("/docs")
-	r.Equal("SAMEORIGIN", docs.Get(securityheaders.HeaderFrameOptions))
-	r.NotEmpty(docs.Get(securityheaders.HeaderCSP))
+	// The docs left the binary: through the real router, /docs is a redirect
+	// to the documentation site and no longer a page of this server.
+	docs := get("/docs/intro")
+	r.Equal("https://docs.acme.com/intro", docs.Get("Location"))
 
 	openapi := get("/openapi")
 	r.Equal("SAMEORIGIN", openapi.Get(securityheaders.HeaderFrameOptions))

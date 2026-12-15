@@ -12,7 +12,7 @@ monitor becomes a check, and Kuma's monitor groups become SolidPing check groups
 ## Uptime Kuma 2.x (current) — the `sp` CLI
 
 Kuma 2.0 removed the JSON backup export that older guides for this page relied on,
-so this is now the primary path: the [`sp` CLI](/docs/cli) reads your Kuma SQLite
+so this is now the primary path: the [`sp` CLI](/cli) reads your Kuma SQLite
 database (`kuma.db`) directly, on your own machine, and sends only the handful of
 fields each monitor needs. **The database file never leaves your machine** — `sp`
 opens it read-only and reads exactly three small tables (`monitor`, `tag`,
@@ -42,7 +42,7 @@ sp checks import --from uptime-kuma-db ./kuma.db --apply    # create/update
 ```
 
 Preview is the default — review the created/updated counts and the warning list,
-then re-run with `--apply` once it looks right. See [the CLI docs](/docs/cli) for
+then re-run with `--apply` once it looks right. See [the CLI docs](/cli) for
 the full `--from` reference.
 
 :::info Kuma on MariaDB
@@ -125,7 +125,7 @@ Reported as warnings on the import preview:
   silently re-persist secrets copied out of a backup file. Re-enter them on the
   check.
 - **Notifications** — Kuma notification bindings are not imported. Wire up SolidPing
-  [integrations](/docs/features/incidents) instead.
+  [integrations](/features/incidents) instead.
 - **Tags** — add SolidPing labels manually.
 - **`ignoreTls`** — SolidPing verifies certificates.
 - **`upsideDown`** — no equivalent; the check reports normally.

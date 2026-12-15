@@ -38,13 +38,13 @@ SolidPing equivalent instead of dropping it. This is the recommended route when:
 - your tool is not in the table above;
 - your configuration is templated, generated, or spread across many files;
 - you want to reorganize as you move — into
-  [check groups](/docs/features/check-groups), [SLOs](/docs/features/slos) or
-  [status pages](/docs/features/status-pages) — rather than land a flat copy of
+  [check groups](/features/check-groups), [SLOs](/features/slos) or
+  [status pages](/features/status-pages) — rather than land a flat copy of
   what you already had.
 
 ### Give the agent access
 
-The quickest route is the built-in [MCP server](/docs/features/mcp). An
+The quickest route is the built-in [MCP server](/features/mcp). An
 MCP-capable client needs only the URL:
 
 ```
@@ -54,7 +54,7 @@ MCP-capable client needs only the URL:
 That hands the agent the tools this job actually needs: list the available check
 types, fetch a sample config for each, **validate** a candidate check before
 anything is written, then create it. An agent without MCP support can work
-straight against the [REST API](/docs/api) instead.
+straight against the [REST API](/api) instead.
 
 Then give it your export and let it work:
 
@@ -104,7 +104,7 @@ import created.
   them on the check.
 - **Notification bindings** — alert contacts, escalation policies and on-call
   rotations do not carry over. Set up SolidPing
-  [integrations](/docs/features/incidents) and [on-call](/docs/features/on-call)
+  [integrations](/features/incidents) and [on-call](/features/on-call)
   after the import.
 - **Status history** — monitoring results are not portable between tools.
 
@@ -139,7 +139,7 @@ This is where an [AI agent](#recommended-let-an-ai-agent-do-the-translation)
 earns its keep — it needs no importer, only your export and access to the MCP
 server. Failing that, the importers are thin converters onto the normal check
 API, so anything you can export as structured data can be scripted against
-[`POST /api/v1/orgs/:org/checks`](/docs/api) directly. If you would like a
+[`POST /api/v1/orgs/:org/checks`](/api) directly. If you would like a
 first-class importer for another tool,
 [open an issue](https://github.com/fclairamb/solidping/issues) with a sample
 export — that sample is most of the work.

@@ -7,11 +7,15 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
 - **Dashboard**: React + TanStack Router (see `web/dash0/AGENTS.md` for details)
 - **Infrastructure**: Docker Compose with PostgreSQL for monitoring data storage
 - **Monitoring**: Multi-protocol ping/health checking with distributed worker system
-- **Docs site**: Docusaurus in `web/docs/` (baseUrl `/docs/`), embedded in the Go binary.
-  - Served at `/docs` on every host (like `/d`, `/s`). `docs.solidping.io` redirects its root into `/docs` (`server.docs_host` / `SP_DOCS_HOST`).
+- **Docs site**: Docusaurus in `web/docs/` (baseUrl `/`).
+  - All the documentation lives here, in `web/docs/`: a feature and its docs go in the same PR.
+  - Published as a static site on `https://docs.solidping.io` (GitHub Pages, `.github/workflows/docs-deploy.yml`) on each release tag, and only then: a docs change on `main` reaches the site with the next release. It is not embedded in the binary.
+  - The published docs describe the latest release, and self-hosted readers may run an older one. A page or section about a feature states the version that introduced it (`Since v0.70`). Never announce a version that is not released.
+  - Images and videos live in `web/docs/static/`, compressed before the commit: an image at most 300 KB, a video at most 3 MB (`make lint-docs-media`, run by CI).
+  - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`). Link `docs.solidping.io` in new text.
   - The API reference is generated at build from `server/internal/app/openapi/openapi.yaml`. The OpenAPI explorer is at `/openapi`.
-  - `/docs/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
-  - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`. They are served at `/docs/` and at the root path `/` (same embedded file).
+  - `/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).
+  - `llms.txt` / `llms-full.txt` come from `docusaurus-plugin-llms`, at the root of the docs site. The server's `/llms.txt` and `/llms-full.txt` redirect to them.
   - The marketing site (`www.solidping.io`) is the separate `solidping-website` repo. Internal engineering notes live in `wiki/`.
   - Never put competitor comparisons in the docs site. They go in `wiki/competitors/` (one `{name}.md` each, indexed in `wiki/README.md`).
   - The only competitor-facing pages in `web/docs/` are the `migrate-from-*.md` import guides.

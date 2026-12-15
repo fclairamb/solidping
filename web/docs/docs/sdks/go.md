@@ -7,8 +7,8 @@ title: Go
 # Go
 
 The Go client, package [`client`](https://github.com/fclairamb/solidping/tree/main/server/pkg/client)
-of the SolidPing server module, is the one the [CLI](/docs/cli) uses. Its types and
-methods are generated from the [OpenAPI spec](/docs/api), so it covers the REST API, with a few
+of the SolidPing server module, is the one the [CLI](/cli) uses. Its types and
+methods are generated from the [OpenAPI spec](/api), so it covers the REST API, with a few
 hand-written helpers for login, tokens, heartbeats and config-as-code.
 
 ## Install
@@ -121,7 +121,7 @@ existing client.
 There is one method per API operation, named after its `operationId` with a `WithResponse`
 suffix: `ListChecksWithResponse`, `GetCheckWithResponse`, `UpdateCheckWithResponse`,
 `RunCheckNowWithResponse`, `ListIncidentsWithResponse`, `ListStatusPagesWithResponse`,
-`ListRegionsWithResponse` and so on. The [API reference](/docs/api) lists them all. Each takes a
+`ListRegionsWithResponse` and so on. The [API reference](/api) lists them all. Each takes a
 `context.Context`, then the path parameters (the organization first), then the query parameters
 as a `*...Params` struct (or `nil`) and the request body as a struct of the API field names.
 
@@ -167,12 +167,12 @@ A few hand-written methods return a plain value and an `error`:
 - `CreateToken(ctx, org, name, expiresAt)`, `GetTokens` and `RevokeToken` manage personal access
   tokens.
 - `SendHeartbeat(ctx, org, identifier, client.HeartbeatOptions{Token, Status, Message})` pings a
-  [heartbeat check](/docs/features/check-types#heartbeat).
+  [heartbeat check](/features/check-types#heartbeat).
 - `ExportAll`, `ExportChecks`, `ValidateChecks`, `ImportChecks`, `ApplyChecks` and
-  `ConvertChecks` drive [config-as-code](/docs/features/config-as-code), as the CLI's import and
+  `ConvertChecks` drive [config-as-code](/features/config-as-code), as the CLI's import and
   apply commands do.
 - `ListCheckDependencies`, `AddCheckDependency` and `DeleteCheckDependency` manage
-  [check dependencies](/docs/features/check-dependencies).
+  [check dependencies](/features/check-dependencies).
 
 ```go
 sp, err := client.New(client.Config{BaseURL: "https://solidping.acme.com"})

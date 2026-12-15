@@ -29,6 +29,11 @@ jobs:
   # ~28-minute E2E run to prove that prose did not break Go, so detect that case
   # once here and let every build job skip on it.
   #
+  # Docs-only pull requests (web/docs/, with or without wiki/) run the docs
+  # build and the few tests that read the docs pages (`docs` and `docs-tests`
+  # jobs), about 3 minutes, and skip the rest: web/docs/ is not an input to the
+  # binary either, since the docs are published as a static site.
+  #
   # Skipping is safe *specifically because* of how the `ci` gate below is
   # written: it runs with always() and fails only on 'failure' or 'cancelled',
   # so a skipped job satisfies it — the same property the release-please skip
@@ -39,7 +44,10 @@ jobs:
     runs-on: ubuntu-26.04
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     outputs:
+      # true: run the full pipeline.
       code: ${{ steps.filter.outputs.code }}
+      # true: run the docs build (the full pipeline, or a docs-only change).
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - name: Decide whether anything outside wiki/ changed
         id: filter
@@ -54,6 +62,7 @@ jobs:
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             echo "not a pull request — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -66,6 +75,7 @@ jobs:
           if [[ -z "$files" ]]; then
             echo "could not determine changed files — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -81,19 +91,31 @@ jobs:
           #
           # A rename out of wiki/ lists the destination path too, so a file
           # leaving wiki/ correctly counts as a code change.
+          #
+          # web/docs/ is the docs site: its files only feed the docs build and
+          # the tests that read the pages, so they do not start the full
+          # pipeline. An agent instruction file there would, like in wiki/.
           code=false
+          docs=false
           while IFS= read -r file; do
             if [[ -z "$file" ]]; then continue; fi
             case "$file" in
               wiki/AGENTS.md|wiki/CLAUDE.md) code=true ;;
+              web/docs/AGENTS.md|web/docs/CLAUDE.md) code=true ;;
               wiki/*) ;;
+              web/docs/*) docs=true ;;
               *) code=true ;;
             esac
           done <<< "$files"
 
+          if [[ "$code" == "true" ]]; then docs=true; fi
+
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
           if [[ "$code" == "true" ]]; then
-            echo "==> changes outside wiki/ — running the full pipeline"
+            echo "==> changes outside wiki/ and web/docs/ — running the full pipeline"
+          elif [[ "$docs" == "true" ]]; then
+            echo "==> docs-only change — running the docs build and the docs tests only"
           else
             echo "==> wiki-only change — skipping build, lint, test and E2E"
           fi
@@ -134,21 +156,6 @@ jobs:
           # matching the real build's layout (spec 2026-09-22-04).
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          # Docusaurus emits 404.html into the real docs build; serveDocsFile
-          # falls back to it for an unknown path and only degrades to a plain
-          # http.Error when it is missing, so TestServeDocsFileResolutionAndHeaders
-          # sees text/plain instead of the 404 page without this.
-          echo "placeholder" > internal/app/docsres/404.html
-          # docusaurus-plugin-llms emits these into the real docs build; the
-          # root /llms.txt and /llms-full.txt routes resolve them out of the
-          # embedded FS, so they must exist here too or those tests 404.
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          # @easyops-cn/docusaurus-search-local emits this lunr index into the
-          # real docs build; TestEmbeddedDocsContainSearchIndex asserts it's
-          # present in the embedded FS, so it must exist here too.
-          echo '[]' > internal/app/docsres/search-index.json
 
       # pkg/client/client_generated.go is committed once per batch/release,
       # not per commit (wiki/conventions/generated-client.md), so it can
@@ -271,11 +278,6 @@ jobs:
           echo "(()=>{})();" > internal/app/status0res/embed/v1/widget.js
           mkdir -p internal/app/status0res/assets
           head -c 16384 /dev/urandom | base64 > internal/app/status0res/assets/placeholder.js
-          mkdir -p internal/app/docsres && echo "placeholder" > internal/app/docsres/index.html
-          echo "placeholder" > internal/app/docsres/404.html
-          echo "placeholder" > internal/app/docsres/llms.txt
-          echo "placeholder" > internal/app/docsres/llms-full.txt
-          echo '[]' > internal/app/docsres/search-index.json
 
       # -p 4 runs four packages at once (the runner has 4 vCPUs). It used to be
       # -p 1, because concurrent embedded-postgres instances killed each other:
@@ -547,7 +549,7 @@ jobs:
     name: Docs Build
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.docs == 'true' }}
     defaults:
       run:
         working-directory: web/docs
@@ -567,6 +569,11 @@ jobs:
       # would also collect anything under build/ or node_modules.
       - name: Run unit tests
         run: bun run test:unit
+
+      # The docs media live in this repository: keep them small.
+      - name: Docs media size limits
+        working-directory: ${{ github.workspace }}
+        run: scripts/check-docs-media.sh
 
       # `bun run build` runs gen-api-docs first, generating the API reference
       # from ../../server/internal/app/openapi/openapi.yaml (same repo).
@@ -624,10 +631,44 @@ jobs:
           npx tsc --noEmit --strict --module nodenext --moduleResolution nodenext \
             --target es2022 --skipLibCheck .railway/railway.ts
 
+  # Docs-only pull requests skip the backend and dashboard jobs, which is where
+  # the tests that read the docs pages normally run (documented defaults,
+  # check-type anchors, the JavaScript examples, the dashboard's docs links...).
+  # This job runs just those, so a docs change cannot break them unseen. The
+  # test files are found by the path they read, not listed here: a new test
+  # that reads web/docs is picked up without touching this workflow.
+  docs-tests:
+    name: Docs Tests (docs-only change)
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code != 'true' && needs.changes.outputs.docs == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Go tests that read the docs pages
+        run: scripts/docs-tests.sh go
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Dash0 tests that read the docs pages
+        run: scripts/docs-tests.sh dash0
+
+      - name: Status0 tests that read the docs pages
+        run: scripts/docs-tests.sh status0
+
   build:
     name: Build Binary
     runs-on: ubuntu-26.04
-    needs: [changes, dash0, status0, docs]
+    needs: [changes, dash0, status0]
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
     steps:
       - uses: actions/checkout@v7
@@ -648,12 +689,6 @@ jobs:
         with:
           name: status0-dist
           path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
 
       - name: Build binary
         working-directory: server
@@ -961,12 +996,6 @@ jobs:
         with:
           name: status0-dist
           path: server/internal/app/status0res
-
-      - name: Download docs dist
-        uses: actions/download-artifact@v8
-        with:
-          name: docs-dist
-          path: server/internal/app/docsres
 
       - name: Download solidping binary
         uses: actions/download-artifact@v8
@@ -1524,7 +1553,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-26.04
-    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
+    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, docs-tests, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
     if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Verify no failures
@@ -1533,7 +1562,7 @@ jobs:
             echo "One or more required jobs failed or were cancelled"
             exit 1
           fi
-          echo "All checks passed (or skipped: release-please branch, or wiki-only change)"
+          echo "All checks passed (or skipped: release-please branch, wiki-only or docs-only change)"
 
   docker:
     name: Build and Push Docker Image
@@ -1885,7 +1914,7 @@ jobs:
         with:
           node-version: "26"
 
-      # dash0/status0/docs are skipped entirely on tag pushes (see their
+      # dash0 and status0 are skipped entirely on tag pushes (see their
       # `if:` above: !startsWith(github.ref, 'refs/tags/')), so their dists
       # don't exist as artifacts on this run — this job builds them itself.
       # No lint/unit steps: the tag commit already passed them on `main`
@@ -1902,18 +1931,11 @@ jobs:
           bun install
           bun run build
 
-      - name: Build docs dist
-        working-directory: web/docs
-        run: |
-          bun install
-          bun run build
-
       - name: Place web dists where the server embeds them
         run: |
-          mkdir -p server/internal/app/dash0res server/internal/app/status0res server/internal/app/docsres
+          mkdir -p server/internal/app/dash0res server/internal/app/status0res
           cp -r web/dash0/dist/. server/internal/app/dash0res/
           cp -r web/status0/dist/. server/internal/app/status0res/
-          cp -r web/docs/build/. server/internal/app/docsres/
 
       - uses: actions/setup-go@v7
         with:
@@ -1922,7 +1944,7 @@ jobs:
 
       # Source tarball for distributions that build offline (nixpkgs, Alpine
       # aports, MacPorts, Void, FreeBSD ports...): the tagged tree, plus the
-      # three built web dists the server embeds (gitignored, so `git archive`
+      # two built web dists the server embeds (gitignored, so `git archive`
       # lacks them), plus server/vendor/. Staged in a scratch copy so the
       # checkout stays clean. Its sha256 line comes from the checksums step
       # below (the solidping-*.gz glob). See wiki/distribution/source-tarball.md.
@@ -1937,7 +1959,7 @@ jobs:
 
           mkdir -p dist
           git archive --prefix="${NAME}/" HEAD | tar -x -C "$STAGE"
-          for res in dash0res status0res docsres; do
+          for res in dash0res status0res; do
             cp -r "server/internal/app/${res}/." "${STAGE}/${NAME}/server/internal/app/${res}/"
           done
           (cd "${STAGE}/${NAME}/server" && go mod vendor)
@@ -1954,11 +1976,10 @@ jobs:
       # version is latest. Compressed only, never a bare executable (spec
       # 2026-09-25-08) — unlike `sp`, whose audience (CI jobs) pins versions,
       # a self-hosted server is downloaded once and is the largest file we
-      # publish (it embeds dash0, status0 and the docs), so shipping it bare
+      # publish (it embeds dash0 and status0), so shipping it bare
       # was always the odd one out. Windows still gets a runnable file with
       # no separate extraction tool needed: `.zip` instead of `.gz`, since
-      # Windows has no built-in gunzip. -s -w strips symbols/DWARF (the
-      # unstripped binary is ~250MB — the embedded docs alone are ~49MB);
+      # Windows has no built-in gunzip. -s -w strips symbols/DWARF;
       # pclntab is kept regardless, so panics still print symbolic stack
       # traces and pprof still works.
       - name: Build the server for every published platform

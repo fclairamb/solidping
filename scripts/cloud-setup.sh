@@ -159,7 +159,6 @@ build_frontend() {
         DONE+=("${name} built and embedded")
     done
     "${ROOT}/scripts/embed-placeholders.sh" >/dev/null
-    SKIPPED+=("docs site not built (placeholders only; run 'make build-docs copy-docs' if needed)")
 }
 
 install_playwright() {

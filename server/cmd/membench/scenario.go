@@ -130,14 +130,6 @@ func allScenarios() []scenario {
 			Caveat:    "argon2id peak — the 64 MiB per hash is a SECURITY parameter and is measured, never lowered",
 		},
 		{
-			Name:      "docs-crawl",
-			Env:       sqliteEnv("all"),
-			Load:      docsCrawl,
-			LoadEvery: 10 * time.Second,
-			Caveat: "every path in /docs/sitemap.xml, once per iteration — the embedded-asset peak, " +
-				"which is a peak and not a baseline",
-		},
-		{
 			Name:      "dash0-reload",
 			Env:       sqliteEnv("all"),
 			Load:      dash0Reload,
@@ -170,53 +162,6 @@ func loginBurst(ctx context.Context, c *client) error {
 	wg.Wait()
 
 	return nil
-}
-
-// docsCrawl fetches every documented path once. Cached between iterations so
-// the sitemap is not re-fetched each time.
-func docsCrawl(ctx context.Context, c *client) error {
-	paths, err := cachedDocsPaths(ctx, c)
-	if err != nil {
-		return err
-	}
-
-	for _, path := range paths {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
-		}
-
-		_ = c.get(ctx, path)
-	}
-
-	return nil
-}
-
-// docsPathCache memoises the sitemap per base URL.
-//
-//nolint:gochecknoglobals // process-lifetime memo for a single-run CLI
-var (
-	docsPathCache   = map[string][]string{}
-	docsPathCacheMu sync.Mutex
-)
-
-func cachedDocsPaths(ctx context.Context, c *client) ([]string, error) {
-	docsPathCacheMu.Lock()
-	defer docsPathCacheMu.Unlock()
-
-	if paths, ok := docsPathCache[c.baseURL]; ok {
-		return paths, nil
-	}
-
-	paths, err := c.docsPaths(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	docsPathCache[c.baseURL] = paths
-
-	return paths, nil
 }
 
 // dash0Reload loads the dashboard shell repeatedly, the way a browser refresh

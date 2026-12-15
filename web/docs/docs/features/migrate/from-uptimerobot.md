@@ -98,11 +98,11 @@ or agent pushes to it.
 Reported as warnings on the import preview:
 
 - **Alert contacts and maintenance windows** — not imported. Wire up SolidPing
-  [integrations](/docs/features/incidents) and maintenance windows instead.
+  [integrations](/features/incidents) and maintenance windows instead.
 - **Custom HTTP status rules** — the check uses the default 2xx expectation.
 - **Custom HTTP headers** — not imported.
 - **Public Status Page (PSP) settings** — SolidPing has its own
-  [status pages](/docs/features/status-pages); recreate them there.
+  [status pages](/features/status-pages); recreate them there.
 - **Monitor types with no SolidPing counterpart** — skipped, with a warning naming
   the type.
 - **Status history** — monitoring results are not portable between tools.
