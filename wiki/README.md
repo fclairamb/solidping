@@ -89,6 +89,7 @@ Project-wide standards and naming rules.
 - [conventions/agent-compatibility.md](conventions/agent-compatibility.md) — How long the server supports old agents (1 month hard minimum, 6 months aim), `MinSupportedAgentVersion`, the changelog-date test, the "Unsupported" badge
 - [conventions/agent-commands.md](conventions/agent-commands.md) — Agent-neutral bodies of the `/idea` and `/sync-pg-to-sqlite` slash commands.
 - [conventions/dash0-translations.md](conventions/dash0-translations.md) — dash0 i18n rules: locale parity tests, the untranslated-JSX lint rule, per-locale terminology.
+- [conventions/crowdin.md](conventions/crowdin.md) — Crowdin sync of the dash0, status0 and email translations: what is synced, upload and download PR, precedence, one-time setup, adding a language
 - [conventions/email-templates.md](conventions/email-templates.md) — Transactional email templates: required blocks (preheader, text), the label/value fact grid, and why the subject and plaintext parts render through text/template
 - [conventions/email-i18n.md](conventions/email-i18n.md) — Localized emails (en, fr, de, es, zh, pt-BR, pt-PT): catalogs and namespace ownership, template funcs (`t`, `tn`, `date`...), resolving a recipient's locale, tone per language, tests
 - [conventions/portuguese-translations.md](conventions/portuguese-translations.md) — Translating into Portuguese: the pt-BR and pt-PT variants, bare `pt` resolves to pt-PT, false friends between them

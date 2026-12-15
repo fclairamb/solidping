@@ -1,0 +1,85 @@
+# Crowdin
+
+Read when setting up Crowdin, adding a language, or handling a Crowdin pull
+request. Translators start from `CONTRIBUTING.md` § Translations.
+
+Crowdin (https://crowdin.com/project/solidping) lets people translate SolidPing
+in a web editor, without editing JSON or opening a PR. English stays the source
+and lives in the repository; the other languages are synced both ways by
+`.github/workflows/crowdin.yml`, configured by `crowdin.yml` at the root.
+
+## What is synced
+
+| Source (en) | Translations |
+|---|---|
+| `web/dash0/src/locales/en/*.json` | `web/dash0/src/locales/<lang>/` |
+| `web/status0/src/locales/en/*.json` | `web/status0/src/locales/<lang>/` |
+| `server/internal/i18n/locales/en/*.json` | `server/internal/i18n/locales/<lang>/` (emails) |
+
+`<lang>` is the code the apps use: `fr`, `de`, `es`, `zh`, `pt-BR`, `pt-PT`
+(Crowdin's `es-ES` and `zh-CN` are mapped). The docs site (`web/docs`) is not
+synced: it builds English only until the i18n pipeline of PR #1484 lands, and
+`crowdin.yml` holds the commented block to enable then.
+
+## The two directions
+
+- **Upload**, on each push to `main` that touches a locale file: the English
+  sources, and the translations committed with them. A code PR still adds its
+  keys in all seven languages (the parity tests require it), and the upload
+  hands those translations to Crowdin.
+- **Download**, daily at 05:17 UTC and by hand (Actions → Crowdin → Run
+  workflow): one PR, `chore(i18n): sync translations from Crowdin`, on the
+  `l10n_crowdin` branch, updated in place until it merges. It runs the normal
+  CI. Review it like any translation PR: the
+  [dash0 rules](dash0-translations.md) and the per-language terminology apply.
+
+Precedence: imported translations are not approved. A translation approved on
+Crowdin wins over the repository's copy; an unapproved one is replaced by the
+next upload when the repository has a different text. To make a Crowdin fix
+stick, approve it (proofreader role), or merge the download PR before the next
+change to the same key lands on main.
+
+A string that nobody translated on Crowdin is exported as the English text, so
+`untranslated-values.test.ts` fails on the download PR: translate it on Crowdin
+(or add it to `identical-allowlist.ts` when English is right) and run the
+workflow again.
+
+## One-time setup
+
+1. Create the project on crowdin.com: source language English, target
+   languages French, German, Spanish, Chinese Simplified, Portuguese
+   (Brazil), Portuguese (Portugal). Public project.
+2. Ask for the free open-source plan (Crowdin's "Open Source" request form,
+   linking the GitHub repository and its license).
+3. Account settings → API → new personal access token with the Projects
+   scope. Repository secrets: `CROWDIN_PROJECT_ID` (the numeric id shown in
+   the project's Tools → API) and `CROWDIN_PERSONAL_TOKEN`. `CI_PAT` already
+   exists for `auto-merge.yml`.
+4. Seed Crowdin with what the repository already has: run the workflow's
+   upload once, by pushing a change to a locale file, or locally with the
+   Crowdin CLI: `crowdin upload sources && crowdin upload translations`.
+5. Optional: enter the per-language terms of [dash0-translations.md](dash0-translations.md)
+   in the Crowdin glossary, so translators see them in the editor.
+
+Until the secrets exist, both jobs exit with a notice and stay green.
+
+## Adding a language
+
+A new language can be translated on Crowdin as soon as it is a target there.
+It reaches the repository only when the code loads it:
+
+1. Add its directory with the translated files (run the download with the
+   language in `export_languages`, or take Crowdin's build).
+2. Wire it: `web/dash0/src/lib/languages.ts`, a bundle in
+   `web/dash0/src/locales/bundles/`, the loader in `web/dash0/src/i18n.ts`,
+   `web/status0/src/lib/languages.ts` and `web/status0/src/i18n.ts`, the
+   server's `i18n.Supported()` (`server/internal/i18n/i18n.go`), and the `LANGS` lists of
+   `locale-parity.test.ts` and `untranslated-values.test.ts`.
+3. Add its Crowdin id to `export_languages` in `crowdin.yml` (and a
+   `languages_mapping` entry if its two-letter code is not the code we use).
+
+Plural forms: files are plain `json`, so every language carries en's
+`_one` / `_other` keys. Languages with more plural categories (ru, pl, ...)
+then fall back to `_other` for `few` / `many`; supporting those means
+relaxing the parity test to the language's CLDR categories and switching the
+file type to `i18next_json`.
