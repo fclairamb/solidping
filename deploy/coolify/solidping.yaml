@@ -12,9 +12,12 @@ services:
       - SERVICE_URL_SOLIDPING_4000
     volumes:
       - solidping-data:/data
-    # ICMP checks need a raw socket; drop this block if you never use ping checks.
-    cap_add:
-      - NET_RAW
+    # ICMP (ping) checks: the image runs as a non-root user, so it pings
+    # through an unprivileged ICMP socket, which needs its group inside this
+    # range (Docker sets it by default on most hosts, not all). NET_RAW would
+    # not help: Docker grants it to root only.
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
     healthcheck:
       test: ["CMD", "/app/solidping", "healthcheck"]
       interval: 30s

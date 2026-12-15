@@ -284,7 +284,7 @@
     "customPeriod": "{{period}} (personalizado)",
     "browserWarning": "Monitores de navegador precisam do Chrome headless. Use a imagem -chrome ou inicie o perfil browser do compose.",
     "browserWarningLink": "Como ativar monitores de navegador",
-    "icmpWarning": "Monitores ICMP precisam da capacidade `icmp`: os workers dessas regiões não conseguem abrir um socket ICMP. Conceda NET_RAW ao contêiner ou defina net.ipv4.ping_group_range.",
+    "icmpWarning": "Monitores ICMP precisam da capacidade `icmp`: os workers dessas regiões não conseguem abrir um socket ICMP. Defina net.ipv4.ping_group_range=\"0 2147483647\" no contêiner. NET_RAW sozinho não resolve, pois a imagem roda com um usuário não root.",
     "icmpWarningLink": "Como ativar monitores ICMP",
     "reviewScheduling": "Revisar o agendamento do monitor",
     "editCheckSubtitle": "Atualize os parâmetros do monitor",
@@ -341,7 +341,7 @@
     "crawlAgentUpgradeHint": "Os agentes deste local ainda não podem executar rastreamentos de sites. Atualize o agente para selecioná-lo.",
     "checkTypeAgentUpgradeHint": "Os agentes desta região não suportam {{type}}: atualize-os.",
     "icmpNoPingBadge": "Sem ping",
-    "icmpNoPingTitle": "Nenhum worker ativo nesta região pode abrir um soquete ICMP (falta CAP_NET_RAW ou grupo ping).",
+    "icmpNoPingTitle": "Nenhum worker ativo nesta região pode abrir um soquete ICMP (net.ipv4.ping_group_range não o inclui).",
     "privateRegionBadge": "Privado",
     "selectRegionsHint": "Selecione as regiões onde este monitor deve ser executado",
     "authenticationAndSecrets": "Autenticação e segredos",
@@ -1658,7 +1658,7 @@
       "autoFieldsOnPinned": "O número de regiões e o pool de regiões só se aplicam ao posicionamento automático.",
       "regionPoolUnknown": "O pool de regiões cita uma região que não foi declarada.",
       "noEligibleRegion": "Nenhuma região de nuvem pode executar este monitor automaticamente (verifique o pool de regiões e as capacidades das regiões), por isso ele não pode ser posicionado.",
-      "regionNoICMP": "Nenhuma região consegue executar este monitor ICMP: os workers de todas as regiões candidatas informam não ter a capacidade ICMP (não conseguem abrir um socket ICMP). Conceda NET_RAW ao contêiner ou configure net.ipv4.ping_group_range.",
+      "regionNoICMP": "Nenhuma região consegue executar este monitor ICMP: os workers de todas as regiões candidatas informam não ter a capacidade ICMP (não conseguem abrir um socket ICMP). Defina net.ipv4.ping_group_range=\"0 2147483647\" no contêiner. NET_RAW sozinho não resolve, pois a imagem roda com um usuário não root.",
       "privateRegionAuto": "Um monitor cujas regiões incluem uma região privada (@) não pode usar posicionamento automático — remova a região privada primeiro ou mantenha o placement \"pinned\"."
     }
   },
