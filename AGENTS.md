@@ -8,7 +8,10 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
 - **Infrastructure**: Docker Compose with PostgreSQL for monitoring data storage
 - **Monitoring**: Multi-protocol ping/health checking with distributed worker system
 - **Docs site**: Docusaurus in `web/docs/` (baseUrl `/`).
-  - Published as a static site on `https://docs.solidping.io` (GitHub Pages, `.github/workflows/docs-deploy.yml`, on each release tag). It is not embedded in the binary.
+  - All the documentation lives here, in `web/docs/`: a feature and its docs go in the same PR.
+  - Published as a static site on `https://docs.solidping.io` (GitHub Pages, `.github/workflows/docs-deploy.yml`) on each release tag, and only then: a docs change on `main` reaches the site with the next release. It is not embedded in the binary.
+  - The published docs describe the latest release, and self-hosted readers may run an older one. A page or section about a feature states the version that introduced it (`Since v0.70`). Never announce a version that is not released.
+  - Images and videos live in `web/docs/static/`, compressed before the commit: an image at most 300 KB, a video at most 3 MB (`make lint-docs-media`, run by CI).
   - The server keeps the old addresses alive: `/docs/<page>` answers a 301 to `https://docs.solidping.io/<page>` (`server.docs_host` / `SP_DOCS_HOST`, `redirectToDocsSite`). Link `docs.solidping.io` in new text.
   - The API reference is generated at build from `server/internal/app/openapi/openapi.yaml`. The OpenAPI explorer is at `/openapi`.
   - `/changelog` is generated at build from the root `CHANGELOG.md` (entry conventions: `wiki/conventions/changelog.md`).

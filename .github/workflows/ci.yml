@@ -548,6 +548,11 @@ jobs:
       - name: Run unit tests
         run: bun run test:unit
 
+      # The docs media live in this repository: keep them small.
+      - name: Docs media size limits
+        working-directory: ${{ github.workspace }}
+        run: scripts/check-docs-media.sh
+
       # `bun run build` runs gen-api-docs first, generating the API reference
       # from ../../server/internal/app/openapi/openapi.yaml (same repo).
       # onBrokenLinks is "throw", so a broken doc link fails the build here.
