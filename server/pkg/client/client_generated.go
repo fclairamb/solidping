@@ -14419,6 +14419,8 @@ type ClientInterface interface {
 
 	// DeleteCheckGroup Delete a check group
 	//
+	// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
 	DeleteCheckGroup(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -19280,6 +19282,8 @@ func (c *Client) SuggestCheckGroupSlug(ctx context.Context, org OrgPath, body Su
 }
 
 // DeleteCheckGroup Delete a check group
+//
+// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
 //
 // Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
 func (c *Client) DeleteCheckGroup(ctx context.Context, org OrgPath, uid CheckGroupUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -45263,6 +45267,8 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteCheckGroupWithResponse Delete a check group
 	//
+	// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /api/v1/orgs/{org}/check-groups/{uid} (the `DeleteCheckGroup` operationId).
@@ -71048,6 +71054,8 @@ func (c *ClientWithResponses) SuggestCheckGroupSlugWithResponse(ctx context.Cont
 }
 
 // DeleteCheckGroupWithResponse Delete a check group
+//
+// Deletes the group. Its direct member checks are first removed from the group (they become ungrouped), then the group is soft-deleted. Sub-groups move up to the deleted group's parent, and open declared incidents targeting the group are detached.
 //
 // Returns a wrapper object for the known response body format(s).
 //

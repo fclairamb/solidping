@@ -187,10 +187,13 @@ test.describe("Check Groups", () => {
   test("should delete a check group", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
 
-    // Create a group via API
+    // Create a group via API, then a check directly in it (issue #1504)
     const token = await getAuthToken(page);
     const groupName = `E2E Delete Group ${Date.now()}`;
-    await createGroupViaApi(page, token, groupName);
+    const group = await createGroupViaApi(page, token, groupName);
+    const checkName = `E2E Delete Group Check ${Date.now()}`;
+    const check = await createCheckViaApi(page, token, checkName, group.uid);
+    expect(check).toBeTruthy();
 
     await navigateToChecks(page);
 
@@ -205,8 +208,13 @@ test.describe("Check Groups", () => {
       timeout: 10000,
     });
 
-    // Delete from the edit page, confirming the dialog
+    // Delete from the edit page, confirming the dialog; the count warning
+    // names the single member check before the delete goes through
     await page.getByTestId("group-delete-button").click();
+    await expect(page.getByTestId("delete-group-check-count")).toContainText(
+      "1",
+      { timeout: 5000 }
+    );
     await page.getByTestId("confirm-delete-group").click();
 
     // Deleting navigates back to the checks list; the group is gone
@@ -214,6 +222,20 @@ test.describe("Check Groups", () => {
     await expect(
       groupNameLocator(page, groupName)
     ).not.toBeVisible({ timeout: 10000 });
+
+    // The expelled check is now ungrouped, both in the UI and via the API
+    await expect(page.getByTestId("ungrouped-checks-heading")).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(checkNameLocator(page, checkName)).toBeVisible({
+      timeout: 10000,
+    });
+    const checkResp = await page.request.get(
+      `${API_BASE}/api/v1/orgs/test/checks/${check.uid}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const checkData = await checkResp.json();
+    expect(checkData.checkGroupUid ?? null).toBeNull();
 
     // Take screenshot
     await page.screenshot({

@@ -285,11 +285,27 @@ func nestedMoveAndDelete(t *testing.T, fix *fixture, env *nestedGroupsEnv) {
 
 	must.NoError(svc.UpdateCheckGroup(ctx, env.orgUID, env.leaf.UID, &models.CheckGroupUpdate{ParentUID: &env.child.UID}))
 
-	// Deleting the middle group moves its sub-group up to its parent.
+	// Deleting the middle group moves its sub-group up to its parent; its own
+	// direct check becomes ungrouped, the sub-group's check keeps its group.
 	must.NoError(svc.DeleteCheckGroup(ctx, env.child.UID))
 	must.Equal(env.root.UID, *parentOf(env.leaf.UID))
+	inChildAfter, err := svc.GetCheck(ctx, env.orgUID, env.inChild.UID)
+	must.NoError(err)
+	must.Nil(inChildAfter.CheckGroupUID, "the deleted group's check becomes ungrouped (issue #1504)")
+	inLeafAfter, err := svc.GetCheck(ctx, env.orgUID, env.inLeaf.UID)
+	must.NoError(err)
+	must.NotNil(inLeafAfter.CheckGroupUID)
+	must.Equal(env.leaf.UID, *inLeafAfter.CheckGroupUID)
 
-	// Deleting a top-level group moves its sub-groups to the top level.
+	// Deleting a top-level group moves its sub-groups to the top level; its own
+	// direct check becomes ungrouped, the moved sub-group's check keeps its group.
 	must.NoError(svc.DeleteCheckGroup(ctx, env.root.UID))
 	must.Nil(parentOf(env.leaf.UID))
+	inRootAfter, err := svc.GetCheck(ctx, env.orgUID, env.inRoot.UID)
+	must.NoError(err)
+	must.Nil(inRootAfter.CheckGroupUID)
+	inLeafAfter, err = svc.GetCheck(ctx, env.orgUID, env.inLeaf.UID)
+	must.NoError(err)
+	must.NotNil(inLeafAfter.CheckGroupUID)
+	must.Equal(env.leaf.UID, *inLeafAfter.CheckGroupUID)
 }
