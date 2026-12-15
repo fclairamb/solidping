@@ -30,7 +30,7 @@ are not kept: install those plugins on the server too. A report holds at most
 
 A plugin is the simplest way to run your own probe. To replace the agent
 itself with a worker of your own, see the
-[agent WebSocket protocol](../internal/agent-websocket-protocol.md).
+[agent WebSocket protocol](/internal/agent-websocket-protocol).
 
 ## The plugin folder
 

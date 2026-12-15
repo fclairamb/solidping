@@ -9,14 +9,14 @@ description: Frame-by-frame reference of the WebSocket protocol between the Soli
 A private location runs checks with an agent: a process that dials out to the
 SolidPing server over a WebSocket, claims check jobs, runs them and sends the
 results back. The standard agent is the `solidping` binary itself
-([private locations](../features/private-locations.md)). This page describes the
+([private locations](/features/private-locations)). This page describes the
 protocol it speaks on `GET /api/v1/agent/ws`. It is an internal protocol, but it
 is versioned and stable enough for a third-party worker to implement it.
 
 :::tip Most custom needs do not need a custom worker
 
 To run a check SolidPing does not ship, keep the standard agent and add a
-[check plugin](../features/plugins.md): a script, an executable, a Nagios plugin or an
+[check plugin](/features/plugins): a script, an executable, a Nagios plugin or an
 HTTP service. The agent then handles enrollment, keys, sealing, leases and
 upgrades for you, and the plugin only answers "is it up?". Write your own
 worker only when the agent binary cannot run where you need it, or when you
@@ -279,7 +279,7 @@ duration strings (`"1m0s"`, `"30s"`).
 | `checkUid` | Optional: claim only this check's job (the standard agent uses it for "Run now"). |
 | `capabilities` | What the worker can do. See [Capabilities](#capabilities). |
 | `version`, `autoUpgrade`, `runtime`, `system` | As on `enroll`. |
-| `plugins` | Manifests of the plugin check types (`x-…`) the worker runs, sent on the first claim of a connection: `type`, `plugin`, `version`, `protocol`, `description`, `labels`, `minPeriod`, `defaultPeriod`, `maxPeriod` and the config JSON `schema`. The server stores them so the dashboard can show and validate the form while the worker is offline. See [plugins](../features/plugins.md). |
+| `plugins` | Manifests of the plugin check types (`x-…`) the worker runs, sent on the first claim of a connection: `type`, `plugin`, `version`, `protocol`, `description`, `labels`, `minPeriod`, `defaultPeriod`, `maxPeriod` and the config JSON `schema`. The server stores them so the dashboard can show and validate the form while the worker is offline. See [plugins](/features/plugins). |
 
 When the identity `hello` carries `reportsOnce: true` (every current server),
 the server keeps `capabilities` and `version` for the whole connection: send
@@ -509,7 +509,7 @@ sealed, see below). Its shape per type is published as JSON Schemas:
 - `GET /api/v1/checks/schema` lists every type's schema;
   `GET /api/v1/checks/schema/{type}` returns one (for example
   [`tcp`](https://github.com/fclairamb/solidping/blob/main/server/internal/checkers/schemas/tcp.json)).
-- The [check types](../features/check-types.md) page describes every type and its options.
+- The [check types](/features/check-types) page describes every type and its options.
 - Durations in a config (`timeout`, …) are Go duration strings.
 - A key you do not know: ignore it, unless it changes the target. A worker must
   never run a check it does not fully understand: report an error result
