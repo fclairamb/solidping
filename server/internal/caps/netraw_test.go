@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-//nolint:gochecknoglobals // test sentinel
 var errBoom = errors.New("boom")
 
 const bit = uint32(1) << capNetRaw
