@@ -1210,7 +1210,7 @@ paths:
         `preferences` sets the language and timezone the server writes this
         user's emails in, and the dashboard's availability window. Every field
         is optional (a preferences-only body is valid); an empty string clears
-        one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, pt-BR,
+        one. `400 VALIDATION_ERROR` for a locale outside en, fr, de, es, zh, ru, pt-BR,
         pt-PT (a full tag such as `fr-FR` is accepted and stored as `fr`), a timezone the
         IANA database does not know, or a dashboard window other than 24h, 7d,
         30d.
@@ -13136,7 +13136,7 @@ components:
       type: object
       description: >
         Hand-written text in other languages, keyed by UI language code (`en`,
-        `fr`, `de`, `es`, `zh`, `pt-BR`, `pt-PT`). The literal `title` /
+        `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`). The literal `title` /
         `bodyMarkdown` stay the status
         page's own language, so the page's language is rejected as a key. An
         entry is complete or absent: an empty `title` is a VALIDATION_ERROR, and
@@ -14027,7 +14027,7 @@ components:
       properties:
         locale:
           type: string
-          enum: [en, fr, de, es, zh, pt-BR, pt-PT]
+          enum: [en, fr, de, es, zh, ru, pt-BR, pt-PT]
           description: Language of the user's emails. Omitted when not set.
         timezone:
           type: string
@@ -14054,7 +14054,7 @@ components:
       properties:
         locale:
           type: string
-          description: en, fr, de, es, zh, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
+          description: en, fr, de, es, zh, ru, pt-BR or pt-PT. A full BCP 47 tag (fr-FR) is stored as its language; Portuguese has two variants and a bare pt (or pt-AO) resolves to pt-PT.
           example: fr
         timezone:
           type: string
