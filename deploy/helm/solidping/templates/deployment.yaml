@@ -21,10 +21,12 @@ spec:
       securityContext:
         fsGroup: 65532
         {{- if .Values.icmp.enabled }}
-        # ICMP (ping) checks: the container runs as a non-root user, so it
-        # pings through an unprivileged ICMP socket, which needs its group in
-        # this range. A namespaced "safe" sysctl, allowed by default since
-        # Kubernetes 1.18. NET_RAW would not help a non-root process.
+        # ICMP (ping) checks: the image's binary carries a permitted-only
+        # CAP_NET_RAW file capability (Dockerfile, issue #1465), which works
+        # while the runtime keeps NET_RAW (containerd does by default, CRI-O
+        # does not). This sysctl covers runtimes and policies that drop it: it
+        # lets the non-root user open unprivileged ICMP sockets. A namespaced
+        # "safe" sysctl, allowed by default since Kubernetes 1.18.
         sysctls:
           - name: net.ipv4.ping_group_range
             value: "0 2147483647"

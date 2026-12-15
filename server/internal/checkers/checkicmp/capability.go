@@ -24,14 +24,15 @@ var errNoICMPSocket = errors.New("this worker cannot open an ICMP socket")
 
 // Fix is the one-line remedy for a worker that cannot open an ICMP socket.
 //
-// The sysctl comes first because it is the only fix that works for the
-// official image as shipped: it runs as the non-root user 65532, and Docker
-// grants CAP_NET_RAW to root only, so `--cap-add=NET_RAW` alone changes
-// nothing there (issue #1465).
-const Fix = "allow unprivileged ping sockets for this process's group " +
+// The official image runs as the non-root user 65532 and gets CAP_NET_RAW
+// from a file capability on its binary (internal/netcap, issue #1465), so it
+// pings out of the box unless the container's NET_RAW was dropped. A binary
+// run by hand gets it from setcap or root. Either way, the sysctl is the
+// alternative that needs no capability at all.
+const Fix = "keep CAP_NET_RAW in the container's capabilities (the official image uses it through a file " +
+	"capability, without root), or allow unprivileged ping sockets for this process's group " +
 	"(Docker: --sysctl net.ipv4.ping_group_range=\"0 2147483647\", " +
-	"Compose: sysctls: [\"net.ipv4.ping_group_range=0 2147483647\"]), " +
-	"or run as root with CAP_NET_RAW"
+	"Compose: sysctls: [\"net.ipv4.ping_group_range=0 2147483647\"])"
 
 // noSocketError wraps the raw Go error with an actionable message.
 func noSocketError(cause error) error {

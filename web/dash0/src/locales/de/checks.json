@@ -284,7 +284,7 @@
     "customPeriod": "{{period}} (benutzerdefiniert)",
     "browserWarning": "Browser-Checks benötigen Headless-Chrome. Nutzen Sie das -chrome-Image oder starten Sie das Compose-Profil browser.",
     "browserWarningLink": "So aktivieren Sie Browser-Checks",
-    "icmpWarning": "ICMP-Checks benötigen die Fähigkeit `icmp`: Die Worker dieser Regionen können keinen ICMP-Socket öffnen. Setzen Sie net.ipv4.ping_group_range=\"0 2147483647\" im Container. NET_RAW allein hilft nicht, da das Image als Nicht-Root-Benutzer läuft.",
+    "icmpWarning": "ICMP-Checks benötigen die Fähigkeit `icmp`: Die Worker dieser Regionen können keinen ICMP-Socket öffnen. Behalten Sie NET_RAW in den Capabilities des Containers, oder setzen Sie net.ipv4.ping_group_range=\"0 2147483647\".",
     "icmpWarningLink": "So aktivieren Sie ICMP-Checks",
     "reviewScheduling": "Check-Planung überprüfen",
     "editCheckSubtitle": "Die Überwachungsparameter des Checks aktualisieren",
@@ -341,7 +341,7 @@
     "crawlAgentUpgradeHint": "Die Agenten dieses Standorts können noch keine Website-Crawls ausführen. Aktualisieren Sie den Agenten, um ihn auszuwählen.",
     "checkTypeAgentUpgradeHint": "Die Agenten dieser Region unterstützen {{type}} nicht: Aktualisieren Sie sie.",
     "icmpNoPingBadge": "Kein Ping",
-    "icmpNoPingTitle": "Kein aktiver Worker dieser Region kann einen ICMP-Socket öffnen (net.ipv4.ping_group_range deckt ihn nicht ab).",
+    "icmpNoPingTitle": "Kein aktiver Worker dieser Region kann einen ICMP-Socket öffnen (kein NET_RAW, kein net.ipv4.ping_group_range).",
     "privateRegionBadge": "Privat",
     "selectRegionsHint": "Wählen Sie die Regionen aus, in denen dieser Check laufen soll",
     "authenticationAndSecrets": "Authentifizierung & Geheimnisse",
@@ -1658,7 +1658,7 @@
       "autoFieldsOnPinned": "Regionenzahl und Region-Pool gelten nur für die automatische Platzierung.",
       "regionPoolUnknown": "Der Region-Pool nennt eine Region, die nicht deklariert ist.",
       "noEligibleRegion": "Keine Cloud-Region kann diesen Check automatisch ausführen (prüfen Sie den Region-Pool und die Fähigkeiten der Regionen), daher kann er nicht platziert werden.",
-      "regionNoICMP": "Keine Region kann diesen ICMP-Check ausführen: Die Worker aller Kandidatenregionen melden keine ICMP-Fähigkeit (sie können keinen ICMP-Socket öffnen). Setzen Sie net.ipv4.ping_group_range=\"0 2147483647\" im Container. NET_RAW allein hilft nicht, da das Image als Nicht-Root-Benutzer läuft.",
+      "regionNoICMP": "Keine Region kann diesen ICMP-Check ausführen: Die Worker aller Kandidatenregionen melden keine ICMP-Fähigkeit (sie können keinen ICMP-Socket öffnen). Behalten Sie NET_RAW in den Capabilities des Containers, oder setzen Sie net.ipv4.ping_group_range=\"0 2147483647\".",
       "privateRegionAuto": "Ein Check mit einer privaten (@) Region kann keine automatische Platzierung nutzen — entfernen Sie zuerst die private Region oder behalten Sie placement „pinned“ bei."
     }
   },

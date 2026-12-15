@@ -77,10 +77,10 @@ services:
       # Uploads (org logos, status-page assets, incident screenshots) and the
       # generated encryption key.
       - solidping-data:/data
-    # ICMP (ping) checks: the image runs as a non-root user, so it pings
-    # through an unprivileged ICMP socket, which needs its group inside this
-    # range (Docker sets it by default on most hosts, not all). NET_RAW would
-    # not help: Docker grants it to root only.
+    # ICMP (ping) checks work without this: the image's binary carries a
+    # permitted-only CAP_NET_RAW file capability (Dockerfile, issue #1465).
+    # This sysctl is the fallback for when NET_RAW is dropped: it lets the
+    # non-root user open unprivileged ICMP sockets instead.
     sysctls:
       - net.ipv4.ping_group_range=0 2147483647
     healthcheck:

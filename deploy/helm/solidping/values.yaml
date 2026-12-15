@@ -42,8 +42,8 @@ persistence:
 # The chart sets SP_LOG_FORMAT=json; an SP_LOG_FORMAT entry here replaces it.
 extraEnv: {}
 
-# ICMP (ping) checks: sets the pod sysctl net.ipv4.ping_group_range so the
-# non-root server can open an unprivileged ICMP socket.
+# ICMP (ping) checks: sets the pod sysctl net.ipv4.ping_group_range, so the
+# non-root server can ping even where the runtime drops NET_RAW.
 icmp:
   enabled: true
 

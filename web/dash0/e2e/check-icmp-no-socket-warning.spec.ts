@@ -31,7 +31,7 @@ test.describe("icmp check on a server without an ICMP socket", () => {
               code: "REGION_NO_ICMP",
               severity: "warning",
               message:
-                "this is an ICMP check, but default report no ICMP socket on their live workers (net.ipv4.ping_group_range does not cover the server",
+                "this is an ICMP check, but default report no ICMP socket on their live workers (no CAP_NET_RAW, no net.ipv4.ping_group_range",
             },
           ],
         }),

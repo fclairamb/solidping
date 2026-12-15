@@ -99,6 +99,29 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
       -X 'github.com/fclairamb/solidping/server/internal/version.GitTime=${GIT_TIME}'" \
     -o /solidping .
 
+# Let ICMP checks run without any `docker run` flag (issue #1465). The image
+# runs as the non-root user 65532, and Docker's default CAP_NET_RAW only
+# reaches root, so without this the server can ping only when the host lets
+# unprivileged ICMP sockets through (net.ipv4.ping_group_range), which a
+# container cannot set for itself.
+#
+# This writes the file capability `cap_net_raw=p` (what `setcap
+# cap_net_raw=p` writes; the builder has no setcap and Python saves an apt
+# install). The kernel then puts CAP_NET_RAW in the permitted set at exec, and
+# the server makes it effective at start (internal/netcap).
+#
+# PERMITTED ONLY, never `+ep`: with the effective bit, the kernel refuses to
+# exec a binary whose capability it cannot grant, so wherever NET_RAW is
+# dropped (Kubernetes `drop: [ALL]`, Podman, `--cap-drop`) the container would
+# not start at all ("exec /app/solidping: operation not permitted"). With `=p`
+# it starts and falls back to the unprivileged socket.
+#
+# Bytes: struct vfs_cap_data revision 2, little-endian: magic_etc 0x02000000
+# (no effective flag), permitted low word 1<<13 (CAP_NET_RAW), the rest zero.
+# COPY --from keeps the xattr, so the final stage (and Dockerfile.chrome,
+# which copies this binary) inherits it.
+RUN python3 -c 'import os, struct; os.setxattr("/solidping", "security.capability", struct.pack("<5I", 0x02000000, 1 << 13, 0, 0, 0))'
+
 # The final stage is distroless and has no shell, so /data/files can't be
 # created there. Create it here and copy it across with the right ownership
 # (see the final stage) so a fresh named volume seeds correctly.

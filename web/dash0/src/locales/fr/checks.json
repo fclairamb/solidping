@@ -284,7 +284,7 @@
     "customPeriod": "{{period}} (personnalisé)",
     "browserWarning": "Les checks navigateur nécessitent Chrome headless. Utilisez l'image -chrome ou démarrez le profil compose browser.",
     "browserWarningLink": "Comment activer les checks navigateur",
-    "icmpWarning": "Les checks ICMP nécessitent la capacité `icmp` : les workers de ces régions ne peuvent pas ouvrir de socket ICMP. Réglez net.ipv4.ping_group_range=\"0 2147483647\" dans le conteneur. NET_RAW seul ne suffit pas, car l'image tourne avec un utilisateur non root.",
+    "icmpWarning": "Les checks ICMP nécessitent la capacité `icmp` : les workers de ces régions ne peuvent pas ouvrir de socket ICMP. Gardez NET_RAW dans les capacités du conteneur, ou réglez net.ipv4.ping_group_range=\"0 2147483647\".",
     "icmpWarningLink": "Comment activer les checks ICMP",
     "reviewScheduling": "Revoir la planification des checks",
     "editCheckSubtitle": "Modifier les paramètres du check de supervision",
@@ -341,7 +341,7 @@
     "crawlAgentUpgradeHint": "Les agents de cet emplacement ne savent pas encore lancer de crawl. Mettez l'agent à jour pour le choisir.",
     "checkTypeAgentUpgradeHint": "Les agents de cette région ne gèrent pas {{type}} : mettez-les à jour.",
     "icmpNoPingBadge": "Pas de ping",
-    "icmpNoPingTitle": "Aucun worker actif de cette région ne peut ouvrir de socket ICMP (net.ipv4.ping_group_range ne le couvre pas).",
+    "icmpNoPingTitle": "Aucun worker actif de cette région ne peut ouvrir de socket ICMP (ni NET_RAW, ni net.ipv4.ping_group_range).",
     "privateRegionBadge": "Privé",
     "selectRegionsHint": "Sélectionnez les régions où ce contrôle doit s'exécuter",
     "authenticationAndSecrets": "Authentification et secrets",
@@ -1658,7 +1658,7 @@
       "autoFieldsOnPinned": "Le nombre de régions et le pool de régions ne s'appliquent qu'au positionnement automatique.",
       "regionPoolUnknown": "Le pool de régions nomme une région qui n'est pas déclarée.",
       "noEligibleRegion": "Aucune région cloud ne peut exécuter ce contrôle automatiquement (vérifiez le pool de régions et les capacités des régions), il ne peut donc pas être placé.",
-      "regionNoICMP": "Aucune région ne peut exécuter ce contrôle ICMP : les workers de toutes les régions candidates déclarent ne pas avoir la capacité ICMP (impossible d'ouvrir un socket ICMP). Réglez net.ipv4.ping_group_range=\"0 2147483647\" dans le conteneur. NET_RAW seul ne suffit pas, car l'image tourne avec un utilisateur non root.",
+      "regionNoICMP": "Aucune région ne peut exécuter ce contrôle ICMP : les workers de toutes les régions candidates déclarent ne pas avoir la capacité ICMP (impossible d'ouvrir un socket ICMP). Gardez NET_RAW dans les capacités du conteneur, ou réglez net.ipv4.ping_group_range=\"0 2147483647\".",
       "privateRegionAuto": "Un contrôle dont les régions incluent une région privée (@) ne peut pas utiliser le positionnement automatique — retirez d'abord la région privée ou gardez placement « pinned »."
     }
   },
