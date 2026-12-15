@@ -305,6 +305,7 @@ The project spans these repositories, all under the same maintainer:
 - [ansible-collection-solidping](https://github.com/fclairamb/ansible-collection-solidping) — Ansible collection
 - [solidping-python](https://github.com/fclairamb/solidping-python), [solidping-typescript](https://github.com/fclairamb/solidping-typescript), [solidping-php](https://github.com/fclairamb/solidping-php) — official SDKs (the Go client is [`server/pkg/client`](server/pkg/client))
 - [solidping-plugin](https://github.com/fclairamb/solidping-plugin) — plugin for Codex and Claude Code (MCP)
+- [solidping-raycast](https://github.com/fclairamb/solidping-raycast) — [Raycast extension](https://www.raycast.com/fclairamb/solidping): search checks, handle incidents, menu bar status
 - [solidping-packages](https://github.com/fclairamb/solidping-packages), [solidping-arch](https://github.com/fclairamb/solidping-arch) — signed apt / dnf / zypper / apk and pacman repositories
 - [homebrew-tap](https://github.com/fclairamb/homebrew-tap), [scoop-bucket](https://github.com/fclairamb/scoop-bucket), [nur-packages](https://github.com/fclairamb/nur-packages), [chocolatey-packages](https://github.com/fclairamb/chocolatey-packages) — Homebrew, Scoop, Nix and Chocolatey packaging
 
