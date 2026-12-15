@@ -126,22 +126,26 @@ unprivileged tier that actually exists is the ICMP datagram socket above.
 If your incidents show *TCP (reachability only)* and you want real hop lists,
 give the SolidPing process one of the following.
 
-**Docker / Docker Compose**
+**Docker / Docker Compose.** Nothing to add since v0.70: the image's binary
+carries `CAP_NET_RAW` as a file capability, turned on at start, as long as the
+container keeps `NET_RAW` (Docker's default). Before v0.70, or with `NET_RAW`
+dropped, allow the unprivileged ICMP socket:
 
 ```yaml
 services:
   solidping:
     image: ghcr.io/fclairamb/solidping:latest
-    cap_add:
-      - NET_RAW
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
 ```
 
-**Kubernetes**
+**Kubernetes** (pod spec, a "safe" sysctl allowed by default)
 
 ```yaml
 securityContext:
-  capabilities:
-    add: ["NET_RAW"]
+  sysctls:
+    - name: net.ipv4.ping_group_range
+      value: "0 2147483647"
 ```
 
 **A plain binary on Linux**
@@ -184,7 +188,7 @@ enrolled record, not from anything the agent puts in the capture. An agent
 cannot be the authority on where it ran, and "which vantage point produced this
 path?" is the first thing you need to know when two locations disagree.
 
-Privileges are per-agent: an agent in a container with no `NET_RAW` falls back to
+Privileges are per-agent: an agent that can open no ICMP socket falls back to
 TCP mode exactly as the server would, and its captures are labelled accordingly.
 
 ## Reading the capture

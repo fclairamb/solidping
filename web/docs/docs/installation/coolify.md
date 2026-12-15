@@ -40,9 +40,12 @@ manage — see [Switch to Postgres](#switch-to-postgres) below if you outgrow it
          - SERVICE_URL_SOLIDPING_4000
        volumes:
          - solidping-data:/data
-       # ICMP checks need a raw socket; drop this block if you never use ping checks.
-       cap_add:
-         - NET_RAW
+       # ICMP (ping) checks work without this: the image's binary carries a
+       # permitted-only CAP_NET_RAW file capability (Dockerfile, issue #1465).
+       # This sysctl is the fallback for when NET_RAW is dropped: it lets the
+       # non-root user open unprivileged ICMP sockets instead.
+       sysctls:
+         - net.ipv4.ping_group_range=0 2147483647
        healthcheck:
          test: ["CMD", "/app/solidping", "healthcheck"]
          interval: 30s

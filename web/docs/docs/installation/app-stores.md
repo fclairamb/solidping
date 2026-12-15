@@ -35,8 +35,10 @@ follow [Docker](./docker.md) or [Docker Compose](./docker-compose.md).
 
 ## Permissions
 
-ICMP checks need the `NET_RAW` capability. If a platform drops it, ping checks fail while
-the other check types keep working: add `NET_RAW` in the app's settings.
+ICMP checks need the container's `NET_RAW` capability, which Docker grants by default and the
+image uses without root since v0.70. If a platform drops it, ping checks fail while the other
+check types keep working: add `NET_RAW` back in the app's settings, or set the
+`net.ipv4.ping_group_range` sysctl to `0 2147483647`. Details: [ICMP checks](/features/check-types#icmp).
 
 The image runs as an unprivileged user. Platforms that create the data directory as root
 before the container starts (CasaOS, Railway) need the container to run as root, which

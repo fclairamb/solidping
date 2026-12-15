@@ -454,12 +454,38 @@ icmp://hostname
 Both limits are strict (a value equal to the limit is up) and only apply when at least one reply came back; total loss is always down. When a limit is breached, the failure reason says which one, for example `packet loss 40% > 20%`. For a softer, notify-only signal on latency, use `slow_threshold_ms`.
 
 :::note Permissions
-ICMP checks may require elevated permissions on some systems. Docker containers typically need `NET_RAW` capability.
+Pinging needs a permission. The official Docker image has it out of the box since v0.70; other setups are covered below.
 :::
 
 #### Workers that cannot open an ICMP socket {#icmp}
 
-A worker opens an unprivileged datagram ICMP socket (needs its group inside `net.ipv4.ping_group_range`) or a raw one (needs `CAP_NET_RAW`). At start it probes both and reports an `icmp` capability. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. If a check still fails with `this worker cannot open an ICMP socket`, grant `NET_RAW` (Kubernetes/Docker), or on fly.io run the agent as root (see `deploy/fly/README.md`).
+A worker opens an unprivileged datagram ICMP socket, which needs its group inside `net.ipv4.ping_group_range`, or a raw one, which needs root with `CAP_NET_RAW`. At start it probes both and reports an `icmp` capability. When neither opens, it logs `ICMP checks cannot run on this worker` with the error of each socket. A region whose workers all report no `icmp` is skipped by automatic placement, the check form warns when you pin such a region, and a worker that cannot ping does not claim ICMP jobs. Creating an ICMP check is then refused with `no region can run this ICMP check`.
+
+The official Docker image runs as the non-root user `65532`. Since v0.70, its binary carries `CAP_NET_RAW` as a file capability that the server turns on at start (it logs `CAP_NET_RAW enabled from the binary's file capability`), so pings work with a plain `docker run`, as long as the container keeps `NET_RAW`, which Docker does by default. The capability is "permitted only", so a container that drops `NET_RAW` (`--cap-drop`, Kubernetes `drop: [ALL]`, CRI-O, Podman) still starts and falls back to the unprivileged socket.
+
+Before v0.70, or where `NET_RAW` is dropped, allow the unprivileged socket instead. Recent Docker versions set this range by default on most hosts, not all. `--cap-add=NET_RAW` alone does not help a version before v0.70: Docker gives the capability to root only.
+
+```bash
+docker run ... --sysctl net.ipv4.ping_group_range="0 2147483647" ghcr.io/fclairamb/solidping:latest
+```
+
+```yaml
+# Docker Compose
+services:
+  solidping:
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+```
+
+```yaml
+# Kubernetes, in the pod spec (a "safe" sysctl, allowed by default)
+securityContext:
+  sysctls:
+    - name: net.ipv4.ping_group_range
+      value: "0 2147483647"
+```
+
+The sysctl is per network namespace: with `--network host` (or `hostNetwork: true`) it cannot be set on the container, set it on the host with `sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"`. A plain binary on Linux works the same way, or with `sudo setcap cap_net_raw+ep /usr/local/bin/solidping`. On fly.io, run the agent as root (see `deploy/fly/README.md`). Restart the server after the change: the probe runs once at start.
 
 ### DNS {#dns}
 

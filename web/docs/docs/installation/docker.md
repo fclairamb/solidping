@@ -245,6 +245,22 @@ docker compose up -d
 
 The same tags are published on Docker Hub (`fclairamb/solidping`).
 
+## ICMP (ping) checks {#icmp}
+
+Since v0.70, ping checks work with the commands above, nothing to add: the
+binary carries `CAP_NET_RAW` as a file capability, which the server turns on
+at start even though it runs as the non-root user `65532`.
+
+If the server logs `ICMP checks cannot run on this worker` at start (a version
+before v0.70, or a container started with `--cap-drop NET_RAW`), allow
+unprivileged ICMP sockets instead:
+
+```bash
+docker run ... --sysctl net.ipv4.ping_group_range="0 2147483647" ghcr.io/fclairamb/solidping:latest
+```
+
+Details: [ICMP checks](/features/check-types#icmp).
+
 ## Browser checks (headless Chrome) {#browser-checks}
 
 The default image is distroless and ships no browser. For
