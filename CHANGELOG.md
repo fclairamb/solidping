@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.69.2](https://github.com/fclairamb/solidping/compare/v0.69.1...v0.69.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **agentregistry:** cache the agent image only when used, and say so when /data/files is not writable ([#1485](https://github.com/fclairamb/solidping/issues/1485)) ([310a019](https://github.com/fclairamb/solidping/commit/310a01918be7436d98234a7e2ca9658aaa4ac37c))
+* block positions ([b8270f3](https://github.com/fclairamb/solidping/commit/b8270f389109a49aa61e6084021113cc6efb72d8))
+* **checks:** name the missing icmp capability when an ICMP check cannot be placed ([#1473](https://github.com/fclairamb/solidping/issues/1473)) ([58cc800](https://github.com/fclairamb/solidping/commit/58cc800b649ce8e16cd14c3e32ff4d028ad72c6c))
+* **checks:** point to ping_group_range, not NET_RAW, when a worker cannot ping ([#1493](https://github.com/fclairamb/solidping/issues/1493)) ([a5fa7c6](https://github.com/fclairamb/solidping/commit/a5fa7c6c593e1986b5d3c68de0960ec6f21e7df5))
+* **deps:** update go dependencies (non-major) ([#1463](https://github.com/fclairamb/solidping/issues/1463)) ([b8270f3](https://github.com/fclairamb/solidping/commit/b8270f389109a49aa61e6084021113cc6efb72d8))
+* **deps:** update go dependencies (non-major) ([#1488](https://github.com/fclairamb/solidping/issues/1488)) ([95eb15b](https://github.com/fclairamb/solidping/commit/95eb15bb7d46823072d667b9b503e71d8a4561b7))
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.22.0 ([#1490](https://github.com/fclairamb/solidping/issues/1490)) ([be1d5f1](https://github.com/fclairamb/solidping/commit/be1d5f1975a65c002540b31cd924da99144ef791))
+* **deps:** update module github.com/klauspost/compress to v1.21.0 ([#1480](https://github.com/fclairamb/solidping/issues/1480)) ([f41794a](https://github.com/fclairamb/solidping/commit/f41794a378e332afaa5837592cb051fa3ce278e7))
+* **deps:** use goldmark v2 for the evidence pack post-mortems ([#1472](https://github.com/fclairamb/solidping/issues/1472)) ([fd4b85b](https://github.com/fclairamb/solidping/commit/fd4b85bace74e9bc9f90b37a8dce5cfabef90e9e))
+* disable svg in data:image urls ([b8270f3](https://github.com/fclairamb/solidping/commit/b8270f389109a49aa61e6084021113cc6efb72d8))
+* **i18n:** render the status page in Portuguese and localize the remaining English labels ([#1478](https://github.com/fclairamb/solidping/issues/1478)) ([6c3613e](https://github.com/fclairamb/solidping/commit/6c3613e688d8b8877de710ebc48676617cd47787))
+* **regions:** manage default regions and the cloud region list from the dashboard ([#1486](https://github.com/fclairamb/solidping/issues/1486)) ([5a2239e](https://github.com/fclairamb/solidping/commit/5a2239e6a6e626ae56c626cb17826d469ba13b56))
+* setext headings positions ([b8270f3](https://github.com/fclairamb/solidping/commit/b8270f389109a49aa61e6084021113cc6efb72d8))
+
 ## [0.69.1](https://github.com/fclairamb/solidping/compare/v0.69.0...v0.69.1) (2026-12-14)
 
 
