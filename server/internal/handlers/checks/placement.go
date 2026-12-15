@@ -68,8 +68,8 @@ var (
 	// a self-hosted operator that the fix is a socket permission.
 	errNoICMPRegion = errors.New(
 		"regions: no region can run this ICMP check: the workers of every candidate region report no `icmp` capability " +
-			"(they cannot open an ICMP socket). Grant the container NET_RAW or set net.ipv4.ping_group_range, " +
-			"see " + checkicmp.DocsURL)
+			"(they cannot open an ICMP socket). To fix it, " + checkicmp.Fix + ". NET_RAW alone does not help " +
+			"the official Docker image, which runs as a non-root user. See " + checkicmp.DocsURL)
 	errPrivateRegionAuto = errors.New(
 		"regions: a check whose regions include a private (@) region cannot use automatic placement — " +
 			"remove the private region first, or keep placement \"pinned\"")

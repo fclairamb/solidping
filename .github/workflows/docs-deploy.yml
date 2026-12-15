@@ -1,0 +1,91 @@
+name: Deploy docs
+
+# Publishes web/docs (Docusaurus) to GitHub Pages, served at
+# https://docs.solidping.io (web/docs/static/CNAME). The docs are not part of
+# the server binary: the server only redirects /docs/<page> there.
+#
+# Runs on a release tag, and only then: the published docs describe the latest
+# release, never unreleased work on main (the API reference is generated from
+# server/internal/app/openapi/openapi.yaml and the changelog from CHANGELOG.md
+# at that tag). A docs fix reaches the site with the next release.
+#
+# A run by hand publishes the latest release tag again (a failed deployment, a
+# Pages setting that changed). The `ref` input publishes something else: it is
+# there for the first deployment, before any release holds the root-path site.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or branch to publish. Empty: the latest release tag."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancel one that is uploading.
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build docs
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: web/docs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A tag push builds that tag. A run by hand builds the `ref` input, or
+      # the latest release tag when it is empty.
+      - name: Check out what is published
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: ${{ github.workspace }}
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -z "$REF" ]; then
+            REF=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          fi
+          echo "Publishing $REF"
+          git checkout --detach "$REF"
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Generates the changelog page and the API reference, then builds.
+      # onBrokenLinks is "throw", so a broken link stops the deployment.
+      - name: Build
+        run: bun run build
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/docs/build
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

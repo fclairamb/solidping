@@ -74,17 +74,17 @@ per concern. Auth: public.
 
 ### GET /docs
 ### GET /docs/*path
-The embedded **Docusaurus** documentation site (Docusaurus `baseUrl` is
-`/docs/`). Served on every host, so `solidping.io/docs` works with no extra
-infra. Auth: public.
+Permanent redirect (301) to the documentation site: `/docs/<page>` goes to
+`https://<server.docs_host>/<page>` (default `docs.solidping.io`), query string
+kept. The documentation is a separate static site, no longer in the binary.
+404 when `server.docs_host` is empty or when the request arrived on the docs
+host itself (no redirect loop). Auth: public.
 
 ### GET /llms.txt
 ### GET /llms-full.txt
-`docusaurus-plugin-llms`-generated manifests from the embedded docs build,
-served both at `/docs/llms.txt` / `/docs/llms-full.txt` and, for crawler
-convenience, at the conventional root path (same embedded file, no
-duplication). Missing file returns 404 (the docs 404 page), not the SPA
-shell. Auth: public.
+Permanent redirect to the `docusaurus-plugin-llms`-generated manifests at the
+root of the documentation site (`https://<server.docs_host>/llms.txt`). 404 when
+`server.docs_host` is empty. Auth: public.
 
 ### GET /openapi
 Interactive OpenAPI (Swagger) explorer. Auth: public

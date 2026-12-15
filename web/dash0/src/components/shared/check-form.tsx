@@ -2286,7 +2286,7 @@ const showSlugFromNameOffer =
                   <span className="block">
                     {t("form.icmpWarning", {
                       defaultValue:
-                        "ICMP checks need the `icmp` capability: the workers of these regions cannot open an ICMP socket. Grant the container NET_RAW or set net.ipv4.ping_group_range.",
+                        "ICMP checks need the `icmp` capability: the workers of these regions cannot open an ICMP socket. Set net.ipv4.ping_group_range=\"0 2147483647\" in the container. NET_RAW alone does not help, as the image runs as a non-root user.",
                     })}
                   </span>
                   <span className="block text-xs">{icmpWarning.message}</span>

@@ -1,6 +1,6 @@
-.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 copy-docs embed-placeholders cloud-setup check-clean-clone \
+.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
 	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
-	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
+	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
 	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
 	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres \
 	build-scenario scenario-test
@@ -53,7 +53,6 @@ DOCS_DIST := $(DOCS_DIR)/build
 BACK_DIR := server
 BACK_DASH0_RES := $(BACK_DIR)/internal/app/dash0res/
 BACK_STATUS0_RES := $(BACK_DIR)/internal/app/status0res/
-BACK_DOCS_RES := $(BACK_DIR)/internal/app/docsres/
 LOG_DIR := logs
 
 # Detect current OS
@@ -71,7 +70,7 @@ kill:
 	lsof -ti :5174 | xargs kill
 	lsof -ti :5175 | xargs kill
 
-build: sync-brand-assets build-dash0 copy-dash0 build-status0 copy-status0 build-docs copy-docs build-backend ## Build complete application
+build: sync-brand-assets build-dash0 copy-dash0 build-status0 copy-status0 build-backend ## Build complete application
 
 sync-brand-assets: ## Copy res/logo.svg + favicon set into web/{dash0,status0}/public/ (favicons under public/assets/)
 	@mkdir -p web/dash0/public/assets web/status0/public/assets
@@ -126,17 +125,10 @@ copy-status0: ## Copy status0 dist to backend status0res directory
 	@cp -r $(STATUS0_DIST)/* $(BACK_STATUS0_RES)/
 	@echo "Status0 resources copied to $(BACK_STATUS0_RES)"
 
-build-docs: ## Build docs site (Docusaurus, incl. generated API ref) with bun
+build-docs: ## Build the docs site published on docs.solidping.io (not part of the binary)
 	@echo "Building docs..."
 	@cd $(DOCS_DIR) && bun install && bun run build
 	@echo "Docs build complete"
-
-copy-docs: ## Copy docs build to backend docsres directory
-	@echo "Copying docs build to backend resources..."
-	@mkdir -p $(BACK_DOCS_RES)
-	@find $(BACK_DOCS_RES) -mindepth 1 ! -name .gitkeep -delete
-	@cp -r $(DOCS_DIST)/* $(BACK_DOCS_RES)/
-	@echo "Docs resources copied to $(BACK_DOCS_RES)"
 
 build-backend: ## Build backend Go binary
 	@echo "Building backend for $(GOOS)/$(GOARCH)..."
@@ -244,7 +236,7 @@ bench-checks-postgres: build build-loadgen ## Run loadgen against a PostgreSQL-b
 # Memory bench knobs (override per invocation, e.g.
 # `make bench-memory BENCH_MEM_MODE=docker BENCH_MEM_SCENARIOS=all`).
 BENCH_MEM_MODE      ?= local
-BENCH_MEM_SCENARIOS ?= idle-all-sqlite,checks-500,docs-crawl
+BENCH_MEM_SCENARIOS ?= idle-all-sqlite,checks-500,dash0-reload
 BENCH_MEM_LABEL     ?= baseline
 BENCH_MEM_WARMUP    ?= 5m
 BENCH_MEM_INTERVAL  ?= 5s
@@ -507,6 +499,9 @@ lint-status0: ## Run status0 linter
 	@cd $(STATUS0_DIR) && bun run lint
 	@echo "Status0 linting complete"
 
+lint-docs-media: ## Check the size limits of the docs images and videos
+	@scripts/check-docs-media.sh
+
 lint-agent-docs: ## Check AGENTS.md size limits and CLAUDE.md stubs
 	@scripts/check-agent-docs_test.sh
 	@scripts/check-agent-docs.sh
@@ -522,7 +517,7 @@ test-upgrade: build-backend ## Boot each released version, then HEAD on the data
 	if [ -s "$$failures" ]; then echo "Failed legs:"; cat "$$failures"; rm -f "$$failures"; exit 1; fi; \
 	rm -f "$$failures"
 
-lint: lint-agent-docs lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
+lint: lint-agent-docs lint-docs-media lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
 
 fmt: ## Format code
 	@echo "Formatting backend code..."

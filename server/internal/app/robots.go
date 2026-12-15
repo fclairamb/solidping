@@ -5,14 +5,14 @@ import (
 )
 
 // robotsIndexedHost is the only hostname search engines may index: the
-// public cloud, where /docs lives. Every other host this binary answers on
+// public cloud. Every other host this binary answers on
 // (self-hosted instances, nonprod, a customer's custom status domain, the
 // raw IP) gets a robots.txt that blocks all crawling, so a test or private
 // instance never shows up in search results next to solidping.io.
 const robotsIndexedHost = "solidping.io"
 
-// robotsAllow is served on robotsIndexedHost: the docs and the public
-// pages are indexable, the API, the dashboard, its legacy prefix and the
+// robotsAllow is served on robotsIndexedHost: the public pages are
+// indexable (and /docs, which redirects to the documentation site), the API, the dashboard, its legacy prefix and the
 // analytics proxy are not.
 const robotsAllow = `User-agent: *
 Disallow: /api/
@@ -21,7 +21,7 @@ Disallow: /dash0/
 Disallow: /ingest/
 Allow: /
 
-Sitemap: https://solidping.io/docs/sitemap.xml
+Sitemap: https://docs.solidping.io/sitemap.xml
 `
 
 const robotsDisallow = `User-agent: *

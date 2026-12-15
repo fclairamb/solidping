@@ -10,7 +10,7 @@ usage() {
     cat <<USAGE
 Usage: ${0##*/} [-h]
 
-Create missing placeholder files under server/internal/app/{dash0,status0,docs}res.
+Create missing placeholder files under server/internal/app/{dash0,status0}res.
 Existing files are left untouched, so a real frontend build is preserved.
 USAGE
 }
@@ -53,9 +53,3 @@ if ! find "${APP_DIR}/status0res/assets" -name '*.js' 2>/dev/null | grep -q .; t
     head -c 16384 /dev/urandom | base64 >"${APP_DIR}/status0res/assets/placeholder.js"
     echo "created server/internal/app/status0res/assets/placeholder.js"
 fi
-
-placeholder "${APP_DIR}/docsres/index.html" "placeholder"
-placeholder "${APP_DIR}/docsres/404.html" "placeholder"
-placeholder "${APP_DIR}/docsres/llms.txt" "placeholder"
-placeholder "${APP_DIR}/docsres/llms-full.txt" "placeholder"
-placeholder "${APP_DIR}/docsres/search-index.json" "[]"

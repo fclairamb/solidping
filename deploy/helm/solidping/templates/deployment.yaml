@@ -20,6 +20,15 @@ spec:
     spec:
       securityContext:
         fsGroup: 65532
+        {{- if .Values.icmp.enabled }}
+        # ICMP (ping) checks: the container runs as a non-root user, so it
+        # pings through an unprivileged ICMP socket, which needs its group in
+        # this range. A namespaced "safe" sysctl, allowed by default since
+        # Kubernetes 1.18. NET_RAW would not help a non-root process.
+        sysctls:
+          - name: net.ipv4.ping_group_range
+            value: "0 2147483647"
+        {{- end }}
       containers:
         - name: solidping
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -69,10 +78,6 @@ spec:
             # The server writes only to /data and /tmp (both mounted below).
             readOnlyRootFilesystem: {{ .Values.readOnlyRootFilesystem }}
             allowPrivilegeEscalation: false
-            {{- if .Values.icmp.enabled }}
-            capabilities:
-              add: ["NET_RAW"]
-            {{- end }}
           readinessProbe:
             httpGet:
               path: /api/mgmt/health

@@ -11,6 +11,11 @@ something that was not true. Read this before concluding "flake", "green" or
   regressions pile up unseen, then all land at once when the upstream job goes green,
   and look like the fix broke them. Compare with `main`'s runs to know whether E2E is
   met or only deferred.
+- **A docs-only PR skips almost everything, on purpose.** A pull request that only
+  touches `web/docs/` (with or without `wiki/`) runs Docs Build and
+  `Docs Tests (docs-only change)`, the tests that read the docs pages
+  (`scripts/docs-tests.sh`), and skips the backend, dashboard and E2E jobs. A
+  wiki-only PR skips the docs jobs too. Any other file brings the full pipeline back.
 - **A conflicting PR creates no runs at all.** With `mergeStateStatus: DIRTY`, GitHub
   cannot build the merge ref, so a new push gets zero workflow runs. `gh pr checks`
   says `no checks reported` and exits non-zero, which a naive wait loop reads as
