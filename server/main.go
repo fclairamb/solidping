@@ -157,8 +157,8 @@ func setupLogger(level slog.Level, format config.LogFormat) {
 // raiseNetRaw turns on CAP_NET_RAW when the binary holds it as a permitted
 // file capability, and says so: a startup line is what tells an operator why
 // ICMP checks work here and not elsewhere.
-func raiseNetRaw(ctx context.Context) {
-	result, err := netcap.Raise()
+func raiseNetRaw(ctx context.Context, raise func() (netcap.RaiseResult, error)) {
+	result, err := raise()
 
 	switch {
 	case err != nil:
@@ -188,7 +188,7 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 	// Before anything opens a socket: the image ships the binary with a
 	// permitted-only CAP_NET_RAW, made effective here so ICMP checks work
 	// without a `docker run` flag (issue #1465, internal/netcap).
-	raiseNetRaw(ctx)
+	raiseNetRaw(ctx, netcap.Raise)
 
 	// Deported-agent mode (SP_NODE_ROLE=agent, spec 2026-07-16-02): the agent
 	// has no database and runs no migrations — branch BEFORE any DB init. It
