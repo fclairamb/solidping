@@ -19,16 +19,17 @@ ARG SOLIDPING_VERSION=0.69.2
 
 FROM ghcr.io/fclairamb/solidping:${SOLIDPING_VERSION} AS app
 
-# Guard: the binary's security.capability xattr (cap_net_raw+p, set in Dockerfile
-# for raw ICMP sockets) must survive the COPY --from below. getcap runs on the
-# BUILD platform (a native binary reading the copied file's xattr), so this needs
-# no emulation for the arm64 image. If the capability is lost, the build fails.
-FROM --platform=$BUILDPLATFORM debian:trixie-slim AS capcheck
+# Give the binary its cap_net_raw+p file capability (raw ICMP sockets for the
+# non-root user, see Dockerfile). Applied here rather than trusted from the
+# release image: older releases (the weekly rebuild, workflow_dispatch) predate
+# it. setcap only writes an xattr, so it runs natively on the BUILD platform
+# with no emulation for the arm64 image; getcap fails the build if it is lost.
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS netraw
 RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=app /app/solidping /check/solidping
-RUN getcap /check/solidping | grep -q cap_net_raw \
-    && echo ok > /check/ok
+COPY --from=app /app/solidping /app/solidping
+RUN setcap cap_net_raw+p /app/solidping \
+    && getcap /app/solidping | grep -q cap_net_raw
 
 # Renovate keeps this tag on the numbered tag `stable` points to, like the
 # `browser` service of docker-compose.yml: bump them together.
@@ -36,10 +37,7 @@ FROM chromedp/headless-shell:160.0.8195.19
 
 WORKDIR /app
 
-COPY --from=app /app/solidping /app/solidping
-# Makes the capability guard a dependency of this stage (BuildKit skips unused
-# stages); the file only records that the check passed.
-COPY --from=capcheck /check/ok /etc/solidping-capcheck
+COPY --from=netraw /app/solidping /app/solidping
 COPY --from=app --chown=65532:65532 /data /data
 # The distroless base carries tzdata, headless-shell may not.
 COPY --from=app /usr/share/zoneinfo /usr/share/zoneinfo
