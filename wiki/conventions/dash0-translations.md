@@ -4,7 +4,9 @@ Read when adding or changing any user-visible dash0 string.
 Every user-visible string goes through `t()` and exists in all eight
 `src/locales/<lang>/<namespace>.json` language directories (`en`, `fr`, `de`,
 `es`, `zh`, `ru`, and the two Portuguese catalogs `pt-BR` and `pt-PT`; a bare `pt`
-resolves to pt-PT — see `conventions/portuguese-translations.md`). Three unit
+resolves to pt-PT — see `conventions/portuguese-translations.md`).
+Translators can also work on Crowdin, synced to these files by a daily PR
+(`conventions/crowdin.md`). Three unit
 tests and one lint rule guard this (spec 2026-09-26-01 for the last two):
 
 - `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other` (and `zh` keeps its redundant `_one`).

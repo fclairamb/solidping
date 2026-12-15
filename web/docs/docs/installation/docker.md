@@ -263,6 +263,11 @@ Docker Compose, `docker compose --profile browser up -d` does the same with a
 separate Chrome container, see
 [Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
 
+The `latest-chrome`, `<major>.<minor>-chrome` and `<version>-chrome` tags of the
+latest release are rebuilt every Monday on a fresh pull of the headless Chrome
+base, so its OS security updates arrive without waiting for the next SolidPing
+release. Pull the image again to get them.
+
 :::warning Trust boundary
 The `-chrome` image runs Chrome **without its sandbox** (a default container
 gives it none), in the same container and as the same user as the server, so

@@ -71,6 +71,7 @@ function CheckGroupEditPage() {
     try {
       await deleteGroup.mutateAsync(uid);
       toast.success(t("toast.groupDeleted"));
+      setConfirmDelete(false);
       goBack();
     } catch (err) {
       toast.error(
@@ -133,15 +134,32 @@ function CheckGroupEditPage() {
             <AlertDialogTitle>{t("dialog.deleteGroupTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("dialog.deleteGroupDescription")}
+              {group.checkCount > 0 && (
+                <span
+                  className="mt-1 block font-medium"
+                  data-testid="delete-group-check-count"
+                >
+                  {t("dialog.deleteGroupCheckCount", { count: group.checkCount })}
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("groupForm.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteGroup.isPending}>
+              {t("groupForm.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDelete();
+              }}
+              disabled={deleteGroup.isPending}
               variant="destructive"
               data-testid="confirm-delete-group"
             >
+              {deleteGroup.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               {t("menu.deleteGroup")}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -16,6 +16,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/agentmode"
 	"github.com/fclairamb/solidping/server/internal/app"
+	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
 	"github.com/fclairamb/solidping/server/internal/db"
@@ -47,6 +48,10 @@ func main() {
 // is logged through slog's default logger: stdout for the server commands,
 // stderr under "client" and "mcp" (see logToStderr).
 func run(ctx context.Context, cmd *cli.Command, args []string) int {
+	// Raise the binary's file capability CAP_NET_RAW (Docker image) for raw ICMP
+	// sockets; best effort, before the command starts any goroutine.
+	caps.RaiseNetRaw()
+
 	if err := cmd.Run(ctx, args); err != nil {
 		slog.ErrorContext(ctx, "Application failed", "error", err)
 

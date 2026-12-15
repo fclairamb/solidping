@@ -7263,6 +7263,10 @@ func (s *Service) GetCheckGroup(ctx context.Context, orgUID, uid string) (*model
 
 	err := s.db.NewSelect().
 		Model(group).
+		ColumnExpr("check_group.*").
+		ColumnExpr(`(SELECT COUNT(*) FROM checks
+			WHERE checks.check_group_uid = check_group.uid
+			AND checks.deleted_at IS NULL) AS check_count`).
 		Where("uid = ?", uid).
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7310,6 +7314,10 @@ func (s *Service) GetCheckGroupBySlug(ctx context.Context, orgUID, slug string) 
 
 	err := s.db.NewSelect().
 		Model(group).
+		ColumnExpr("check_group.*").
+		ColumnExpr(`(SELECT COUNT(*) FROM checks
+			WHERE checks.check_group_uid = check_group.uid
+			AND checks.deleted_at IS NULL) AS check_count`).
 		Where("slug = ?", slug).
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7730,6 +7738,22 @@ func (s *Service) normalizeCheckGroupSortOrder(ctx context.Context, orgUID strin
 
 func (s *Service) DeleteCheckGroup(ctx context.Context, uid string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// The group's direct member checks lose it first (issue #1504): groups
+		// are soft-deleted, so the FK's ON DELETE SET NULL never fires, and a
+		// dangling check_group_uid left the dashboard rendering them under a
+		// blank group. No deleted_at filter: the hard-delete the FK emulates
+		// would have cleared soft-deleted members too. No check_versions entry:
+		// this is a server-side repair of a group delete, not a user edit of the
+		// check's definition.
+		if _, err := tx.NewUpdate().
+			Model((*models.Check)(nil)).
+			Where("check_group_uid = ?", uid).
+			Set("check_group_uid = NULL").
+			Set("updated_at = ?", time.Now()).
+			Exec(ctx); err != nil {
+			return err
+		}
+
 		// Its sub-groups move up to its parent, or to the top level (spec
 		// 2026-12-08-02). Groups are soft-deleted, so the foreign key's
 		// on delete set null never fires.

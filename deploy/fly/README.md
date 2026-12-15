@@ -172,7 +172,7 @@ fails with:
 
 and, since the agent now probes this at start, the region reports `icmp: no`:
 automatic placement skips it and the check form warns. Docker and Kubernetes do
-not hit this (Docker opens the ping group; the Helm chart adds `NET_RAW`).
+not hit this (Docker opens the ping group or the image's `CAP_NET_RAW` file capability applies; the Helm chart sets the sysctl).
 
 Fix: build the agent from `deploy/fly/Dockerfile` (`USER 0:0` on top of the
 published image; root in the VM has `CAP_NET_RAW`). In your `fly.<region>.toml`
