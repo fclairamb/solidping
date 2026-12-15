@@ -12,10 +12,11 @@ services:
       - SERVICE_URL_SOLIDPING_4000
     volumes:
       - solidping-data:/data
-    # ICMP (ping) checks: the image runs as a non-root user, so it pings
-    # through an unprivileged ICMP socket, which needs its group inside this
-    # range (Docker sets it by default on most hosts, not all). NET_RAW would
-    # not help: Docker grants it to root only.
+    # ICMP (ping) checks: the image runs as a non-root user and its binary
+    # carries CAP_NET_RAW as a file capability, so it pings with no flag unless
+    # NET_RAW is dropped or no-new-privileges is set. This range keeps ICMP
+    # working in those cases too (unprivileged socket, needs its group inside
+    # the range; Docker sets it by default on most hosts, not all).
     sysctls:
       - net.ipv4.ping_group_range=0 2147483647
     healthcheck:
