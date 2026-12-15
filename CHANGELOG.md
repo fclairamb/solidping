@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.69.2](https://github.com/fclairamb/solidping/compare/v0.69.1...v0.69.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **checks:** when an ICMP check cannot be placed, the error names the missing `icmp` capability and points to `ping_group_range` rather than `NET_RAW`, reported by [@joel72265](https://github.com/joel72265) ([#1473](https://github.com/fclairamb/solidping/issues/1473), [#1493](https://github.com/fclairamb/solidping/issues/1493)) ([58cc800](https://github.com/fclairamb/solidping/commit/58cc800b649ce8e16cd14c3e32ff4d028ad72c6c), [a5fa7c6](https://github.com/fclairamb/solidping/commit/a5fa7c6c593e1986b5d3c68de0960ec6f21e7df5))
+* **i18n:** the status page is available in Portuguese, and the remaining English labels are localized, contributed by [@matheusfenolio](https://github.com/matheusfenolio) ([#1478](https://github.com/fclairamb/solidping/issues/1478)) ([6c3613e](https://github.com/fclairamb/solidping/commit/6c3613e688d8b8877de710ebc48676617cd47787))
+* **regions:** default regions and the cloud region list are managed from the dashboard ([#1486](https://github.com/fclairamb/solidping/issues/1486)) ([5a2239e](https://github.com/fclairamb/solidping/commit/5a2239e6a6e626ae56c626cb17826d469ba13b56))
+* **agents:** the agent image is cached only when an agent uses it, and the logs say so when `/data/files` is not writable, reported by [@skibbipl](https://github.com/skibbipl) ([#1485](https://github.com/fclairamb/solidping/issues/1485)) ([310a019](https://github.com/fclairamb/solidping/commit/310a01918be7436d98234a7e2ca9658aaa4ac37c))
+* **deps:** evidence pack post-mortems render with goldmark v2; Go dependencies updated, including anthropic-sdk-go v2.22.0 and klauspost/compress v1.21.0 ([#1472](https://github.com/fclairamb/solidping/issues/1472), [#1463](https://github.com/fclairamb/solidping/issues/1463), [#1488](https://github.com/fclairamb/solidping/issues/1488), [#1490](https://github.com/fclairamb/solidping/issues/1490), [#1480](https://github.com/fclairamb/solidping/issues/1480)) ([fd4b85b](https://github.com/fclairamb/solidping/commit/fd4b85bace74e9bc9f90b37a8dce5cfabef90e9e), [b8270f3](https://github.com/fclairamb/solidping/commit/b8270f389109a49aa61e6084021113cc6efb72d8), [95eb15b](https://github.com/fclairamb/solidping/commit/95eb15bb7d46823072d667b9b503e71d8a4561b7), [be1d5f1](https://github.com/fclairamb/solidping/commit/be1d5f1975a65c002540b31cd924da99144ef791), [f41794a](https://github.com/fclairamb/solidping/commit/f41794a378e332afaa5837592cb051fa3ce278e7))
+
 ## [0.69.1](https://github.com/fclairamb/solidping/compare/v0.69.0...v0.69.1) (2026-12-14)
 
 
