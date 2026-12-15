@@ -136,6 +136,11 @@ The existing ICMP capability probe then succeeds through the raw socket, with no
    (`USER 0`) for ICMP: recommended to try them as non-root once this lands, in a follow-up,
    since fly.io's runtime is not Docker. `Dockerfile.sp` (CLI) does not ping and stays as is.
 
+## Resolved open questions
+
+1. Use `cap_net_raw+p` on the binary and raise it to the effective set at start-up with the helper; never `+ep`. (autopilot: recommended answer)
+2. Check that `Dockerfile.chrome`'s `COPY --from=app` keeps the xattr, and add a `getcap`-equivalent check if it does not. Leave the fly.io images (`USER 0`) as they are; trying them as non-root is a follow-up. `Dockerfile.sp` stays as is. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1501. The implementing PR body **must** carry one `Closes #1501` line so the
