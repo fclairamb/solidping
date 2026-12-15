@@ -13,12 +13,19 @@ export interface ChecksSelection {
   toggle: (uid: string) => void;
   /** Selects (or unselects) every given check at once. */
   setMany: (uids: string[], selected: boolean) => void;
+  /**
+   * Shift-click on a row: gives every row from the last clicked one to `uid`
+   * the state of the last clicked one. False when there is no last clicked
+   * row on screen, so the click falls back to a plain toggle.
+   */
+  selectRange: (uid: string) => boolean;
 }
 
 const emptySelection: ChecksSelection = {
   selected: new Set<string>(),
   toggle: () => undefined,
   setMany: () => undefined,
+  selectRange: () => false,
 };
 
 export const ChecksSelectionContext = createContext<ChecksSelection>(emptySelection);

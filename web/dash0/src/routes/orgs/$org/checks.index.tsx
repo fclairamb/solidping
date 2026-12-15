@@ -53,6 +53,7 @@ import { MoveGroupBulkDialog } from "@/components/checks/move-group-bulk";
 import { SetPeriodBulkDialog } from "@/components/checks/set-period-bulk";
 import { DeleteBulkDialog } from "@/components/checks/delete-bulk";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
+import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   useInfiniteChecks,
@@ -158,7 +159,7 @@ import {
   isGroupSectionVisible,
   streamFrontier,
 } from "@/lib/check-group-buckets";
-import { groupChildren } from "@/lib/check-group-tree";
+import { allowedParents, groupChildren } from "@/lib/check-group-tree";
 import {
   parseFacetedFilterParam,
   serializeFacetedFilterParam,
@@ -601,6 +602,11 @@ function CheckRow({
       <TableCell className="w-10 pr-0">
         <Checkbox
           checked={selection.selected.has(check.uid)}
+          onClick={(e) => {
+            // Shift-click selects the range from the last clicked row. Radix
+            // skips its own toggle when the click is default-prevented.
+            if (e.shiftKey && selection.selectRange(check.uid)) e.preventDefault();
+          }}
           onCheckedChange={() => selection.toggle(check.uid)}
           aria-label={t("bulkSelection.selectRow")}
           data-testid="check-row-checkbox"
@@ -1721,10 +1727,13 @@ function ChecksIndexPage() {
   const [moveGroupOpen, setMoveGroupOpen] = useState(false);
   const [setPeriodOpen, setSetPeriodOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  // The row last clicked without shift: the start of a shift-click range.
+  const selectionAnchorRef = useRef<string | undefined>(undefined);
   const selection = useMemo(
     () => ({
       selected: selectedUids,
-      toggle: (uid: string) =>
+      toggle: (uid: string) => {
+        selectionAnchorRef.current = uid;
         setSelectedUids((current) => {
           const next = new Set(current);
           if (next.has(uid)) {
@@ -1733,7 +1742,22 @@ function ChecksIndexPage() {
             next.add(uid);
           }
           return next;
-        }),
+        });
+      },
+      selectRange: (uid: string) => {
+        const anchor = selectionAnchorRef.current;
+        if (!anchor || anchor === uid) return false;
+        const range = uidRange(renderedCheckRowUids(), anchor, uid);
+        if (range.length === 0) return false;
+        const selected = selectedUids.has(anchor);
+        setSelectedUids((current) => {
+          const next = new Set(current);
+          range.forEach((r) => (selected ? next.add(r) : next.delete(r)));
+          return next;
+        });
+        selectionAnchorRef.current = uid;
+        return true;
+      },
       setMany: (uids: string[], selected: boolean) =>
         setSelectedUids((current) => {
           const next = new Set(current);
@@ -1804,6 +1828,15 @@ function ChecksIndexPage() {
     setNewGroupSlugError(undefined);
   };
 
+  // "New group" while a group is displayed (?group=) proposes it as the
+  // parent, when it can hold one more level.
+  const openNewGroupDialog = () => {
+    const displayed = groupFilterUid && groupFilterUid !== "none" ? groupFilterUid : "";
+    const canParent = displayed !== "" && allowedParents(groups ?? []).some((g) => g.uid === displayed);
+    setNewGroupParent(canParent ? displayed : "");
+    setShowNewGroup(true);
+  };
+
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
     const trimmedSlug = newGroupSlug.trim();
@@ -1812,7 +1845,7 @@ function ChecksIndexPage() {
       return;
     }
     try {
-      await createGroup.mutateAsync({
+      const created = await createGroup.mutateAsync({
         name: newGroupName.trim(),
         // Untouched and empty keeps sending nothing so the server derives
         // the slug from the name, exactly like before this field existed.
@@ -1821,6 +1854,13 @@ function ChecksIndexPage() {
       });
       toast.success(t("toast.groupCreated"));
       closeNewGroupDialog();
+      // Under a group filter the new, empty group would be filtered out and
+      // impossible to find: show it instead.
+      if (groupParam && created?.slug) {
+        // Refresh the groups first, or the new slug reads as unknown.
+        await queryClient.invalidateQueries({ queryKey: ["checkGroups", org] });
+        setGroupFilter(created.slug);
+      }
     } catch (err) {
       const fieldMessage = getApiErrorField(err, "slug");
       if (fieldMessage && err instanceof ApiError) {
@@ -1843,6 +1883,9 @@ function ChecksIndexPage() {
   const isGroupTreeVisible = (uid: string, seen = new Set<string>()): boolean => {
     if (seen.has(uid)) return false;
     seen.add(uid);
+    // The group named by ?group= always shows, even empty: it is the one
+    // the user asked to see (and a group just created lands there).
+    if (uid === groupFilterUid) return true;
     if (isGroupSectionVisible(checksByGroup.get(uid)?.length ?? 0, isFiltering)) return true;
     return (groupTree.get(uid) ?? []).some((child) => isGroupTreeVisible(child.uid, seen));
   };
@@ -2044,7 +2087,7 @@ function ChecksIndexPage() {
           <>
             {/* Icon-only below sm: square like the "…" menu, so the four
                 actions fit one row on a phone and the menu stays at its end. */}
-            <Button variant="outline" className="w-9 px-0 sm:w-auto sm:px-4" onClick={() => setShowNewGroup(true)} data-testid="new-group-button" aria-label={t("newGroup")}>
+            <Button variant="outline" className="w-9 px-0 sm:w-auto sm:px-4" onClick={openNewGroupDialog} data-testid="new-group-button" aria-label={t("newGroup")}>
               <FolderPlus className="sm:mr-2 h-4 w-4" />
               <span className="hidden sm:inline">{t("newGroup")}</span>
             </Button>
