@@ -271,8 +271,10 @@ server's own registry is for:
   `<server-host>/solidping:current`. It needs HTTPS (Docker and containerd
   refuse a plain-HTTP registry) and the host root: a server published under a
   path prefix cannot serve it, so pin `ghcr.io/fclairamb/solidping:<version>`
-  there instead. It keeps the image of the server's own version in the
-  server's file storage, so agents can restart while `ghcr.io` is down. A
+  there instead. From the first pull on, it keeps the image of the server's
+  own version in the server's
+  [file storage](../configuration/file-storage.md#what-it-holds), so agents
+  can restart while `ghcr.io` is down. A
   pinned release of the same or the previous minor is kept too, after its
   first pull (at most one new one per hour). Older tags are fetched from
   `ghcr.io`, their layers downloaded straight from GitHub's CDN.

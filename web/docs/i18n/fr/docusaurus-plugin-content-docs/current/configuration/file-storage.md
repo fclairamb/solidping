@@ -19,6 +19,41 @@ L'[archive des résultats](/configuration/result-archive), optionnelle, écrit
 également ici, sous `<orgUid>/archives/` : ces fichiers Vortex n'ont pas de
 ligne dans la table `files`.
 
+## Ce qu'il contient {#what-it-holds}
+
+| Chemin sous la racine | Contenu | Taille |
+|---|---|---|
+| `<orgUid>/…` | Logos d'organisation, logos et favicons de pages de statut, captures d'écran d'incidents | Généralement quelques Mo |
+| `<orgUid>/archives/` | L'[archive des résultats](/configuration/result-archive), optionnelle | Croît avec vos contrôles ; désactivée par défaut |
+| `00000000-0000-0000-0000-000000000000/agent-images/` | Une copie de l'image conteneur de SolidPing, servie aux [agents des emplacements privés](/features/private-locations) par le registre propre du serveur, pour qu'ils puissent redémarrer pendant que `ghcr.io` est en panne | Vide jusqu'à ce qu'un agent télécharge depuis le registre. Ensuite quelques centaines de Mo : toutes les plateformes (amd64, arm64) de la version du serveur, plus jusqu'à deux versions récentes téléchargées par des agents |
+
+Le cache d'images d'agent reste vide tant que rien ne télécharge depuis le
+registre du serveur. À partir de ce premier téléchargement, le serveur
+récupère l'image de sa nouvelle version juste après chaque mise à jour, et
+supprime de lui-même les versions plus anciennes (trois versions au plus).
+C'est un cache : supprimer le répertoire `agent-images` est sans risque, et le
+serveur télécharge l'image à nouveau. Lorsque le répertoire n'est pas
+accessible en écriture, le serveur journalise `agent image cache disabled` une
+fois au démarrage et le registre relaie alors les requêtes vers `ghcr.io`.
+
+## Permissions {#permissions}
+
+L'image Docker s'exécute avec l'uid/gid `65532`. Le répertoire racine (par défaut
+`/data/files`) doit être accessible en écriture par cet utilisateur, **avec
+PostgreSQL aussi** : la base de données quitte `/data`, mais pas ce répertoire.
+Un répertoire de l'hôte monté en bind conserve ses propriétaires sur l'hôte :
+donnez-le donc à cet utilisateur :
+
+```bash
+sudo chown -R 65532:65532 /srv/solidping
+```
+
+Sinon les envois de fichiers échouent, et le serveur journalise
+`agent image cache disabled: the file storage directory is not writable`
+(les versions précédentes journalisaient plutôt `could not cache an agent image layer ...
+permission denied` pour chaque couche). Plus d'options dans
+[Permissions du répertoire de données](/installation/docker#data-directory-permissions).
+
 ## Backends {#backends}
 
 Deux backends sont pris en charge, sélectionnés via `SP_FILESTORAGE_TYPE` :

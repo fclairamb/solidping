@@ -102,6 +102,12 @@ creates a missing host directory as `root:root`, which that user cannot write.
 SolidPing then refuses to start with `data directory not writable`. Older
 versions reported `unable to open database file (14)` instead.
 
+This applies with PostgreSQL too: `/data/files` still holds uploads and the
+[agent image cache](../configuration/file-storage.md#what-it-holds). There the
+server starts anyway, and logs `agent image cache disabled: the file storage
+directory is not writable` (older versions: `could not cache an agent image
+layer ... permission denied`).
+
 Fix it in one of three ways:
 
 - Give the directory to the container's user: `sudo chown -R 65532:65532 /srv/solidping`.
@@ -256,6 +262,11 @@ image. No extra flag is needed: no `--shm-size`, no added capability. With
 Docker Compose, `docker compose --profile browser up -d` does the same with a
 separate Chrome container, see
 [Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
+
+The `latest-chrome`, `<major>.<minor>-chrome` and `<version>-chrome` tags of the
+latest release are rebuilt every Monday on a fresh pull of the headless Chrome
+base, so its OS security updates arrive without waiting for the next SolidPing
+release. Pull the image again to get them.
 
 :::warning Trust boundary
 The `-chrome` image runs Chrome **without its sandbox** (a default container

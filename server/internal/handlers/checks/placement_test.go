@@ -1,6 +1,8 @@
 package checks_test
 
 import (
+	"encoding/json"
+	"net/http"
 	"testing"
 	"time"
 
@@ -503,7 +505,8 @@ func TestICMPPlacementRefusalNamesTheMissingCapability(t *testing.T) {
 		Type: "icmp", Config: map[string]any{"host": "1.1.1.1"},
 	})
 	r.ErrorContains(err, "`icmp` capability")
-	r.ErrorContains(err, "NET_RAW")
+	r.ErrorContains(err, "ping_group_range")
+	r.ErrorContains(err, "NET_RAW alone does not help")
 	r.ErrorContains(err, "https://solidping.io/docs/features/check-types#icmp")
 
 	// A refusal for another capability keeps the generic message.
@@ -511,4 +514,158 @@ func TestICMPPlacementRefusalNamesTheMissingCapability(t *testing.T) {
 		Type: "browser", Config: map[string]any{"url": "https://acme.com"},
 	})
 	r.ErrorContains(err, "no cloud region can run this check")
+}
+
+// TestPlacementValidationFindingsCarryRules: the validate path reports each
+// placement rejection with a machine-readable rule the dashboard localizes
+// (`checks:validation.placement.<rule>`). errRegionCountOutOfRange keeps the
+// server sentence instead of a rule on purpose.
+func TestPlacementValidationFindingsCarryRules(t *testing.T) {
+	t.Parallel()
+
+	type wantField struct {
+		Name string
+		Code string
+		Rule string
+	}
+
+	ninetyNine := 99
+	two := 2
+	cases := []struct {
+		name      string
+		live      []string
+		checkType string
+		req       checks.ValidateCheckRequest
+		want      wantField
+	}{
+		{
+			name: "invalidPlacement",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{Placement: strPtr("bogus")},
+			want: wantField{Name: "placement", Rule: "invalidPlacement"},
+		},
+		{
+			name: "regionCountOutOfRange carries no rule on purpose",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{RegionCount: &ninetyNine},
+			want: wantField{Name: "regionCount", Rule: ""},
+		},
+		{
+			name: "regionPoolPrivate",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{RegionPool: []string{"@office"}},
+			want: wantField{Name: "regionPool", Rule: "regionPoolPrivate"},
+		},
+		{
+			name: "regionsWithAutoPlacement",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{Placement: strPtr(models.PlacementAuto), Regions: []string{"gravelines"}},
+			want: wantField{Name: "regions", Rule: "regionsWithAutoPlacement"},
+		},
+		{
+			name: "autoFieldsOnPinned",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{Placement: strPtr(models.PlacementPinned), RegionCount: &two},
+			want: wantField{Name: "placement", Rule: "autoFieldsOnPinned"},
+		},
+		{
+			name: "regionPoolUnknown",
+			live: []string{"gravelines"},
+			req:  checks.ValidateCheckRequest{RegionPool: []string{"atlantis"}},
+			want: wantField{Name: "regionPool", Rule: "regionPoolUnknown"},
+		},
+		{
+			name:      "noEligibleRegion",
+			live:      []string{"tokyo"},
+			checkType: "browser",
+			req:       checks.ValidateCheckRequest{RegionPool: []string{"tokyo"}},
+			want:      wantField{Name: "regions", Rule: "noEligibleRegion"},
+		},
+		{
+			name:      "regionNoICMP",
+			live:      []string{"tokyo", "gravelines", "lauterbourg", "paris"},
+			checkType: "icmp",
+			req:       checks.ValidateCheckRequest{Config: map[string]any{"host": "1.1.1.1"}},
+			want:      wantField{Name: "regions", Rule: "regionNoICMP"},
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			w := newPlacementWorld(t, 0, testCase.live...)
+
+			req := testCase.req
+			req.Type = testCase.checkType
+			if req.Type == "" {
+				req.Type = "http"
+			}
+			if req.Config == nil {
+				req.Config = map[string]any{"url": "https://acme.com"}
+			}
+
+			out, err := w.svc.ValidateCheck(t.Context(), w.org.Slug, &req)
+			r.NoError(err)
+			r.False(out.Valid, "valid=true: fields=%+v warnings=%+v", out.Fields, out.Warnings)
+
+			matched := false
+			for _, field := range out.Fields {
+				if field.Code == checks.CodeInvalidPlacement {
+					matched = true
+					r.Equal(testCase.want.Name, field.Name)
+					r.Equal(testCase.want.Rule, field.Rule)
+					r.NotEmpty(field.Message)
+				}
+			}
+			r.True(matched, "no INVALID_PLACEMENT finding in fields: %+v", out.Fields)
+		})
+	}
+}
+
+// TestWritePathPlacementErrorCarriesRule: a create the placement refuses is
+// answered with a 400 VALIDATION_ERROR body whose fields[0] carries the
+// machine-readable rule while keeping the English message verbatim.
+func TestWritePathPlacementErrorCarriesRule(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+
+	// The handler rig declares no regions by itself; declare tokyo (whose
+	// worker reports no headless Chrome) and try to auto-place a browser
+	// check from it: no eligible region. A create the placement refuses
+	// exercises writeCheckFieldValidationError end to end.
+	router, dbSvc := newFullChecksRouterWithDB(t)
+	ctx := t.Context()
+	r.NoError(dbSvc.SetSystemParameter(ctx, regions.ParamRegions, []regions.RegionDefinition{
+		{Slug: "tokyo"},
+	}, false))
+	worker := models.NewWorker("w-tokyo", "w-tokyo")
+	tokyo := "tokyo"
+	worker.Region = &tokyo
+	registered, regErr := dbSvc.RegisterOrUpdateWorker(ctx, worker)
+	r.NoError(regErr)
+	r.NoError(dbSvc.UpdateWorkerHeartbeat(ctx, registered.UID, []string{models.CapabilityIPv4, models.CapabilityIPv6}, ""))
+
+	rec := checksCall(t, router, http.MethodPost, "/orgs/acme/checks",
+		`{"name":"Site","slug":"site","type":"browser","config":{"url":"https://acme.com"},"regionPool":["tokyo"]}`)
+	r.Equal(http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	var body struct {
+		Code   string `json:"code"`
+		Fields []struct {
+			Name    string `json:"name"`
+			Message string `json:"message"`
+			Code    string `json:"code"`
+			Rule    string `json:"rule"`
+		} `json:"fields"`
+	}
+	r.NoError(json.Unmarshal(rec.Body.Bytes(), &body))
+	r.Equal("VALIDATION_ERROR", body.Code)
+	r.Len(body.Fields, 1)
+	r.Equal("regions", body.Fields[0].Name)
+	r.Equal("INVALID_PLACEMENT", body.Fields[0].Code)
+	r.Equal("noEligibleRegion", body.Fields[0].Rule)
+	r.Contains(body.Fields[0].Message, "no cloud region can run this check")
 }

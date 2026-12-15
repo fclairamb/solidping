@@ -31,12 +31,12 @@
       "translatedHash": "sha256:5b2ecc9c26d7d5d715d69b3f09c149e86d4ed5905e2eb3d21b854a12269c9473"
     },
     "configuration/file-storage.md": {
-      "sourceHash": "sha256:7b0287e088d92b95667596a3c973e970323bb7460ac02939c19147569122315c",
-      "translatedHash": "sha256:ce803728f53a5c489c66b6a13452669004f0205b61e5d83d2c8800d6f1cca417"
+      "sourceHash": "sha256:042947738c6d95ef4cbb9c4f3fce7135993e167d393b5676ce7d8a2ab364ff8f",
+      "translatedHash": "sha256:b8158fbfec78593189bdd23fdf32c84e5fc7854fa69bae969f80a7c5234f4938"
     },
     "configuration/index.md": {
-      "sourceHash": "sha256:5d57d1d84a8f7288eefeadc9449707d44fc327012d686a9292a2d2be0413352a",
-      "translatedHash": "sha256:e9cdac122c6a5f435b52209b5161a0d4d17b3da3a548c5190e8dbe871cc429cf"
+      "sourceHash": "sha256:7edfbe72dc14f465cc6b84553108dec5be3e811260ecf4ab8309f80d622cad11",
+      "translatedHash": "sha256:f07e27410ea2f71291d0c7061482773829df4e4b3aed5bba563fb4717fe3eb7b"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:9a65ce1a14eddce80ac30572921a2e9f30c9e62472c985803d84f2e9039a987a",
@@ -231,8 +231,8 @@
       "translatedHash": "sha256:e8cf1ecbc39dca91ee9f44c221a832604a3fd1d9f945b4a7ef21e5881378e0db"
     },
     "features/private-locations.md": {
-      "sourceHash": "sha256:fad1af01aa9eaebb9e5becc27ac57b1c23d3108f0f5307d3a5dc4f042d79f67f",
-      "translatedHash": "sha256:81f5f4dab89be07abbb2b32dcca438eee1adda0c77625f7f1853ee9de87e85a2"
+      "sourceHash": "sha256:4956451786a16cec6796dbf10ec96f1a0845e2c40a8eb9ec9814df90ba67c914",
+      "translatedHash": "sha256:b7d75fec31fd851b7536cb01f8eb2dad15a24b3d706fad8939ada885b35b0aaa"
     },
     "features/region-placement.md": {
       "sourceHash": "sha256:481c5f38e9751857f6641bd12ccaaceac66e3cf034575b257a294eaf8380500f",
@@ -311,8 +311,8 @@
       "translatedHash": "sha256:14aa7f407d352f4a5665b720d7897f37fa9087816573fcd5942c065948650e16"
     },
     "installation/docker.md": {
-      "sourceHash": "sha256:a3d0b3c354b1332596d80e61500dc0c8d2f8ce9868ae5b11986adbba6f045d1b",
-      "translatedHash": "sha256:26fb3e928dadc64146d5a90f532fe016ffe35003d1fc199e060128182b2bb0a1"
+      "sourceHash": "sha256:e6b50ad12e15b30972c944fd06a229fe717baa30304d2fd46cac3aa98f14ff2a",
+      "translatedHash": "sha256:fc5fd2a92dfc175dadaad6a0741607ebc2d86876c767bca5470e0bfc3aa353f4"
     },
     "installation/fly-io.md": {
       "sourceHash": "sha256:5dbbc41f306f1c3d29f99d23270763e95d6d38769ae335917dd1f72257623240",

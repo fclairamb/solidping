@@ -185,6 +185,23 @@ func sha256Digest(body []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
+// inUse reports whether the image is worth keeping in the store: something
+// pulled from this registry, now or before a restart (the store then holds a
+// version). Most servers never run an agent: they should not download a few
+// hundred MB of image on every upgrade (issue #1483).
+func (r *Registry) inUse(ctx context.Context) bool {
+	if r.pulled.Load() {
+		return true
+	}
+
+	index := r.loadIndex(ctx)
+
+	r.indexMu.Lock()
+	defer r.indexMu.Unlock()
+
+	return len(index.Versions) > 0
+}
+
 // loadIndex returns the store's index, read once.
 func (r *Registry) loadIndex(ctx context.Context) *storeIndex {
 	r.indexMu.Lock()
@@ -374,7 +391,7 @@ func (r *Registry) cacheVersion(ctx context.Context, version, indexDigest string
 		maps.Copy(blobs, imageRefs(manifest.body))
 	}
 
-	if r.store == nil {
+	if r.store == nil || !r.inUse(ctx) {
 		return
 	}
 

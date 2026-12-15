@@ -47,46 +47,6 @@ COPY web/status0/ ./
 # Build status0
 RUN bun run build
 
-# Stage 1c: Docs Build (Docusaurus, incl. generated API reference — static assets, see dash0-builder above)
-FROM --platform=$BUILDPLATFORM node:26-alpine AS docs-builder
-
-# Install bun
-RUN apk add --no-cache curl unzip bash && \
-    curl -fsSL https://bun.sh/install | bash && \
-    ln -s /root/.bun/bin/bun /usr/local/bin/bun
-
-WORKDIR /build/web/docs
-
-# Locales to build into the embedded docs. Defaults to English only (the
-# published image / release binaries stay small); the cloud docs build passes
-# --build-arg DOCS_LOCALES=en,fr,de,es,pt-BR,pt-PT,zh so solidping.io/docs can
-# serve the translated copies. See web/docs/docusaurus.config.ts.
-ARG DOCS_LOCALES=en
-ENV DOCS_LOCALES=${DOCS_LOCALES}
-
-# Copy docs package files
-COPY web/docs/package.json web/docs/bun.lock ./
-
-# Install dependencies
-RUN bun install --frozen-lockfile
-
-# The API reference is generated at build time from the canonical OpenAPI spec
-# via the relative path ../../server/internal/app/openapi/openapi.yaml — make it
-# available at that location in this stage.
-COPY server/internal/app/openapi/openapi.yaml /build/server/internal/app/openapi/openapi.yaml
-
-# The changelog page is generated at build time from the root CHANGELOG.md via
-# the relative path ../../../CHANGELOG.md (see scripts/gen-changelog.ts) — make
-# it available at that location in this stage.
-COPY CHANGELOG.md /build/CHANGELOG.md
-
-# Copy docs source
-COPY web/docs/ ./
-
-# Build docs (runs gen-api-docs then docusaurus build, with the locales from
-# DOCS_LOCALES)
-RUN bun run build
-
 # Stage 2: Backend Build
 #
 # Pinned to --platform=$BUILDPLATFORM: the Go toolchain itself always runs
@@ -126,7 +86,6 @@ COPY server/ ./
 # Copy SPA build artifacts to embed locations
 COPY --from=dash0-builder /build/dash0/dist ./internal/app/dash0res
 COPY --from=status0-builder /build/status0/dist ./internal/app/status0res
-COPY --from=docs-builder /build/web/docs/build ./internal/app/docsres
 
 # Build the backend binary with version information. CGO is NOT needed: the
 # shipped SQLite driver is pure-Go modernc

@@ -188,6 +188,19 @@ SP_REGIONS='[{"slug": "default", "emoji": "🇪🇺", "name": "EU1 (default)"}, 
 Lorsqu'il n'est pas défini, le paramètre stocké (ou la région `default` intégrée) est
 utilisé, si bien que les modifications faites via l'API sont conservées entre les redémarrages.
 
+Un super administrateur peut aussi modifier la liste des régions dans le tableau de bord, sous
+**Server → Regions**. La page montre l'état de chaque région, les workers et agents système qui
+la desservent, ainsi que les contrôles et tâches qui en dépendent. Elle définit aussi les
+**régions par défaut du système** : là où s'exécutent les nouveaux contrôles lorsque leur
+organisation n'a pas de régions par défaut propres (toutes les régions si aucune n'est définie).
+Une région encore utilisée par des contrôles, des tâches ou des workers actifs ne peut pas y être
+supprimée. Tant que `SP_REGIONS` est défini, les changements faits sur cette page durent jusqu'au
+prochain redémarrage, et la page l'indique.
+
+Chaque administrateur d'organisation choisit les régions par défaut de son organisation, régions
+cloud comme emplacements privés, sous **Organization → Settings → Default regions**. Les contrôles
+existants conservent leurs régions.
+
 ### Nœuds agent {#agent-nodes}
 
 `SP_NODE_ROLE=agent` exécute le même binaire en tant qu'agent. Un agent exécute des contrôles

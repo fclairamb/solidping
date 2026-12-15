@@ -276,8 +276,8 @@ serveur lui-même :
   `<server-host>/solidping:current`. Il nécessite HTTPS (Docker et containerd
   refusent un registre en HTTP pur) et la racine de l'hôte : un serveur publié sous un préfixe de
   chemin ne peut pas le servir, épinglez donc `ghcr.io/fclairamb/solidping:<version>` dans ce cas.
-  Il conserve l'image de la version du serveur lui-même dans le stockage de fichiers du serveur,
-  de sorte que les agents peuvent redémarrer pendant que `ghcr.io` est en panne. Une publication
+  À partir du premier téléchargement, il conserve l'image de la version du serveur lui-même dans le
+  [stockage de fichiers](../configuration/file-storage.md#what-it-holds) du serveur, de sorte que les agents peuvent redémarrer pendant que `ghcr.io` est en panne. Une publication
   épinglée de la même version mineure ou de la précédente est également conservée, après son
   premier téléchargement (au plus une nouvelle par heure). Les tags plus anciens sont récupérés
   depuis `ghcr.io`, leurs couches téléchargées directement depuis le CDN de GitHub.

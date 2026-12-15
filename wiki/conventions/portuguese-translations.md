@@ -41,7 +41,8 @@ manutenção, disponibilidade, integração, selo (badge), plantão do texto de
 severidade (menor/maior/crítica), orçamento de erro, causa raiz, oscilação,
 reincidência, segredo, credencial, cota, assento, fornecedor, chave de acesso
 (passkey), agente, worker, local privado, cabeçalho da requisição/resposta,
-asserção SAML, asserção SAML never becomes "afirmação".
+asserção SAML, asserção SAML never becomes "afirmação". `host` also stays
+`host` in both variants — engineers say "host"/"hosts", never "anfitrião".
 
 | English | pt-BR | pt-PT |
 |---|---|---|

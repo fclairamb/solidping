@@ -102,6 +102,12 @@ un répertoire hôte manquant avec `root:root`, que cet utilisateur ne peut pas 
 refuse alors de démarrer avec `data directory not writable`. Les versions plus anciennes signalaient
 `unable to open database file (14)` à la place.
 
+Cela s'applique aussi avec PostgreSQL : `/data/files` contient toujours les fichiers envoyés et le
+[cache d'images d'agent](../configuration/file-storage.md#what-it-holds). Le serveur démarre
+alors quand même, et journalise `agent image cache disabled: the file storage
+directory is not writable` (versions plus anciennes : `could not cache an agent image
+layer ... permission denied`).
+
 Corrigez cela de l'une des trois façons suivantes :
 
 - Donnez le répertoire à l'utilisateur du conteneur : `sudo chown -R 65532:65532 /srv/solidping`.
@@ -257,6 +263,11 @@ défaut. Aucun drapeau supplémentaire n'est nécessaire : pas de `--shm-size`, 
 ajoutée. Avec Docker Compose, `docker compose --profile browser up -d` fait la même chose avec un
 conteneur Chrome séparé, voir
 [Docker Compose](./docker-compose.md#browser-checks-headless-chrome).
+
+Les tags `latest-chrome`, `<major>.<minor>-chrome` et `<version>-chrome` de la dernière
+publication sont reconstruits chaque lundi à partir d'une version fraîche de l'image de base
+Chrome headless, si bien que ses mises à jour de sécurité système arrivent sans attendre la
+prochaine publication de SolidPing. Téléchargez à nouveau l'image pour les obtenir.
 
 :::warning Frontière de confiance
 L'image `-chrome` exécute Chrome **sans son sandbox** (un conteneur par défaut ne

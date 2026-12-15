@@ -1,7 +1,6 @@
 # Documentation translations
 
-The docs site (`web/docs`, served at `/docs` on every SolidPing host and
-embedded in the server binary) is translated with Docusaurus's built-in i18n.
+The docs site (`web/docs`, published on https://docs.solidping.io) is translated with Docusaurus's built-in i18n.
 
 ## What is translated
 
@@ -27,19 +26,16 @@ codes as the dashboard (`web/dash0/src/locales`). Only `fr` is translated today.
 - `i18n-manifests/<locale>.json` — per-page hashes proving which English source
   each translation came from (`update:i18n-manifest` writes it).
 
-Translations are **not** built into the default binary: `DOCS_LOCALES` defaults
-to `en` (see `docusaurus.config.ts`, `Makefile`, `Dockerfile`). Cloud/docs-host
-builds opt in:
+`DOCS_LOCALES` picks the locales of a build (see `docusaurus.config.ts`). It
+defaults to `en` so local builds stay fast; docs.solidping.io is published with
+every translated locale (`DOCS_LOCALES` in `.github/workflows/docs-deploy.yml`):
 
 ```bash
-make build DOCS_LOCALES=en,fr,de,es,pt-BR,pt-PT,zh
-# or, for the Docker image:
-docker build --build-arg DOCS_LOCALES=en,fr,de,es,pt-BR,pt-PT,zh .
+make build-docs DOCS_LOCALES=en,fr
 ```
 
-English stays at `/docs/<page>`; every other locale is at `/docs/<locale>/<page>`.
-The Go server needs no change: `serveDocsRoute` strips `/docs` and serves the
-file from the embedded `docsres/`.
+English stays at `/<page>`; every other locale is at `/<locale>/<page>`
+(e.g. `docs.solidping.io/fr/intro`).
 
 ## Adding or updating a translation
 
@@ -108,7 +104,8 @@ The pure logic lives in `src/lib/translations.ts` and is unit-tested by
   inconsistencies, modified code fences and drifted link targets are errors.
 - Adding a locale: add it to `ALLOWED_LOCALES` in `docusaurus.config.ts` (if
   new), run `write-translations --locale <code>`, translate, then add the
-  `build:<locale>` script and update the CI step (both the build command and
-  its `DOCS_LOCALES` env passed to `verify:i18n`) in the same commit. Until
+  `build:<locale>` script, update the CI step (both the build command and
+  its `DOCS_LOCALES` env passed to `verify:i18n`) and the `DOCS_LOCALES` of
+  `.github/workflows/docs-deploy.yml` in the same commit. Until
   that is done, a locale whose pages are translated is still warned about by
   `check:i18n` but not verified against a built site.

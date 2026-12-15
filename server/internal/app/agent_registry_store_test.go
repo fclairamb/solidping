@@ -50,3 +50,29 @@ func TestAgentImageStore(t *testing.T) {
 
 	r.Nil(newAgentImageStore(&config.FileStorageConfig{Type: "ftp"}), "no cache without a file storage")
 }
+
+// TestAgentImageStoreUnwritable: a local storage directory the server cannot
+// create or write disables the cache once at startup (issue #1483), rather
+// than failing on every layer. A path under a regular file fails for every
+// user, root included.
+func TestAgentImageStoreUnwritable(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	localfs.Register()
+
+	notADir := filepath.Join(t.TempDir(), "file")
+	r.NoError(os.WriteFile(notADir, nil, 0o600))
+
+	root := filepath.Join(notADir, "files")
+	r.Error(checkLocalStorageWritable(root))
+	r.Nil(newAgentImageStore(&config.FileStorageConfig{Type: "local", LocalRoot: root}))
+
+	writable := filepath.Join(t.TempDir(), "files")
+	r.NoError(checkLocalStorageWritable(writable), "positive control")
+	r.NotNil(newAgentImageStore(&config.FileStorageConfig{Type: "local", LocalRoot: writable}))
+
+	entries, err := os.ReadDir(writable)
+	r.NoError(err)
+	r.Empty(entries, "the probe file is removed")
+}

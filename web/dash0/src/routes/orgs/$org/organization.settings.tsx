@@ -42,6 +42,7 @@ import { DocsLink } from "@/components/shared/docs-link";
 import { BrowserSealingCard } from "@/components/shared/browser-sealing-card";
 import { RequireTwoFactorCard } from "@/components/shared/require-two-factor-card";
 import { EventFeedsCard } from "@/components/shared/event-feeds-card";
+import { DefaultRegionsCard } from "@/components/shared/default-regions-card";
 
 // Sentinel Select value for "no org default" (Radix needs a non-empty value).
 const NO_DEFAULT = "__none__";
@@ -511,6 +512,8 @@ function SettingsPage() {
       <BrowserSealingCard org={org} settings={settings} />
 
       <EventFeedsCard org={org} />
+
+      <DefaultRegionsCard org={org} />
 
       <Card className="mt-6">
         <CardHeader>

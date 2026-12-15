@@ -284,7 +284,7 @@
     "customPeriod": "{{period}} (personalizado)",
     "browserWarning": "Los checks de navegador necesitan Chrome headless. Usa la imagen -chrome o inicia el perfil compose browser.",
     "browserWarningLink": "Cómo activar los checks de navegador",
-    "icmpWarning": "Los checks ICMP necesitan la capacidad `icmp`: los workers de estas regiones no pueden abrir un socket ICMP. Concede NET_RAW al contenedor o configura net.ipv4.ping_group_range.",
+    "icmpWarning": "Los checks ICMP necesitan la capacidad `icmp`: los workers de estas regiones no pueden abrir un socket ICMP. Configura net.ipv4.ping_group_range=\"0 2147483647\" en el contenedor. NET_RAW por sí solo no basta, porque la imagen se ejecuta con un usuario no root.",
     "icmpWarningLink": "Cómo activar los checks ICMP",
     "reviewScheduling": "Revisar la planificación de checks",
     "editCheckSubtitle": "Actualizar los parámetros de monitoreo del check",
@@ -341,7 +341,7 @@
     "crawlAgentUpgradeHint": "Los agentes de esta ubicación aún no pueden rastrear sitios web. Actualiza el agente para seleccionarla.",
     "checkTypeAgentUpgradeHint": "Los agentes de esta región no admiten {{type}}: actualízalos.",
     "icmpNoPingBadge": "Sin ping",
-    "icmpNoPingTitle": "Ningún worker activo de esta región puede abrir un socket ICMP (falta CAP_NET_RAW o el grupo ping).",
+    "icmpNoPingTitle": "Ningún worker activo de esta región puede abrir un socket ICMP (net.ipv4.ping_group_range no lo incluye).",
     "privateRegionBadge": "Privado",
     "selectRegionsHint": "Selecciona las regiones donde debe ejecutarse esta comprobación",
     "authenticationAndSecrets": "Autenticación y secretos",
@@ -1571,6 +1571,9 @@
     "formWarning": "{{regions}} está fuera de línea. Un check que solo se ejecuta desde ella no correrá hasta que vuelva.",
     "offlineBadge": "Fuera de línea"
   },
+  "regionLabel": {
+    "default": "Predeterminada"
+  },
   "autoPlacement": {
     "button": "Ubicación automática",
     "title": "Pasar a ubicación automática",
@@ -1647,7 +1650,17 @@
     "hostPercentInvalid": "El porcentaje debe ser un número en (0, 100]",
     "hostOrderInvalid": "La advertencia debe ser inferior al umbral crítico",
     "topicRequired": "El tema es obligatorio",
-    "brokerCheckRequired": "La comprobación de broker es obligatoria"
+    "brokerCheckRequired": "La comprobación de broker es obligatoria",
+    "placement": {
+      "invalidPlacement": "La ubicación debe ser \"pinned\" (ejecutar exactamente desde las regiones elegidas) o \"auto\" (el planificador ubica la comprobación).",
+      "regionPoolPrivate": "El grupo de regiones solo puede nombrar regiones de nube: las regiones privadas (@) solo admiten ubicación fija; inclúyalas en regions con placement \"pinned\".",
+      "regionsWithAutoPlacement": "No se pueden combinar regiones con ubicación automática: con \"auto\" el planificador elige las regiones (restrinja los candidatos con el grupo de regiones), y una lista explícita de regiones implica placement \"pinned\".",
+      "autoFieldsOnPinned": "El número de regiones y el grupo de regiones solo se aplican a la ubicación automática.",
+      "regionPoolUnknown": "El grupo de regiones nombra una región que no está declarada.",
+      "noEligibleRegion": "Ninguna región de nube puede ejecutar esta comprobación automáticamente (revise el grupo de regiones y las capacidades de las regiones), así que no se puede ubicar.",
+      "regionNoICMP": "Ninguna región puede ejecutar esta comprobación ICMP: los workers de todas las regiones candidatas indican que no tienen capacidad ICMP (no pueden abrir un socket ICMP). Configura net.ipv4.ping_group_range=\"0 2147483647\" en el contenedor. NET_RAW por sí solo no basta, porque la imagen se ejecuta con un usuario no root.",
+      "privateRegionAuto": "Una comprobación cuyas regiones incluyen una región privada (@) no puede usar ubicación automática: quite primero la región privada o mantenga placement \"pinned\"."
+    }
   },
   "health": {
     "format": "Formato de salud",

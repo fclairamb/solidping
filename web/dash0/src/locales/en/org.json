@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} members have no second factor and are blocked until they set one up.",
       "enforced": "Required for every organization by the server configuration.",
       "actorHasNoFactor": "Set up an authenticator app or a passkey on your own account first, or you would lock yourself out."
+    },
+    "defaultRegions": {
+      "title": "Default regions",
+      "description": "Where a new check runs when it does not pick its own regions. Cloud regions and your private locations can both be defaults.",
+      "inherit": "Use the server's default regions",
+      "inheritHint": "Currently: {{regions}}",
+      "pickOne": "Pick at least one region, or use the server's default.",
+      "private": "Private",
+      "offline": "Offline",
+      "existingChecks": "Existing checks keep their regions: change those on each check."
     }
   },
   "usage": {

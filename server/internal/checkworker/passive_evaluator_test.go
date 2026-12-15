@@ -108,6 +108,22 @@ func (env *passiveEvalEnv) age(t *testing.T, check *models.Check, by time.Durati
 	env.makeDue(t, check)
 }
 
+// pinPhaseAwayFromNow pins the check's phase half a period from now. makeDue
+// puts the job off its tick, so with the hash jitter the next aligned tick can
+// fall a second after the first evaluation, and a slow (-race) run evaluates
+// the check again "inside the same period" (Nightly 2026-12-15).
+func (env *passiveEvalEnv) pinPhaseAwayFromNow(t *testing.T, check *models.Check) {
+	t.Helper()
+
+	periodSecs := int64(time.Duration(check.Period) / time.Second)
+	require.Positive(t, periodSecs)
+
+	offset := (time.Now().Unix() + periodSecs/2) % periodSecs
+	_, err := env.db.DB().NewUpdate().Model((*models.Check)(nil)).
+		Set("phase_offset_seconds = ?", offset).Where("uid = ?", check.UID).Exec(env.ctx)
+	require.NoError(t, err)
+}
+
 func (env *passiveEvalEnv) makeDue(t *testing.T, check *models.Check) {
 	t.Helper()
 
@@ -289,6 +305,7 @@ func TestPassiveEvaluatorTwoJobsNodesOneEvaluationPerTick(t *testing.T) {
 		}
 
 		check, _ := env.passiveCheck(t, checkType)
+		env.pinPhaseAwayFromNow(t, check)
 		env.age(t, check, time.Hour)
 		created = append(created, check)
 	}

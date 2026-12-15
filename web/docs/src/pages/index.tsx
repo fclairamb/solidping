@@ -1,7 +1,7 @@
 /**
- * Docs landing page (/docs/): the website's navy hero, one card per section
+ * Docs landing page (/): the website's navy hero, one card per section
  * of the sidebar, the one-command install and the most visited guides. The
- * Introduction it replaced as the front page lives at /docs/intro.
+ * Introduction it replaced as the front page lives at /intro.
  */
 import React from "react";
 import Link from "@docusaurus/Link";

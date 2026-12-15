@@ -466,6 +466,66 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/v1/system/regions:
+    get:
+      tags: [System]
+      summary: Get the cloud region list and the system default regions
+      description: >
+        The declared cloud regions (the `regions` system parameter) and the
+        system default regions, which new checks of an organization without
+        default regions of its own run from (empty means every region).
+        `managedByEnv` is true when `SP_REGIONS` is set: the server rewrites
+        the list from it at every boot. Super-admin only.
+      operationId: getSystemRegions
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Region configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemRegionConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [System]
+      summary: Replace the cloud region list and the system default regions
+      description: >
+        Slugs are 1-63 characters of lowercase letters, digits, `.`, `_` and
+        `-`, starting with a letter or a digit, and unique; a missing name
+        falls back to the slug. `defaultRegions` must name listed regions;
+        an empty list removes the system default. Removing a region that
+        checks, jobs or live workers still use is refused with 409: move them
+        with `POST /system/regions/migrate` first. `managedByEnv` is ignored.
+        Super-admin only.
+      operationId: setSystemRegions
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemRegionConfig"
+      responses:
+        "200":
+          description: Region configuration as stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemRegionConfig"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /api/v1/system/test-email:
     post:
       tags: [System]
@@ -9794,6 +9854,69 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/regions/defaults:
+    get:
+      tags: [Regions]
+      summary: Get an organization's default regions
+      description: >
+        `regions` is the organization's own default list (empty when it
+        inherits), `inherited` what applies without one: the system default
+        regions, else every cloud region. A check created without regions runs
+        from the first non-empty of the two. Org admins only.
+      operationId: getOrgDefaultRegions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: Default regions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDefaultRegions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [Regions]
+      summary: Set an organization's default regions
+      description: >
+        Each region is a cloud region or one of the organization's private
+        locations (`@slug`). An empty list puts the organization back on the
+        inherited default. Existing checks keep their regions. Org admins only.
+      operationId: setOrgDefaultRegions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [regions]
+              properties:
+                regions:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Default regions as stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDefaultRegions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
 
   /api/v1/orgs/{org}/sealing-recipients:
     get:
@@ -21669,6 +21792,46 @@ components:
           description: >
             Present when `status` is `offline`: the last time a worker of the
             region was seen, which is when it actually stopped.
+
+    OrgDefaultRegions:
+      type: object
+      required: [regions, inherited]
+      properties:
+        regions:
+          type: array
+          description: The organization's own default regions, empty when it inherits.
+          items:
+            type: string
+        inherited:
+          type: array
+          description: The system default regions, else every cloud region.
+          items:
+            type: string
+
+    SystemRegionConfig:
+      type: object
+      required: [regions, defaultRegions]
+      properties:
+        regions:
+          type: array
+          items:
+            type: object
+            required: [slug]
+            properties:
+              slug:
+                type: string
+              emoji:
+                type: string
+              name:
+                type: string
+        defaultRegions:
+          type: array
+          items:
+            type: string
+        managedByEnv:
+          type: boolean
+          readOnly: true
+          description: SP_REGIONS is set and rewrites the list at every boot.
 
     OrgRegionListResponse:
       type: object

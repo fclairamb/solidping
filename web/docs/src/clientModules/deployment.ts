@@ -1,15 +1,14 @@
 /**
- * Flags `<html data-deployment="saas">` when these docs are served by the
- * SolidPing cloud, so the navbar's "Start free" shows there and nowhere else
- * (src/css/custom.css hides it otherwise). The same build ships inside every
- * self-hosted binary, so only the browser can tell:
+ * Flags `<html data-deployment="saas">` when these docs are the SolidPing
+ * cloud's, so the navbar's "Start free" shows there and nowhere else
+ * (src/css/custom.css hides it otherwise):
  *
- *   - a docs host (docs.solidping.io) is the cloud's, and cannot answer API
- *     calls: handlerWithDocsHost redirects them into /docs;
- *   - anywhere else the serving instance says what it is, in the public
- *     GET /api/v1/config.
+ *   - a docs host (docs.solidping.io) is the cloud's. It is a static site and
+ *     cannot answer API calls;
+ *   - anywhere else (a fork served by a SolidPing instance) the serving
+ *     instance says what it is, in the public GET /api/v1/config.
  *
- * Any failure leaves the flag off: a self-hosted page never shows the CTA.
+ * Any failure leaves the flag off.
  */
 import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
 import siteConfig from "@generated/docusaurus.config";

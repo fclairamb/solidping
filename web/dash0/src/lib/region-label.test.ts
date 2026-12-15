@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { regionDisplayLabel, sortRegionSlugs } from "@/lib/region-label";
+import { localizeFieldError } from "@/hooks/use-check-validation";
+import i18n from "@/i18n";
+import {
+  DEFAULT_REGION_SLUG,
+  regionDisplayLabel,
+  regionName,
+  sortRegionSlugs,
+} from "@/lib/region-label";
 
 const REGIONS = [
   { slug: "default", emoji: "🇪🇺", name: "EU1 (default)" },
@@ -19,6 +26,74 @@ describe("regionDisplayLabel", () => {
 
   it("falls back to the raw slug while definitions are still loading", () => {
     expect(regionDisplayLabel(undefined, "us-1")).toBe("us-1");
+  });
+
+  it("localizes the built-in seed region ({slug: 'default', name: 'Default'})", async () => {
+    const SEED = { slug: "default", emoji: "📍", name: "Default" };
+    // English keeps the short "Default" label the API seeds (the E2E spec pins
+    // "📍 Default"); the Portuguese catalogs render it as the UI language.
+    expect(regionName(SEED)).toBe("Default");
+    expect(regionDisplayLabel([SEED], "default")).toBe("📍 Default");
+    try {
+      await i18n.changeLanguage("pt-BR");
+      expect(regionName(SEED)).toBe("Padrão");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 Padrão");
+      await i18n.changeLanguage("pt-PT");
+      expect(regionName(SEED)).toBe("Predefinida");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("keeps an operator's own name for a renamed default region", () => {
+    const RENAMED = { slug: "default", emoji: "🇪🇺", name: "EU1 (default)" };
+    expect(regionName(RENAMED)).toBe("EU1 (default)");
+    expect(regionDisplayLabel([RENAMED], "default")).toBe("🇪🇺 EU1 (default)");
+  });
+
+  it("exposes the built-in slug constant", () => {
+    expect(DEFAULT_REGION_SLUG).toBe("default");
+  });
+});
+
+describe("localizeFieldError placement rules", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("translates a placement finding by its rule", async () => {
+    await i18n.changeLanguage("pt-BR");
+    const field = {
+      name: "regions",
+      message: "english",
+      code: "INVALID_CONFIG",
+      rule: "noEligibleRegion",
+    };
+    expect(localizeFieldError(field).message).toBe(
+      "Nenhuma região de nuvem pode executar este monitor automaticamente (verifique o pool de regiões e as capacidades das regiões), por isso ele não pode ser posicionado.",
+    );
+  });
+
+  it("uses the English catalog string in the default locale", () => {
+    const field = {
+      name: "regions",
+      message: "english",
+      code: "INVALID_CONFIG",
+      rule: "noEligibleRegion",
+    };
+    expect(localizeFieldError(field).message).toBe(
+      'No cloud region can run this check automatically (check the region pool and the regions\' capabilities), so it cannot be placed.',
+    );
+  });
+
+  it("keeps the server message for an unknown rule", () => {
+    const field = {
+      name: "regions",
+      message: "some future server wording",
+      code: "INVALID_CONFIG",
+      rule: "someNewRule",
+    };
+    expect(localizeFieldError(field).message).toBe("some future server wording");
   });
 });
 

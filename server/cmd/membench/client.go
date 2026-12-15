@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
 	"io"
 	"net/http"
@@ -185,8 +184,7 @@ func (c *client) sample(ctx context.Context, floor bool) (membench.Sample, error
 }
 
 // get fetches a path and drains it, which is the point: the page cache and heap
-// cost of *serving* it is what the docs-crawl and dash0-reload scenarios
-// measure.
+// cost of *serving* it is what the dash0-reload scenario measures.
 func (c *client) get(ctx context.Context, path string) error {
 	resp, err := c.do(ctx, http.MethodGet, path, nil, false)
 	if err != nil {
@@ -216,48 +214,6 @@ func (c *client) bulkCreateChecks(ctx context.Context, count int, period, target
 	}
 
 	return nil
-}
-
-// docsPaths reads the docs sitemap and returns every documented URL path. Using
-// the server's own sitemap (rather than a directory listing on this host) is
-// what makes the crawl valid against a released image whose embedded docs
-// differ from the working tree.
-func (c *client) docsPaths(ctx context.Context) ([]string, error) {
-	resp, err := c.do(ctx, http.MethodGet, "/docs/sitemap.xml", nil, false)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("sitemap returned %d", resp.StatusCode)
-	}
-
-	var parsed struct {
-		URLs []struct {
-			Loc string `xml:"loc"`
-		} `xml:"url"`
-	}
-	if err := xml.NewDecoder(resp.Body).Decode(&parsed); err != nil {
-		return nil, err
-	}
-
-	paths := make([]string, 0, len(parsed.URLs))
-
-	for _, u := range parsed.URLs {
-		path := u.Loc
-		if idx := strings.Index(path, "//"); idx >= 0 {
-			if slash := strings.Index(path[idx+2:], "/"); slash >= 0 {
-				path = path[idx+2+slash:]
-			}
-		}
-
-		if strings.HasPrefix(path, "/") {
-			paths = append(paths, path)
-		}
-	}
-
-	return paths, nil
 }
 
 // do issues one request, optionally authenticated.

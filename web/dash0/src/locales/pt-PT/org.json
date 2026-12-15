@@ -137,6 +137,16 @@
       "blocked_other": "{{count}} membros não têm um segundo fator e estão bloqueados até o configurarem.",
       "enforced": "Exigido para todas as organizações pela configuração do servidor.",
       "actorHasNoFactor": "Configure primeiro uma aplicação autenticadora ou uma chave de acesso na sua própria conta, ou ficaria impedido de entrar."
+    },
+    "defaultRegions": {
+      "title": "Regiões predefinidas",
+      "description": "Onde um monitor novo é executado quando não escolhe as suas regiões. Tanto as regiões de nuvem como as suas localizações privadas podem ser predefinidas.",
+      "inherit": "Usar as regiões predefinidas do servidor",
+      "inheritHint": "Atualmente: {{regions}}",
+      "pickOne": "Escolha pelo menos uma região, ou use a predefinição do servidor.",
+      "private": "Privada",
+      "offline": "Offline",
+      "existingChecks": "Os monitores existentes mantêm as suas regiões: altere-as em cada monitor."
     }
   },
   "usage": {
@@ -165,7 +175,7 @@
     "whiteLabel": "Marca branca",
     "included": "Incluído",
     "notIncluded": "Não incluído",
-    "whiteLabelHint": "Permite que uma página de estado oculte o rodapé «Powered by SolidPing»."
+    "whiteLabelHint": "Permite que uma página de estado oculte o rodapé «Desenvolvido por SolidPing.io»."
   },
   "ai": {
     "title": "Assistentes de IA",

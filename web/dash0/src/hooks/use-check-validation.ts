@@ -20,6 +20,21 @@ export interface FieldError {
   rule?: string;
 }
 
+/** The placement rules the server reports under `regions` findings
+ * (spec 2026-09-25-06). Their messages are long English sentences, so the
+ * client renders the catalog translation instead — keyed by the rule id under
+ * `checks:validation.placement`. */
+export const PLACEMENT_RULES = new Set<string>([
+  "invalidPlacement",
+  "regionPoolPrivate",
+  "regionsWithAutoPlacement",
+  "autoFieldsOnPinned",
+  "regionPoolUnknown",
+  "noEligibleRegion",
+  "regionNoICMP",
+  "privateRegionAuto",
+]);
+
 /**
  * Shows a server finding in the UI language when its rule is known. The
  * server's message is English ("host: is required"); it stays the fallback
@@ -28,6 +43,12 @@ export interface FieldError {
 export function localizeFieldError(field: FieldError): FieldError {
   if (field.rule === "required") {
     return { ...field, message: i18n.t("checks:validation.fieldRequired") };
+  }
+  if (field.rule && PLACEMENT_RULES.has(field.rule)) {
+    return {
+      ...field,
+      message: i18n.t(`checks:validation.placement.${field.rule}`),
+    };
   }
   return field;
 }
