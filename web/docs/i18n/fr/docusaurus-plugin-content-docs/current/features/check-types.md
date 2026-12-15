@@ -466,8 +466,10 @@ indisponible. Quand une limite est dépassée, la raison d'échec dit laquelle, 
 utilisez `slow_threshold_ms`.
 
 :::note Permissions
-Les contrôles ICMP peuvent exiger des permissions élevées sur certains systèmes. Les
-conteneurs Docker ont typiquement besoin de la capacité `NET_RAW`.
+Les contrôles ICMP peuvent exiger des permissions élevées sur certains systèmes. L'image
+Docker officielle n'a besoin d'aucune option : elle ouvre un socket non privilégié quand l'hôte
+le permet, et sinon son binaire active sa propre capacité de fichier `CAP_NET_RAW` au démarrage.
+Voir [ci-dessous](#icmp) les deux cas où elle ne le peut pas.
 :::
 
 #### Workers qui ne peuvent pas ouvrir un socket ICMP {#icmp}
@@ -477,8 +479,13 @@ Un worker ouvre un socket ICMP datagramme non privilégié (son groupe doit êtr
 les deux et rapporte une capacité `icmp`. Une région dont tous les workers ne rapportent pas
 `icmp` est sautée par le placement automatique, le formulaire du contrôle avertit quand vous
 épinglez une telle région, et un worker qui ne peut pas pinger ne prend pas de tâches ICMP.
-Si un contrôle échoue malgré tout avec `this worker cannot open an ICMP socket`, accordez
-`NET_RAW` (Kubernetes/Docker), ou sur fly.io exécutez l'agent en root (voir
+Si un contrôle échoue malgré tout avec `this worker cannot open an ICMP socket`, autorisez les
+sockets de ping non privilégiés avec `--sysctl net.ipv4.ping_group_range="0 2147483647"`
+(Docker ; `sysctls` dans Compose et Kubernetes). L'image officielle ne perd ICMP que lorsque
+`NET_RAW` est retiré (`--cap-drop=ALL`, pods restreints) ou que l'élévation de privilèges est
+bloquée (`--security-opt no-new-privileges`, `allowPrivilegeEscalation: false`), car les deux
+désactivent la capacité de fichier du binaire ; le sysctl couvre les deux cas. Accorder
+`NET_RAW` seul n'aide pas un conteneur non root. Sur fly.io, exécutez l'agent en root (voir
 `deploy/fly/README.md`).
 
 ### DNS {#dns}
@@ -966,6 +973,16 @@ Surveillez l'expiration de l'enregistrement d'un nom de domaine. Les consultatio
 RDAP (RFC 7480–7484), le successeur structuré de WHOIS basé sur HTTPS, avec un repli
 automatique vers WHOIS quand RDAP ne peut répondre (pas de service RDAP pour le TLD, une
 erreur de requête, ou une réponse sans date d'expiration).
+
+Quelques ccTLD (`.io`, `.sh`, `.ac`) ont un service RDAP que le registre d'amorçage de l'IANA
+ne liste pas : SolidPing connaît leur serveur RDAP et l'utilise plutôt que WHOIS. Quand WHOIS
+est nécessaire, le serveur WHOIS de chaque TLD est recherché une fois par jour, pas à chaque
+exécution.
+
+Une consultation qui échoue sur une erreur réseau (connexion réinitialisée ou refusée, HTTP
+429 ou 5xx) est retentée une fois après 2 secondes. Si elle échoue encore, le contrôle
+rapporte **error** plutôt que **down** : le registre n'a pas pu être joint, ce qui ne dit rien
+du domaine. Un domaine que le registre ne connaît pas reste **down**.
 
 | Option | Description | Exemple |
 |--------|-------------|---------|

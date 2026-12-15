@@ -22,7 +22,7 @@ Tout ce qui cible un groupe couvre l'intégralité de son sous-arbre :
 - le statut du groupe et `memberStatusCounts` agrègent tous les contrôles activés en dessous (`checkCount` reste le décompte direct) ;
 - un sous-groupe sans politique d'escalade propre hérite de celle de l'ancêtre le plus proche (voir [Politique d'escalade au niveau du groupe](#group-level-escalation-policy)).
 
-Choisissez le parent dans le champ **Parent group** du formulaire du groupe, ou définissez `parentUid` (UID ou slug de groupe) via l'API. Lors d'une mise à jour, un `parentUid` vide ramène le groupe au premier niveau, et un groupe se déplace toujours avec ses sous-groupes. Un déplacement qui placerait un groupe sous lui-même ou sous l'un de ses sous-groupes, ou qui dépasserait trois niveaux, est refusé avec un `VALIDATION_ERROR`. La suppression d'un groupe remonte ses sous-groupes à son parent, avec leurs contrôles.
+Choisissez le parent dans le champ **Parent group** du formulaire du groupe, ou définissez `parentUid` (UID ou slug de groupe) via l'API. Lors d'une mise à jour, un `parentUid` vide ramène le groupe au premier niveau, et un groupe se déplace toujours avec ses sous-groupes. Un déplacement qui placerait un groupe sous lui-même ou sous l'un de ses sous-groupes, ou qui dépasserait trois niveaux, est refusé avec un `VALIDATION_ERROR`. La suppression d'un groupe remonte ses sous-groupes à son parent, avec leurs contrôles ; les contrôles directs du groupe supprimé sont retirés du groupe et ne sont plus groupés (la confirmation de suppression indique combien).
 
 Dans la liste des contrôles, les sous-groupes apparaissent dans la section de leur parent ; replier un parent les masque, et les flèches de déplacement haut/bas réordonnent un groupe parmi ses frères.
 

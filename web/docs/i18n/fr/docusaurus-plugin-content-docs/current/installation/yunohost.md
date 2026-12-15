@@ -10,11 +10,15 @@ son propre catalogue, sous forme de paquets natifs plutôt que d'images Docker. 
 binaire Go statique avec un stockage SQLite, si bien qu'il correspond à ce modèle : le paquet télécharge le
 binaire de la version, l'exécute sous systemd, et place nginx devant lui.
 
-:::info Pas encore au catalogue
-Le paquet `solidping_ynh` est encore en cours d'écriture. Une fois qu'il est publié au catalogue YunoHost,
-la commande ci-dessous fonctionne telle quelle. D'ici là, installez SolidPing sur un serveur YunoHost
-de la même manière que sur toute autre machine Debian — voir
-[Binaire Linux](./linux.md), qui couvre l'unité systemd et le reverse proxy nginx.
+:::info Soumission au catalogue en cours
+Le paquet [`solidping_ynh`](https://github.com/fclairamb/solidping_ynh) est écrit et
+son ajout au catalogue YunoHost est en cours de revue
+([YunoHost/apps#3767](https://github.com/YunoHost/apps/pull/3767)). Tant qu'il n'est pas fusionné,
+installez-le depuis son dépôt :
+
+```bash
+sudo yunohost app install https://github.com/fclairamb/solidping_ynh
+```
 :::
 
 ## Installer depuis le catalogue {#install-from-the-catalog}
@@ -23,8 +27,10 @@ de la même manière que sur toute autre machine Debian — voir
 yunohost app install solidping
 ```
 
-L'installateur demande un domaine, puis met en place le binaire, un utilisateur système dédié, un
-service systemd, la configuration nginx et un certificat Let's Encrypt.
+L'installateur demande un domaine, l'e-mail du compte administrateur SolidPing et son premier
+mot de passe, puis met en place le binaire, un utilisateur système dédié, un service systemd et la
+configuration nginx. Les données (la base SQLite et `config.env`) se trouvent dans
+`/home/yunohost.app/solidping` et sont incluses dans les sauvegardes YunoHost.
 
 ## SolidPing exige un domaine complet {#solidping-needs-a-full-domain}
 
@@ -42,13 +48,10 @@ restent joignables sans aucune connexion.
 
 Ouvrez `https://<your-domain>/` une fois l'installation terminée.
 
-**Première connexion :**
-- E-mail : `admin@solidping.io`
-- Mot de passe : généré au premier démarrage et affiché une fois dans les logs. Exécutez `sudo journalctl -u solidping | grep "First login"` sur le serveur
-  et cherchez la ligne commençant par `First login`.
+Connectez-vous avec l'e-mail administrateur et le mot de passe donnés à l'installateur.
 
-Pour choisir vous-même le premier mot de passe, ou pour en récupérer un perdu, définissez
-`SP_ADMIN_PASSWORD` et redémarrez. Voir
+Mot de passe perdu avant la première connexion ? Modifiez `SP_ADMIN_PASSWORD` dans
+`/home/yunohost.app/solidping/config.env` puis exécutez `sudo systemctl restart solidping`. Voir
 [Mot de passe du premier admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning La première connexion impose un nouveau mot de passe

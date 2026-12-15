@@ -115,16 +115,16 @@
       "translatedHash": "sha256:13231dabe10f61ebf4eb79ad8b8cf8a611fc347afb5ecbfef29a4e0022ba8aa0"
     },
     "features/check-groups.md": {
-      "sourceHash": "sha256:af8637ec45fe8153276c4dd413b925df1d8b4e93043c8cbed6065389d89635b5",
-      "translatedHash": "sha256:fa400c664b17df827b769d04f1c76b558531724881c8656e98fddb4f6efc6df3"
+      "sourceHash": "sha256:5d1b5009375aa560a3883d19657252fb7ccae9b967e4304fe0d3ab970950bc55",
+      "translatedHash": "sha256:91cf76a6a2b2b0617cd7707ebbd60728d4f1a55bd4022a008912d379744976cd"
     },
     "features/check-history.md": {
       "sourceHash": "sha256:a72191e81481fa8d6252a270dd80caf5f3591956675b7e07bb2e2c36f2dce3a1",
       "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
     },
     "features/check-types.md": {
-      "sourceHash": "sha256:bade2623661f3452cc4a2f008a959e7398c25989f1a942c000f93ff8d7d12a94",
-      "translatedHash": "sha256:803f60f063bbbfdcb42248304f2d2a05a191fbe4090db49b3a02c7e4a26b67e6"
+      "sourceHash": "sha256:5d27a82499eb9a41d8808c013091242cce6a703bf88e7237fa1a0d324397e4af",
+      "translatedHash": "sha256:d30351ba49851b45df5ffc109fa1866ec952e41b53cdb88a5be62fbf5c36785f"
     },
     "features/config-as-code.md": {
       "sourceHash": "sha256:e06b4d29e8c3c622a4d47596f4fc2bb244e1365ce03b44b43f1dbca4cbd7f142",
@@ -347,8 +347,8 @@
       "translatedHash": "sha256:2446b518663760508931fd872a5f7dfa1f3eb0d4bcfe7505fcb188c5970d0a68"
     },
     "installation/yunohost.md": {
-      "sourceHash": "sha256:ecf4bf3dd3cb891b0e84d1581b5151b31ac17e54aa438f0e3e0e6cd8c086e5ed",
-      "translatedHash": "sha256:88c220d70399dfc327bf259f8295475224ab40a434f7255b944e7d48643e1462"
+      "sourceHash": "sha256:a89f35712446ff3534588fa5d8cf9429a7f163b3eb6acdd7e736953014dc45b6",
+      "translatedHash": "sha256:ff4439cccba17df04971847c9fa4c9f59b385c61cc3d09730962fae5f755b021"
     },
     "intro.md": {
       "sourceHash": "sha256:b24974fab498bbce8b48b5ffcc4444a734895ee19ce410d8826faa18f20c06fd",
