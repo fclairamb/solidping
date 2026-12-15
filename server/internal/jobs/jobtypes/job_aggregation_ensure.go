@@ -17,23 +17,36 @@ import (
 // path created the org, and restarts a chain that died (a permanently failed
 // run that never rescheduled).
 //
-// Unlike the startup provisioning, an org whose chain is alive is left alone:
-// CreateJob would move its pending run to now, aggregating every org on every
-// sweep. Best-effort: a failure is logged and the sweep goes on.
+// Best-effort: a failure is logged and the sweep goes on.
 func sweepMissingAggregationJobs(ctx context.Context, jctx *jobdef.JobContext) {
 	if jctx.Services == nil || jctx.Services.Jobs == nil {
 		return
 	}
 
-	log := jctx.Logger
-
 	orgs, err := jctx.DBService.ListOrganizations(ctx)
 	if err != nil {
-		log.WarnContext(ctx, "Failed to list organizations for the aggregation sweep", "error", err)
+		jctx.Logger.WarnContext(ctx, "Failed to list organizations for the aggregation sweep", "error", err)
 
 		return
 	}
 
+	createMissingAggregationJobs(ctx, jctx, orgs)
+}
+
+// createMissingAggregationJobs gives each of orgs that has no pending or
+// running aggregation job a fresh one, due now. It is the only way the startup
+// job and the periodic sweep create one.
+//
+// An org whose chain is alive is left alone, for two reasons. A plain CreateJob
+// would move its pending run to now, aggregating every org on every sweep and
+// on every server start. And CreateJob only dedupes against a pending job: for
+// an org whose run is in progress on another node (a rolling update), it
+// inserts a second job, and two runs then compact the same buckets and write
+// the same archive files at once.
+//
+// Best-effort: a failure on one org is logged and the others go on.
+func createMissingAggregationJobs(ctx context.Context, jctx *jobdef.JobContext, orgs []*models.Organization) {
+	log := jctx.Logger
 	jobs := jctx.Services.Jobs
 	created := 0
 

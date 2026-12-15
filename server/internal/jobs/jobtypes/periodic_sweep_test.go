@@ -15,7 +15,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
 )
 
-// recordingJobs is a jobsvc.Service that only records CreateJob calls.
+// recordingJobs is a jobsvc.Service that only records CreateJob calls. It
+// lists no job, so a caller that looks for an existing one always creates.
 type recordingJobs struct {
 	jobsvc.Service
 
@@ -33,6 +34,10 @@ func (r *recordingJobs) CreateJob(
 	}
 
 	return nil, r.err
+}
+
+func (r *recordingJobs) ListJobs(context.Context, string, jobsvc.ListJobsOptions) ([]*models.Job, error) {
+	return nil, nil
 }
 
 func sweepJctx(jobs jobsvc.Service) *jobdef.JobContext {
