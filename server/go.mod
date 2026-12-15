@@ -102,7 +102,7 @@ require (
 	github.com/vanng822/go-premailer v1.39.0
 	github.com/wneessen/go-mail v0.8.2
 	github.com/xdg-go/scram v1.4.1
-	github.com/yuin/goldmark/v2 v2.1.17
+	github.com/yuin/goldmark/v2 v2.2.0
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
 	go.opentelemetry.io/otel v1.48.0
