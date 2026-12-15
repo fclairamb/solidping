@@ -10,11 +10,15 @@ its own catalog, as native packages rather than Docker images. SolidPing is a si
 static Go binary with SQLite storage, so it fits that model: the package downloads the
 release binary, runs it under systemd, and puts nginx in front of it.
 
-:::info Not in the catalog yet
-The `solidping_ynh` package is still being written. Once it is published to the YunoHost
-catalog the command below works as shown. Until then, install SolidPing on a YunoHost
-server the same way as on any other Debian machine — see
-[Linux Binary](./linux.md), which covers the systemd unit and the nginx reverse proxy.
+:::info Catalog submission pending
+The [`solidping_ynh`](https://github.com/fclairamb/solidping_ynh) package is written and
+its addition to the YunoHost catalog is under review
+([YunoHost/apps#3767](https://github.com/YunoHost/apps/pull/3767)). Until it is merged,
+install it from its repository:
+
+```bash
+sudo yunohost app install https://github.com/fclairamb/solidping_ynh
+```
 :::
 
 ## Install from the catalog
@@ -23,8 +27,10 @@ server the same way as on any other Debian machine — see
 yunohost app install solidping
 ```
 
-The installer asks for a domain, then sets up the binary, a dedicated system user, a
-systemd service, the nginx configuration and a Let's Encrypt certificate.
+The installer asks for a domain, the email of the SolidPing admin account and its first
+password, then sets up the binary, a dedicated system user, a systemd service and the
+nginx configuration. Data (the SQLite database and `config.env`) lives in
+`/home/yunohost.app/solidping` and is included in YunoHost backups.
 
 ## SolidPing needs a full domain
 
@@ -42,13 +48,10 @@ stay reachable without any login.
 
 Open `https://<your-domain>/` once the install finishes.
 
-**First login:**
-- Email: `admin@solidping.io`
-- Password: generated at the first start and printed once in the logs. Run `sudo journalctl -u solidping | grep "First login"` on the server
-  and look for the line starting with `First login`.
+Sign in with the admin email and the password you gave the installer.
 
-To choose the first password yourself, or to recover a lost one, set
-`SP_ADMIN_PASSWORD` and restart. See
+Lost that password before your first login? Edit `SP_ADMIN_PASSWORD` in
+`/home/yunohost.app/solidping/config.env` and run `sudo systemctl restart solidping`. See
 [Password of the first admin](/configuration/authentication#password-of-the-first-admin).
 
 :::warning First login sets a new password
