@@ -9599,6 +9599,11 @@ paths:
       tags: [Check Groups]
       summary: Delete a check group
       operationId: deleteCheckGroup
+      description: >
+        Deletes the group. Its direct member checks are first removed from the
+        group (they become ungrouped), then the group is soft-deleted.
+        Sub-groups move up to the deleted group's parent, and open declared
+        incidents targeting the group are detached.
       security:
         - bearerAuth: []
       parameters:
