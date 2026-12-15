@@ -665,7 +665,10 @@ func newCheckCreatedEvent(orgUID string, check *models.Check, source string) *mo
 	return event
 }
 
-// ensureAggregationJobs provisions aggregation jobs for all organizations.
+// ensureAggregationJobs gives every organization without a pending or running
+// aggregation job a fresh one. An org whose chain is alive is left alone: see
+// createMissingAggregationJobs for why a server start must not create a job
+// next to a run in progress on another node.
 func (r *StartupJobRun) ensureAggregationJobs(ctx context.Context, jctx *jobdef.JobContext) error {
 	log := jctx.Logger
 
@@ -675,26 +678,14 @@ func (r *StartupJobRun) ensureAggregationJobs(ctx context.Context, jctx *jobdef.
 		return nil
 	}
 
-	log.DebugContext(ctx, "Ensuring aggregation jobs exist for all organizations")
-
-	// List all organizations
 	orgs, err := jctx.DBService.ListOrganizations(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to list organizations: %w", err)
 	}
 
-	log.DebugContext(ctx, "Found organizations", "count", len(orgs))
+	log.DebugContext(ctx, "Ensuring aggregation jobs exist for all organizations", "count", len(orgs))
 
-	// Create aggregation job for each organization
-	for _, org := range orgs {
-		_, err := jctx.Services.Jobs.CreateJob(ctx, org.UID, string(jobdef.JobTypeAggregation), nil, nil)
-		if err != nil {
-			// Log error but continue with other organizations
-			log.WarnContext(ctx, "Failed to create aggregation job (non-fatal)", "org_uid", org.UID, "error", err)
-		} else {
-			log.DebugContext(ctx, "Ensured aggregation job exists", "org_uid", org.UID)
-		}
-	}
+	createMissingAggregationJobs(ctx, jctx, orgs)
 
 	return nil
 }
