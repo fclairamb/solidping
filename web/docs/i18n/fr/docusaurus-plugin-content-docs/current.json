@@ -1,0 +1,1606 @@
+{
+  "version.label": {
+    "message": "Suivant",
+    "description": "The label for version current"
+  },
+  "sidebar.tutorialSidebar.category.Installation": {
+    "message": "Installation",
+    "description": "The label for category 'Installation' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Installation.link.generated-index.description": {
+    "message": "Découvrez comment installer SolidPing avec Docker, Kubernetes ou un binaire autonome.",
+    "description": "The generated-index page description for category 'Installation' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Configuration": {
+    "message": "Configuration",
+    "description": "The label for category 'Configuration' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Features": {
+    "message": "Fonctionnalités",
+    "description": "The label for category 'Features' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Features.link.generated-index.description": {
+    "message": "Découvrez les capacités de surveillance de SolidPing, les types de contrôle et la gestion des incidents.",
+    "description": "The generated-index page description for category 'Features' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Migration": {
+    "message": "Migration",
+    "description": "The label for category 'Migration' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Guides": {
+    "message": "Guides",
+    "description": "The label for category 'Guides' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Guides.link.generated-index.description": {
+    "message": "Exemples pratiques et tutoriels : utiliser les fonctionnalités de SolidPing ensemble pour un besoin concret.",
+    "description": "The generated-index page description for category 'Guides' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.SDKs": {
+    "message": "SDK",
+    "description": "The label for category 'SDKs' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Internal": {
+    "message": "Interne",
+    "description": "The label for category 'Internal' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Internal.link.generated-index.description": {
+    "message": "Comment les composants de SolidPing communiquent entre eux : protocoles réseau et fonctionnement interne, pour les contributeurs et pour toute personne développant un composant compatible.",
+    "description": "The generated-index page description for category 'Internal' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.API Reference": {
+    "message": "Référence de l'API",
+    "description": "The label for category 'API Reference' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.0": {
+    "message": "Management",
+    "description": "The label for category 'Management' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.1": {
+    "message": "Authentication",
+    "description": "The label for category 'Authentication' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.2": {
+    "message": "Checks",
+    "description": "The label for category 'Checks' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.3": {
+    "message": "Badges",
+    "description": "The label for category 'Badges' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.4": {
+    "message": "Results",
+    "description": "The label for category 'Results' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.5": {
+    "message": "Incidents",
+    "description": "The label for category 'Incidents' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.6": {
+    "message": "Channels",
+    "description": "The label for category 'Channels' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.7": {
+    "message": "Notifications",
+    "description": "The label for category 'Notifications' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.8": {
+    "message": "Events",
+    "description": "The label for category 'Events' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.9": {
+    "message": "Members",
+    "description": "The label for category 'Members' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.10": {
+    "message": "Jobs",
+    "description": "The label for category 'Jobs' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.11": {
+    "message": "Discovery",
+    "description": "The label for category 'Discovery' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.12": {
+    "message": "System",
+    "description": "The label for category 'System' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.13": {
+    "message": "Support",
+    "description": "The label for category 'Support' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.14": {
+    "message": "Maintenance Windows",
+    "description": "The label for category 'Maintenance Windows' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.15": {
+    "message": "SLOs",
+    "description": "The label for category 'SLOs' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.16": {
+    "message": "Check Groups",
+    "description": "The label for category 'Check Groups' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.17": {
+    "message": "Teams",
+    "description": "The label for category 'Teams' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.18": {
+    "message": "Severities",
+    "description": "The label for category 'Severities' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.19": {
+    "message": "Labels",
+    "description": "The label for category 'Labels' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.20": {
+    "message": "Regions",
+    "description": "The label for category 'Regions' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.21": {
+    "message": "Check Types",
+    "description": "The label for category 'Check Types' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.22": {
+    "message": "Tools",
+    "description": "The label for category 'Tools' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.23": {
+    "message": "On-Call Schedules",
+    "description": "The label for category 'On-Call Schedules' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.24": {
+    "message": "Escalation Policies",
+    "description": "The label for category 'Escalation Policies' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.25": {
+    "message": "Organizations",
+    "description": "The label for category 'Organizations' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.26": {
+    "message": "Invitations",
+    "description": "The label for category 'Invitations' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.27": {
+    "message": "Membership Requests",
+    "description": "The label for category 'Membership Requests' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.28": {
+    "message": "Entitlements",
+    "description": "The label for category 'Entitlements' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.29": {
+    "message": "Files",
+    "description": "The label for category 'Files' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.30": {
+    "message": "Email Suppressions",
+    "description": "The label for category 'Email Suppressions' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.31": {
+    "message": "Status Pages",
+    "description": "The label for category 'Status Pages' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.32": {
+    "message": "Status Updates",
+    "description": "The label for category 'Status Updates' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.33": {
+    "message": "Agents",
+    "description": "The label for category 'Agents' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.api.34": {
+    "message": "Private locations",
+    "description": "The label for category 'Private locations' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.0": {
+    "message": "Get system version",
+    "description": "The label for the doc item 'Get system version' in sidebar 'tutorialSidebar', linking to the doc api/get-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.1": {
+    "message": "System health check",
+    "description": "The label for the doc item 'System health check' in sidebar 'tutorialSidebar', linking to the doc api/get-health"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.2": {
+    "message": "Scheduler cost/delay distribution",
+    "description": "The label for the doc item 'Scheduler cost/delay distribution' in sidebar 'tutorialSidebar', linking to the doc api/get-cost-distribution"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.3": {
+    "message": "Scheduling review (dry run)",
+    "description": "The label for the doc item 'Scheduling review (dry run)' in sidebar 'tutorialSidebar', linking to the doc api/get-scheduling-review"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.4": {
+    "message": "Last daily scheduling review",
+    "description": "The label for the doc item 'Last daily scheduling review' in sidebar 'tutorialSidebar', linking to the doc api/get-last-scheduling-review"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.5": {
+    "message": "Rate-limit and concurrency introspection",
+    "description": "The label for the doc item 'Rate-limit and concurrency introspection' in sidebar 'tutorialSidebar', linking to the doc api/get-limits"
+  },
+  "sidebar.tutorialSidebar.doc.api.0.6": {
+    "message": "Runtime memory snapshot",
+    "description": "The label for the doc item 'Runtime memory snapshot' in sidebar 'tutorialSidebar', linking to the doc api/get-memory"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.0": {
+    "message": "Login with email/password",
+    "description": "The label for the doc item 'Login with email/password' in sidebar 'tutorialSidebar', linking to the doc api/login"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.1": {
+    "message": "Logout current session",
+    "description": "The label for the doc item 'Logout current session' in sidebar 'tutorialSidebar', linking to the doc api/logout"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.2": {
+    "message": "Refresh access token",
+    "description": "The label for the doc item 'Refresh access token' in sidebar 'tutorialSidebar', linking to the doc api/refresh-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.3": {
+    "message": "Redeem a federated-login handoff code",
+    "description": "The label for the doc item 'Redeem a federated-login handoff code' in sidebar 'tutorialSidebar', linking to the doc api/exchange-handoff-code"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.4": {
+    "message": "Get current user info",
+    "description": "The label for the doc item 'Get current user info' in sidebar 'tutorialSidebar', linking to the doc api/get-current-user"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.5": {
+    "message": "Update the authenticated user's profile",
+    "description": "The label for the doc item 'Update the authenticated user's profile' in sidebar 'tutorialSidebar', linking to the doc api/update-me"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.6": {
+    "message": "Delete the authenticated user's account",
+    "description": "The label for the doc item 'Delete the authenticated user's account' in sidebar 'tutorialSidebar', linking to the doc api/delete-me"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.7": {
+    "message": "Download the authenticated user's personal data",
+    "description": "The label for the doc item 'Download the authenticated user's personal data' in sidebar 'tutorialSidebar', linking to the doc api/export-me"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.8": {
+    "message": "List configured auth providers",
+    "description": "The label for the doc item 'List configured auth providers' in sidebar 'tutorialSidebar', linking to the doc api/list-auth-providers"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.9": {
+    "message": "Start Sign in with Telegram",
+    "description": "The label for the doc item 'Start Sign in with Telegram' in sidebar 'tutorialSidebar', linking to the doc api/telegram-login"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.10": {
+    "message": "Sign in with Telegram callback",
+    "description": "The label for the doc item 'Sign in with Telegram callback' in sidebar 'tutorialSidebar', linking to the doc api/telegram-callback"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.11": {
+    "message": "Self-service account registration",
+    "description": "The label for the doc item 'Self-service account registration' in sidebar 'tutorialSidebar', linking to the doc api/register"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.12": {
+    "message": "Confirm a pending registration with an emailed token",
+    "description": "The label for the doc item 'Confirm a pending registration with an emailed token' in sidebar 'tutorialSidebar', linking to the doc api/confirm-registration"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.13": {
+    "message": "Request a password reset email",
+    "description": "The label for the doc item 'Request a password reset email' in sidebar 'tutorialSidebar', linking to the doc api/request-password-reset"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.14": {
+    "message": "Set a new password using a reset token",
+    "description": "The label for the doc item 'Set a new password using a reset token' in sidebar 'tutorialSidebar', linking to the doc api/reset-password"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.15": {
+    "message": "Change (or set) the authenticated user's password",
+    "description": "The label for the doc item 'Change (or set) the authenticated user's password' in sidebar 'tutorialSidebar', linking to the doc api/change-password"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.16": {
+    "message": "Start enabling TOTP two-factor authentication",
+    "description": "The label for the doc item 'Start enabling TOTP two-factor authentication' in sidebar 'tutorialSidebar', linking to the doc api/setup-2-fa"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.17": {
+    "message": "Confirm and enable TOTP two-factor authentication",
+    "description": "The label for the doc item 'Confirm and enable TOTP two-factor authentication' in sidebar 'tutorialSidebar', linking to the doc api/confirm-2-fa"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.18": {
+    "message": "Start registering a passkey",
+    "description": "The label for the doc item 'Start registering a passkey' in sidebar 'tutorialSidebar', linking to the doc api/begin-passkey-registration"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.19": {
+    "message": "Inspect an invitation by token",
+    "description": "The label for the doc item 'Inspect an invitation by token' in sidebar 'tutorialSidebar', linking to the doc api/get-invite"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.20": {
+    "message": "Accept an invitation",
+    "description": "The label for the doc item 'Accept an invitation' in sidebar 'tutorialSidebar', linking to the doc api/accept-invite"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.21": {
+    "message": "Switch organization context",
+    "description": "The label for the doc item 'Switch organization context' in sidebar 'tutorialSidebar', linking to the doc api/switch-org"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.22": {
+    "message": "Start a device authorization request (RFC 8628)",
+    "description": "The label for the doc item 'Start a device authorization request (RFC 8628)' in sidebar 'tutorialSidebar', linking to the doc api/start-device-authorization"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.23": {
+    "message": "Poll for the device authorization result (RFC 8628 token endpoint)",
+    "description": "The label for the doc item 'Poll for the device authorization result (RFC 8628 token endpoint)' in sidebar 'tutorialSidebar', linking to the doc api/poll-device-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.24": {
+    "message": "Look up a pending device authorization request by user code",
+    "description": "The label for the doc item 'Look up a pending device authorization request by user code' in sidebar 'tutorialSidebar', linking to the doc api/get-device-consent"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.25": {
+    "message": "Approve or deny a pending device authorization request",
+    "description": "The label for the doc item 'Approve or deny a pending device authorization request' in sidebar 'tutorialSidebar', linking to the doc api/respond-to-device-consent"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.26": {
+    "message": "List all user's tokens across orgs",
+    "description": "The label for the doc item 'List all user's tokens across orgs' in sidebar 'tutorialSidebar', linking to the doc api/list-all-tokens"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.27": {
+    "message": "Revoke API token",
+    "description": "The label for the doc item 'Revoke API token' in sidebar 'tutorialSidebar', linking to the doc api/revoke-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.28": {
+    "message": "List user's tokens for an organization",
+    "description": "The label for the doc item 'List user's tokens for an organization' in sidebar 'tutorialSidebar', linking to the doc api/list-org-tokens"
+  },
+  "sidebar.tutorialSidebar.doc.api.1.29": {
+    "message": "Create Personal Access Token for organization",
+    "description": "The label for the doc item 'Create Personal Access Token for organization' in sidebar 'tutorialSidebar', linking to the doc api/create-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.0": {
+    "message": "List monitoring checks",
+    "description": "The label for the doc item 'List monitoring checks' in sidebar 'tutorialSidebar', linking to the doc api/list-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.1": {
+    "message": "Create monitoring check",
+    "description": "The label for the doc item 'Create monitoring check' in sidebar 'tutorialSidebar', linking to the doc api/create-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.2": {
+    "message": "Update several checks at once",
+    "description": "The label for the doc item 'Update several checks at once' in sidebar 'tutorialSidebar', linking to the doc api/bulk-update-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.3": {
+    "message": "Delete several checks at once",
+    "description": "The label for the doc item 'Delete several checks at once' in sidebar 'tutorialSidebar', linking to the doc api/bulk-delete-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.4": {
+    "message": "Aggregate check counters for an organization",
+    "description": "The label for the doc item 'Aggregate check counters for an organization' in sidebar 'tutorialSidebar', linking to the doc api/get-check-stats"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.5": {
+    "message": "Create or update check by slug (upsert)",
+    "description": "The label for the doc item 'Create or update check by slug (upsert)' in sidebar 'tutorialSidebar', linking to the doc api/upsert-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.6": {
+    "message": "Get check details",
+    "description": "The label for the doc item 'Get check details' in sidebar 'tutorialSidebar', linking to the doc api/get-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.7": {
+    "message": "Update monitoring check",
+    "description": "The label for the doc item 'Update monitoring check' in sidebar 'tutorialSidebar', linking to the doc api/update-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.8": {
+    "message": "Soft delete check",
+    "description": "The label for the doc item 'Soft delete check' in sidebar 'tutorialSidebar', linking to the doc api/delete-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.9": {
+    "message": "Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)",
+    "description": "The label for the doc item 'Reconcile a config-as-code manifest (checks, channels, maintenance windows, status pages)' in sidebar 'tutorialSidebar', linking to the doc api/apply-manifest"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.10": {
+    "message": "Export every kind as one manifest",
+    "description": "The label for the doc item 'Export every kind as one manifest' in sidebar 'tutorialSidebar', linking to the doc api/export-manifest"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.11": {
+    "message": "Validate a check configuration, or a whole config-as-code document",
+    "description": "The label for the doc item 'Validate a check configuration, or a whole config-as-code document' in sidebar 'tutorialSidebar', linking to the doc api/validate-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.12": {
+    "message": "Switch pinned checks to automatic placement",
+    "description": "The label for the doc item 'Switch pinned checks to automatic placement' in sidebar 'tutorialSidebar', linking to the doc api/switch-checks-to-auto-placement"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.13": {
+    "message": "Clone an existing check",
+    "description": "The label for the doc item 'Clone an existing check' in sidebar 'tutorialSidebar', linking to the doc api/clone-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.14": {
+    "message": "Reset the history of a check before a date",
+    "description": "The label for the doc item 'Reset the history of a check before a date' in sidebar 'tutorialSidebar', linking to the doc api/reset-check-history"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.15": {
+    "message": "Rotate a heartbeat check's ping token",
+    "description": "The label for the doc item 'Rotate a heartbeat check's ping token' in sidebar 'tutorialSidebar', linking to the doc api/rotate-heartbeat-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.16": {
+    "message": "List a check's versions",
+    "description": "The label for the doc item 'List a check's versions' in sidebar 'tutorialSidebar', linking to the doc api/list-check-versions"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.17": {
+    "message": "Get one version of a check",
+    "description": "The label for the doc item 'Get one version of a check' in sidebar 'tutorialSidebar', linking to the doc api/get-check-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.18": {
+    "message": "Diff a version against another one",
+    "description": "The label for the doc item 'Diff a version against another one' in sidebar 'tutorialSidebar', linking to the doc api/diff-check-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.19": {
+    "message": "Restore a version of a check",
+    "description": "The label for the doc item 'Restore a version of a check' in sidebar 'tutorialSidebar', linking to the doc api/restore-check-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.20": {
+    "message": "Approve a proposed version",
+    "description": "The label for the doc item 'Approve a proposed version' in sidebar 'tutorialSidebar', linking to the doc api/approve-check-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.21": {
+    "message": "Reject a proposed version",
+    "description": "The label for the doc item 'Reject a proposed version' in sidebar 'tutorialSidebar', linking to the doc api/reject-check-version"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.22": {
+    "message": "Turn a prompt into a contract for an AI-authored js check",
+    "description": "The label for the doc item 'Turn a prompt into a contract for an AI-authored js check' in sidebar 'tutorialSidebar', linking to the doc api/ai-check-contract"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.23": {
+    "message": "Write and test a js check script from a confirmed contract",
+    "description": "The label for the doc item 'Write and test a js check script from a confirmed contract' in sidebar 'tutorialSidebar', linking to the doc api/ai-check-generate"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.24": {
+    "message": "Run an unsaved js check once",
+    "description": "The label for the doc item 'Run an unsaved js check once' in sidebar 'tutorialSidebar', linking to the doc api/check-test-run"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.25": {
+    "message": "List a check's latest screenshots",
+    "description": "The label for the doc item 'List a check's latest screenshots' in sidebar 'tutorialSidebar', linking to the doc api/list-check-screenshots"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.26": {
+    "message": "Capture a screenshot now",
+    "description": "The label for the doc item 'Capture a screenshot now' in sidebar 'tutorialSidebar', linking to the doc api/capture-check-screenshot"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.27": {
+    "message": "Run a check once, now",
+    "description": "The label for the doc item 'Run a check once, now' in sidebar 'tutorialSidebar', linking to the doc api/run-check-now"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.28": {
+    "message": "Get the run in progress of a multi-step check",
+    "description": "The label for the doc item 'Get the run in progress of a multi-step check' in sidebar 'tutorialSidebar', linking to the doc api/get-check-run"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.29": {
+    "message": "Cancel the run in progress of a multi-step check",
+    "description": "The label for the doc item 'Cancel the run in progress of a multi-step check' in sidebar 'tutorialSidebar', linking to the doc api/cancel-check-run"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.30": {
+    "message": "List the crawl reports of a check",
+    "description": "The label for the doc item 'List the crawl reports of a check' in sidebar 'tutorialSidebar', linking to the doc api/list-check-crawl-reports"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.31": {
+    "message": "Org-wide check dependency graph",
+    "description": "The label for the doc item 'Org-wide check dependency graph' in sidebar 'tutorialSidebar', linking to the doc api/get-org-dependency-graph"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.32": {
+    "message": "List dependencies for a check",
+    "description": "The label for the doc item 'List dependencies for a check' in sidebar 'tutorialSidebar', linking to the doc api/list-check-dependencies"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.33": {
+    "message": "Add a dependency edge to a check",
+    "description": "The label for the doc item 'Add a dependency edge to a check' in sidebar 'tutorialSidebar', linking to the doc api/create-check-dependency"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.34": {
+    "message": "Update a dependency edge",
+    "description": "The label for the doc item 'Update a dependency edge' in sidebar 'tutorialSidebar', linking to the doc api/update-check-dependency"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.35": {
+    "message": "Remove a dependency edge",
+    "description": "The label for the doc item 'Remove a dependency edge' in sidebar 'tutorialSidebar', linking to the doc api/delete-check-dependency"
+  },
+  "sidebar.tutorialSidebar.doc.api.2.36": {
+    "message": "List the components of a vendor status page",
+    "description": "The label for the doc item 'List the components of a vendor status page' in sidebar 'tutorialSidebar', linking to the doc api/list-vendor-status-components"
+  },
+  "sidebar.tutorialSidebar.doc.api.3.0": {
+    "message": "Get status badge for a check",
+    "description": "The label for the doc item 'Get status badge for a check' in sidebar 'tutorialSidebar', linking to the doc api/get-badge"
+  },
+  "sidebar.tutorialSidebar.doc.api.3.1": {
+    "message": "SVG badge for a status page's overall status",
+    "description": "The label for the doc item 'SVG badge for a status page's overall status' in sidebar 'tutorialSidebar', linking to the doc api/get-status-page-badge"
+  },
+  "sidebar.tutorialSidebar.doc.api.4.0": {
+    "message": "List results across all checks in organization",
+    "description": "The label for the doc item 'List results across all checks in organization' in sidebar 'tutorialSidebar', linking to the doc api/list-org-results"
+  },
+  "sidebar.tutorialSidebar.doc.api.4.1": {
+    "message": "Per-period availability statistics for a single check",
+    "description": "The label for the doc item 'Per-period availability statistics for a single check' in sidebar 'tutorialSidebar', linking to the doc api/get-check-availability"
+  },
+  "sidebar.tutorialSidebar.doc.api.4.2": {
+    "message": "Bucketed availability over an arbitrary window for a single check",
+    "description": "The label for the doc item 'Bucketed availability over an arbitrary window for a single check' in sidebar 'tutorialSidebar', linking to the doc api/get-check-availability-buckets"
+  },
+  "sidebar.tutorialSidebar.doc.api.4.3": {
+    "message": "Bucketed availability for several checks of an org in one call",
+    "description": "The label for the doc item 'Bucketed availability for several checks of an org in one call' in sidebar 'tutorialSidebar', linking to the doc api/get-org-availability-buckets"
+  },
+  "sidebar.tutorialSidebar.doc.api.4.4": {
+    "message": "Get a single result, with chronological neighbor UIDs",
+    "description": "The label for the doc item 'Get a single result, with chronological neighbor UIDs' in sidebar 'tutorialSidebar', linking to the doc api/get-org-result"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.0": {
+    "message": "List incidents",
+    "description": "The label for the doc item 'List incidents' in sidebar 'tutorialSidebar', linking to the doc api/list-incidents"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.1": {
+    "message": "Declare an incident",
+    "description": "The label for the doc item 'Declare an incident' in sidebar 'tutorialSidebar', linking to the doc api/declare-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.2": {
+    "message": "Incident insights",
+    "description": "The label for the doc item 'Incident insights' in sidebar 'tutorialSidebar', linking to the doc api/get-incident-insights"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.3": {
+    "message": "Get incident details",
+    "description": "The label for the doc item 'Get incident details' in sidebar 'tutorialSidebar', linking to the doc api/get-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.4": {
+    "message": "Acknowledge an incident",
+    "description": "The label for the doc item 'Acknowledge an incident' in sidebar 'tutorialSidebar', linking to the doc api/acknowledge-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.5": {
+    "message": "Remove acknowledgement from an incident",
+    "description": "The label for the doc item 'Remove acknowledgement from an incident' in sidebar 'tutorialSidebar', linking to the doc api/unacknowledge-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.6": {
+    "message": "Snooze an incident",
+    "description": "The label for the doc item 'Snooze an incident' in sidebar 'tutorialSidebar', linking to the doc api/snooze-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.7": {
+    "message": "Clear an incident snooze",
+    "description": "The label for the doc item 'Clear an incident snooze' in sidebar 'tutorialSidebar', linking to the doc api/unsnooze-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.8": {
+    "message": "Resolve an incident",
+    "description": "The label for the doc item 'Resolve an incident' in sidebar 'tutorialSidebar', linking to the doc api/resolve-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.9": {
+    "message": "Add a comment to an incident",
+    "description": "The label for the doc item 'Add a comment to an incident' in sidebar 'tutorialSidebar', linking to the doc api/add-incident-comment"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.10": {
+    "message": "Add targets to a declared incident",
+    "description": "The label for the doc item 'Add targets to a declared incident' in sidebar 'tutorialSidebar', linking to the doc api/add-incident-targets"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.11": {
+    "message": "Remove a target from a declared incident",
+    "description": "The label for the doc item 'Remove a target from a declared incident' in sidebar 'tutorialSidebar', linking to the doc api/remove-incident-target"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.12": {
+    "message": "Save an incident's post-mortem",
+    "description": "The label for the doc item 'Save an incident's post-mortem' in sidebar 'tutorialSidebar', linking to the doc api/update-incident-postmortem"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.13": {
+    "message": "Draft an incident's post-mortem from its timeline",
+    "description": "The label for the doc item 'Draft an incident's post-mortem from its timeline' in sidebar 'tutorialSidebar', linking to the doc api/draft-incident-postmortem"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.14": {
+    "message": "List every status page this incident is published on",
+    "description": "The label for the doc item 'List every status page this incident is published on' in sidebar 'tutorialSidebar', linking to the doc api/list-incident-publications"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.15": {
+    "message": "Publish this incident on a status page",
+    "description": "The label for the doc item 'Publish this incident on a status page' in sidebar 'tutorialSidebar', linking to the doc api/publish-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.5.16": {
+    "message": "Unpublish this incident from a status page",
+    "description": "The label for the doc item 'Unpublish this incident from a status page' in sidebar 'tutorialSidebar', linking to the doc api/unpublish-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.0": {
+    "message": "List notification channels",
+    "description": "The label for the doc item 'List notification channels' in sidebar 'tutorialSidebar', linking to the doc api/list-channels"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.1": {
+    "message": "Create a notification channel",
+    "description": "The label for the doc item 'Create a notification channel' in sidebar 'tutorialSidebar', linking to the doc api/create-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.2": {
+    "message": "Get a notification channel",
+    "description": "The label for the doc item 'Get a notification channel' in sidebar 'tutorialSidebar', linking to the doc api/get-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.3": {
+    "message": "Update a notification channel",
+    "description": "The label for the doc item 'Update a notification channel' in sidebar 'tutorialSidebar', linking to the doc api/update-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.4": {
+    "message": "Delete a notification channel",
+    "description": "The label for the doc item 'Delete a notification channel' in sidebar 'tutorialSidebar', linking to the doc api/delete-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.5": {
+    "message": "Rotate a webhook channel's signing secret",
+    "description": "The label for the doc item 'Rotate a webhook channel's signing secret' in sidebar 'tutorialSidebar', linking to the doc api/rotate-channel-secret"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.6": {
+    "message": "Send a sample notification through a channel",
+    "description": "The label for the doc item 'Send a sample notification through a channel' in sidebar 'tutorialSidebar', linking to the doc api/test-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.7": {
+    "message": "Resolve an AI agent (A2A) Agent Card",
+    "description": "The label for the doc item 'Resolve an AI agent (A2A) Agent Card' in sidebar 'tutorialSidebar', linking to the doc api/resolve-a-2-a-agent-card"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.8": {
+    "message": "List member identity mappings for an integration",
+    "description": "The label for the doc item 'List member identity mappings for an integration' in sidebar 'tutorialSidebar', linking to the doc api/list-integration-identities"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.9": {
+    "message": "Re-run the member identity auto-match",
+    "description": "The label for the doc item 'Re-run the member identity auto-match' in sidebar 'tutorialSidebar', linking to the doc api/sync-integration-identities"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.10": {
+    "message": "Set a member's identity on an integration",
+    "description": "The label for the doc item 'Set a member's identity on an integration' in sidebar 'tutorialSidebar', linking to the doc api/set-integration-identity"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.11": {
+    "message": "Clear a member's identity on an integration",
+    "description": "The label for the doc item 'Clear a member's identity on an integration' in sidebar 'tutorialSidebar', linking to the doc api/delete-integration-identity"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.12": {
+    "message": "List channels bound to a check",
+    "description": "The label for the doc item 'List channels bound to a check' in sidebar 'tutorialSidebar', linking to the doc api/list-check-channels"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.13": {
+    "message": "Replace the full set of channels bound to a check",
+    "description": "The label for the doc item 'Replace the full set of channels bound to a check' in sidebar 'tutorialSidebar', linking to the doc api/set-check-channels"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.14": {
+    "message": "Bind a single channel to a check",
+    "description": "The label for the doc item 'Bind a single channel to a check' in sidebar 'tutorialSidebar', linking to the doc api/add-check-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.6.15": {
+    "message": "Unbind a single channel from a check",
+    "description": "The label for the doc item 'Unbind a single channel from a check' in sidebar 'tutorialSidebar', linking to the doc api/remove-check-channel"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.0": {
+    "message": "List notification deliveries by connection",
+    "description": "The label for the doc item 'List notification deliveries by connection' in sidebar 'tutorialSidebar', linking to the doc api/list-notifications"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.1": {
+    "message": "Get a notification delivery by UID",
+    "description": "The label for the doc item 'Get a notification delivery by UID' in sidebar 'tutorialSidebar', linking to the doc api/get-notification"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.2": {
+    "message": "List notification deliveries for an incident",
+    "description": "The label for the doc item 'List notification deliveries for an incident' in sidebar 'tutorialSidebar', linking to the doc api/list-incident-notifications"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.3": {
+    "message": "Get an incident notification delivery by UID",
+    "description": "The label for the doc item 'Get an incident notification delivery by UID' in sidebar 'tutorialSidebar', linking to the doc api/get-incident-notification"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.4": {
+    "message": "List the caller's notification deliveries",
+    "description": "The label for the doc item 'List the caller's notification deliveries' in sidebar 'tutorialSidebar', linking to the doc api/list-my-notifications"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.5": {
+    "message": "List a user's notification deliveries",
+    "description": "The label for the doc item 'List a user's notification deliveries' in sidebar 'tutorialSidebar', linking to the doc api/list-user-notifications"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.6": {
+    "message": "List the caller's notification routes",
+    "description": "The label for the doc item 'List the caller's notification routes' in sidebar 'tutorialSidebar', linking to the doc api/list-my-notification-routes"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.7": {
+    "message": "Update one of the caller's notification routes",
+    "description": "The label for the doc item 'Update one of the caller's notification routes' in sidebar 'tutorialSidebar', linking to the doc api/update-my-notification-route"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.8": {
+    "message": "Send a test notification through one of the caller's routes",
+    "description": "The label for the doc item 'Send a test notification through one of the caller's routes' in sidebar 'tutorialSidebar', linking to the doc api/test-my-notification-route"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.9": {
+    "message": "Add a notification contact (and its route) for the caller",
+    "description": "The label for the doc item 'Add a notification contact (and its route) for the caller' in sidebar 'tutorialSidebar', linking to the doc api/add-my-notification-contact"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.10": {
+    "message": "Mint a single-use Telegram connect link for the caller",
+    "description": "The label for the doc item 'Mint a single-use Telegram connect link for the caller' in sidebar 'tutorialSidebar', linking to the doc api/create-my-telegram-link"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.11": {
+    "message": "Start linking a Discord account to the caller",
+    "description": "The label for the doc item 'Start linking a Discord account to the caller' in sidebar 'tutorialSidebar', linking to the doc api/create-my-discord-link"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.12": {
+    "message": "Remove one of the caller's notification contacts",
+    "description": "The label for the doc item 'Remove one of the caller's notification contacts' in sidebar 'tutorialSidebar', linking to the doc api/remove-my-notification-contact"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.13": {
+    "message": "Send a verification code to a phone contact",
+    "description": "The label for the doc item 'Send a verification code to a phone contact' in sidebar 'tutorialSidebar', linking to the doc api/verify-my-notification-contact"
+  },
+  "sidebar.tutorialSidebar.doc.api.7.14": {
+    "message": "Confirm a phone contact with its verification code",
+    "description": "The label for the doc item 'Confirm a phone contact with its verification code' in sidebar 'tutorialSidebar', linking to the doc api/confirm-my-notification-contact"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.0": {
+    "message": "List events for a check",
+    "description": "The label for the doc item 'List events for a check' in sidebar 'tutorialSidebar', linking to the doc api/list-check-events"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.1": {
+    "message": "List events for an incident",
+    "description": "The label for the doc item 'List events for an incident' in sidebar 'tutorialSidebar', linking to the doc api/list-incident-events"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.2": {
+    "message": "List events",
+    "description": "The label for the doc item 'List events' in sidebar 'tutorialSidebar', linking to the doc api/list-events"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.3": {
+    "message": "Export the audit log",
+    "description": "The label for the doc item 'Export the audit log' in sidebar 'tutorialSidebar', linking to the doc api/export-events"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.4": {
+    "message": "Download the evidence pack of a period",
+    "description": "The label for the doc item 'Download the evidence pack of a period' in sidebar 'tutorialSidebar', linking to the doc api/get-evidence-pack"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.5": {
+    "message": "List private event feeds",
+    "description": "The label for the doc item 'List private event feeds' in sidebar 'tutorialSidebar', linking to the doc api/list-event-feeds"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.6": {
+    "message": "Create a private event feed",
+    "description": "The label for the doc item 'Create a private event feed' in sidebar 'tutorialSidebar', linking to the doc api/create-event-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.7": {
+    "message": "Rotate a private event feed's secret",
+    "description": "The label for the doc item 'Rotate a private event feed's secret' in sidebar 'tutorialSidebar', linking to the doc api/rotate-event-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.8": {
+    "message": "Revoke a private event feed",
+    "description": "The label for the doc item 'Revoke a private event feed' in sidebar 'tutorialSidebar', linking to the doc api/revoke-event-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.8.9": {
+    "message": "Private Atom feed of an organization's incidents and events",
+    "description": "The label for the doc item 'Private Atom feed of an organization's incidents and events' in sidebar 'tutorialSidebar', linking to the doc api/org-event-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.0": {
+    "message": "List organization members",
+    "description": "The label for the doc item 'List organization members' in sidebar 'tutorialSidebar', linking to the doc api/list-members"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.1": {
+    "message": "Add member to organization",
+    "description": "The label for the doc item 'Add member to organization' in sidebar 'tutorialSidebar', linking to the doc api/add-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.2": {
+    "message": "Access review report",
+    "description": "The label for the doc item 'Access review report' in sidebar 'tutorialSidebar', linking to the doc api/get-access-review"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.3": {
+    "message": "Mark the access review done",
+    "description": "The label for the doc item 'Mark the access review done' in sidebar 'tutorialSidebar', linking to the doc api/complete-access-review"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.4": {
+    "message": "List per-member paging coverage",
+    "description": "The label for the doc item 'List per-member paging coverage' in sidebar 'tutorialSidebar', linking to the doc api/list-member-coverage"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.5": {
+    "message": "Pre-provision an unverified paging contact for a member",
+    "description": "The label for the doc item 'Pre-provision an unverified paging contact for a member' in sidebar 'tutorialSidebar', linking to the doc api/add-member-contact"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.6": {
+    "message": "Email a member asking them to set up their paging",
+    "description": "The label for the doc item 'Email a member asking them to set up their paging' in sidebar 'tutorialSidebar', linking to the doc api/send-member-paging-nudge"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.7": {
+    "message": "Get member details",
+    "description": "The label for the doc item 'Get member details' in sidebar 'tutorialSidebar', linking to the doc api/get-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.8": {
+    "message": "Update member role",
+    "description": "The label for the doc item 'Update member role' in sidebar 'tutorialSidebar', linking to the doc api/update-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.9.9": {
+    "message": "Remove member from organization",
+    "description": "The label for the doc item 'Remove member from organization' in sidebar 'tutorialSidebar', linking to the doc api/remove-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.0": {
+    "message": "List jobs",
+    "description": "The label for the doc item 'List jobs' in sidebar 'tutorialSidebar', linking to the doc api/list-jobs"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.1": {
+    "message": "Create a job (org admin, allowlisted types only)",
+    "description": "The label for the doc item 'Create a job (org admin, allowlisted types only)' in sidebar 'tutorialSidebar', linking to the doc api/create-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.2": {
+    "message": "Get job details",
+    "description": "The label for the doc item 'Get job details' in sidebar 'tutorialSidebar', linking to the doc api/get-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.3": {
+    "message": "Cancel a pending job",
+    "description": "The label for the doc item 'Cancel a pending job' in sidebar 'tutorialSidebar', linking to the doc api/cancel-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.4": {
+    "message": "Job & check-schedule stats",
+    "description": "The label for the doc item 'Job & check-schedule stats' in sidebar 'tutorialSidebar', linking to the doc api/get-job-stats"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.5": {
+    "message": "List background jobs (admin)",
+    "description": "The label for the doc item 'List background jobs (admin)' in sidebar 'tutorialSidebar', linking to the doc api/list-admin-jobs"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.6": {
+    "message": "Get a background job (admin)",
+    "description": "The label for the doc item 'Get a background job (admin)' in sidebar 'tutorialSidebar', linking to the doc api/get-admin-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.7": {
+    "message": "Get a job's retry chain (admin)",
+    "description": "The label for the doc item 'Get a job's retry chain (admin)' in sidebar 'tutorialSidebar', linking to the doc api/get-admin-job-chain"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.8": {
+    "message": "List check-schedule jobs (admin)",
+    "description": "The label for the doc item 'List check-schedule jobs (admin)' in sidebar 'tutorialSidebar', linking to the doc api/list-check-jobs"
+  },
+  "sidebar.tutorialSidebar.doc.api.10.9": {
+    "message": "Get a check-schedule job (admin)",
+    "description": "The label for the doc item 'Get a check-schedule job (admin)' in sidebar 'tutorialSidebar', linking to the doc api/get-check-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.0": {
+    "message": "List registered discovery types",
+    "description": "The label for the doc item 'List registered discovery types' in sidebar 'tutorialSidebar', linking to the doc api/list-discovery-types"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.1": {
+    "message": "List discovery scans",
+    "description": "The label for the doc item 'List discovery scans' in sidebar 'tutorialSidebar', linking to the doc api/list-discovery-scans"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.2": {
+    "message": "Start a discovery scan",
+    "description": "The label for the doc item 'Start a discovery scan' in sidebar 'tutorialSidebar', linking to the doc api/start-discovery-scan"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.3": {
+    "message": "Get a discovery scan with progress",
+    "description": "The label for the doc item 'Get a discovery scan with progress' in sidebar 'tutorialSidebar', linking to the doc api/get-discovery-scan"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.4": {
+    "message": "Cancel a discovery scan",
+    "description": "The label for the doc item 'Cancel a discovery scan' in sidebar 'tutorialSidebar', linking to the doc api/cancel-discovery-scan"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.5": {
+    "message": "List discovered (suggested) checks",
+    "description": "The label for the doc item 'List discovered (suggested) checks' in sidebar 'tutorialSidebar', linking to the doc api/list-discovered-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.6": {
+    "message": "Dismiss a whole group of discovered checks",
+    "description": "The label for the doc item 'Dismiss a whole group of discovered checks' in sidebar 'tutorialSidebar', linking to the doc api/dismiss-discovered-group"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.7": {
+    "message": "Promote discovered checks into real checks",
+    "description": "The label for the doc item 'Promote discovered checks into real checks' in sidebar 'tutorialSidebar', linking to the doc api/promote-discovered-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.11.8": {
+    "message": "Dismiss a single discovered check",
+    "description": "The label for the doc item 'Dismiss a single discovered check' in sidebar 'tutorialSidebar', linking to the doc api/dismiss-discovered-check"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.0": {
+    "message": "Per-worker check-lane load statistics",
+    "description": "The label for the doc item 'Per-worker check-lane load statistics' in sidebar 'tutorialSidebar', linking to the doc api/get-scheduling-lane-load"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.1": {
+    "message": "Migrate every reference to a region slug",
+    "description": "The label for the doc item 'Migrate every reference to a region slug' in sidebar 'tutorialSidebar', linking to the doc api/migrate-region"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.2": {
+    "message": "Ghost-region detection report",
+    "description": "The label for the doc item 'Ghost-region detection report' in sidebar 'tutorialSidebar', linking to the doc api/get-region-health"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.3": {
+    "message": "Send a test email",
+    "description": "The label for the doc item 'Send a test email' in sidebar 'tutorialSidebar', linking to the doc api/send-test-email"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.4": {
+    "message": "Get the email-inbox (JMAP) configuration",
+    "description": "The label for the doc item 'Get the email-inbox (JMAP) configuration' in sidebar 'tutorialSidebar', linking to the doc api/get-email-inbox-config"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.5": {
+    "message": "Get the email-inbox connection status",
+    "description": "The label for the doc item 'Get the email-inbox connection status' in sidebar 'tutorialSidebar', linking to the doc api/get-email-inbox-status"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.6": {
+    "message": "Test the email-inbox connection",
+    "description": "The label for the doc item 'Test the email-inbox connection' in sidebar 'tutorialSidebar', linking to the doc api/test-email-inbox"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.7": {
+    "message": "Trigger an email-inbox sync",
+    "description": "The label for the doc item 'Trigger an email-inbox sync' in sidebar 'tutorialSidebar', linking to the doc api/sync-email-inbox"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.8": {
+    "message": "Organization activation funnel",
+    "description": "The label for the doc item 'Organization activation funnel' in sidebar 'tutorialSidebar', linking to the doc api/get-activation-funnel"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.9": {
+    "message": "Anonymous usage ping",
+    "description": "The label for the doc item 'Anonymous usage ping' in sidebar 'tutorialSidebar', linking to the doc api/get-usage"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.10": {
+    "message": "Discord application setup values",
+    "description": "The label for the doc item 'Discord application setup values' in sidebar 'tutorialSidebar', linking to the doc api/get-discord-setup"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.11": {
+    "message": "List all system parameters",
+    "description": "The label for the doc item 'List all system parameters' in sidebar 'tutorialSidebar', linking to the doc api/list-system-parameters"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.12": {
+    "message": "Get a system parameter",
+    "description": "The label for the doc item 'Get a system parameter' in sidebar 'tutorialSidebar', linking to the doc api/get-system-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.13": {
+    "message": "Set a system parameter",
+    "description": "The label for the doc item 'Set a system parameter' in sidebar 'tutorialSidebar', linking to the doc api/set-system-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.14": {
+    "message": "Delete a system parameter",
+    "description": "The label for the doc item 'Delete a system parameter' in sidebar 'tutorialSidebar', linking to the doc api/delete-system-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.15": {
+    "message": "Public browser-safe configuration",
+    "description": "The label for the doc item 'Public browser-safe configuration' in sidebar 'tutorialSidebar', linking to the doc api/get-public-config"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.16": {
+    "message": "Job & check-schedule stats (all orgs)",
+    "description": "The label for the doc item 'Job & check-schedule stats (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/get-system-job-stats"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.17": {
+    "message": "List background jobs (all orgs)",
+    "description": "The label for the doc item 'List background jobs (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/list-system-jobs"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.18": {
+    "message": "Get a background job (all orgs)",
+    "description": "The label for the doc item 'Get a background job (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/get-system-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.19": {
+    "message": "Get a job's retry chain (all orgs)",
+    "description": "The label for the doc item 'Get a job's retry chain (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/get-system-job-chain"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.20": {
+    "message": "List check-schedule jobs (all orgs)",
+    "description": "The label for the doc item 'List check-schedule jobs (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/list-system-check-jobs"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.21": {
+    "message": "Get a check-schedule job (all orgs)",
+    "description": "The label for the doc item 'Get a check-schedule job (all orgs)' in sidebar 'tutorialSidebar', linking to the doc api/get-system-check-job"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.22": {
+    "message": "Search and page the global user directory (super admin)",
+    "description": "The label for the doc item 'Search and page the global user directory (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/list-admin-users"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.23": {
+    "message": "Get one user of the global directory (super admin)",
+    "description": "The label for the doc item 'Get one user of the global directory (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/get-admin-user"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.24": {
+    "message": "Update a user account (super admin)",
+    "description": "The label for the doc item 'Update a user account (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/update-admin-user"
+  },
+  "sidebar.tutorialSidebar.doc.api.12.25": {
+    "message": "Sign in as another user (super admin)",
+    "description": "The label for the doc item 'Sign in as another user (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/impersonate-user"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.0": {
+    "message": "List support threads",
+    "description": "The label for the doc item 'List support threads' in sidebar 'tutorialSidebar', linking to the doc api/list-support-threads"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.1": {
+    "message": "Get one support thread",
+    "description": "The label for the doc item 'Get one support thread' in sidebar 'tutorialSidebar', linking to the doc api/get-support-thread"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.2": {
+    "message": "Update a support thread",
+    "description": "The label for the doc item 'Update a support thread' in sidebar 'tutorialSidebar', linking to the doc api/update-support-thread"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.3": {
+    "message": "List a thread's messages",
+    "description": "The label for the doc item 'List a thread's messages' in sidebar 'tutorialSidebar', linking to the doc api/list-support-messages"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.4": {
+    "message": "Reply to a support thread",
+    "description": "The label for the doc item 'Reply to a support thread' in sidebar 'tutorialSidebar', linking to the doc api/create-support-message"
+  },
+  "sidebar.tutorialSidebar.doc.api.13.5": {
+    "message": "Resend a failed outbound reply",
+    "description": "The label for the doc item 'Resend a failed outbound reply' in sidebar 'tutorialSidebar', linking to the doc api/resend-support-message"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.0": {
+    "message": "List maintenance windows",
+    "description": "The label for the doc item 'List maintenance windows' in sidebar 'tutorialSidebar', linking to the doc api/list-maintenance-windows"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.1": {
+    "message": "Create a maintenance window",
+    "description": "The label for the doc item 'Create a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/create-maintenance-window"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.2": {
+    "message": "Get a maintenance window",
+    "description": "The label for the doc item 'Get a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/get-maintenance-window"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.3": {
+    "message": "Update a maintenance window",
+    "description": "The label for the doc item 'Update a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/update-maintenance-window"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.4": {
+    "message": "Delete a maintenance window",
+    "description": "The label for the doc item 'Delete a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/delete-maintenance-window"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.5": {
+    "message": "List the checks covered by a maintenance window",
+    "description": "The label for the doc item 'List the checks covered by a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/list-maintenance-window-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.14.6": {
+    "message": "Set the checks covered by a maintenance window",
+    "description": "The label for the doc item 'Set the checks covered by a maintenance window' in sidebar 'tutorialSidebar', linking to the doc api/set-maintenance-window-checks"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.0": {
+    "message": "List service-level objectives",
+    "description": "The label for the doc item 'List service-level objectives' in sidebar 'tutorialSidebar', linking to the doc api/list-slos"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.1": {
+    "message": "Create a service-level objective",
+    "description": "The label for the doc item 'Create a service-level objective' in sidebar 'tutorialSidebar', linking to the doc api/create-slo"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.2": {
+    "message": "Get a service-level objective",
+    "description": "The label for the doc item 'Get a service-level objective' in sidebar 'tutorialSidebar', linking to the doc api/get-slo"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.3": {
+    "message": "Update a service-level objective",
+    "description": "The label for the doc item 'Update a service-level objective' in sidebar 'tutorialSidebar', linking to the doc api/update-slo"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.4": {
+    "message": "Delete a service-level objective",
+    "description": "The label for the doc item 'Delete a service-level objective' in sidebar 'tutorialSidebar', linking to the doc api/delete-slo"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.5": {
+    "message": "Evaluate an objective over the current calendar window",
+    "description": "The label for the doc item 'Evaluate an objective over the current calendar window' in sidebar 'tutorialSidebar', linking to the doc api/get-slo-status"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.6": {
+    "message": "Past monthly windows for an objective",
+    "description": "The label for the doc item 'Past monthly windows for an objective' in sidebar 'tutorialSidebar', linking to the doc api/get-slo-history"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.7": {
+    "message": "Error-budget burn-down for the current window",
+    "description": "The label for the doc item 'Error-budget burn-down for the current window' in sidebar 'tutorialSidebar', linking to the doc api/get-slo-burndown"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.8": {
+    "message": "List an objective's burn-rate alert policies",
+    "description": "The label for the doc item 'List an objective's burn-rate alert policies' in sidebar 'tutorialSidebar', linking to the doc api/list-slo-alert-policies"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.9": {
+    "message": "Get one burn-rate alert policy",
+    "description": "The label for the doc item 'Get one burn-rate alert policy' in sidebar 'tutorialSidebar', linking to the doc api/get-slo-alert-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.10": {
+    "message": "Tune a burn-rate alert policy",
+    "description": "The label for the doc item 'Tune a burn-rate alert policy' in sidebar 'tutorialSidebar', linking to the doc api/update-slo-alert-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.11": {
+    "message": "List scheduled uptime reports",
+    "description": "The label for the doc item 'List scheduled uptime reports' in sidebar 'tutorialSidebar', linking to the doc api/list-report-schedules"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.12": {
+    "message": "Create a scheduled uptime report",
+    "description": "The label for the doc item 'Create a scheduled uptime report' in sidebar 'tutorialSidebar', linking to the doc api/create-report-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.13": {
+    "message": "Get a scheduled uptime report",
+    "description": "The label for the doc item 'Get a scheduled uptime report' in sidebar 'tutorialSidebar', linking to the doc api/get-report-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.14": {
+    "message": "Update a scheduled uptime report",
+    "description": "The label for the doc item 'Update a scheduled uptime report' in sidebar 'tutorialSidebar', linking to the doc api/update-report-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.15": {
+    "message": "Delete a scheduled uptime report",
+    "description": "The label for the doc item 'Delete a scheduled uptime report' in sidebar 'tutorialSidebar', linking to the doc api/delete-report-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.15.16": {
+    "message": "Queue a test report for the caller",
+    "description": "The label for the doc item 'Queue a test report for the caller' in sidebar 'tutorialSidebar', linking to the doc api/test-report-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.0": {
+    "message": "List check groups",
+    "description": "The label for the doc item 'List check groups' in sidebar 'tutorialSidebar', linking to the doc api/list-check-groups"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.1": {
+    "message": "Create a check group",
+    "description": "The label for the doc item 'Create a check group' in sidebar 'tutorialSidebar', linking to the doc api/create-check-group"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.2": {
+    "message": "Preview the slug a new check group would get",
+    "description": "The label for the doc item 'Preview the slug a new check group would get' in sidebar 'tutorialSidebar', linking to the doc api/suggest-check-group-slug"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.3": {
+    "message": "Get a check group",
+    "description": "The label for the doc item 'Get a check group' in sidebar 'tutorialSidebar', linking to the doc api/get-check-group"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.4": {
+    "message": "Update a check group",
+    "description": "The label for the doc item 'Update a check group' in sidebar 'tutorialSidebar', linking to the doc api/update-check-group"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.5": {
+    "message": "Delete a check group",
+    "description": "The label for the doc item 'Delete a check group' in sidebar 'tutorialSidebar', linking to the doc api/delete-check-group"
+  },
+  "sidebar.tutorialSidebar.doc.api.16.6": {
+    "message": "List the teams with a right on a check group",
+    "description": "The label for the doc item 'List the teams with a right on a check group' in sidebar 'tutorialSidebar', linking to the doc api/list-check-group-teams"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.0": {
+    "message": "List teams",
+    "description": "The label for the doc item 'List teams' in sidebar 'tutorialSidebar', linking to the doc api/list-teams"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.1": {
+    "message": "Create a team",
+    "description": "The label for the doc item 'Create a team' in sidebar 'tutorialSidebar', linking to the doc api/create-team"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.2": {
+    "message": "Get a team",
+    "description": "The label for the doc item 'Get a team' in sidebar 'tutorialSidebar', linking to the doc api/get-team"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.3": {
+    "message": "Update a team",
+    "description": "The label for the doc item 'Update a team' in sidebar 'tutorialSidebar', linking to the doc api/update-team"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.4": {
+    "message": "Delete a team",
+    "description": "The label for the doc item 'Delete a team' in sidebar 'tutorialSidebar', linking to the doc api/delete-team"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.5": {
+    "message": "Add a member to a team",
+    "description": "The label for the doc item 'Add a member to a team' in sidebar 'tutorialSidebar', linking to the doc api/add-team-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.6": {
+    "message": "Remove a member from a team",
+    "description": "The label for the doc item 'Remove a member from a team' in sidebar 'tutorialSidebar', linking to the doc api/remove-team-member"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.7": {
+    "message": "Give a team a right on an entity",
+    "description": "The label for the doc item 'Give a team a right on an entity' in sidebar 'tutorialSidebar', linking to the doc api/set-team-link"
+  },
+  "sidebar.tutorialSidebar.doc.api.17.8": {
+    "message": "Remove a team's right on an entity",
+    "description": "The label for the doc item 'Remove a team's right on an entity' in sidebar 'tutorialSidebar', linking to the doc api/remove-team-link"
+  },
+  "sidebar.tutorialSidebar.doc.api.18.0": {
+    "message": "List severities",
+    "description": "The label for the doc item 'List severities' in sidebar 'tutorialSidebar', linking to the doc api/list-severities"
+  },
+  "sidebar.tutorialSidebar.doc.api.18.1": {
+    "message": "Create a severity",
+    "description": "The label for the doc item 'Create a severity' in sidebar 'tutorialSidebar', linking to the doc api/create-severity"
+  },
+  "sidebar.tutorialSidebar.doc.api.18.2": {
+    "message": "Get a severity",
+    "description": "The label for the doc item 'Get a severity' in sidebar 'tutorialSidebar', linking to the doc api/get-severity"
+  },
+  "sidebar.tutorialSidebar.doc.api.18.3": {
+    "message": "Update a severity",
+    "description": "The label for the doc item 'Update a severity' in sidebar 'tutorialSidebar', linking to the doc api/update-severity"
+  },
+  "sidebar.tutorialSidebar.doc.api.18.4": {
+    "message": "Delete a severity",
+    "description": "The label for the doc item 'Delete a severity' in sidebar 'tutorialSidebar', linking to the doc api/delete-severity"
+  },
+  "sidebar.tutorialSidebar.doc.api.19.0": {
+    "message": "List label key/value suggestions",
+    "description": "The label for the doc item 'List label key/value suggestions' in sidebar 'tutorialSidebar', linking to the doc api/list-labels"
+  },
+  "sidebar.tutorialSidebar.doc.api.20.0": {
+    "message": "List regions available to an organization",
+    "description": "The label for the doc item 'List regions available to an organization' in sidebar 'tutorialSidebar', linking to the doc api/list-regions"
+  },
+  "sidebar.tutorialSidebar.doc.api.20.1": {
+    "message": "List what a browser-sealed secret for private regions must be sealed to",
+    "description": "The label for the doc item 'List what a browser-sealed secret for private regions must be sealed to' in sidebar 'tutorialSidebar', linking to the doc api/list-sealing-recipients"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.0": {
+    "message": "List check types with server-level activation status",
+    "description": "The label for the doc item 'List check types with server-level activation status' in sidebar 'tutorialSidebar', linking to the doc api/list-check-types"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.1": {
+    "message": "List sample configurations grouped by check type",
+    "description": "The label for the doc item 'List sample configurations grouped by check type' in sidebar 'tutorialSidebar', linking to the doc api/list-check-type-samples"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.2": {
+    "message": "List the vendor status pages the vendor-status check offers",
+    "description": "The label for the doc item 'List the vendor status pages the vendor-status check offers' in sidebar 'tutorialSidebar', linking to the doc api/list-vendor-status-catalog"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.3": {
+    "message": "List the published config JSON Schemas",
+    "description": "The label for the doc item 'List the published config JSON Schemas' in sidebar 'tutorialSidebar', linking to the doc api/list-check-config-schemas"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.4": {
+    "message": "Get a check type's config JSON Schema",
+    "description": "The label for the doc item 'Get a check type's config JSON Schema' in sidebar 'tutorialSidebar', linking to the doc api/get-check-config-schema"
+  },
+  "sidebar.tutorialSidebar.doc.api.21.5": {
+    "message": "Get a check type's config JSON Schema, org plugin types included",
+    "description": "The label for the doc item 'Get a check type's config JSON Schema, org plugin types included' in sidebar 'tutorialSidebar', linking to the doc api/get-org-check-config-schema"
+  },
+  "sidebar.tutorialSidebar.doc.api.22.0": {
+    "message": "Run one check once, anonymously",
+    "description": "The label for the doc item 'Run one check once, anonymously' in sidebar 'tutorialSidebar', linking to the doc api/run-tool"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.0": {
+    "message": "List on-call schedules",
+    "description": "The label for the doc item 'List on-call schedules' in sidebar 'tutorialSidebar', linking to the doc api/list-oncall-schedules"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.1": {
+    "message": "Create an on-call schedule",
+    "description": "The label for the doc item 'Create an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/create-oncall-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.2": {
+    "message": "Get an on-call schedule",
+    "description": "The label for the doc item 'Get an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/get-oncall-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.3": {
+    "message": "Update an on-call schedule",
+    "description": "The label for the doc item 'Update an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/update-oncall-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.4": {
+    "message": "Delete an on-call schedule",
+    "description": "The label for the doc item 'Delete an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/delete-oncall-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.5": {
+    "message": "Preview the on-call rotation over a window",
+    "description": "The label for the doc item 'Preview the on-call rotation over a window' in sidebar 'tutorialSidebar', linking to the doc api/preview-oncall-schedule"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.6": {
+    "message": "List overrides on an on-call schedule",
+    "description": "The label for the doc item 'List overrides on an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/list-oncall-overrides"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.7": {
+    "message": "Create an override on an on-call schedule",
+    "description": "The label for the doc item 'Create an override on an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/create-oncall-override"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.8": {
+    "message": "Delete an override",
+    "description": "The label for the doc item 'Delete an override' in sidebar 'tutorialSidebar', linking to the doc api/delete-oncall-override"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.9": {
+    "message": "Enable the iCal feed for an on-call schedule",
+    "description": "The label for the doc item 'Enable the iCal feed for an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/enable-oncall-ical-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.10": {
+    "message": "Disable the iCal feed for an on-call schedule",
+    "description": "The label for the doc item 'Disable the iCal feed for an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/disable-oncall-ical-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.23.11": {
+    "message": "Rotate the iCal feed secret for an on-call schedule",
+    "description": "The label for the doc item 'Rotate the iCal feed secret for an on-call schedule' in sidebar 'tutorialSidebar', linking to the doc api/rotate-oncall-ical-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.24.0": {
+    "message": "List escalation policies",
+    "description": "The label for the doc item 'List escalation policies' in sidebar 'tutorialSidebar', linking to the doc api/list-escalation-policies"
+  },
+  "sidebar.tutorialSidebar.doc.api.24.1": {
+    "message": "Create an escalation policy",
+    "description": "The label for the doc item 'Create an escalation policy' in sidebar 'tutorialSidebar', linking to the doc api/create-escalation-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.24.2": {
+    "message": "Get an escalation policy",
+    "description": "The label for the doc item 'Get an escalation policy' in sidebar 'tutorialSidebar', linking to the doc api/get-escalation-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.24.3": {
+    "message": "Update an escalation policy",
+    "description": "The label for the doc item 'Update an escalation policy' in sidebar 'tutorialSidebar', linking to the doc api/update-escalation-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.24.4": {
+    "message": "Delete an escalation policy",
+    "description": "The label for the doc item 'Delete an escalation policy' in sidebar 'tutorialSidebar', linking to the doc api/delete-escalation-policy"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.0": {
+    "message": "Create a new organization",
+    "description": "The label for the doc item 'Create a new organization' in sidebar 'tutorialSidebar', linking to the doc api/create-org"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.1": {
+    "message": "Update the organization profile",
+    "description": "The label for the doc item 'Update the organization profile' in sidebar 'tutorialSidebar', linking to the doc api/update-org-profile"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.2": {
+    "message": "Delete an organization",
+    "description": "The label for the doc item 'Delete an organization' in sidebar 'tutorialSidebar', linking to the doc api/delete-org"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.3": {
+    "message": "Upload the organization logo",
+    "description": "The label for the doc item 'Upload the organization logo' in sidebar 'tutorialSidebar', linking to the doc api/upload-org-logo"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.4": {
+    "message": "Clear the organization logo",
+    "description": "The label for the doc item 'Clear the organization logo' in sidebar 'tutorialSidebar', linking to the doc api/delete-org-logo"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.5": {
+    "message": "List organization parameters",
+    "description": "The label for the doc item 'List organization parameters' in sidebar 'tutorialSidebar', linking to the doc api/list-org-parameters"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.6": {
+    "message": "Get an organization parameter",
+    "description": "The label for the doc item 'Get an organization parameter' in sidebar 'tutorialSidebar', linking to the doc api/get-org-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.7": {
+    "message": "Create or rotate an organization parameter",
+    "description": "The label for the doc item 'Create or rotate an organization parameter' in sidebar 'tutorialSidebar', linking to the doc api/set-org-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.8": {
+    "message": "Delete an organization parameter",
+    "description": "The label for the doc item 'Delete an organization parameter' in sidebar 'tutorialSidebar', linking to the doc api/delete-org-parameter"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.9": {
+    "message": "Get organization settings",
+    "description": "The label for the doc item 'Get organization settings' in sidebar 'tutorialSidebar', linking to the doc api/get-org-settings"
+  },
+  "sidebar.tutorialSidebar.doc.api.25.10": {
+    "message": "Update organization settings",
+    "description": "The label for the doc item 'Update organization settings' in sidebar 'tutorialSidebar', linking to the doc api/update-org-settings"
+  },
+  "sidebar.tutorialSidebar.doc.api.26.0": {
+    "message": "List pending invitations",
+    "description": "The label for the doc item 'List pending invitations' in sidebar 'tutorialSidebar', linking to the doc api/list-invitations"
+  },
+  "sidebar.tutorialSidebar.doc.api.26.1": {
+    "message": "Create an invitation",
+    "description": "The label for the doc item 'Create an invitation' in sidebar 'tutorialSidebar', linking to the doc api/create-invitation"
+  },
+  "sidebar.tutorialSidebar.doc.api.26.2": {
+    "message": "Revoke a pending invitation",
+    "description": "The label for the doc item 'Revoke a pending invitation' in sidebar 'tutorialSidebar', linking to the doc api/delete-invitation"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.0": {
+    "message": "List the caller's own membership requests",
+    "description": "The label for the doc item 'List the caller's own membership requests' in sidebar 'tutorialSidebar', linking to the doc api/list-my-membership-requests"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.1": {
+    "message": "Request to join an organization",
+    "description": "The label for the doc item 'Request to join an organization' in sidebar 'tutorialSidebar', linking to the doc api/create-membership-request"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.2": {
+    "message": "Cancel one of the caller's membership requests",
+    "description": "The label for the doc item 'Cancel one of the caller's membership requests' in sidebar 'tutorialSidebar', linking to the doc api/cancel-membership-request"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.3": {
+    "message": "List an organization's membership requests",
+    "description": "The label for the doc item 'List an organization's membership requests' in sidebar 'tutorialSidebar', linking to the doc api/list-org-membership-requests"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.4": {
+    "message": "Approve a membership request",
+    "description": "The label for the doc item 'Approve a membership request' in sidebar 'tutorialSidebar', linking to the doc api/approve-membership-request"
+  },
+  "sidebar.tutorialSidebar.doc.api.27.5": {
+    "message": "Reject a membership request",
+    "description": "The label for the doc item 'Reject a membership request' in sidebar 'tutorialSidebar', linking to the doc api/reject-membership-request"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.0": {
+    "message": "Get resolved entitlements for an organization",
+    "description": "The label for the doc item 'Get resolved entitlements for an organization' in sidebar 'tutorialSidebar', linking to the doc api/get-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.1": {
+    "message": "Replace an organization's entitlements",
+    "description": "The label for the doc item 'Replace an organization's entitlements' in sidebar 'tutorialSidebar', linking to the doc api/set-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.2": {
+    "message": "Partially update an organization's entitlements",
+    "description": "The label for the doc item 'Partially update an organization's entitlements' in sidebar 'tutorialSidebar', linking to the doc api/patch-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.3": {
+    "message": "List entitlement change audits",
+    "description": "The label for the doc item 'List entitlement change audits' in sidebar 'tutorialSidebar', linking to the doc api/list-entitlements-audits"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.4": {
+    "message": "List organizations with their resolved entitlements (super admin)",
+    "description": "The label for the doc item 'List organizations with their resolved entitlements (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/list-admin-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.5": {
+    "message": "Get one organization's entitlements and audit trail (super admin)",
+    "description": "The label for the doc item 'Get one organization's entitlements and audit trail (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/get-admin-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.6": {
+    "message": "Write an organization's entitlements as an admin override (super admin)",
+    "description": "The label for the doc item 'Write an organization's entitlements as an admin override (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/set-admin-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.28.7": {
+    "message": "Release an organization back to billing (super admin)",
+    "description": "The label for the doc item 'Release an organization back to billing (super admin)' in sidebar 'tutorialSidebar', linking to the doc api/release-admin-entitlements"
+  },
+  "sidebar.tutorialSidebar.doc.api.29.0": {
+    "message": "List stored files",
+    "description": "The label for the doc item 'List stored files' in sidebar 'tutorialSidebar', linking to the doc api/list-files"
+  },
+  "sidebar.tutorialSidebar.doc.api.29.1": {
+    "message": "Get file metadata",
+    "description": "The label for the doc item 'Get file metadata' in sidebar 'tutorialSidebar', linking to the doc api/get-file"
+  },
+  "sidebar.tutorialSidebar.doc.api.29.2": {
+    "message": "Delete a file",
+    "description": "The label for the doc item 'Delete a file' in sidebar 'tutorialSidebar', linking to the doc api/delete-file"
+  },
+  "sidebar.tutorialSidebar.doc.api.29.3": {
+    "message": "Download file content",
+    "description": "The label for the doc item 'Download file content' in sidebar 'tutorialSidebar', linking to the doc api/download-file"
+  },
+  "sidebar.tutorialSidebar.doc.api.30.0": {
+    "message": "List email suppressions",
+    "description": "The label for the doc item 'List email suppressions' in sidebar 'tutorialSidebar', linking to the doc api/list-email-suppressions"
+  },
+  "sidebar.tutorialSidebar.doc.api.30.1": {
+    "message": "Remove an email suppression (re-subscribe)",
+    "description": "The label for the doc item 'Remove an email suppression (re-subscribe)' in sidebar 'tutorialSidebar', linking to the doc api/delete-email-suppression"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.0": {
+    "message": "View an organization's default public status page",
+    "description": "The label for the doc item 'View an organization's default public status page' in sidebar 'tutorialSidebar', linking to the doc api/view-default-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.1": {
+    "message": "View a public status page",
+    "description": "The label for the doc item 'View a public status page' in sidebar 'tutorialSidebar', linking to the doc api/view-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.2": {
+    "message": "Lightweight status summary for a status page",
+    "description": "The label for the doc item 'Lightweight status summary for a status page' in sidebar 'tutorialSidebar', linking to the doc api/view-status-page-summary"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.3": {
+    "message": "SVG badge for a status page's overall status",
+    "description": "The label for the doc item 'SVG badge for a status page's overall status' in sidebar 'tutorialSidebar', linking to the doc api/get-status-page-badge"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.4": {
+    "message": "Embeddable live status widget script",
+    "description": "The label for the doc item 'Embeddable live status widget script' in sidebar 'tutorialSidebar', linking to the doc api/get-embed-widget-v-1"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.5": {
+    "message": "Public incident history for a status page",
+    "description": "The label for the doc item 'Public incident history for a status page' in sidebar 'tutorialSidebar', linking to the doc api/view-public-status-page-incidents"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.6": {
+    "message": "Atom feed of a status page's status-update timeline",
+    "description": "The label for the doc item 'Atom feed of a status page's status-update timeline' in sidebar 'tutorialSidebar', linking to the doc api/status-page-feed"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.7": {
+    "message": "Web app manifest of a status page",
+    "description": "The label for the doc item 'Web app manifest of a status page' in sidebar 'tutorialSidebar', linking to the doc api/status-page-manifest"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.8": {
+    "message": "Unlock a password-protected status page",
+    "description": "The label for the doc item 'Unlock a password-protected status page' in sidebar 'tutorialSidebar', linking to the doc api/unlock-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.9": {
+    "message": "Unlock an organization's password-protected default status page",
+    "description": "The label for the doc item 'Unlock an organization's password-protected default status page' in sidebar 'tutorialSidebar', linking to the doc api/unlock-default-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.10": {
+    "message": "List status pages",
+    "description": "The label for the doc item 'List status pages' in sidebar 'tutorialSidebar', linking to the doc api/list-status-pages"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.11": {
+    "message": "Create a status page",
+    "description": "The label for the doc item 'Create a status page' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.12": {
+    "message": "Get a status page",
+    "description": "The label for the doc item 'Get a status page' in sidebar 'tutorialSidebar', linking to the doc api/get-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.13": {
+    "message": "Update a status page",
+    "description": "The label for the doc item 'Update a status page' in sidebar 'tutorialSidebar', linking to the doc api/update-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.14": {
+    "message": "Delete a status page",
+    "description": "The label for the doc item 'Delete a status page' in sidebar 'tutorialSidebar', linking to the doc api/delete-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.15": {
+    "message": "Mint or regenerate a status page's kiosk (TV mode) token",
+    "description": "The label for the doc item 'Mint or regenerate a status page's kiosk (TV mode) token' in sidebar 'tutorialSidebar', linking to the doc api/generate-status-page-kiosk-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.16": {
+    "message": "Revoke a status page's kiosk token",
+    "description": "The label for the doc item 'Revoke a status page's kiosk token' in sidebar 'tutorialSidebar', linking to the doc api/revoke-status-page-kiosk-token"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.17": {
+    "message": "Verify a status page's custom domain",
+    "description": "The label for the doc item 'Verify a status page's custom domain' in sidebar 'tutorialSidebar', linking to the doc api/verify-status-page-custom-domain"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.18": {
+    "message": "Edge-TLS custom-domain check (public)",
+    "description": "The label for the doc item 'Edge-TLS custom-domain check (public)' in sidebar 'tutorialSidebar', linking to the doc api/custom-domain-allowed"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.19": {
+    "message": "List sections of a status page",
+    "description": "The label for the doc item 'List sections of a status page' in sidebar 'tutorialSidebar', linking to the doc api/list-status-page-sections"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.20": {
+    "message": "Create a section",
+    "description": "The label for the doc item 'Create a section' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page-section"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.21": {
+    "message": "Reorder the sections of a status page",
+    "description": "The label for the doc item 'Reorder the sections of a status page' in sidebar 'tutorialSidebar', linking to the doc api/reorder-status-page-sections"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.22": {
+    "message": "Get a section",
+    "description": "The label for the doc item 'Get a section' in sidebar 'tutorialSidebar', linking to the doc api/get-status-page-section"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.23": {
+    "message": "Update a section",
+    "description": "The label for the doc item 'Update a section' in sidebar 'tutorialSidebar', linking to the doc api/update-status-page-section"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.24": {
+    "message": "Delete a section",
+    "description": "The label for the doc item 'Delete a section' in sidebar 'tutorialSidebar', linking to the doc api/delete-status-page-section"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.25": {
+    "message": "List resources of a section",
+    "description": "The label for the doc item 'List resources of a section' in sidebar 'tutorialSidebar', linking to the doc api/list-status-page-resources"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.26": {
+    "message": "Add a check as a resource to a section",
+    "description": "The label for the doc item 'Add a check as a resource to a section' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page-resource"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.27": {
+    "message": "Add several checks to a section at once",
+    "description": "The label for the doc item 'Add several checks to a section at once' in sidebar 'tutorialSidebar', linking to the doc api/bulk-create-status-page-resources"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.28": {
+    "message": "Reorder the resources of a section",
+    "description": "The label for the doc item 'Reorder the resources of a section' in sidebar 'tutorialSidebar', linking to the doc api/reorder-status-page-resources"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.29": {
+    "message": "Update a resource",
+    "description": "The label for the doc item 'Update a resource' in sidebar 'tutorialSidebar', linking to the doc api/update-status-page-resource"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.30": {
+    "message": "Remove a resource from a section",
+    "description": "The label for the doc item 'Remove a resource from a section' in sidebar 'tutorialSidebar', linking to the doc api/delete-status-page-resource"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.31": {
+    "message": "List subscribers of a status page",
+    "description": "The label for the doc item 'List subscribers of a status page' in sidebar 'tutorialSidebar', linking to the doc api/list-status-page-subscribers"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.32": {
+    "message": "Subscribe an email address to a status page",
+    "description": "The label for the doc item 'Subscribe an email address to a status page' in sidebar 'tutorialSidebar', linking to the doc api/subscribe-to-status-page"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.33": {
+    "message": "Register a webhook or Slack delivery for a status page",
+    "description": "The label for the doc item 'Register a webhook or Slack delivery for a status page' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page-endpoint-subscriber"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.34": {
+    "message": "Remove a subscriber from a status page",
+    "description": "The label for the doc item 'Remove a subscriber from a status page' in sidebar 'tutorialSidebar', linking to the doc api/remove-status-page-subscriber"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.35": {
+    "message": "List the incident publications on a status page",
+    "description": "The label for the doc item 'List the incident publications on a status page' in sidebar 'tutorialSidebar', linking to the doc api/list-status-page-incidents"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.36": {
+    "message": "Publish a hand-written incident on a status page",
+    "description": "The label for the doc item 'Publish a hand-written incident on a status page' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.37": {
+    "message": "Get one incident publication with its narrative",
+    "description": "The label for the doc item 'Get one incident publication with its narrative' in sidebar 'tutorialSidebar', linking to the doc api/get-status-page-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.38": {
+    "message": "Edit a publication's title, severity or state",
+    "description": "The label for the doc item 'Edit a publication's title, severity or state' in sidebar 'tutorialSidebar', linking to the doc api/update-status-page-incident"
+  },
+  "sidebar.tutorialSidebar.doc.api.31.39": {
+    "message": "Append a narrative update to a published incident",
+    "description": "The label for the doc item 'Append a narrative update to a published incident' in sidebar 'tutorialSidebar', linking to the doc api/create-status-page-incident-update"
+  },
+  "sidebar.tutorialSidebar.doc.api.32.0": {
+    "message": "List status updates",
+    "description": "The label for the doc item 'List status updates' in sidebar 'tutorialSidebar', linking to the doc api/list-status-updates"
+  },
+  "sidebar.tutorialSidebar.doc.api.32.1": {
+    "message": "Create a status update",
+    "description": "The label for the doc item 'Create a status update' in sidebar 'tutorialSidebar', linking to the doc api/create-status-update"
+  },
+  "sidebar.tutorialSidebar.doc.api.32.2": {
+    "message": "Get a status update",
+    "description": "The label for the doc item 'Get a status update' in sidebar 'tutorialSidebar', linking to the doc api/get-status-update"
+  },
+  "sidebar.tutorialSidebar.doc.api.32.3": {
+    "message": "Update a status update",
+    "description": "The label for the doc item 'Update a status update' in sidebar 'tutorialSidebar', linking to the doc api/update-status-update"
+  },
+  "sidebar.tutorialSidebar.doc.api.32.4": {
+    "message": "Delete a status update",
+    "description": "The label for the doc item 'Delete a status update' in sidebar 'tutorialSidebar', linking to the doc api/delete-status-update"
+  },
+  "sidebar.tutorialSidebar.doc.api.33.0": {
+    "message": "Download a release asset for the agent self-update",
+    "description": "The label for the doc item 'Download a release asset for the agent self-update' in sidebar 'tutorialSidebar', linking to the doc api/download-agent-release"
+  },
+  "sidebar.tutorialSidebar.doc.api.34.0": {
+    "message": "Ask an agent to rotate its sealing key",
+    "description": "The label for the doc item 'Ask an agent to rotate its sealing key' in sidebar 'tutorialSidebar', linking to the doc api/rotate-agent-sealing-key"
+  }
+}

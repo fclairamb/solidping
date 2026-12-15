@@ -19,6 +19,7 @@ Agent instructions for every coding agent (Claude Code, Codex, Cursor, Copilot, 
   - The marketing site (`www.solidping.io`) is the separate `solidping-website` repo. Internal engineering notes live in `wiki/`.
   - Never put competitor comparisons in the docs site. They go in `wiki/competitors/` (one `{name}.md` each, indexed in `wiki/README.md`).
   - The only competitor-facing pages in `web/docs/` are the `migrate-from-*.md` import guides.
+  - Docs translations live in `web/docs/i18n/<locale>/` (hand-written pages only; API reference, changelog and internal stay English). Workflow, scripts and the `DOCS_LOCALES` build toggle: [`web/docs/i18n/README.md`](web/docs/i18n/README.md).
 
 ## Development workflow
 Laptop only: if a server already runs on port 4000, apply code changes directly (`make dev` / `make dev-test` hot-reload). Never stop or `pkill` that devloop: run anything else on another port and kill it by PID. `rtk` prefixes, the k8xp VPN and `gopass` are user-global setup, not part of the repo. The maintainer's dev instance (`solidping.k8xp.com`) and the prod fleet are operated from the private `k8xp` repo (`k8s/solidping/OPERATIONS.md`). When a git answer gates a decision (current branch, did a merge land), check it with plain `git`: `rtk git` has reported stale and even invented branch names. Sandboxes and Claude cloud sessions: see [Without Docker](#without-docker-cloud-sessions-ci-like-sandboxes).
