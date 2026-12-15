@@ -20,7 +20,7 @@ Probed with a fresh `git clone` of HEAD, no frontend build, no Docker, no `.env`
 
 | Finding | Fix |
 |---|---|
-| `go build ./...` failed: `//go:embed all:dash0res` (and `status0res`, `docsres`) matched no files because the directories are gitignored. | A tracked `.gitkeep` in each directory (ignore rule `dir/*` + `!dir/.gitkeep`) so the embed always resolves. `copy-dash0`, `copy-status0`, `copy-docs` keep it. |
+| `go build ./...` failed: `//go:embed all:dash0res` (and `status0res`) matched no files because the directories are gitignored. | A tracked `.gitkeep` in each directory (ignore rule `dir/*` + `!dir/.gitkeep`) so the embed always resolves. `copy-dash0` and `copy-status0` keep it. |
 | `go test ./...` needs placeholder bundles (CI creates them in a workflow step). | `make embed-placeholders` (`scripts/embed-placeholders.sh`, creates only missing files, mirrors the CI step). `make test` runs it first. |
 | The docs said `docker-compose up -d` first. | Not needed: `database.type` defaults to `sqlite`. See "Run the server" below. |
 | No single bootstrap. | `scripts/cloud-setup.sh`. |

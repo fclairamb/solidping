@@ -85,7 +85,7 @@ These are reported as warnings on the import preview; the check is still importe
   metric rather than a pass/fail condition.
 - **`len([BODY].path)` conditions** — no direct equivalent.
 - **`alerts:`** — notification bindings are not imported. Wire up SolidPing
-  [integrations](/docs/features/incidents) after the import.
+  [integrations](/features/incidents) after the import.
 - **`external-endpoints:`** — Gatus push endpoints. Recreate them as SolidPing
   heartbeat checks.
 - **`client.insecure` / `client.ignore-redirect`** — SolidPing verifies certificates

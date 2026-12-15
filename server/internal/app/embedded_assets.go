@@ -47,9 +47,8 @@ func handleEmbeddedServeError(ctx context.Context, writer http.ResponseWriter, a
 //
 // A directory must answer **false**. `fs.Stat` happily succeeds on one, and the
 // callers here resolve request paths that routinely land on directories — "/"
-// maps to "dash0res", "/docs/features" to "docsres/features". Treating those as
-// hits is what breaks the SPA index fallback and the docs candidate walk, so the
-// directory check lives in the one helper every caller uses.
+// maps to "dash0res". Treating those as hits is what breaks the SPA index
+// fallback, so the directory check lives in the one helper every caller uses.
 func embeddedFileExists(fsys fs.FS, name string) bool {
 	info, err := fs.Stat(fsys, name)
 
@@ -80,7 +79,7 @@ func embeddedFileExists(fsys fs.FS, name string) bool {
 // Content-Length is set from the file's size, so responses stay
 // non-chunked and clients keep their progress bars. Any header the caller
 // already set (Cache-Control, and anything else) is preserved.
-func writeEmbeddedFile(writer http.ResponseWriter, fsys fs.FS, name, contentType string, status int) error {
+func writeEmbeddedFile(writer http.ResponseWriter, fsys fs.FS, name, contentType string) error {
 	file, err := fsys.Open(name)
 	if err != nil {
 		return err
@@ -114,7 +113,7 @@ func writeEmbeddedFile(writer http.ResponseWriter, fsys fs.FS, name, contentType
 
 	writer.Header().Set("Content-Type", contentType)
 	writer.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
-	writer.WriteHeader(status)
+	writer.WriteHeader(http.StatusOK)
 
 	if len(head) > 0 {
 		if _, writeErr := writer.Write(head); writeErr != nil {

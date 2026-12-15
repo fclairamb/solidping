@@ -2442,18 +2442,13 @@ type ServerConfig struct {
 	// read via applyServerEnv (SP_CORS_ALLOWED_ORIGINS /
 	// SP_SERVER_CORS_ALLOWED_ORIGINS, comma-separated), not the auto env loader.
 	CORSAllowedOrigins []string `koanf:"-"`
-	// DocsHost is the Host header that serves the embedded docs site (docsres)
-	// at the host root, e.g. "docs.solidping.io". Empty disables host-served
-	// docs. Multi-word koanf key → read via applyServerEnv (SP_DOCS_HOST /
+	// DocsHost is the host of the documentation site, e.g. "docs.solidping.io".
+	// The documentation is a separate static site, not part of the binary:
+	// /docs/<page> (and /llms.txt, /llms-full.txt) answer with a permanent
+	// redirect to https://<DocsHost>/<page>. Empty disables the redirect, and
+	// those paths answer 404. The host is also refused as a status page custom
+	// domain. Multi-word koanf key → read via applyServerEnv (SP_DOCS_HOST /
 	// SP_SERVER_DOCS_HOST), not the auto env loader.
-	//
-	// This is a runtime setting, but the docs bundle also carries a *build-time*
-	// copy of the same list: web/docs's SP_DOCS_HOSTS (customFields.docsHosts)
-	// tells the generated API reference which hosts serve docs but not the API,
-	// so its Base URL control does not advertise a host that redirects API paths
-	// away. Changing SP_DOCS_HOST on a prebuilt binary does not update that
-	// bundle — self-hosters who want their own docs host handled there have to
-	// rebuild the docs site with SP_DOCS_HOSTS set to match.
 	DocsHost string `koanf:"docs_host"`
 	// CustomDomainCNAMETarget is the hostname customers point their status-page
 	// CNAME at (e.g. "cname.solidping.io"). Empty derives it from the host of
