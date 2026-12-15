@@ -41,7 +41,7 @@ func loadOpenAPIPaths(t *testing.T) openAPIPathIndex {
 // spec 2026-08-21-07 added onto the published API surface.
 //
 // This is not a tidiness test. `server/pkg/client` is GENERATED from this file
-// and `solidping-docs/docs/api/*` is rendered from it, so an endpoint the server
+// and `web/docs/docs/api/*` is rendered from it, so an endpoint the server
 // serves but the spec omits is an endpoint no generated client can call and no
 // reader of the API reference knows exists. The feature shipped once in exactly
 // that state: the subscribers path declared only `get`, so the operator-side

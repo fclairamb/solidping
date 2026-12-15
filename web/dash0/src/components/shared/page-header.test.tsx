@@ -62,7 +62,7 @@ describe("PageHeader", () => {
 });
 
 // The docs link (docs-link.tsx) is opt-in per page through `docsHref`: a page
-// that passes one gets a small icon link into the docs site, a page
+// that passes one gets a small icon link into the embedded docs site, a page
 // that does not gets nothing. Which page passes which href is pinned by
 // src/docs-links.test.ts.
 describe("PageHeader docs link", () => {

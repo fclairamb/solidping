@@ -6485,7 +6485,7 @@ paths:
   # v2) is intentionally NOT documented here — OpenAPI 3 cannot model a
   # WebSocket endpoint. Full protocol documentation (handshake, message
   # table, close codes, a websocat example) lives in prose at
-  # solidping-docs/docs/features/live-updates.md, with a pointer from
+  # web/docs/docs/features/live-updates.md, with a pointer from
   # wiki/api-specification/results-incidents.md.
 
   # Member APIs

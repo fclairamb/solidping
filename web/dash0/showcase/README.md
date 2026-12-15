@@ -1,7 +1,7 @@
 # Showcase media pipeline
 
 Produces every published picture of SolidPing: the screen recording on the docs
-[Tour page](https://github.com/fclairamb/solidping-docs/blob/main/docs/tour.mdx), the video at the top of the root
+[Tour page](../../docs/docs/tour.mdx), the video at the top of the root
 [`README.md`](../../../README.md), and the three stills both of them embed.
 
 Two sources go in — a `vhs` render of the published `docker run` one-liner
@@ -355,7 +355,7 @@ moves, so the README and the Tour page finally show the same cut.
 To refresh it after `make showcase`:
 
 1. Open a GitHub issue or issue comment in this repo and drag
-   `solidping-docs/static/showcase/setup-to-first-result.h264.mp4` into the body.
+   `web/docs/static/showcase/setup-to-first-result.h264.mp4` into the body.
    Only `.mp4`, `.mov` and `.webm` are accepted, H.264 is the safest codec, and
    the cap is 10 MB on a free plan.
 2. Wait for the upload to finish. The body is replaced by a
@@ -452,7 +452,7 @@ every synthesised frame. The recording stays at its native 25 fps.
 ## Feature stills: MQTT listening
 
 `specs/mqtt-listening.showcase.ts` films the stills of the docs guide
-[Alert when an MQTT topic goes silent](https://github.com/fclairamb/solidping-docs/blob/main/docs/guides/mqtt-silent-topic.md).
+[Alert when an MQTT topic goes silent](../../docs/docs/guides/mqtt-silent-topic.md).
 It is a separate capture, with its own target:
 
 ```bash
@@ -484,7 +484,7 @@ E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
   sidebar ends in `-dirty`.
 - `postprocess.ts --feature-stills mqtt-listening` publishes every
   `mqtt-listening-*.png` of `output/stills/` to
-  `solidping-docs/static/showcase/mqtt-listening/`, at half the 2× size they were
+  `web/docs/static/showcase/mqtt-listening/`, at half the 2× size they were
   captured at (the capture also films the phone layout, so there is no single
   frame size) and on a 256 colour palette: about 90 KB a still instead of 200,
   with no visible difference on a flat UI. A still nobody embeds is deleted
@@ -495,10 +495,10 @@ E2E_BASE_URL=http://localhost:4321/d/ make showcase-mqtt-listening
 | Path | Committed? | What |
 |---|---|---|
 | `showcase/output/` | **no** (git-ignored) | Raw `.webm`, vhs frames, cue lists, caption PNGs, both masters, all pipeline scratch |
-| `solidping-docs/static/showcase/setup-to-first-result.mp4` | yes | The cut, AV1 |
-| `solidping-docs/static/showcase/setup-to-first-result.h264.mp4` | yes | The same cut in H.264, for browsers without AV1 |
-| `solidping-docs/static/showcase/0*.png` | yes | Stills embedded in the Tour page |
-| `solidping-docs/static/showcase/mqtt-listening/*.png` | yes | Stills of the MQTT listening capture, embedded in the guide "Alert when an MQTT topic goes silent" |
+| `web/docs/static/showcase/setup-to-first-result.mp4` | yes | The cut, AV1 |
+| `web/docs/static/showcase/setup-to-first-result.h264.mp4` | yes | The same cut in H.264, for browsers without AV1 |
+| `web/docs/static/showcase/0*.png` | yes | Stills embedded in the Tour page |
+| `web/docs/static/showcase/mqtt-listening/*.png` | yes | Stills of the MQTT listening capture, embedded in the guide "Alert when an MQTT topic goes silent" |
 | `github.com/user-attachments/assets/…` | **not in the repo** | What GitHub plays at the top of the root README — uploaded by hand, see "Refreshing the README video" |
 | `res/screenshots/check*.png`, `checks-list.png` | yes | The root README's screenshot table |
 
@@ -516,13 +516,13 @@ yet — this note is the hand-off, and this repo does not touch it.
 
 Committed asset paths in this repo (`solidping`):
 
-- `solidping-docs/static/showcase/setup-to-first-result.mp4` — AV1 recording of the
+- `web/docs/static/showcase/setup-to-first-result.mp4` — AV1 recording of the
   whole flow, `docker run` to the first results
-- `solidping-docs/static/showcase/setup-to-first-result.h264.mp4` — the H.264 twin of
+- `web/docs/static/showcase/setup-to-first-result.h264.mp4` — the H.264 twin of
   the same cut
-- `solidping-docs/static/showcase/01-checks-list.png`
-- `solidping-docs/static/showcase/02-check-form-filled.png`
-- `solidping-docs/static/showcase/03-check-detail.png`
+- `web/docs/static/showcase/01-checks-list.png`
+- `web/docs/static/showcase/02-check-form-filled.png`
+- `web/docs/static/showcase/03-check-detail.png`
 
 Served (from the embedded docs build) at `/docs/showcase/<file>`, e.g.
 <https://solidping.io/docs/showcase/setup-to-first-result.mp4>.
@@ -532,7 +532,7 @@ Served (from the embedded docs build) at `/docs/showcase/<file>`, e.g.
 1. Copy the refreshed files into `static/img/showcase/` (or point at the served
    URLs above — the source of truth is this repo either way).
 2. Give the homepage `<video>` two `<source>` children, AV1 first, exactly as
-   `solidping-docs/docs/tour.mdx` now does — otherwise Safari without an AV1 hardware
+   `web/docs/docs/tour.mdx` now does — otherwise Safari without an AV1 hardware
    decoder shows the fallback text instead of the demo.
 3. Stop hard-coding *"A 18-second setup"* in the caption
    (`src/pages/index.tsx`). The duration changes with every re-cut — this one is

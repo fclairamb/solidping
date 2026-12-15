@@ -273,7 +273,7 @@ off the loopback it only has `watchEgress`, which judges response addresses
 and the host of every `Network.webSocketCreated` and poisons the session
 after the fact (spec 2026-11-19-04, scan finding AR3, also closes T3 for
 the proxied paths). User-facing summary:
-`solidping-docs/docs/configuration/egress-policy.md`.
+`web/docs/docs/configuration/egress-policy.md`.
 
 ## Where to look in the code
 

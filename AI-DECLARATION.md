@@ -51,7 +51,7 @@ record; the table above is derived from it, not from memory.
 - `implementation: auto` and `testing: auto` — an agent takes a spec to
   completion, tests included. Tests are written with the change, not after it,
   which is why the test tree is nearly as large as the code it covers.
-- `documentation: auto` — this file, the README, [`solidping-docs`](https://github.com/fclairamb/solidping-docs) and the
+- `documentation: auto` — this file, the README, [`web/docs`](web/docs) and the
   engineering [`wiki/`](wiki) are all AI-written under the same flow.
 - `review: assist` — a human is the reviewer of record and holds the merge
   button. [`.github/workflows/claude.yml`](.github/workflows/claude.yml)

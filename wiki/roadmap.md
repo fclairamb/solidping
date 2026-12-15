@@ -91,7 +91,7 @@ unprivileged TCP fallback cannot see intermediate routers at all and a hop
 table read without that context is a hop table read wrong. Per-check toggle,
 per-org default, per-org rate limit; the trace runs after the failing result is
 already reported and can never delay or fail an incident. Docs:
-`solidping-docs/docs/features/traceroute-diagnostics.md`.
+`web/docs/docs/features/traceroute-diagnostics.md`.
 
 **Follow-up 1, deliberately NOT built: a comparison trace on recovery.** The
 obvious next question after "where did the path break?" is "what changed when
@@ -141,7 +141,7 @@ design notes in `research/alerting-patterns.md` §5.
 
 ### 3.3 Terraform provider import fixes
 The provider lives out of tree (`fclairamb/terraform-provider-solidping`, v0.1.0 released
-2026-11-22, user docs at `solidping-docs/docs/terraform.md`); the API audit
+2026-11-22, user docs at `web/docs/docs/terraform.md`); the API audit
 (`terraform-provider-api-audit.md`) found 2 of 5 resources are slug-only and
 break `terraform import org/uid`. Fix the API gaps here, then verify the
 provider's published state.

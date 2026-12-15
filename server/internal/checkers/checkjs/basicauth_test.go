@@ -109,13 +109,13 @@ return { status: "up" };
 	r.Empty(session.basicAuths, "nothing must reach the session")
 }
 
-// TestBrowserBasicAuthRunsAgainstARealBrowser runs the documented
+// TestDocExampleBrowserBasicAuthRunsAgainstARealBrowser runs the documented
 // example against a real Chrome and a Basic-auth site: the right secrets are
 // `up`, wrong ones are `down` with an error naming the origin, and the
 // password appears nowhere in either result.
 //
 //nolint:paralleltest // mutates the process-wide browser settings
-func TestBrowserBasicAuthRunsAgainstARealBrowser(t *testing.T) {
+func TestDocExampleBrowserBasicAuthRunsAgainstARealBrowser(t *testing.T) {
 	settings, ok := liveBrowserSettings()
 	if !ok {
 		t.Skip("no browser available: set SP_CHECKERS_BROWSER_CDP_URL or install a local Chrome/Chromium")
@@ -125,18 +125,7 @@ func TestBrowserBasicAuthRunsAgainstARealBrowser(t *testing.T) {
 	t.Cleanup(func() { checkbrowser.Configure(previous) })
 	checkbrowser.Configure(settings)
 
-	// The example of the docs page features/javascript-checks.md (docs site,
-	// fclairamb/solidping-docs), copied here: nothing reads that page any more.
-	const script = `var page = browser.open();
-page.basicAuth(secrets.USER, secrets.PASSWORD);
-var nav = page.goto(env.BASE_URL + "/");
-if (!nav.ok) return { status: "down", output: { error: nav.error } };
-var heading = page.text("h1");
-if (!heading.ok || heading.text !== "welcome") {
-  return { status: "down", output: { heading: heading.text, error: heading.error } };
-}
-return { status: "up", metrics: { loadMs: nav.duration } };
-`
+	script := requireExample(t, extractJSExamples(t), "browser-basic-auth")
 
 	listener, err := net.Listen("tcp", "0.0.0.0:0") //nolint:noctx // fixture the browser must reach
 	require.NoError(t, err)

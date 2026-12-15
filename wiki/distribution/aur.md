@@ -14,7 +14,7 @@ Until then, Arch users install the same `solidping-bin` package from our own pac
 repository, [fclairamb/solidping-arch](https://github.com/fclairamb/solidping-arch)
 (GitHub Pages, signed, x86_64/aarch64/riscv64, bumped by Renovate on each release). It
 does not depend on `deploy/aur/`. Once the package is on the AUR, archive that repository
-and point the "Arch Linux" section of `solidping-docs/docs/installation/linux.md` at the AUR.
+and point the "Arch Linux" section of `web/docs/docs/installation/linux.md` at the AUR.
 
 ## Files
 
@@ -53,7 +53,7 @@ It doesn't need bumping in the repo: the release job renders the tag's version.
    commit, `git push origin master`.
 
 Once it is live, add an "Arch Linux (AUR)" section to
-`solidping-docs/docs/installation/linux.md` (`yay -S solidping-bin`, then
+`web/docs/docs/installation/linux.md` (`yay -S solidping-bin`, then
 `sudo systemctl enable --now solidping`).
 
 ## What breaks the package

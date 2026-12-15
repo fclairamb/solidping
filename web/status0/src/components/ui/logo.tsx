@@ -20,7 +20,7 @@ type LogoProps = {
  * from index.css (`.sp-logo`, `.sp-logo img`) rather than as an inline style on
  * the <img>: an inline declaration cannot be overridden by an operator's custom
  * stylesheet without `!important`, and replacing the logo purely in CSS is a
- * documented feature — see solidping-docs/docs/features/status-pages.md.
+ * documented feature — see web/docs/docs/features/status-pages.md.
  */
 export function Logo({ size = 32, variant = "mark", className }: LogoProps) {
   const base = import.meta.env.BASE_URL || "/";

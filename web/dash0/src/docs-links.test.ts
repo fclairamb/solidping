@@ -1,21 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 
 // Docs links (components/shared/docs-link.tsx) are wired only where a
 // genuinely relevant docs page exists, never as a forced link to /docs/intro.
 // PageHeader rendering a `docsHref` as a link is pinned by
 // components/shared/page-header.test.tsx; this file pins WHICH page links
-// WHERE. The docs site is the fclairamb/solidping-docs repository: nothing
-// here checks that a linked page exists there, so check it by hand when adding
-// a link. The per-type check detail link is exercised in the browser by
-// e2e/docs-links.spec.ts.
+// WHERE, and that every docs path the dashboard links to is a real page of the
+// docs site (web/docs/docs). The per-type check detail link is pinned by
+// server/internal/checkers/registry/docs_anchor_test.go and exercised in the
+// browser by e2e/docs-links.spec.ts.
 
 const SRC = __dirname;
 const ROUTES = join(SRC, "routes");
+const DOCS = join(SRC, "..", "..", "docs", "docs");
 
 function read(path: string): string {
   return readFileSync(join(ROUTES, path), "utf8");
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...sourceFiles(path));
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+      out.push(path);
+    }
+  }
+  return out;
 }
 
 describe("docs links per page", () => {
@@ -59,4 +73,34 @@ describe("docs links per page", () => {
       expect(source, file).not.toContain("DocsLink");
     }
   });
+});
+
+describe("docs link targets", () => {
+  // Generated at docs build time rather than written as markdown (see the
+  // root AGENTS.md "Docs site" section).
+  const GENERATED = new Set(["/docs/api", "/docs/changelog"]);
+
+  const links = new Map<string, string>();
+  for (const file of sourceFiles(SRC)) {
+    const source = readFileSync(file, "utf8");
+    for (const match of source.matchAll(/["'`](\/docs\/[^"'`$#]*)/g)) {
+      links.set(match[1].replace(/\/$/, ""), relative(SRC, file));
+    }
+  }
+
+  it("finds the dashboard's docs links", () => {
+    // Anti-vacuity: an extraction regex that matched nothing would pass below.
+    expect(links.size).toBeGreaterThan(10);
+  });
+
+  for (const [link, file] of links) {
+    it(`${link} (${file}) is a page of the docs site`, () => {
+      if (GENERATED.has(link)) return;
+      const path = join(DOCS, link.replace(/^\/docs\//, ""));
+      const exists = [".md", ".mdx", "/index.md", "/index.mdx"].some((ext) =>
+        existsSync(path + ext),
+      );
+      expect(exists, `${link} has no markdown under web/docs/docs`).toBe(true);
+    });
+  }
 });

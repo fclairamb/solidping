@@ -25,7 +25,7 @@ concurrency:
 jobs:
   # Wiki-only pull requests build and test nothing: wiki/ holds internal
   # engineering notes and is not an input to any build (the published docs site
-  # is the fclairamb/solidping-docs repository). Running the full pipeline for them costs a
+  # is web/docs/, which is separate). Running the full pipeline for them costs a
   # ~28-minute E2E run to prove that prose did not break Go, so detect that case
   # once here and let every build job skip on it.
   #
@@ -523,13 +523,43 @@ jobs:
           path: web/status0/dist
           retention-days: 1
 
-  deploy-templates:
-    name: Deploy templates
+  docs:
+    name: Docs Build
     runs-on: ubuntu-26.04
     needs: [changes]
     if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    defaults:
+      run:
+        working-directory: web/docs
     steps:
       - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install dependencies
+        run: bun install
+
+      # Scoped to ./src on purpose, same as the status0 job: a bare `bun test`
+      # would also collect anything under build/ or node_modules.
+      - name: Run unit tests
+        run: bun run test:unit
+
+      # `bun run build` runs gen-api-docs first, generating the API reference
+      # from ../../server/internal/app/openapi/openapi.yaml (same repo).
+      # onBrokenLinks is "throw", so a broken doc link fails the build here.
+      - name: Build
+        run: bun run build
+
+      - name: Upload docs dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-dist
+          path: web/docs/build
+          retention-days: 1
 
       # deploy/coolify/solidping.yaml is embedded verbatim in
       # installation/coolify.md, so a malformed file must fail CI here rather
@@ -1462,7 +1492,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-26.04
-    needs: [changes, backend-lint, backend-postgres, dash0, status0, deploy-templates, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
+    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
     if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Verify no failures
@@ -1610,7 +1640,7 @@ jobs:
 
       # Fixed, version-free names — the same shape the server binaries use
       # (server-release below): these are the exact URLs the install docs
-      # reference (solidping-docs/docs/cli.md), so releases/latest/download/<name>
+      # reference (web/docs/docs/cli.md), so releases/latest/download/<name>
       # is a stable contract no matter which version is latest. Until spec
       # 2026-09-11-04 a release published ZERO assets, so
       # `sp checks validate config.yaml` — the validator the docs point at —
@@ -1880,7 +1910,7 @@ jobs:
           ls -l "dist/${NAME}-src.tar.gz"
 
       # Fixed, version-free names: these are the exact URLs the install docs
-      # already reference (solidping-docs/docs/installation/{linux,windows}.md), so
+      # already reference (web/docs/docs/installation/{linux,windows}.md), so
       # releases/latest/download/<name> is a stable contract no matter which
       # version is latest. Compressed only, never a bare executable (spec
       # 2026-09-25-08) — unlike `sp`, whose audience (CI jobs) pins versions,

@@ -1,5 +1,5 @@
 // checkTypeDocsAnchors maps each monitorable check type to its explicit
-// heading anchor in solidping-docs/docs/features/check-types.md
+// heading anchor in web/docs/docs/features/check-types.md
 // (`### Heading {#anchor}`). Anchors are pinned to the slug Docusaurus
 // auto-generated for that heading *before* the ID was pinned, computed with
 // the actual `github-slugger` package so already-published deep links keep
@@ -20,9 +20,9 @@
 // of truth for "which check types exist".
 //
 // KEEP THIS IN SYNC with the check-type registry
-// (server/internal/checkers/checkerdef/types.go) and the markdown headings of
-// the docs page (fclairamb/solidping-docs). Nothing checks it any more: the
-// docs are a separate repository.
+// (server/internal/checkers/checkerdef/types.go) and the markdown headings.
+// server/internal/checkers/registry/docs_anchor_test.go fails the build if
+// this map drifts from either.
 export const checkTypeDocsAnchors: Partial<Record<string, string>> = {
   http: "httphttps",
   tcp: "tcp",

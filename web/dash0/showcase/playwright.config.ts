@@ -39,7 +39,7 @@ export default defineConfig({
   reporter: [["list"]],
 
   // Raw Playwright artifacts (videos, traces) land here. Git-ignored — only
-  // the post-processed assets under solidping-docs/static/showcase/ are committed.
+  // the post-processed assets under web/docs/static/showcase/ are committed.
   outputDir: "./output/run",
 
   use: {

@@ -3,7 +3,7 @@
 A real organization, user and check catalogue on a real instance, signed into with
 one click (or one link) so an evaluator can see SolidPing work before installing
 anything. Off by default (`SP_DEMO_ENABLED`); user-facing configuration is in
-[solidping-docs → Public Live Demo](https://github.com/fclairamb/solidping-docs/blob/main/docs/configuration/index.md).
+[web/docs → Public Live Demo](../../web/docs/docs/configuration/index.md).
 
 Introduced by spec `2026-09-06-02-public-live-demo-account.md`; the deep-link and
 own-check-edit fixes by `2026-09-07-02-demo-deep-link-and-own-check-edit.md`.

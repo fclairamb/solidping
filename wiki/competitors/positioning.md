@@ -146,7 +146,7 @@ ships a Kuma importer, a Railway one-click and a signed Helm chart.
 What it does not have is the combination: its agent is one vantage point, and
 multi-region lives only in the paid cloud. SolidPing can pin a check to several
 regions or private locations the customer runs and require `failQuorum` of them
-to fail before alerting (`solidping-docs/docs/features/region-placement.md`), self-hosted
+to fail before alerting (`web/docs/docs/features/region-placement.md`), self-hosted
 or on solidping.io, with 43 check types, on-call and MCP in the same binary. So the line to lead with narrows from
 "agents inside your network" to **"several vantage points you own, voting,
 self-hosted"**. Short version for copy: *your probes, your regions, your

@@ -563,6 +563,7 @@ memory endpoint. They belong to whoever owns those areas on this branch.
 | `make build-backend` | binary produced |
 | `make lint-back` (golangci-lint, whole module) | **0 issues** |
 | `make test` (`go test ./... -short`) | **all packages ok**, no failures |
+| `make build-docs` (Docusaurus, incl. the generated API reference) | success, 320 documents |
 | dash0 unit tests (`cd web/dash0 && bun run test:unit`) | **76 files / 1281 tests passed** |
 | dash0 Playwright (full suite) | 702 passed / 3 failed / 10 skipped — see above |
 

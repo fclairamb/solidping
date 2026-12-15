@@ -207,7 +207,7 @@ each message id is deduped so a Gateway RESUME replay cannot double-post.
 
 SolidPing does not register the application commands for you. Register a single
 `solidping` command with the sub-commands listed in the docs
-(`solidping-docs/docs/configuration/notifications.md`), or rely on mention commands,
+(`web/docs/docs/configuration/notifications.md`), or rely on mention commands,
 which need no registration at all.
 
 ## Troubleshooting

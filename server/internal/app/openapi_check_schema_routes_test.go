@@ -11,7 +11,7 @@ import (
 // TestOpenAPI_CheckConfigSchemaRoutesDocumented pins the two read-only schema
 // routes onto the published API surface (spec 2026-09-22-02).
 //
-// `server/pkg/client` is GENERATED from openapi.yaml and `solidping-docs/docs/api/*` is
+// `server/pkg/client` is GENERATED from openapi.yaml and `web/docs/docs/api/*` is
 // rendered from it, so a route the server serves but the spec omits is a route no
 // generated client can call and no reader of the API reference knows exists. For
 // these two that would defeat the point: the whole deliverable is a

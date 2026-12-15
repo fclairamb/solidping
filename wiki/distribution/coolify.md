@@ -3,7 +3,7 @@
 SolidPing's Coolify template is developed in this repo, at
 [`deploy/coolify/solidping.yaml`](../../deploy/coolify/solidping.yaml), and documented
 for direct use (Coolify's "Docker Compose Empty" import) at
-[`installation/coolify.md`](https://github.com/fclairamb/solidping-docs/blob/main/docs/installation/coolify.md). This page
+[`installation/coolify.md`](../../web/docs/docs/installation/coolify.md). This page
 covers the upstream catalog listing this template is destined for, which is blocked on
 a star count, not on work.
 
@@ -43,7 +43,7 @@ Coolify's catalog PR against `next` needs three things to land together:
    fork.
 3. **The docs PR**, `content/docs/services/solidping.mdx` against
    `coollabsio/coolify-docs` (a separate repository from the template PR) — adapted
-   from `solidping-docs/docs/installation/coolify.md`, trimmed to what Coolify's own docs
+   from `web/docs/docs/installation/coolify.md`, trimmed to what Coolify's own docs
    template expects. Link the two PRs to each other in their descriptions; Coolify's
    maintainers want both before merging either.
 

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,17 +15,20 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/agents"
+	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
 )
 
 // The agent protocol is public: third-party workers implement it from the
-// reference page internal/agent-websocket-protocol.md of the docs site
-// (fclairamb/solidping-docs) and from the JSON Schemas in schema/ (issue #1404).
-// These tests keep the schemas from drifting away from the Go frame types; the
-// reference page is updated by hand in the docs repository.
+// reference page web/docs/docs/internal/agent-websocket-protocol.md and from the JSON
+// Schemas in schema/ (issue #1404). These tests keep both from drifting away
+// from the Go frame types.
 //
 // Regenerate the schemas after a frame change:
 //
 //	UPDATE_GOLDEN=1 go test ./internal/agents/ -run TestProtocolSchemas
+
+// protocolDocPath is the public reference page, relative to this package.
+const protocolDocPath = "../../../web/docs/docs/internal/agent-websocket-protocol.md"
 
 const schemaIDBase = "https://solidping.io/schemas/agent-protocol/"
 
@@ -145,4 +150,78 @@ func TestProtocolSchemas(t *testing.T) {
 				path)
 		})
 	}
+}
+
+// TestProtocolDocCoversFrames fails when a frame type, a wire field or an error
+// code exists in the Go protocol but is not named in the public reference page.
+func TestProtocolDocCoversFrames(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	raw, err := os.ReadFile(protocolDocPath)
+	r.NoError(err)
+
+	doc := string(raw)
+
+	var names []string
+
+	names = append(names,
+		agents.MsgTypeEnroll, agents.MsgTypeClaim, agents.MsgTypeResult, agents.MsgTypeRotateKey,
+		agents.MsgTypeRotateKeyProof, agents.MsgTypeSetParameter,
+		agents.MsgTypeHello, agents.MsgTypeEnrolled, agents.MsgTypeJobs, agents.MsgTypeAck, agents.MsgTypeError,
+		agents.MsgTypeJobsAvailable, agents.MsgTypeUploadRequest, agents.MsgTypeTraceRequest, agents.MsgTypeUpgrade,
+		agents.MsgTypeRotateKeyChallenge, agents.MsgTypeRotateKeyRequest, agents.MsgTypeParameter,
+		agents.RotationInvalidKey, agents.RotationInProgress, agents.RotationWeakerKey,
+		agents.RotationDuplicateKey, agents.RotationNoChallenge, agents.RotationInvalidProof,
+		agents.RotationConflict, agents.SealingKeyClassicCode, agents.UnknownParameterCode,
+		agents.InvalidParameterCode, agents.RotateKeyCapability, agents.ParamMaxIdleSeconds,
+		agents.HeaderBootID, agents.HeaderSignatureVersion, agents.SealingKindHybrid,
+	)
+
+	for _, frame := range []any{
+		agents.ClientFrame{},
+		agents.ServerFrame{},
+		agents.AgentJob{},
+		agents.AgentJobTunnel{},
+		agents.TraceRequestFrame{},
+		agents.SealingFingerprints{},
+		checkerdef.Diagnostics{},
+	} {
+		names = append(names, jsonFieldNames(reflect.TypeOf(frame))...)
+	}
+
+	slices.Sort(names)
+	names = slices.Compact(names)
+
+	var missing []string
+
+	for _, name := range names {
+		// In prose (`name`) or as a key of a JSON example ("name":).
+		quoted := regexp.QuoteMeta(name)
+		pattern := regexp.MustCompile("`" + quoted + "`|\"" + quoted + "\":")
+		if !pattern.MatchString(doc) {
+			missing = append(missing, name)
+		}
+	}
+
+	r.Empty(missing, "%s does not mention these protocol names: document them", protocolDocPath)
+
+	// The versions the page quotes must be the current ones.
+	r.Contains(doc, "`"+agents.MinAgentVersion+"`", "update MinAgentVersion in %s", protocolDocPath)
+	r.Contains(doc, "`"+agents.MinSupportedAgentVersion+"`", "update MinSupportedAgentVersion in %s", protocolDocPath)
+}
+
+func jsonFieldNames(typ reflect.Type) []string {
+	names := make([]string, 0, typ.NumField())
+
+	for field := range typ.Fields() {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			continue
+		}
+
+		names = append(names, name)
+	}
+
+	return names
 }

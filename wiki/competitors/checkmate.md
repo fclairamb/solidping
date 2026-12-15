@@ -87,7 +87,7 @@ For recreating Checkmate monitors as SolidPing checks (support/migration aid):
 ## Migration notes
 
 No Checkmate importer exists (unlike Uptime Kuma, Gatus and Better Stack — see
-the published migration guides in `solidping-docs/docs/features/migrate-from-*.md`).
+the published migration guides in `web/docs/docs/features/migrate-from-*.md`).
 Checkmate has no config-file export the import framework could consume; adding
 an importer would mean reading their Mongo collections or their REST API. Until
 someone asks, manual recreation via the mapping table above (or a short loop

@@ -17,7 +17,7 @@
  *     the captions in, and write one **master** at 1280×800,
  *  6. derive everything published from that master: **AV1** (`libsvtav1`,
  *     tiny) and **H.264** (`libx264`, plays everywhere) into
- *     `solidping-docs/static/showcase/`, plus the three stills into
+ *     `web/docs/static/showcase/`, plus the three stills into
  *     `res/screenshots/` — which is what stops those from being hand-copied,
  *     as they were until spec 2026-09-16-05.
  *
@@ -77,12 +77,7 @@ const cuesDir = path.join(outputDir, "cues");
 const labelsDir = path.join(outputDir, "labels");
 const masterFile = path.join(outputDir, "master.mp4");
 const terminalSegment = path.join(outputDir, "terminal", "docker-run.mp4");
-// The docs site is the fclairamb/solidping-docs repository. Its checkout is
-// expected next to this one; SHOWCASE_DOCS_DIR points elsewhere.
-const docsRepoDir = process.env.SHOWCASE_DOCS_DIR
-  ? path.resolve(process.env.SHOWCASE_DOCS_DIR)
-  : path.resolve(showcaseDir, "../../../../solidping-docs");
-const publishDir = path.join(docsRepoDir, "static/showcase");
+const publishDir = path.resolve(showcaseDir, "../../docs/static/showcase");
 const screenshotsDir = path.resolve(showcaseDir, "../../../res/screenshots");
 /**
  * Where a non-English take's cut and stills are published: git-ignored,
@@ -788,7 +783,7 @@ function publishStill(src: string, dst: string, compact = false): string {
 
 /**
  * Publishes the stills of a feature capture: every `<feature>-*.png` of the
- * stills directory goes to `solidping-docs/static/showcase/<feature>/`, without the
+ * stills directory goes to `web/docs/static/showcase/<feature>/`, without the
  * prefix, at half the 2× size it was captured at and on a 256 colour palette.
  * Half rather than 1280×800, because a feature capture also films the phone
  * layout.
@@ -1173,8 +1168,8 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `showcase: done. Commit the assets under ${publishDir} (solidping-docs ` +
-      "repository) and res/screenshots/.",
+    "showcase: done. Commit the assets under web/docs/static/showcase/ and " +
+      "res/screenshots/.",
   );
   // Repo-relative, not cwd-relative: `make showcase-cut` runs this from
   // web/dash0, and "../docs/static/showcase/…" is not a path anyone can paste.

@@ -54,15 +54,15 @@ target, no local service, no extra privilege, no flaky third-party test server.
 5. Add constant to `checkerdef.CheckType`
 
 A check type that should not live in the core is a plugin instead (`x-` prefix, manifest in the
-operator's `plugins.dir`): see `internal/plugins` and `features/plugins.md` of the docs site (`fclairamb/solidping-docs`).
+operator's `plugins.dir`): see `internal/plugins` and `web/docs/docs/features/plugins.md`.
 6. Regenerate the config JSON Schemas: `go generate ./internal/checkers/schemas/...`, and commit
    `internal/checkers/schemas/<type>.json` (CI fails when they are stale). Never hand-edit one —
    a rule reflection cannot see goes on the config via `checkerdef.SchemaNoter` /
    `checkerdef.SchemaExclusiveGrouper`
 7. A type users do not pick (synthetic, system-created) sets `ExcludedFromTally` on its
    `CheckTypeMeta`. Otherwise the advertised count (`checkerdef.AdvertisedCheckTypeCount()`)
-   goes up by one: `registry/check_type_count_test.go` then fails on the README. Bump the
-   number in the docs site too (`fclairamb/solidping-docs`: nothing here checks it).
+   goes up by one: `registry/check_type_count_test.go` then fails and names every doc
+   (README, `web/docs/docs/**`, `web/docs/docusaurus.config.ts`) to bump.
 8. Run the lint and tests and fix any issues
 
 ## Config JSON Schemas

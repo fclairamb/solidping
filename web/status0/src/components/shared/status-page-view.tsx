@@ -686,7 +686,7 @@ export function StatusPageView({
           <div className="flex items-center gap-2.5">
             {/* `sp-logo` is added by <Logo> itself; `sp-page-name` here.
                 Both are documented custom-CSS hooks (public API) — see
-                solidping-docs/docs/features/status-pages.md. Do not rename. */}
+                web/docs/docs/features/status-pages.md. Do not rename. */}
             {page.logoUrl ? (
               /* An uploaded logo REPLACES the SolidPing mark rather than
                  sitting next to it — a status page wearing two logos reads as
@@ -950,7 +950,7 @@ export function StatusPageView({
 
             `sp-footer` / `sp-powered-by` / `sp-version` are documented
             custom-CSS hooks (public API) — see
-            solidping-docs/docs/features/status-pages.md. Do not rename. */}
+            web/docs/docs/features/status-pages.md. Do not rename. */}
         <div className="sp-footer mt-12 text-center text-xs text-muted-foreground flex flex-col items-center gap-1">
           {/* White label (spec 2026-08-21-07): `hideBranding` on the PUBLIC
               payload is already the AND of the org's `whiteLabel` entitlement

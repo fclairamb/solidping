@@ -242,7 +242,7 @@ alike. `sourceIp` / `userAgent` are withheld from non-admins on every event.
 Live update hint WebSocket (v2 — per-entity subscriptions; superseded the v1
 SSE stream endpoint). Not modelable in OpenAPI (WebSocket); full protocol —
 handshake, message table, close codes — documented in prose at
-`solidping-docs/docs/features/live-updates.md`. Summary:
+`web/docs/docs/features/live-updates.md`. Summary:
 
 - Registered **outside** the standard auth middleware (browsers can't send
   headers at WS-upgrade time): authenticates in-handler **before** the

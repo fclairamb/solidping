@@ -2,14 +2,15 @@ package registry_test
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/checkers/checkerdef"
@@ -34,23 +35,35 @@ func countMismatches(name, content string, want int) []string {
 	return out
 }
 
-// repoRoot resolves the repository root from this test file's own location,
-// independent of the working directory go test is invoked from.
-func repoRoot(t *testing.T) string {
+// scannedDocFiles lists the files (relative to root) that must carry the
+// advertised check-type count.
+func scannedDocFiles(t *testing.T, root string) []string {
 	t.Helper()
 
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok, "runtime.Caller failed")
+	files := []string{"README.md", filepath.Join("web", "docs", "docusaurus.config.ts")}
+	docs := filepath.Join(root, "web", "docs", "docs")
 
-	// This file lives at <root>/server/internal/checkers/registry/check_type_count_test.go.
-	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "..")
-}
+	err := filepath.WalkDir(docs, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
 
-// scannedDocFiles lists the files (relative to root) that must carry the
-// advertised check-type count. The docs site (fclairamb/solidping-docs) is a
-// separate repository and is bumped by hand.
-func scannedDocFiles() []string {
-	return []string{"README.md"}
+		// changelog.md is generated from the root CHANGELOG.md (history).
+		if ext := filepath.Ext(path); !d.IsDir() && (ext == ".md" || ext == ".mdx") &&
+			path != filepath.Join(docs, "changelog.md") {
+			rel, relErr := filepath.Rel(root, path)
+			if relErr != nil {
+				return relErr
+			}
+
+			files = append(files, rel)
+		}
+
+		return nil
+	})
+	require.NoError(t, err)
+
+	return files
 }
 
 func scanFiles(t *testing.T, root string, files []string, want int) []string {
@@ -72,7 +85,10 @@ func TestAdvertisedCheckTypeCountInDocs(t *testing.T) {
 	t.Parallel()
 
 	root := repoRoot(t)
-	files := scannedDocFiles()
+	files := scannedDocFiles(t, root)
+
+	require.Contains(t, files, "README.md")
+	require.NotContains(t, files, "CHANGELOG.md")
 
 	require.Empty(t, scanFiles(t, root, files, checkerdef.AdvertisedCheckTypeCount()),
 		"bump the number in these docs (or set ExcludedFromTally on the new type)")
@@ -168,11 +184,19 @@ func TestReadmeCheckTypeTableMatchesRegistry(t *testing.T) {
 	require.NoError(t, err)
 
 	rows := readmeCheckTypeRows(string(content))
+	anchors := headingAnchorsInDocs(t, root)
 
 	listed := make([]string, 0, len(rows))
 
 	for _, r := range rows {
 		listed = append(listed, r.checkType)
+
+		if r.page == "check-types" {
+			assert.True(t, anchors[r.anchor], "README links %s to missing check-types anchor #%s", r.checkType, r.anchor)
+		} else {
+			_, statErr := os.Stat(filepath.Join(root, "web", "docs", "docs", "features", r.page+".md"))
+			require.NoError(t, statErr, "README links %s to missing docs page %s", r.checkType, r.page)
+		}
 	}
 
 	want := make([]string, 0, checkerdef.AdvertisedCheckTypeCount())

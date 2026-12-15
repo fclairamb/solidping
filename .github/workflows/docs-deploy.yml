@@ -1,0 +1,67 @@
+name: Deploy docs
+
+# Publishes web/docs (Docusaurus) to GitHub Pages, served at
+# https://docs.solidping.io (web/docs/static/CNAME). The docs are not part of
+# the server binary: the server only redirects /docs/<page> there.
+#
+# Runs on a release tag, so the published docs describe the latest release and
+# not unreleased work on main (the API reference is generated from
+# server/internal/app/openapi/openapi.yaml and the changelog from CHANGELOG.md
+# at that tag). A wording fix that should not wait for a release is published
+# by running this workflow by hand on main.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancel one that is uploading.
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build docs
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: web/docs
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Generates the changelog page and the API reference, then builds.
+      # onBrokenLinks is "throw", so a broken link stops the deployment.
+      - name: Build
+        run: bun run build
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/docs/build
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

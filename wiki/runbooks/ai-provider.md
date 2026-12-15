@@ -1,6 +1,6 @@
 # AI provider for AI-authored js checks
 
-Spec 2026-10-03-07. Public docs: `solidping-docs/docs/features/ai-authored-checks.md`.
+Spec 2026-10-03-07. Public docs: `web/docs/docs/features/ai-authored-checks.md`.
 
 ## k8xp deployment (BytePlus ModelArk)
 

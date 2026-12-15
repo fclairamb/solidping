@@ -2,9 +2,9 @@
 
 The root [`CHANGELOG.md`](../../CHANGELOG.md) is maintained by release-please and is
 also the source for the public docs page at `/docs/changelog`
-([solidping-docs/scripts/gen-changelog.ts](../../solidping-docs/scripts/gen-changelog.ts) generates
-`solidping-docs/docs/changelog.md` from it at every docs build — see
-[solidping-docs/src/lib/changelog.ts](../../solidping-docs/src/lib/changelog.ts) for the transform
+([web/docs/scripts/gen-changelog.ts](../../web/docs/scripts/gen-changelog.ts) generates
+`web/docs/docs/changelog.md` from it at every docs build — see
+[web/docs/src/lib/changelog.ts](../../web/docs/src/lib/changelog.ts) for the transform
 itself). There is no separately maintained copy: whatever lands in the root file is what
 users will read.
 
@@ -45,7 +45,7 @@ polish commit and its credits: the next polish pass adds them again from the PRs
 
 The `**scope:**` prefix on a bullet (e.g. `**dash0:**`, `**sftp:**`) is rewritten to a
 product-facing name via the `SCOPE_LABELS` table in
-[solidping-docs/src/lib/changelog.ts](../../solidping-docs/src/lib/changelog.ts) (`dash0` → Dashboard,
+[web/docs/src/lib/changelog.ts](../../web/docs/src/lib/changelog.ts) (`dash0` → Dashboard,
 `sftp` → SFTP checks, `auth` → Authentication, and so on). A scope not in that table is
 **not** an error — it passes through unchanged, verbatim, so the docs build never breaks
 on a new one. But it does mean the rendered page shows the raw slug instead of a proper
@@ -60,7 +60,7 @@ name, so:
 
 The `chore(release)` PR pass — the point where the changelog entries are expanded from
 commit messages into prose — is the right moment to also check how the page will actually
-render. Run `bun run start` in `solidping-docs` (it regenerates the changelog page on every
+render. Run `bun run start` in `web/docs` (it regenerates the changelog page on every
 start, same as the production build) and open `/docs/changelog` locally. Look for:
 
 - A scope slug that rendered raw instead of as a proper name (add it to `SCOPE_LABELS`).

@@ -13,7 +13,7 @@
  *
  * Every color here is a CSS variable, so an operator's custom stylesheet
  * (`--primary`, `--primary-gradient`, `--gradient-foreground`) re-themes the
- * button completely. Documented in solidping-docs/docs/features/status-pages.md.
+ * button completely. Documented in web/docs/docs/features/status-pages.md.
  *
  * Deliberately a plain string, never passed through `cn()`: tailwind-merge
  * reads `bg-primary-gradient` as a background color and would drop the
