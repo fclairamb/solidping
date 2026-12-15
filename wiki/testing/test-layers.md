@@ -157,7 +157,7 @@ It complements `scripts/check-frozen-migrations.sh` (static) and does not replac
 
 CI builds its own Go-only binary for the `upgrade` job (no frontends), so the layer also runs on
 release-please PRs, where `build` is skipped. The `ci` gate only fails on `failure`/`cancelled`,
-so a skipped upgrade job (wiki-only change, tag push) still passes.
+so a skipped upgrade job (wiki-only or docs-only change, tag push) still passes.
 
 ### Positive control: proving the layer can go red
 

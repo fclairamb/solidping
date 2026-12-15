@@ -29,6 +29,11 @@ jobs:
   # ~28-minute E2E run to prove that prose did not break Go, so detect that case
   # once here and let every build job skip on it.
   #
+  # Docs-only pull requests (web/docs/, with or without wiki/) run the docs
+  # build and the few tests that read the docs pages (`docs` and `docs-tests`
+  # jobs), about 3 minutes, and skip the rest: web/docs/ is not an input to the
+  # binary either, since the docs are published as a static site.
+  #
   # Skipping is safe *specifically because* of how the `ci` gate below is
   # written: it runs with always() and fails only on 'failure' or 'cancelled',
   # so a skipped job satisfies it — the same property the release-please skip
@@ -39,7 +44,10 @@ jobs:
     runs-on: ubuntu-26.04
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     outputs:
+      # true: run the full pipeline.
       code: ${{ steps.filter.outputs.code }}
+      # true: run the docs build (the full pipeline, or a docs-only change).
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - name: Decide whether anything outside wiki/ changed
         id: filter
@@ -54,6 +62,7 @@ jobs:
           if [[ "${{ github.event_name }}" != "pull_request" ]]; then
             echo "not a pull request — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -66,6 +75,7 @@ jobs:
           if [[ -z "$files" ]]; then
             echo "could not determine changed files — building everything"
             echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -81,19 +91,31 @@ jobs:
           #
           # A rename out of wiki/ lists the destination path too, so a file
           # leaving wiki/ correctly counts as a code change.
+          #
+          # web/docs/ is the docs site: its files only feed the docs build and
+          # the tests that read the pages, so they do not start the full
+          # pipeline. An agent instruction file there would, like in wiki/.
           code=false
+          docs=false
           while IFS= read -r file; do
             if [[ -z "$file" ]]; then continue; fi
             case "$file" in
               wiki/AGENTS.md|wiki/CLAUDE.md) code=true ;;
+              web/docs/AGENTS.md|web/docs/CLAUDE.md) code=true ;;
               wiki/*) ;;
+              web/docs/*) docs=true ;;
               *) code=true ;;
             esac
           done <<< "$files"
 
+          if [[ "$code" == "true" ]]; then docs=true; fi
+
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
           if [[ "$code" == "true" ]]; then
-            echo "==> changes outside wiki/ — running the full pipeline"
+            echo "==> changes outside wiki/ and web/docs/ — running the full pipeline"
+          elif [[ "$docs" == "true" ]]; then
+            echo "==> docs-only change — running the docs build and the docs tests only"
           else
             echo "==> wiki-only change — skipping build, lint, test and E2E"
           fi
@@ -527,7 +549,7 @@ jobs:
     name: Docs Build
     runs-on: ubuntu-26.04
     needs: [changes]
-    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code == 'true' }}
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.docs == 'true' }}
     defaults:
       run:
         working-directory: web/docs
@@ -608,6 +630,40 @@ jobs:
           npm install --no-save --no-package-lock railway typescript@5
           npx tsc --noEmit --strict --module nodenext --moduleResolution nodenext \
             --target es2022 --skipLibCheck .railway/railway.ts
+
+  # Docs-only pull requests skip the backend and dashboard jobs, which is where
+  # the tests that read the docs pages normally run (documented defaults,
+  # check-type anchors, the JavaScript examples, the dashboard's docs links...).
+  # This job runs just those, so a docs change cannot break them unseen. The
+  # test files are found by the path they read, not listed here: a new test
+  # that reads web/docs is picked up without touching this workflow.
+  docs-tests:
+    name: Docs Tests (docs-only change)
+    runs-on: ubuntu-26.04
+    needs: [changes]
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please-')) && needs.changes.outputs.code != 'true' && needs.changes.outputs.docs == 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Go tests that read the docs pages
+        run: scripts/docs-tests.sh go
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Dash0 tests that read the docs pages
+        run: scripts/docs-tests.sh dash0
+
+      - name: Status0 tests that read the docs pages
+        run: scripts/docs-tests.sh status0
 
   build:
     name: Build Binary
@@ -1497,7 +1553,7 @@ jobs:
   ci:
     name: CI
     runs-on: ubuntu-26.04
-    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
+    needs: [changes, backend-lint, backend-postgres, dash0, status0, docs, docs-tests, build, release-guards, windows-service, macos-service, linux-service, e2e-tests, upgrade-matrix, upgrade]
     if: ${{ always() && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Verify no failures
@@ -1506,7 +1562,7 @@ jobs:
             echo "One or more required jobs failed or were cancelled"
             exit 1
           fi
-          echo "All checks passed (or skipped: release-please branch, or wiki-only change)"
+          echo "All checks passed (or skipped: release-please branch, wiki-only or docs-only change)"
 
   docker:
     name: Build and Push Docker Image
