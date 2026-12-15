@@ -39,7 +39,8 @@ Pick the parent in the **Parent group** field of the group form, or set
 its sub-groups. A move that would put a group under itself or one of its
 sub-groups, or that would go past three levels, is refused with a
 `VALIDATION_ERROR`. Deleting a group moves its sub-groups up to its parent,
-with their checks.
+with their checks; the deleted group's own direct checks are removed from the
+group and become ungrouped (the delete confirmation says how many).
 
 In the checks list, sub-groups are shown inside their parent's section;
 collapsing a parent hides them, and the move up/down arrows reorder a group
