@@ -1,4 +1,4 @@
-.PHONY: test-upgrade docker-build build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
+.PHONY: test-upgrade docker-build check-image-icmp build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
 	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
 	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
 	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
@@ -90,6 +90,9 @@ sync-brand-assets: ## Copy res/logo.svg + favicon set into web/{dash0,status0}/p
 
 build-favicons: ## Generate favicon PNG set from res/logo.svg into res/favicons/
 	@./scripts/build-favicons.sh
+
+check-image-icmp: ## Check the Docker image keeps ICMP with a restrictive ping_group_range (build it first)
+	@./scripts/check-image-icmp.sh $(APP_NAME):latest
 
 docker-build: ## Build Docker image
 	@echo "Building Docker image..."

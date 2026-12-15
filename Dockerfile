@@ -99,6 +99,15 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build \
       -X 'github.com/fclairamb/solidping/server/internal/version.GitTime=${GIT_TIME}'" \
     -o /solidping .
 
+# CAP_NET_RAW in the binary's permitted set only (no effective bit): the non-root
+# process raises it at start (internal/caps) for raw ICMP sockets, and a
+# container that dropped NET_RAW still starts (an effective bit would make
+# execve fail with EPERM). libcap2-bin stays in this stage, never in the
+# distroless runtime image.
+RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin \
+    && setcap cap_net_raw+p /solidping && getcap /solidping \
+    && rm -rf /var/lib/apt/lists/*
+
 # The final stage is distroless and has no shell, so /data/files can't be
 # created there. Create it here and copy it across with the right ownership
 # (see the final stage) so a fresh named volume seeds correctly.

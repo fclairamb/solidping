@@ -21,10 +21,11 @@ spec:
       securityContext:
         fsGroup: 65532
         {{- if .Values.icmp.enabled }}
-        # ICMP (ping) checks: the container runs as a non-root user, so it
-        # pings through an unprivileged ICMP socket, which needs its group in
-        # this range. A namespaced "safe" sysctl, allowed by default since
-        # Kubernetes 1.18. NET_RAW would not help a non-root process.
+        # ICMP (ping) checks: the container runs as a non-root user and
+        # allowPrivilegeEscalation: false (no_new_privs) disables the binary's
+        # CAP_NET_RAW file capability, so it pings through an unprivileged ICMP
+        # socket, which needs its group in this range. A namespaced "safe"
+        # sysctl, allowed by default since Kubernetes 1.18.
         sysctls:
           - name: net.ipv4.ping_group_range
             value: "0 2147483647"

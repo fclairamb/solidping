@@ -24,11 +24,13 @@ var errNoICMPSocket = errors.New("this worker cannot open an ICMP socket")
 
 // Fix is the one-line remedy for a worker that cannot open an ICMP socket.
 //
-// The sysctl comes first because it is the only fix that works for the
-// official image as shipped: it runs as the non-root user 65532, and Docker
-// grants CAP_NET_RAW to root only, so `--cap-add=NET_RAW` alone changes
-// nothing there (issue #1465).
-const Fix = "allow unprivileged ping sockets for this process's group " +
+// The official image normally pings with no flag: its binary carries
+// CAP_NET_RAW as a file capability (issue #1501). It cannot when NET_RAW is
+// dropped (--cap-drop) or privilege escalation is blocked (no-new-privileges,
+// allowPrivilegeEscalation: false), so the sysctl stays the remedy.
+const Fix = "the official image pings with its binary's CAP_NET_RAW unless NET_RAW is dropped " +
+	"or no-new-privileges / allowPrivilegeEscalation: false is set; otherwise " +
+	"allow unprivileged ping sockets for this process's group " +
 	"(Docker: --sysctl net.ipv4.ping_group_range=\"0 2147483647\", " +
 	"Compose: sysctls: [\"net.ipv4.ping_group_range=0 2147483647\"]), " +
 	"or run as root with CAP_NET_RAW"
