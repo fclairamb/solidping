@@ -37,6 +37,9 @@ type DomainChecker struct {
 	rdapClient  *rdapClient
 	whoisFunc   func(ctx context.Context, domain string) (string, error)
 	whoisServer string
+	// retryDelay is the pause before retrying a WHOIS lookup that failed on a
+	// transient error; zero means defaultLookupRetryDelay.
+	retryDelay time.Duration
 }
 
 // Type returns the check type identifier.
@@ -74,7 +77,12 @@ func (c *DomainChecker) lookupWHOIS(ctx context.Context, domain string) (*whoisp
 		rawFunc = func(ctx context.Context, d string) (string, error) { return queryWHOIS(ctx, d, c.whoisServer) }
 	}
 
-	raw, err := rawFunc(ctx, domain)
+	retryDelay := c.retryDelay
+	if retryDelay == 0 {
+		retryDelay = defaultLookupRetryDelay
+	}
+
+	raw, err := retryTransient(ctx, retryDelay, func() (string, error) { return rawFunc(ctx, domain) })
 	if err != nil {
 		return nil, fmt.Errorf("WHOIS lookup failed: %w", err)
 	}
@@ -105,9 +113,15 @@ func (c *DomainChecker) Execute(ctx context.Context, config checkerdef.Config) (
 
 	if lookupErr != nil {
 		result := errorResult(cfg.Domain, duration, lookupErr.Error())
-		if ctx.Err() != nil || errors.Is(lookupErr, context.DeadlineExceeded) {
+
+		switch {
+		case ctx.Err() != nil || errors.Is(lookupErr, context.DeadlineExceeded):
 			// The check ran out of time: report it as such, not as a down domain.
 			result.Status = checkerdef.StatusTimeout
+		case isTransientLookupError(lookupErr):
+			// The registry could not be reached (reset, refused, 429, 5xx):
+			// that says nothing about the domain, so it is not a down domain.
+			result.Status = checkerdef.StatusError
 		}
 
 		return result, nil
@@ -161,11 +175,16 @@ func (c *DomainChecker) lookupExpiration(
 		return expiry, registrar, MethodWHOIS, err
 
 	default: // MethodAuto
-		if res, rdapErr := c.lookupRDAP(ctx, cfg.Domain); rdapErr == nil {
+		res, rdapErr := c.lookupRDAP(ctx, cfg.Domain)
+		if rdapErr == nil {
 			return res.ExpiryDate, res.Registrar, MethodRDAP, nil
 		}
 
 		expiry, registrar, err := c.lookupExpirationWHOIS(ctx, cfg.Domain)
+		if err != nil {
+			// Keep why RDAP was skipped: the WHOIS error alone hid it.
+			err = fmt.Errorf("RDAP lookup failed: %w; %w", rdapErr, err)
+		}
 
 		return expiry, registrar, MethodWHOIS, err
 	}
