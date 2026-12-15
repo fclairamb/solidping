@@ -41,10 +41,6 @@ func main() {
 	// them.
 	setupLogger(config.LogLevelFromEnv(os.Getenv), config.ParseLogFormat(os.Getenv("SP_LOG_FORMAT")))
 
-	// Raise the binary's file capability CAP_NET_RAW (Docker image) for raw ICMP
-	// sockets; best effort, before any goroutine opens a socket.
-	caps.RaiseNetRaw()
-
 	os.Exit(run(context.Background(), buildRootCommand(), os.Args))
 }
 
@@ -52,6 +48,10 @@ func main() {
 // is logged through slog's default logger: stdout for the server commands,
 // stderr under "client" and "mcp" (see logToStderr).
 func run(ctx context.Context, cmd *cli.Command, args []string) int {
+	// Raise the binary's file capability CAP_NET_RAW (Docker image) for raw ICMP
+	// sockets; best effort, before the command starts any goroutine.
+	caps.RaiseNetRaw()
+
 	if err := cmd.Run(ctx, args); err != nil {
 		slog.ErrorContext(ctx, "Application failed", "error", err)
 

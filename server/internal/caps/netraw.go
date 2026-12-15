@@ -62,7 +62,11 @@ func raise(sys ops) (bool, error) {
 // never fatal: when it cannot, ICMP falls back to the unprivileged socket
 // (net.ipv4.ping_group_range). It does nothing on non-Linux systems.
 func RaiseNetRaw() {
-	changed, err := raise(systemOps())
+	raiseAndLog(systemOps())
+}
+
+func raiseAndLog(sys ops) {
+	changed, err := raise(sys)
 
 	switch {
 	case err != nil:

@@ -80,3 +80,15 @@ func TestRaiseNetRawNeverPanics(t *testing.T) {
 
 	RaiseNetRaw()
 }
+
+func TestRaiseAndLog(t *testing.T) {
+	t.Parallel()
+
+	o, applied := fake(capSets{permitted: [2]uint32{bit, 0}}, nil, nil)
+	raiseAndLog(o)
+	require.Len(t, *applied, 1)
+
+	o, applied = fake(capSets{}, nil, nil)
+	raiseAndLog(o)
+	require.Empty(t, *applied)
+}
