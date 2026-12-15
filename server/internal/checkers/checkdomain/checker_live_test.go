@@ -48,3 +48,14 @@ func TestDomainChecker_Execute(t *testing.T) {
 	require.True(t, ok, "days_remaining metric should be an int")
 	require.Greater(t, daysRemaining, 30)
 }
+
+// TestDomainChecker_Execute_IOUsesRDAP: .io is missing from the IANA RDAP
+// bootstrap file; it must still be answered over RDAP, not WHOIS.
+func TestDomainChecker_Execute_IOUsesRDAP(t *testing.T) {
+	t.Parallel()
+
+	result, err := (&DomainChecker{}).Execute(context.Background(), &DomainConfig{Domain: "github.io", ThresholdDays: 1})
+	require.NoError(t, err)
+	require.Equal(t, checkerdef.StatusUp, result.Status, result.Output)
+	require.Equal(t, MethodRDAP, result.Output["method"])
+}
