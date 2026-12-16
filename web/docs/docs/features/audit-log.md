@@ -223,3 +223,6 @@ admins and owners see that option. **Organization → Audit** links to it.
 
 The body of a delivery, its headers and a receiver example are in the
 [webhook documentation](../configuration/notifications.md#audit-events).
+
+Due streams are looked for every 30 seconds. `SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL`
+(a Go duration such as `5s`) changes that cadence; it is mostly useful in tests.

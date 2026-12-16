@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/auditstream"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/notifications"
@@ -16,6 +17,16 @@ import (
 
 // auditStreamSweepInterval is how often due audit streams are looked for.
 const auditStreamSweepInterval = 30 * time.Second
+
+// auditStreamSweepIntervalFor returns the configured sweep interval
+// (SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL), or the 30 s default.
+func auditStreamSweepIntervalFor(cfg *config.Config) time.Duration {
+	if cfg != nil && cfg.Jobs.AuditStreamSweepInterval > 0 {
+		return cfg.Jobs.AuditStreamSweepInterval
+	}
+
+	return auditStreamSweepInterval
+}
 
 // errAuditStreamUIDMissing is the config error of a delivery job without a stream.
 var errAuditStreamUIDMissing = errors.New("audit stream delivery: streamUid is required")
@@ -49,7 +60,7 @@ type AuditStreamSweepJobRun struct {
 func (r *AuditStreamSweepJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	return periodicSweep{
 		jobType:         jobdef.JobTypeAuditStreamSweep,
-		defaultInterval: auditStreamSweepInterval,
+		defaultInterval: auditStreamSweepIntervalFor(jctx.AppConfig),
 		config:          r.config,
 		what:            "audit streams",
 		logMessage:      "Enqueued audit stream deliveries",

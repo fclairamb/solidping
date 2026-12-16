@@ -2321,6 +2321,11 @@ type JobsConfig struct {
 
 	// ReaperInterval is how often the stuck-job reaper wakes up.
 	ReaperInterval time.Duration `koanf:"reaper_interval"`
+
+	// AuditStreamSweepInterval is how often due audit streams are looked for
+	// (SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL). Zero means the 30 s default; the
+	// E2E side-car sets it to a couple of seconds.
+	AuditStreamSweepInterval time.Duration `koanf:"audit_stream_sweep_interval"`
 }
 
 // CheckWorkerConfig contains check runner configuration.
@@ -3277,6 +3282,11 @@ func applyJobsEnv(cfg *JobsConfig) {
 	if v := os.Getenv("SP_JOBS_REAPER_INTERVAL"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			cfg.ReaperInterval = d
+		}
+	}
+	if v := os.Getenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			cfg.AuditStreamSweepInterval = d
 		}
 	}
 }

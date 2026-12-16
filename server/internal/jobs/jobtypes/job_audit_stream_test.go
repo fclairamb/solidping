@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fclairamb/solidping/server/internal/app/services"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/db/sqlite"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -41,6 +42,18 @@ func TestAuditStreamJobDefinitions(t *testing.T) {
 	delivery, ok := run.(*AuditStreamDeliveryJobRun)
 	must.True(ok)
 	must.Equal("s-1", delivery.config.StreamUID)
+}
+
+func TestAuditStreamSweepIntervalFor(t *testing.T) {
+	t.Parallel()
+
+	must := require.New(t)
+
+	must.Equal(30*time.Second, auditStreamSweepIntervalFor(nil))
+	must.Equal(30*time.Second, auditStreamSweepIntervalFor(&config.Config{}))
+	must.Equal(2*time.Second, auditStreamSweepIntervalFor(&config.Config{
+		Jobs: config.JobsConfig{AuditStreamSweepInterval: 2 * time.Second},
+	}))
 }
 
 // TestAuditStreamJobsDeliverThroughTheWebhook runs the sweep and the

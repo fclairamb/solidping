@@ -13,9 +13,10 @@ import { test, expect, API_BASE, uniqueStamp, type Page } from "./fixtures";
 // for a path put in failing mode. Each test works in its own fresh org so the
 // shared `test` org's activity never reaches its stream.
 //
-// The engine sweeps due streams every 30 s and only reads events older than
-// the 5 s settle window, so a delivery takes up to ~35 s: the waits below are
-// bounded polls, not sleeps.
+// The side-car sets SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL=2s (CI does the same)
+// instead of the 30 s default, and the engine only reads events older than the
+// 5 s settle window, so a delivery takes ~7 s: the waits below are bounded
+// polls, not sleeps.
 
 interface Delivery {
   id: string;
@@ -174,10 +175,10 @@ function validSignature(d: Delivery, secret: string): boolean {
   return d.signature.split(" ").some((entry) => entry === `v1,${expected}`);
 }
 
-const DELIVERY_TIMEOUT = 90_000;
+const DELIVERY_TIMEOUT = 30_000;
 
 test.describe("Audit events on a webhook integration", () => {
-  test.describe.configure({ timeout: 240_000 });
+  test.describe.configure({ timeout: 120_000 });
 
   test("an admin enables audit events and the receiver gets the trail, signed and in order", async ({
     page,
