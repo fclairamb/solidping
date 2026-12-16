@@ -33,10 +33,16 @@ as a formula is neutralized.
 | `changes.csv` | Check versions created in the period (with their origin: user, API, apply, MCP, system...) and the maintenance windows overlapping it. A `kind` column tells them apart. | 8.32 |
 | `inventory.csv` | The checks as they are now: type, target, interval, regions, labels, enabled, alert routing (escalation policy and channels by name). | 5.30, 8.16 |
 | `access-review.csv` | The [access review](./access-review.md) as it is now, plus the date and author of the last completed review. | 5.18 |
+| `coverage.csv` | Monitoring coverage, one row per finding with a `kind` column: `check_routing` (every enabled check: `paged` when its effective escalation policy reaches a person, `channel_only` when only a shared channel gets the alert, `none` when nobody is alerted), `policy_gap` (each gap of an escalation policy: no step, empty step, user or schedule gone, empty or not yet started schedule, integration off, severity without a person channel; `ok` when none), `member` (`covered` or `unreached` by every policy, with channel types only) and `check_disabled` (each interval a check was disabled during the period, with who disabled and enabled it). | 5.24, 8.16 |
 | `manifest.json` | The period, when and by whom the pack was generated, the product version and, for every other file, its size and SHA-256. Written last. | |
 
-`inventory.csv` and `access-review.csv` are a snapshot taken when the pack is
-generated, not at the end of the period; `README.html` says so.
+`inventory.csv`, `access-review.csv` and the routing, policy and member rows of
+`coverage.csv` are a snapshot taken when the pack is generated, not at the end
+of the period; `README.html` says so. The disabled intervals of `coverage.csv`
+are read from the check versions: only the last 100 versions of a check are
+kept, so a check whose oldest kept version is inside the period is marked
+"history truncated" and the time before it is not counted, and a check deleted
+during the period is not listed.
 
 ## How secrets are kept out
 

@@ -783,6 +783,7 @@
       "changes": "Check-Versionen mit Herkunft und Wartungsfenster.",
       "inventory": "Die Checks wie sie jetzt sind: Ziel ohne Zugangsdaten, Intervall, Regionen, Labels, Alarm-Routing.",
       "accessReview": "Die Zugriffsprüfung wie sie jetzt ist, mit Datum und Autor der letzten abgeschlossenen Prüfung.",
+      "coverage": "Überwachungsabdeckung: wie jeder aktive Check geroutet wird, die Lücken jeder Eskalationsrichtlinie und die Mitglieder, die keine Richtlinie erreicht (Stand jetzt), sowie die im Zeitraum deaktivierten Checks.",
       "manifest": "Zeitraum, Autor, Produktversion und SHA-256 jeder Datei."
     }
   }

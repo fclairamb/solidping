@@ -783,6 +783,7 @@
       "changes": "Les versions des checks avec leur origine, et les fenêtres de maintenance.",
       "inventory": "Les checks tels qu'ils sont : cible sans identifiants, intervalle, régions, labels, routage des alertes.",
       "accessReview": "La revue des accès telle qu'elle est, avec la date et l'auteur de la dernière revue terminée.",
+      "coverage": "Couverture de la supervision : le routage de chaque check actif, les failles de chaque politique d'escalade et les membres qu'aucune politique n'atteint (à ce jour), puis les checks désactivés pendant la période.",
       "manifest": "Période, auteur, version du produit et SHA-256 de chaque fichier."
     }
   }

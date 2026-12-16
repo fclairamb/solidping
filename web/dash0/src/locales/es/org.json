@@ -783,6 +783,7 @@
       "changes": "Versiones de los checks con su origen y ventanas de mantenimiento.",
       "inventory": "Los checks como están ahora: destino sin credenciales, intervalo, regiones, etiquetas, enrutamiento de alertas.",
       "accessReview": "La revisión de accesos como está ahora, con la fecha y el autor de la última completada.",
+      "coverage": "Cobertura de la monitorización: cómo se enruta cada check activo, los huecos de cada política de escalado y los miembros a los que no llega ninguna política (a día de hoy), y los checks desactivados durante el periodo.",
       "manifest": "Periodo, autor, versión del producto y SHA-256 de cada archivo."
     }
   }

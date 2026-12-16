@@ -37,10 +37,17 @@ neutralisée.
 | `changes.csv` | Versions de contrôles créées durant la période (avec leur origine : utilisateur, API, apply, MCP, système…) et les fenêtres de maintenance la chevauchant. Une colonne `kind` les distingue. | 8.32 |
 | `inventory.csv` | Les contrôles tels qu'ils sont maintenant : type, cible, intervalle, régions, libellés, activation, routage d'alerte (politique d'escalade et canaux par nom). | 5.30, 8.16 |
 | `access-review.csv` | La [revue d'accès](./access-review.md) telle qu'elle est maintenant, plus la date et l'auteur de la dernière revue terminée. | 5.18 |
+| `coverage.csv` | La couverture de la supervision, une ligne par constat avec une colonne `kind` : `check_routing` (chaque check actif : `paged` quand sa politique d'escalade effective atteint une personne, `channel_only` quand seul un canal partagé reçoit l'alerte, `none` quand personne n'est alerté), `policy_gap` (chaque faille d'une politique d'escalade : aucune étape, étape vide, utilisateur ou planning disparu, planning vide ou pas encore commencé, intégration coupée, sévérité sans canal de personne ; `ok` quand il n'y en a pas), `member` (`covered` ou `unreached` par l'ensemble des politiques, avec les types de canaux seulement) et `check_disabled` (chaque intervalle où un check a été désactivé pendant la période, avec qui l'a désactivé puis réactivé). | 5.24, 8.16 |
 | `manifest.json` | La période, quand et par qui le dossier a été généré, la version du produit et, pour chaque autre fichier, sa taille et son SHA-256. Écrit en dernier. | |
 
-`inventory.csv` et `access-review.csv` sont un instantané pris au moment de la
-génération du dossier, pas à la fin de la période ; `README.html` le précise.
+`inventory.csv`, `access-review.csv` et les lignes de routage, de politiques et
+de membres de `coverage.csv` sont un instantané pris au moment de la génération
+du dossier, pas à la fin de la période ; `README.html` le précise. Les
+intervalles de désactivation de `coverage.csv` sont lus dans les versions des
+checks : seules les 100 dernières versions d'un check sont gardées, donc un
+check dont la plus ancienne version gardée tombe dans la période est marqué
+« historique tronqué » et le temps qui la précède n'est pas compté, et un check
+supprimé pendant la période n'est pas listé.
 
 ## Comment les secrets sont tenus à l'écart {#how-secrets-are-kept-out}
 

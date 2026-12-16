@@ -783,6 +783,7 @@
       "changes": "As versões dos monitores com a sua origem, e as janelas de manutenção.",
       "inventory": "Os monitores tal como estão agora: alvo sem credenciais, intervalo, regiões, etiquetas, encaminhamento de alertas.",
       "accessReview": "A revisão de acessos tal como está agora, com a data e o autor da última revisão concluída.",
+      "coverage": "Cobertura da monitorização: como cada check ativo é encaminhado, as lacunas de cada política de escalonamento e os membros que nenhuma política alcança (tal como está agora), e os checks desativados durante o período.",
       "manifest": "Período, autor, versão do produto e o SHA-256 de cada ficheiro."
     }
   }

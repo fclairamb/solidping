@@ -783,6 +783,7 @@
       "changes": "Check versions with their origin, and maintenance windows.",
       "inventory": "The checks as they are now: target without credentials, interval, regions, labels, alert routing.",
       "accessReview": "The access review as it is now, with the date and author of the last completed review.",
+      "coverage": "Monitoring coverage: how each enabled check is routed, the gaps of each escalation policy and the members no policy reaches (as now), and the checks disabled during the period.",
       "manifest": "Period, author, product version and the SHA-256 of every file."
     }
   }
