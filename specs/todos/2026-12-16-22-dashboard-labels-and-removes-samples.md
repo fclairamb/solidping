@@ -1,5 +1,5 @@
 ---
-model: sonnet
+model: fable
 effort: high
 pr: sample-checks
 ---

@@ -1,5 +1,5 @@
 ---
-model: opus     # incident state machine (status and open must agree), both DB engines, a server-side pause
+model: fable
 effort: high
 pr: sample-checks
 ---

@@ -1,6 +1,6 @@
 ---
-model: sonnet
-effort: medium
+model: fable
+effort: high
 pr: sample-checks
 ---
 
