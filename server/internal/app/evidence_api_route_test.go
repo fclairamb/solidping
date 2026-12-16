@@ -235,7 +235,7 @@ func TestEvidenceTokenThroughTheRouteTable(t *testing.T) {
 			r.GreaterOrEqualf(status, http.StatusBadRequest, "%s: %d %s", key, status, code)
 		case anonStatus == http.StatusUnauthorized && anonCode == string(base.ErrorCodeNoToken):
 			if status != http.StatusForbidden || code != string(base.ErrorCodeEvidenceTokenForbidden) {
-				t.Errorf("DEBUG %s: %d %s", key, status, code)
+				t.Errorf("%s: want 403 %s, got %d %s", key, base.ErrorCodeEvidenceTokenForbidden, status, code)
 			}
 
 			refused++
