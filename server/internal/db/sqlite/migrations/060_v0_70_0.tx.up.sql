@@ -1,6 +1,7 @@
 -- v0.70.0 — sqlite migration.
 --
 --   SECTION: audit-streams   audit_streams table (spec 2026-12-16-02)
+--   SECTION: audit-stream-notices   stalled-stream notice schedule (spec 2026-12-16-04)
 
 -- ==========================================================================
 -- SECTION: audit-streams
@@ -45,3 +46,18 @@ create unique index if not exists audit_streams_system_sink_idx on audit_streams
 --bun:split
 
 create index if not exists idx_audit_streams_due on audit_streams (enabled, next_attempt_at);
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: audit-stream-notices
+-- When a failing stream told the org's admins (spec 2026-12-16-04).
+alter table audit_streams add column first_notice_at text;
+
+--bun:split
+
+alter table audit_streams add column last_notice_at text;
+
+--bun:split
+
+alter table audit_streams add column notice_count integer not null default 0;

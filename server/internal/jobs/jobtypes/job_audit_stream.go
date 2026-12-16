@@ -69,7 +69,15 @@ func (r *AuditStreamSweepJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 				return 0, false, nil
 			}
 
-			enqueued, err := auditstream.Sweep(ctx, jctx.DBService, jctx.AppConfig, jctx.ClockNow(),
+			now := jctx.ClockNow()
+
+			// The failing notices first: a stream that stays down is told
+			// to its admins whether or not it is due (spec 2026-12-16-04).
+			if _, err := newAuditStreamNotifier(jctx).Notices(ctx, now); err != nil {
+				jctx.Logger.WarnContext(ctx, "Audit stream failing notices could not run", "error", err)
+			}
+
+			enqueued, err := auditstream.Sweep(ctx, jctx.DBService, jctx.AppConfig, now,
 				func(ctx context.Context, streamUID string) error {
 					return enqueueAuditStreamDelivery(ctx, jctx, streamUID)
 				})
@@ -152,6 +160,7 @@ func NewAuditStreamEngine(ctx context.Context, jctx *jobdef.JobContext) *auditst
 		RetentionDays: resolveAuditRetentionDays(ctx, jctx, os.LookupEnv),
 		UpdateChannel: webhookChannelUpdater(jctx),
 		Now:           jctx.ClockNow,
+		Notifier:      newAuditStreamNotifier(jctx),
 	}
 
 	if jctx.Services != nil {
@@ -160,4 +169,27 @@ func NewAuditStreamEngine(ctx context.Context, jctx *jobdef.JobContext) *auditst
 	}
 
 	return engine
+}
+
+// newAuditStreamNotifier wires the failing and recovery notices of the audit
+// streams from a job context (spec 2026-12-16-04).
+func newAuditStreamNotifier(jctx *jobdef.JobContext) *auditstream.Notifier {
+	notifier := &auditstream.Notifier{
+		DB:     jctx.DBService,
+		Config: jctx.AppConfig,
+		Logger: jctx.Logger,
+		RetentionDays: func(ctx context.Context) int {
+			return resolveAuditRetentionDays(ctx, jctx, os.LookupEnv)
+		},
+	}
+
+	if jctx.Services != nil {
+		notifier.Jobs = jctx.Services.Jobs
+	}
+
+	if jctx.AppConfig != nil {
+		notifier.BaseURL = jctx.AppConfig.Server.BaseURL
+	}
+
+	return notifier
 }

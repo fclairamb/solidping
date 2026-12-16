@@ -2101,6 +2101,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated, models.EventTypeIntegrationDeleted,
 		models.EventTypeIntegrationAuditStreamEnabled, models.EventTypeIntegrationAuditStreamUpdated,
 		models.EventTypeIntegrationAuditStreamDisabled, models.EventTypeIntegrationAuditStreamSkipped,
+		models.EventTypeIntegrationAuditStreamFailing, models.EventTypeIntegrationAuditStreamRecovered,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
 		models.EventTypeEscalationPolicyDeleted,
 		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated, models.EventTypeOnCallScheduleDeleted,

@@ -281,6 +281,15 @@ const (
 	// delivered: an admin skip or the retention horizon. Payload: reason
 	// (admin, retention), from, to, skipped_count (capped at 10000).
 	EventTypeIntegrationAuditStreamSkipped EventType = "integration.audit_stream.skipped"
+	// EventTypeIntegrationAuditStreamFailing records that the org's admins
+	// were told a stream has been failing for an hour (or reminded). Payload:
+	// integration_type, failing_since, consecutive_failures, last_error,
+	// last_error_status, pending_count (capped at 1000), reminder.
+	EventTypeIntegrationAuditStreamFailing EventType = "integration.audit_stream.failing"
+	// EventTypeIntegrationAuditStreamRecovered records the first delivery
+	// after a failing notice. Payload: integration_type, failing_since,
+	// recovered_at, outage_seconds.
+	EventTypeIntegrationAuditStreamRecovered EventType = "integration.audit_stream.recovered"
 
 	// EventTypeEscalationPolicyCreated records an escalation policy being added.
 	EventTypeEscalationPolicyCreated EventType = "escalation_policy.created"

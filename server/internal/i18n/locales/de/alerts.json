@@ -169,5 +169,40 @@
       "heading": "Klassische Schlüssel erfordern Ihr Handeln",
       "body": "Einige Schlüssel Ihrer versiegelten Zugangsdaten sind nicht Post-Quanten-sicher und können nicht automatisch ersetzt werden:"
     }
+  },
+  "auditStreamFailing": {
+    "subject": "Audit-Ereignisse erreichen {name} nicht",
+    "preheader": "Seit {since} wurden keine Audit-Ereignisse zugestellt. Noch ist nichts verloren.",
+    "pill": "Audit-Stream fehlerhaft",
+    "heading": "Audit-Ereignisse erreichen {name} nicht",
+    "stillFailing": "Nach {duration} weiterhin fehlerhaft.",
+    "lead": "SolidPing kann die Audit-Ereignisse von {org} seit {since} nicht an die {type}-Integration {name} zustellen.",
+    "receiver": "Empfänger",
+    "since": "Fehlerhaft seit",
+    "waiting": "Wartende Ereignisse",
+    "waitingCount_one": "{count} Ereignis",
+    "waitingCount_other": "{count} Ereignisse",
+    "waitingMore": "mehr als {count} Ereignisse",
+    "status": "Letzte Antwort",
+    "lastError": "Der letzte Versuch meldete:",
+    "retention_one": "Solange der Ausfall kürzer als die Audit-Aufbewahrung ({count} Tag) ist, geht nichts verloren: Der Stream macht dort weiter, wo er aufgehört hat.",
+    "retention_other": "Solange der Ausfall kürzer als die Audit-Aufbewahrung ({count} Tage) ist, geht nichts verloren: Der Stream macht dort weiter, wo er aufgehört hat.",
+    "retentionForever": "Audit-Ereignisse werden unbegrenzt aufbewahrt, daher geht nichts verloren: Der Stream macht dort weiter, wo er aufgehört hat.",
+    "retrying": "SolidPing versucht es weiter, und Sie erhalten eine weitere E-Mail, sobald die Ereignisse den Empfänger wieder erreichen.",
+    "open": "Integration öffnen"
+  },
+  "auditStreamRecovered": {
+    "subject": "Audit-Ereignisse erreichen {name} wieder",
+    "preheader": "Der Ausfall dauerte {duration}.",
+    "pill": "Audit-Stream wiederhergestellt",
+    "heading": "Audit-Ereignisse erreichen {name} wieder",
+    "lead": "SolidPing stellt die Audit-Ereignisse von {org} wieder an die {type}-Integration {name} zu.",
+    "outage": "Ausfall",
+    "backAt": "Wieder da um",
+    "late_one": "{count} Ereignis, das während des Ausfalls wartete, wird verspätet zugestellt.",
+    "late_other": "{count} Ereignisse, die während des Ausfalls warteten, werden verspätet zugestellt.",
+    "lateMore": "Mehr als {count} Ereignisse, die während des Ausfalls warteten, werden verspätet zugestellt.",
+    "lost": "Einige Ereignisse waren älter als die Audit-Aufbewahrung und wurden gelöscht, bevor sie zugestellt werden konnten. Der Empfänger erhält dafür ein integration.audit_stream.skipped-Ereignis.",
+    "notLost": "Es ist kein Ereignis verloren gegangen."
   }
 }

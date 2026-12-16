@@ -1,6 +1,7 @@
 -- v0.70.0 — postgres migration.
 --
 --   SECTION: audit-streams   audit_streams table (spec 2026-12-16-02)
+--   SECTION: audit-stream-notices   stalled-stream notice schedule (spec 2026-12-16-04)
 
 -- ==========================================================================
 -- SECTION: audit-streams
@@ -75,3 +76,24 @@ comment on column audit_streams.lease_owner is 'Delivery job holding the stream.
 comment on column audit_streams.lease_until is 'Expiry of the delivery lease. NULL when free.';
 comment on column audit_streams.created_at is 'When the stream was created.';
 comment on column audit_streams.updated_at is 'When the stream was last modified.';
+
+--bun:split
+
+-- ==========================================================================
+-- SECTION: audit-stream-notices
+-- When a failing stream told the org's admins (spec 2026-12-16-04).
+alter table audit_streams add column first_notice_at timestamptz;
+
+--bun:split
+
+alter table audit_streams add column last_notice_at timestamptz;
+
+--bun:split
+
+alter table audit_streams add column notice_count integer not null default 0;
+
+--bun:split
+
+comment on column audit_streams.first_notice_at is 'When the admins were first told the stream is failing (current run of failures). NULL when no notice is pending recovery.';
+comment on column audit_streams.last_notice_at is 'When the last failing notice or reminder was sent. NULL when none.';
+comment on column audit_streams.notice_count is 'Failing notices sent in the current run of failures (first notice and reminders). 0 when none.';

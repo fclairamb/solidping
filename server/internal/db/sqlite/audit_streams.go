@@ -86,6 +86,12 @@ func (s *Service) UpdateAuditStreamConfig(
 		query = query.Set("categories = ?", jsonText(update.Categories))
 	}
 
+	// Turning the stream off or restarting it ends the run of failures
+	// without a recovery notice (spec 2026-12-16-04).
+	if update.Restart || (update.Enabled != nil && !*update.Enabled) {
+		query = query.Set("first_notice_at = NULL").Set("last_notice_at = NULL").Set("notice_count = 0")
+	}
+
 	if update.Restart {
 		query = query.
 			Set("cursor_at = ?", update.CursorAt).
@@ -161,6 +167,78 @@ func (s *Service) CountFailingAuditStreams(ctx context.Context) (int, error) {
 	}
 
 	return count, nil
+}
+
+// ListFailingAuditStreams returns the enabled org streams that are failing
+// and not stopping: the candidates of a failing notice (spec 2026-12-16-04).
+func (s *Service) ListFailingAuditStreams(ctx context.Context, limit int) ([]*models.AuditStream, error) {
+	var streams []*models.AuditStream
+
+	err := s.db.NewSelect().
+		Model(&streams).
+		Where("enabled = ?", true).
+		Where("organization_uid IS NOT NULL").
+		Where("integration_uid IS NOT NULL").
+		Where("consecutive_failures > 0").
+		Where("failing_since IS NOT NULL").
+		Where("stop_after_at IS NULL").
+		OrderExpr("failing_since ASC, uid ASC").
+		Limit(limit).
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list failing audit streams: %w", err)
+	}
+
+	return streams, nil
+}
+
+// ClaimAuditStreamNotice records that a failing notice is being sent. One
+// guarded statement on the notice count read and on the stream still failing:
+// two replicas cannot both send the same notice.
+func (s *Service) ClaimAuditStreamNotice(ctx context.Context, uid string, seenCount int, now time.Time) (bool, error) {
+	res, err := s.db.NewUpdate().
+		Model((*models.AuditStream)(nil)).
+		Set("first_notice_at = COALESCE(first_notice_at, ?)", now).
+		Set("last_notice_at = ?", now).
+		Set("notice_count = notice_count + 1").
+		Where("uid = ?", uid).
+		Where("notice_count = ?", seenCount).
+		Where("consecutive_failures > 0").
+		Exec(ctx)
+	if err != nil {
+		return false, fmt.Errorf("claim audit stream notice: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("claim audit stream notice: %w", err)
+	}
+
+	return affected == 1, nil
+}
+
+// ClearAuditStreamNotice clears the notice fields of a stream that was told
+// failing. It reports whether there was a notice to clear: the caller then
+// sends the recovery notice, once.
+func (s *Service) ClearAuditStreamNotice(ctx context.Context, uid string) (bool, error) {
+	res, err := s.db.NewUpdate().
+		Model((*models.AuditStream)(nil)).
+		Set("first_notice_at = NULL").
+		Set("last_notice_at = NULL").
+		Set("notice_count = 0").
+		Where("uid = ?", uid).
+		Where("first_notice_at IS NOT NULL").
+		Exec(ctx)
+	if err != nil {
+		return false, fmt.Errorf("clear audit stream notice: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("clear audit stream notice: %w", err)
+	}
+
+	return affected == 1, nil
 }
 
 // ClaimAuditStreamLease takes the delivery lease of a stream when it is free

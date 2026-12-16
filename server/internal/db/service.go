@@ -1246,6 +1246,11 @@ type Service interface {
 	DeleteAuditStream(ctx context.Context, uid string) error
 	ListDueAuditStreams(ctx context.Context, now time.Time, limit int) ([]*models.AuditStream, error)
 	CountFailingAuditStreams(ctx context.Context) (int, error)
+	// ListFailingAuditStreams, ClaimAuditStreamNotice and
+	// ClearAuditStreamNotice drive the failing notices (spec 2026-12-16-04).
+	ListFailingAuditStreams(ctx context.Context, limit int) ([]*models.AuditStream, error)
+	ClaimAuditStreamNotice(ctx context.Context, uid string, seenCount int, now time.Time) (bool, error)
+	ClearAuditStreamNotice(ctx context.Context, uid string) (bool, error)
 	// ClaimAuditStreamLease takes the lease when it is free or expired and
 	// reports whether this caller won it.
 	ClaimAuditStreamLease(ctx context.Context, uid, owner string, until, now time.Time) (bool, error)

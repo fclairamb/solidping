@@ -58,8 +58,14 @@ type AuditStream struct {
 	NextAttemptAt       time.Time  `bun:"next_attempt_at,notnull"`
 	LeaseOwner          *string    `bun:"lease_owner"`
 	LeaseUntil          *time.Time `bun:"lease_until"`
-	CreatedAt           time.Time  `bun:"created_at,notnull"`
-	UpdatedAt           time.Time  `bun:"updated_at,notnull"`
+	// FirstNoticeAt / LastNoticeAt / NoticeCount track the failing notices
+	// sent to the org's admins in the current run of failures (spec
+	// 2026-12-16-04). Cleared by the recovery notice and by a disable.
+	FirstNoticeAt *time.Time `bun:"first_notice_at"`
+	LastNoticeAt  *time.Time `bun:"last_notice_at"`
+	NoticeCount   int        `bun:"notice_count,notnull"`
+	CreatedAt     time.Time  `bun:"created_at,notnull"`
+	UpdatedAt     time.Time  `bun:"updated_at,notnull"`
 }
 
 // NewAuditStream builds the stream of an integration, enabled from cursorAt.

@@ -1,7 +1,7 @@
 package emailpreview
 
 // Preview fixtures of the alert mail: escalation, paging-nudge, test-email,
-// region-*, usage-cap-reached and custom-domain-demoted. Each one is built by
+// region-*, usage-cap-reached, custom-domain-demoted and audit-stream-*. Each one is built by
 // the production helper of its sender, so a renamed key or a value that
 // changes shape shows up here too.
 
@@ -9,6 +9,7 @@ import (
 	"net"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/customdomain"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/domainverify"
@@ -113,6 +114,31 @@ func customDomainDemotedFixture(_ i18n.Locale) map[string]any {
 
 	data := customdomain.DemotedEmailData(fixtureStatusPageName, diagnosis.Domain, diagnosis.String(),
 		fixtureDashboardURL+"/orgs/acme/status-pages/3f1c9a2e-77b1-4f0a-9a1e-6c2f0b8d4e51")
+	data[keyOrgName] = fixtureOrgName
+
+	return data
+}
+
+// auditStreamFixtureURL is the integration page of the audit stream fixtures.
+const auditStreamFixtureURL = fixtureDashboardURL + "/orgs/acme/integrations/7b2e4c1a-5d3f-4e8a-9c6b-1f0d2e3a4b5c"
+
+// auditStreamFailingFixture covers the first notice that an audit stream
+// stays down (auditstream.Notifier, spec 2026-12-16-04). Operator mail.
+func auditStreamFailingFixture(_ i18n.Locale) map[string]any {
+	since := fixtureAlertTime(time.December, 3, 9, 12)
+	data := auditstream.FailingEmailData("Acme SIEM", "webhook", "https://siem.acme.com/collector",
+		since, "webhook request failed: status 503: upstream collector unavailable", 503, 42, false, 90, 0,
+		time.Hour+12*time.Minute, auditStreamFixtureURL)
+	data[keyOrgName] = fixtureOrgName
+
+	return data
+}
+
+// auditStreamRecoveredFixture covers the matching recovery notice.
+func auditStreamRecoveredFixture(_ i18n.Locale) map[string]any {
+	data := auditstream.RecoveredEmailData("Acme SIEM", "webhook", "https://siem.acme.com/collector",
+		fixtureAlertTime(time.December, 3, 9, 12), fixtureAlertTime(time.December, 4, 14, 40), 1234, false, false,
+		auditStreamFixtureURL)
 	data[keyOrgName] = fixtureOrgName
 
 	return data

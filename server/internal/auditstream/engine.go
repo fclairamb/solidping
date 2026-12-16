@@ -91,6 +91,9 @@ type Engine struct {
 	Now func() time.Time
 	// Jitter spreads the backoff; jobsvc.Jitter when nil.
 	Jitter func(time.Duration) time.Duration
+	// Notifier sends the recovery notice on the first delivery after a
+	// failing notice (spec 2026-12-16-04). Nil sends none.
+	Notifier *Notifier
 
 	// Budgets, overridable by tests; the package constants when zero.
 	PageSize    int
@@ -175,7 +178,10 @@ type run struct {
 	attempted   bool
 	deleted     bool
 	failed      bool
-	nextAttempt time.Time
+	// recoveryChecked is set once the first success of the run looked for a
+	// recovery notice to send.
+	recoveryChecked bool
+	nextAttempt     time.Time
 }
 
 // execute runs the stream once; it reports whether an attempt failed.
@@ -358,6 +364,9 @@ func (r *run) accept(ctx context.Context, rows []*models.Event, advance bool) {
 	eng := r.engine
 	stream := r.stream
 	now := eng.now()
+	// The state before this success: failing_since and the cursor the late
+	// events are counted from.
+	before := *stream
 
 	for _, row := range rows {
 		if row.EventType == models.EventTypeAuthLoginFailed {
@@ -381,7 +390,31 @@ func (r *run) accept(ctx context.Context, rows []*models.Event, advance bool) {
 	})
 	if err != nil {
 		eng.logger().WarnContext(ctx, "Audit stream: saving the cursor failed", "streamUid", stream.UID, "error", err)
+
+		return
 	}
+
+	r.checkRecovery(ctx, &before, now)
+}
+
+// checkRecovery sends the recovery notice on the first success of a run that
+// follows failures (spec 2026-12-16-04). A stopping stream sends none.
+func (r *run) checkRecovery(ctx context.Context, before *models.AuditStream, now time.Time) {
+	if r.recoveryChecked {
+		return
+	}
+
+	r.recoveryChecked = true
+
+	if r.engine.Notifier == nil || before.StopAfterAt != nil {
+		return
+	}
+
+	if before.ConsecutiveFailures == 0 && before.FirstNoticeAt == nil {
+		return
+	}
+
+	r.engine.Notifier.Recovered(ctx, before, r.integration, now)
 }
 
 // fail records a failed attempt on row (nil when nothing was sent), schedules

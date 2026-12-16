@@ -60,6 +60,7 @@ func AuditStreamSelfTypes() []EventType {
 	return []EventType{
 		EventTypeIntegrationAuditStreamEnabled, EventTypeIntegrationAuditStreamUpdated,
 		EventTypeIntegrationAuditStreamDisabled, EventTypeIntegrationAuditStreamSkipped,
+		EventTypeIntegrationAuditStreamFailing, EventTypeIntegrationAuditStreamRecovered,
 		EventTypeIntegrationUpdated, EventTypeIntegrationDeleted,
 	}
 }
