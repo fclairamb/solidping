@@ -3,6 +3,7 @@ package checks_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -244,12 +245,26 @@ type countingAvailabilityDB struct {
 	db.Service
 
 	checksAvailability atomic.Int32
+	listErr            error
+	availabilityErr    error
+}
+
+func (c *countingAvailabilityDB) ListNeverWorkedSampleUIDs(ctx context.Context, orgUID string) ([]string, error) {
+	if c.listErr != nil {
+		return nil, c.listErr
+	}
+
+	return c.Service.ListNeverWorkedSampleUIDs(ctx, orgUID)
 }
 
 func (c *countingAvailabilityDB) GetChecksAvailability(
 	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	c.checksAvailability.Add(1)
+
+	if c.availabilityErr != nil {
+		return nil, c.availabilityErr
+	}
 
 	return c.Service.GetChecksAvailability(ctx, orgUID, checkUIDs, now, windows)
 }
@@ -342,4 +357,35 @@ func TestSampleAvailability_SQLite(t *testing.T) {
 
 	_, dbSvc, _ := newStatsService(t, "samples-avail-host")
 	runSampleAvailabilityScenario(t, dbSvc, "samples-avail")
+}
+
+var errInjectedSampleAvailability = errors.New("injected sample availability failure")
+
+// A failed read of the samples fails the availability, never a figure that
+// silently counts them.
+func TestSampleAvailabilityReadFailures(t *testing.T) {
+	t.Parallel()
+
+	for name, fault := range map[string]*countingAvailabilityDB{
+		"list":         {listErr: errInjectedSampleAvailability},
+		"availability": {availabilityErr: errInjectedSampleAvailability},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			r := require.New(t)
+			ctx := t.Context()
+			_, dbSvc, org := newStatsService(t, "samples-avail-fault")
+
+			pending := models.SampleStatePending
+			createSample(t, dbSvc, org.UID, "sample-fault", &pending)
+
+			fault.Service = dbSvc
+			entSvc := entcore.NewService(dbSvc, entcore.DefaultsFor(config.DeploymentModeSelfHosted), 0)
+			svc := checks.NewService(fault, notifier.NewLocalEventNotifier(), disabledCreds(t), entSvc)
+
+			_, err := svc.GetCheckStats(ctx, org.Slug)
+			r.ErrorIs(err, errInjectedSampleAvailability)
+		})
+	}
 }

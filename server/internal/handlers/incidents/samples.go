@@ -109,10 +109,7 @@ func (s *Service) handlePendingSampleFailure(
 // sampleResultError is the failing result's error text, cut to
 // models.SampleErrorMaxLen characters.
 func sampleResultError(result *models.Result) string {
-	if result == nil || result.Output == nil {
-		return ""
-	}
-
+	// A nil Output reads as no error: indexing a nil map is safe.
 	text, _ := result.Output[checkerdef.OutputKeyError].(string)
 
 	runes := []rune(text)

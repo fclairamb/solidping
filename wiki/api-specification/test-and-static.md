@@ -55,7 +55,8 @@ dashboard's sample rows (spec 2026-12-16-21). Auth: public (test mode only)
 
 `org` defaults to `test`. `sampleState` is `pending`, `ok` or `unavailable`;
 an `unavailable` sample is created disabled with one failing raw result whose
-`output.error` is `error`. No check gets a job, so none runs. Answers `201` with
+`output.error` is `error`, so it never runs; a `pending` or `ok` one is enabled
+and runs like any check. Answers `201` with
 `{"data": [{"uid", "slug", "sampleState", "enabled"}]}`.
 
 ### DELETE /api/v1/test/checks/bulk

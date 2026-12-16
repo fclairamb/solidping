@@ -46,8 +46,9 @@ type CreateSamplesResponse struct {
 	Data []CreatedSample `json:"data"`
 }
 
-// CreateSampleChecks creates checks carrying a given sample state. The checks
-// get no job: they never run, so the E2E sees a stable state.
+// CreateSampleChecks creates checks carrying a given sample state. A pending
+// or ok one is enabled and runs like any check; an unavailable one is disabled,
+// so it has no job and never runs.
 func (h *Handler) CreateSampleChecks(writer http.ResponseWriter, req *http.Request) error {
 	ctx := req.Context()
 
@@ -79,7 +80,7 @@ func (h *Handler) CreateSampleChecks(writer http.ResponseWriter, req *http.Reque
 	for idx := range body.Samples {
 		created, createErr := h.createSampleCheck(ctx, org.UID, &body.Samples[idx])
 		if createErr != nil {
-			return createErr
+			return h.writeInternalError(writer, createErr)
 		}
 
 		resp.Data = append(resp.Data, *created)
