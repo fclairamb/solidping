@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -228,12 +229,13 @@ func formatHeader(event *auditstream.WireEvent, opts Options) string {
 
 // Frame frames a message for the stream: "<length> <message>" for octet
 // counting (the default), "<message>\n" for newline.
+//
+// slices.Concat sizes the copy itself and panics on an overflow, where a
+// hand-computed capacity would wrap around silently.
 func Frame(msg []byte, framing string) []byte {
 	if framing == FramingNewline {
-		return append(append(make([]byte, 0, len(msg)+1), msg...), '\n')
+		return slices.Concat(msg, []byte{'\n'})
 	}
 
-	prefix := strconv.Itoa(len(msg)) + " "
-
-	return append(append(make([]byte, 0, len(prefix)+len(msg)), prefix...), msg...)
+	return slices.Concat([]byte(strconv.Itoa(len(msg))+" "), msg)
 }
