@@ -300,7 +300,8 @@
       "methodsSubtitle": "配置你接收故障告警的方式。当告警升级策略将你设为目标时，所有已启用的方式都会发送通知。",
       "noMethods": "尚未配置通知方式。在下方添加一个。",
       "addMethodButton": "+ 添加方式",
-      "loading": "加载通知设置…"
+      "loading": "加载通知设置…",
+      "historyHint": "要查看过去的告警，请打开<alerts>我的告警</alerts>。"
     },
     "discord": {
       "title": "Discord 私信",

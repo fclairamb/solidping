@@ -300,7 +300,8 @@
       "methodsSubtitle": "Configurez comment vous recevez les alertes d'incident. Toutes les méthodes activées se déclenchent lorsqu'une politique d'escalade vous cible.",
       "noMethods": "Aucune méthode de notification configurée. Ajoutez-en une ci-dessous.",
       "addMethodButton": "+ Ajouter une méthode",
-      "loading": "Chargement des paramètres de notification…"
+      "loading": "Chargement des paramètres de notification…",
+      "historyHint": "Pour voir les alertes passées, ouvrez <alerts>Mes alertes</alerts>."
     },
     "discord": {
       "title": "Messages privés Discord",

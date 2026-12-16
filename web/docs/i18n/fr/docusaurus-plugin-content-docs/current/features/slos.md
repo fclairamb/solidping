@@ -13,6 +13,19 @@ sera épuisé au rythme actuel.
 Un **rapport de disponibilité** est la même information expédiée selon un calendrier, pour que les
 personnes qui n'ouvrent jamais un tableau de bord la voient quand même.
 
+## Créer un objectif {#creating-an-objective}
+
+Le formulaire demande d'abord ce que l'objectif mesure, puis comment le nommer :
+
+1. **Portée** : un check ou un groupe de checks.
+2. **Cible** : le pourcentage à atteindre sur un mois. Une phrase sous le champ
+   la reformule en clair, par exemple « Ce check doit être en ligne 99,9 % du
+   mois : environ 43 min d'indisponibilité tolérées. »
+3. **Nom** : le nom sous lequel l'objectif est listé.
+4. **Fuseau horaire** et les interrupteurs de maintenance et d'activation.
+5. **Avancé** : l'identifiant, utilisé dans les URL. Il est dérivé du nom tant
+   que vous ne le modifiez pas, et la plupart des objectifs n'en ont jamais besoin.
+
 ## Comment l'atteinte est mesurée {#how-attainment-is-measured}
 
 L'atteinte est le **ratio de sondes** : contrôles réussis divisés par contrôles comptabilisables

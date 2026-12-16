@@ -264,7 +264,13 @@ test.describe("SLOs", () => {
     await page.getByTestId("slo-new").click();
     await page.waitForURL(/\/slos\/new/, { timeout: 10000 });
 
+    // What the objective measures comes first; the slug hides under Advanced.
+    await expect(page.getByTestId("slo-target-sentence")).toContainText("99.9 %");
+    await expect(page.getByTestId("slo-target-sentence")).toContainText("43 min");
+    await expect(page.getByTestId("slo-slug")).toHaveCount(0);
+
     await page.getByTestId("slo-name").fill(name);
+    await page.getByTestId("slo-advanced-toggle").click();
     // Slug auto-generates from the name until the operator edits it by hand.
     await expect(page.getByTestId("slo-slug")).toHaveValue(`e2e-objective-${stamp}`);
 

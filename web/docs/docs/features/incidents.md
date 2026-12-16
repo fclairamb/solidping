@@ -314,6 +314,14 @@ The **Insights** button in the header of the incidents list opens a page that an
 
 Every duration is a **median** and a **p90** (nearest rank), never a mean, so one six-hour outage does not distort the picture. With no data the card shows a dash, not zero. The same numbers are available from `GET /api/v1/orgs/{org}/incidents/insights?period=30d`. At most 5,000 incidents are read; the response then carries `truncated: true`.
 
+## My alerts {#my-alerts}
+
+**My alerts** (sidebar) is the history of every time SolidPing paged *you* for an
+incident, with the channel used and whether the message was delivered. It does
+not configure anything. To change *how* you are paged (email, push, Slack
+direct message...), open **Account > Notifications**; each page links to the
+other.
+
 ## Notification Events
 
 | Event | When | Description |
