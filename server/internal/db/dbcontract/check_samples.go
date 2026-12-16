@@ -1,8 +1,8 @@
 package dbcontract
 
 import (
+	"errors"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -103,24 +103,23 @@ func runSamplePause(t *testing.T, fix *fixture, org *models.Organization, rows *
 	must.True(reloaded.Enabled)
 	must.Equal(models.SampleStateOK, *reloaded.SampleState)
 
-	var pauses atomic.Int32
+	// Each call writes its own slot, so the assertions run on the test
+	// goroutine once both are done.
+	var (
+		paused    [2]bool
+		pauseErrs [2]error
+		group     sync.WaitGroup
+	)
 
-	var group sync.WaitGroup
-	for range 2 {
+	for idx := range paused {
 		group.Go(func() {
-			paused, pauseErr := svc.PauseUnavailableSample(ctx, target.UID, time.Now())
-			if pauseErr != nil {
-				t.Errorf("pause: %v", pauseErr)
-			}
-
-			if paused {
-				pauses.Add(1)
-			}
+			paused[idx], pauseErrs[idx] = svc.PauseUnavailableSample(ctx, target.UID, time.Now())
 		})
 	}
 
 	group.Wait()
-	must.Equal(int32(1), pauses.Load(), "two concurrent calls pause once")
+	must.NoError(errors.Join(pauseErrs[:]...))
+	must.NotEqual(paused[0], paused[1], "two concurrent calls pause once")
 
 	reloaded, err = svc.GetCheck(ctx, org.UID, target.UID)
 	must.NoError(err)
