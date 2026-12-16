@@ -263,3 +263,11 @@ carries `Closes #1431`. When the last spec is archived to `specs/done/`, verify 
 closed and, if the merge did not close it, close it by hand:
 
     gh issue close 1431 --comment "Implemented by <PRs>; specs: <archived spec paths>"
+
+## Measurement
+
+`EXPLAIN (ANALYZE, BUFFERS)` of the query behind `ListEventsAcrossOrganizations`, on PostgreSQL 17 (throwaway container) with 3M `events` rows over 500 organizations spanning 28 days, the real `events` indexes (001 + 015) in place, ascending keyset cursor, settle window, `org.activation` / `ai.usage` exclusions, `LIMIT 500`.
+
+- Before: with the cursor in the middle of the table (2 weeks behind), the `(created_at > c OR (created_at = c AND uid > u))` predicate gave no index lower bound. Plan: Incremental Sort over `Index Scan using idx_events_created`, `created_at < settled` as the only index condition, 1.46M rows removed by filter, 22.8k buffers read, **279 ms** (244 ms with a category filter). A stream near the head (cursor 1 h old) was fine: Bitmap Heap Scan, **1.2 ms**.
+- Fix: the Postgres `ListEvents` adds the redundant bound `created_at >= cursor` next to the OR (same result set). Plan: same Incremental Sort over `idx_events_created`, now range-scanned from the cursor: 501 rows read, 24 buffers, **0.29 ms** (mid cursor), 0.44 ms (mid cursor, `auth.%` category), 0.49 ms (cursor at the oldest event).
+- No index added: the existing `idx_events_created (created_at)` serves the stream read; migration 060 is unchanged.

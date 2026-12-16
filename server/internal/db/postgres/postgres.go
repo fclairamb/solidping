@@ -4937,8 +4937,14 @@ func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilte
 		}
 
 		if filter.CursorUID != nil {
-			query = query.Where("(created_at "+cmp+" ? OR (created_at = ? AND uid "+cmp+" ?))",
-				*filter.CursorTimestamp, *filter.CursorTimestamp, *filter.CursorUID)
+			// The redundant `created_at >= cursor` bound is what lets the planner
+			// start an index range scan at the cursor: the OR alone is opaque to
+			// it and a stream far behind the head scanned (and discarded) every
+			// older row (measured on 3M rows, spec 2026-12-16-07).
+			cmpEq := cmp + "="
+			query = query.Where("created_at "+cmpEq+" ?", *filter.CursorTimestamp).
+				Where("(created_at "+cmp+" ? OR (created_at = ? AND uid "+cmp+" ?))",
+					*filter.CursorTimestamp, *filter.CursorTimestamp, *filter.CursorUID)
 		} else {
 			query = query.Where("created_at "+cmp+" ?", *filter.CursorTimestamp)
 		}
