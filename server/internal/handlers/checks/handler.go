@@ -1206,11 +1206,16 @@ func isCheckFieldValidationError(err error) bool {
 		errors.Is(err, errInvalidTraceroutePolicy) ||
 		errors.Is(err, errResolveOpenNeedsDisable) ||
 		errors.Is(err, errInvalidFailQuorum) ||
-		errors.Is(err, errSampleNotSettable) ||
 		// Placement (spec 2026-09-25-06): a contradictory or unplaceable
 		// placement request is the caller's to fix.
 		isPlacementError(err) ||
-		isDurationFieldError(err)
+		isNamedFieldError(err)
+}
+
+// isNamedFieldError reports the errors that name their request field: a
+// malformed or out-of-bounds duration, and `"sample": true`.
+func isNamedFieldError(err error) bool {
+	return isDurationFieldError(err) || errors.Is(err, errSampleNotSettable)
 }
 
 // isDurationFieldError reports a period outside its type's bounds, or a

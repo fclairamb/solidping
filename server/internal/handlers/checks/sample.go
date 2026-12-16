@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 
@@ -52,7 +53,7 @@ func sameConfig(before, after models.JSONMap) bool {
 	left, errLeft := json.Marshal(before)
 	right, errRight := json.Marshal(after)
 
-	return errLeft == nil && errRight == nil && string(left) == string(right)
+	return errLeft == nil && errRight == nil && bytes.Equal(left, right)
 }
 
 // errInvalidSampleFilter refuses a `?sample=` other than true or false.

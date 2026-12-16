@@ -587,7 +587,7 @@ func (r *StartupJobRun) loadSamplesForChecker(
 	count := 0
 
 	// Only a normal-mode first boot marks its seeds as samples (spec
-	// 2026-12-16-21): the test and demo seeds keep their ordinary behaviour.
+	// 2026-12-16-21): the test and demo seeds keep their ordinary behavior.
 	var sampleState *string
 	if opts != nil && opts.Type == checkerdef.Default {
 		pending := models.SampleStatePending

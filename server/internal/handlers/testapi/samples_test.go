@@ -20,13 +20,21 @@ var (
 	errInjectedResultFailure = errors.New("injected result failure")
 )
 
-type failingCheckDB struct{ db.Service }
+type failingCheckDB struct {
+	db.Service
+}
 
-func (failingCheckDB) CreateCheck(context.Context, *models.Check) error { return errInjectedCheckFailure }
+func (failingCheckDB) CreateCheck(context.Context, *models.Check) error {
+	return errInjectedCheckFailure
+}
 
-type failingResultDB struct{ db.Service }
+type failingResultDB struct {
+	db.Service
+}
 
-func (failingResultDB) CreateResult(context.Context, *models.Result) error { return errInjectedResultFailure }
+func (failingResultDB) CreateResult(context.Context, *models.Result) error {
+	return errInjectedResultFailure
+}
 
 func postSamples(t *testing.T, handler *Handler, body string) *httptest.ResponseRecorder {
 	t.Helper()

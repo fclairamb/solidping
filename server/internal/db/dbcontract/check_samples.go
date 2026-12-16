@@ -2,6 +2,7 @@ package dbcontract
 
 import (
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -9,6 +10,11 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
+
+// sampleChecks are the rows runCheckSamples works on.
+type sampleChecks struct {
+	ordinary, target, okSample, disabled, deleted *models.Check
+}
 
 // runCheckSamples checks the first-boot sample storage (spec 2026-12-16-21)
 // on both engines: the column and its constraint, the guarded pause, the
@@ -24,11 +30,32 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	org := models.NewOrganization("contract-samples", "Contract Samples")
 	must.NoError(svc.CreateOrganization(ctx, org))
 
-	mk := func(slug string, state *string, enabled bool) *models.Check {
+	rows := seedSampleChecks(t, fix, org)
+
+	reloaded, err := svc.GetCheck(ctx, org.UID, rows.ordinary.UID)
+	must.NoError(err)
+	must.Nil(reloaded.SampleState, "a check that is not a sample reads NULL")
+
+	bogus := "bogus"
+	must.Error(svc.UpdateCheck(ctx, rows.ordinary.UID, &models.CheckUpdate{SampleState: &bogus}),
+		"the column only takes the three values")
+
+	runSamplePause(t, fix, org, rows)
+	runSampleReads(t, fix, org, rows)
+	runChecksAvailability(t, fix, org, rows.target, rows.ordinary)
+}
+
+func seedSampleChecks(t *testing.T, fix *fixture, org *models.Organization) *sampleChecks {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+
+	create := func(slug string, state *string, enabled bool) *models.Check {
 		check := models.NewCheck(org.UID, slug, "http")
 		check.SampleState = state
 		check.Enabled = enabled
-		must.NoError(svc.CreateCheck(ctx, check))
+		must.NoError(fix.svc.CreateCheck(ctx, check))
 
 		return check
 	}
@@ -36,17 +63,27 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	pending := models.SampleStatePending
 	okState := models.SampleStateOK
 
-	ordinary := mk("ordinary", nil, true)
-	reloaded, err := svc.GetCheck(ctx, org.UID, ordinary.UID)
-	must.NoError(err)
-	must.Nil(reloaded.SampleState, "a check that is not a sample reads NULL")
+	rows := &sampleChecks{
+		ordinary: create("ordinary", nil, true),
+		target:   create("sample-target", &pending, true),
+		okSample: create("sample-ok", &okState, true),
+		disabled: create("sample-disabled", &pending, false),
+		deleted:  create("sample-deleted", &pending, true),
+	}
+	must.NoError(fix.svc.DeleteCheck(ctx, rows.deleted.UID))
 
-	bogus := "bogus"
-	must.Error(svc.UpdateCheck(ctx, ordinary.UID, &models.CheckUpdate{SampleState: &bogus}),
-		"the column only takes the three values")
+	return rows
+}
 
-	// The pause: a pending, enabled, live sample only.
-	target := mk("sample-target", &pending, true)
+// runSamplePause: only a pending, enabled, live sample is paused, once.
+func runSamplePause(t *testing.T, fix *fixture, org *models.Organization, rows *sampleChecks) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+	svc := fix.svc
+	target := rows.target
+
 	targetJobs, err := svc.ListCheckJobsByCheckUID(ctx, target.UID)
 	must.NoError(err)
 	must.NotEmpty(targetJobs, "an enabled check is created with its jobs")
@@ -55,45 +92,35 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	must.NoError(svc.UpdateCheckStatusAndClocks(ctx, target.UID, models.CheckStatusValidating, 3, &first,
 		models.IncidentClockUpdate{FirstFailureAt: &first}))
 
-	okSample := mk("sample-ok", &okState, true)
-	disabled := mk("sample-disabled", &pending, false)
-	deleted := mk("sample-deleted", &pending, true)
-	must.NoError(svc.DeleteCheck(ctx, deleted.UID))
-
-	for _, check := range []*models.Check{ordinary, okSample, disabled, deleted} {
+	for _, check := range []*models.Check{rows.ordinary, rows.okSample, rows.disabled, rows.deleted} {
 		paused, pauseErr := svc.PauseUnavailableSample(ctx, check.UID, time.Now())
 		must.NoError(pauseErr)
 		must.False(paused, "%s is not pausable", *check.Slug)
 	}
 
-	reloaded, err = svc.GetCheck(ctx, org.UID, okSample.UID)
+	reloaded, err := svc.GetCheck(ctx, org.UID, rows.okSample.UID)
 	must.NoError(err)
 	must.True(reloaded.Enabled)
 	must.Equal(models.SampleStateOK, *reloaded.SampleState)
 
-	var (
-		wg     sync.WaitGroup
-		mu     sync.Mutex
-		pauses int
-	)
+	var pauses atomic.Int32
 
+	var group sync.WaitGroup
 	for range 2 {
-		wg.Go(func() {
+		group.Go(func() {
 			paused, pauseErr := svc.PauseUnavailableSample(ctx, target.UID, time.Now())
 			if pauseErr != nil {
 				t.Errorf("pause: %v", pauseErr)
 			}
 
 			if paused {
-				mu.Lock()
-				pauses++
-				mu.Unlock()
+				pauses.Add(1)
 			}
 		})
 	}
 
-	wg.Wait()
-	must.Equal(1, pauses, "two concurrent calls pause once")
+	group.Wait()
+	must.Equal(int32(1), pauses.Load(), "two concurrent calls pause once")
 
 	reloaded, err = svc.GetCheck(ctx, org.UID, target.UID)
 	must.NoError(err)
@@ -106,9 +133,22 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	jobs, err := svc.ListCheckJobsByCheckUID(ctx, target.UID)
 	must.NoError(err)
 	must.Empty(jobs)
+}
 
-	// The first success.
-	working := mk("sample-working", &pending, true)
+// runSampleReads: the first-success write, the never-worked list, the list
+// filter and the stats count.
+func runSampleReads(t *testing.T, fix *fixture, org *models.Organization, rows *sampleChecks) {
+	t.Helper()
+
+	ctx := t.Context()
+	must := require.New(t)
+	svc := fix.svc
+
+	pending := models.SampleStatePending
+	working := models.NewCheck(org.UID, "sample-working", "http")
+	working.SampleState = &pending
+	must.NoError(svc.CreateCheck(ctx, working))
+
 	changed, err := svc.MarkSampleOK(ctx, working.UID)
 	must.NoError(err)
 	must.True(changed)
@@ -116,12 +156,12 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	must.NoError(err)
 	must.False(changed, "written once")
 
-	// The never-worked list: pending and unavailable, deleted ones included.
+	// Pending and unavailable, deleted ones included.
 	uids, err := svc.ListNeverWorkedSampleUIDs(ctx, org.UID)
 	must.NoError(err)
-	must.ElementsMatch([]string{target.UID, disabled.UID, deleted.UID}, uids)
+	must.ElementsMatch([]string{rows.target.UID, rows.disabled.UID, rows.deleted.UID}, uids)
 
-	// The list filter and the stats count (live, non-internal rows).
+	// Live, non-internal rows only.
 	yes, no := true, false
 	samples, _, err := svc.ListChecks(ctx, org.UID, &models.ListChecksFilter{Sample: &yes})
 	must.NoError(err)
@@ -130,19 +170,17 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 	others, _, err := svc.ListChecks(ctx, org.UID, &models.ListChecksFilter{Sample: &no})
 	must.NoError(err)
 	must.Len(others, 1)
-	must.Equal(ordinary.UID, others[0].UID)
+	must.Equal(rows.ordinary.UID, others[0].UID)
 
 	counts, err := svc.GetCheckStatusCounts(ctx, org.UID)
 	must.NoError(err)
 
 	total := 0
-	for _, row := range counts {
-		total += row.Samples
+	for idx := range counts {
+		total += counts[idx].Samples
 	}
 
 	must.Equal(4, total)
-
-	runChecksAvailability(t, fix, org, target, ordinary)
 }
 
 // runChecksAvailability checks GetChecksAvailability reads only the listed

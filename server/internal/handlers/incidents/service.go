@@ -2035,12 +2035,10 @@ func (s *Service) queueLifecycleNotifications(
 		// routing around its own outage: recorded on the check's timeline,
 		// never paged.
 		models.EventTypeCheckPlacementChanged,
-		// A captured dns baseline (spec 2026-10-03-04) is bookkeeping: on the
-		// check's timeline, never paged.
-		models.EventTypeCheckBaselineCaptured,
-		// A paused first-boot sample (spec 2026-12-16-21) never pages: it
-		// never worked here, so nobody lost anything.
-		models.EventTypeCheckSampleUnavailable,
+		// A captured dns baseline (spec 2026-10-03-04) and a paused first-boot
+		// sample that never worked here (spec 2026-12-16-21) are bookkeeping:
+		// on the check's timeline, never paged.
+		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		// A history reset (issue #1211) is an admin action on the check's
 		// timeline and in the audit log, never paged.
 		models.EventTypeCheckHistoryReset,

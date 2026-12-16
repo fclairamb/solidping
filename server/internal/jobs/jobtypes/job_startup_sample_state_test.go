@@ -11,9 +11,8 @@ import (
 )
 
 // A normal-mode first boot marks its seeds as pending samples; the test and
-// demo seeds stay ordinary checks (spec 2026-12-16-21).
-//
-//nolint:paralleltest // sets SP_RUN_MODE
+// demo seeds stay ordinary checks (spec 2026-12-16-21). Not parallel: it
+// sets SP_RUN_MODE.
 func TestStartup_SeedSampleState(t *testing.T) {
 	for _, tc := range []struct {
 		runMode string

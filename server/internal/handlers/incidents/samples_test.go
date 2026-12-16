@@ -248,5 +248,5 @@ func TestPausedSampleErrorIsCut(t *testing.T) {
 	events := s.sampleEvents(t, check)
 	r.Len(events, 1)
 	text, _ := events[0].Payload["error"].(string)
-	r.Equal(models.SampleErrorMaxLen, len([]rune(text)))
+	r.Len([]rune(text), models.SampleErrorMaxLen)
 }

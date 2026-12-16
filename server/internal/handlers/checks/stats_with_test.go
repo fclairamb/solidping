@@ -15,7 +15,9 @@ import (
 )
 
 func statsCountKeys() []string {
-	return []string{"total", "enabled", "disabled", "byStatus", "down", "hardDown", "samples", "oldestEnabledCheckCreatedAt"}
+	return []string{
+		"total", "enabled", "disabled", "byStatus", "down", "hardDown", "samples", "oldestEnabledCheckCreatedAt",
+	}
 }
 
 func statsAvailabilityKeys() []string {
