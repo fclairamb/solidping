@@ -19,6 +19,10 @@ func TestNormalize(t *testing.T) {
 		"de":          "de",
 		"es":          "es",
 		"zh":          "zh",
+		"ru":          "ru",
+		"ru-RU":       "ru",
+		"ru_BY":       "ru",
+		"RU":          "ru",
 		"zh-Hans":     "zh",
 		"zh-Hant-TW":  "zh",
 		"zh-CN":       "zh",
@@ -366,6 +370,7 @@ func TestMonth(t *testing.T) {
 		LangGerman:  "Juli 2026",
 		LangSpanish: "julio de 2026",
 		LangChinese: "2026年7月",
+		LangRussian: "июль 2026",
 	}
 
 	for lang, want := range cases {
@@ -423,6 +428,7 @@ func TestDuration(t *testing.T) {
 		LangGerman:  {"1 Std. 5 Min.", "1 Tg. 2 Std."},
 		LangSpanish: {"1 h 5 min", "1 d 2 h"},
 		LangChinese: {"1小时5分钟", "1天2小时"},
+		LangRussian: {"1 ч 5 мин", "1 д 2 ч"},
 	}
 
 	for lang, want := range localized {
@@ -463,6 +469,7 @@ func TestNumberAndPct(t *testing.T) {
 		LangGerman:  {"1.234,5", "99,95 %", "99,950"},
 		LangSpanish: {"1.234,5", "99,95 %", "99,950"},
 		LangChinese: {"1,234.5", "99.95%", "99.950"},
+		LangRussian: {"1\u00a0234,5", "99,95\u00a0%", "99,950"},
 	}
 
 	for lang, want := range cases {

@@ -1,0 +1,83 @@
+{
+  "months": {
+    "short": {
+      "jan": "янв.",
+      "feb": "февр.",
+      "mar": "мар.",
+      "apr": "апр.",
+      "may": "мая",
+      "jun": "июн.",
+      "jul": "июл.",
+      "aug": "авг.",
+      "sep": "сент.",
+      "oct": "окт.",
+      "nov": "нояб.",
+      "dec": "дек."
+    },
+    "long": {
+      "jan": "январь",
+      "feb": "февраль",
+      "mar": "март",
+      "apr": "апрель",
+      "may": "май",
+      "jun": "июнь",
+      "jul": "июль",
+      "aug": "август",
+      "sep": "сентябрь",
+      "oct": "октябрь",
+      "nov": "ноябрь",
+      "dec": "декабрь"
+    }
+  },
+  "date": {
+    "dateTime": "{day} {month}, {time} {zone}",
+    "dateTimeYear": "{day} {month} {year}, {time} {zone}",
+    "day": "{day} {month}",
+    "dayYear": "{day} {month} {year}",
+    "month": "{month} {year}"
+  },
+  "duration": {
+    "days": "{n} д",
+    "hours": "{n} ч",
+    "minutes": "{n} мин",
+    "seconds": "{n} с"
+  },
+  "header": {
+    "sentBy": "отправлено через SolidPing",
+    "logoAlt": "Логотип"
+  },
+  "footer": {
+    "orgSentBy": "{org} · отправлено через",
+    "sentBy": "Отправлено через",
+    "dashboard": "Панель управления",
+    "stopAlerts": "Отключить оповещения для проверки {check}",
+    "unsubscribe": "Отказаться от рассылки",
+    "automated": "Это автоматическое уведомление от SolidPing."
+  },
+  "incidentActions": {
+    "ack": "Я занимаюсь этим",
+    "viewIncident": "Открыть инцидент",
+    "ackExplain": "«Я занимаюсь этим» сообщает вашей команде, что вы занимаетесь инцидентом, и останавливает эскалацию.",
+    "ackExpires": "Ссылка действует до {date}."
+  },
+  "labels": {
+    "check": "Проверка",
+    "target": "Цель",
+    "affects": "Затрагивает",
+    "checkURL": "URL проверки",
+    "since": "С",
+    "incident": "Инцидент",
+    "docs": "Документация"
+  },
+  "textField": "{label}: {value}",
+  "fallbackLink": "Кнопка не работает? Вставьте эту ссылку в браузер:",
+  "supportReply": {
+    "notice": "Вы можете ответить прямо на это письмо, и его прочитает человек: мы читаем каждый ответ."
+  },
+  "list": {
+    "and": "{head} и {last}",
+    "andBeforeVowel": "{head} и {last}",
+    "or": "{head} или {last}",
+    "orBeforeVowel": "{head} или {last}"
+  }
+}

@@ -11,6 +11,7 @@ export const LANGUAGES = [
   { code: "de", label: "Deutsch" },
   { code: "es", label: "Español" },
   { code: "zh", label: "简体中文" },
+  { code: "ru", label: "Русский" },
   { code: "pt-BR", label: "Português (Brasil)" },
   { code: "pt-PT", label: "Português (Portugal)" },
 ] as const;
@@ -30,6 +31,7 @@ const RESOLUTION_TABLE: readonly {
   { code: "de", lang: "de" },
   { code: "es", lang: "es" },
   { code: "zh", lang: "zh" },
+  { code: "ru", lang: "ru" },
   { code: "pt-BR", lang: "pt" },
   { code: "pt-PT", lang: "pt", isDefaultRegion: true },
 ];

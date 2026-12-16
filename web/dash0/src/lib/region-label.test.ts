@@ -40,6 +40,9 @@ describe("regionDisplayLabel", () => {
       expect(regionDisplayLabel([SEED], "default")).toBe("📍 Padrão");
       await i18n.changeLanguage("pt-PT");
       expect(regionName(SEED)).toBe("Predefinida");
+      await i18n.changeLanguage("ru");
+      expect(regionName(SEED)).toBe("По умолчанию");
+      expect(regionDisplayLabel([SEED], "default")).toBe("📍 По умолчанию");
     } finally {
       await i18n.changeLanguage("en");
     }

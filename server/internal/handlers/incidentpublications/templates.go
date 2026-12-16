@@ -10,7 +10,7 @@
 // narrative text, and they interpolate exactly one value: the resource's
 // PUBLIC display name, which the page already renders.
 //
-//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese
+//nolint:gosmopolitan // a per-language table: the zh row is intentionally Chinese, the ru row Russian
 package incidentpublications
 
 import (
@@ -218,6 +218,22 @@ var publicTemplates = map[string]templateSet{
 		keyRemovedTitle:        "%s 已不再被监控",
 		keyRemovedGenericTitle: "受影响的服务已不再被监控",
 		keyRemovedBody:         "被监控的服务已被移除。本次故障已解决。",
+	},
+	"ru": {
+		keyOpenedTitle:         "%s: возникли проблемы",
+		keyOpenedBody:          "Мы расследуем проблему, затрагивающую %s.",
+		keyGroupOpenedTitle:    "Некоторые сервисы работают с перебоями",
+		keyResolvedTitle:       "%s: работа восстановлена",
+		keyResolvedBody:        "%s снова работает в обычном режиме. Инцидент устранён.",
+		keyMonitoringTitle:     "%s: работа восстановлена",
+		keyMonitoringBody:      "Затронутый компонент восстановлен. Мы наблюдаем за ситуацией.",
+		keyRelapseTitle:        "%s: проблемы возникли снова",
+		keyRelapseBody:         "Проблема снова затрагивает %s. Мы расследуем.",
+		keyAlsoAffectingTitle:  "Этот инцидент также затрагивает %s",
+		keyAlsoAffectingBody:   "Этот инцидент теперь затрагивает и %s.",
+		keyRemovedTitle:        "%s больше не отслеживается",
+		keyRemovedGenericTitle: "Затронутый сервис больше не отслеживается",
+		keyRemovedBody:         "Отслеживаемый ресурс был удалён. Инцидент устранён.",
 	},
 }
 
