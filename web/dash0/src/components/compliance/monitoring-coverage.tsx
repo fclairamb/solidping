@@ -226,7 +226,7 @@ function CoverageReportView({
         count={lists.unrouted.length}
         rows={lists.unrouted}
         render={(check) => (
-          <Row key={check.checkUid} testId="coverage-unrouted-row">
+          <Row key={check.checkUid} testId={`coverage-unrouted-row-${check.checkUid}`}>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <CheckLink org={org} uid={check.checkUid} name={check.name} />
               <CheckTypeBadge type={check.type} />
@@ -246,7 +246,7 @@ function CoverageReportView({
             <RowList
               rows={lists.channelOnly}
               render={(check) => (
-                <Row key={check.checkUid} testId="coverage-channel-only-row">
+                <Row key={check.checkUid} testId={`coverage-channel-only-row-${check.checkUid}`}>
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <CheckLink org={org} uid={check.checkUid} name={check.name} />
                     <CheckTypeBadge type={check.type} />
@@ -282,7 +282,7 @@ function CoverageReportView({
           const membership = membershipOf.get(member.userUid);
           const label = member.name || member.email;
           return (
-            <Row key={member.userUid} testId="coverage-member-row">
+            <Row key={member.userUid} testId={`coverage-member-row-${member.userUid}`}>
               <div className="min-w-0 space-y-0.5">
                 {membership ? (
                   <Link
@@ -406,7 +406,8 @@ function PolicyRow({ org, policy }: { org: string; policy: CoveragePolicy }) {
   return (
     <li
       className={"space-y-1 px-3 py-2" + (policy.unused ? " opacity-60" : "")}
-      data-testid={policy.unused ? "coverage-policy-unused-row" : "coverage-policy-row"}
+      data-testid={`coverage-policy-row-${policy.policyUid}`}
+      data-unused={policy.unused}
     >
       <div className="flex flex-wrap items-center gap-2">
         <Link
@@ -440,7 +441,7 @@ function DisabledRow({ org, check }: { org: string; check: CoverageDisabledCheck
   const { t } = useTranslation("org");
   const when = (value: string) => new Date(value).toLocaleString();
   return (
-    <li className="space-y-1 px-3 py-2" data-testid="coverage-disabled-row">
+    <li className="space-y-1 px-3 py-2" data-testid={`coverage-disabled-row-${check.checkUid}`}>
       <div className="flex flex-wrap items-center gap-2">
         <CheckLink org={org} uid={check.checkUid} name={check.name} />
         <span className="text-sm tabular-nums text-muted-foreground">

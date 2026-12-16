@@ -89,8 +89,8 @@ test.describe("Organization > compliance monitoring coverage", () => {
       return check;
     };
     const target = await createCheck(`cov-target-${stamp}`, false);
-    await createCheck(`cov-other-${stamp}`, false);
-    await createCheck(`cov-channel-${stamp}`);
+    const other = await createCheck(`cov-other-${stamp}`, false);
+    const channel = await createCheck(`cov-channel-${stamp}`);
     const paused = await createCheck(`cov-paused-${stamp}`);
     const disable = await page.request.patch(
       `${API_BASE}/api/v1/orgs/${slug}/checks/${paused.uid}`,
@@ -145,17 +145,14 @@ test.describe("Organization > compliance monitoring coverage", () => {
     // No policy at all: one callout, and the check is in the first list.
     await expect(page.getByTestId("coverage-no-policy")).toBeVisible();
     const unrouted = page.getByTestId("coverage-list-unrouted");
-    const targetRow = unrouted
-      .getByTestId("coverage-unrouted-row")
-      .filter({ hasText: `cov-target-${stamp}` });
+    const targetRow = unrouted.getByTestId(`coverage-unrouted-row-${target.uid}`);
     await expect(targetRow).toBeVisible();
+    await expect(targetRow).toContainText(`cov-target-${stamp}`);
     await expect(targetRow).toContainText("No escalation policy");
 
     // A check that only posts to a channel is in the secondary list.
     await expect(
-      page
-        .getByTestId("coverage-channel-only-row")
-        .filter({ hasText: `cov-channel-${stamp}` }),
+      page.getByTestId(`coverage-channel-only-row-${channel.uid}`),
     ).toContainText("Email alerts");
 
     // Its link opens the check.
@@ -188,14 +185,26 @@ test.describe("Organization > compliance monitoring coverage", () => {
     await expect(tile("unrouted")).toHaveAttribute("data-count", "1");
     await expect(page.getByTestId("coverage-no-policy")).toHaveCount(0);
     await expect(
-      unrouted.getByTestId("coverage-unrouted-row").filter({ hasText: `cov-target-${stamp}` }),
+      unrouted.getByTestId(`coverage-unrouted-row-${target.uid}`),
     ).toHaveCount(0);
     await expect(
-      unrouted.getByTestId("coverage-unrouted-row").filter({ hasText: `cov-other-${stamp}` }),
+      unrouted.getByTestId(`coverage-unrouted-row-${other.uid}`),
     ).toBeVisible();
 
     // A period that includes today refetches and lists the disabled check.
+    // The period ends at the current second (truncated): wait until the API
+    // counts the change made earlier in the same second.
     const today = isoDay(new Date());
+    const timezone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+    await expect
+      .poll(async () => {
+        const resp = await page.request.get(
+          `${API_BASE}/api/v1/orgs/${slug}/monitoring-coverage?section=disabledChecks&from=${today}&timezone=${encodeURIComponent(timezone)}`,
+          auth,
+        );
+        return ((await resp.json()) as { summary: Summary }).summary.checksDisabledInPeriod;
+      })
+      .toBe(1);
     const refetched = page.waitForResponse(
       (resp) =>
         resp.url().includes(`/orgs/${slug}/monitoring-coverage?`) &&
@@ -204,12 +213,15 @@ test.describe("Organization > compliance monitoring coverage", () => {
     await page.getByTestId("compliance-preset-custom").click();
     await page.getByTestId("compliance-from").fill(today);
     await page.getByTestId("compliance-to").fill(today);
-    expect((await refetched).ok()).toBeTruthy();
+    const periodReport = (await (await refetched).json()) as {
+      summary: Summary;
+      disabledChecks: { checkUid: string }[];
+    };
+    expect(periodReport.disabledChecks.map((row) => row.checkUid)).toContain(paused.uid);
     await expect(tile("disabled")).toHaveAttribute("data-count", "1");
     const disabledRow = page
       .getByTestId("coverage-list-disabled")
-      .getByTestId("coverage-disabled-row")
-      .filter({ hasText: `cov-paused-${stamp}` });
+      .getByTestId(`coverage-disabled-row-${paused.uid}`);
     await expect(disabledRow).toBeVisible();
     await expect(disabledRow.getByTestId("coverage-still-disabled")).toBeVisible();
     await expect(disabledRow.getByTestId("coverage-disabled-interval")).toContainText(ownerEmail);
