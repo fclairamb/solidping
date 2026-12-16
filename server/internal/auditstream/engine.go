@@ -111,6 +111,15 @@ func (e *Engine) now() time.Time {
 	return time.Now()
 }
 
+// baseURL is the configured server.base_url, empty without a config.
+func (e *Engine) baseURL() string {
+	if e.Config == nil {
+		return ""
+	}
+
+	return e.Config.Server.BaseURL
+}
+
 func (e *Engine) logger() *slog.Logger {
 	if e.Logger != nil {
 		return e.Logger
@@ -273,7 +282,10 @@ func (r *run) load(ctx context.Context) bool {
 
 	opened := *integration
 	opened.Settings = models.JSONMap(settings)
-	r.target = &Target{Integration: &opened, Guard: eng.Guard, Logger: eng.logger(), UpdateChannel: eng.UpdateChannel}
+	r.target = &Target{
+		Integration: &opened, Guard: eng.Guard, Logger: eng.logger(), UpdateChannel: eng.UpdateChannel,
+		BaseURL: eng.baseURL(),
+	}
 
 	r.applyRetention(ctx)
 

@@ -130,8 +130,8 @@ func sendAuditRequest(client *http.Client, req *http.Request, url string) error 
 		fmt.Errorf("%w: status %d: %s", ErrWebhookRequestFailed, resp.StatusCode, string(respBody)))
 }
 
-// AuditSinkFor is the audit sink registry, by connection type. Only the
-// webhook and otlp-logs stream in this release; part 5 adds syslog.
+// AuditSinkFor is the audit sink registry, by connection type: webhook,
+// otlp-logs and syslog.
 func AuditSinkFor(connType models.ConnectionType) (auditstream.Sink, bool) {
 	if !models.CapabilitiesFor(connType).CanStreamAudit {
 		return nil, false
@@ -142,7 +142,20 @@ func AuditSinkFor(connType models.ConnectionType) (auditstream.Sink, bool) {
 		return WebhookAuditSink{}, true
 	case models.ConnectionTypeOTLPLogs:
 		return OTLPLogsAuditSink{}, true
+	case models.ConnectionTypeSyslog:
+		return SyslogAuditSink{pool: defaultSyslogPool}, true
 	default:
 		return nil, false
 	}
+}
+
+// AuditTestSinkFor is the sink of the test endpoint: the delivery sink, except
+// that syslog dials a fresh connection, sends, probes and closes, so the test
+// proves host, port, TLS and framing.
+func AuditTestSinkFor(connType models.ConnectionType) (auditstream.Sink, bool) {
+	if connType == models.ConnectionTypeSyslog {
+		return SyslogAuditSink{}, true
+	}
+
+	return AuditSinkFor(connType)
 }

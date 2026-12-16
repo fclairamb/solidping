@@ -28,4 +28,7 @@ type Target struct {
 	// UpdateChannel persists the integration when the sink changes its
 	// settings (a webhook signing secret generated on first use). May be nil.
 	UpdateChannel func(ctx context.Context, channel *models.Integration) error
+	// BaseURL is the server's public base URL (server.base_url): the syslog
+	// sink names the sending host after it. May be empty.
+	BaseURL string
 }

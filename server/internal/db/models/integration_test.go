@@ -31,6 +31,7 @@ func TestCapabilitiesFor(t *testing.T) {
 		{name: "freebox", connType: ConnectionTypeFreebox, canNotify: false, canSource: true},
 		{name: "a2a", connType: ConnectionTypeA2A, canNotify: true, canSource: false},
 		{name: "otlp-logs", connType: ConnectionTypeOTLPLogs, canNotify: false, canSource: false},
+		{name: "syslog", connType: ConnectionTypeSyslog, canNotify: false, canSource: false},
 	}
 
 	for _, tt := range tests {
@@ -52,6 +53,7 @@ func TestCapabilitiesFor_OTLPLogsOnlyStreams(t *testing.T) {
 
 	caps := CapabilitiesFor(ConnectionTypeOTLPLogs)
 	require.Equal(t, Capabilities{CanStreamAudit: true}, caps)
+	require.Equal(t, Capabilities{CanStreamAudit: true}, CapabilitiesFor(ConnectionTypeSyslog))
 }
 
 // TestCapabilitiesFor_FreeboxIsNotNotify guards the user-facing bug fix: a

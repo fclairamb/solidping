@@ -3981,6 +3981,9 @@ func (s *Server) serveHTTP(ctx context.Context) error {
 		}
 	}
 
+	// The audit stream's kept syslog connections (spec 2026-12-16-06 §3).
+	notifications.CloseSyslogConnections()
+
 	return nil
 }
 

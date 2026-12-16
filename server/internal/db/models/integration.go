@@ -84,6 +84,10 @@ const (
 	// logs over OTLP/HTTP (spec 2026-12-16-05). It is not a notification
 	// channel: it exists only to stream. "OpenTelemetry (OTLP logs)" in the UI.
 	ConnectionTypeOTLPLogs ConnectionType = "otlp-logs"
+	// ConnectionTypeSyslog streams the org's audit trail as RFC 5424 syslog
+	// over TCP or TLS (spec 2026-12-16-06). Like otlp-logs it only streams.
+	// "Syslog (TCP / TLS)" in the UI.
+	ConnectionTypeSyslog ConnectionType = "syslog"
 )
 
 // AllConnectionTypes lists every built-in ConnectionType constant. A test fails
@@ -96,6 +100,7 @@ func AllConnectionTypes() []ConnectionType {
 		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
 		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,
 		ConnectionTypeA2A, ConnectionTypeTelegramBot, ConnectionTypeMQTT, ConnectionTypeOTLPLogs,
+		ConnectionTypeSyslog,
 	}
 }
 
@@ -119,7 +124,8 @@ type Capabilities struct {
 	CanSendSMS   bool
 	CanPlaceCall bool
 	// CanStreamAudit reports whether the integration can receive the org's
-	// audit trail as a stream (spec 2026-12-16-02): webhook and otlp-logs.
+	// audit trail as a stream (spec 2026-12-16-02): webhook, otlp-logs and
+	// syslog.
 	CanStreamAudit bool
 }
 
@@ -154,7 +160,7 @@ func CapabilitiesFor(t ConnectionType) Capabilities {
 		return Capabilities{CanNotify: true, CanSource: false}
 	case ConnectionTypeWebhook:
 		return Capabilities{CanNotify: true, CanStreamAudit: true}
-	case ConnectionTypeOTLPLogs:
+	case ConnectionTypeOTLPLogs, ConnectionTypeSyslog:
 		// An audit log destination only: never an incident channel.
 		return Capabilities{CanStreamAudit: true}
 	default: // all current notification sinks
