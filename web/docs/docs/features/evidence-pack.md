@@ -34,7 +34,7 @@ as a formula is neutralized.
 | `inventory.csv` | The checks as they are now: type, target, interval, regions, labels, enabled, alert routing (escalation policy and channels by name). | 5.30, 8.16 |
 | `access-review.csv` | The [access review](./access-review.md) as it is now, plus the date and author of the last completed review. | 5.18 |
 | `coverage.csv` | [Monitoring coverage](./monitoring-coverage.md), one row per finding with a `kind` column: `check_routing` (every enabled check: `paged` when its effective escalation policy reaches a person, `channel_only` when only a shared channel gets the alert, `none` when nobody is alerted), `policy_gap` (each gap of an escalation policy: no step, empty step, user or schedule gone, empty or not yet started schedule, integration off, severity without a person channel; `ok` when none), `member` (`covered` or `unreached` by every policy, with channel types only) and `check_disabled` (each interval a check was disabled during the period, with who disabled and enabled it). | 5.24, 8.16 |
-| `manifest.json` | The period, when and by whom the pack was generated, the product version and, for every other file, its size and SHA-256. Written last. | |
+| `manifest.json` | The period, when and by whom the pack was generated, the product version, the audit log retention and, for every other file, its size and SHA-256. Written last. | |
 
 `inventory.csv`, `access-review.csv` and the routing, policy and member rows of
 `coverage.csv` are a snapshot taken when the pack is generated, not at the end
@@ -43,6 +43,34 @@ are read from the check versions: only the last 100 versions of a check are
 kept, so a check whose oldest kept version is inside the period is marked
 "history truncated" and the time before it is not counted, and a check deleted
 during the period is not listed.
+
+## Audit log retention
+
+*Since v0.70.*
+
+`manifest.json` states the [audit log retention](./audit-log.md#keeping-your-organizations-audit-log-longer)
+that applied when the pack was generated:
+
+```json
+"auditRetention": {
+  "days": 730,
+  "source": "organization",
+  "keptForever": false,
+  "horizon": "2024-12-16T09:00:00Z",
+  "coversPeriod": true
+}
+```
+
+`source` is `organization` when an owner raised the retention, `server` when
+the server window applies. `horizon` is the generation time minus `days` (null
+when events are kept for ever). `coversPeriod` is false when the period starts
+before the horizon: part of the period's audit log was already deleted, and
+`README.html` then says so in a visible paragraph with the horizon date. The
+Compliance page shows the same warning before you generate the pack.
+
+The manifest states the retention at generation time. A change of retention
+during the period is in `audit-log.csv` as an `org.audit_retention.changed`
+row.
 
 ## How secrets are kept out
 

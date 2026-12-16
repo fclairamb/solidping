@@ -27,7 +27,7 @@ Find it in the dashboard under **Organization → Audit**. It is visible to org
 | Status pages | created, updated, deleted |
 | Maintenance windows | created, updated, deleted |
 | Config as code | apply, with created/updated/deleted counts |
-| Organization | settings updated; audit log exported (`org.audit_log.exported`) |
+| Organization | settings updated; audit log exported (`org.audit_log.exported`); audit log retention changed (`org.audit_retention.changed`, with the days before and after) |
 | Private-location agents | connected, disconnected (with the reason: ping timeout, revoked, server shutdown, error) |
 | Checks & incidents | the pre-existing check and incident lifecycle events, and history resets (`check.history_reset`, with the requested and effective dates) |
 
@@ -99,6 +99,7 @@ there is no shared bucket a stranger can write into.
 |---|---|---|
 | Capture client IP addresses | `SP_AUDIT_CAPTURE_IP` | `true` |
 | Retention window, in days | `SP_AUDIT_RETENTION_DAYS` | `365` |
+| Highest retention an organization may set, in days | `SP_AUDIT_RETENTION_MAX_DAYS` | `1095` |
 | Failed sign-in fold window, in minutes | `SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES` | `10` |
 | Failed sign-ins recorded per org per hour | `SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR` | `60` |
 
@@ -111,6 +112,40 @@ A daily cleanup job removes entries older than the retention window. Setting
 which is what you want under a legal hold. The same works for the global
 `audit.retention_days` system parameter. A value that is not an integer is
 ignored with a warning.
+
+### Keeping your organization's audit log longer
+
+*Since v0.70.*
+
+An owner can keep their organization's audit events longer than the server
+window: **Organization → Settings → Audit log retention**, or `PATCH
+/api/v1/orgs/:org/settings` with `auditRetentionDays`. The value must be above
+the server window and at most the server maximum (`SP_AUDIT_RETENTION_MAX_DAYS`,
+or the `audit.retention_max_days` system parameter, 1095 days by default; a
+maximum below the window means nothing can be raised). `0` goes back to the
+server window. Admins see the value but cannot change it, and the organization
+parameters API cannot reach it either.
+
+- A retention can only be **raised** above the server window, never shortened
+  below it.
+- Raising it does **not** bring back events already deleted: it only stops the
+  next deletions.
+- Lowering it again makes older events eligible at the next daily cleanup,
+  which cannot be undone. The dashboard asks for confirmation and shows the date
+  before which events will be deleted.
+- When the server keeps everything (`SP_AUDIT_RETENTION_DAYS=0`) the setting is
+  not offered. If the operator lowers the maximum later, a stored value above it
+  is read as the maximum.
+- Every change is recorded as `org.audit_retention.changed`.
+
+The Audit page says how long your events are kept.
+
+**Preparing a SOC 2 Type II or ISO 27001 audit:** raise the retention at the
+start of the observation window, not at the end. An observation window of
+twelve months audited a few months later needs more than the default 365 days;
+raised once the window has closed, the first months are already gone. The
+[evidence pack](./evidence-pack.md) states the retention in its manifest and
+warns when part of the period has already been deleted.
 
 ## Reading it through the API
 

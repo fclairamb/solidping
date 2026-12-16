@@ -38,7 +38,7 @@ neutralisée.
 | `inventory.csv` | Les contrôles tels qu'ils sont maintenant : type, cible, intervalle, régions, libellés, activation, routage d'alerte (politique d'escalade et canaux par nom). | 5.30, 8.16 |
 | `access-review.csv` | La [revue d'accès](./access-review.md) telle qu'elle est maintenant, plus la date et l'auteur de la dernière revue terminée. | 5.18 |
 | `coverage.csv` | La [couverture de la supervision](./monitoring-coverage.md), une ligne par constat avec une colonne `kind` : `check_routing` (chaque check actif : `paged` quand sa politique d'escalade effective atteint une personne, `channel_only` quand seul un canal partagé reçoit l'alerte, `none` quand personne n'est alerté), `policy_gap` (chaque faille d'une politique d'escalade : aucune étape, étape vide, utilisateur ou planning disparu, planning vide ou pas encore commencé, intégration coupée, sévérité sans canal de personne ; `ok` quand il n'y en a pas), `member` (`covered` ou `unreached` par l'ensemble des politiques, avec les types de canaux seulement) et `check_disabled` (chaque intervalle où un check a été désactivé pendant la période, avec qui l'a désactivé puis réactivé). | 5.24, 8.16 |
-| `manifest.json` | La période, quand et par qui le dossier a été généré, la version du produit et, pour chaque autre fichier, sa taille et son SHA-256. Écrit en dernier. | |
+| `manifest.json` | La période, quand et par qui le dossier a été généré, la version du produit, la rétention du journal d'audit et, pour chaque autre fichier, sa taille et son SHA-256. Écrit en dernier. | |
 
 `inventory.csv`, `access-review.csv` et les lignes de routage, de politiques et
 de membres de `coverage.csv` sont un instantané pris au moment de la génération
@@ -48,6 +48,34 @@ checks : seules les 100 dernières versions d'un check sont gardées, donc un
 check dont la plus ancienne version gardée tombe dans la période est marqué
 « historique tronqué » et le temps qui la précède n'est pas compté, et un check
 supprimé pendant la période n'est pas listé.
+
+## Rétention du journal d'audit {#audit-log-retention}
+
+*Depuis la v0.70.*
+
+`manifest.json` indique la [rétention du journal d'audit](./audit-log.md#keeping-your-organizations-audit-log-longer)
+qui s'appliquait quand le dossier a été généré :
+
+```json
+"auditRetention": {
+  "days": 730,
+  "source": "organization",
+  "keptForever": false,
+  "horizon": "2024-12-16T09:00:00Z",
+  "coversPeriod": true
+}
+```
+
+`source` vaut `organization` quand un propriétaire a allongé la rétention, `server` quand la fenêtre
+du serveur s'applique. `horizon` est l'heure de génération moins `days` (null quand les événements
+sont conservés pour toujours). `coversPeriod` vaut false quand la période commence avant l'horizon :
+une partie du journal d'audit de la période a déjà été supprimée, et `README.html` le dit alors dans
+un paragraphe visible, avec la date de l'horizon. La page Conformité affiche le même avertissement
+avant que vous ne génériez le dossier.
+
+Le manifeste indique la rétention au moment de la génération. Une modification de la rétention
+pendant la période figure dans `audit-log.csv` sous la forme d'une ligne
+`org.audit_retention.changed`.
 
 ## Comment les secrets sont tenus à l'écart {#how-secrets-are-kept-out}
 
