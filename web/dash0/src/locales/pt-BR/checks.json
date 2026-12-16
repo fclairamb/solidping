@@ -1193,6 +1193,8 @@
     "expectedStatus": "Status esperado",
     "usernameOptionalBasicAuth": "Nome de usuário (opcional, Basic Auth)",
     "encryptedEnterNewValues": "(criptografado — insira novos valores para substituir)",
+    "removeBasicAuth": "Remover autenticação básica",
+    "removeSecretHeaders": "Remover cabeçalhos secretos",
     "followRedirects": "Seguir redirecionamentos",
     "followRedirectsOffHelp": "O monitor avalia a primeira resposta (ex.: um 3XX) em vez de segui-la até o destino.",
     "redirectHostPolicy": "Política de host de redirecionamento",

@@ -156,7 +156,7 @@ func (s *Service) secretFieldsForType(ctx context.Context, orgUID, checkType str
 }
 
 // hasSecretValue reports whether a config value carries a secret (not absent,
-// null, an empty string or an empty map).
+// null, an empty string or an empty collection).
 func hasSecretValue(value any) bool {
 	switch typed := value.(type) {
 	case nil:
@@ -164,6 +164,12 @@ func hasSecretValue(value any) bool {
 	case string:
 		return typed != ""
 	case map[string]any:
+		return len(typed) > 0
+	case map[string]string:
+		return len(typed) > 0
+	case []any:
+		return len(typed) > 0
+	case []string:
 		return len(typed) > 0
 	default:
 		return true

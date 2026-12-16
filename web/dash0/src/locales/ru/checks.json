@@ -1247,6 +1247,8 @@
     "expectedStatus": "Ожидаемый статус",
     "usernameOptionalBasicAuth": "Имя пользователя (необязательно, Basic Auth)",
     "encryptedEnterNewValues": "(зашифровано: введите новые значения для замены)",
+    "removeBasicAuth": "Удалить Basic Auth",
+    "removeSecretHeaders": "Удалить секретные заголовки",
     "followRedirects": "Следовать перенаправлениям",
     "followRedirectsOffHelp": "Проверка оценит первый ответ (например, 3XX) вместо перехода по нему к назначению.",
     "redirectHostPolicy": "Политика хоста перенаправления",

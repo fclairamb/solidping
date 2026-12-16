@@ -499,8 +499,36 @@ export function HttpAuthFields({
   onChange,
 }: CheckTypeFieldsProps<HttpState>) {
   const { t } = useTranslation("checks");
-  const { configPrivateKeys } = useCheckFormFields();
+  const { configPrivateKeys, browserSealed } = useCheckFormFields();
   const { secretHeaders } = state;
+  const storedAuth = !!configPrivateKeys?.includes("basicAuth");
+  const storedHeaders = !!configPrivateKeys?.includes("secretHeaders");
+  const hasNewSecretHeaders = secretHeaders.some(
+    (row) => !!row.key || !!row.value,
+  );
+  // A browser-sealed check stores all its secrets in one blob the server
+  // cannot open: clearing one of them means clearing every stored key the
+  // form is not replacing in the same save. Do that here so Remove on a
+  // sealed check never ends in a refused PATCH; typed replacements are kept.
+  const clearBasicAuth = () =>
+    onChange({
+      ...state,
+      username: "",
+      password: "",
+      authDirty: true,
+      ...(browserSealed && storedHeaders && !hasNewSecretHeaders
+        ? { secretHeaders: [], headersDirty: true }
+        : {}),
+    });
+  const clearSecretHeaders = () =>
+    onChange({
+      ...state,
+      secretHeaders: [],
+      headersDirty: true,
+      ...(browserSealed && storedAuth && !state.username && !state.password
+        ? { username: "", password: "", authDirty: true }
+        : {}),
+    });
   return (
     <>
       <div className="space-y-2">
@@ -542,14 +570,30 @@ export function HttpAuthFields({
             />
           </div>
         </div>
-        {configPrivateKeys?.includes("basicAuth") && !state.authDirty && (
-          <p
-            className="text-xs text-muted-foreground"
-            data-testid="basic-auth-encrypted"
-          >
-            <span className="font-mono tracking-widest">••••</span>{" "}
-            <span className="italic">{t("http.encryptedEnterNewValues")}</span>
-          </p>
+        {storedAuth && !state.authDirty && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid="basic-auth-encrypted"
+            >
+              <span className="font-mono tracking-widest">••••</span>{" "}
+              <span className="italic">
+                {t("http.encryptedEnterNewValues")}
+              </span>
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs text-destructive"
+              onClick={clearBasicAuth}
+              data-secret-input
+              data-testid="remove-basic-auth-button"
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1" />
+              {t("http.removeBasicAuth", "Remove basic auth")}
+            </Button>
+          </div>
         )}
       </div>
       <div className="space-y-2">
@@ -559,15 +603,31 @@ export function HttpAuthFields({
             {t("secretHeadersDescription")}
           </p>
         </div>
-        {configPrivateKeys?.includes("secretHeaders") &&
-          !state.headersDirty && (
-            <p className="text-xs text-muted-foreground">
+        {storedHeaders && !state.headersDirty && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid="secret-headers-encrypted"
+            >
               <span className="font-mono tracking-widest">••••</span>{" "}
               <span className="italic">
                 {t("http.encryptedEnterNewValues")}
               </span>
             </p>
-          )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs text-destructive"
+              onClick={clearSecretHeaders}
+              data-secret-input
+              data-testid="remove-secret-headers-button"
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1" />
+              {t("http.removeSecretHeaders", "Remove secret headers")}
+            </Button>
+          </div>
+        )}
         {secretHeaders.map((row, idx) => (
           <div key={idx} className="flex gap-2 items-center">
             <Input

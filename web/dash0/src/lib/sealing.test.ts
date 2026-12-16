@@ -13,6 +13,7 @@ import {
   targetChanged,
   targetDigest,
   generateRegionKey,
+  hasConfigValue,
   isBrowserSealingEligible,
   MIXED_RECIPIENT_KINDS,
   recipientKind,
@@ -179,5 +180,18 @@ describe("sealing", () => {
       basicAuth: "a:b",
       [BINDING_KEY]: { type: "http", digest: await targetDigest(target.targetFields, target.config) },
     });
+  });
+});
+
+describe("hasConfigValue — clear semantics shared with the server", () => {
+  it("treats an empty map like null or an empty string (a clear)", () => {
+    expect(hasConfigValue(undefined)).toBe(false);
+    expect(hasConfigValue(null)).toBe(false);
+    expect(hasConfigValue("")).toBe(false);
+    expect(hasConfigValue({})).toBe(false);
+    expect(hasConfigValue([])).toBe(false);
+    expect(hasConfigValue({ "X-Api-Key": "k" })).toBe(true);
+    expect(hasConfigValue(["x"])).toBe(true);
+    expect(hasConfigValue("value")).toBe(true);
   });
 });

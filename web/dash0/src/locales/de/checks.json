@@ -1193,6 +1193,8 @@
     "expectedStatus": "Erwarteter Status",
     "usernameOptionalBasicAuth": "Benutzername (optional, Basic Auth)",
     "encryptedEnterNewValues": "(verschlüsselt — neue Werte eingeben, um zu ersetzen)",
+    "removeBasicAuth": "Basic Auth entfernen",
+    "removeSecretHeaders": "Geheime Header entfernen",
     "followRedirects": "Weiterleitungen folgen",
     "followRedirectsOffHelp": "Der Check wertet die erste Antwort (z. B. ein 3XX) aus, statt ihr bis zum Ziel zu folgen.",
     "redirectHostPolicy": "Host-Richtlinie für Weiterleitungen",
