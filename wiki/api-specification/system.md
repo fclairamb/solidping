@@ -115,6 +115,17 @@ Activation funnel counters across the server. Auth: super-admin
 Current load per scheduling lane — used to diagnose an overloaded or unbalanced
 scheduler. Auth: super-admin
 
+### GET /api/v1/system/audit-streams
+The server-wide audit streams (spec 2026-12-16-07), one item per stream enabled
+by the environment: `{"data": [{"sink": "otlp"|"syslog", "categories": [...],
+"status": {...}}]}`. `status` is the object of the integration streams
+(`integrations.AuditStreamStatus`). Empty `data` when none is configured. No
+secret, no certificate content. Auth: super-admin
+
+### POST /api/v1/system/audit-streams/:sink/retry
+Makes the stream of that sink due now. 204, or 404 (`NOT_FOUND`) when no
+stream of that sink is enabled. Auth: super-admin
+
 ## Users
 
 ### GET /api/v1/system/users

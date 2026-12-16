@@ -30,6 +30,7 @@
   "cancel": "Cancelar",
   "delete": "Eliminar",
   "edit": "Editar",
+  "rename": "Renombrar",
   "create": "Crear",
   "search": "Buscar",
   "refresh": "Actualizar",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Documentación"
   },
-  "rename": "Renombrar",
   "liveStatus": {
     "live": "Actualizaciones en vivo activas",
     "connecting": "Conectando…",
@@ -88,7 +88,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "Agente de IA (A2A)"
+    "a2a": "Agente de IA (A2A)",
+    "otlp-logs": "OpenTelemetry (logs OTLP)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -96,8 +98,8 @@
       "hint": "Todavía no ha sido avisado de ningún incidente.",
       "cta": "Ajustes de notificaciones"
     },
-    "title": "Mis avisos",
-    "description": "Incidentes por los que recibiste un aviso, en orden cronológico inverso.",
+    "title": "Mis alertas",
+    "description": "Cada vez que SolidPing te avisó por un incidente, y si el aviso te llegó. Para cambiar cómo te avisan, abre los ajustes de notificaciones.",
     "cardTitle": "Notificaciones",
     "cardDescription": "Cada vez que recibiste un aviso por un incidente.",
     "columns": {

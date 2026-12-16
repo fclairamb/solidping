@@ -74,6 +74,12 @@
     "integration.created": "Integración creada",
     "integration.updated": "Integración actualizada",
     "integration.deleted": "Integración eliminada",
+    "integration.audit_stream.enabled": "Flujo de auditoría activado",
+    "integration.audit_stream.updated": "Flujo de auditoría actualizado",
+    "integration.audit_stream.disabled": "Flujo de auditoría desactivado",
+    "integration.audit_stream.skipped": "Eventos de auditoría omitidos",
+    "integration.audit_stream.failing": "Flujo de auditoría con fallos",
+    "integration.audit_stream.recovered": "Flujo de auditoría restablecido",
     "escalation_policy.created": "Política de escalado creada",
     "escalation_policy.updated": "Política de escalado actualizada",
     "escalation_policy.deleted": "Política de escalado eliminada",
@@ -96,8 +102,8 @@
     "org.two_factor_requirement.enabled": "Verificación en dos pasos exigida",
     "org.two_factor_requirement.disabled": "Verificación en dos pasos ya no exigida",
     "org.access_review.completed": "Revisión de accesos completada",
-    "org.evidence_pack.generated": "Paquete de evidencias generado",
     "org.audit_log.exported": "Registro de auditoría exportado",
+    "org.evidence_pack.generated": "Paquete de evidencias generado",
     "auth.token_misuse": "Intento de uso indebido de token",
     "auth.impersonation_started": "Suplantación iniciada",
     "auth.email_changed": "Correo electrónico cambiado",
@@ -222,6 +228,10 @@
       "csv": "Archivo CSV",
       "ndjson": "Archivo NDJSON",
       "error": "La exportación ha fallado"
+    },
+    "stream": {
+      "link": "Envía estos eventos a tu SIEM en tiempo real",
+      "docs": "leer la documentación"
     }
   }
 }

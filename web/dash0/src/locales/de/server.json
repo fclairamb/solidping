@@ -21,7 +21,8 @@
     "notifications": "Benachrichtigungen",
     "activation": "Aktivierung",
     "usage": "Nutzung",
-    "regions": "Regionen"
+    "regions": "Regionen",
+    "auditStreams": "Audit-Streams"
   },
   "tabGroups": {
     "general": "Allgemein",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Support-Nachricht",
       "userRegistered": "Neue Registrierung",
-      "smsDestinationProbing": "SMS-Zielsondierung"
+      "smsDestinationProbing": "SMS-Zielsondierung",
+      "auditStreamFailing": "Serverweiter Audit-Stream fehlerhaft"
     },
     "noRoutes": "Keine Benachrichtigungswege — dieser Administrator muss selbst einen hinzufügen",
     "noRoutesSelf": "Keine Benachrichtigungswege — richten Sie einen auf Ihrer Benachrichtigungsseite ein",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Zwei Regionen haben denselben Slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Serverweite Audit-Streams senden die Audit-Ereignisse aller Organisationen an den Collector des Betreibers. Sie werden über Umgebungsvariablen eingerichtet; diese Seite zeigt ihren Zustand.",
+    "emptyTitle": "Kein serverweiter Audit-Stream ist konfiguriert.",
+    "emptyHelp": "Setzen Sie SP_OTEL_AUDIT_ENABLED oder SP_AUDIT_SYSLOG_HOST, um die Audit-Ereignisse aller Organisationen an einen Collector zu senden.",
+    "docsLink": "So richten Sie es ein",
+    "sinks": {
+      "otlp": "OpenTelemetry (OTLP-Logs)",
+      "syslog": "Syslog"
+    },
+    "retry": "Jetzt erneut versuchen",
+    "retryQueued": "Die Zustellung wird in wenigen Sekunden erneut versucht.",
+    "actionFailed": "Die Aktion ist fehlgeschlagen."
   }
 }

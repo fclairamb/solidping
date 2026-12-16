@@ -35,12 +35,12 @@
       "translatedHash": "sha256:b8158fbfec78593189bdd23fdf32c84e5fc7854fa69bae969f80a7c5234f4938"
     },
     "configuration/index.md": {
-      "sourceHash": "sha256:7edfbe72dc14f465cc6b84553108dec5be3e811260ecf4ab8309f80d622cad11",
-      "translatedHash": "sha256:f07e27410ea2f71291d0c7061482773829df4e4b3aed5bba563fb4717fe3eb7b"
+      "sourceHash": "sha256:e8769458f54d7e26b4a7e66154a36f7fd8cb3ea6f7cef0b42fa1e3da29d358a0",
+      "translatedHash": "sha256:70d9d7035c03cee1996083c20fc29cffa198536442af4e376dc28d2a182d0d25"
     },
     "configuration/notifications.md": {
-      "sourceHash": "sha256:9a65ce1a14eddce80ac30572921a2e9f30c9e62472c985803d84f2e9039a987a",
-      "translatedHash": "sha256:fe3f6346af14436711274b7b2a5301330bcefc082aafd336e064509a7c6a9b25"
+      "sourceHash": "sha256:bc9700216d6ee75b5f4a081c53bbb394d2973a040168e491d15b95dec36347fe",
+      "translatedHash": "sha256:852a0eebc2186e879bc784c526fca9be945fd3f0834f0be5aae2a17d91e07b79"
     },
     "configuration/operator-notifications.md": {
       "sourceHash": "sha256:120b53c7b1e3a9c7d052bdaeb3f65ea2c2fbb7b68839330b6c9a8d12be54fbbd",
@@ -103,8 +103,8 @@
       "translatedHash": "sha256:1c79a2b285cf1234bbd5895398089df16e499d708d3464602ff573c50ebd6768"
     },
     "features/audit-log.md": {
-      "sourceHash": "sha256:5d28acdbf23c1b75cc622d009012f451139561b23e45cb3135115edfee436b1a",
-      "translatedHash": "sha256:ae7c08901cb68d42df1087218dd2dcd2314290f5c096660c0c62e1d0bc02ccac"
+      "sourceHash": "sha256:d394731f1649ecb6ccd8dd37743ffa85d4361aa36f449d319eb27b332623a133",
+      "translatedHash": "sha256:f2a90baf5119152f0e7e4c64f640e181894599502f806c8e8af3d16aa63ab99a"
     },
     "features/browser-sealed-secrets.md": {
       "sourceHash": "sha256:5be81fdaae03b7c102bd3bc26ed12deff0148facd3c28616f0798eaba6524fbe",
@@ -151,8 +151,8 @@
       "translatedHash": "sha256:43ab34a9cb92b054448ca2ae3f6aeedd6163c03886311f2d12a15167c96aea05"
     },
     "features/events.md": {
-      "sourceHash": "sha256:0f0b496b7bd947ea89bc6e52087c85b40a569429ac8a7c2c181b29b5056226c8",
-      "translatedHash": "sha256:f0ea9b58c2879c553f3ae06ba80ade14166dd546e14f899e86df3313f121658e"
+      "sourceHash": "sha256:855d074c990537af122b67c7dbbdf7fe9f854de520707edafa0c943aa16ca946",
+      "translatedHash": "sha256:653df9a876c6ee86f04dcd4827d9e01d0809f1863989c5053c24b421db744c4c"
     },
     "features/evidence-pack.md": {
       "sourceHash": "sha256:12fd844be74023bb695e87d8c265598bbc26f4c3f8eeead9a188d5f590a102c3",
@@ -163,8 +163,8 @@
       "translatedHash": "sha256:1a42662b4c622f4f9a8a86f301878e615e476c5841c11266cccb5b2899c94aa2"
     },
     "features/incidents.md": {
-      "sourceHash": "sha256:cf079a5c2c2eba8ee6e86a6f305d9720a3fa93d1736c6291dbddfa5694a25f81",
-      "translatedHash": "sha256:102b4730b7484a9e39aeb3b1260858996e4ee0af01bc22e6f68b39749815a286"
+      "sourceHash": "sha256:8cd9507f8525dc5ee808255bb634f2a7ce47ab5fe358eaf40fa3fb9eb900f608",
+      "translatedHash": "sha256:26f9b7178ed3edabb4af1929db43e2445794a807904dab9cab9816ae538f145e"
     },
     "features/javascript-checks.md": {
       "sourceHash": "sha256:fb34bd5e40fa011f26a610d58aad7de875a54fe3bd15c69b8d8565f6d2a88641",
@@ -219,8 +219,8 @@
       "translatedHash": "sha256:5ddbe77b23d9acacc126a230b3a44f62771ab44affe2c5394c63e9b82eeefffb"
     },
     "features/observability.md": {
-      "sourceHash": "sha256:e16bd52979d8b13e58e9ec3260125e14cc4fda6f65e16ca569e2ca1a181a1c26",
-      "translatedHash": "sha256:c987efa433f32553f020c5b2304e015ee5960207fe5e92adec202ab0a1508ae9"
+      "sourceHash": "sha256:cf58ad8c1194ac983589728671fef1d121785a4904c5a5a0abfdd1bcbd8d6a14",
+      "translatedHash": "sha256:35aeec40e9690d706bb97dac4376e1654c1ad4dfb89df040d3267e20f6cf0b63"
     },
     "features/on-call.md": {
       "sourceHash": "sha256:de53eddc40df8fd4d41e0fbfa09f457583a5f9e136502dc48ae614d04d04e636",
@@ -243,8 +243,8 @@
       "translatedHash": "sha256:7e9b2b611069438080631bceae82fdf5867088ca9a5e60cb4f259900890dc2fa"
     },
     "features/slos.md": {
-      "sourceHash": "sha256:c4faf4ace92534e109d8f4bc14f3a562a9ccda4934502c48369839860cec0400",
-      "translatedHash": "sha256:12c47185e3f491de1a87bfe31328a9632c5d78ba1c3411ae9a5dbd9c2cb55dfd"
+      "sourceHash": "sha256:ff5ff8de510894711c10850ba8bd40f120555bed509ddfb29d64775ea0565434",
+      "translatedHash": "sha256:459a723e5b6c4d1d18997e31fc9688cb748046caa6633f557dbbba9c2c30f4f4"
     },
     "features/ssh-tunnels.md": {
       "sourceHash": "sha256:41b255e5023a46b32a80c9c93e56ee239120d0dc420323bb529a1148588c5259",
@@ -351,7 +351,7 @@
       "translatedHash": "sha256:ff4439cccba17df04971847c9fa4c9f59b385c61cc3d09730962fae5f755b021"
     },
     "intro.md": {
-      "sourceHash": "sha256:b24974fab498bbce8b48b5ffcc4444a734895ee19ce410d8826faa18f20c06fd",
+      "sourceHash": "sha256:ba41681f5c4fe5cc161dd495eb2443fec6dd5b9cc2383689fe40e50673658824",
       "translatedHash": "sha256:08d376bf23f679ce8bba2af7624221d137b8721549f41b092eaafa9ae5ab70b7"
     },
     "pricing.md": {
@@ -379,8 +379,8 @@
       "translatedHash": "sha256:b7bf30252b34eeadebc9ffdf328de730c92581dcd8658be5580fba0c9a054dd6"
     },
     "terraform.md": {
-      "sourceHash": "sha256:e7fe600ea670d67324b2f172a6779af42f912b3fbf897a05a529e2679ed3d265",
-      "translatedHash": "sha256:5866f3765a3a9ef0600dbcdaf64c442dee5b8a0312a818ccc44d80af08759c75"
+      "sourceHash": "sha256:1e823206b624d69b57dc4ee18918c17045be4b1b34850f1668dabf6531d2429c",
+      "translatedHash": "sha256:1093793fc2f374476fad86297c5a5e80067d1103628d57d1b4b0e947f8f3cc21"
     },
     "tour.mdx": {
       "sourceHash": "sha256:581552231ab7f4dba43599ae8b9af34e76e9c8c6150c4a56b69cc26041fefd54",

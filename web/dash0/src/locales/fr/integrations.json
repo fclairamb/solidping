@@ -6,6 +6,8 @@
   "newSubtitle": "Choisissez le type d'intégration à configurer.",
   "groupNotify": "Canaux de notification",
   "groupSource": "Sources de données",
+  "groupAudit": "Destinations du journal d'audit",
+  "groupAuditHelp": "Là où le journal d'audit de l'organisation est diffusé. Un webhook peut aussi recevoir les événements d'audit : activez « Événements d'audit » dans son formulaire.",
   "newFormSubtitle": "Configurez le canal puis enregistrez.",
   "editTitle": "Modifier le canal",
   "editSubtitle": "Les valeurs secrètes sont chiffrées au stockage ; les modifier remplace la valeur enregistrée.",
@@ -146,7 +148,13 @@
     "slackNotConnectedBody": "Ce canal n'a aucun espace de travail Slack lié. Installez l'application Slack SolidPing pour en connecter un.",
     "slackWebhookAlternative": "Impossible d'installer l'application Slack ? Utilisez \"Slack (webhook)\" : collez une URL de webhook entrant, sans administrateur de l'espace de travail.",
     "slackConnectButton": "Installer l'application Slack",
+    "testTitle": "Envoyer une notification de test",
+    "testHelp": "Envoyez une alerte type pour confirmer que cette intégration est bien configurée. Le test utilise les paramètres enregistrés.",
     "testNeedsSave": "Enregistrez d'abord vos modifications — le test utilise les paramètres enregistrés.",
+    "sendTest": "Envoyer un test",
+    "testDelivered": "Livré",
+    "testMissingSetting": "Il manque à cette intégration : {{setting}}",
+    "testMisconfigured": "Il manque un paramètre obligatoire à cette intégration",
     "msteamsBotCreateHint": "Créez d'abord l'intégration, puis installez le paquet d'application Teams et exécutez la commande de liaison affichée ici pour connecter votre tenant Microsoft 365.",
     "msteamsBotDisabledTitle": "Le bot Teams est désactivé sur ce serveur",
     "msteamsBotDisabledBody": "Activez-le dans les paramètres du serveur. Microsoft doit pouvoir joindre cette instance en HTTPS public — un déploiement derrière un pare-feu ne peut pas utiliser le bot Teams.",
@@ -205,12 +213,6 @@
     "slackDmUnavailableTitle": "Les messages privés ne sont pas capturés",
     "slackDmUnavailableBody": "Cet espace de travail a été connecté avant que SolidPing ne demande le scope im:history. Slack n'accorde pas de nouveaux scopes à une installation existante : les messages privés envoyés au bot n'arrivent donc jamais dans la boîte de support. Réinstallez l'application pour activer la capture des messages privés — rien d'autre ne change dans cette intégration.",
     "slackReinstallButton": "Réinstaller l'application Slack",
-    "sendTest": "Envoyer un test",
-    "testDelivered": "Livré",
-    "testMissingSetting": "Il manque à cette intégration : {{setting}}",
-    "testMisconfigured": "Il manque un paramètre obligatoire à cette intégration",
-    "testHelp": "Envoyez une alerte type pour confirmer que cette intégration est bien configurée. Le test utilise les paramètres enregistrés.",
-    "testTitle": "Envoyer une notification de test",
     "webpushNoSubscriptions": "Aucun appareil abonné pour le moment. Cliquez sur le bouton ci-dessous pour ajouter ce navigateur.",
     "webpushDefaultDeviceLabel": "Navigateur",
     "webpushRemoveSubscription": "Supprimer l'abonnement",
@@ -257,6 +259,55 @@
       "title": "Ceci est une URL de webhook {{label}}",
       "body": "Un webhook générique ne peut pas livrer sur ce point d'accès : il refuse le format SolidPing. Utilisez plutôt l'intégration {{label}}.",
       "link": "Ouvrir le formulaire {{label}}"
+    },
+    "headers": {
+      "title": "En-têtes de requête",
+      "help": "Envoyés avec chaque livraison. Un en-tête secret est chiffré et n'est plus jamais affiché.",
+      "name": "Nom de l'en-tête",
+      "namePlaceholder": "Nom de l'en-tête",
+      "value": "Valeur de l'en-tête",
+      "valuePlaceholder": "Valeur",
+      "storedPlaceholder": "Enregistrée, saisir pour remplacer",
+      "storedTitle": "Une valeur est enregistrée. Laissez vide pour la conserver.",
+      "secret": "Confidentiel",
+      "remove": "Supprimer l'en-tête {{name}}",
+      "add": "Ajouter un en-tête",
+      "signingRefused": "{{name}} est posé par la signature et ne peut pas être remplacé.",
+      "duplicate": "{{name}} figure déjà dans la liste.",
+      "reservedRefused": "{{name}} est défini par SolidPing et ne peut pas être remplacé."
+    },
+    "otlp": {
+      "url": "URL de l'endpoint",
+      "urlHint": "Se termine en général par /v1/logs. Utilisée telle quelle : aucun chemin n'est ajouté.",
+      "advanced": "Avancé",
+      "compression": "Compression des requêtes",
+      "compressionGzip": "gzip (recommandé)",
+      "compressionNone": "Aucune",
+      "serviceName": "Nom du service",
+      "serviceNameHint": "Le service.name des enregistrements. Par défaut : solidping-audit."
+    },
+    "syslog": {
+      "host": "Hôte",
+      "port": "Port",
+      "transport": "Transport",
+      "transportTLS": "TLS (recommandé)",
+      "transportTCP": "TCP sans chiffrement",
+      "cleartextWarning": "Sans TLS, les événements d'audit circulent en clair sur le réseau. À réserver à un réseau privé.",
+      "caCertificate": "Certificat de l'autorité (PEM)",
+      "caCertificateHint": "Laisser vide pour faire confiance aux autorités du système. S'il est renseigné, il les remplace pour cette destination.",
+      "clientCertificate": "Certificat client (PEM, pour le TLS mutuel)",
+      "clientKey": "Clé privée du client (PEM)",
+      "clientKeyStored": "Enregistrée, laisser vide pour la garder",
+      "advanced": "Avancé",
+      "serverName": "Nom du serveur",
+      "serverNameHint": "Le nom vérifié dans le certificat du récepteur. Par défaut : l'hôte.",
+      "framing": "Délimitation",
+      "framingOctet": "Comptage d'octets (RFC 6587, recommandé)",
+      "framingNewline": "Un message par ligne",
+      "facility": "Facility",
+      "appName": "Nom de l'application",
+      "hostname": "Nom d'hôte",
+      "preview": "Le récepteur reçoit des lignes comme celle-ci"
     }
   },
   "freebox": {
@@ -322,7 +373,9 @@
     "webpush": "Recevoir des alertes sous forme de notifications navigateur sur vos appareils abonnés",
     "kubernetes": "Surveiller la santé des réplicas Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot Teams bidirectionnel : alertes, commandes @mention et suivi d'incident groupé",
-    "a2a": "Confier les incidents à un agent IA qui enquête"
+    "a2a": "Confier les incidents à un agent IA qui enquête",
+    "otlp-logs": "Diffuser le journal d'audit en logs OpenTelemetry (Grafana, Datadog, Elastic, tout Collector)",
+    "syslog": "Envoyer le journal d'audit en syslog vers un SIEM sur site (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS et appels",
@@ -479,8 +532,61 @@
   "lastError": {
     "badge": "Dernier envoi en échec",
     "title": "La dernière notification n'a pas pu être livrée",
-    "status": ", code HTTP {{code}}"
+    "status": ", code HTTP {{code}}",
+    "titleAuditStream": "Les événements d'audit ne sont pas livrés"
   },
   "adminOnlyNote": "Seuls les administrateurs de l'organisation peuvent ajouter, modifier ou supprimer des intégrations.",
-  "disabledOnServer": "Désactivé sur ce serveur"
+  "disabledOnServer": "Désactivé sur ce serveur",
+  "auditStream": {
+    "panel": {
+      "title": "Envoyer les événements d'audit",
+      "help": "Chaque connexion, changement de membre, jeton et modification de configuration de cette organisation est envoyé à ce point de terminaison. Après une panne, la livraison reprend là où elle s'est arrêtée.",
+      "helpWebhook": "Chaque connexion, changement de membre, jeton et modification de configuration de cette organisation est envoyé à ce point de terminaison, signé comme les autres livraisons. Après une panne, la livraison reprend là où elle s'est arrêtée.",
+      "disableConfirm": "Les événements enregistrés à partir de maintenant ne seront pas envoyés. Les réactiver plus tard ne les enverra pas.",
+      "disableYes": "Désactiver",
+      "disableNo": "Garder activé",
+      "groups": {
+        "security": "Sécurité et configuration",
+        "operations": "Exploitation"
+      },
+      "selectAll": "Tout sélectionner",
+      "selectNone": "Ne rien sélectionner",
+      "noneSelected": "Sélectionnez au moins une catégorie, ou désactivez les événements d'audit.",
+      "bothNote": "Cette intégration reçoit aussi les notifications d'incident. Les livraisons d'audit ont un type qui commence par audit."
+    },
+    "status": {
+      "title": "Livraison des événements d'audit",
+      "states": {
+        "active": "En livraison",
+        "failing": "En échec",
+        "paused": "En pause",
+        "stopping": "En arrêt",
+        "off": "Désactivé"
+      },
+      "pausedIntegrationDisabled": "En pause : cette intégration est désactivée.",
+      "pausedTypeDisabled": "En pause : ce type d'intégration est désactivé sur ce serveur.",
+      "pausedResume": "Les événements en attente seront envoyés quand elle sera réactivée.",
+      "stoppingHelp": "Les événements d'audit sont en cours de désactivation : les événements antérieurs à ce changement sont encore livrés.",
+      "offHelp": "Les événements d'audit sont désactivés. Envoyez un événement de test pour voir à quoi ressemble une livraison.",
+      "lastEvent": "Dernier événement livré",
+      "never": "Jamais",
+      "waiting": "En attente",
+      "oldest": "le plus ancien",
+      "httpStatus": "Statut HTTP",
+      "stoppedOn": "Bloqué sur",
+      "failingSince": "En échec depuis",
+      "attempts": "Tentatives",
+      "nextAttempt": "Prochaine tentative",
+      "test": "Envoyer un événement de test",
+      "retry": "Réessayer maintenant",
+      "skip": "Ignorer les événements en attente",
+      "retryQueued": "La livraison sera retentée dans quelques secondes.",
+      "skipped": "Événements en attente ignorés.",
+      "actionFailed": "L'action a échoué.",
+      "skipTitle": "Ignorer les événements en attente ?",
+      "skipBody": "Événements qui ne seront jamais livrés : {{countLabel}}. L'abandon est inscrit au journal d'audit et envoyé au destinataire."
+    },
+    "badge": "Flux d'audit",
+    "badgeTitle": "Les événements d'audit sont envoyés à cette intégration"
+  }
 }

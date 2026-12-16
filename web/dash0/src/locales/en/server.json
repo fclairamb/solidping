@@ -21,7 +21,8 @@
     "notifications": "Notifications",
     "activation": "Activation",
     "usage": "Usage",
-    "regions": "Regions"
+    "regions": "Regions",
+    "auditStreams": "Audit streams"
   },
   "tabGroups": {
     "general": "General",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Support message",
       "userRegistered": "New signup",
-      "smsDestinationProbing": "SMS destination probing"
+      "smsDestinationProbing": "SMS destination probing",
+      "auditStreamFailing": "Server-wide audit stream failing"
     },
     "noRoutes": "No notification routes — this admin must add one before anything is delivered",
     "noRoutesSelf": "No notification routes — set one up on your notifications page",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Two regions have the same slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Server-wide audit streams send every organization's audit events to the operator's collector. They are set up with environment variables; this page shows their state.",
+    "emptyTitle": "No server-wide audit stream is configured.",
+    "emptyHelp": "Set SP_OTEL_AUDIT_ENABLED or SP_AUDIT_SYSLOG_HOST to send every organization's audit events to one collector.",
+    "docsLink": "How to set it up",
+    "sinks": {
+      "otlp": "OpenTelemetry (OTLP logs)",
+      "syslog": "Syslog"
+    },
+    "retry": "Retry now",
+    "retryQueued": "Delivery will be tried again in a few seconds.",
+    "actionFailed": "The action failed."
   }
 }

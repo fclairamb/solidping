@@ -107,6 +107,7 @@ Frontend rules:
 - camelCase for all JSON properties and query parameters.
 - Multi-value query params use the singular form, comma-separated (e.g. `?checkUid=a,b`).
 - Full endpoint list: `wiki/api-specification/`.
+- Every route under `/api/` is declared in `server/internal/app/openapi/openapi.yaml`, in the same PR: the SDKs, the Terraform provider and the Ansible collection are checked against it. `TestOpenAPI_EveryAPIRouteIsDocumented` enforces it; `internal/app/testdata/openapi_undocumented_routes.txt` is the older debt and may only shrink.
 
 ### Error shape
 ```json
@@ -124,7 +125,7 @@ curl -s -H "Authorization: Bearer $TOKEN" 'http://localhost:4000/api/v1/orgs/def
 
 ## Observability toggles
 
-`SP_PROMETHEUS_ENABLED` (default true), `SP_METRICS_SCRAPE_TOKEN` (unset means `/metrics` 404s), `SP_PROFILER_ENABLED` (default false), `SP_OTEL_ENABLED` (default false) are independent. Details: [wiki/runbooks/observability-toggles.md](wiki/runbooks/observability-toggles.md).
+`SP_PROMETHEUS_ENABLED` (default true), `SP_METRICS_SCRAPE_TOKEN` (unset means `/metrics` 404s), `SP_PROFILER_ENABLED` (default false), `SP_OTEL_ENABLED` (default false) are independent. `SP_OTEL_AUDIT_ENABLED` (default false) needs `SP_OTEL_ENABLED` but not `SP_OTEL_LOGS`. Details: [wiki/runbooks/observability-toggles.md](wiki/runbooks/observability-toggles.md).
 
 ## Testing
 - **Backend**: table-driven tests + testcontainers for integration (see `server/AGENTS.md`)

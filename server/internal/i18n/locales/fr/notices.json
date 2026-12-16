@@ -95,5 +95,26 @@
     "org": "Org :       {org}",
     "prefixes": "Préfixes : {prefixes}",
     "blocked": "Ses codes de vérification par téléphone et WhatsApp sont refusés pendant les {minutes} prochaines minutes."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "Le flux d'audit {sink} du serveur est en échec",
+      "reminderSubject": "Rappel : le flux d'audit {sink} du serveur est toujours en échec",
+      "intro": "Le flux d'audit {sink} du serveur n'arrive pas à remettre les événements d'audit à son collecteur. La remise est retentée avec un délai croissant ; rien n'est perdu tant que les événements sont conservés.",
+      "since": "En échec depuis : {since}",
+      "lastError": "Dernière erreur : {error}",
+      "pending": "En attente :      {count} événement(s)",
+      "retention": "Les événements d'audit sont supprimés après {days} jours : ceux qui ne sont pas remis d'ici là sont perdus."
+    },
+    "recovered": {
+      "subject": "Le flux d'audit {sink} du serveur remet de nouveau les événements",
+      "intro": "Le flux d'audit {sink} du serveur remet de nouveau les événements d'audit à son collecteur. Les événements en attente sont envoyés dans l'ordre.",
+      "outage": "En échec du {since} au {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Des événements d'audit ont été supprimés avant que le flux d'audit {sink} du serveur ne les remette",
+      "intro": "La durée de conservation de l'audit ({days} jours) a supprimé des événements que le flux d'audit {sink} du serveur n'avait pas encore remis. Le flux reprend après eux.",
+      "range": "Événements perdus créés entre le {from} et le {to}."
+    }
   }
 }

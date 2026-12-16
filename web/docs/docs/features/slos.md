@@ -13,6 +13,19 @@ it will run out at the current rate.
 An **uptime report** is the same information mailed on a schedule, so the people
 who never open a dashboard still see it.
 
+## Creating an objective
+
+The form asks for what the objective measures first, then how to name it:
+
+1. **Scope**: one check or one check group.
+2. **Target**: the percentage to reach over a month. A sentence under the field
+   restates it in plain words, for example "This check must be up 99.9 % of the
+   month: about 43 min of downtime allowed."
+3. **Name**: how the objective is listed.
+4. **Timezone** and the maintenance and enabled switches.
+5. **Advanced**: the slug, the identifier used in URLs. It is derived from the
+   name until you edit it, and most objectives never need to.
+
 ## How attainment is measured
 
 Attainment is the **probe ratio**: successful checks divided by countable checks

@@ -300,7 +300,8 @@
       "methodsSubtitle": "Configure como recebe alertas de incidente. Todos os métodos ativados são acionados quando uma política de escalonamento o tem como destino.",
       "noMethods": "Nenhum método de notificação configurado. Adicione um abaixo.",
       "addMethodButton": "+ Adicionar método",
-      "loading": "A carregar as definições de notificação…"
+      "loading": "A carregar as definições de notificação…",
+      "historyHint": "Para ver os alertas passados, abra <alerts>Os meus alertas</alerts>."
     },
     "discord": {
       "title": "Mensagens diretas do Discord",

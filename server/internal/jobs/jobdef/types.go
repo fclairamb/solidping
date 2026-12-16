@@ -244,6 +244,19 @@ const (
 	// delivered to super admins, which is exactly what must not be reachable
 	// from POST /orgs/:org/jobs.
 	JobTypeOperatorNotice JobType = "operator_notice"
+	// JobTypeAuditStreamSweep finds the audit streams that are due and have
+	// something to deliver, and enqueues one audit_stream_delivery per stream
+	// (spec 2026-12-16-02). Global, self-rescheduling every 30 s.
+	//
+	// Deliberately absent from publiclyCreatableJobTypes — it sends the audit
+	// trail of every organization to the receivers they configured.
+	JobTypeAuditStreamSweep JobType = "audit_stream_sweep"
+	// JobTypeAuditStreamDelivery delivers the pending events of ONE audit
+	// stream ({"streamUid": "..."}) under a lease. It always succeeds as a job:
+	// retries and backoff belong to the stream, not to the job retry policy.
+	//
+	// Deliberately absent from publiclyCreatableJobTypes.
+	JobTypeAuditStreamDelivery JobType = "audit_stream_delivery"
 	// JobTypeUsage sends the daily anonymous usage ping (counts, versions,
 	// host facts). Global and self-rescheduling every 24h; a disabled ping
 	// does not reschedule.

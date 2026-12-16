@@ -169,5 +169,40 @@
       "heading": "Classic sealing keys need your action",
       "body": "Some keys your sealed credentials use are not post-quantum and cannot be replaced automatically:"
     }
+  },
+  "auditStreamFailing": {
+    "subject": "Audit events are not reaching {name}",
+    "preheader": "Audit events have not been delivered since {since}. Nothing is lost yet.",
+    "pill": "Audit stream failing",
+    "heading": "Audit events are not reaching {name}",
+    "stillFailing": "Still failing after {duration}.",
+    "lead": "SolidPing has been unable to deliver the audit events of {org} to the {type} integration {name} since {since}.",
+    "receiver": "Receiver",
+    "since": "Failing since",
+    "waiting": "Waiting events",
+    "waitingCount_one": "{count} event",
+    "waitingCount_other": "{count} events",
+    "waitingMore": "more than {count} events",
+    "status": "Last response",
+    "lastError": "The last attempt reported:",
+    "retention_one": "Nothing is lost while the outage is shorter than the audit retention ({count} day): the stream resumes where it stopped.",
+    "retention_other": "Nothing is lost while the outage is shorter than the audit retention ({count} days): the stream resumes where it stopped.",
+    "retentionForever": "Audit events are kept for ever, so nothing is lost: the stream resumes where it stopped.",
+    "retrying": "SolidPing keeps retrying, and you will get another email when events reach the receiver again.",
+    "open": "Open the integration"
+  },
+  "auditStreamRecovered": {
+    "subject": "Audit events are reaching {name} again",
+    "preheader": "The outage lasted {duration}.",
+    "pill": "Audit stream recovered",
+    "heading": "Audit events are reaching {name} again",
+    "lead": "SolidPing delivers the audit events of {org} to the {type} integration {name} again.",
+    "outage": "Outage",
+    "backAt": "Back at",
+    "late_one": "{count} event that waited during the outage is being delivered late.",
+    "late_other": "{count} events that waited during the outage are being delivered late.",
+    "lateMore": "More than {count} events that waited during the outage are being delivered late.",
+    "lost": "Some events were older than the audit retention and were deleted before they could be delivered. The receiver gets an integration.audit_stream.skipped event for them.",
+    "notLost": "No event was lost."
   }
 }

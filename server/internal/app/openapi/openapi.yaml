@@ -666,6 +666,74 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /api/v1/system/audit-streams:
+    get:
+      tags: [System]
+      summary: List the server-wide audit streams
+      description: >-
+        One item per server-wide audit stream enabled by the environment
+        (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its
+        categories and its delivery state. No secret and no certificate
+        content. Super-admin only.
+      operationId: listSystemAuditStreams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Server-wide audit streams
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [sink, categories, status]
+                      properties:
+                        sink:
+                          type: string
+                          enum: [otlp, syslog]
+                        categories:
+                          type: array
+                          items:
+                            type: string
+                        status:
+                          $ref: "#/components/schemas/AuditStreamStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/system/audit-streams/{sink}/retry:
+    post:
+      tags: [System]
+      summary: Retry a server-wide audit stream now
+      description: >-
+        Makes the stream due now instead of at its backoff. Super-admin only;
+        404 when no server-wide stream of that sink is enabled.
+      operationId: retrySystemAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sink
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [otlp, syslog]
+      responses:
+        "204":
+          description: Retry scheduled
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/system/usage:
     get:
       tags: [System]
@@ -2072,6 +2140,137 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+
+  /api/v1/orgs/{org}/private-regions:
+    get:
+      tags: [Private locations]
+      summary: List the private regions of the organization
+      operationId: listPrivateRegions
+      description: >
+        Org admin only. Every private region (private location) of the
+        organization, with the agents that serve it and its state. Checks
+        target a private region as `@<slug>` in their regions.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: The private regions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PrivateRegion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Private locations]
+      summary: Create a private region
+      operationId: createPrivateRegion
+      description: >
+        Org admin only. Creates an empty private region: agents enrolled
+        into it then run the checks that target `@<slug>`. Counts against
+        the maxDeportedAgents entitlement only when agents enroll.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePrivateRegionRequest"
+      responses:
+        "201":
+          description: Private region created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateRegion"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/orgs/{org}/private-regions/{slug}:
+    patch:
+      tags: [Private locations]
+      summary: Rename a private region
+      operationId: updatePrivateRegion
+      description: >
+        Org admin only. Changes the display name or emoji. The slug, which
+        checks reference, cannot change. Omitted fields are left unchanged.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/PrivateRegionSlugPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePrivateRegionRequest"
+      responses:
+        "200":
+          description: Private region updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateRegion"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Private locations]
+      summary: Delete a private region
+      operationId: deletePrivateRegion
+      description: >
+        Org admin only. Deletes the private region and its region key.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/PrivateRegionSlugPath"
+      responses:
+        "200":
+          description: Private region deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [deleted]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   # Check APIs
   /api/v1/orgs/{org}/checks:
@@ -6038,6 +6237,158 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/test:
+    post:
+      tags: [Channels]
+      summary: Send a synthetic audit event through the audit stream
+      description: >-
+        Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+      operationId: testAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Test delivery outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTestResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry:
+    post:
+      tags: [Channels]
+      summary: Retry the audit stream now
+      description: >-
+        Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+      operationId: retryAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Retry scheduled
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip:
+    post:
+      tags: [Channels]
+      summary: Skip the backlog of the audit stream
+      description: >-
+        Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+      operationId: skipAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Backlog skipped
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test:
+    post:
+      tags: [Channels]
+      summary: Send a synthetic audit event through the audit stream
+      description: >-
+        Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+      operationId: testAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Test delivery outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTestResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry:
+    post:
+      tags: [Channels]
+      summary: Retry the audit stream now
+      description: >-
+        Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+      operationId: retryAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Retry scheduled
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip:
+    post:
+      tags: [Channels]
+      summary: Skip the backlog of the audit stream
+      description: >-
+        Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+      operationId: skipAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Backlog skipped
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -12230,6 +12581,13 @@ components:
       bearerFormat: JWT
 
   parameters:
+    PrivateRegionSlugPath:
+      name: slug
+      in: path
+      required: true
+      description: Slug of the private region (without the `@`)
+      schema:
+        type: string
     EventFeedUidPath:
       name: uid
       in: path
@@ -17646,7 +18004,7 @@ components:
           format: uuid
         type:
           type: string
-          description: Channel type (slack, discord, webhook, email, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
         name:
           type: string
         slug:
@@ -17693,7 +18051,106 @@ components:
             httpStatusCode:
               type: integer
               description: HTTP status returned by the target, when there was one
+            source:
+              type: string
+              enum: [notification, audit_stream]
+              description: >-
+                What failed: an incident notification, or the audit stream of
+                the integration. The more recent of the two is reported.
+        auditStream:
+          $ref: "#/components/schemas/AuditStream"
+        secretHeaderNames:
+          type: array
+          items:
+            type: string
+          description: >-
+            Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`),
+            sorted. Their values are never returned.
 
+    AuditStreamRequest:
+      type: object
+      description: >-
+        The audit stream of an integration (webhook only). Omitted on a PATCH:
+        untouched. `categories` omitted on enable: the default set.
+      properties:
+        enabled:
+          type: boolean
+        categories:
+          type: array
+          items:
+            type: string
+          description: >-
+            Event families to stream (auth, member, integration, escalation_policy,
+            oncall_schedule, status_page, maintenance_window, team, config, org,
+            agent, private_region, check, incident, statuspage, status_update,
+            region, discovery). Never empty when enabled.
+
+    AuditStreamStatus:
+      type: object
+      description: Delivery state, present while the stream is enabled.
+      required: [state, consecutiveFailures, nextAttemptAt]
+      properties:
+        state:
+          type: string
+          enum: [active, failing, paused, stopping]
+        pausedReason:
+          type: string
+          enum: [integration_disabled, type_disabled_on_server]
+        stopReason:
+          type: string
+          enum: [disabled, integration_disabled, integration_deleted]
+        lastSuccessAt:
+          type: string
+          format: date-time
+        lastEventAt:
+          type: string
+          format: date-time
+          description: Time of the last delivered event
+        consecutiveFailures:
+          type: integer
+        failingSince:
+          type: string
+          format: date-time
+        nextAttemptAt:
+          type: string
+          format: date-time
+        lastError:
+          type: object
+          required: [at, error]
+          properties:
+            at:
+              type: string
+              format: date-time
+            eventUid:
+              type: string
+            eventType:
+              type: string
+            error:
+              type: string
+            httpStatusCode:
+              type: integer
+        pendingCount:
+          type: integer
+          description: Events waiting after the cursor, capped at 1000. Detail endpoint only.
+        oldestPendingAt:
+          type: string
+          format: date-time
+          description: Detail endpoint only.
+
+
+    AuditStream:
+      type: object
+      description: The audit stream of the integration, when it has one.
+      required: [enabled, categories]
+      properties:
+        enabled:
+          type: boolean
+        categories:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: "#/components/schemas/AuditStreamStatus"
     ChannelListResponse:
       type: object
       properties:
@@ -17708,7 +18165,7 @@ components:
       properties:
         type:
           type: string
-          description: Channel type (slack, discord, webhook, email, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
         name:
           type: string
         enabled:
@@ -17718,6 +18175,8 @@ components:
         settings:
           type: object
           additionalProperties: true
+        auditStream:
+          $ref: "#/components/schemas/AuditStreamRequest"
 
     UpdateChannelRequest:
       type: object
@@ -17731,6 +18190,8 @@ components:
         settings:
           type: object
           additionalProperties: true
+        auditStream:
+          $ref: "#/components/schemas/AuditStreamRequest"
 
     ChannelTestResult:
       type: object
@@ -21643,6 +22104,72 @@ components:
             or one that would exceed 3 levels, is a 400 VALIDATION_ERROR.
 
     # Severity schemas
+    PrivateRegion:
+      type: object
+      required: [slug, name, emoji, region, agentCount, onlineAgentCount, state, livenessMonitorOff]
+      properties:
+        slug:
+          type: string
+          description: Identifier of the region in the organization. Checks target it as `@<slug>`.
+        name:
+          type: string
+        emoji:
+          type: string
+        region:
+          type: string
+          description: The fully-qualified region string stored on checks.
+        agentCount:
+          type: integer
+          description: Active agents serving this region.
+        onlineAgentCount:
+          type: integer
+          description: Active agents seen within the liveness window.
+        state:
+          type: string
+          enum: [online, degraded, offline, empty]
+          description: online (every active agent online), degraded (some), offline (none) or empty (no active agent).
+        livenessMonitor:
+          type: object
+          description: The check watching this region, when it has one.
+          properties:
+            uid:
+              type: string
+              format: uuid
+            slug:
+              type: string
+            enabled:
+              type: boolean
+            status:
+              type: string
+        livenessMonitorOff:
+          type: boolean
+          description: The organization turned the liveness monitor off (deleted or disabled it).
+        capabilities:
+          type: object
+          additionalProperties:
+            type: string
+            enum: ["yes", "no", "unknown"]
+          description: What the live agents of the region can do, e.g. `ipv6`.
+    CreatePrivateRegionRequest:
+      type: object
+      required: [slug]
+      properties:
+        slug:
+          type: string
+          description: Lowercase letters, digits and hyphens. Cannot change later.
+        name:
+          type: string
+          description: Display name. Defaults to the slug.
+        emoji:
+          type: string
+          description: Defaults to 🏠.
+    UpdatePrivateRegionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        emoji:
+          type: string
     Severity:
       type: object
       required: [uid, slug, name, channels, isDefault, createdAt, updatedAt]

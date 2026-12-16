@@ -80,6 +80,14 @@ const (
 	// "AI agent (A2A)" in the UI, never plain "agent": that word already means
 	// the deported check agents (internal/agents).
 	ConnectionTypeA2A ConnectionType = "a2a"
+	// ConnectionTypeOTLPLogs streams the org's audit trail as OpenTelemetry
+	// logs over OTLP/HTTP (spec 2026-12-16-05). It is not a notification
+	// channel: it exists only to stream. "OpenTelemetry (OTLP logs)" in the UI.
+	ConnectionTypeOTLPLogs ConnectionType = "otlp-logs"
+	// ConnectionTypeSyslog streams the org's audit trail as RFC 5424 syslog
+	// over TCP or TLS (spec 2026-12-16-06). Like otlp-logs it only streams.
+	// "Syslog (TCP / TLS)" in the UI.
+	ConnectionTypeSyslog ConnectionType = "syslog"
 )
 
 // AllConnectionTypes lists every built-in ConnectionType constant. A test fails
@@ -91,7 +99,8 @@ func AllConnectionTypes() []ConnectionType {
 		ConnectionTypePagerduty, ConnectionTypePushover, ConnectionTypeFreebox, ConnectionTypeWebPush,
 		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
 		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,
-		ConnectionTypeA2A, ConnectionTypeTelegramBot, ConnectionTypeMQTT,
+		ConnectionTypeA2A, ConnectionTypeTelegramBot, ConnectionTypeMQTT, ConnectionTypeOTLPLogs,
+		ConnectionTypeSyslog,
 	}
 }
 
@@ -114,6 +123,10 @@ type Capabilities struct {
 	// giving up escalation calls in exchange for cheaper SMS.
 	CanSendSMS   bool
 	CanPlaceCall bool
+	// CanStreamAudit reports whether the integration can receive the org's
+	// audit trail as a stream (spec 2026-12-16-02): webhook, otlp-logs and
+	// syslog.
+	CanStreamAudit bool
 }
 
 // CapabilitiesFor returns the capabilities of an integration connection type.
@@ -145,6 +158,11 @@ func CapabilitiesFor(t ConnectionType) Capabilities {
 		// and so it is unambiguous that this is NOT the instance-level direct
 		// channel (which is a severity token, not a connection type).
 		return Capabilities{CanNotify: true, CanSource: false}
+	case ConnectionTypeWebhook:
+		return Capabilities{CanNotify: true, CanStreamAudit: true}
+	case ConnectionTypeOTLPLogs, ConnectionTypeSyslog:
+		// An audit log destination only: never an incident channel.
+		return Capabilities{CanStreamAudit: true}
 	default: // all current notification sinks
 		return Capabilities{CanNotify: true}
 	}

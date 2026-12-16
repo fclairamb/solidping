@@ -21,7 +21,8 @@
     "notifications": "Notificações",
     "activation": "Ativação",
     "usage": "Uso",
-    "regions": "Regiões"
+    "regions": "Regiões",
+    "auditStreams": "Fluxos de auditoria"
   },
   "tabGroups": {
     "general": "Geral",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Mensagem de suporte",
       "userRegistered": "Novo cadastro",
-      "smsDestinationProbing": "Sondagem de destino de SMS"
+      "smsDestinationProbing": "Sondagem de destino de SMS",
+      "auditStreamFailing": "Fluxo de auditoria do servidor com falha"
     },
     "noRoutes": "Nenhum canal de notificação — este admin precisa adicionar um antes que algo seja entregue",
     "noRoutesSelf": "Nenhum canal de notificação — configure um na sua página de notificações",
@@ -617,10 +619,15 @@
     "fastLaneHint_other": "{{count}} reservados para monitores rápidos",
     "avgBusy": "Média de runners ocupados",
     "peakBusy": "Pico de runners ocupados",
+    "ofRunners": "{{percent}} % dos runners",
     "delayP95": "Atraso de início (p95)",
     "ms": "{{value}} ms",
     "recommended": "Runners recomendados",
     "utilization": "Uso de pico dos runners",
+    "slowUtilization_one": "Uso de pico do {{count}} runner que os monitores lentos podem usar",
+    "slowUtilization_other": "Uso de pico dos {{count}} runners que os monitores lentos podem usar",
+    "warnAt": "Aviso acima de {{percent}} %",
+    "runnersValue": "{{value}} runners",
     "overHour": "Carga ao longo da hora",
     "overHourHelp": "Segundo mais movimentado de cada minuto, em runners ocupados. A linha tracejada são os runners: uma barra acima dela significa que monitores esperam para iniciar. Uma barra acima de 70 % dos runners é desenhada como aviso.",
     "minuteLoad": "Minuto {{minute}}: {{load}} runners",
@@ -650,12 +657,7 @@
       "regionRemove": "{{region}}: um worker pode sair",
       "open": "Abrir capacidade de workers",
       "dismiss": "Ocultar até a próxima revisão diária"
-    },
-    "ofRunners": "{{percent}} % dos runners",
-    "slowUtilization_one": "Uso de pico do {{count}} runner que os monitores lentos podem usar",
-    "slowUtilization_other": "Uso de pico dos {{count}} runners que os monitores lentos podem usar",
-    "warnAt": "Aviso acima de {{percent}} %",
-    "runnersValue": "{{value}} runners"
+    }
   },
   "regions": {
     "title": "Regiões",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Duas regiões têm o mesmo slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Os fluxos de auditoria do servidor enviam os eventos de auditoria de todas as organizações ao coletor do operador. Eles são configurados por variáveis de ambiente; esta página mostra o estado deles.",
+    "emptyTitle": "Nenhum fluxo de auditoria do servidor está configurado.",
+    "emptyHelp": "Defina SP_OTEL_AUDIT_ENABLED ou SP_AUDIT_SYSLOG_HOST para enviar os eventos de auditoria de todas as organizações a um único coletor.",
+    "docsLink": "Como configurar",
+    "sinks": {
+      "otlp": "OpenTelemetry (logs OTLP)",
+      "syslog": "Syslog"
+    },
+    "retry": "Tentar novamente agora",
+    "retryQueued": "A entrega será tentada novamente em alguns segundos.",
+    "actionFailed": "A ação falhou."
   }
 }

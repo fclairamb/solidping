@@ -1,6 +1,6 @@
 .PHONY: test-upgrade docker-build check-image-icmp build build-backend build-dash0 build-status0 build-docs copy-dash0 copy-status0 embed-placeholders cloud-setup check-clean-clone \
 	build-cli install-cli clean clean-all run run-test dev dev-test dev-saas dev-browser dev-dash0 dev-status0 dev-docs dev-backend \
-	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
+	test test-cover test-postgres test-slow test-scenario test-dash0 test-docs lint lint-agent-docs lint-docs-media lint-i18n lint-migrations lint-back lint-dash0 lint-status0 fmt deps migrate help sync-brand-assets build-favicons \
 	showcase showcase-terminal showcase-cut showcase-take showcase-stills showcase-mqtt-listening \
 	build-loadgen bench-checks bench-checks-sqlite bench-checks-postgres \
 	build-scenario scenario-test
@@ -445,7 +445,7 @@ test-postgres: ## Run the backend tests against Postgres (non-short, ~13 min)
 test-slow: ## Run the slowtests layer (live network + Docker; nightly in CI)
 	@echo "Running the slowtests layer (needs the public internet and a Docker daemon)..."
 	@cd $(BACK_DIR) && go test -count=1 -p 1 -tags slowtests -v \
-		./internal/checkers/... ./internal/tlsedge/...
+		./internal/checkers/... ./internal/tlsedge/... ./internal/notifications/...
 	@echo "Slow test layer complete"
 
 test-scenario: ## Run full-pipeline scenario tests (requires Docker / embedded Postgres)
@@ -513,6 +513,9 @@ lint-agent-docs: ## Check AGENTS.md size limits and CLAUDE.md stubs
 	@scripts/check-agent-docs_test.sh
 	@scripts/check-agent-docs.sh
 
+lint-i18n: ## Check that every translation catalog follows en's key order
+	@node scripts/i18n-normalize.mjs --check
+
 lint-migrations: ## Check that no migration file changed since its release tag
 	@scripts/check-frozen-migrations.sh
 
@@ -524,7 +527,7 @@ test-upgrade: build-backend ## Boot each released version, then HEAD on the data
 	if [ -s "$$failures" ]; then echo "Failed legs:"; cat "$$failures"; rm -f "$$failures"; exit 1; fi; \
 	rm -f "$$failures"
 
-lint: lint-agent-docs lint-docs-media lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
+lint: lint-agent-docs lint-docs-media lint-i18n lint-migrations lint-back lint-dash0 lint-status0 ## Run all linters
 
 fmt: ## Format code
 	@echo "Formatting backend code..."

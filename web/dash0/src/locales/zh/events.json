@@ -74,6 +74,12 @@
     "integration.created": "集成创建",
     "integration.updated": "集成更新",
     "integration.deleted": "集成删除",
+    "integration.audit_stream.enabled": "审计流已启用",
+    "integration.audit_stream.updated": "审计流已更新",
+    "integration.audit_stream.disabled": "审计流已停用",
+    "integration.audit_stream.skipped": "已跳过审计事件",
+    "integration.audit_stream.failing": "审计流失败",
+    "integration.audit_stream.recovered": "审计流已恢复",
     "escalation_policy.created": "告警升级策略创建",
     "escalation_policy.updated": "告警升级策略更新",
     "escalation_policy.deleted": "告警升级策略删除",
@@ -96,8 +102,8 @@
     "org.two_factor_requirement.enabled": "已要求双重验证",
     "org.two_factor_requirement.disabled": "已取消双重验证要求",
     "org.access_review.completed": "访问审查已完成",
-    "org.evidence_pack.generated": "证据包已生成",
     "org.audit_log.exported": "审计日志已导出",
+    "org.evidence_pack.generated": "证据包已生成",
     "auth.token_misuse": "令牌滥用尝试",
     "auth.impersonation_started": "开始以其他用户身份查看",
     "auth.email_changed": "邮箱更改",
@@ -222,6 +228,10 @@
       "csv": "CSV 文件",
       "ndjson": "NDJSON 文件",
       "error": "导出失败"
+    },
+    "stream": {
+      "link": "将这些事件实时发送到您的 SIEM",
+      "docs": "查看文档"
     }
   }
 }

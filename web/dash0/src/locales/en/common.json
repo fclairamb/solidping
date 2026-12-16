@@ -88,7 +88,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "AI agent (A2A)"
+    "a2a": "AI agent (A2A)",
+    "otlp-logs": "OpenTelemetry (OTLP logs)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -97,7 +99,7 @@
       "cta": "Notification settings"
     },
     "title": "My alerts",
-    "description": "Incidents you were paged for, in reverse chronological order.",
+    "description": "Every time SolidPing paged you for an incident, and whether it reached you. To change how you are paged, open Notification settings.",
     "cardTitle": "Notifications",
     "cardDescription": "Every time you were paged for an incident.",
     "columns": {

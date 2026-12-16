@@ -74,6 +74,12 @@
     "integration.created": "Intégration créée",
     "integration.updated": "Intégration mise à jour",
     "integration.deleted": "Intégration supprimée",
+    "integration.audit_stream.enabled": "Flux d'audit activé",
+    "integration.audit_stream.updated": "Flux d'audit modifié",
+    "integration.audit_stream.disabled": "Flux d'audit désactivé",
+    "integration.audit_stream.skipped": "Événements d'audit ignorés",
+    "integration.audit_stream.failing": "Flux d'audit en échec",
+    "integration.audit_stream.recovered": "Flux d'audit rétabli",
     "escalation_policy.created": "Politique d'escalade créée",
     "escalation_policy.updated": "Politique d'escalade mise à jour",
     "escalation_policy.deleted": "Politique d'escalade supprimée",
@@ -96,8 +102,8 @@
     "org.two_factor_requirement.enabled": "Double authentification exigée",
     "org.two_factor_requirement.disabled": "Double authentification plus exigée",
     "org.access_review.completed": "Revue des accès terminée",
-    "org.evidence_pack.generated": "Dossier de preuves généré",
     "org.audit_log.exported": "Journal d'audit exporté",
+    "org.evidence_pack.generated": "Dossier de preuves généré",
     "auth.token_misuse": "Tentative d'usage abusif de jeton",
     "auth.impersonation_started": "Session « voir en tant que » démarrée",
     "auth.email_changed": "Adresse e-mail modifiée",
@@ -222,6 +228,10 @@
       "csv": "Fichier CSV",
       "ndjson": "Fichier NDJSON",
       "error": "L'export a échoué"
+    },
+    "stream": {
+      "link": "Envoyer ces événements à votre SIEM en temps réel",
+      "docs": "lire la documentation"
     }
   }
 }

@@ -1,0 +1,140 @@
+{
+  "resource_logs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "string_value": "solidping-audit"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "string_value": "1.2.3"
+            }
+          }
+        ]
+      },
+      "scope_logs": [
+        {
+          "scope": {
+            "name": "solidping.audit",
+            "version": "1.2.3"
+          },
+          "log_records": [
+            {
+              "time_unix_nano": "1797413400123456789",
+              "observed_time_unix_nano": "1797413405000000000",
+              "severity_number": "SEVERITY_NUMBER_INFO",
+              "severity_text": "INFO",
+              "body": {
+                "string_value": "{\"uid\":\"evt-role-1\",\"eventType\":\"member.role_changed\",\"actorType\":\"user\",\"actorUid\":\"user-uid-1\",\"actorName\":\"Alice Admin\",\"actorEmail\":\"alice@acme.test\",\"sourceIp\":\"203.0.113.7\",\"userAgent\":\"Mozilla/5.0\",\"payload\":{\"after\":{\"role\":\"admin\"},\"before\":{\"role\":\"user\"},\"changed_fields\":[\"role\"],\"target_name\":\"bob@acme.test\",\"target_type\":\"member\",\"target_uid\":\"user-uid-2\"},\"targetUserName\":\"Bob\",\"createdAt\":\"2026-12-16T09:30:00.123456789Z\",\"category\":\"member\",\"organization\":{\"uid\":\"org-uid-1\",\"slug\":\"acme\"}}"
+              },
+              "attributes": [
+                {
+                  "key": "solidping.event.uid",
+                  "value": {
+                    "string_value": "evt-role-1"
+                  }
+                },
+                {
+                  "key": "solidping.event.type",
+                  "value": {
+                    "string_value": "member.role_changed"
+                  }
+                },
+                {
+                  "key": "solidping.event.category",
+                  "value": {
+                    "string_value": "member"
+                  }
+                },
+                {
+                  "key": "solidping.organization.uid",
+                  "value": {
+                    "string_value": "org-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.organization.slug",
+                  "value": {
+                    "string_value": "acme"
+                  }
+                },
+                {
+                  "key": "solidping.actor.type",
+                  "value": {
+                    "string_value": "user"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "string_value": "user-uid-1"
+                  }
+                },
+                {
+                  "key": "user.full_name",
+                  "value": {
+                    "string_value": "Alice Admin"
+                  }
+                },
+                {
+                  "key": "user.email",
+                  "value": {
+                    "string_value": "alice@acme.test"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "string_value": "203.0.113.7"
+                  }
+                },
+                {
+                  "key": "user_agent.original",
+                  "value": {
+                    "string_value": "Mozilla/5.0"
+                  }
+                },
+                {
+                  "key": "solidping.target.type",
+                  "value": {
+                    "string_value": "member"
+                  }
+                },
+                {
+                  "key": "solidping.target.uid",
+                  "value": {
+                    "string_value": "user-uid-2"
+                  }
+                },
+                {
+                  "key": "solidping.target.name",
+                  "value": {
+                    "string_value": "bob@acme.test"
+                  }
+                },
+                {
+                  "key": "solidping.changed_fields",
+                  "value": {
+                    "array_value": {
+                      "values": [
+                        {
+                          "string_value": "role"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
+              "event_name": "solidping.audit.member.role_changed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

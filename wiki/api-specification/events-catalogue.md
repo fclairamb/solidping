@@ -204,6 +204,24 @@ let the user in: `admin_add`, `invitation`, `org_bootstrap`,
 - `config.applied` carries `manifest`, `created`, `updated`, `deleted`,
   `unmanaged`, `pruned`, `forced`, `errors`.
 
+### `integration.audit_stream.*` — the audit stream of an integration
+
+Recorded by the integrations service (spec 2026-12-16-02). Target = the
+integration; actor from the request. A stream always delivers these events
+about itself, whatever its selected categories.
+
+| Type | When | Payload (besides the target keys) |
+|---|---|---|
+| `integration.audit_stream.enabled` | a stream is enabled | `integration_type`, `categories` |
+| `integration.audit_stream.updated` | its categories change | `categories_added`, `categories_removed` |
+| `integration.audit_stream.disabled` | it is disabled (the last event its receiver gets) | `integration_type` |
+| `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000, absent for `retention`) |
+| `integration.audit_stream.failing` | the org's admins were told the stream has failed for an hour, or reminded (24 h, then weekly). System actor (spec 2026-12-16-04) | `integration_type`, `failing_since`, `consecutive_failures`, `last_error` (capped, no secret), `last_error_status`, `pending_count` (capped at 1000), `reminder` (0 for the first notice) |
+| `integration.audit_stream.recovered` | the first delivery after a failing notice. System actor | `integration_type`, `failing_since`, `recovered_at`, `outage_seconds` |
+
+The synthetic `integration.audit_stream.test` event of
+`POST .../audit-stream/test` is never written to the trail.
+
 ### `region.*` — platform outage notices
 
 Written by the per-minute region sweep (spec 2026-09-25-03), `actorType=system`,
@@ -284,7 +302,38 @@ operator under a legal hold.
 Every key is snake_case and therefore unreachable by koanf's env loader; they
 are bound by hand in `applyAuditEnv` and listed in `manualReaderEnvVars`.
 
-## Not in scope
+Server-wide streams (spec 2026-12-16-07), environment only, no system
+parameter: `SP_OTEL_AUDIT_ENABLED` / `SP_OTEL_AUDIT_CATEGORIES` (OTLP, through
+the server's `SP_OTEL_*` collector, needs `SP_OTEL_ENABLED`) and
+`SP_AUDIT_SYSLOG_*` (host, port, transport, CA / client cert / client key
+files, server name, framing, facility, app name, hostname, categories; the host
+turns it on). The multi-word syslog keys are bound by hand in
+`applyAuditSyslogEnv`. Validation (`auditsystem.Validate`) fails the boot with
+a message naming the variable.
 
-Streaming export (SIEM webhook / syslog) is deliberately **not** built. The
-in-product trail comes first; a push path is a separate spec.
+## Streaming to a SIEM
+
+An integration can stream the trail to a receiver (spec 2026-12-16-02, webhook
+first): the `audit_streams` row is a cursor on this table, delivered in
+`(created_at, uid)` order, at least once, with the event `uid` as
+deduplication key. The wire event is the `GET /events` item as an org admin
+reads it, plus `category` and `organization`. Categories are the families
+above; `org.activation.*` and `check.ai_usage` are never streamed. A grown
+`auth.login_failed` fold is re-delivered with the same `uid` (webhook-id
+`<uid>.<count>`): receivers keep the highest `payload.count`. See
+`integrations.md` for the API and `../database-model/notifications.md` for the
+table. The dashboard sets it up on the webhook form and shows its delivery state
+on the integration page (spec 2026-12-16-03); user docs:
+`web/docs/docs/features/audit-log.md` § Streaming to a SIEM and
+`web/docs/docs/configuration/notifications.md` § Audit events.
+
+Server-wide streams (spec 2026-12-16-07) are `audit_streams` rows with
+`system_sink` set (`otlp`, `syslog`) and no organization: they read
+`ListEventsAcrossOrganizations` (no org predicate, same `(created_at, uid)`
+cursor on `idx_events_created`) and render each event with its own
+organization. Reconciled at startup (`auditstream.ReconcileSystemStreams`):
+created at now on first enable, cursor kept while on, disabled when off, restarted
+at now when turned on again. They record no audit event: failures, recoveries
+and retention gaps go to operators as the `audit_stream.failing` notice
+(subscribable), or a WARN log line with no subscriber. Code:
+`server/internal/auditstream/system.go`, `auditstream/auditsystem/`.

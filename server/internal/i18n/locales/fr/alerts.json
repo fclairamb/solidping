@@ -169,5 +169,40 @@
       "heading": "Des clés classiques demandent votre intervention",
       "body": "Certaines clés de vos identifiants chiffrés ne sont pas post-quantiques et ne peuvent pas être remplacées automatiquement :"
     }
+  },
+  "auditStreamFailing": {
+    "subject": "Les événements d'audit n'arrivent plus à {name}",
+    "preheader": "Les événements d'audit ne sont plus livrés depuis le {since}. Rien n'est encore perdu.",
+    "pill": "Flux d'audit en échec",
+    "heading": "Les événements d'audit n'arrivent plus à {name}",
+    "stillFailing": "Toujours en échec après {duration}.",
+    "lead": "SolidPing n'arrive plus à livrer les événements d'audit de {org} à l'intégration {type} {name} depuis le {since}.",
+    "receiver": "Destinataire",
+    "since": "En échec depuis",
+    "waiting": "Événements en attente",
+    "waitingCount_one": "{count} événement",
+    "waitingCount_other": "{count} événements",
+    "waitingMore": "plus de {count} événements",
+    "status": "Dernière réponse",
+    "lastError": "La dernière tentative a renvoyé :",
+    "retention_one": "Rien n'est perdu tant que la panne dure moins que la rétention de l'audit ({count} jour) : le flux reprend là où il s'est arrêté.",
+    "retention_other": "Rien n'est perdu tant que la panne dure moins que la rétention de l'audit ({count} jours) : le flux reprend là où il s'est arrêté.",
+    "retentionForever": "Les événements d'audit sont conservés sans limite, donc rien n'est perdu : le flux reprend là où il s'est arrêté.",
+    "retrying": "SolidPing continue de réessayer, et vous recevrez un autre e-mail quand les événements arriveront de nouveau au destinataire.",
+    "open": "Ouvrir l'intégration"
+  },
+  "auditStreamRecovered": {
+    "subject": "Les événements d'audit arrivent de nouveau à {name}",
+    "preheader": "La panne a duré {duration}.",
+    "pill": "Flux d'audit rétabli",
+    "heading": "Les événements d'audit arrivent de nouveau à {name}",
+    "lead": "SolidPing livre de nouveau les événements d'audit de {org} à l'intégration {type} {name}.",
+    "outage": "Panne",
+    "backAt": "Rétabli le",
+    "late_one": "{count} événement en attente pendant la panne est livré en retard.",
+    "late_other": "{count} événements en attente pendant la panne sont livrés en retard.",
+    "lateMore": "Plus de {count} événements en attente pendant la panne sont livrés en retard.",
+    "lost": "Des événements étaient plus anciens que la rétention de l'audit et ont été supprimés avant d'avoir pu être livrés. Le destinataire reçoit pour eux un événement integration.audit_stream.skipped.",
+    "notLost": "Aucun événement n'a été perdu."
   }
 }
