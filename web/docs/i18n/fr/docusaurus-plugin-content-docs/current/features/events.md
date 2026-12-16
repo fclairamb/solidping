@@ -20,6 +20,7 @@ Le filtre par type restreint la chronologie aux événements opérationnels les 
 | `check.updated` | La configuration d'un contrôle a changé |
 | `check.deleted` | Un contrôle a été supprimé |
 | `check.history_reset` | Un admin a supprimé l'historique d'un contrôle avant une date |
+| `check.sample_unavailable` | Un contrôle d'exemple créé au premier démarrage n'a jamais fonctionné sur ce serveur et a été mis en pause, avec l'erreur |
 | `incident.created` | Un nouvel incident s'est ouvert |
 | `incident.acknowledged` | Un incident a été acquis |
 | `incident.escalated` | Un incident a escaladé à l'étape suivante |

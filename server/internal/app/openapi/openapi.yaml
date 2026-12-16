@@ -2258,6 +2258,15 @@ paths:
             type: string
             enum: ["true", "false", "all"]
             default: "false"
+        - name: sample
+          in: query
+          description: >-
+            Filter on the first-boot sample marker: "true" lists only the checks
+            the server seeded as samples, "false" only the others. Absent lists
+            both; any other value is a `VALIDATION_ERROR`.
+          schema:
+            type: string
+            enum: ["true", "false"]
         - name: sort
           in: query
           description: >-
@@ -14990,6 +14999,22 @@ components:
             this multiple of the base recovery period (also hard-capped at 30
             minutes).
           default: 8
+        sample:
+          type: boolean
+          description: >-
+            True for a check the server seeded as a sample at first boot;
+            omitted for an ordinary check.
+        sampleState:
+          type: string
+          enum: [pending, ok, unavailable]
+          description: >-
+            Omitted for an ordinary check. `pending`: seeded, has not had a
+            successful run on this server yet; its failures open no incident and
+            do not count in the organization's availability. `ok`: has worked at
+            least once, an ordinary check from then on. `unavailable`: never
+            worked within 10 minutes of its first failure, so the server paused
+            it (`enabled: false`) and recorded a `check.sample_unavailable` event
+            with the error.
         flapState:
           type: object
           nullable: true
@@ -15278,6 +15303,12 @@ components:
             Enabled checks failing hard (status down or error), i.e. down
             excluding timeouts.
           example: 6
+        samples:
+          type: integer
+          description: >-
+            Checks seeded as samples at first boot (any sample state), same
+            scope as `total`.
+          example: 0
         availability24h:
           type: number
           nullable: true
@@ -15531,6 +15562,9 @@ components:
           items: {type: string}
         confirmationPeriodSeconds: {type: integer}
         recoveryPeriodSeconds: {type: integer}
+        sample:
+          type: boolean
+          description: "`false` keeps the samples as ordinary checks. `true` is refused."
     UpdateCheckRequest:
       type: object
       properties:
@@ -15567,6 +15601,17 @@ components:
           type: object
         enabled:
           type: boolean
+          description: >-
+            Enabling a sample the server paused (`sampleState: unavailable`)
+            sets it back to `pending` for a new 10-minute grace period.
+        sample:
+          type: boolean
+          description: >-
+            `false` keeps a first-boot sample: it becomes an ordinary check
+            (no-op on a check that is not a sample). `true` is a
+            `VALIDATION_ERROR` on field `sample`: a check cannot be turned into a
+            sample. Changing the stored config of a sample has the same effect
+            as `false`; a rename does not.
         resolveOpenIncidents:
           type: boolean
           description: >-

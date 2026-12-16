@@ -38,6 +38,26 @@ List internal state entries. Auth: public (test mode only)
 ### POST /api/v1/test/checks/bulk
 Bulk-create checks for testing. Auth: public (test mode only)
 
+### POST /api/v1/test/checks/samples
+Create checks carrying a given first-boot sample state, for the E2E of the
+dashboard's sample rows (spec 2026-12-16-21). Auth: public (test mode only)
+
+```json
+{
+  "org": "default",
+  "samples": [
+    {"slug": "http-acme", "name": "Acme", "type": "http",
+     "config": {"url": "https://acme.com"}, "sampleState": "unavailable",
+     "error": "dial tcp: lookup acme.com: no such host"}
+  ]
+}
+```
+
+`org` defaults to `test`. `sampleState` is `pending`, `ok` or `unavailable`;
+an `unavailable` sample is created disabled with one failing raw result whose
+`output.error` is `error`. No check gets a job, so none runs. Answers `201` with
+`{"data": [{"uid", "slug", "sampleState", "enabled"}]}`.
+
 ### DELETE /api/v1/test/checks/bulk
 Bulk-delete checks for testing. Auth: public (test mode only)
 
