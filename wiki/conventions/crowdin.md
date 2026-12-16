@@ -16,7 +16,7 @@ and lives in the repository; the other languages are synced both ways by
 | `web/status0/src/locales/en/*.json` | `web/status0/src/locales/<lang>/` |
 | `server/internal/i18n/locales/en/*.json` | `server/internal/i18n/locales/<lang>/` (emails) |
 
-`<lang>` is the code the apps use: `fr`, `de`, `es`, `zh`, `pt-BR`, `pt-PT`
+`<lang>` is the code the apps use: `fr`, `de`, `es`, `zh`, `ru`, `pt-BR`, `pt-PT`
 (Crowdin's `es-ES` and `zh-CN` are mapped). The docs site (`web/docs`) is not
 synced: it builds English only until the i18n pipeline of PR #1484 lands, and
 `crowdin.yml` holds the commented block to enable then.
@@ -25,10 +25,10 @@ synced: it builds English only until the i18n pipeline of PR #1484 lands, and
 
 - **Upload**, on each push to `main` that touches a locale file: the English
   sources, and the translations committed with them. A code PR still adds its
-  keys in all seven languages (the parity tests require it), and the upload
+  keys in all eight languages (the parity tests require it), and the upload
   hands those translations to Crowdin.
-- **Download**, daily at 05:17 UTC and by hand (Actions → Crowdin → Run
-  workflow): one PR, `chore(i18n): sync translations from Crowdin`, on the
+- **Download**, daily at 05:17 UTC, and by hand (Actions → Crowdin → Run
+  workflow, which uploads first): one PR, `chore(i18n): sync translations from Crowdin`, on the
   `l10n_crowdin` branch, updated in place until it merges. It runs the normal
   CI. Review it like any translation PR: the
   [dash0 rules](dash0-translations.md) and the per-language terminology apply.
@@ -47,10 +47,10 @@ workflow again.
 ## One-time setup
 
 1. Create the project on crowdin.com: source language English, target
-   languages French, German, Spanish, Chinese Simplified, Portuguese
-   (Brazil), Portuguese (Portugal). Public project.
-2. Ask for the free open-source plan (Crowdin's "Open Source" request form,
-   linking the GitHub repository and its license).
+   languages French, German, Spanish, Chinese Simplified, Russian,
+   Portuguese (Brazilian), Portuguese. Public project.
+2. Ask for the free open-source plan (https://crowdin.com/page/open-source-project-setup-request):
+   the Free plan's word limit is reached by the existing translations.
 3. Account settings → API → new personal access token with the Projects
    scope. Repository secrets: `CROWDIN_PROJECT_ID` (the numeric id shown in
    the project's Tools → API) and `CROWDIN_PERSONAL_TOKEN`. `CI_PAT` already
@@ -78,8 +78,13 @@ It reaches the repository only when the code loads it:
 3. Add its Crowdin id to `export_languages` in `crowdin.yml` (and a
    `languages_mapping` entry if its two-letter code is not the code we use).
 
-Plural forms: files are plain `json`, so every language carries en's
-`_one` / `_other` keys. Languages with more plural categories (ru, pl, ...)
-then fall back to `_other` for `few` / `many`; supporting those means
-relaxing the parity test to the language's CLDR categories and switching the
-file type to `i18next_json`.
+Plural forms: dash0 and status0 files are `i18next_json`, so Crowdin asks
+each language for its own plural categories (ru one/few/many/other, zh other
+only) and the parity test checks them against `Intl.PluralRules`. The server
+catalogs stay plain `json` (en's `_one` / `_other` in every language), because
+the Go `Tn` pairs those two only.
+
+Crowdin cannot change the type of a file it already has: switching a file's
+`type` means deleting it on Crowdin (Sources → Files), then running the
+workflow by hand, which uploads it again with its translations from the
+repository.

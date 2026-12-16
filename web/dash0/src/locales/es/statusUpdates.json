@@ -71,7 +71,10 @@
       "fr": "Francés",
       "de": "Alemán",
       "es": "Español",
-      "zh": "Chino (simplificado)"
+      "zh": "Chino (simplificado)",
+      "ru": "Ruso",
+      "pt-BR": "Portugués (Brasil)",
+      "pt-PT": "Portugués (Portugal)"
     }
   }
 }

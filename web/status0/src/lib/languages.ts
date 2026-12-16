@@ -1,5 +1,5 @@
 /**
- * The languages status0 ships, the same seven as the server and the dashboard
+ * The languages status0 ships, the same eight as the server and the dashboard
  * (see web/dash0/src/lib/languages.ts and server/internal/i18n/i18n.go).
  *
  * Labels are endonyms: each language is named in itself, so they are never
@@ -14,6 +14,7 @@ export const LANGUAGES = [
   { code: "de", label: "Deutsch" },
   { code: "es", label: "Español" },
   { code: "zh", label: "简体中文" },
+  { code: "ru", label: "Русский" },
   { code: "pt-BR", label: "Português (Brasil)" },
   { code: "pt-PT", label: "Português (Portugal)" },
 ] as const;
@@ -34,6 +35,7 @@ const RESOLUTION_TABLE: readonly {
   { code: "de", lang: "de" },
   { code: "es", lang: "es" },
   { code: "zh", lang: "zh" },
+  { code: "ru", lang: "ru" },
   { code: "pt-BR", lang: "pt" },
   { code: "pt-PT", lang: "pt", isDefaultRegion: true },
 ];
