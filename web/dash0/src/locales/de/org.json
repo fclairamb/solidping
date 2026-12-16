@@ -40,6 +40,9 @@
     "sessionDurationHoursLabel": "Maximale Sitzungsdauer (Stunden)",
     "sessionDurationPlaceholder": "Unbegrenzt",
     "sessionDurationHelp": "Sobald festgelegt, läuft die Sitzung nach dieser Anzahl von Stunden nach der Anmeldung zwangsweise ab, auch wenn der Benutzer aktiv bleibt — unabhängig vom 7-tägigen Inaktivitäts-Timeout.",
+    "defaultEscalation": "Standard-Eskalationsrichtlinie",
+    "defaultEscalationDescription": "Wird auf Checks angewendet, die zu keiner eigenen Richtlinie aufgelöst werden (Check → Gruppe → Organisationsstandard → keine). Nicht festlegen für keinen organisationsweiten Rückfall.",
+    "defaultEscalationNone": "Keine (kein Rückfall)",
     "dangerZone": {
       "title": "Gefahrenzone",
       "description": "Unwiderrufliche Aktionen. Nur Eigentümer sehen diesen Bereich.",
@@ -70,9 +73,6 @@
       "help": "Gilt für jeden Check mit „Organisationsstandard“. Bestätigen, Stummschalten oder Beheben eines Vorfalls beendet seine Erinnerungen. SMS- und PagerDuty-Kanäle erhalten sie nie.",
       "off": "Aus"
     },
-    "defaultEscalation": "Standard-Eskalationsrichtlinie",
-    "defaultEscalationDescription": "Wird auf Checks angewendet, die zu keiner eigenen Richtlinie aufgelöst werden (Check → Gruppe → Organisationsstandard → keine). Nicht festlegen für keinen organisationsweiten Rückfall.",
-    "defaultEscalationNone": "Keine (kein Rückfall)",
     "embed": {
       "title": "Einbettung von Statusseiten",
       "description": "Standardmäßig kann eine Statusseite nur von SolidPing selbst in einem Frame angezeigt werden (die Vorschau der Darstellung). Legen Sie die Websites fest, die die Statusseiten dieser Organisation in einem iframe einbetten dürfen, etwa ein Intranet oder ein Wanddisplay.",
