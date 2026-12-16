@@ -321,3 +321,30 @@ func TestConfirmVerify_ForeignContactRejected(t *testing.T) {
 
 	r.ErrorIs(svc.ConfirmVerify(ctx, org.Slug, otherUser, contact.UID, testVerifyCode), ErrContactNotFound)
 }
+
+// If the provider refuses the send and clearing the never-sent code fails too,
+// the caller still gets the refusal, not the storage error: the cleanup is
+// best effort.
+func TestVerifyContact_RefusedSendSurvivesClearFailure(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+
+	svc, org, user, contact, dbSvc := setupVerifyEnv(t, true)
+
+	// The database goes away while the provider call is in flight, so the
+	// clean-up that follows the refusal cannot write.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = dbSvc.Close()
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"code":21408,"message":"Permission to send an SMS has not been enabled"}`))
+	}))
+	t.Cleanup(srv.Close)
+	withFakeVerifyTwilio(svc, dbSvc, srv)
+
+	err := svc.VerifyContact(ctx, org.Slug, user, contact.UID)
+	r.ErrorIs(err, ErrSMSDestinationRefused)
+}
