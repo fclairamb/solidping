@@ -191,5 +191,11 @@
     "24h": "24 h",
     "7d": "7 días",
     "30d": "30 días"
+  },
+  "samples": {
+    "count_one": "{{count}} comprobación de muestra",
+    "count_other": "{{count}} comprobaciones de muestra",
+    "paused_one": "{{count}} no se pudo ejecutar aquí",
+    "paused_other": "{{count}} no se pudieron ejecutar aquí"
   }
 }

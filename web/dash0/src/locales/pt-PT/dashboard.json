@@ -191,5 +191,11 @@
     "24h": "24h",
     "7d": "7 dias",
     "30d": "30 dias"
+  },
+  "samples": {
+    "count_one": "{{count}} monitor de exemplo",
+    "count_other": "{{count}} monitores de exemplo",
+    "paused_one": "{{count}} não pôde ser executado aqui",
+    "paused_other": "{{count}} não puderam ser executados aqui"
   }
 }

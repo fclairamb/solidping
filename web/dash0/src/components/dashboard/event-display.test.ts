@@ -18,6 +18,7 @@ import {
   getEventPublication,
   getEventLucideIcon,
   getEventRegionName,
+  getEventSampleError,
   getEventTone,
   getCommentSource,
 } from "@/components/dashboard/event-display";
@@ -243,6 +244,7 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["check.placement_changed", "🔀"],
     // DNS baseline capture (spec 2026-10-03-04): timeline only, dash0 owns it.
     ["check.baseline_captured", "📌"],
+    ["check.sample_unavailable", "⏸️"],
     // History reset (issue #1211): an audit/timeline event only.
     ["check.history_reset", "🧹"],
     // AI-authored js checks (spec 2026-10-03-07): timeline only, dash0 owns it.
@@ -597,5 +599,26 @@ describe("getEventFailedLogin", () => {
   it("ignores other event types and rows without an account", () => {
     expect(getEventFailedLogin({ eventType: "auth.login_succeeded", payload: { email: "a@acme.com" } })).toBeUndefined();
     expect(getEventFailedLogin({ eventType: "auth.login_failed", payload: {} })).toBeUndefined();
+  });
+});
+
+// A paused sample (spec 2026-12-16-22): its own label, a neutral mark, and the
+// error it failed with as the detail line.
+describe("check.sample_unavailable", () => {
+  it("is never drawn in the failure tone", () => {
+    expect(EVENT_TYPE_MARKS["check.sample_unavailable"]?.tone).toBe("text-muted-foreground");
+    expect(EVENT_TYPE_REGISTRY["check.sample_unavailable"]?.tone).not.toContain("destructive");
+  });
+
+  it("reads the error of the payload", () => {
+    expect(
+      getEventSampleError({ eventType: "check.sample_unavailable", payload: { error: "ping: permission denied" } }),
+    ).toBe("ping: permission denied");
+  });
+
+  it("has no detail without an error, nor for another event", () => {
+    expect(getEventSampleError({ eventType: "check.sample_unavailable", payload: {} })).toBeUndefined();
+    expect(getEventSampleError({ eventType: "check.sample_unavailable" })).toBeUndefined();
+    expect(getEventSampleError({ eventType: "check.created", payload: { error: "x" } })).toBeUndefined();
   });
 });

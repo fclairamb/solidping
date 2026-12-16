@@ -114,6 +114,7 @@ const EMPTY_CHECK_STATS: CheckStatsCounts = {
   down: 0,
   hardDown: 0,
   oldestEnabledCheckCreatedAt: null,
+  samples: 0,
 };
 // The stats field holding the availability over `period`.
 function availabilityForWindow(

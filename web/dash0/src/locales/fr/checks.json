@@ -2090,5 +2090,36 @@
     "openFull": "Ouvrir",
     "close": "Fermer l'aperçu",
     "notFound": "Impossible de charger ce contrôle."
+  },
+  "samples": {
+    "badge": "Exemple",
+    "badgeTooltip": "Créé à l'installation pour que le tableau de bord ne soit pas vide. Modifiez-le pour en faire le vôtre, ou supprimez-le.",
+    "couldNotRun": "N'a pas pu s'exécuter ici",
+    "tryAgain": "Réessayer",
+    "tryAgainToast": "L'exemple va de nouveau s'exécuter",
+    "tryAgainFailed": "Impossible de relancer l'exemple",
+    "editHint": "Changer la cible fait de ce contrôle le vôtre : il cesse d'être un exemple.",
+    "notice": {
+      "intro_one": "{{count}} de ces contrôles est un exemple, créé à l'installation pour que le tableau de bord ne soit pas vide. Il surveille un site public (Google, GitHub, Cloudflare, solidping.io).",
+      "intro_other": "{{count}} de ces contrôles sont des exemples, créés à l'installation pour que le tableau de bord ne soit pas vide. Ils surveillent des sites publics (Google, GitHub, Cloudflare, solidping.io).",
+      "paused_one": "{{count}} n'a pas pu s'exécuter depuis ce serveur et a été mis en pause, sans ouvrir d'incident.",
+      "paused_other": "{{count}} n'ont pas pu s'exécuter depuis ce serveur et ont été mis en pause, sans ouvrir d'incident.",
+      "show": "Afficher les exemples",
+      "showAll": "Afficher tous les contrôles",
+      "remove": "Supprimer les exemples",
+      "keep": "Les garder",
+      "kept": "Les exemples sont maintenant des contrôles ordinaires",
+      "keptDisabled_one": "{{count}} reste désactivé.",
+      "keptDisabled_other": "{{count}} restent désactivés.",
+      "keepFailed": "Impossible de garder les exemples",
+      "loadFailed": "Impossible de charger les exemples"
+    },
+    "alert": {
+      "pending": "Cet exemple n'a pas encore réussi depuis ce serveur. S'il échoue encore 10 minutes après son premier échec, il sera mis en pause. Un exemple qui n'a jamais fonctionné n'ouvre pas d'incident.",
+      "unavailable": "Cet exemple n'a jamais réussi depuis ce serveur : il a été mis en pause au lieu d'ouvrir un incident.",
+      "lastError": "Dernière erreur :",
+      "icmpDocs": "Pourquoi les contrôles ICMP peuvent ne pas s'exécuter ici",
+      "delete": "Supprimer"
+    }
   }
 }
