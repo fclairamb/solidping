@@ -47,6 +47,12 @@ var (
 	// fails identically.
 	ErrSMSDestinationNotAllowed = errors.New(
 		"this destination country is not allowed for SMS sent by this instance")
+	// ErrSMSDestinationRefused is returned when the SMS provider itself
+	// refuses the destination (a country its account cannot reach, an invalid,
+	// landline or opted-out number). Retrying the same number fails
+	// identically: the user should pick another channel.
+	ErrSMSDestinationRefused = errors.New(
+		"SMS can't be delivered to this number or country; use another channel")
 	// ErrSMSInstanceCapReached is returned when the instance-wide hourly SMS
 	// cap (SP_SMS_GLOBAL_RUNAWAY_PER_HOUR) is exhausted.
 	ErrSMSInstanceCapReached = errors.New(

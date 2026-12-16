@@ -481,6 +481,15 @@ function IntegrationStatus({
           {t("disabledOnServer", "Disabled on this server")}
         </Badge>
       )}
+      {integration.auditStream?.enabled && (
+        <Badge
+          variant="outline"
+          data-testid="integration-audit-badge"
+          title={t("auditStream.badgeTitle")}
+        >
+          {t("auditStream.badge")}
+        </Badge>
+      )}
       {integration.lastDeliveryError && (
         <Badge
           variant="destructive"

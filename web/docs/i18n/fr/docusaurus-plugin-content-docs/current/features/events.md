@@ -71,7 +71,8 @@ destinées à des publics différents :
 
 Tout événement que vous voyez sur l'une ou l'autre page provient au final du même point de
 terminaison `GET /api/v1/orgs/:org/events` — voir la page [journal d'audit](audit-log.md) pour la
-référence complète du filtrage.
+référence complète du filtrage. Les admins peuvent aussi les exporter dans un fichier, ou les
+[diffuser vers un SIEM](audit-log.md#streaming-to-a-siem) au fil de leur enregistrement.
 
 ## Événements d'incident {#incident-events}
 

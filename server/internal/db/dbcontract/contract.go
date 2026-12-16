@@ -95,6 +95,8 @@ func Run(t *testing.T, svc db.Service) {
 		{"enabled_checks_by_type", runEnabledChecksByType},
 		{"history_reset", runHistoryReset},
 		{"check_samples", runCheckSamples},
+		{"audit_streams", runAuditStreams},
+		{"system_audit_streams", runSystemAuditStreams},
 	}
 
 	for _, g := range groups {

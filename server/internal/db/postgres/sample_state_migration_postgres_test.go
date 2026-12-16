@@ -10,8 +10,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 )
 
-// TestMigration060ExistingChecksReadNullSampleState_Postgres removes the
-// marker column Initialize added, seeds a check as an upgrading database would
+// TestMigration060ExistingChecksReadNullSampleState_Postgres removes what
+// Initialize applied from 060 (the marker column and the audit_streams table
+// of the same release), seeds a check as an upgrading database would
 // hold it, re-applies 060's file and asserts the row reads NULL (spec
 // 2026-12-16-21).
 func TestMigration060ExistingChecksReadNullSampleState_Postgres(t *testing.T) {
@@ -43,6 +44,7 @@ func TestMigration060ExistingChecksReadNullSampleState_Postgres(t *testing.T) {
 	}
 
 	exec(`alter table checks drop column sample_state`)
+	exec(`drop table audit_streams`)
 	exec(`insert into organizations (uid, slug, name)
 	      values ('00000000-0000-0000-0000-000000000060', 'acme-060', 'Acme')`)
 	exec(`insert into checks (uid, organization_uid, slug, type, config, period)

@@ -1045,6 +1045,14 @@ func (s *Service) PurgeOrganization(ctx context.Context, orgUID string) error {
 	return db.PurgeOrganization(ctx, s.db, orgUID)
 }
 
+// ListOrganizationFilesForPurge pages through every file row of an org. See
+// db.ListOrganizationFilesForPurge.
+func (s *Service) ListOrganizationFilesForPurge(
+	ctx context.Context, orgUID, afterUID string, limit int,
+) ([]*models.File, error) {
+	return db.ListOrganizationFilesForPurge(ctx, s.db, orgUID, afterUID, limit)
+}
+
 // AnonymizeUser erases a deleted account's personal data. See db.AnonymizeUser.
 func (s *Service) AnonymizeUser(ctx context.Context, uid string, now time.Time) error {
 	return db.AnonymizeUser(ctx, s.db, uid, now)
@@ -4878,12 +4886,27 @@ func (s *Service) CreateEvent(ctx context.Context, event *models.Event) error {
 	return err
 }
 
+// ListEventsAcrossOrganizations is ListEvents without the organization
+// predicate: the forward read of a server-wide audit stream. It runs on
+// idx_events_created (created_at), like the org-scoped read without its
+// leading column.
+func (s *Service) ListEventsAcrossOrganizations(
+	ctx context.Context, filter *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	across := *filter
+	across.AcrossOrganizations = true
+
+	return s.ListEvents(ctx, &across)
+}
+
 func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error) {
 	var events []*models.Event
 
-	query := s.db.NewSelect().
-		Model(&events).
-		Where("organization_uid = ?", filter.OrganizationUID)
+	query := s.db.NewSelect().Model(&events)
+
+	if !filter.AcrossOrganizations {
+		query = query.Where("organization_uid = ?", filter.OrganizationUID)
+	}
 
 	// uid is part of the sort key, not decoration: the keyset cursor's
 	// predicate is (created_at < ? OR (created_at = ? AND uid < ?)), which
@@ -4938,28 +4961,13 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 		query = query.Where("check_uid = ?", *filter.CheckUID)
 	}
 
-	// Exact types and family prefixes are ORed together inside one AND group:
-	// "?eventType=check.created&type=auth" means "either", not "both", which
-	// would be unsatisfiable.
-	if len(filter.EventTypes) > 0 || len(filter.EventTypePrefixes) > 0 {
-		query = query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
-			if len(filter.EventTypes) > 0 {
-				group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
-			}
-
-			for _, prefix := range filter.EventTypePrefixes {
-				group = group.WhereOr("event_type LIKE ? ESCAPE ?",
-					models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
-			}
-
-			return group
-		})
-	}
+	query = applyEventIncludes(query, filter)
 
 	// Exclusions are ANDed on top and therefore cannot be argued away by any
 	// caller-supplied include filter — this is what makes "auth events are
 	// admin-only" hold for `?type=auth` as well as for an unfiltered listing.
 	query = applyEventExclusions(query, filter)
+	query = applyEventStreamFilters(query, filter)
 
 	if filter.ActorType != nil {
 		query = query.Where("actor_type = ?", *filter.ActorType)
@@ -4976,6 +4984,52 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 	// The SQLite half of the polymorphic target predicate. `payload` is TEXT
 	// holding JSON here, so json_extract does what Postgres's ->> does.
 	query = applyEventTargetFilters(query, filter)
+
+	return query
+}
+
+// applyEventIncludes ORs the type include predicates inside one AND group:
+// "?eventType=check.created&type=auth" means "either", not "both", which
+// would be unsatisfiable. The AlsoTarget branch is how an audit stream always
+// carries the events about its own integration (spec 2026-12-16-02 §5).
+func applyEventIncludes(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	alsoTarget := filter.AlsoTargetUID != "" && len(filter.AlsoTargetEventTypes) > 0
+	if len(filter.EventTypes) == 0 && len(filter.EventTypePrefixes) == 0 && !alsoTarget {
+		return query
+	}
+
+	return query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
+		if len(filter.EventTypes) > 0 {
+			group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
+		}
+
+		for _, prefix := range filter.EventTypePrefixes {
+			group = group.WhereOr("event_type LIKE ? ESCAPE ?",
+				models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
+		}
+
+		if alsoTarget {
+			group = group.WhereGroup(" OR ", func(own *bun.SelectQuery) *bun.SelectQuery {
+				return own.
+					Where("event_type IN (?)", bun.List(filter.AlsoTargetEventTypes)).
+					Where("json_extract(payload, '$.target_uid') = ?", filter.AlsoTargetUID)
+			})
+		}
+
+		return group
+	})
+}
+
+// applyEventStreamFilters folds the audit-stream predicates: a uid list and
+// the exact types that are never streamed.
+func applyEventStreamFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	if len(filter.UIDs) > 0 {
+		query = query.Where("uid IN (?)", bun.List(filter.UIDs))
+	}
+
+	if len(filter.ExcludeEventTypes) > 0 {
+		query = query.Where("event_type NOT IN (?)", bun.List(filter.ExcludeEventTypes))
+	}
 
 	return query
 }

@@ -101,6 +101,8 @@ var fixtureBuilders = map[string]func(i18n.Locale) map[string]any{
 	"incident-reminder.html":           reminderIncidentFixture,
 	"incident-comment.html":            commentIncidentFixture,
 	"custom-domain-demoted.html":       customDomainDemotedFixture,
+	"audit-stream-failing.html":        auditStreamFailingFixture,
+	"audit-stream-recovered.html":      auditStreamRecoveredFixture,
 	"region-offline.html":              regionOfflineFixture,
 	"agent-outdated.html":              agentOutdatedFixture,
 	"agents-below-minimum.html":        agentsBelowMinimumFixture,

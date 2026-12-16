@@ -75,6 +75,12 @@
     "integration.created": "Integration Created",
     "integration.updated": "Integration Updated",
     "integration.deleted": "Integration Deleted",
+    "integration.audit_stream.enabled": "Audit Stream Enabled",
+    "integration.audit_stream.updated": "Audit Stream Updated",
+    "integration.audit_stream.disabled": "Audit Stream Disabled",
+    "integration.audit_stream.skipped": "Audit Events Skipped",
+    "integration.audit_stream.failing": "Audit Stream Failing",
+    "integration.audit_stream.recovered": "Audit Stream Recovered",
     "escalation_policy.created": "Escalation Policy Created",
     "escalation_policy.updated": "Escalation Policy Updated",
     "escalation_policy.deleted": "Escalation Policy Deleted",
@@ -223,6 +229,10 @@
       "csv": "CSV file",
       "ndjson": "NDJSON file",
       "error": "The export failed"
+    },
+    "stream": {
+      "link": "Send these events to your SIEM as they happen",
+      "docs": "read the docs"
     }
   }
 }

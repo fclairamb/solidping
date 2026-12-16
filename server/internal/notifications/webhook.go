@@ -32,6 +32,12 @@ const (
 	settingsKeySigningSecret         = "signingSecret"
 	settingsKeySigningSecretPrevious = "signingSecretPrevious"
 	settingsKeySigningSecretExpiry   = "signingSecretPreviousExpiry"
+	settingsKeyHeaders               = "headers"
+
+	// SettingsKeySecretHeaders is the webhook settings key of the custom
+	// headers sealed at rest (an `Authorization` for a SIEM collector). The
+	// API returns their names only.
+	SettingsKeySecretHeaders = "secretHeaders"
 
 	// Standard Webhooks header names. HTTP header names are case-insensitive on
 	// the wire and Go canonicalizes them via textproto, so receivers using any
@@ -226,7 +232,14 @@ func buildWebhookRequest(
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "SolidPing/1.0")
 
-	if headers, ok := settings["headers"].(map[string]any); ok {
+	// Plain headers first, then the sealed secretHeaders (spec 2026-12-16-02):
+	// neither can override the three signing headers.
+	for _, key := range []string{settingsKeyHeaders, SettingsKeySecretHeaders} {
+		headers, ok := settings[key].(map[string]any)
+		if !ok {
+			continue
+		}
+
 		for k, v := range headers {
 			if str, ok := v.(string); ok {
 				if isStandardWebhookHeader(k) {
@@ -330,6 +343,12 @@ func redactURL(raw string) string {
 	}
 
 	return redacted.String()
+}
+
+// IsStandardWebhookHeader reports whether a header name is one of the three
+// Standard Webhooks signing headers, which no custom header may set.
+func IsStandardWebhookHeader(name string) bool {
+	return isStandardWebhookHeader(name)
 }
 
 // isStandardWebhookHeader reports whether a custom header would clobber one of

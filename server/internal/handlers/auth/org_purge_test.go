@@ -45,10 +45,28 @@ func testPurgeOrganization(t *testing.T, setup gdprSetup) {
 	r.NoError(dbService.CreateEmailSuppression(ctx,
 		models.NewEmailSuppression(orgUID, "bob@acme.com", &seeded.check.UID, "link")))
 
+	// The purge lists every file row of the org, soft-deleted ones included,
+	// to reap their blobs first (spec 2026-12-16-35).
+	liveFile := models.NewFile(orgUID, "a.png", "image/png", "file://"+orgUID+"/screenshots/a.png", 1, nil)
+	r.NoError(dbService.CreateFile(ctx, liveFile))
+	goneFile := models.NewFile(orgUID, "b.png", "image/png", "file://"+orgUID+"/screenshots/b.png", 1, nil)
+	r.NoError(dbService.CreateFile(ctx, goneFile))
+	r.NoError(dbService.DeleteFile(ctx, orgUID, goneFile.UID))
+
+	listed, err := dbService.ListOrganizationFilesForPurge(ctx, orgUID, "", 10)
+	r.NoError(err)
+	r.Len(listed, 2, "soft-deleted file rows must be listed too")
+	r.Less(listed[0].UID, listed[1].UID, "rows come in uid order")
+
+	next, err := dbService.ListOrganizationFilesForPurge(ctx, orgUID, listed[0].UID, 10)
+	r.NoError(err)
+	r.Len(next, 1)
+	r.Equal(listed[1].UID, next[0].UID)
+
 	// A live organization is never purged.
 	r.Error(dbService.PurgeOrganization(ctx, orgUID))
 
-	_, err := deleteOrgAsOwner(ctx, t, svc, seeded, seeded.org.Slug)
+	_, err = deleteOrgAsOwner(ctx, t, svc, seeded, seeded.org.Slug)
 	r.NoError(err)
 
 	// Not yet past the grace period seen from "now"...
@@ -70,6 +88,10 @@ func testPurgeOrganization(t *testing.T, setup gdprSetup) {
 	r.True(found)
 
 	r.NoError(dbService.PurgeOrganization(ctx, orgUID))
+
+	listed, err = dbService.ListOrganizationFilesForPurge(ctx, orgUID, "", 10)
+	r.NoError(err)
+	r.Empty(listed, "the purge drops the file rows with the org")
 
 	due, err = dbService.ListOrganizationsDeletedBefore(ctx, time.Now().Add(time.Minute), 10)
 	r.NoError(err)

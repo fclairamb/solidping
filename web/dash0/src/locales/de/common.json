@@ -88,7 +88,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
-    "a2a": "KI-Agent (A2A)"
+    "a2a": "KI-Agent (A2A)",
+    "otlp-logs": "OpenTelemetry (OTLP-Logs)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {

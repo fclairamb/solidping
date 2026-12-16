@@ -118,6 +118,10 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // outage dot: it is OUR outage, not the org's target going down.
   "region.offline": { emoji: "📴", tone: TONE_DESTRUCTIVE },
   "region.recovered": { emoji: "📶", tone: TONE_EMERALD },
+  // An audit stream down for an hour, and back (spec 2026-12-16-04): the
+  // org's SIEM is blind, so the row reads as a failure, not a config change.
+  "integration.audit_stream.failing": { emoji: "📭", tone: TONE_DESTRUCTIVE },
+  "integration.audit_stream.recovered": { emoji: "📬", tone: TONE_EMERALD },
   // An automatically placed check moved off a region that went dark (spec
   // 2026-09-25-06). Emerald: the platform routed around its own outage and the
   // check kept running — nothing for the org to fix. 🔀 reads as "rerouted".
@@ -423,6 +427,8 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "statuspage.custom_domain.demoted": { icon: Globe, tone: MARK_DANGER },
   "region.offline": { icon: WifiOff, tone: MARK_DANGER, loud: true },
   "region.recovered": { icon: Wifi, tone: MARK_SUCCESS },
+  "integration.audit_stream.failing": { icon: Unplug, tone: MARK_DANGER },
+  "integration.audit_stream.recovered": { icon: Plug, tone: MARK_SUCCESS },
   "check.placement_changed": { icon: Shuffle, tone: MARK_SUCCESS },
   "check.baseline_captured": { icon: Pin, tone: MARK_QUIET },
   "check.sample_unavailable": { icon: CirclePause, tone: MARK_QUIET },

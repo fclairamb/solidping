@@ -284,6 +284,53 @@ func (h *Handler) TestIntegration(writer http.ResponseWriter, req *http.Request)
 	return h.WriteJSON(writer, http.StatusOK, result)
 }
 
+// TestAuditStream sends one synthetic audit event through the integration's
+// audit sink (spec 2026-12-16-02) and reports the outcome in the shape of
+// the integration test. Admin-only; HTTP 200 whatever the outcome.
+func (h *Handler) TestAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	result, err := h.svc.TestAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid"))
+	if err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, result)
+}
+
+// RetryAuditStream makes the audit stream due now. Admin-only.
+func (h *Handler) RetryAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	if err := h.svc.RetryAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid")); err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
+}
+
+// SkipAuditStream moves the audit stream's cursor to now, recording the skip
+// in the trail. Admin-only.
+func (h *Handler) SkipAuditStream(writer http.ResponseWriter, req *http.Request) error {
+	if blocked, err := h.requireAdmin(writer, req); blocked {
+		return err
+	}
+
+	if err := h.svc.SkipAuditStream(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "uid")); err != nil {
+		return h.handleError(writer, req, err)
+	}
+
+	writer.WriteHeader(http.StatusNoContent)
+
+	return nil
+}
+
 // handleError maps service errors to HTTP responses.
 func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request, err error) error {
 	switch {
@@ -322,9 +369,18 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 			"That Microsoft Teams channel is not one this bot has been added to")
 	case errors.Is(err, ErrFreeboxPairingFailed):
 		return h.WriteError(writer, http.StatusBadGateway, base.ErrorCodeInternalError, err.Error())
-	case errors.Is(err, ErrInvalidSettings):
+	case errors.Is(err, ErrInvalidAuditStream), errors.Is(err, ErrInvalidSettings):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
 	default:
-		return h.WriteInternalError(writer, request, err)
+		return h.handleAuditStreamError(writer, request, err)
 	}
+}
+
+// handleAuditStreamError maps the errors of the audit stream endpoints.
+func (h *Handler) handleAuditStreamError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if errors.Is(err, ErrAuditStreamNotFound) {
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "This integration has no audit stream")
+	}
+
+	return h.WriteInternalError(writer, request, err)
 }

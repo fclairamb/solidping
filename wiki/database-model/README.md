@@ -1,6 +1,6 @@
 # Database Model
 
-Index for the SolidPing database schema: **55 tables**, grouped by domain. Each
+Index for the SolidPing database schema: **56 tables**, grouped by domain. Each
 child page documents its tables with a purpose line, a column table, foreign
 keys, and notable indexes or constraints.
 
@@ -13,7 +13,7 @@ keys, and notable indexes or constraints.
 | [checks.md](checks.md) | 7 | checks, check_groups, check_jobs, check_dependencies, labels, check_labels, workers |
 | [agents.md](agents.md) | 3 | agents, agent_enrollment_tokens, org_plugin_types |
 | [results-incidents.md](results-incidents.md) | 6 | results, incidents, incident_notifications, incident_member_checks, severities, events |
-| [notifications.md](notifications.md) | 10 | integrations, check_channels, escalation policies/steps/targets, on-call schedules/users/overrides, user_notification_routes, email_suppressions |
+| [notifications.md](notifications.md) | 11 | integrations, check_channels, escalation policies/steps/targets, on-call schedules/users/overrides, user_notification_routes, email_suppressions, audit_streams |
 | [status-pages.md](status-pages.md) | 5 | status_pages, status_page_sections, status_page_resources, status_page_subscriber, status_updates |
 | [maintenance.md](maintenance.md) | 2 | maintenance_windows, maintenance_window_checks |
 | [discovery.md](discovery.md) | 1 | discovered_checks |

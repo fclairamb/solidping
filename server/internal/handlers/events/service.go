@@ -249,6 +249,14 @@ func (s *Service) ListEvents(
 	return response, nil
 }
 
+// RenderAsAdmin renders events exactly as an org admin reads them on
+// GET /events: provenance fields, the auth family and the resolved names. The
+// audit stream sends this rendering to the org's SIEM (spec 2026-12-16-02 §3),
+// so the two can never drift apart.
+func (s *Service) RenderAsAdmin(ctx context.Context, orgUID string, events []*models.Event) []EventResponse {
+	return s.renderPage(ctx, orgUID, events, true)
+}
+
 // renderPage turns one page of events into API items, resolving the actors
 // and, for admins, the members whose accounts failed sign-ins tried.
 func (s *Service) renderPage(

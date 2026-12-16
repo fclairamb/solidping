@@ -75,6 +75,12 @@
     "integration.created": "集成创建",
     "integration.updated": "集成更新",
     "integration.deleted": "集成删除",
+    "integration.audit_stream.enabled": "审计流已启用",
+    "integration.audit_stream.updated": "审计流已更新",
+    "integration.audit_stream.disabled": "审计流已停用",
+    "integration.audit_stream.skipped": "已跳过审计事件",
+    "integration.audit_stream.failing": "审计流失败",
+    "integration.audit_stream.recovered": "审计流已恢复",
     "escalation_policy.created": "告警升级策略创建",
     "escalation_policy.updated": "告警升级策略更新",
     "escalation_policy.deleted": "告警升级策略删除",
@@ -223,6 +229,10 @@
       "csv": "CSV 文件",
       "ndjson": "NDJSON 文件",
       "error": "导出失败"
+    },
+    "stream": {
+      "link": "将这些事件实时发送到您的 SIEM",
+      "docs": "查看文档"
     }
   }
 }

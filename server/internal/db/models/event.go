@@ -274,6 +274,29 @@ const (
 	// EventTypeIntegrationDeleted records an integration being removed.
 	EventTypeIntegrationDeleted EventType = "integration.deleted"
 
+	// EventTypeIntegrationAuditStreamEnabled records a stream being enabled.
+	// Payload: integration_type, categories.
+	EventTypeIntegrationAuditStreamEnabled EventType = "integration.audit_stream.enabled"
+	// EventTypeIntegrationAuditStreamUpdated records the categories of a
+	// stream changing. Payload: categories_added, categories_removed.
+	EventTypeIntegrationAuditStreamUpdated EventType = "integration.audit_stream.updated"
+	// EventTypeIntegrationAuditStreamDisabled records a stream being turned
+	// off. It is the last event the receiver gets. Payload: integration_type.
+	EventTypeIntegrationAuditStreamDisabled EventType = "integration.audit_stream.disabled"
+	// EventTypeIntegrationAuditStreamSkipped records events that were not
+	// delivered: an admin skip or the retention horizon. Payload: reason
+	// (admin, retention), from, to, skipped_count (capped at 10000).
+	EventTypeIntegrationAuditStreamSkipped EventType = "integration.audit_stream.skipped"
+	// EventTypeIntegrationAuditStreamFailing records that the org's admins
+	// were told a stream has been failing for an hour (or reminded). Payload:
+	// integration_type, failing_since, consecutive_failures, last_error,
+	// last_error_status, pending_count (capped at 1000), reminder.
+	EventTypeIntegrationAuditStreamFailing EventType = "integration.audit_stream.failing"
+	// EventTypeIntegrationAuditStreamRecovered records the first delivery
+	// after a failing notice. Payload: integration_type, failing_since,
+	// recovered_at, outage_seconds.
+	EventTypeIntegrationAuditStreamRecovered EventType = "integration.audit_stream.recovered"
+
 	// EventTypeEscalationPolicyCreated records an escalation policy being added.
 	EventTypeEscalationPolicyCreated EventType = "escalation_policy.created"
 	// EventTypeEscalationPolicyUpdated records an escalation policy being edited.
@@ -571,6 +594,25 @@ type ListEventsFilter struct {
 	// SettledBefore only admits events created before this instant (forward
 	// listings hold back rows that may still be committed out of order).
 	SettledBefore *time.Time
+
+	// UIDs restricts the listing to these event uids (an audit stream
+	// re-reading the failed sign-ins it delivered).
+	UIDs []string
+	// ExcludeEventTypes hides exact types, ANDed on top of every include
+	// predicate like ExcludeEventTypePrefixes.
+	ExcludeEventTypes []EventType
+	// AlsoTargetUID / AlsoTargetEventTypes add one OR-branch to the type
+	// include group: the rows of these types whose payload target_uid is
+	// AlsoTargetUID. It is how an audit stream always carries the events
+	// about its own integration, whatever its selected categories.
+	AlsoTargetUID        string
+	AlsoTargetEventTypes []EventType
+
+	// AcrossOrganizations drops the organization predicate: the forward read
+	// of a server-wide audit stream (spec 2026-12-16-07). Only
+	// ListEventsAcrossOrganizations sets it; every other caller is scoped by
+	// OrganizationUID.
+	AcrossOrganizations bool
 
 	Limit int // Optional: pagination limit
 }

@@ -1,0 +1,42 @@
+{{define "subject"}}🟢 {{t "alerts.auditStreamRecovered.subject" "name" .IntegrationName}}{{end}}
+{{define "preheader"}}{{t "alerts.auditStreamRecovered.preheader" "duration" (duration .Duration)}}{{end}}
+{{template "base.html" .}}
+{{define "statusbanner"}}{{template "statusbanner-render" dict "Variant" "recovered" "Label" (t "alerts.auditStreamRecovered.pill")}}{{end}}
+{{define "content"}}
+    {{- $name := nolink .IntegrationName}}
+    <h1>{{tHTML "alerts.auditStreamRecovered.heading" "name" $name}}</h1>
+    <p>{{tHTML "alerts.auditStreamRecovered.lead" "org" .OrgName "name" (tHTML "alerts.emphasis" "text" $name) "type" .IntegrationType}}</p>
+    <table class="metric" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+            <td align="center">
+                <span class="metric-value">{{duration .Duration}}</span>
+                <span class="metric-label">{{t "alerts.auditStreamRecovered.outage"}}</span>
+            </td>
+        </tr>
+    </table>
+    <table class="details-table" role="presentation" cellpadding="0" cellspacing="0">
+        {{if .ReceiverURL}}<tr><td class="label">{{t "alerts.auditStreamFailing.receiver"}}</td><td class="value">{{nolink .ReceiverURL}}</td></tr>{{end}}
+        <tr><td class="label">{{t "alerts.auditStreamFailing.since"}}</td><td class="value">{{date .Since}}</td></tr>
+        <tr><td class="label">{{t "alerts.auditStreamRecovered.backAt"}}</td><td class="value">{{date .RecoveredAt}}</td></tr>
+    </table>
+    <p>{{if .LateMore}}{{t "alerts.auditStreamRecovered.lateMore" "count" .LateCount}}{{else}}{{tn "alerts.auditStreamRecovered.late" .LateCount}}{{end}}</p>
+    <p>{{if .LostToRetention}}<strong>{{t "alerts.auditStreamRecovered.lost"}}</strong>{{else}}{{t "alerts.auditStreamRecovered.notLost"}}{{end}}</p>
+    {{if .IntegrationURL}}
+    <div class="cta-wrap">{{template "button" dict "URL" .IntegrationURL "Label" (t "alerts.auditStreamFailing.open") "Variant" "primary"}}</div>
+    {{end}}
+{{end}}
+{{define "text"}}{{t "alerts.auditStreamRecovered.heading" "name" .IntegrationName}}
+
+{{t "alerts.auditStreamRecovered.lead" "org" .OrgName "name" .IntegrationName "type" .IntegrationType}}
+
+{{t "common.textField" "label" (t "alerts.auditStreamRecovered.outage") "value" (duration .Duration)}}{{if .ReceiverURL}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.receiver") "value" .ReceiverURL}}{{end}}
+{{t "common.textField" "label" (t "alerts.auditStreamFailing.since") "value" (date .Since)}}
+{{t "common.textField" "label" (t "alerts.auditStreamRecovered.backAt") "value" (date .RecoveredAt)}}
+
+{{if .LateMore}}{{t "alerts.auditStreamRecovered.lateMore" "count" .LateCount}}{{else}}{{tn "alerts.auditStreamRecovered.late" .LateCount}}{{end}}
+
+{{if .LostToRetention}}{{t "alerts.auditStreamRecovered.lost"}}{{else}}{{t "alerts.auditStreamRecovered.notLost"}}{{end}}
+{{if .IntegrationURL}}
+{{.IntegrationURL}}
+{{end}}{{end}}

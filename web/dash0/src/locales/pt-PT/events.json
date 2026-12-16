@@ -75,6 +75,12 @@
     "integration.created": "Integração criada",
     "integration.updated": "Integração atualizada",
     "integration.deleted": "Integração eliminada",
+    "integration.audit_stream.enabled": "Fluxo de auditoria ativado",
+    "integration.audit_stream.updated": "Fluxo de auditoria atualizado",
+    "integration.audit_stream.disabled": "Fluxo de auditoria desativado",
+    "integration.audit_stream.skipped": "Eventos de auditoria ignorados",
+    "integration.audit_stream.failing": "Fluxo de auditoria com falhas",
+    "integration.audit_stream.recovered": "Fluxo de auditoria restabelecido",
     "escalation_policy.created": "Política de escalonamento criada",
     "escalation_policy.updated": "Política de escalonamento atualizada",
     "escalation_policy.deleted": "Política de escalonamento eliminada",
@@ -229,6 +235,10 @@
       "csv": "Ficheiro CSV",
       "ndjson": "Ficheiro NDJSON",
       "error": "Não foi possível exportar"
+    },
+    "stream": {
+      "link": "Envie estes eventos para o seu SIEM em tempo real",
+      "docs": "ler a documentação"
     }
   }
 }

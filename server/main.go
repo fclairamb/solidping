@@ -10,12 +10,15 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/urfave/cli/v3"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 
 	"github.com/fclairamb/solidping/server/internal/agentmode"
 	"github.com/fclairamb/solidping/server/internal/app"
+	"github.com/fclairamb/solidping/server/internal/auditstream/auditsystem"
 	"github.com/fclairamb/solidping/server/internal/caps"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/credmigrate"
@@ -165,12 +168,12 @@ func serve(ctx context.Context, _ *cli.Command) error {
 // serveTo runs the server with its logs written to logOut: stdout for `serve`,
 // a rotated file for `service run`, as a Windows service has no console.
 func serveTo(ctx context.Context, logOut io.Writer) error {
-	cfg, shutdownOTel, err := loadServeConfig(ctx, logOut)
+	cfg, otelProvider, err := loadServeConfig(ctx, logOut)
 	if err != nil {
 		return err
 	}
 
-	defer shutdownOTel()
+	defer otelProvider.Shutdown(ctx)
 
 	// Deported-agent mode (SP_NODE_ROLE=agent, spec 2026-07-16-02): the agent
 	// has no database and runs no migrations — branch BEFORE any DB init. It
@@ -179,7 +182,7 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 		return runAgentMode(ctx, cfg)
 	}
 
-	server, err := prepareServer(ctx, cfg, false)
+	server, err := prepareServer(ctx, cfg, false, otelProvider.AuditLoggerProvider())
 	if err != nil {
 		return err
 	}
@@ -213,8 +216,9 @@ func serveTo(ctx context.Context, logOut io.Writer) error {
 // loadServeConfig is the front half of `serve`, shared with `mcp --stdio`: it
 // loads and validates the configuration, points slog at logOut, applies the
 // runtime guardrails and the User-Agent, and starts OpenTelemetry. The
-// returned func shuts OpenTelemetry down.
-func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, func(), error) {
+// returned provider is shut down by the caller; it also carries the audit
+// logger provider of the server-wide OTLP audit stream.
+func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, *otelsetup.Provider, error) {
 	cfg, err := config.Load()
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to load configuration", "error", err)
@@ -233,6 +237,14 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 	if validationErr := cfg.Validate(); validationErr != nil {
 		slog.ErrorContext(ctx, "Invalid configuration", "error", validationErr)
 		return nil, nil, cli.Exit(validationErr.Error(), 1)
+	}
+
+	// The server-wide audit streams (spec 2026-12-16-07): an unknown
+	// category, a bad syslog setting or an unreadable certificate file stops
+	// the boot with the variable named.
+	if auditErr := auditsystem.Validate(ctx, cfg, time.Now()); auditErr != nil {
+		slog.ErrorContext(ctx, "Invalid configuration", "error", auditErr)
+		return nil, nil, cli.Exit(auditErr.Error(), 1)
 	}
 
 	// Check plugins (spec 2026-10-17-05) register their types before anything
@@ -283,8 +295,6 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 		return nil, nil, otelErr
 	}
 
-	shutdownOTel := func() { otelProvider.Shutdown(ctx) }
-
 	// If OTel logs are enabled, add otelslog bridge via fanout
 	if logProvider != nil {
 		outHandler := logsetup.NewHandler(logOut, cfg.LogLevel, cfg.LogFormat)
@@ -303,7 +313,7 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 		"dbType", cfg.Database.Type,
 		"logSQL", cfg.Database.LogSQL)
 
-	return cfg, shutdownOTel, nil
+	return cfg, otelProvider, nil
 }
 
 // prepareServer is the middle of `serve`, shared with `mcp --stdio`: it builds
@@ -311,12 +321,16 @@ func loadServeConfig(ctx context.Context, logOut io.Writer) (*config.Config, fun
 // startup data, sets up the routes and runs the one-shot data fixups. The
 // returned server is ready to Start. headless drops the api role's inbound
 // surfaces (see app.Server.SetHeadless).
-func prepareServer(ctx context.Context, cfg *config.Config, headless bool) (*app.Server, error) {
+func prepareServer(
+	ctx context.Context, cfg *config.Config, headless bool, auditLogs *sdklog.LoggerProvider,
+) (*app.Server, error) {
 	server, err := app.NewServer(ctx, cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create server", "error", err)
 		return nil, err
 	}
+
+	server.SetAuditLogProvider(auditLogs)
 
 	if headless {
 		server.SetHeadless()

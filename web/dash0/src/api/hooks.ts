@@ -7027,7 +7027,9 @@ export type ConnectionType =
   | "kubernetes"
   | "twilio"
   | "smsfactor"
-  | "a2a";
+  | "a2a"
+  | "otlp-logs"
+  | "syslog";
 
 // Capabilities mirror the backend capability registry
 // (server/internal/db/models/integration.go `CapabilitiesFor`). The two flags
@@ -7041,6 +7043,8 @@ export interface IntegrationCapabilities {
 
 const NOTIFY: IntegrationCapabilities = { canNotify: true, canSource: false };
 const SOURCE: IntegrationCapabilities = { canNotify: false, canSource: true };
+/** An audit log destination: it only streams the audit trail (lib/audit-stream.ts). */
+const AUDIT_ONLY: IntegrationCapabilities = { canNotify: false, canSource: false };
 
 export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   slack: NOTIFY,
@@ -7066,6 +7070,8 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   twilio: NOTIFY,
   smsfactor: NOTIFY,
   a2a: NOTIFY,
+  "otlp-logs": AUDIT_ONLY,
+  syslog: AUDIT_ONLY,
 };
 
 /** Whether an integration type can receive notifications (act as a channel). */
@@ -7091,11 +7097,55 @@ export interface Integration {
     eventType: string;
     error: string;
     httpStatusCode?: number;
+    /** What failed: an incident notification or the audit stream. */
+    source?: "notification" | "audit_stream";
   };
+  /** Names of the sealed webhook headers (values are never returned). */
+  secretHeaderNames?: string[];
+  /** Audit event delivery of this integration, when a stream row exists. */
+  auditStream?: AuditStream;
   /** "server" when the operator's integration policy forbids this type: it does not send. */
   disabledReason?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type AuditStreamState = "active" | "failing" | "paused" | "stopping";
+
+/** Delivery state of an audit stream (spec 2026-12-16-02 §10). */
+export interface AuditStreamStatus {
+  state: AuditStreamState;
+  /** integration_disabled or type_disabled_on_server when paused. */
+  pausedReason?: "integration_disabled" | "type_disabled_on_server";
+  /** disabled, integration_disabled or integration_deleted when stopping. */
+  stopReason?: string;
+  lastSuccessAt?: string;
+  lastEventAt?: string;
+  consecutiveFailures: number;
+  failingSince?: string;
+  nextAttemptAt: string;
+  lastError?: {
+    at: string;
+    eventUid?: string;
+    eventType?: string;
+    error: string;
+    httpStatusCode?: number;
+  };
+  /** Events waiting, capped at 1000 (detail endpoint only). */
+  pendingCount?: number;
+  oldestPendingAt?: string;
+}
+
+export interface AuditStream {
+  enabled: boolean;
+  categories: string[];
+  status?: AuditStreamStatus;
+}
+
+/** The auditStream block of a create or a PATCH. */
+export interface AuditStreamRequest {
+  enabled: boolean;
+  categories: string[];
 }
 
 export interface CreateIntegrationRequest {
@@ -7104,6 +7154,7 @@ export interface CreateIntegrationRequest {
   enabled?: boolean;
   isDefault?: boolean;
   settings?: Record<string, unknown>;
+  auditStream?: AuditStreamRequest;
 }
 
 export interface UpdateIntegrationRequest {
@@ -7111,6 +7162,7 @@ export interface UpdateIntegrationRequest {
   enabled?: boolean;
   isDefault?: boolean;
   settings?: Record<string, unknown>;
+  auditStream?: AuditStreamRequest;
 }
 
 export function useIntegrations(org: string, opts?: ListQueryOptions) {
@@ -7224,6 +7276,80 @@ export function useTestIntegration(org: string) {
         `/api/v1/orgs/${org}/integrations/${integrationUid}/test`,
         { method: "POST" },
       ),
+  });
+}
+
+/** Sends one synthetic audit event through the integration's sink. Works
+ *  whether or not the stream is enabled; inspect `success`. */
+export function useTestAuditStream(org: string, integrationUid: string) {
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<IntegrationTestResult>(
+        `/api/v1/orgs/${org}/integrations/${integrationUid}/audit-stream/test`,
+        { method: "POST" },
+      ),
+  });
+}
+
+function useAuditStreamAction(
+  org: string,
+  integrationUid: string,
+  action: "retry" | "skip",
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<void>(
+        `/api/v1/orgs/${org}/integrations/${integrationUid}/audit-stream/${action}`,
+        { method: "POST" },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["integration", org, integrationUid],
+      });
+      queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+    },
+  });
+}
+
+/** Asks the engine to try the failing stream again at the next sweep. */
+export function useRetryAuditStream(org: string, integrationUid: string) {
+  return useAuditStreamAction(org, integrationUid, "retry");
+}
+
+/** Moves the stream cursor to now: the waiting events are not delivered. */
+export function useSkipAuditStream(org: string, integrationUid: string) {
+  return useAuditStreamAction(org, integrationUid, "skip");
+}
+
+/** A server-wide audit stream (spec 2026-12-16-07 §4), set up by the environment. */
+export interface SystemAuditStream {
+  sink: "otlp" | "syslog";
+  categories: string[];
+  status: AuditStreamStatus;
+}
+
+/** The server-wide audit streams, for the server section (super admin). */
+export function useSystemAuditStreams() {
+  return useQuery({
+    queryKey: ["system", "audit-streams"],
+    queryFn: () =>
+      apiFetch<{ data: SystemAuditStream[] }>("/api/v1/system/audit-streams").then(
+        (res) => res.data ?? [],
+      ),
+    refetchInterval: 30_000,
+  });
+}
+
+/** Asks the engine to try a failing server-wide stream again at the next sweep. */
+export function useRetrySystemAuditStream() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sink: string) =>
+      apiFetch<void>(`/api/v1/system/audit-streams/${sink}/retry`, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["system", "audit-streams"] });
+    },
   });
 }
 

@@ -1294,12 +1294,14 @@ func TestApplyJobsEnv(t *testing.T) {
 
 	t.Setenv("SP_JOBS_STUCK_TIMEOUT", "42m")
 	t.Setenv("SP_JOBS_REAPER_INTERVAL", "30s")
+	t.Setenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL", "2s")
 
 	cfg := JobsConfig{StuckTimeout: 15 * time.Minute, ReaperInterval: time.Minute}
 	applyJobsEnv(&cfg)
 
 	r.Equal(42*time.Minute, cfg.StuckTimeout)
 	r.Equal(30*time.Second, cfg.ReaperInterval)
+	r.Equal(2*time.Second, cfg.AuditStreamSweepInterval)
 }
 
 // TestApplyJobsEnv_InvalidKeepsExisting confirms an unparsable duration leaves

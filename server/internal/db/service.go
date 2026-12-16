@@ -160,6 +160,9 @@ type Service interface {
 	ListOrganizationsDeletedBefore(ctx context.Context, before time.Time, limit int) ([]*models.Organization, error)
 	// PurgeOrganization hard-deletes a soft-deleted organization and all it owns; see db.PurgeOrganization.
 	PurgeOrganization(ctx context.Context, orgUID string) error
+	// ListOrganizationFilesForPurge pages, in uid order, through every `files` row of an org,
+	// soft-deleted ones included, so the purge can reap their blobs; see db.ListOrganizationFilesForPurge.
+	ListOrganizationFilesForPurge(ctx context.Context, orgUID, afterUID string, limit int) ([]*models.File, error)
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
 	ListOrganizations(ctx context.Context) ([]*models.Organization, error)
 	UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error
@@ -1054,6 +1057,10 @@ type Service interface {
 	// Event operations
 	CreateEvent(ctx context.Context, event *models.Event) error
 	ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
+	// ListEventsAcrossOrganizations is ListEvents without the organization
+	// predicate (filter.OrganizationUID is ignored): the forward read of a
+	// server-wide audit stream (spec 2026-12-16-07).
+	ListEventsAcrossOrganizations(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
 	// UpdateEventPayload is the ONE sanctioned mutation of an audit row —
 	// auth.login_failed folding (spec 2026-08-21-09). Everything else about
 	// events stays append-only.
@@ -1244,6 +1251,35 @@ type Service interface {
 	// IntegrationConnection operations
 	CreateChannel(ctx context.Context, conn *models.Integration) error
 	GetChannel(ctx context.Context, uid string) (*models.Integration, error)
+	// GetChannelIncludingDeleted also returns a soft-deleted integration (a
+	// stopping audit stream delivers its last word through it).
+	GetChannelIncludingDeleted(ctx context.Context, uid string) (*models.Integration, error)
+
+	// Audit stream operations (spec 2026-12-16-02). The Get methods return
+	// nil, nil when there is no row.
+	CreateAuditStream(ctx context.Context, stream *models.AuditStream) error
+	GetAuditStream(ctx context.Context, uid string) (*models.AuditStream, error)
+	GetAuditStreamByIntegration(ctx context.Context, integrationUID string) (*models.AuditStream, error)
+	ListAuditStreamsByOrganization(ctx context.Context, orgUID string) ([]*models.AuditStream, error)
+	// GetAuditStreamBySystemSink and ListSystemAuditStreams read the
+	// server-wide streams (spec 2026-12-16-07).
+	GetAuditStreamBySystemSink(ctx context.Context, sink string) (*models.AuditStream, error)
+	ListSystemAuditStreams(ctx context.Context) ([]*models.AuditStream, error)
+	UpdateAuditStreamConfig(ctx context.Context, uid string, update *models.AuditStreamConfigUpdate) error
+	DeleteAuditStream(ctx context.Context, uid string) error
+	ListDueAuditStreams(ctx context.Context, now time.Time, limit int) ([]*models.AuditStream, error)
+	CountFailingAuditStreams(ctx context.Context) (int, error)
+	// ListFailingAuditStreams, ClaimAuditStreamNotice and
+	// ClearAuditStreamNotice drive the failing notices (spec 2026-12-16-04).
+	ListFailingAuditStreams(ctx context.Context, limit int) ([]*models.AuditStream, error)
+	ClaimAuditStreamNotice(ctx context.Context, uid string, seenCount int, now time.Time) (bool, error)
+	ClearAuditStreamNotice(ctx context.Context, uid string) (bool, error)
+	// ClaimAuditStreamLease takes the lease when it is free or expired and
+	// reports whether this caller won it.
+	ClaimAuditStreamLease(ctx context.Context, uid, owner string, until, now time.Time) (bool, error)
+	SaveAuditStreamProgress(ctx context.Context, progress *models.AuditStreamProgress) error
+	SaveAuditStreamFailure(ctx context.Context, failure *models.AuditStreamFailure) error
+	ReleaseAuditStreamLease(ctx context.Context, uid, owner string, nextAttemptAt time.Time) error
 	GetChannelByProperty(
 		ctx context.Context, connType, propertyName, propertyValue string,
 	) (*models.Integration, error)

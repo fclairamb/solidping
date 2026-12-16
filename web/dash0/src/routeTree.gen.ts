@@ -87,6 +87,7 @@ import { Route as OrgsOrgServerEmailInboxRouteImport } from './routes/orgs/$org/
 import { Route as OrgsOrgServerDiscordRouteImport } from './routes/orgs/$org/server.discord'
 import { Route as OrgsOrgServerCapacityRouteImport } from './routes/orgs/$org/server.capacity'
 import { Route as OrgsOrgServerAuthRouteImport } from './routes/orgs/$org/server.auth'
+import { Route as OrgsOrgServerAuditStreamsRouteImport } from './routes/orgs/$org/server.audit-streams'
 import { Route as OrgsOrgServerAnalyticsRouteImport } from './routes/orgs/$org/server.analytics'
 import { Route as OrgsOrgServerAggregationRouteImport } from './routes/orgs/$org/server.aggregation'
 import { Route as OrgsOrgServerAgentsRouteImport } from './routes/orgs/$org/server.agents'
@@ -583,6 +584,12 @@ const OrgsOrgServerAuthRoute = OrgsOrgServerAuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => OrgsOrgServerRoute,
 } as any)
+const OrgsOrgServerAuditStreamsRoute =
+  OrgsOrgServerAuditStreamsRouteImport.update({
+    id: '/audit-streams',
+    path: '/audit-streams',
+    getParentRoute: () => OrgsOrgServerRoute,
+  } as any)
 const OrgsOrgServerAnalyticsRoute = OrgsOrgServerAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
@@ -1202,6 +1209,7 @@ export interface FileRoutesByFullPath {
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
+  '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
   '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
@@ -1350,6 +1358,7 @@ export interface FileRoutesByTo {
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
+  '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
   '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
@@ -1521,6 +1530,7 @@ export interface FileRoutesById {
   '/orgs/$org/server/agents': typeof OrgsOrgServerAgentsRoute
   '/orgs/$org/server/aggregation': typeof OrgsOrgServerAggregationRoute
   '/orgs/$org/server/analytics': typeof OrgsOrgServerAnalyticsRoute
+  '/orgs/$org/server/audit-streams': typeof OrgsOrgServerAuditStreamsRoute
   '/orgs/$org/server/auth': typeof OrgsOrgServerAuthRoute
   '/orgs/$org/server/capacity': typeof OrgsOrgServerCapacityRoute
   '/orgs/$org/server/discord': typeof OrgsOrgServerDiscordRoute
@@ -1696,6 +1706,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
+    | '/orgs/$org/server/audit-streams'
     | '/orgs/$org/server/auth'
     | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
@@ -1844,6 +1855,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
+    | '/orgs/$org/server/audit-streams'
     | '/orgs/$org/server/auth'
     | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
@@ -2014,6 +2026,7 @@ export interface FileRouteTypes {
     | '/orgs/$org/server/agents'
     | '/orgs/$org/server/aggregation'
     | '/orgs/$org/server/analytics'
+    | '/orgs/$org/server/audit-streams'
     | '/orgs/$org/server/auth'
     | '/orgs/$org/server/capacity'
     | '/orgs/$org/server/discord'
@@ -2664,6 +2677,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/orgs/$org/server/auth'
       preLoaderRoute: typeof OrgsOrgServerAuthRouteImport
+      parentRoute: typeof OrgsOrgServerRoute
+    }
+    '/orgs/$org/server/audit-streams': {
+      id: '/orgs/$org/server/audit-streams'
+      path: '/audit-streams'
+      fullPath: '/orgs/$org/server/audit-streams'
+      preLoaderRoute: typeof OrgsOrgServerAuditStreamsRouteImport
       parentRoute: typeof OrgsOrgServerRoute
     }
     '/orgs/$org/server/analytics': {
@@ -3732,6 +3752,7 @@ interface OrgsOrgServerRouteChildren {
   OrgsOrgServerAgentsRoute: typeof OrgsOrgServerAgentsRoute
   OrgsOrgServerAggregationRoute: typeof OrgsOrgServerAggregationRoute
   OrgsOrgServerAnalyticsRoute: typeof OrgsOrgServerAnalyticsRoute
+  OrgsOrgServerAuditStreamsRoute: typeof OrgsOrgServerAuditStreamsRoute
   OrgsOrgServerAuthRoute: typeof OrgsOrgServerAuthRoute
   OrgsOrgServerCapacityRoute: typeof OrgsOrgServerCapacityRoute
   OrgsOrgServerDiscordRoute: typeof OrgsOrgServerDiscordRoute
@@ -3757,6 +3778,7 @@ const OrgsOrgServerRouteChildren: OrgsOrgServerRouteChildren = {
   OrgsOrgServerAgentsRoute: OrgsOrgServerAgentsRoute,
   OrgsOrgServerAggregationRoute: OrgsOrgServerAggregationRoute,
   OrgsOrgServerAnalyticsRoute: OrgsOrgServerAnalyticsRoute,
+  OrgsOrgServerAuditStreamsRoute: OrgsOrgServerAuditStreamsRoute,
   OrgsOrgServerAuthRoute: OrgsOrgServerAuthRoute,
   OrgsOrgServerCapacityRoute: OrgsOrgServerCapacityRoute,
   OrgsOrgServerDiscordRoute: OrgsOrgServerDiscordRoute,
