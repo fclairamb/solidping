@@ -151,7 +151,7 @@ test.describe("HTTP check basic auth", () => {
       await page.getByTestId("remove-basic-auth-button").click();
       await page.getByTestId("remove-secret-headers-button").click();
       await page.getByTestId("check-submit-button").click();
-      await page.waitForURL(/\/checks\/[0-9a-f]{36}(\?.*)?$/, { timeout: 10000 });
+      await page.waitForURL(/\/checks\/[0-9a-f-]{36}(\?.*)?$/, { timeout: 10000 });
       await page.waitForLoadState("networkidle");
 
       const removed = await getCheck(page, token, uid);
