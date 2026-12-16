@@ -122,6 +122,12 @@ func (s *Service) evaluateCheck(ctx context.Context, check *models.Check, now ti
 		return nil
 	}
 
+	// A pending first-boot sample has never worked here (spec 2026-12-16-21):
+	// its failures open nothing, degraded included, until it succeeds once.
+	if check.IsPendingSample() {
+		return nil
+	}
+
 	// THE suppression rule. Without it the fleet produces 114 degraded incidents
 	// a day instead of 25 (measured): a check that is genuinely down fails every
 	// probe, which trips any failure rule instantly and would double every outage

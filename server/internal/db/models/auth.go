@@ -317,6 +317,13 @@ func NewUserProvider(userUID string, providerType ProviderType, providerID strin
 	}
 }
 
+// InviteStateKeyPrefix prefixes the state entry of every pending invitation of
+// an organization (key "invite:<hash of the token>"). The auth service writes
+// them; the onboarding progress reads them to know whether an invitation is
+// waiting. Listing with this prefix never matches the "invite_email:" index:
+// the prefix ends with a colon.
+const InviteStateKeyPrefix = "invite:"
+
 // MemberRole represents a user's role in an organization.
 type MemberRole string
 

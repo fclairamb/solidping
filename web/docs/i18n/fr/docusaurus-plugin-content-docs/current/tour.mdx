@@ -58,6 +58,35 @@ zoomé.
   Votre navigateur ne peut pas lire cette vidéo.
 </video>
 
+### Le guide de démarrage {#the-getting-started-guide}
+
+*Depuis la v0.70.* Dès le premier contrôle créé, le tableau de bord affiche un guide **Pour bien
+démarrer** : le premier contrôle, les alertes, un rapport, une page de statut et un coéquipier,
+chacun coché d'après ce qui existe réellement dans l'organisation. Le fermer avec sa **croix** ne
+fait que le réduire : une entrée **Pour bien démarrer 3/5** reste en bas de la barre latérale, sur
+chaque page, et un clic ramène le guide. **Ne plus afficher** masque les deux ; **Compte › Profil**
+les fait revenir.
+
+<img
+  src={useBaseUrl('/showcase/sidebar-getting-started.png')}
+  alt="Le bas de la barre latérale avec une entrée Getting started et son badge de progression 3/5"
+  style={{ width: '100%', maxWidth: '255px', borderRadius: '8px' }}
+/>
+
+*Depuis la v0.70.* Une installation neuve s'ouvre sur ses contrôles d'exemple, qui ne sont pas les
+vôtres : la première ligne du guide est un champ pour une adresse à vous. Tapez `acme.com`, appuyez
+sur **Lancer la surveillance**, et SolidPing crée le contrôle HTTP `HTTP — acme.com` sur
+`https://acme.com` puis ouvre sa page ; l'entrée de la barre latérale passe à **1/5** et ramène au
+guide, dont l'étape suivante est l'alerte. **Autres types de surveillance**, sous le champ, ouvre
+l'éditeur complet. Les exemples seuls ne cochent jamais cette première étape ; un exemple que vous
+gardez ou modifiez compte comme le vôtre.
+
+<img
+  src={useBaseUrl('/showcase/getting-started-first-row.png')}
+  alt="La carte Getting started à 0 sur 5, sa première ligne un champ et un bouton Start monitoring sous la ligne The 11 checks on this page are samples"
+  style={{ width: '100%', maxWidth: '976px', borderRadius: '8px' }}
+/>
+
 ## La liste des contrôles {#the-checks-list}
 
 Chaque contrôle que vous surveillez, avec son statut actuel d'un coup d'œil. Les contrôles peuvent

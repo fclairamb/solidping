@@ -71,6 +71,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
+  CouldNotRunBadge,
+  SampleBadge,
+  SampleCheckAlert,
+  isPausedSample,
+} from "@/components/checks/sample";
+import {
   CheckTypeBadge,
   translatedCheckTypeLabel,
 } from "@/components/shared/check-type-identity";
@@ -189,6 +195,17 @@ export function CheckDetailHeader({
     }
   };
 
+  // "Try again" on a paused sample: enabling it sets it back to pending
+  // server-side, for a full new grace period (spec 2026-12-16-22).
+  const handleTryAgain = async () => {
+    try {
+      await updateCheck.mutateAsync({ enabled: true });
+      toast.success(t("checks:samples.tryAgainToast"));
+    } catch {
+      toast.error(t("checks:samples.tryAgainFailed"));
+    }
+  };
+
   const handleClone = async () => {
     try {
       const newCheck = await cloneCheck.mutateAsync(checkUid);
@@ -288,6 +305,13 @@ export function CheckDetailHeader({
 
   return (
     <div className="flex flex-col gap-3" data-testid="check-detail-header">
+      <SampleCheckAlert
+        check={check}
+        canEdit={editable}
+        busy={updateCheck.isPending}
+        onTryAgain={handleTryAgain}
+        onDelete={() => setDeleteOpen(true)}
+      />
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -297,7 +321,9 @@ export function CheckDetailHeader({
             >
               {checkDisplayName}
             </h1>
-            {check.enabled === false ? (
+            {isPausedSample(check) ? (
+              <CouldNotRunBadge />
+            ) : check.enabled === false ? (
               <Badge
                 variant="secondary"
                 className="shrink-0"
@@ -309,6 +335,7 @@ export function CheckDetailHeader({
               <StatusBadge status={headerStatus} className="shrink-0" />
             )}
             <CheckTypeBadge type={check.type} withIcon className="shrink-0" />
+            {check.sample && <SampleBadge />}
             {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
             {isPendingFirstRun && (
               <Badge

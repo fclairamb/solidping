@@ -87,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Lista de primeros pasos",
-    "subtitle": "La lista del panel que te guía por las alertas, los informes y las páginas de estado. Se oculta por organización y te sigue entre dispositivos.",
-    "body": "Vuelve a mostrar la lista de primeros pasos en el panel de {{org}}.",
+    "subtitle": "La guía del panel que te acompaña con alertas, informes y páginas de estado. Su «X» solo la minimiza en la barra lateral. Por organización, y te sigue en todos tus dispositivos.",
+    "body": "¿La ocultaste para siempre con «No volver a mostrar»? Vuelve a mostrar la lista de primeros pasos en el panel de {{org}} y en la barra lateral.",
     "cta": "Mostrar la lista",
     "restored": "La lista de primeros pasos ha vuelto al panel de {{org}}.",
     "failed": "No se ha podido restaurar la lista de primeros pasos."

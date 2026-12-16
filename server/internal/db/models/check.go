@@ -213,6 +213,9 @@ type CheckStatusCount struct {
 	Status  CheckStatus `bun:"status"`
 	Enabled bool        `bun:"enabled"`
 	Count   int         `bun:"count"`
+	// Samples counts the rows of this group that carry a sample_state
+	// (spec 2026-12-16-21).
+	Samples int `bun:"samples"`
 	// OldestCreatedAt is MIN(created_at) over the rows of this group.
 	OldestCreatedAt *time.Time `bun:"oldest_created_at"`
 }
@@ -452,6 +455,13 @@ type Check struct {
 	// Written only by incidents.ProcessCheckResult, including for checks in
 	// maintenance. NULL for a check that never produced a result.
 	LastResultAt *time.Time `bun:"last_result_at"`
+
+	// SampleState marks a check the startup job seeded on a fresh install
+	// (spec 2026-12-16-21): nil for every other check, else one of
+	// SampleStatePending, SampleStateOK or SampleStateUnavailable. A pending
+	// sample never opens an incident: it is paused once it has failed for
+	// SampleGracePeriod without a single success.
+	SampleState *string `bun:"sample_state"`
 
 	CreatedAt time.Time  `bun:"created_at,notnull,default:current_timestamp"`
 	UpdatedAt time.Time  `bun:"updated_at,notnull,default:current_timestamp"`
@@ -864,6 +874,11 @@ type CheckUpdate struct {
 	Status          *CheckStatus
 	StatusStreak    *int
 	StatusChangedAt *time.Time
+
+	// SampleState sets checks.sample_state; ClearSampleState resets it to NULL
+	// (the check is no longer a sample). Spec 2026-12-16-21.
+	SampleState      *string
+	ClearSampleState bool
 }
 
 // Label represents a key-value pair for categorizing checks.
@@ -923,6 +938,7 @@ type ListChecksFilter struct {
 	Types           []string          // optional filter by check type (e.g. ["ssh"]); empty = every type
 	Internal        *string           // "true", "false", or "all" — filter by internal status
 	Statuses        []CheckStatus     // optional filter by current status (up/down/etc.)
+	Sample          *bool             // optional: true = samples only (sample_state set), false = no sample
 	Limit           int               // max results to return (0 = no limit)
 	CursorCreatedAt *time.Time        // cursor: created_at of last item from previous page
 	CursorUID       *string           // cursor: uid of last item from previous page

@@ -209,6 +209,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "statusPages:resources.aggregate.sourceLabels": ["fr", "de"], // "Labels"
   "checks:filters.status": ["de", "pt-BR"], // "Status"
   "checks:filters.type": ["fr"], // "Type"
+  "dashboard:onboarding.steps.check.placeholder": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "https://example.com"
   "integrations:form.recipientsPlaceholder": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ops@example.com, oncall@example.com"
   "oncall:form.timezonePlaceholder": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Europe/Paris"
   "org:settings.emailPlaceholder": ["de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "@example\\.com$"

@@ -73,9 +73,8 @@ func TestStartupJobCreatesSampleChecks(t *testing.T) {
 	}
 
 	require.ElementsMatch(t, []string{
-		"http-cloudflare-dns",
+		"http-solidping",
 		"http-github",
-		"http-google-dns-json",
 		"dns-google",
 		"dns-cloudflare",
 		"dns-github-ns-changes",
@@ -83,7 +82,7 @@ func TestStartupJobCreatesSampleChecks(t *testing.T) {
 		"ssl-github-com",
 		"tcp-google",
 		"tcp-solidping-https",
-		"icmp-cloudflare",
+		"icmp-solidping",
 	}, slugs)
 
 	// Verify all checks are enabled (except the browser samples, created

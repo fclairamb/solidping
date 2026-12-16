@@ -28,6 +28,12 @@ const (
 	// first change-detection baseline of a dns check (spec 2026-10-03-04).
 	// Payload: `region` and `valueCount`.
 	EventTypeCheckBaselineCaptured EventType = "check.baseline_captured"
+	// EventTypeCheckSampleUnavailable records the server pausing a first-boot
+	// sample that never succeeded on this install (spec 2026-12-16-21).
+	// Payload: check_uid, check_slug, check_name, check_type,
+	// first_failure_at and error (the failing result's error, cut to 500
+	// characters).
+	EventTypeCheckSampleUnavailable EventType = "check.sample_unavailable"
 	// EventTypeCheckAIRepairAttempted records an AI repair attempt on a
 	// drifting js check (spec 2026-10-03-07). The payload carries the outcome
 	// and the tokens spent. The per-check and per-org repair rate limits
@@ -430,6 +436,9 @@ const (
 	AgentEventPayloadRegion = "region"
 	// AgentEventPayloadReason is why the connection closed.
 	AgentEventPayloadReason = "reason"
+	// AgentEventPayloadConnectionID identifies one connection: its
+	// agent.connected and agent.disconnected events carry the same value.
+	AgentEventPayloadConnectionID = "connection_id"
 
 	// AgentDisconnectReasonPingTimeout: the agent stopped answering keepalive
 	// pings (host down, network cut).

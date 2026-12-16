@@ -15,7 +15,7 @@ require (
 	github.com/IBM/sarama v1.62.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/a2aproject/a2a-go/v2 v2.9.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.23.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.24.0
 	github.com/arran4/golang-ical v0.4.0
 	github.com/aws/aws-sdk-go-v2 v1.51.0
 	github.com/aws/aws-sdk-go-v2/config v1.34.1

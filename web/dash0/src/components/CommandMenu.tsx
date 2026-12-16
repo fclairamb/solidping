@@ -30,8 +30,17 @@ import {
   Target,
   Network,
   Wrench,
+  Rocket,
 } from "lucide-react";
-import { useChecks, useStatusPages, useEscalationPolicies, useSlos } from "@/api/hooks";
+import {
+  useChecks,
+  useStatusPages,
+  useEscalationPolicies,
+  useSlos,
+  useOnboardingProgress,
+} from "@/api/hooks";
+import { completedStepCount, knownOnboardingSteps } from "@/lib/onboarding-checklist";
+import { useIsViewer, useSetupGuideActions } from "@/lib/setup-guide";
 import { useAuth } from "@/contexts/AuthContext";
 import { ApiError } from "@/api/client";
 
@@ -46,6 +55,10 @@ interface PageEntry {
   testId?: string;
   /** Only listed for a super admin (the sidebar's user menu gates it the same way). */
   superAdminOnly?: boolean;
+  /** Extra words the search matches, not displayed. */
+  keywords?: string;
+  /** Reopens the getting-started guide instead of navigating to `path`. */
+  setupGuide?: boolean;
 }
 
 const pages: PageEntry[] = [
@@ -56,6 +69,17 @@ const pages: PageEntry[] = [
     icon: PlusCircle,
     group: "actions",
     testId: "command-menu-new-check",
+  },
+  {
+    // Spec 2026-12-16-11: searching for the guide is an explicit ask, so it
+    // is offered even once the guide was hidden or completed.
+    titleKey: "dashboard:onboarding.title",
+    path: "/orgs/$org#getting-started",
+    icon: Rocket,
+    group: "actions",
+    testId: "command-menu-getting-started",
+    keywords: "setup guide checklist onboarding",
+    setupGuide: true,
   },
   { titleKey: "dashboard", path: "/orgs/$org", icon: LayoutDashboard, group: "pages" },
   { titleKey: "checks", path: "/orgs/$org/checks", icon: ListChecks, group: "pages" },
@@ -205,6 +229,15 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
   });
   const { data: slos } = useSlos(org, { enabled: entitySearchEnabled, staleTime: 0 });
 
+  // The getting-started entry is offered once the org has a check, to anyone
+  // who can act on the guide (viewers cannot do any of its steps).
+  const viewer = useIsViewer();
+  const guideProgress = useOnboardingProgress(org, { enabled: open && !viewer });
+  const guideSteps = knownOnboardingSteps(guideProgress.data?.steps);
+  const guideOffered =
+    !viewer && guideSteps.some((step) => step.id === "check" && step.done);
+  const { reopen: reopenSetupGuide } = useSetupGuideActions(org);
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
@@ -225,6 +258,14 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [setOpen]);
+
+  function openSetupGuide() {
+    setOpen(false);
+    reopenSetupGuide("command", {
+      done: completedStepCount(guideSteps),
+      total: guideSteps.length,
+    });
+  }
 
   function goTo(path: string) {
     setOpen(false);
@@ -249,6 +290,7 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
 
   const enrichedPages = pages
     .filter((p) => !p.superAdminOnly || !!user?.isSuperAdmin)
+    .filter((p) => !p.setupGuide || guideOffered)
     .map((p) => ({
     ...p,
     title: t(p.titleKey),
@@ -256,7 +298,7 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
   }));
   const filteredPages = enrichedPages.filter((p) => {
     if (!search) return true;
-    const haystack = `${p.title} ${p.description ?? ""}`.toLowerCase();
+    const haystack = `${p.title} ${p.description ?? ""} ${p.keywords ?? ""}`.toLowerCase();
     return haystack.includes(search.toLowerCase());
   });
 
@@ -355,8 +397,8 @@ export function CommandMenu({ open: controlledOpen, onOpenChange }: CommandMenuP
             {items.map((page) => (
               <Command.Item
                 key={page.path}
-                value={`${page.title} ${page.description ?? ""} ${group}`}
-                onSelect={() => goTo(page.path)}
+                value={`${page.title} ${page.description ?? ""} ${page.keywords ?? ""} ${group}`}
+                onSelect={() => (page.setupGuide ? openSetupGuide() : goTo(page.path))}
                 data-testid={page.testId ?? pageTestId(page.path)}
                 className={commandItemClassName}
               >

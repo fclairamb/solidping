@@ -54,6 +54,18 @@ func (c *ICMPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 				Count:   sampleCount,
 				Timeout: sampleTimeout,
 			}).GetConfig(),
+		},
+		{
+			// Seeded instead of 1.1.1.1 (#1513): routers and captive portals on
+			// home networks block or answer for public resolvers.
+			Name:   "Ping solidping.io",
+			Slug:   "icmp-solidping",
+			Period: time.Minute * 5,
+			Config: (&ICMPConfig{
+				Host:    demoHost,
+				Count:   sampleCount,
+				Timeout: sampleTimeout,
+			}).GetConfig(),
 			SeedOnInstall: true,
 		},
 		{

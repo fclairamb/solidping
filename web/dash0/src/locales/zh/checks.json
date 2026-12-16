@@ -2030,5 +2030,33 @@
     "openFull": "打开",
     "close": "关闭预览",
     "notFound": "无法加载此监控项。"
+  },
+  "samples": {
+    "badge": "示例",
+    "badgeTooltip": "安装时创建，让仪表盘不至于空白。编辑它即可变成你自己的监控项，也可以删除它。",
+    "couldNotRun": "无法在此运行",
+    "tryAgain": "重试",
+    "tryAgainToast": "示例将再次运行",
+    "tryAgainFailed": "无法重新启动示例",
+    "editHint": "修改目标后，此监控项归你所有，不再是示例。",
+    "notice": {
+      "intro_other": "其中 {{count}} 个监控项是示例，安装时创建，让仪表盘不至于空白。它们监控公共网站（Google、GitHub、Cloudflare、solidping.io）。",
+      "paused_other": "{{count}} 个无法从此服务器运行，已暂停，因此未创建事件。",
+      "show": "显示示例",
+      "showAll": "显示所有监控项",
+      "remove": "删除示例",
+      "keep": "保留",
+      "kept": "示例现在是普通监控项",
+      "keptDisabled_other": "{{count}} 个仍保持禁用。",
+      "keepFailed": "无法保留示例",
+      "loadFailed": "无法加载示例"
+    },
+    "alert": {
+      "pending": "此示例尚未从此服务器成功运行过。如果在首次失败 10 分钟后仍然失败，它将被暂停。从未成功的示例不会创建事件。",
+      "unavailable": "此示例从未从此服务器成功运行，因此已被暂停，而不是创建事件。",
+      "lastError": "最近错误：",
+      "icmpDocs": "为什么 ICMP 监控项可能无法在此运行",
+      "delete": "删除"
+    }
   }
 }

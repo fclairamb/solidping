@@ -41,6 +41,7 @@ export const ALL_EVENT_TYPES = [
   "check.deleted",
   "check.placement_changed",
   "check.baseline_captured",
+  "check.sample_unavailable",
   "check.history_reset",
   "check.ai_repair_attempted",
   "check.ai_repair_proposed",

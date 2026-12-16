@@ -880,6 +880,12 @@ func (s *Service) processCheckResult(ctx context.Context, check *models.Check, r
 	}
 	applyClocks(check, clocks, now)
 
+	// A pending sample's first success (a regional issue and a warning count
+	// as one) makes it an ordinary check (spec 2026-12-16-21).
+	if isSuccess || isWarning {
+		s.markSampleOK(ctx, check)
+	}
+
 	// Warning never enters the incident state machine: the visible status and
 	// streak have been written above; there is nothing to open or resolve.
 	if isWarning {
@@ -906,6 +912,12 @@ func (s *Service) freshnessAndMaintenance(
 	if resultStatus.IsRealForFreshness() {
 		s.refreshLiveState(ctx, check, result)
 		wasStale = check.Status == models.CheckStatusStale
+	}
+
+	// A sample the server paused (spec 2026-12-16-21) ignores the results
+	// still in flight, from another region for instance: it is disabled.
+	if check.SampleState != nil && *check.SampleState == models.SampleStateUnavailable {
+		return wasStale, true, nil
 	}
 
 	// Skip incident processing if the check is in an active maintenance window
@@ -1014,6 +1026,10 @@ func (s *Service) establishStatusInMaintenance(
 	check.Status = newStatus
 	check.StatusStreak = 1
 	check.StatusChangedAt = &now
+
+	if newStatus == models.CheckStatusUp || newStatus == models.CheckStatusWarning {
+		s.markSampleOK(ctx, check)
+	}
 
 	return nil
 }
@@ -1313,7 +1329,10 @@ func pickStatus(
 	if activeIncident != nil {
 		return models.CheckStatusDown
 	}
-	if sig.isFailure && sig.openable && !holdConfirmation && confirmationElapsedDerive(check, now) {
+	// A pending sample never confirms (spec 2026-12-16-21): handleFailure
+	// opens nothing for it, so it never reads `down` either.
+	if sig.isFailure && sig.openable && !holdConfirmation && !check.IsPendingSample() &&
+		confirmationElapsedDerive(check, now) {
 		return models.CheckStatusDown
 	}
 
@@ -1371,6 +1390,12 @@ func (s *Service) handleFailure(
 	ctx context.Context, check *models.Check, result *models.Result, incident *models.Incident,
 	holdConfirmation bool, eval *regionquorum.Evaluation,
 ) error {
+	// A pending sample opens no incident: it is paused once its grace period
+	// is over (spec 2026-12-16-21). Same predicate as pickStatus.
+	if incident == nil && check.IsPendingSample() {
+		return s.handlePendingSampleFailure(ctx, check, result)
+	}
+
 	if incident == nil && !confirmationElapsed(check, s.clock.Now()) {
 		// Confirmation window hasn't elapsed; stay validating.
 		return nil
@@ -2010,9 +2035,10 @@ func (s *Service) queueLifecycleNotifications(
 		// routing around its own outage: recorded on the check's timeline,
 		// never paged.
 		models.EventTypeCheckPlacementChanged,
-		// A captured dns baseline (spec 2026-10-03-04) is bookkeeping: on the
-		// check's timeline, never paged.
-		models.EventTypeCheckBaselineCaptured,
+		// A captured dns baseline (spec 2026-10-03-04) and a paused first-boot
+		// sample that never worked here (spec 2026-12-16-21) are bookkeeping:
+		// on the check's timeline, never paged.
+		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		// A history reset (issue #1211) is an admin action on the check's
 		// timeline and in the audit log, never paged.
 		models.EventTypeCheckHistoryReset,

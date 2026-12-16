@@ -1923,6 +1923,12 @@ const showSlugFromNameOffer =
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
             <p className="text-muted-foreground">{subtitle}</p>
+            {/* A sample stops being one when its target changes (spec 2026-12-16-22). */}
+            {isEdit && initialData?.sample && (
+              <p className="mt-1 text-sm text-muted-foreground" data-testid="check-form-sample-hint">
+                {t("checks:samples.editHint")}
+              </p>
+            )}
           </div>
           <DocsLink href={docsHrefForType(type)} className="ml-auto" />
         </div>

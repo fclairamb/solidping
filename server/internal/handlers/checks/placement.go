@@ -246,41 +246,6 @@ func firstPlacementError(req *placementRequest) error {
 	return nil
 }
 
-// requiredCapabilities is what a region must be able to do to run the check:
-// headless Chrome for a browser check, an ICMP socket for an icmp check, the pinned address family for an
-// `ipVersion: ipv4|ipv6` target.
-//
-// The family only counts when the pin itself is one this check would accept:
-// config validation runs after placement, so demanding an egress capability
-// for a pin that is about to be rejected (dns, a tunneled check, dnsbl+ipv6)
-// would answer "no cloud region can run this check" instead of the field error
-// the caller can act on.
-func requiredCapabilities(checkType string, config map[string]any) []string {
-	var required []string
-
-	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeBrowser {
-		required = append(required, regions.CapabilityBrowser)
-	}
-
-	if checkerdef.CheckType(checkType) == checkerdef.CheckTypeICMP {
-		required = append(required, regions.CapabilityICMP)
-	}
-
-	if err := validateIPVersionConfig(checkType, config); err != nil {
-		return required
-	}
-
-	switch version, err := checkerdef.IPVersionFromConfig(config); {
-	case err != nil:
-	case version == checkerdef.IPVersionIPv6:
-		required = append(required, regions.CapabilityIPv6)
-	case version == checkerdef.IPVersionIPv4:
-		required = append(required, regions.CapabilityIPv4)
-	}
-
-	return required
-}
-
 // placementEnv is the org-level input of a placement: the candidate order,
 // the capability index and the healthy set.
 type placementEnv struct {
@@ -595,7 +560,7 @@ func (s *Service) autoPlace(
 	input := &regions.PlacementInput{
 		Candidates:   env.candidates,
 		Pool:         pool,
-		Required:     requiredCapabilities(subject.checkType, subject.config),
+		Required:     regions.RequiredCapabilities(subject.checkType, subject.config),
 		Capabilities: env.capabilities,
 		Healthy:      env.healthy,
 		Current:      subject.current,

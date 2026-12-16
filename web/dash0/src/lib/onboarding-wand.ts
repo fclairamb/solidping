@@ -1,10 +1,13 @@
 import type { TFunction } from "i18next";
 
 import { slugify } from "@/lib/utils";
-import type {
-  CreateIntegrationRequest,
-  CreateReportScheduleRequest,
-  CreateStatusPageRequest,
+import {
+  canNotify,
+  type CreateIntegrationRequest,
+  type CreateReportScheduleRequest,
+  type CreateStatusPageRequest,
+  type Integration,
+  type ReportSchedule,
 } from "@/api/hooks";
 
 /**
@@ -113,4 +116,26 @@ export function buildStatusPageWandAutoCreatePayload(
     autoResolve: "if_untouched",
     checkUids: checks.map((check) => check.uid),
   };
+}
+
+/**
+ * Whether the integrations page offers the "Set up email alerts" wand: only
+ * while no enabled integration can notify. A Slack-only org is not nagged
+ * about email; data-source-only types (Freebox, Kubernetes) deliver nothing.
+ * The getting-started guide applies the same rule on the server
+ * (GET /orgs/:org/onboarding, spec 2026-12-16-10); this page already holds
+ * the list, so it decides locally.
+ */
+export function hasNotifiableIntegration(integrations?: Integration[]): boolean {
+  return (integrations ?? []).some(
+    (integration) => integration.enabled && canNotify(integration.type),
+  );
+}
+
+/** Whether the report-schedules page offers its wand: only while no schedule
+ *  is enabled — a disabled one sends nothing. */
+export function hasEnabledReportSchedule(
+  reportSchedules?: ReportSchedule[],
+): boolean {
+  return (reportSchedules ?? []).some((schedule) => schedule.enabled);
 }

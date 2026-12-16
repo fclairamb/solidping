@@ -434,6 +434,17 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		opts.Internal = &internalParam
 	}
 
+	// Parse the first-boot sample filter (spec 2026-12-16-21).
+	if sampleParam := query.Get("sample"); sampleParam != "" {
+		sample, sampleErr := parseSampleFilter(sampleParam)
+		if sampleErr != nil {
+			return h.WriteErrorErr(
+				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, sampleErr.Error(), sampleErr)
+		}
+
+		opts.Sample = &sample
+	}
+
 	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
 	if statusParam := query.Get("status"); statusParam != "" {
 		statuses, err := parseStatusFilter(statusParam)
@@ -1198,7 +1209,13 @@ func isCheckFieldValidationError(err error) bool {
 		// Placement (spec 2026-09-25-06): a contradictory or unplaceable
 		// placement request is the caller's to fix.
 		isPlacementError(err) ||
-		isDurationFieldError(err)
+		isNamedFieldError(err)
+}
+
+// isNamedFieldError reports the errors that name their request field: a
+// malformed or out-of-bounds duration, and `"sample": true`.
+func isNamedFieldError(err error) bool {
+	return isDurationFieldError(err) || errors.Is(err, errSampleNotSettable)
 }
 
 // isDurationFieldError reports a period outside its type's bounds, or a
@@ -1226,6 +1243,14 @@ func (h *Handler) writeCheckFieldValidationError(
 				Code:    CodeInvalidPlacement,
 				Rule:    placementRuleOf(err),
 			}},
+		})
+	}
+
+	if errors.Is(err, errSampleNotSettable) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title:  "Invalid " + sampleFieldName,
+			Code:   string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{{Name: sampleFieldName, Message: err.Error()}},
 		})
 	}
 

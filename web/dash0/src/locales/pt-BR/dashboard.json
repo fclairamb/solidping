@@ -45,19 +45,33 @@
   "onboarding": {
     "title": "Primeiros passos",
     "progress": "{{done}} de {{total}} concluídos",
-    "dismiss": "Ocultar a lista de primeiros passos",
+    "minimize": "Minimizar na barra lateral",
     "doneLabel": "Concluído",
     "todoLabel": "Ainda não concluído",
     "nextUp": "Próximo",
-    "reenableHint": "Ocultou por engano? Recupere em Conta → Perfil.",
+    "hideForever": "Não mostrar novamente",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "\"Primeiros passos\" agora está na barra lateral.",
+    "minimizedToastMenu": "\"Primeiros passos\" agora está no menu.",
+    "minimizedToastAction": "Não mostrar de novo",
+    "hiddenToast": "\"Primeiros passos\" está oculto. Recupere em Conta › Perfil.",
+    "hiddenToastAction": "Abrir meu perfil",
+    "saveFailed": "Não foi possível salvar o guia de primeiros passos.",
     "allSet": {
       "title": "Tudo pronto",
       "body": "Tudo está configurado, então esta lista não voltará por conta própria."
     },
     "steps": {
       "check": {
-        "title": "Crie seu primeiro monitor",
-        "description": "Escolha algo para acompanhar — uma URL, um host, um certificado.",
+        "title": "Monitore algo seu",
+        "description": "Digite um endereço e o SolidPing começa a verificá-lo.",
+        "descriptionSamples_one": "O {{count}} monitor desta página é um exemplo. Digite um endereço seu e o SolidPing começa a verificá-lo.",
+        "descriptionSamples_other": "Os {{count}} monitores desta página são exemplos. Digite um endereço seu e o SolidPing começa a verificá-lo.",
+        "inputLabel": "Endereço a monitorar",
+        "placeholder": "https://example.com",
+        "submit": "Começar a monitorar",
+        "submitting": "Iniciando…",
+        "otherTypes": "Outros tipos de monitor",
         "cta": "Ver monitores"
       },
       "alerts": {
@@ -191,5 +205,11 @@
     "24h": "24h",
     "7d": "7 dias",
     "30d": "30 dias"
+  },
+  "samples": {
+    "count_one": "{{count}} monitor de exemplo",
+    "count_other": "{{count}} monitores de exemplo",
+    "paused_one": "{{count}} não pôde ser executado aqui",
+    "paused_other": "{{count}} não puderam ser executados aqui"
   }
 }

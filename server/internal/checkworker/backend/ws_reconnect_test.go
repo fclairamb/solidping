@@ -260,6 +260,7 @@ type logSink struct {
 type logEntry struct {
 	level slog.Level
 	msg   string
+	attrs map[string]string
 }
 
 type capturingHandler struct {
@@ -273,8 +274,15 @@ func newCapturingHandler() *capturingHandler {
 func (h *capturingHandler) Enabled(_ context.Context, _ slog.Level) bool { return true }
 
 func (h *capturingHandler) Handle(_ context.Context, record slog.Record) error {
+	attrs := map[string]string{}
+	record.Attrs(func(attr slog.Attr) bool {
+		attrs[attr.Key] = attr.Value.String()
+
+		return true
+	})
+
 	h.sink.mu.Lock()
-	h.sink.entries = append(h.sink.entries, logEntry{level: record.Level, msg: record.Message})
+	h.sink.entries = append(h.sink.entries, logEntry{level: record.Level, msg: record.Message, attrs: attrs})
 	h.sink.mu.Unlock()
 
 	return nil
@@ -295,6 +303,70 @@ func (h *capturingHandler) hasWarn(msg string) bool {
 	}
 
 	return false
+}
+
+// warnAttrs returns the attributes of the first Warn record with msg, nil if none.
+func (h *capturingHandler) warnAttrs(msg string) map[string]string {
+	h.sink.mu.Lock()
+	defer h.sink.mu.Unlock()
+
+	for _, entry := range h.sink.entries {
+		if entry.level == slog.LevelWarn && entry.msg == msg {
+			return entry.attrs
+		}
+	}
+
+	return nil
+}
+
+// TestWSBackendConnectionLostLogsLastActivity: the connection-loss warning
+// says when a frame was last received from and last sent to the server, so an
+// operator can tell how long the link was silent before it dropped.
+func TestWSBackendConnectionLostLogsLastActivity(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	logs := newCapturingHandler()
+	fake := newFakeAgentServer(t, "@acme/dc1")
+
+	closeFirst := make(chan struct{})
+	reconnected := make(chan struct{})
+
+	var once sync.Once
+
+	fake.handle(func(idx int, conn *websocket.Conn) {
+		if idx == 0 {
+			<-closeFirst
+			_ = conn.Close(websocket.StatusNormalClosure, "server closing")
+
+			return
+		}
+
+		once.Do(func() { close(reconnected) })
+		fake.serveReads(conn)
+	})
+
+	wsBackend := newWSBackend(t, fake, backend.WithLogger(slog.New(logs)))
+
+	_, err := wsBackend.Register(ctx, nil)
+	r.NoError(err)
+
+	close(closeFirst)
+
+	select {
+	case <-reconnected:
+	case <-time.After(10 * time.Second):
+		t.Fatal("agent did not reconnect")
+	}
+
+	attrs := logs.warnAttrs("agent connection lost")
+	r.NotNil(attrs, "the connection loss must be logged at Warn")
+	r.Contains(attrs, "last_received")
+	r.Contains(attrs, "last_sent")
+	r.NotEqual("never", attrs["last_received"], "the hello was received before the drop")
+	r.NotEqual("never", attrs["last_sent"], "the enroll frame was sent before the drop")
+	r.Contains(attrs["last_received"], " ago)")
 }
 
 // TestWSBackendReconnectsAfterServerClose: when the server closes the

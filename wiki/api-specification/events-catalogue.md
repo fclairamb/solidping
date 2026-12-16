@@ -255,6 +255,17 @@ events of the incidents it deletes, never this event.
 |---|---|
 | `check.history_reset` | `before` and `effective_before` (RFC3339; the effective date is the end of the rollup bucket `before` falls in), `deleted_results`, `deleted_incidents`, `check_uid`, `check_slug`, `check_name`. |
 
+### `check.sample_unavailable` — a first-boot sample paused
+
+Written by the incident pipeline when it pauses a first-boot sample that never
+had a successful run on this server within 10 minutes of its first failure
+(spec 2026-12-16-21), `actorType=system`, `checkUid` set, once per pause. Never
+pages: the check never worked here, so no incident is opened either.
+
+| Type | Payload highlights |
+|---|---|
+| `check.sample_unavailable` | `check_uid`, `check_slug`, `check_name`, `check_type`, `first_failure_at` (RFC3339), `error` (the failing result's `output.error`, cut to 500 characters). |
+
 ### `org.audit_retention.changed` — the organization's audit retention
 
 Written when an owner changes the audit retention of the organization

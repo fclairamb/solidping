@@ -31,6 +31,7 @@ import {
   Shuffle,
   Sparkles,
   Pin,
+  CirclePause,
   Eraser,
   TrendingUp,
   Undo2,
@@ -128,6 +129,10 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // A dns check stored its first change-detection baseline for a region (spec
   // 2026-10-03-04). Bookkeeping, nothing to fix: emerald, 📌 for "pinned".
   "check.baseline_captured": { emoji: "📌", tone: TONE_EMERALD },
+  // A first-boot sample that never worked from this server was paused instead
+  // of opening an incident (spec 2026-12-16-21). Slate, never the failure
+  // tone: the target is fine, the sample just cannot run here.
+  "check.sample_unavailable": { emoji: "⏸️", tone: TONE_SLATE },
   // An admin deleted the history of a check before a date (issue #1211).
   // Amber: deliberate, but data went. 🧹 for "swept".
   "check.history_reset": { emoji: "🧹", tone: TONE_AMBER },
@@ -428,6 +433,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "integration.audit_stream.recovered": { icon: Plug, tone: MARK_SUCCESS },
   "check.placement_changed": { icon: Shuffle, tone: MARK_SUCCESS },
   "check.baseline_captured": { icon: Pin, tone: MARK_QUIET },
+  "check.sample_unavailable": { icon: CirclePause, tone: MARK_QUIET },
   "check.history_reset": { icon: Eraser, tone: MARK_WARNING },
   "check.ai_repair_attempted": { icon: Sparkles, tone: MARK_QUIET },
   "check.ai_repair_proposed": { icon: Sparkles, tone: MARK_WARNING },
@@ -598,6 +604,18 @@ export function getEventAgentRegion(event: {
   return typeof region === "string" && region.length > 0 ? region : undefined;
 }
 
+// getEventAgentConnectionId returns the ID of the agent connection an
+// agent.connected / agent.disconnected event is about
+// (models.AgentEventPayloadConnectionID = "connection_id"): both events of one
+// connection carry the same value. Undefined for rows recorded before the
+// backend wrote it.
+export function getEventAgentConnectionId(event: {
+  payload?: Record<string, unknown>;
+}): string | undefined {
+  const id = event.payload?.connection_id;
+  return typeof id === "string" && id.length > 0 ? id : undefined;
+}
+
 // getEventRegionName returns the SolidPing region a region.offline /
 // region.recovered event is about: the human name (`regionName`) the sweep
 // recorded, falling back to the region slug (`region`) for rows without it.
@@ -641,6 +659,18 @@ export function getEventDisconnectReason(event: {
   return (AGENT_DISCONNECT_REASONS as readonly string[]).includes(reason)
     ? (reason as AgentDisconnectReason)
     : undefined;
+}
+
+// getEventSampleError returns the error a paused sample failed with
+// (check.sample_unavailable, key "error"), or undefined for any other event
+// and for a payload without it.
+export function getEventSampleError(event: {
+  eventType?: string;
+  payload?: Record<string, unknown>;
+}): string | undefined {
+  if (event.eventType !== "check.sample_unavailable") return undefined;
+  const error = event.payload?.error;
+  return typeof error === "string" && error.length > 0 ? error : undefined;
 }
 
 // getEventChannelName returns the notification channel name captured in the

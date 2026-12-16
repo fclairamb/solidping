@@ -45,19 +45,33 @@
   "onboarding": {
     "title": "Getting started",
     "progress": "{{done}} of {{total}} done",
-    "dismiss": "Hide the getting-started checklist",
+    "minimize": "Minimize to the sidebar",
     "doneLabel": "Done",
     "todoLabel": "Not done yet",
     "nextUp": "Next",
-    "reenableHint": "Hidden it by mistake? Bring it back from Account → Profile.",
+    "hideForever": "Don't show this again",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "Getting started is now in the sidebar.",
+    "minimizedToastMenu": "Getting started is now in the menu.",
+    "minimizedToastAction": "Don't show it again",
+    "hiddenToast": "Getting started is hidden. Bring it back from Account › Profile.",
+    "hiddenToastAction": "Open my profile",
+    "saveFailed": "Could not save the getting-started guide.",
     "allSet": {
       "title": "You're all set",
       "body": "Everything is wired up, so this checklist won't come back on its own."
     },
     "steps": {
       "check": {
-        "title": "Create your first check",
-        "description": "Pick something to monitor — a URL, a host, a certificate.",
+        "title": "Monitor something of your own",
+        "description": "Type an address and SolidPing starts checking it.",
+        "descriptionSamples_one": "The {{count}} check on this page is a sample. Type an address of yours and SolidPing starts checking it.",
+        "descriptionSamples_other": "The {{count}} checks on this page are samples. Type an address of yours and SolidPing starts checking it.",
+        "inputLabel": "Address to monitor",
+        "placeholder": "https://example.com",
+        "submit": "Start monitoring",
+        "submitting": "Starting…",
+        "otherTypes": "Other check types",
         "cta": "View checks"
       },
       "alerts": {
@@ -191,5 +205,11 @@
     "24h": "24h",
     "7d": "7 days",
     "30d": "30 days"
+  },
+  "samples": {
+    "count_one": "{{count}} sample check",
+    "count_other": "{{count}} sample checks",
+    "paused_one": "{{count}} could not run here",
+    "paused_other": "{{count}} could not run here"
   }
 }

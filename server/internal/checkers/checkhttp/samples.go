@@ -202,6 +202,18 @@ func (c *HTTPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 				Method:         methodGET,
 				ExpectedStatus: sampleExpectedStatus,
 			}).GetConfig(),
+		},
+		{
+			// Seeded instead of a public resolver (#1513): DNS filters and
+			// routers on home networks block or answer for those.
+			Name:   "solidping.io website",
+			Slug:   "http-solidping",
+			Period: time.Minute,
+			Config: (&HTTPConfig{
+				URL:                 "https://www.solidping.io",
+				Method:              methodGET,
+				ExpectedStatusCodes: []string{statusCodePattern2XX},
+			}).GetConfig(),
 			SeedOnInstall: true,
 		},
 		{
@@ -233,7 +245,6 @@ func (c *HTTPChecker) GetSampleConfigs(opts *checkerdef.ListSampleOptions) []che
 					Value:    "0",
 				},
 			}).GetConfig(),
-			SeedOnInstall: true,
 		},
 		{
 			Name:   "Claude API",

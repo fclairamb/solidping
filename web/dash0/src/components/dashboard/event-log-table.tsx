@@ -7,6 +7,7 @@ import {
   EventTypeLabel,
   getEventActorName,
   getEventAgentName,
+  getEventAgentConnectionId,
   getEventAgentRegion,
   getEventRegionName,
   getEventChannelName,
@@ -21,6 +22,7 @@ import {
   getEscalatedDetail,
   getEventPublication,
   getEventRowStripe,
+  getEventSampleError,
 } from "@/components/dashboard/event-display";
 import { DurationAgo } from "@/components/shared/relative-time";
 import {
@@ -67,8 +69,9 @@ function isAgentConnectionEvent(eventType?: string): boolean {
 // - org.activation.*: a translated description, or — for
 //   first_notification_configured specifically — the channel name linked to
 //   its integration page.
-// - agent.connected / agent.disconnected: `name · region`, plus the
-//   translated disconnect reason on a disconnect — the three questions a
+// - agent.connected / agent.disconnected: `name · region · #connection`, plus
+//   the translated disconnect reason on a disconnect (the connection ID pairs
+//   a disconnect with its connect) — the three questions a
 //   reader has about an agent row (which agent, which private location, why
 //   it dropped), answered from the payload the backend already records.
 //
@@ -85,9 +88,11 @@ function getEventDetail(
       event.eventType === "agent.disconnected"
         ? getEventDisconnectReason(event)
         : undefined;
+    const connectionId = getEventAgentConnectionId(event);
     const parts = [
       getEventAgentName(event),
       getEventAgentRegion(event),
+      connectionId ? `#${connectionId}` : undefined,
       reason ? t(`disconnectReasons.${reason}`) : undefined,
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(" · ") : null;
@@ -128,6 +133,16 @@ function getEventDetail(
     return (
       <span data-testid="event-detail-member">
         {[who, roles].filter(Boolean).join(" · ")}
+      </span>
+    );
+  }
+
+  // check.sample_unavailable: the error the paused sample failed with.
+  const sampleError = getEventSampleError(event);
+  if (sampleError) {
+    return (
+      <span className="break-words font-mono" data-testid="event-detail-sample-error">
+        {sampleError}
       </span>
     );
   }

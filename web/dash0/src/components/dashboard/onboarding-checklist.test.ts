@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import accountDe from "@/locales/de/account.json";
 import accountEn from "@/locales/en/account.json";
-import accountEs from "@/locales/es/account.json";
 import accountFr from "@/locales/fr/account.json";
-import dashboardDe from "@/locales/de/dashboard.json";
+import accountDe from "@/locales/de/account.json";
+import accountEs from "@/locales/es/account.json";
+import accountZh from "@/locales/zh/account.json";
+import accountPtBR from "@/locales/pt-BR/account.json";
+import accountPtPT from "@/locales/pt-PT/account.json";
+import accountRu from "@/locales/ru/account.json";
 import dashboardEn from "@/locales/en/dashboard.json";
-import dashboardEs from "@/locales/es/dashboard.json";
 import dashboardFr from "@/locales/fr/dashboard.json";
+import dashboardDe from "@/locales/de/dashboard.json";
+import dashboardEs from "@/locales/es/dashboard.json";
+import dashboardZh from "@/locales/zh/dashboard.json";
+import dashboardPtBR from "@/locales/pt-BR/dashboard.json";
+import dashboardPtPT from "@/locales/pt-PT/dashboard.json";
+import dashboardRu from "@/locales/ru/dashboard.json";
 import { ONBOARDING_STEP_IDS } from "@/lib/onboarding-checklist";
 
 // The getting-started checklist (spec 2026-08-28-17) renders entirely from
-// locale keys, and every one of them must exist in all four languages — a
+// locale keys, and every one of them must exist in every language — a
 // missing key does not fall back gracefully here, it renders the raw dotted
 // key path at the user. `t()` is called with a computed path per step
 // (`onboarding.steps.<id>.title`), which no static analysis catches, so this
@@ -22,6 +30,10 @@ const DASHBOARD_LOCALES = [
   ["fr", dashboardFr],
   ["de", dashboardDe],
   ["es", dashboardEs],
+  ["zh", dashboardZh],
+  ["pt-BR", dashboardPtBR],
+  ["pt-PT", dashboardPtPT],
+  ["ru", dashboardRu],
 ] as const;
 
 const ACCOUNT_LOCALES = [
@@ -29,6 +41,10 @@ const ACCOUNT_LOCALES = [
   ["fr", accountFr],
   ["de", accountDe],
   ["es", accountEs],
+  ["zh", accountZh],
+  ["pt-BR", accountPtBR],
+  ["pt-PT", accountPtPT],
+  ["ru", accountRu],
 ] as const;
 
 /** Reads a dotted path out of a locale bundle, or undefined. */
@@ -47,12 +63,20 @@ function lookup(bundle: unknown, path: string): unknown {
 const DASHBOARD_KEYS = [
   "onboarding.title",
   "onboarding.progress",
-  "onboarding.dismiss",
+  // Spec 2026-12-16-11: the "X" minimizes to the sidebar entry.
+  "onboarding.minimize",
   "onboarding.doneLabel",
   "onboarding.todoLabel",
   // The "Next" pill on the first still-open step (spec 2026-09-03-01).
   "onboarding.nextUp",
-  "onboarding.reenableHint",
+  "onboarding.hideForever",
+  "onboarding.sidebarLabel",
+  "onboarding.minimizedToast",
+  "onboarding.minimizedToastMenu",
+  "onboarding.minimizedToastAction",
+  "onboarding.hiddenToast",
+  "onboarding.hiddenToastAction",
+  "onboarding.saveFailed",
   "onboarding.allSet.title",
   "onboarding.allSet.body",
   "onboarding.testAlert.cta",
@@ -118,6 +142,24 @@ describe("onboarding checklist locale parity", () => {
       ]) {
         expect(String(lookup(bundle, key)), key).toContain("{{org}}");
       }
+    },
+  );
+
+  it.each(DASHBOARD_LOCALES)(
+    "%s keeps the placeholders of the sidebar entry's accessible name",
+    (_locale, bundle) => {
+      const value = String(lookup(bundle, "onboarding.sidebarLabel"));
+      expect(value).toContain("{{title}}");
+      expect(value).toContain("{{progress}}");
+    },
+  );
+
+  // The keys the "hide" era of the card used are gone (spec 2026-12-16-11).
+  it.each(DASHBOARD_LOCALES)(
+    "%s no longer carries onboarding.dismiss nor onboarding.reenableHint",
+    (_locale, bundle) => {
+      expect(lookup(bundle, "onboarding.dismiss")).toBeUndefined();
+      expect(lookup(bundle, "onboarding.reenableHint")).toBeUndefined();
     },
   );
 

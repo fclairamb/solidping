@@ -58,6 +58,35 @@ never a zoomed browser.
   Your browser cannot play this video.
 </video>
 
+### The getting-started guide
+
+*Since v0.70.* Once the first check exists, the dashboard shows a **Getting
+started** guide: the first check, alerts, a report, a status page and a
+teammate, each ticked from what really exists in the organization. Closing it
+with its **X** only minimizes it: a **Getting started 3/5** entry stays at the
+bottom of the sidebar, on every page, and one click brings the guide back.
+**Don't show this again** hides both; **Account › Profile** brings them back.
+
+<img
+  src={useBaseUrl('/showcase/sidebar-getting-started.png')}
+  alt="The bottom of the sidebar with a Getting started entry and its 3/5 progress badge"
+  style={{ width: '100%', maxWidth: '255px', borderRadius: '8px' }}
+/>
+
+*Since v0.70.* A fresh install opens on its sample checks, and they are not
+yours: the guide's first line is a field for an address of your own. Type
+`acme.com`, press **Start monitoring**, and SolidPing creates the HTTP check
+`HTTP — acme.com` on `https://acme.com` and opens its page; the sidebar entry
+then reads **1/5** and leads back to the guide, whose next step is alerting.
+**Other check types**, under the field, opens the full editor. The samples
+alone never tick this first step; a sample you keep or edit counts as yours.
+
+<img
+  src={useBaseUrl('/showcase/getting-started-first-row.png')}
+  alt="The Getting started card at 0 of 5, its first row a field and a Start monitoring button under the line The 11 checks on this page are samples"
+  style={{ width: '100%', maxWidth: '976px', borderRadius: '8px' }}
+/>
+
 ## The checks list
 
 Every check you monitor, with its current status at a glance. Checks can be

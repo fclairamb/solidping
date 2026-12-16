@@ -45,19 +45,32 @@
   "onboarding": {
     "title": "开始使用",
     "progress": "{{total}} 项中已完成 {{done}} 项",
-    "dismiss": "隐藏入门清单",
+    "minimize": "最小化到侧边栏",
     "doneLabel": "已完成",
     "todoLabel": "尚未完成",
     "nextUp": "下一步",
-    "reenableHint": "不小心隐藏了？可以从“账户 → 个人资料”恢复。",
+    "hideForever": "不再显示",
+    "sidebarLabel": "{{title}}：{{progress}}",
+    "minimizedToast": "“开始使用”现在位于侧边栏中。",
+    "minimizedToastMenu": "“开始使用”现在位于菜单中。",
+    "minimizedToastAction": "不再显示",
+    "hiddenToast": "“开始使用”已隐藏。可以从“账户 › 个人资料”恢复。",
+    "hiddenToastAction": "打开我的个人资料",
+    "saveFailed": "无法保存入门指南。",
     "allSet": {
       "title": "一切就绪",
       "body": "所有设置都已完成，此清单不会再自动出现。"
     },
     "steps": {
       "check": {
-        "title": "创建第一个监控项",
-        "description": "选择要监控的对象：URL、主机或证书。",
+        "title": "监控您自己的服务",
+        "description": "输入一个地址，SolidPing 就会开始检查它。",
+        "descriptionSamples_other": "此页面上的 {{count}} 个监控项是示例。输入您自己的地址，SolidPing 就会开始检查它。",
+        "inputLabel": "要监控的地址",
+        "placeholder": "https://example.com",
+        "submit": "开始监控",
+        "submitting": "正在启动…",
+        "otherTypes": "其他监控类型",
         "cta": "查看监控项"
       },
       "alerts": {
@@ -184,5 +197,9 @@
     "24h": "24 小时",
     "7d": "7 天",
     "30d": "30 天"
+  },
+  "samples": {
+    "count_other": "{{count}} 个示例监控项",
+    "paused_other": "{{count}} 个无法在此运行"
   }
 }

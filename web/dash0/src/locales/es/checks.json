@@ -2092,5 +2092,36 @@
     "openFull": "Abrir",
     "close": "Cerrar la vista previa",
     "notFound": "No se pudo cargar esta comprobación."
+  },
+  "samples": {
+    "badge": "Muestra",
+    "badgeTooltip": "Creada en la instalación para que el panel no esté vacío. Edítela para hacerla suya, o elimínela.",
+    "couldNotRun": "No se pudo ejecutar aquí",
+    "tryAgain": "Reintentar",
+    "tryAgainToast": "La muestra se volverá a ejecutar",
+    "tryAgainFailed": "No se pudo volver a iniciar la muestra",
+    "editHint": "Cambiar el destino hace suya esta comprobación: deja de ser una muestra.",
+    "notice": {
+      "intro_one": "{{count}} de estas comprobaciones es una muestra, creada en la instalación para que el panel no esté vacío. Vigila un sitio público (Google, GitHub, Cloudflare, solidping.io).",
+      "intro_other": "{{count}} de estas comprobaciones son muestras, creadas en la instalación para que el panel no esté vacío. Vigilan sitios públicos (Google, GitHub, Cloudflare, solidping.io).",
+      "paused_one": "{{count}} no se pudo ejecutar desde este servidor y se pausó, así que no se abrió ningún incidente.",
+      "paused_other": "{{count}} no se pudieron ejecutar desde este servidor y se pausaron, así que no se abrió ningún incidente.",
+      "show": "Mostrar las muestras",
+      "showAll": "Mostrar todas las comprobaciones",
+      "remove": "Eliminar las muestras",
+      "keep": "Conservarlas",
+      "kept": "Las muestras ahora son comprobaciones normales",
+      "keptDisabled_one": "{{count}} sigue desactivada.",
+      "keptDisabled_other": "{{count}} siguen desactivadas.",
+      "keepFailed": "No se pudieron conservar las muestras",
+      "loadFailed": "No se pudieron cargar las muestras"
+    },
+    "alert": {
+      "pending": "Esta muestra aún no ha tenido éxito desde este servidor. Si sigue fallando 10 minutos después de su primer fallo, se pausará. Una muestra que nunca funcionó no abre ningún incidente.",
+      "unavailable": "Esta muestra nunca tuvo éxito desde este servidor, así que se pausó en lugar de abrir un incidente.",
+      "lastError": "Último error:",
+      "icmpDocs": "Por qué las comprobaciones ICMP pueden no ejecutarse aquí",
+      "delete": "Eliminar"
+    }
   }
 }

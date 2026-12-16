@@ -104,6 +104,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/manifestapply"
 	"github.com/fclairamb/solidping/server/internal/handlers/mattermost"
 	"github.com/fclairamb/solidping/server/internal/handlers/members"
+	"github.com/fclairamb/solidping/server/internal/handlers/onboarding"
 	"github.com/fclairamb/solidping/server/internal/handlers/oncallschedules"
 	"github.com/fclairamb/solidping/server/internal/handlers/orglogo"
 	"github.com/fclairamb/solidping/server/internal/handlers/orgparams"
@@ -2442,6 +2443,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	orgReports.DELETE("/:uid", reportSchedulesHandler.Delete)
 	orgReports.POST("/:uid/test", reportSchedulesHandler.TestSend)
 
+	// Getting-started guide progress (spec 2026-12-16-10): a read, so any
+	// member, viewer included.
+	onboardingHandler := onboarding.NewHandler(onboarding.NewService(s.dbService), s.config)
+	orgGroup("/orgs/:org/onboarding").GET("", onboardingHandler.GetProgress)
+
 	// Public status page endpoints (no authentication required). The reads
 	// are soft-authenticated (spec 2026-11-27-01): a signed-in member of the
 	// page's organization may read its `private` and `password` pages, while
@@ -2837,6 +2843,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		api.GET("/test/state-entries", testHandler.ListStateEntries)
 		api.POST("/test/users", testHandler.CreateUser)
 		api.POST("/test/checks/bulk", testHandler.BulkCreateChecks)
+		api.POST("/test/checks/samples", testHandler.CreateSampleChecks)
 		api.DELETE("/test/checks/bulk", testHandler.BulkDeleteChecks)
 		api.POST("/test/generate-data", testHandler.GenerateData)
 		api.DELETE("/test/checks/all", testHandler.DeleteAllChecks)

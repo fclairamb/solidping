@@ -1,4 +1,5 @@
 import type { SealedSecrets } from "@/lib/sealing";
+import { ONBOARDING_STALE_MS } from "@/lib/onboarding-checklist";
 import { useMemo } from "react";
 import {
   useQueries,
@@ -142,6 +143,9 @@ export interface RegionalIssue {
  */
 export type CheckPlacement = "pinned" | "auto";
 
+/** States of a first-boot sample check (spec 2026-12-16-21). */
+export type SampleState = "pending" | "ok" | "unavailable";
+
 export interface Check {
   uid: string;
   /**
@@ -272,6 +276,17 @@ export interface Check {
   labels?: Record<string, string>;
   enabled?: boolean;
   internal?: boolean;
+  /**
+   * True for a check the server seeded at first boot so the dashboard is not
+   * empty; absent for an ordinary check (spec 2026-12-16-21).
+   */
+  sample?: boolean;
+  /**
+   * A sample's state: `pending` until its first success, `ok` once it worked,
+   * `unavailable` when it never worked here and was paused. Absent when
+   * `sample` is.
+   */
+  sampleState?: SampleState;
   period?: string;
   /**
    * Degraded detection (spec 2026-09-22-03): one rule primitive, "M of the last
@@ -528,6 +543,8 @@ export interface UpdateCheckRequest {
   regionSpread?: string;
   labels?: Record<string, string>;
   enabled?: boolean;
+  /** `false` turns a first-boot sample into a regular check; `true` is refused. */
+  sample?: boolean;
   /* No `internal` — read-only, same as on create (spec 2026-08-27-01). */
   period?: string;
   reopenCooldownMultiplier?: number | null;
@@ -876,6 +893,8 @@ function buildChecksUrl(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     status?: string;
     limit?: number;
     cursor?: string;
@@ -892,6 +911,7 @@ function buildChecksUrl(
   if (options?.checkGroupUid)
     params.set("checkGroupUid", options.checkGroupUid);
   if (options?.internal) params.set("internal", options.internal);
+  if (options?.sample) params.set("sample", options.sample);
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.cursor) params.set("cursor", options.cursor);
@@ -910,8 +930,11 @@ export function useChecks(
     /** Comma-separated check types, e.g. "ssh" or "http,tcp". */
     type?: string;
     checkGroupUid?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     limit?: number;
   },
+  queryOptions?: { enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["checks", org, options],
@@ -920,8 +943,17 @@ export function useChecks(
       const response = await apiFetch<ChecksListResponse>(path);
       return response.data || [];
     },
-    enabled: !!org,
+    enabled: !!org && (queryOptions?.enabled ?? true),
   });
+}
+
+/**
+ * The org's first-boot sample checks (spec 2026-12-16-22), at most 15 of
+ * them, so one page holds them all. Pass `enabled` from the `samples` stat so
+ * an org without samples never makes the request.
+ */
+export function useSampleChecks(org: string, enabled: boolean) {
+  return useChecks(org, { with: "last_result", sample: "true", limit: 100 }, { enabled });
 }
 
 /**
@@ -958,6 +990,8 @@ export interface CheckStats {
   availability30d: number | null;
   /** Creation time of the oldest enabled check; null when there is none. */
   oldestEnabledCheckCreatedAt: string | null;
+  /** Checks seeded as samples at first boot, whatever their state. */
+  samples: number;
 }
 
 /** The `counts` part of {@link CheckStats}: everything but availability. */
@@ -990,13 +1024,13 @@ export function checkStatsUrl(org: string, part: CheckStatsPart): string {
  */
 export function useCheckStatsCounts(
   org: string,
-  options?: { refetchInterval?: number },
+  options?: { refetchInterval?: number; enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["check-stats", org, "counts"],
     queryFn: async () =>
       apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts")),
-    enabled: !!org,
+    enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
   });
 }
@@ -1029,6 +1063,8 @@ export function useInfiniteChecks(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     status?: string;
     limit?: number;
     /** Opt-in ordering; "group" loads in the page's display order. */
@@ -1129,6 +1165,7 @@ export function useCreateCheck(org: string) {
       // gate reads this query, so it must not wait out its own poll/TTL
       // window to notice (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -1287,6 +1324,7 @@ export interface BulkCheckFilters {
   status?: string;
   labels?: string;
   internal?: string;
+  sample?: string;
 }
 
 /** Every check matching the list's filters, all pages walked (spec
@@ -1376,6 +1414,29 @@ export function useBulkUpdateChecks(org: string) {
   });
 }
 
+/**
+ * Turns samples into regular checks (spec 2026-12-16-22): the bulk PATCH with
+ * `sample: false`, which only clears the marker. Nothing else changes, so a
+ * paused sample stays disabled.
+ */
+export function useKeepSampleChecks(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<BulkUpdateChecksResponse>(`/api/v1/orgs/${org}/checks`, {
+        method: "PATCH",
+        body: JSON.stringify({ checkUids, changes: { sample: false } }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+    },
+  });
+}
+
 /** Response of DELETE /checks (spec 2026-11-21-03). */
 export interface DeleteSelectedChecksResponse {
   dryRun: boolean;
@@ -1412,7 +1473,7 @@ export function useDeleteSelectedChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkDeleteChecksPreview", org] });
-      queryClient.invalidateQueries({ queryKey: ["checkStats", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
@@ -1905,6 +1966,7 @@ export function useDeleteCheck(org: string) {
       // flip the dashboard back to the empty-org hero without waiting out
       // the stats query's own poll/TTL window (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -4241,6 +4303,37 @@ export interface UpdateResourceRequest {
   position?: number;
 }
 
+// Getting-started guide progress (spec 2026-12-16-10). The server derives
+// every step from the resources that exist; the mutations that can flip a
+// step invalidate ["onboarding-progress", org].
+export interface OnboardingProgressStep {
+  /** An open list: a client ignores an id it does not know. */
+  id: string;
+  done: boolean;
+}
+
+export interface OnboardingProgress {
+  steps: OnboardingProgressStep[];
+  doneCount: number;
+  totalCount: number;
+}
+
+export function useOnboardingProgress(org: string, opts?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["onboarding-progress", org],
+    queryFn: () =>
+      apiFetch<OnboardingProgress>(`/api/v1/orgs/${org}/onboarding`),
+    enabled: (opts?.enabled ?? true) && !!org,
+    staleTime: ONBOARDING_STALE_MS,
+    // Spec 2026-12-16-11: a step done outside this tab (a channel created
+    // through the API, from a terminal or another tab) publishes no live
+    // event, so the guide refetches when the user comes back to the tab,
+    // fresh or not. One small request per return to the tab; the stale time
+    // still spares page-to-page navigation.
+    refetchOnWindowFocus: "always",
+  });
+}
+
 // Status Page hooks
 export function useStatusPages(org: string, opts?: ListQueryOptions) {
   return useQuery({
@@ -4285,6 +4378,7 @@ export function useCreateStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -4422,6 +4516,7 @@ export function useDeleteStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5096,6 +5191,7 @@ export function useCreateInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5109,6 +5205,7 @@ export function useRevokeInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5567,6 +5664,7 @@ export function useRemoveMember(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7326,6 +7424,7 @@ export function useCreateIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7341,6 +7440,7 @@ export function useUpdateIntegration(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
       queryClient.invalidateQueries({ queryKey: ["integration", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7354,6 +7454,7 @@ export function useDeleteIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10746,6 +10847,7 @@ export function useCreateReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10762,6 +10864,7 @@ export function useUpdateReportSchedule(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
       queryClient.invalidateQueries({ queryKey: ["reportSchedule", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10776,6 +10879,7 @@ export function useDeleteReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10799,13 +10903,19 @@ export function useTestReportSchedule(org: string) {
 // caps the value size, so this is deliberately not a general key-value store.
 // ---------------------------------------------------------------------------
 
-/** Value stored under `onboarding.<org>` once the checklist is dismissed. */
+/**
+ * Value stored under `onboarding.<org>` (spec 2026-12-16-11). No entry: the
+ * guide is expanded on the dashboard and listed in the sidebar.
+ */
 export interface OnboardingUiState {
+  /** The card's "X": the card is gone, the sidebar entry stays. */
+  minimizedAt?: string;
+  /** Hidden for good: by hand, or by the guide once every step is done. */
   dismissedAt?: string;
 }
 
 /** Query key for one ui-state entry, shared by the read and the mutations. */
-function uiStateQueryKey(key: string) {
+export function uiStateQueryKey(key: string) {
   return ["uiState", key] as const;
 }
 
