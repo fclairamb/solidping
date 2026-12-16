@@ -436,6 +436,9 @@ const (
 	AgentEventPayloadRegion = "region"
 	// AgentEventPayloadReason is why the connection closed.
 	AgentEventPayloadReason = "reason"
+	// AgentEventPayloadConnectionID identifies one connection: its
+	// agent.connected and agent.disconnected events carry the same value.
+	AgentEventPayloadConnectionID = "connection_id"
 
 	// AgentDisconnectReasonPingTimeout: the agent stopped answering keepalive
 	// pings (host down, network cut).

@@ -92,6 +92,44 @@ func TestAgentGoingAwayIsRecordedAsError(t *testing.T) {
 	r.Equal(models.AgentDisconnectReasonError, disconnected[0].Payload[models.AgentEventPayloadReason])
 }
 
+// A connection's agent.connected and agent.disconnected events share one
+// connection ID, and a second connection gets another: the events page can
+// then tell which connection closed when an agent reconnects.
+func TestConnectionEventsShareAConnectionID(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	e := newEnv(t)
+
+	conn, _, _ := e.enroll(e.mintToken(), "office-1")
+	connected := e.waitForEvent(models.EventTypeAgentConnected)
+	r.Len(connected, 1)
+
+	connID, _ := connected[0].Payload[models.AgentEventPayloadConnectionID].(string)
+	r.Len(connID, 8)
+
+	r.NoError(conn.Close(websocket.StatusNormalClosure, "agent stopping"))
+
+	disconnected := e.waitForEvent(models.EventTypeAgentDisconnected)
+	r.Len(disconnected, 1)
+	r.Equal(connID, disconnected[0].Payload[models.AgentEventPayloadConnectionID])
+
+	second, _, _ := e.enroll(e.mintToken(), "office-2")
+	defer func() { _ = second.CloseNow() }()
+
+	r.Eventually(func() bool {
+		return len(e.agentEvents(models.EventTypeAgentConnected)) == 2
+	}, 5*time.Second, 20*time.Millisecond)
+
+	ids := map[string]bool{}
+	for _, event := range e.agentEvents(models.EventTypeAgentConnected) {
+		id, _ := event.Payload[models.AgentEventPayloadConnectionID].(string)
+		r.Len(id, 8)
+		ids[id] = true
+	}
+
+	r.Len(ids, 2, "each connection gets its own ID")
+}
+
 // fakeEnsurer records the post-enrollment re-ensure calls.
 type fakeEnsurer struct {
 	mu    sync.Mutex

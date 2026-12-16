@@ -517,6 +517,9 @@ party that can restart it:
   written synchronously: on shutdown `app/server.go` calls `Handler.Close()`
   (hijacked sockets are invisible to `http.Server.Shutdown`) and then
   `WaitForEvents`, so a deploy records one disconnect per connected agent.
+  Both events of one connection carry the same 8-hex `connection_id` (shown as
+  `#<id>` on the events page), so a disconnect that lands after the agent's
+  reconnect still names the connection it closed.
 
 ---
 
