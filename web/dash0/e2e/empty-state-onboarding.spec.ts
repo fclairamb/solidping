@@ -195,6 +195,25 @@ test.describe("Empty-state onboarding (zero-checks dashboard hero)", () => {
     await expect(input).toHaveValue("acme.com");
   });
 
+  // Spec 2026-12-16-23: the seed administrator's domain is SolidPing's own,
+  // never theirs. The session's /auth/me is rewritten to the seed address so
+  // the real profile of the shared fixture user stays untouched.
+  test("a session signed in as the seed address gets an empty field", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { user: { email: string } };
+      body.user.email = "admin@solidping.io";
+      await route.fulfill({ response, json: body });
+    });
+    await gotoEmptyDashboard(page);
+    const input = page.getByTestId("quick-start-input");
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue("");
+  });
+
   test("chip switches keep the untouched suggestion and re-select it", async ({
     authenticatedPage,
   }) => {
