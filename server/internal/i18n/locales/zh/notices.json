@@ -59,6 +59,7 @@
     "allClear_other": "全部正常：{count} 个异常已恢复",
     "anomalies_one": "{count} 个平台异常",
     "anomalies_other": "{count} 个平台异常",
+    "subjectTitle": "：{title}",
     "critical_one": "，{count} 个严重",
     "critical_other": "，{count} 个严重",
     "recovered_one": "（+{count} 个已恢复）",
@@ -73,9 +74,16 @@
     "new": "新增",
     "stillBroken": "自 {date} 起仍未修复",
     "fix": "修复：{remediation}",
+    "id": "id：{fingerprint}",
     "recoveredTitle": "已恢复",
-    "clearAgain": "{fingerprint}：已恢复正常（首次出现于 {date}）",
-    "failuresTitle": "检测器失败（本次运行无法评估这些异常）"
+    "clearAgain": "{title}：已恢复正常（首次出现于 {date}，id：{fingerprint}）",
+    "failuresTitle": "检测器失败（本次运行无法评估这些异常）",
+    "title": {
+      "dark-region": "区域未执行其检查",
+      "fleet-collapse": "执行的检查远少于前一天",
+      "stale-incidents": "事件卡在未解决状态",
+      "stale-checks": "检查已停止运行"
+    }
   },
   "aiRepair": {
     "subject": "监控项已修复：{check}",

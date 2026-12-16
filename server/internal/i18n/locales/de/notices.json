@@ -59,6 +59,7 @@
     "allClear_other": "Alles in Ordnung: {count} Anomalien behoben",
     "anomalies_one": "{count} Plattform-Anomalie",
     "anomalies_other": "{count} Plattform-Anomalien",
+    "subjectTitle": ": {title}",
     "critical_one": ", davon {count} kritisch",
     "critical_other": ", davon {count} kritisch",
     "recovered_one": " (+{count} behoben)",
@@ -73,9 +74,16 @@
     "new": "NEU",
     "stillBroken": "BESTEHT WEITERHIN seit dem {date}",
     "fix": "Abhilfe: {remediation}",
+    "id": "ID: {fingerprint}",
     "recoveredTitle": "BEHOBEN",
-    "clearAgain": "{fingerprint}: wieder in Ordnung (erstmals erkannt am {date})",
-    "failuresTitle": "DETEKTORFEHLER (diese Anomalien konnten bei diesem Lauf NICHT geprüft werden)"
+    "clearAgain": "{title}: wieder in Ordnung (erstmals erkannt am {date}, ID: {fingerprint})",
+    "failuresTitle": "DETEKTORFEHLER (diese Anomalien konnten bei diesem Lauf NICHT geprüft werden)",
+    "title": {
+      "dark-region": "Region führt ihre Checks nicht aus",
+      "fleet-collapse": "Deutlich weniger Checks als am Vortag",
+      "stale-incidents": "Vorfälle hängen offen",
+      "stale-checks": "Checks laufen nicht mehr"
+    }
   },
   "aiRepair": {
     "subject": "Check repariert: {check}",
