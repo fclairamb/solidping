@@ -268,6 +268,22 @@ const (
 	// EventTypeIntegrationDeleted records an integration being removed.
 	EventTypeIntegrationDeleted EventType = "integration.deleted"
 
+	// Audit stream events (spec 2026-12-16-02 §8). Family `integration`,
+	// target = the integration.
+	// EventTypeIntegrationAuditStreamEnabled records a stream being enabled.
+	// Payload: integration_type, categories.
+	EventTypeIntegrationAuditStreamEnabled EventType = "integration.audit_stream.enabled"
+	// EventTypeIntegrationAuditStreamUpdated records the categories of a
+	// stream changing. Payload: categories_added, categories_removed.
+	EventTypeIntegrationAuditStreamUpdated EventType = "integration.audit_stream.updated"
+	// EventTypeIntegrationAuditStreamDisabled records a stream being turned
+	// off. It is the last event the receiver gets. Payload: integration_type.
+	EventTypeIntegrationAuditStreamDisabled EventType = "integration.audit_stream.disabled"
+	// EventTypeIntegrationAuditStreamSkipped records events that were not
+	// delivered: an admin skip or the retention horizon. Payload: reason
+	// (admin, retention), from, to, skipped_count (capped at 10000).
+	EventTypeIntegrationAuditStreamSkipped EventType = "integration.audit_stream.skipped"
+
 	// EventTypeEscalationPolicyCreated records an escalation policy being added.
 	EventTypeEscalationPolicyCreated EventType = "escalation_policy.created"
 	// EventTypeEscalationPolicyUpdated records an escalation policy being edited.
@@ -565,6 +581,19 @@ type ListEventsFilter struct {
 	// SettledBefore only admits events created before this instant (forward
 	// listings hold back rows that may still be committed out of order).
 	SettledBefore *time.Time
+
+	// UIDs restricts the listing to these event uids (an audit stream
+	// re-reading the failed sign-ins it delivered).
+	UIDs []string
+	// ExcludeEventTypes hides exact types, ANDed on top of every include
+	// predicate like ExcludeEventTypePrefixes.
+	ExcludeEventTypes []EventType
+	// AlsoTargetUID / AlsoTargetEventTypes add one OR-branch to the type
+	// include group: the rows of these types whose payload target_uid is
+	// AlsoTargetUID. It is how an audit stream always carries the events
+	// about its own integration, whatever its selected categories.
+	AlsoTargetUID        string
+	AlsoTargetEventTypes []EventType
 
 	Limit int // Optional: pagination limit
 }

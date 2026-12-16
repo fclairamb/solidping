@@ -1232,6 +1232,26 @@ type Service interface {
 	// IntegrationConnection operations
 	CreateChannel(ctx context.Context, conn *models.Integration) error
 	GetChannel(ctx context.Context, uid string) (*models.Integration, error)
+	// GetChannelIncludingDeleted also returns a soft-deleted integration (a
+	// stopping audit stream delivers its last word through it).
+	GetChannelIncludingDeleted(ctx context.Context, uid string) (*models.Integration, error)
+
+	// Audit stream operations (spec 2026-12-16-02). The Get methods return
+	// nil, nil when there is no row.
+	CreateAuditStream(ctx context.Context, stream *models.AuditStream) error
+	GetAuditStream(ctx context.Context, uid string) (*models.AuditStream, error)
+	GetAuditStreamByIntegration(ctx context.Context, integrationUID string) (*models.AuditStream, error)
+	ListAuditStreamsByOrganization(ctx context.Context, orgUID string) ([]*models.AuditStream, error)
+	UpdateAuditStreamConfig(ctx context.Context, uid string, update *models.AuditStreamConfigUpdate) error
+	DeleteAuditStream(ctx context.Context, uid string) error
+	ListDueAuditStreams(ctx context.Context, now time.Time, limit int) ([]*models.AuditStream, error)
+	CountFailingAuditStreams(ctx context.Context) (int, error)
+	// ClaimAuditStreamLease takes the lease when it is free or expired and
+	// reports whether this caller won it.
+	ClaimAuditStreamLease(ctx context.Context, uid, owner string, until, now time.Time) (bool, error)
+	SaveAuditStreamProgress(ctx context.Context, progress *models.AuditStreamProgress) error
+	SaveAuditStreamFailure(ctx context.Context, failure *models.AuditStreamFailure) error
+	ReleaseAuditStreamLease(ctx context.Context, uid, owner string, nextAttemptAt time.Time) error
 	GetChannelByProperty(
 		ctx context.Context, connType, propertyName, propertyValue string,
 	) (*models.Integration, error)
