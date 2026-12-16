@@ -271,8 +271,11 @@ const deletedOrgPurgeBatch = 10
 
 // sweepDeletedOrganizations hard-deletes organizations soft-deleted more than
 // deletedOrgGrace ago, with their checks, results, incidents, status pages,
-// subscribers and integrations. Best-effort, like the other sweeps: an
-// organization that fails is logged and retried on the next run.
+// subscribers and integrations. Their stored files (screenshots, reports,
+// logos, attachments, archives) are reaped first (spec 2026-12-16-35), and the
+// rows are purged only once that succeeded: the rows are what locates the
+// blobs. Best-effort, like the other sweeps: an organization that fails is
+// logged and retried on the next run.
 func sweepDeletedOrganizations(ctx context.Context, jctx *jobdef.JobContext) {
 	orgs, err := jctx.DBService.ListOrganizationsDeletedBefore(
 		ctx, time.Now().Add(-deletedOrgGrace), deletedOrgPurgeBatch)
@@ -283,6 +286,14 @@ func sweepDeletedOrganizations(ctx context.Context, jctx *jobdef.JobContext) {
 	}
 
 	for _, org := range orgs {
+		reaped, reapErr := files.ReapOrganization(ctx, jctx.DBService, jctx.AppConfig, org.UID)
+		if reapErr != nil {
+			jctx.Logger.WarnContext(ctx, "Failed to reap the stored files of a deleted organization",
+				"orgUID", org.UID, "reapedFiles", reaped, "error", reapErr)
+
+			continue
+		}
+
 		if purgeErr := jctx.DBService.PurgeOrganization(ctx, org.UID); purgeErr != nil {
 			jctx.Logger.WarnContext(ctx, "Failed to purge deleted organization",
 				"orgUID", org.UID, "error", purgeErr)
@@ -290,6 +301,6 @@ func sweepDeletedOrganizations(ctx context.Context, jctx *jobdef.JobContext) {
 			continue
 		}
 
-		jctx.Logger.InfoContext(ctx, "Purged deleted organization", "orgUID", org.UID)
+		jctx.Logger.InfoContext(ctx, "Purged deleted organization", "orgUID", org.UID, "reapedFiles", reaped)
 	}
 }

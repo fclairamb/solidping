@@ -49,5 +49,9 @@ access token or an impersonation session cannot delete an account.
 ## Deleted organizations
 
 A deleted organization is kept for 30 days, then purged with everything it owns
-(checks, results, incidents, status pages, subscribers, agents). The purge runs
-by the cleanup job, which runs every two hours.
+(checks, results, incidents, status pages, subscribers, agents). Its stored
+files go with it: screenshots, reports, logos, favicons, attachments and result
+archives are deleted from file storage (local directory or S3 bucket) before
+the rows. The purge runs by the cleanup job, which runs every two hours. If the
+file storage cannot be reached, the organization is kept and the next run tries
+again.
