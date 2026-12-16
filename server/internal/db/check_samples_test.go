@@ -39,7 +39,6 @@ func TestPauseUnavailableSampleRollsBack(t *testing.T) {
 			check := models.NewCheck(org.UID, "sample-http", "http")
 			check.SampleState = &pending
 			r.NoError(svc.CreateCheck(ctx, check))
-			r.NoError(svc.CreateCheckJob(ctx, models.NewCheckJob(org.UID, check.UID, check.Period)))
 
 			before, err := svc.ListCheckJobsByCheckUID(ctx, check.UID)
 			r.NoError(err)

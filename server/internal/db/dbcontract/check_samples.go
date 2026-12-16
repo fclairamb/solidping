@@ -47,7 +47,9 @@ func runCheckSamples(t *testing.T, fix *fixture) {
 
 	// The pause: a pending, enabled, live sample only.
 	target := mk("sample-target", &pending, true)
-	must.NoError(svc.CreateCheckJob(ctx, models.NewCheckJob(org.UID, target.UID, target.Period)))
+	targetJobs, err := svc.ListCheckJobsByCheckUID(ctx, target.UID)
+	must.NoError(err)
+	must.NotEmpty(targetJobs, "an enabled check is created with its jobs")
 
 	first := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
 	must.NoError(svc.UpdateCheckStatusAndClocks(ctx, target.UID, models.CheckStatusValidating, 3, &first,

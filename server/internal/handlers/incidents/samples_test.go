@@ -84,7 +84,9 @@ func TestPendingSampleIsPausedAfterGracePeriod(t *testing.T) {
 	r := require.New(t)
 	ctx := t.Context()
 	check := s.check(t, "sample-http", withSampleState(models.SampleStatePending))
-	r.NoError(s.dbSvc.CreateCheckJob(ctx, models.NewCheckJob(s.org.UID, check.UID, check.Period)))
+	jobs, err := s.dbSvc.ListCheckJobsByCheckUID(ctx, check.UID)
+	r.NoError(err)
+	r.NotEmpty(jobs)
 
 	check = s.fail(t, check)
 	s.at(5 * time.Minute)
@@ -98,7 +100,7 @@ func TestPendingSampleIsPausedAfterGracePeriod(t *testing.T) {
 	r.Nil(check.FirstSuccessSinceFailureAt)
 	r.Equal(models.CheckStatusValidating, check.Status)
 
-	jobs, err := s.dbSvc.ListCheckJobsByCheckUID(ctx, check.UID)
+	jobs, err = s.dbSvc.ListCheckJobsByCheckUID(ctx, check.UID)
 	r.NoError(err)
 	r.Empty(jobs)
 
