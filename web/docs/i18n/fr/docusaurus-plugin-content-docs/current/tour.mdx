@@ -73,6 +73,20 @@ les fait revenir.
   style={{ width: '100%', maxWidth: '255px', borderRadius: '8px' }}
 />
 
+*Depuis la v0.70.* Une installation neuve s'ouvre sur ses contrôles d'exemple, qui ne sont pas les
+vôtres : la première ligne du guide est un champ pour une adresse à vous. Tapez `acme.com`, appuyez
+sur **Lancer la surveillance**, et SolidPing crée le contrôle HTTP `HTTP — acme.com` sur
+`https://acme.com` puis ouvre sa page ; l'entrée de la barre latérale passe à **1/5** et ramène au
+guide, dont l'étape suivante est l'alerte. **Autres types de surveillance**, sous le champ, ouvre
+l'éditeur complet. Les exemples seuls ne cochent jamais cette première étape ; un exemple que vous
+gardez ou modifiez compte comme le vôtre.
+
+<img
+  src={useBaseUrl('/showcase/getting-started-first-row.png')}
+  alt="La carte Getting started à 0 sur 5, sa première ligne un champ et un bouton Start monitoring sous la ligne The 11 checks on this page are samples"
+  style={{ width: '100%', maxWidth: '976px', borderRadius: '8px' }}
+/>
+
 ## La liste des contrôles {#the-checks-list}
 
 Chaque contrôle que vous surveillez, avec son statut actuel d'un coup d'œil. Les contrôles peuvent

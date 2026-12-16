@@ -63,8 +63,15 @@
     },
     "steps": {
       "check": {
-        "title": "Ersten Check anlegen",
-        "description": "Wählen Sie, was überwacht werden soll – eine URL, einen Host, ein Zertifikat.",
+        "title": "Überwachen Sie etwas Eigenes",
+        "description": "Geben Sie eine Adresse ein, und SolidPing beginnt, sie zu prüfen.",
+        "descriptionSamples_one": "Der {{count}} Check auf dieser Seite ist ein Beispiel. Geben Sie eine Ihrer Adressen ein, und SolidPing beginnt, sie zu prüfen.",
+        "descriptionSamples_other": "Die {{count}} Checks auf dieser Seite sind Beispiele. Geben Sie eine Ihrer Adressen ein, und SolidPing beginnt, sie zu prüfen.",
+        "inputLabel": "Zu überwachende Adresse",
+        "placeholder": "https://example.com",
+        "submit": "Überwachung starten",
+        "submitting": "Wird gestartet…",
+        "otherTypes": "Andere Check-Typen",
         "cta": "Checks ansehen"
       },
       "alerts": {

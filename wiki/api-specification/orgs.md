@@ -235,7 +235,7 @@ exist, nothing is stored per step:
 
 | Step | Done when |
 |---|---|
-| `check` | the organization has a check (not deleted, not internal) |
+| `check` | the organization has a check of its own: not deleted, not internal, and not a first-boot sample (`sample_state` set). A sample kept with `PATCH` `sample: false`, or edited, counts |
 | `alerts` | an enabled integration can notify (a Freebox or Kubernetes data source does not count) |
 | `report` | a report schedule is enabled |
 | `statusPage` | the organization has a status page |

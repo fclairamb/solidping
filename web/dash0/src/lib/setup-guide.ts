@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   onboardingUiStateKey,
   uiStateQueryKey,
+  useCheckStatsCounts,
   useDeleteUiState,
   useOnboardingProgress,
   useSetUiState,
@@ -90,12 +91,24 @@ export function useSetupGuide(
   );
   const allSet = steps ? allStepsComplete(steps) : false;
 
+  // Spec 2026-12-16-23: the `check` step only counts the org's own checks, so
+  // an org holding only its first-boot samples has it open. The guide still
+  // shows there (its first row asks for the user's own address): the check
+  // stats tell whether any check exists. Asked only while the step is open,
+  // and shared with the dashboard's counters (same query key).
+  const checkStepDone = steps?.some((step) => step.id === "check" && step.done) ?? false;
+  const statsQuery = useCheckStatsCounts(org, {
+    enabled: steps !== undefined && steps.length > 0 && !checkStepDone,
+  });
+  const hasAnyCheck = (statsQuery.data?.total ?? 0) > 0;
+
   const surfaces = guideSurfaces({
     stateLoaded,
     state,
     steps,
     viewer,
     keptForThisVisit: opts?.keptForThisVisit ?? false,
+    hasAnyCheck,
   });
 
   // A fully configured org must not carry the guide forever: the moment every

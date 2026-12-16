@@ -167,3 +167,59 @@ export function validateTarget(
   }
   return null;
 }
+
+/** The config field each quick type writes its target to, and the prefix of
+ * the check's name. `ssl` writes `host`, NOT `domain`: checkssl.SSLConfig
+ * reads only `host` (server/internal/checkers/checkssl/config.go). The hero's
+ * "SSL" (not "TLS") is a deliberate beginner-facing word, see
+ * empty-state-onboarding.tsx. */
+export const QUICK_CHECK_DEFS: Record<
+  QuickCheckType,
+  { field: "url" | "host"; namePrefix: string }
+> = {
+  http: { field: "url", namePrefix: "HTTP" },
+  icmp: { field: "host", namePrefix: "Ping" },
+  ssl: { field: "host", namePrefix: "SSL" },
+};
+
+/** The create request a quick-create surface sends. */
+export interface QuickCheckRequest {
+  name: string;
+  type: QuickCheckType;
+  config: Record<string, string>;
+}
+
+/** The hostname of a URL target, the value itself for a host target. */
+export function displayHostFor(field: "url" | "host", value: string): string {
+  if (field !== "url") return value;
+
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * What a quick-create surface (the zero-check hero, the guide's first row)
+ * sends for `raw` typed as `type`, or the problem that stops it. Spec
+ * 2026-12-16-23: one definition for both surfaces, so `acme.com` gives
+ * `HTTP — acme.com` with `https://acme.com` wherever it is typed.
+ */
+export function planQuickCheck(
+  type: QuickCheckType,
+  raw: string,
+): { problem: QuickTargetProblem } | { request: QuickCheckRequest } {
+  const problem = validateTarget(type, raw);
+  if (problem) return { problem };
+
+  const def = QUICK_CHECK_DEFS[type];
+  const target = normalizeTarget(type, raw);
+  return {
+    request: {
+      name: `${def.namePrefix} — ${displayHostFor(def.field, target)}`,
+      type,
+      config: { [def.field]: target },
+    },
+  };
+}

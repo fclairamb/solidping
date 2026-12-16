@@ -63,8 +63,14 @@
     },
     "steps": {
       "check": {
-        "title": "创建第一个监控项",
-        "description": "选择要监控的对象：URL、主机或证书。",
+        "title": "监控您自己的服务",
+        "description": "输入一个地址，SolidPing 就会开始检查它。",
+        "descriptionSamples_other": "此页面上的 {{count}} 个监控项是示例。输入您自己的地址，SolidPing 就会开始检查它。",
+        "inputLabel": "要监控的地址",
+        "placeholder": "https://example.com",
+        "submit": "开始监控",
+        "submitting": "正在启动…",
+        "otherTypes": "其他监控类型",
         "cta": "查看监控项"
       },
       "alerts": {
