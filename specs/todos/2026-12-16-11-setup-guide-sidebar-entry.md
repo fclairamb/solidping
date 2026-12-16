@@ -196,6 +196,12 @@ and nothing before the organization has a check (the empty-state hero owns that 
   member whose role is `viewer` (today the card is shown to them). Small, but it is a behaviour
   change, so it is listed here.
 
+## Resolved open questions
+
+- Users who dismissed the card before this release do not get the sidebar entry: their stored `{ dismissedAt }` keeps meaning "hidden". (autopilot: recommended answer)
+- The entry also shows while the card is open, on every page, until the guide is complete or hidden. (autopilot: recommended answer)
+- Members whose role is `viewer` see neither the card nor the entry. (autopilot: recommended answer)
+
 ## Not in scope
 
 - What the steps are and how the first one works (spec `2026-12-16-23`).

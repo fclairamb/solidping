@@ -182,6 +182,11 @@ click later.
 - One field for HTTP only, or the hero's three chips (HTTP, Ping, SSL) in the row? Recommended: one
   field. The row is one line of a list; the chips are one click away behind "Other check types".
 
+## Resolved open questions
+
+- After creating the check, open the check's page, as the hero does; the sidebar entry brings the user back. (autopilot: recommended answer)
+- The row is one field, HTTP only; the other types stay behind "Other check types". (autopilot: recommended answer)
+
 ## Not in scope
 
 - Removing, hiding or labelling the sample checks, and the incidents they open (issue #1513).
