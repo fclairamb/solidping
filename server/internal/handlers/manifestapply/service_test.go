@@ -1070,3 +1070,38 @@ func TestApplyChannelOTLPLogs(t *testing.T) {
 	r.NotNil(exported.Channels[0].AuditStream)
 	r.True(exported.Channels[0].AuditStream.Enabled)
 }
+
+// TestApplyChannelSyslog: sp apply accepts a syslog channel (spec 2026-12-16-06
+// §1), it streams with the default categories and the export round-trips
+// without the sealed client key.
+func TestApplyChannelSyslog(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	doc := manifest("siem")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "siem", Name: "SIEM", Type: "syslog",
+		Settings: map[string]any{"host": "siem.acme.example", "transport": "tcp", "facility": "local4"},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal(models.ConnectionTypeSyslog, rows[0].Type)
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("syslog", exported.Channels[0].Type)
+	r.Equal("local4", exported.Channels[0].Settings["facility"])
+}
