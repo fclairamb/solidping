@@ -28,13 +28,16 @@ type DisabledInterval struct {
 
 // DisabledCheck is a check that was disabled at some moment of the period.
 type DisabledCheck struct {
-	CheckUID          string             `json:"checkUid"`
-	Name              string             `json:"name"`
-	DisabledSeconds   int64              `json:"disabledSeconds"`
-	CurrentlyDisabled bool               `json:"currentlyDisabled"`
-	HistoryTruncated  bool               `json:"historyTruncated"`
-	Notes             string             `json:"notes,omitempty"`
-	Intervals         []DisabledInterval `json:"intervals"`
+	CheckUID          string `json:"checkUid"`
+	Name              string `json:"name"`
+	DisabledSeconds   int64  `json:"disabledSeconds"`
+	CurrentlyDisabled bool   `json:"currentlyDisabled"`
+	HistoryTruncated  bool   `json:"historyTruncated"`
+	// HistoryStartsAt is the date of the oldest kept version when
+	// HistoryTruncated: the time before it is not counted.
+	HistoryStartsAt *time.Time         `json:"historyStartsAt,omitempty"`
+	Notes           string             `json:"notes,omitempty"`
+	Intervals       []DisabledInterval `json:"intervals"`
 }
 
 // disabledChecks replays each check's versions over the period. A check
@@ -88,7 +91,8 @@ func (d *orgData) disabledCheck(
 		start = first.CreatedAt
 
 		if first.Version > 1 && check.CreatedAt.Before(period.From) {
-			row.HistoryTruncated, row.Notes = true, NoteHistoryTruncated
+			historyStart := start.UTC()
+			row.HistoryTruncated, row.Notes, row.HistoryStartsAt = true, NoteHistoryTruncated, &historyStart
 		}
 	default:
 		// No version up to the end of the period: the current state held.

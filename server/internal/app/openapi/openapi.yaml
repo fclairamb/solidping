@@ -23583,6 +23583,10 @@ components:
           type: boolean
         historyTruncated:
           type: boolean
+        historyStartsAt:
+          type: string
+          format: date-time
+          description: The oldest kept version when `historyTruncated`; the time before it is not counted
         notes:
           type: string
         intervals:

@@ -653,6 +653,8 @@ func testTruncated(t *testing.T, svc db.Service) {
 	must.NotNil(row)
 	must.True(row.HistoryTruncated)
 	must.Equal(monitoringcoverage.NoteHistoryTruncated, row.Notes)
+	must.NotNil(row.HistoryStartsAt)
+	must.True(now.Add(-2*day).Equal(*row.HistoryStartsAt), "the oldest kept version")
 	must.Len(row.Intervals, 1, "the time before the oldest kept version is not counted")
 	must.Equal(int64(day.Seconds()), row.DisabledSeconds)
 }
