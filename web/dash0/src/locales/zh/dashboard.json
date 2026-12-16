@@ -193,9 +193,7 @@
     "30d": "30 天"
   },
   "samples": {
-    "count_one": "{{count}} 个示例监控项",
     "count_other": "{{count}} 个示例监控项",
-    "paused_one": "{{count}} 个无法在此运行",
     "paused_other": "{{count}} 个无法在此运行"
   }
 }

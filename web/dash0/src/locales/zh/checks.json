@@ -2038,16 +2038,13 @@
     "tryAgainFailed": "无法重新启动示例",
     "editHint": "修改目标后，此监控项归你所有，不再是示例。",
     "notice": {
-      "intro_one": "其中 {{count}} 个监控项是示例，安装时创建，让仪表盘不至于空白。它们监控公共网站（Google、GitHub、Cloudflare、solidping.io）。",
       "intro_other": "其中 {{count}} 个监控项是示例，安装时创建，让仪表盘不至于空白。它们监控公共网站（Google、GitHub、Cloudflare、solidping.io）。",
-      "paused_one": "{{count}} 个无法从此服务器运行，已暂停，因此未创建事件。",
       "paused_other": "{{count}} 个无法从此服务器运行，已暂停，因此未创建事件。",
       "show": "显示示例",
       "showAll": "显示所有监控项",
       "remove": "删除示例",
       "keep": "保留",
       "kept": "示例现在是普通监控项",
-      "keptDisabled_one": "{{count}} 个仍保持禁用。",
       "keptDisabled_other": "{{count}} 个仍保持禁用。",
       "keepFailed": "无法保留示例",
       "loadFailed": "无法加载示例"
