@@ -1548,7 +1548,7 @@ const showSlugFromNameOffer =
       }
       // A new target needs the secrets typed again (spec 2026-11-11-01),
       // unless they are being cleared (including a map cleared with `{}`).
-      const clearing = stored.some((k) => !hasConfigValue(config[k]));
+      const clearing = stored.some((k) => k in config && !hasConfigValue(config[k]));
       if (sealedTargetChanged && secretMode === "browser" && typed.length === 0 && !clearing) {
         setError(t("checks:sealing.targetChanged"));
         return;
