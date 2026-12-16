@@ -63,8 +63,15 @@
     },
     "steps": {
       "check": {
-        "title": "Crea tu primera comprobación",
-        "description": "Elige qué monitorizar: una URL, un host, un certificado.",
+        "title": "Monitoriza algo tuyo",
+        "description": "Escribe una dirección y SolidPing empieza a comprobarla.",
+        "descriptionSamples_one": "La {{count}} comprobación de esta página es un ejemplo. Escribe una dirección tuya y SolidPing empieza a comprobarla.",
+        "descriptionSamples_other": "Las {{count}} comprobaciones de esta página son ejemplos. Escribe una dirección tuya y SolidPing empieza a comprobarla.",
+        "inputLabel": "Dirección a monitorizar",
+        "placeholder": "https://example.com",
+        "submit": "Empezar a monitorizar",
+        "submitting": "Iniciando…",
+        "otherTypes": "Otros tipos de comprobación",
         "cta": "Ver comprobaciones"
       },
       "alerts": {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -32,6 +32,11 @@ import {
   useSetupGuideActions,
 } from "@/lib/setup-guide";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/contexts/AuthContext";
+import { DASH_BASE } from "@/lib/base-path";
+import { suggestQuickTarget } from "@/lib/quick-target-suggestion";
+import { useQuickCheckCreate } from "@/lib/use-quick-check-create";
 import {
   Card,
   CardContent,
@@ -51,6 +56,9 @@ const STEP_ICONS: Record<OnboardingStepId, typeof ListChecks> = {
 
 interface OnboardingChecklistProps {
   org: string;
+  /** First-boot samples in the org (the check stats' `samples`), named in the
+   *  first row's description. */
+  samples?: number;
   /** Told whenever the card's visibility is (re)decided. */
   onVisibleChange?: (visible: boolean) => void;
 }
@@ -65,10 +73,16 @@ interface OnboardingChecklistProps {
  * server-side per user per org and is read through `useSetupGuide`, the same
  * hook the sidebar entry uses.
  *
- * It only renders once the org has at least one check: the empty-state hero
- * owns the moment before that.
+ * It only renders once the org has at least one check, its own or a first-boot
+ * sample: the empty-state hero owns the moment before that. While the `check`
+ * step is open (only samples, spec 2026-12-16-23), its row is a one-field
+ * form for the user's own address.
  */
-export function OnboardingChecklist({ org, onVisibleChange }: OnboardingChecklistProps) {
+export function OnboardingChecklist({
+  org,
+  samples = 0,
+  onVisibleChange,
+}: OnboardingChecklistProps) {
   const { t } = useTranslation("dashboard");
   // Set once the card was on screen with every step done: the guide writes
   // `dismissedAt` by itself, and the card stays with "You're all set" until
@@ -156,6 +170,7 @@ export function OnboardingChecklist({ org, onVisibleChange }: OnboardingChecklis
   return (
     <OnboardingChecklistCard
       org={org}
+      samples={samples}
       steps={steps}
       allSet={allSet}
       onDismiss={handleDismiss}
@@ -168,6 +183,8 @@ export function OnboardingChecklist({ org, onVisibleChange }: OnboardingChecklis
 
 export interface OnboardingChecklistCardProps {
   org: string;
+  /** First-boot samples in the org, named in the first row's description. */
+  samples?: number;
   steps: OnboardingStep[];
   allSet: boolean;
   /** The "X": minimizes the card to the sidebar entry. */
@@ -192,6 +209,7 @@ export interface OnboardingChecklistCardProps {
  */
 export function OnboardingChecklistCard({
   org,
+  samples = 0,
   steps,
   allSet,
   onDismiss,
@@ -296,6 +314,7 @@ export function OnboardingChecklistCard({
             <li key={step.id}>
               <OnboardingStepRow
                 org={org}
+                samples={samples}
                 step={step}
                 index={index}
                 isNext={index === nextUpIndex}
@@ -326,6 +345,7 @@ export function OnboardingChecklistCard({
 
 function OnboardingStepRow({
   org,
+  samples,
   step,
   index,
   isNext,
@@ -333,6 +353,7 @@ function OnboardingStepRow({
   testAlertPending,
 }: {
   org: string;
+  samples: number;
   step: OnboardingStep;
   /** 0-based position in the list — drives the badge number and the stagger. */
   index: number;
@@ -343,6 +364,10 @@ function OnboardingStepRow({
 }) {
   const { t } = useTranslation("dashboard");
   const Icon = STEP_ICONS[step.id];
+  // Spec 2026-12-16-23: while the check step is open, its row is a form, not
+  // a link to a list. It cannot be one big link either: a form inside a
+  // stretched link target is not operable.
+  const quickCreate = step.id === "check" && !step.done;
 
   // Three tones, not two: done rows recede onto the muted surface, the
   // next-up row carries a primary border and a wash fading from its left edge
@@ -356,7 +381,7 @@ function OnboardingStepRow({
 
   return (
     <div
-      className={`relative flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-3 transition-colors duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both ${rowTone}`}
+      className={`relative flex ${quickCreate ? "" : "cursor-pointer "}flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-3 transition-colors duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both ${rowTone}`}
       // Short, one-shot stagger on mount (≤240ms of delay, 200ms each) so the
       // list assembles instead of appearing. The delay is inert without an
       // animation, which is exactly what `prefers-reduced-motion` produces:
@@ -428,37 +453,162 @@ function OnboardingStepRow({
           ) : null}
         </p>
         {step.done ? null : (
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t(`onboarding.steps.${step.id}.description`)}
+          <p
+            className="mt-0.5 text-xs text-muted-foreground"
+            data-testid={`onboarding-step-${step.id}-description`}
+          >
+            {step.id === "check" && samples > 0
+              ? t("onboarding.steps.check.descriptionSamples", { count: samples })
+              : t(`onboarding.steps.${step.id}.description`)}
           </p>
         )}
       </div>
 
-      <div className="ml-auto flex shrink-0 flex-wrap gap-2">
-        {step.id === "alerts" && onTestAlert ? (
-          <Button
-            size="sm"
-            className="relative z-10"
-            onClick={onTestAlert}
-            disabled={testAlertPending}
-            data-testid="onboarding-test-alert"
-          >
-            {testAlertPending ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Send className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            {t("onboarding.testAlert.cta")}
-          </Button>
-        ) : null}
-        <OnboardingStepLink
-          org={org}
-          step={step}
-          isNext={isNext}
-          sharesRowWithTestAlert={step.id === "alerts" && Boolean(onTestAlert)}
-        />
-      </div>
+      {quickCreate ? (
+        <OnboardingQuickCheckForm org={org} isNext={isNext} />
+      ) : (
+        <div className="ml-auto flex shrink-0 flex-wrap gap-2">
+          {step.id === "alerts" && onTestAlert ? (
+            <Button
+              size="sm"
+              className="relative z-10"
+              onClick={onTestAlert}
+              disabled={testAlertPending}
+              data-testid="onboarding-test-alert"
+            >
+              {testAlertPending ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              {t("onboarding.testAlert.cta")}
+            </Button>
+          ) : null}
+          <OnboardingStepLink
+            org={org}
+            step={step}
+            isNext={isNext}
+            sharesRowWithTestAlert={step.id === "alerts" && Boolean(onTestAlert)}
+          />
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * The open check step's form (spec 2026-12-16-23): one field that creates an
+ * HTTP check on the user's own address, then opens its page. Same rules as
+ * the zero-check hero's HTTP tab, through the same hook. No type chips: the
+ * other types sit behind "Other check types".
+ */
+function OnboardingQuickCheckForm({ org, isNext }: { org: string; isNext: boolean }) {
+  const { t } = useTranslation("dashboard");
+  const { user } = useAuth();
+  const quickCreate = useQuickCheckCreate(org, { surface: "checklist" });
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Derived once from the signed-in user's email, never re-applied: a user
+  // who clears the field keeps it cleared (as the hero does).
+  const [suggestion] = useState(() => suggestQuickTarget(user?.email));
+  const [value, setValue] = useState(() => suggestion ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const untouched = suggestion !== null && value === suggestion;
+
+  // No focus on mount: the card sits under the status tiles, and taking the
+  // focus would scroll a dashboard the user came to read.
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const outcome = await quickCreate.create("http", value, untouched ? "suggested" : "typed");
+    if (outcome.kind === "invalid") {
+      setError(t(`welcome.validation.${outcome.problem}.http`));
+      inputRef.current?.focus();
+      return;
+    }
+    if (outcome.kind === "failed") {
+      setError(outcome.message ?? t("welcome.unexpectedError"));
+      inputRef.current?.focus();
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="w-full basis-full space-y-2 sm:pl-9"
+      data-testid="onboarding-quick-form"
+    >
+      <label htmlFor={inputId} className="sr-only">
+        {t("onboarding.steps.check.inputLabel")}
+      </label>
+      <div className="flex gap-2">
+        <Input
+          id={inputId}
+          ref={inputRef}
+          // Not type="url": native validation shows an unlocalized bubble and
+          // blocks the submit handler; validateTarget does that job and lets
+          // a bare hostname through.
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder={t("onboarding.steps.check.placeholder")}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setError(null);
+          }}
+          onFocus={(e) => {
+            if (untouched) e.currentTarget.select();
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          disabled={quickCreate.isPending}
+          className="h-10 min-w-0 flex-1 bg-background"
+          data-testid="onboarding-quick-input"
+        />
+        <Button
+          type="submit"
+          // The card's single filled button while this step is the next one.
+          variant={isNext ? "default" : "outline"}
+          className="h-10 shrink-0"
+          disabled={quickCreate.isPending}
+          data-testid="onboarding-quick-submit"
+        >
+          {quickCreate.isPending ? (
+            <>
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
+              {t("onboarding.steps.check.submitting")}
+            </>
+          ) : (
+            t("onboarding.steps.check.submit")
+          )}
+        </Button>
+      </div>
+      {error ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-xs text-destructive"
+          data-testid="onboarding-quick-error"
+        >
+          {error}
+        </p>
+      ) : null}
+      {/* A plain link, as the hero's "full check editor" one: the editor's
+          route carries a long typed search. */}
+      <a
+        href={`${DASH_BASE}/orgs/${org}/checks/new`}
+        className="inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        data-testid="onboarding-quick-other-types"
+      >
+        {t("onboarding.steps.check.otherTypes")}
+      </a>
+    </form>
   );
 }
 

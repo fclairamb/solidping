@@ -63,8 +63,15 @@
     },
     "steps": {
       "check": {
-        "title": "Crie seu primeiro monitor",
-        "description": "Escolha algo para acompanhar — uma URL, um host, um certificado.",
+        "title": "Monitore algo seu",
+        "description": "Digite um endereço e o SolidPing começa a verificá-lo.",
+        "descriptionSamples_one": "O {{count}} monitor desta página é um exemplo. Digite um endereço seu e o SolidPing começa a verificá-lo.",
+        "descriptionSamples_other": "Os {{count}} monitores desta página são exemplos. Digite um endereço seu e o SolidPing começa a verificá-lo.",
+        "inputLabel": "Endereço a monitorar",
+        "placeholder": "https://example.com",
+        "submit": "Começar a monitorar",
+        "submitting": "Iniciando…",
+        "otherTypes": "Outros tipos de monitor",
         "cta": "Ver monitores"
       },
       "alerts": {

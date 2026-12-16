@@ -67,6 +67,12 @@ function serve(path: string, init?: { method?: string; body?: string }) {
     });
   }
   if (path.startsWith(`/api/v1/orgs/${ORG}/integrations`)) return Promise.resolve({ data: [] });
+  if (path === `/api/v1/orgs/${ORG}/checks/stats?with=counts`) {
+    return Promise.resolve({ total: 11, samples: 11 });
+  }
+  if (path === `/api/v1/orgs/${ORG}/checks` && init?.method === "POST") {
+    return Promise.resolve({ uid: "new-check", ...JSON.parse(init.body ?? "{}") });
+  }
   return Promise.reject(new Error(`unexpected ${path}`));
 }
 
@@ -76,11 +82,11 @@ function puts() {
     .map(([, init]) => JSON.parse((init as { body: string }).body));
 }
 
-function renderCard(onVisibleChange = vi.fn()) {
+function renderCard(onVisibleChange = vi.fn(), samples = 0) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <OnboardingChecklist org={ORG} onVisibleChange={onVisibleChange} />
+      <OnboardingChecklist org={ORG} samples={samples} onVisibleChange={onVisibleChange} />
     </QueryClientProvider>,
   );
   return onVisibleChange;
@@ -190,5 +196,102 @@ describe("OnboardingChecklist and the sidebar", () => {
       window.dispatchEvent(new Event("solidping:setup-guide-focus"));
     });
     expect(document.activeElement).toBe(title);
+  });
+});
+
+// Spec 2026-12-16-23: on an org holding only its first-boot samples, the check
+// step is open and its row is a one-field form.
+describe("OnboardingChecklist first row on an org holding only samples", () => {
+  beforeEach(() => {
+    stored = null;
+    doneIds = [];
+    mocks.apiFetch.mockReset().mockImplementation(serve);
+    mocks.navigate.mockReset().mockResolvedValue(undefined);
+    mocks.captureEvent.mockReset();
+    window.location.hash = "";
+  });
+  afterEach(cleanup);
+
+  function posts() {
+    return mocks.apiFetch.mock.calls.filter(
+      ([p, init]) => p === `/api/v1/orgs/${ORG}/checks` && (init as { method?: string })?.method === "POST",
+    );
+  }
+
+  it("shows the form, names the samples, and takes no focus", async () => {
+    renderCard(vi.fn(), 11);
+    const input = await screen.findByTestId("onboarding-quick-input");
+    expect(screen.getByTestId("onboarding-step-check").dataset.next).toBe("true");
+    expect(screen.getByTestId("onboarding-step-check-description").textContent).toBe(
+      "onboarding.steps.check.descriptionSamples",
+    );
+    expect(screen.queryByTestId("onboarding-step-check-cta")).toBeNull();
+    expect(screen.getByTestId("onboarding-quick-other-types").getAttribute("href")).toContain(
+      `/orgs/${ORG}/checks/new`,
+    );
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it("refuses an empty value with an announced message and the focus in the field", async () => {
+    renderCard();
+    const input = await screen.findByTestId("onboarding-quick-input");
+    fireEvent.click(screen.getByTestId("onboarding-quick-submit"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("welcome.validation.empty.http");
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(posts()).toHaveLength(0);
+
+    // Typing clears the message.
+    fireEvent.change(input, { target: { value: "a" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("creates an HTTP check on a bare hostname and opens its page", async () => {
+    renderCard();
+    const input = await screen.findByTestId("onboarding-quick-input");
+    fireEvent.change(input, { target: { value: "acme.com" } });
+    fireEvent.submit(screen.getByTestId("onboarding-quick-form"));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+    expect(JSON.parse((posts()[0][1] as { body: string }).body)).toEqual({
+      name: "HTTP — acme.com",
+      type: "http",
+      config: { url: "https://acme.com" },
+    });
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/orgs/$org/checks/$checkUid",
+      params: { org: ORG, checkUid: "new-check" },
+    });
+    expect(mocks.captureEvent).toHaveBeenCalledWith("quick_check_created", {
+      checkType: "http",
+      targetSource: "typed",
+      surface: "checklist",
+    });
+  });
+
+  it("shows the server's refusal", async () => {
+    mocks.apiFetch.mockImplementation((path: string, init?: { method?: string; body?: string }) =>
+      init?.method === "POST" && path === `/api/v1/orgs/${ORG}/checks`
+        ? Promise.reject(new ApiError("quota reached", "QUOTA", undefined, 422))
+        : serve(path, init),
+    );
+    renderCard();
+    const input = await screen.findByTestId("onboarding-quick-input");
+    fireEvent.change(input, { target: { value: "https://acme.com" } });
+    fireEvent.submit(screen.getByTestId("onboarding-quick-form"));
+    expect((await screen.findByRole("alert")).textContent).toBe("quota reached");
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing while the org has no check at all", async () => {
+    mocks.apiFetch.mockImplementation((path: string, init?: { method?: string; body?: string }) =>
+      path.startsWith(`/api/v1/orgs/${ORG}/checks/stats`)
+        ? Promise.resolve({ total: 0, samples: 0 })
+        : serve(path, init),
+    );
+    const onVisible = renderCard();
+    await waitFor(() => expect(onVisible).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByTestId("onboarding-checklist")).toBeNull();
   });
 });

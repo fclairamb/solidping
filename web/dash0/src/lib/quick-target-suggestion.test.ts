@@ -119,4 +119,14 @@ describe("suggestQuickTarget", () => {
     expect(suggestQuickTarget("alice@.acme.com")).toBeNull();
     expect(suggestQuickTarget("alice@acme.com.")).toBeNull();
   });
+
+  // Spec 2026-12-16-23: the seed administrator's domain is SolidPing's own.
+  it("returns null for the seed address admin@solidping.io", () => {
+    expect(suggestQuickTarget("admin@solidping.io")).toBeNull();
+    expect(suggestQuickTarget(" Admin@SolidPing.io ")).toBeNull();
+  });
+
+  it("still suggests the domain of an ordinary address", () => {
+    expect(suggestQuickTarget("alice@acme.com")).toBe("acme.com");
+  });
 });
