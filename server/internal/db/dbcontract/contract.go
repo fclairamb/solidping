@@ -75,6 +75,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"status_page_aggregates", runStatusPageAggregates},
 		{"status_page_aggregate_targets", runStatusPageAggregateTargets},
 		{"check_connections", runCheckConnections},
+		{"coverage_queries", runCoverageQueries},
 		{"incident_members", runIncidentMembers},
 		{"open_incident_flags", runOpenIncidentFlags},
 		{"incident_targets", runIncidentTargets},

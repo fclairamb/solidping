@@ -9430,6 +9430,17 @@ func (s *Service) GetLatestAppliedCheckVersion(ctx context.Context, checkUID str
 	return db.LatestAppliedCheckVersion(ctx, s.db, checkUID)
 }
 
+func (s *Service) ListCheckVersionsForPeriod(
+	ctx context.Context, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	return db.ListCheckVersionsForPeriod(ctx, s.db, orgUID, from, until)
+}
+
+// ListCheckChannelLinks returns every check-channel link of the org.
+func (s *Service) ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error) {
+	return db.ListCheckChannelLinks(ctx, s.db, orgUID)
+}
+
 func (s *Service) CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		return db.CreateCheckVersionProposal(ctx, tx, row)

@@ -3115,6 +3115,16 @@ func (m *mockDBService) IsEmailSuppressed(_ context.Context, _, _, _ string) (bo
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListCheckVersionsForPeriod(
+	_ context.Context, _ string, _, _ time.Time,
+) ([]*models.CheckVersion, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListCheckChannelLinks(_ context.Context, _ string) ([]*models.CheckConnection, error) {
+	panic("not implemented")
+}
+
 // Ensure mockDBService implements db.Service interface.
 var _ db.Service = (*mockDBService)(nil)
 

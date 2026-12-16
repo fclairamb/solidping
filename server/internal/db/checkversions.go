@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -566,4 +567,74 @@ func DecideCheckVersion(
 	}
 
 	return nil
+}
+
+// ListCheckVersionsForPeriod returns, per check of the org, the last applied
+// version created before from, then every applied version created in
+// [from, to), ordered by check UID and version.
+func ListCheckVersionsForPeriod(
+	ctx context.Context, idb bun.IDB, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	var before []*models.CheckVersion
+
+	latest := idb.NewSelect().
+		Table("check_versions").
+		ColumnExpr("check_uid AS last_check_uid").
+		ColumnExpr("MAX(version) AS last_version").
+		Where("organization_uid = ?", orgUID).
+		Where("status = ?", models.CheckVersionStatusApplied).
+		Where("created_at < ?", from.UTC()).
+		Group("check_uid")
+
+	err := idb.NewSelect().
+		Model(&before).
+		Join("JOIN (?) AS last ON last.last_check_uid = check_version.check_uid AND "+
+			"last.last_version = check_version.version", latest).
+		Where("check_version.organization_uid = ?", orgUID).
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing check versions before the period: %w", err)
+	}
+
+	var during []*models.CheckVersion
+
+	err = idb.NewSelect().
+		Model(&during).
+		Where("organization_uid = ?", orgUID).
+		Where("status = ?", models.CheckVersionStatusApplied).
+		Where("created_at >= ?", from.UTC()).
+		Where("created_at < ?", until.UTC()).
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing check versions of the period: %w", err)
+	}
+
+	all := append(before, during...)
+	sort.SliceStable(all, func(i, j int) bool {
+		if all[i].CheckUID != all[j].CheckUID {
+			return all[i].CheckUID < all[j].CheckUID
+		}
+
+		return all[i].Version < all[j].Version
+	})
+
+	return all, nil
+}
+
+// ListCheckChannelLinks returns every check-channel link of the org whose
+// channel is not deleted.
+func ListCheckChannelLinks(ctx context.Context, idb bun.IDB, orgUID string) ([]*models.CheckConnection, error) {
+	var links []*models.CheckConnection
+
+	err := idb.NewSelect().
+		Model(&links).
+		Join("JOIN integrations AS integ ON integ.uid = check_channel.integration_uid").
+		Where("check_channel.organization_uid = ?", orgUID).
+		Where("integ.deleted_at IS NULL").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing check channel links: %w", err)
+	}
+
+	return links, nil
 }

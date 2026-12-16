@@ -590,6 +590,13 @@ type Service interface {
 	GetCheckVersion(ctx context.Context, checkUID string, version int) (*models.CheckVersion, error)
 	// GetLatestAppliedCheckVersion returns nil when the check has no version.
 	GetLatestAppliedCheckVersion(ctx context.Context, checkUID string) (*models.CheckVersion, error)
+	// ListCheckVersionsForPeriod returns, for every check of the org, its last
+	// applied version created before from and every applied version created in
+	// [from, to), ordered by check UID then version. One query for the whole
+	// org: the monitoring coverage report reads the enabled history from it.
+	ListCheckVersionsForPeriod(
+		ctx context.Context, orgUID string, from, to time.Time,
+	) ([]*models.CheckVersion, error)
 	CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error
 	// DecideCheckVersion returns ErrCheckVersionNotProposed when the row is
 	// not a pending proposal.
@@ -1299,6 +1306,9 @@ type Service interface {
 	CreateCheckConnection(ctx context.Context, conn *models.CheckConnection) error
 	DeleteCheckConnection(ctx context.Context, checkUID, connectionUID string) error
 	ListChannelsForCheck(ctx context.Context, checkUID string) ([]*models.Integration, error)
+	// ListCheckChannelLinks returns every check-channel link of the org (live
+	// channels only), so a caller can map all checks to their channels at once.
+	ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error)
 	SetCheckConnections(ctx context.Context, checkUID string, connectionUIDs []string) error
 	ListDefaultChannels(ctx context.Context, orgUID string) ([]*models.Integration, error)
 	UpdateCheckConnection(ctx context.Context, checkUID, connectionUID string, update *models.CheckConnectionUpdate) error
