@@ -212,6 +212,37 @@ Get organization settings. Auth: required
 ### PATCH /api/v1/orgs/:org/settings
 Update organization settings. Auth: required (admin)
 
+### GET /api/v1/orgs/:org/onboarding
+How far the organization is through the getting-started guide. Auth: required
+(any member, viewer included).
+
+```json
+{
+  "steps": [
+    { "id": "check", "done": true },
+    { "id": "alerts", "done": false },
+    { "id": "report", "done": false },
+    { "id": "statusPage", "done": true },
+    { "id": "team", "done": false }
+  ],
+  "doneCount": 2,
+  "totalCount": 5
+}
+```
+
+`steps` is in display order. Every step is derived from the resources that
+exist, nothing is stored per step:
+
+| Step | Done when |
+|---|---|
+| `check` | the organization has a check (not deleted, not internal) |
+| `alerts` | an enabled integration can notify (a Freebox or Kubernetes data source does not count) |
+| `report` | a report schedule is enabled |
+| `statusPage` | the organization has a status page |
+| `team` | more than one member, or a pending invitation (counted only for an admin or above, who may list them; expired ones never count) |
+
+The list of ids is open: a client must ignore an id it does not know.
+
 ## Organization Parameters
 
 The values a config-as-code manifest references as `${param:KEY}` (spec
