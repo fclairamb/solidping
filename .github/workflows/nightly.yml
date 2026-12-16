@@ -121,7 +121,7 @@ jobs:
         run: |
           set -o pipefail
           go test -count=1 -p 1 -tags slowtests -v \
-            ./internal/checkers/... ./internal/tlsedge/... 2>&1 \
+            ./internal/checkers/... ./internal/tlsedge/... ./internal/notifications/... 2>&1 \
             | tee "$RUNNER_TEMP/slowtests.log"
 
       # Same reasoning as the backend-postgres guard in ci.yml: these suites

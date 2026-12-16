@@ -445,7 +445,7 @@ test-postgres: ## Run the backend tests against Postgres (non-short, ~13 min)
 test-slow: ## Run the slowtests layer (live network + Docker; nightly in CI)
 	@echo "Running the slowtests layer (needs the public internet and a Docker daemon)..."
 	@cd $(BACK_DIR) && go test -count=1 -p 1 -tags slowtests -v \
-		./internal/checkers/... ./internal/tlsedge/...
+		./internal/checkers/... ./internal/tlsedge/... ./internal/notifications/...
 	@echo "Slow test layer complete"
 
 test-scenario: ## Run full-pipeline scenario tests (requires Docker / embedded Postgres)

@@ -177,3 +177,30 @@ func TestUpdateConnectionSettingsAcceptsCapturedMSTeamsOverride(t *testing.T) {
 			Settings: models.JSONMap{"conversation_id": "19:captured-channel"},
 		}))
 }
+
+// TestBindingRejectsOTLPLogs: an OTLP logs integration only streams the audit
+// trail and is never an incident channel of a check (spec 2026-12-16-05).
+func TestBindingRejectsOTLPLogs(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	otlp := models.NewIntegration("", models.ConnectionTypeOTLPLogs, "Collector")
+	ctx, svc, org, check := testSetup(t, otlp)
+
+	r.ErrorIs(svc.AddChannel(ctx, org.Slug, check.UID, otlp.UID), checkchannels.ErrNotNotifyCapable)
+	r.ErrorIs(svc.SetChannels(ctx, org.Slug, check.UID, checkchannels.SetConnectionsRequest{
+		ConnectionUIDs: []string{otlp.UID},
+	}), checkchannels.ErrNotNotifyCapable)
+}
+
+// TestBindingRejectsSyslog: a syslog integration only streams the audit
+// trail and is never an incident channel of a check (spec 2026-12-16-06).
+func TestBindingRejectsSyslog(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	siem := models.NewIntegration("", models.ConnectionTypeSyslog, "SIEM")
+	ctx, svc, org, check := testSetup(t, siem)
+
+	r.ErrorIs(svc.AddChannel(ctx, org.Slug, check.UID, siem.UID), checkchannels.ErrNotNotifyCapable)
+}

@@ -211,6 +211,8 @@ export default async function globalSetup(): Promise<void> {
         // failure that looks like a product regression in the wand.
         SP_SERVER_RATE_LIMITING_REQUESTS_PER_MINUTE: "0",
         SP_SERVER_RATE_LIMITING_MAX_CONCURRENT: "0",
+        // Audit stream sweep every 2 s instead of 30 s (audit-stream-webhook.spec.ts).
+        SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s",
         // Self-registration is off unless auth.registration_email_pattern is
         // set, and systemconfig applies its DB overlay ONCE at process boot —
         // PUT-ing the parameter at runtime does not take effect. Specs driving

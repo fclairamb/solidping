@@ -21,7 +21,8 @@
     "notifications": "通知",
     "activation": "上手进度",
     "usage": "使用情况",
-    "regions": "区域"
+    "regions": "区域",
+    "auditStreams": "审计流"
   },
   "tabGroups": {
     "general": "常规",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "新的用户支持消息",
       "userRegistered": "新用户注册",
-      "smsDestinationProbing": "可疑短信发送"
+      "smsDestinationProbing": "可疑短信发送",
+      "auditStreamFailing": "服务器级审计流投递失败"
     },
     "noRoutes": "没有通知方式，此管理员必须先添加一种方式才能收到投递",
     "noRoutesSelf": "没有通知方式，请在你的通知页面设置一个",
@@ -703,5 +705,18 @@
         "duplicateSlug": "两个区域的 slug 相同。"
       }
     }
+  },
+  "auditStreams": {
+    "description": "服务器级审计流会把所有组织的审计事件发送到运维方的收集器。它们通过环境变量配置；本页显示其状态。",
+    "emptyTitle": "未配置服务器级审计流。",
+    "emptyHelp": "设置 SP_OTEL_AUDIT_ENABLED 或 SP_AUDIT_SYSLOG_HOST，即可将所有组织的审计事件发送到同一个收集器。",
+    "docsLink": "如何配置",
+    "sinks": {
+      "otlp": "OpenTelemetry（OTLP 日志）",
+      "syslog": "Syslog"
+    },
+    "retry": "立即重试",
+    "retryQueued": "将在几秒钟后重新尝试投递。",
+    "actionFailed": "操作失败。"
   }
 }

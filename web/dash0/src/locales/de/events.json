@@ -74,6 +74,12 @@
     "integration.created": "Integration erstellt",
     "integration.updated": "Integration aktualisiert",
     "integration.deleted": "Integration gelöscht",
+    "integration.audit_stream.enabled": "Audit-Stream aktiviert",
+    "integration.audit_stream.updated": "Audit-Stream aktualisiert",
+    "integration.audit_stream.disabled": "Audit-Stream deaktiviert",
+    "integration.audit_stream.skipped": "Audit-Ereignisse übersprungen",
+    "integration.audit_stream.failing": "Audit-Stream fehlerhaft",
+    "integration.audit_stream.recovered": "Audit-Stream wiederhergestellt",
     "escalation_policy.created": "Eskalationsrichtlinie erstellt",
     "escalation_policy.updated": "Eskalationsrichtlinie aktualisiert",
     "escalation_policy.deleted": "Eskalationsrichtlinie gelöscht",
@@ -222,6 +228,10 @@
       "csv": "CSV-Datei",
       "ndjson": "NDJSON-Datei",
       "error": "Der Export ist fehlgeschlagen"
+    },
+    "stream": {
+      "link": "Diese Ereignisse in Echtzeit an Ihr SIEM senden",
+      "docs": "Dokumentation lesen"
     }
   }
 }

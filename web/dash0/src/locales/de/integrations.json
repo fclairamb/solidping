@@ -6,6 +6,8 @@
   "newSubtitle": "Wählen Sie den zu konfigurierenden Integrationstyp.",
   "groupNotify": "Benachrichtigungskanäle",
   "groupSource": "Datenquellen",
+  "groupAudit": "Ziele für das Audit-Protokoll",
+  "groupAuditHelp": "Wohin das Audit-Protokoll der Organisation gestreamt wird. Auch ein Webhook kann Audit-Ereignisse empfangen: Aktivieren Sie „Audit-Ereignisse“ in seinem Formular.",
   "newFormSubtitle": "Konfigurieren Sie den Kanal und speichern Sie.",
   "editTitle": "Kanal bearbeiten",
   "editSubtitle": "Geheime Werte werden verschlüsselt gespeichert; Aktualisierungen ersetzen den gespeicherten Wert.",
@@ -257,6 +259,55 @@
       "title": "Dies ist eine {{label}}-Webhook-URL",
       "body": "Ein generischer Webhook kann an diesen Endpunkt nicht zustellen: Er lehnt das SolidPing-Format ab. Verwenden Sie stattdessen die {{label}}-Integration.",
       "link": "{{label}}-Formular öffnen"
+    },
+    "headers": {
+      "title": "Request-Header",
+      "help": "Werden mit jeder Zustellung gesendet. Ein geheimer Header wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "name": "Header-Name",
+      "namePlaceholder": "Header-Name",
+      "value": "Header-Wert",
+      "valuePlaceholder": "Wert",
+      "storedPlaceholder": "Gespeichert, zum Ersetzen eingeben",
+      "storedTitle": "Ein Wert ist gespeichert. Leer lassen, um ihn zu behalten.",
+      "secret": "Geheim",
+      "remove": "Header {{name}} entfernen",
+      "add": "Header hinzufügen",
+      "signingRefused": "{{name}} wird von der Signatur gesetzt und kann nicht überschrieben werden.",
+      "duplicate": "{{name}} ist bereits aufgeführt.",
+      "reservedRefused": "{{name}} wird von SolidPing gesetzt und kann nicht überschrieben werden."
+    },
+    "otlp": {
+      "url": "Endpunkt-URL",
+      "urlHint": "Endet meist auf /v1/logs. Wird unverändert verwendet: Es wird kein Pfad angehängt.",
+      "advanced": "Erweitert",
+      "compression": "Komprimierung",
+      "compressionGzip": "gzip (empfohlen)",
+      "compressionNone": "Keine",
+      "serviceName": "Dienstname",
+      "serviceNameHint": "Der service.name der Einträge. Standard: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Port",
+      "transport": "Transport",
+      "transportTLS": "TLS (empfohlen)",
+      "transportTCP": "TCP ohne Verschlüsselung",
+      "cleartextWarning": "Ohne TLS werden Audit-Ereignisse unverschlüsselt übertragen. Nur in einem privaten Netzwerk verwenden.",
+      "caCertificate": "CA-Zertifikat (PEM)",
+      "caCertificateHint": "Leer lassen, um den System-Zertifizierungsstellen zu vertrauen. Wenn gesetzt, ersetzt es diese für dieses Ziel.",
+      "clientCertificate": "Client-Zertifikat (PEM, für mutual TLS)",
+      "clientKey": "Privater Client-Schlüssel (PEM)",
+      "clientKeyStored": "Gespeichert, leer lassen zum Beibehalten",
+      "advanced": "Erweitert",
+      "serverName": "Servername",
+      "serverNameHint": "Der im Zertifikat des Empfängers geprüfte Name. Standard: der Host.",
+      "framing": "Framing",
+      "framingOctet": "Octet Counting (RFC 6587, empfohlen)",
+      "framingNewline": "Eine Nachricht pro Zeile",
+      "facility": "Facility",
+      "appName": "App-Name",
+      "hostname": "Hostname",
+      "preview": "Der Empfänger erhält Zeilen wie diese"
     }
   },
   "freebox": {
@@ -322,7 +373,9 @@
     "webpush": "Browser-Benachrichtigungen auf abonnierten Geräten empfangen",
     "kubernetes": "Replikat-Gesundheit von Kubernetes-Workloads überwachen (Deployments, ReplicaSets)",
     "msteams-bot": "Bidirektionaler Teams-Bot: Alarme, @Mention-Befehle und gebündelte Vorfall-Updates",
-    "a2a": "Vorfälle an einen KI-Agenten übergeben, der sie untersucht"
+    "a2a": "Vorfälle an einen KI-Agenten übergeben, der sie untersucht",
+    "otlp-logs": "Das Audit-Protokoll als OpenTelemetry-Logs streamen (Grafana, Datadog, Elastic, jeder Collector)",
+    "syslog": "Das Audit-Protokoll als Syslog an ein lokales SIEM senden (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS & Anrufe",
@@ -479,8 +532,61 @@
   "lastError": {
     "badge": "Letzte Zustellung fehlgeschlagen",
     "title": "Die letzte Benachrichtigung konnte nicht zugestellt werden",
-    "status": ", HTTP-Status {{code}}"
+    "status": ", HTTP-Status {{code}}",
+    "titleAuditStream": "Audit-Ereignisse werden nicht zugestellt"
   },
   "adminOnlyNote": "Nur Administratoren der Organisation können Integrationen hinzufügen, ändern oder löschen.",
-  "disabledOnServer": "Auf diesem Server deaktiviert"
+  "disabledOnServer": "Auf diesem Server deaktiviert",
+  "auditStream": {
+    "panel": {
+      "title": "Audit-Ereignisse senden",
+      "help": "Jede Anmeldung, Mitgliedschafts-, Token- und Konfigurationsänderung dieser Organisation wird an diesen Endpunkt gesendet. Nach einem Ausfall wird die Zustellung dort fortgesetzt, wo sie aufgehört hat.",
+      "helpWebhook": "Jede Anmeldung, Mitgliedschafts-, Token- und Konfigurationsänderung dieser Organisation wird an diesen Endpunkt gesendet, signiert wie die anderen Zustellungen. Nach einem Ausfall wird die Zustellung dort fortgesetzt, wo sie aufgehört hat.",
+      "disableConfirm": "Ab jetzt erfasste Ereignisse werden nicht gesendet. Ein späteres Wiedereinschalten sendet sie nicht nach.",
+      "disableYes": "Ausschalten",
+      "disableNo": "Eingeschaltet lassen",
+      "groups": {
+        "security": "Sicherheit und Konfiguration",
+        "operations": "Betrieb"
+      },
+      "selectAll": "Alle auswählen",
+      "selectNone": "Keine auswählen",
+      "noneSelected": "Wählen Sie mindestens eine Kategorie oder schalten Sie die Audit-Ereignisse aus.",
+      "bothNote": "Diese Integration empfängt auch Vorfallbenachrichtigungen. Audit-Zustellungen haben einen Typ, der mit audit. beginnt."
+    },
+    "status": {
+      "title": "Zustellung der Audit-Ereignisse",
+      "states": {
+        "active": "Wird zugestellt",
+        "failing": "Fehlerhaft",
+        "paused": "Pausiert",
+        "stopping": "Wird beendet",
+        "off": "Aus"
+      },
+      "pausedIntegrationDisabled": "Pausiert: Diese Integration ist deaktiviert.",
+      "pausedTypeDisabled": "Pausiert: Dieser Integrationstyp ist auf diesem Server deaktiviert.",
+      "pausedResume": "Wartende Ereignisse werden gesendet, sobald sie wieder aktiviert ist.",
+      "stoppingHelp": "Die Audit-Ereignisse werden ausgeschaltet: Die Ereignisse bis zu dieser Änderung werden noch zugestellt.",
+      "offHelp": "Audit-Ereignisse sind aus. Senden Sie ein Testereignis, um zu sehen, wie eine Zustellung aussieht.",
+      "lastEvent": "Letztes zugestelltes Ereignis",
+      "never": "Nie",
+      "waiting": "Wartend",
+      "oldest": "ältestes",
+      "httpStatus": "HTTP-Status",
+      "stoppedOn": "Angehalten bei",
+      "failingSince": "Fehlerhaft seit",
+      "attempts": "Versuche",
+      "nextAttempt": "Nächster Versuch",
+      "test": "Testereignis senden",
+      "retry": "Jetzt erneut versuchen",
+      "skip": "Wartende Ereignisse überspringen",
+      "retryQueued": "Die Zustellung wird in wenigen Sekunden erneut versucht.",
+      "skipped": "Wartende Ereignisse übersprungen.",
+      "actionFailed": "Die Aktion ist fehlgeschlagen.",
+      "skipTitle": "Wartende Ereignisse überspringen?",
+      "skipBody": "Ereignisse, die nie zugestellt werden: {{countLabel}}. Das Überspringen wird im Audit-Log festgehalten und an den Empfänger gesendet."
+    },
+    "badge": "Audit-Stream",
+    "badgeTitle": "Audit-Ereignisse werden an diese Integration gesendet"
+  }
 }

@@ -30,6 +30,9 @@ type Provider struct {
 	tracerProvider *sdktrace.TracerProvider
 	meterProvider  *sdkmetric.MeterProvider
 	loggerProvider *sdklog.LoggerProvider
+	// auditProvider exports the audit records of the server-wide stream
+	// (otel.audit.enabled). Never attached to slog.
+	auditProvider *sdklog.LoggerProvider
 }
 
 // NewProvider creates a new OTel provider from config.
@@ -38,7 +41,9 @@ func NewProvider(cfg config.OTelConfig) *Provider {
 }
 
 // Start initializes all configured OTel providers.
-// Returns the LoggerProvider (nil if logs are disabled).
+// Returns the LoggerProvider of the application logs (nil if logs are
+// disabled): the caller bridges slog to it. The audit provider is separate
+// (AuditLoggerProvider) and never returned here.
 func (p *Provider) Start(ctx context.Context) (
 	*sdklog.LoggerProvider, error,
 ) {
@@ -75,12 +80,19 @@ func (p *Provider) Start(ctx context.Context) (
 		}
 	}
 
+	if p.cfg.Audit.Enabled {
+		if err := p.initAuditLogger(ctx, res); err != nil {
+			return nil, err
+		}
+	}
+
 	slog.InfoContext(ctx, "OpenTelemetry initialized",
 		"endpoint", p.cfg.Endpoint,
 		"protocol", p.cfg.Protocol,
 		"traces", p.cfg.Traces,
 		"metrics", p.cfg.Metrics,
 		"logs", p.cfg.Logs,
+		"audit", p.cfg.Audit.Enabled,
 	)
 
 	return p.loggerProvider, nil
@@ -103,6 +115,12 @@ func (p *Provider) Shutdown(ctx context.Context) {
 	if p.loggerProvider != nil {
 		if err := p.loggerProvider.Shutdown(ctx); err != nil {
 			slog.ErrorContext(ctx, "OTel logger shutdown", "error", err)
+		}
+	}
+
+	if p.auditProvider != nil {
+		if err := p.auditProvider.Shutdown(ctx); err != nil {
+			slog.ErrorContext(ctx, "OTel audit logger shutdown", "error", err)
 		}
 	}
 }

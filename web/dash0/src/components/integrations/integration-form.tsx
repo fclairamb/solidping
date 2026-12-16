@@ -73,6 +73,7 @@ import {
   useDeleteIntegrationIdentity,
   useResolveA2ACard,
   type A2ACardResult,
+  canNotify,
 } from "@/api/hooks";
 import { useDiscordBotEnabled } from "@/api/public-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -80,6 +81,33 @@ import { WebPushEnableButton } from "@/components/notifications/WebPushEnableBut
 import { deriveDeviceLabel } from "@/lib/browser-detection";
 import { SecretText } from "@/components/ui/secret-text";
 import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
+import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";
+import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";
+import {
+  auditStreamFormValue,
+  canStreamAudit,
+  enableAuditStream,
+  isAuditDestination,
+  isAuditStreamValid,
+  type AuditStreamFormValue,
+} from "@/lib/audit-stream";
+import {
+  SYSLOG_DEFAULT_APP_NAME,
+  SYSLOG_DEFAULT_FACILITY,
+  SYSLOG_FACILITIES,
+  syslogDefaultPort,
+  syslogPreview,
+  syslogTransport,
+  withSyslogTransport,
+  type SyslogTransport,
+} from "@/lib/syslog";
+import {
+  headerRowErrors,
+  headerRowsFromSettings,
+  splitHeaderRows,
+  type HeaderPolicy,
+  type WebhookHeaderRow,
+} from "@/lib/webhook-headers";
 
 export interface IntegrationFormState {
   name: string;
@@ -93,6 +121,12 @@ export interface IntegrationFormState {
    * caller can block Save/Create until every address is fixed.
    */
   isValid?: boolean;
+  /**
+   * The "Audit events" panel (spec 2026-12-16-03): the top-level
+   * `auditStream` field of the request, not a settings key. Undefined for a
+   * type that cannot stream.
+   */
+  auditStream?: AuditStreamFormValue;
 }
 
 interface IntegrationFormProps {
@@ -112,20 +146,28 @@ interface IntegrationFormProps {
    * there are unsaved edits. Defaults to true (e.g. the create flow).
    */
   canTest?: boolean;
+  /**
+   * Whether the viewer may change the integration (org admin or owner). The
+   * "Audit events" panel is shown to them only.
+   */
+  canManage?: boolean;
 }
 
 // IntegrationForm is the type-dispatched edit surface. Common fields render
 // once; a per-type panel slots in below for the channel-specific
 // settings. Each panel keeps its own narrow shape — no anything-goes
 // JSON editor.
-export function IntegrationForm({ type, initial, initialName, initialSettings, onChange, org, channelUid, canTest = true }: IntegrationFormProps) {
+export function IntegrationForm({ type, initial, initialName, initialSettings, onChange, org, channelUid, canTest = true, canManage = false }: IntegrationFormProps) {
   const { t } = useTranslation("integrations");
   const [name, setName] = useState(initial?.name || initialName || "");
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
   // Create flow (initial === null) starts enabled: most users setting up a
   // notification channel want it wired into new checks by default. Edit flows
   // pass a real `initial`, so the stored value is respected.
-  const [isDefault, setIsDefault] = useState(initial?.isDefault ?? true);
+  // A type that cannot notify (an audit log destination) is never a default
+  // channel of new checks: the API refuses it.
+  const notifies = canNotify(type);
+  const [isDefault, setIsDefault] = useState(initial?.isDefault ?? notifies);
   const [settings, setSettings] = useState<Record<string, unknown>>(
     initial?.settings || initialSettings || {},
   );
@@ -136,6 +178,25 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
     setSettings(initial?.settings ?? {});
   }, [initial]);
 
+  const streams = canStreamAudit(type);
+  // An audit log destination exists only to stream: its switch starts on.
+  const initialStream = (from?: Integration | null) =>
+    !from && isAuditDestination(type)
+      ? enableAuditStream(auditStreamFormValue(undefined))
+      : auditStreamFormValue(from?.auditStream);
+  const [auditStream, setAuditStream] = useState<AuditStreamFormValue>(() =>
+    initialStream(initial),
+  );
+  // A save refetches the integration: start again from the stored stream.
+  const [streamSource, setStreamSource] = useState(initial);
+  if (streamSource !== initial) {
+    setStreamSource(initial);
+    setAuditStream(initialStream(initial));
+  }
+  // The webhook header editor reports a refused row (a signing header, a
+  // duplicate name) here so Save stays blocked until it is fixed.
+  const [headersValid, setHeadersValid] = useState(true);
+
   // Per-type client-side validity. Only the email panel has any today: every
   // stored recipient must pass isValidEmail. Other types have nothing to
   // validate client-side, so they're always valid.
@@ -144,11 +205,22 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
       ? (Array.isArray(settings.to) ? (settings.to as unknown[]) : []).every(
           (v) => typeof v === "string" && isValidEmail(v),
         )
-      : true;
+      : headersValid &&
+        (!streams || isAuditStreamValid(auditStream)) &&
+        // A syslog destination needs its receiver.
+        (type !== "syslog" || (typeof settings.host === "string" && settings.host.trim() !== ""));
+  const streamState = streams ? auditStream : undefined;
 
   useEffect(() => {
-    onChange({ name, enabled, isDefault, settings, isValid });
-  }, [name, enabled, isDefault, settings, isValid, onChange]);
+    onChange({
+      name,
+      enabled,
+      isDefault: notifies && isDefault,
+      settings,
+      isValid,
+      auditStream: streamState,
+    });
+  }, [name, enabled, isDefault, notifies, settings, isValid, streamState, onChange]);
 
   return (
     <div className="space-y-4">
@@ -173,7 +245,18 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
         privateKeys={initial?.settingsPrivateKeys}
         canTest={canTest}
         savedSettings={initial?.settings}
+        secretHeaderNames={initial?.secretHeaderNames}
+        onHeadersValidChange={setHeadersValid}
       />
+
+      {streams && canManage && (
+        <AuditStreamPanel
+          type={type}
+          value={auditStream}
+          onChange={setAuditStream}
+          savedEnabled={initial?.auditStream?.enabled ?? false}
+        />
+      )}
 
       <div className="flex items-center justify-between rounded border p-3">
         <div>
@@ -187,30 +270,34 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
         <Switch id="ch-enabled" checked={enabled} onCheckedChange={setEnabled} />
       </div>
 
-      <div className="flex items-center justify-between rounded border p-3">
-        <div>
-          <Label htmlFor="ch-default" className="font-medium">
-            {t("form.default", "Default for new checks")}
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "form.defaultHelp",
-              "Pre-checked when creating a new check. Existing checks are unaffected.",
-            )}
-          </p>
+      {notifies && (
+        <div className="flex items-center justify-between rounded border p-3">
+          <div>
+            <Label htmlFor="ch-default" className="font-medium">
+              {t("form.default", "Default for new checks")}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.defaultHelp",
+                "Pre-checked when creating a new check. Existing checks are unaffected.",
+              )}
+            </p>
+          </div>
+          <Switch
+            id="ch-default"
+            checked={isDefault}
+            onCheckedChange={setIsDefault}
+          />
         </div>
-        <Switch
-          id="ch-default"
-          checked={isDefault}
-          onCheckedChange={setIsDefault}
-        />
-      </div>
+      )}
 
       {/* Test delivery — available on every notifiable integration once it
-          exists (channelUid present). Data sources (Freebox, Kubernetes) are
-          not notification targets: Freebox has nothing to test, and Kubernetes
-          has its own "test connection" probe inside its panel. */}
-      {channelUid && type !== "freebox" && type !== "kubernetes" && type !== "a2a" && (
+          exists (channelUid present). Data sources (Freebox, Kubernetes) and
+          audit log destinations (OTLP logs) are not notification targets:
+          Freebox has nothing to test, Kubernetes has its own "test connection"
+          probe inside its panel, and an audit destination has "Send a test
+          event" on its audit stream card. */}
+      {channelUid && notifies && type !== "a2a" && (
         <TestNotificationSection
           org={org}
           channelUid={channelUid}
@@ -352,9 +439,13 @@ interface PerTypePanelProps {
   canTest?: boolean;
   /** Settings as stored on the server (undefined on create). */
   savedSettings?: Record<string, unknown>;
+  /** Names of the sealed webhook headers (secretHeaderNames). */
+  secretHeaderNames?: string[];
+  /** The webhook header editor reports whether its rows can be saved. */
+  onHeadersValidChange?: (valid: boolean) => void;
 }
 
-function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, canTest, savedSettings }: PerTypePanelProps) {
+function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, canTest, savedSettings, secretHeaderNames, onHeadersValidChange }: PerTypePanelProps) {
   const { t } = useTranslation("integrations");
 
   const update = (key: string, value: unknown) =>
@@ -377,7 +468,26 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
               channelUid={channelUid}
             />
           )}
+          <WebhookHeadersPanel
+            settings={settings}
+            onChange={onChange}
+            savedSettings={savedSettings}
+            secretHeaderNames={secretHeaderNames}
+            onValidChange={onHeadersValidChange}
+          />
         </div>
+      );
+    case "syslog":
+      return <SyslogPanel settings={settings} onChange={onChange} privateKeys={privateKeys} />;
+    case "otlp-logs":
+      return (
+        <OTLPLogsPanel
+          settings={settings}
+          onChange={onChange}
+          savedSettings={savedSettings}
+          secretHeaderNames={secretHeaderNames}
+          onHeadersValidChange={onHeadersValidChange}
+        />
       );
     case "discord":
       return (
@@ -1453,6 +1563,337 @@ function WebPushChannelPanel({ settings, onChange, org, isEdit: _isEdit }: WebPu
           data-testid="webpush-subscribe-button"
         />
       )}
+    </div>
+  );
+}
+
+// ---- Webhook request headers panel ----
+
+interface WebhookHeadersPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  savedSettings?: Record<string, unknown>;
+  secretHeaderNames?: string[];
+  onValidChange?: (valid: boolean) => void;
+  /** Which headers the sender owns (default: the webhook signing headers). */
+  policy?: HeaderPolicy;
+}
+
+// WebhookHeadersPanel writes the header rows to settings.headers and, for the
+// rows marked "Secret", to settings.secretHeaders (sealed at rest, returned by
+// name only). The settings_drift_test.go guard reads the update() calls below.
+function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNames, onValidChange, policy = "webhook" }: WebhookHeadersPanelProps) {
+  const [rows, setRows] = useState<WebhookHeaderRow[]>(() =>
+    headerRowsFromSettings(savedSettings, secretHeaderNames),
+  );
+  // A save refetches the integration: start again from what is stored.
+  const [source, setSource] = useState({ savedSettings, secretHeaderNames });
+  if (source.savedSettings !== savedSettings || source.secretHeaderNames !== secretHeaderNames) {
+    setSource({ savedSettings, secretHeaderNames });
+    setRows(headerRowsFromSettings(savedSettings, secretHeaderNames));
+  }
+
+  const valid = headerRowErrors(rows, policy).every((e) => e === undefined);
+  useEffect(() => {
+    onValidChange?.(valid);
+  }, [valid, onValidChange]);
+
+  const apply = (next: WebhookHeaderRow[]) => {
+    setRows(next);
+    const split = splitHeaderRows(next, {
+      headers: savedSettings?.headers,
+      secretHeaderNames,
+    });
+    let out = { ...settings };
+    const update = (key: string, value: unknown) => {
+      out = { ...out, [key]: value };
+    };
+    update("headers", split.headers);
+    update("secretHeaders", split.secretHeaders);
+    onChange(out);
+  };
+
+  return <WebhookHeadersEditor rows={rows} onChange={apply} policy={policy} />;
+}
+
+// ---- OpenTelemetry (OTLP logs) panel ----
+
+interface OTLPLogsPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  savedSettings?: Record<string, unknown>;
+  secretHeaderNames?: string[];
+  onHeadersValidChange?: (valid: boolean) => void;
+}
+
+// OTLPLogsPanel configures an audit log destination that receives the audit
+// trail as OTLP/HTTP logs (spec 2026-12-16-05): the logs endpoint, used as is,
+// the request headers (the vendor API key goes in a secret one), and under
+// "Advanced" the compression and the service.name of the records.
+function OTLPLogsPanel({ settings, onChange, savedSettings, secretHeaderNames, onHeadersValidChange }: OTLPLogsPanelProps) {
+  const { t } = useTranslation("integrations");
+  const update = (key: string, value: unknown) =>
+    onChange({ ...settings, [key]: value });
+
+  return (
+    <div className="space-y-3" data-testid="otlp-logs-panel">
+      <div className="space-y-1">
+        <UrlPanel
+          label={t("form.otlp.url")}
+          value={(settings.url as string) || ""}
+          onChange={(v) => update("url", v)}
+          placeholder="https://otel-collector.acme.com:4318/v1/logs"
+        />
+        <p className="text-xs text-muted-foreground" data-testid="otlp-url-hint">
+          {t("form.otlp.urlHint")}
+        </p>
+      </div>
+      <WebhookHeadersPanel
+        settings={settings}
+        onChange={onChange}
+        savedSettings={savedSettings}
+        secretHeaderNames={secretHeaderNames}
+        onValidChange={onHeadersValidChange}
+        policy="otlp-logs"
+      />
+      <details className="rounded border p-3" data-testid="otlp-advanced">
+        <summary className="cursor-pointer text-sm font-medium" data-testid="otlp-advanced-toggle">
+          {t("form.otlp.advanced")}
+        </summary>
+        <div className="mt-3 space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="ch-otlp-compression">{t("form.otlp.compression")}</Label>
+            <Select
+              value={(settings.compression as string) || "gzip"}
+              onValueChange={(v) => update("compression", v)}
+            >
+              <SelectTrigger id="ch-otlp-compression" data-testid="ch-otlp-compression">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gzip">{t("form.otlp.compressionGzip")}</SelectItem>
+                <SelectItem value="none">{t("form.otlp.compressionNone")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-otlp-service-name">{t("form.otlp.serviceName")}</Label>
+            <Input
+              id="ch-otlp-service-name"
+              data-testid="ch-otlp-service-name"
+              value={(settings.serviceName as string) || ""}
+              placeholder="solidping-audit"
+              onChange={(e) => update("serviceName", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t("form.otlp.serviceNameHint")}</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+// ---- Syslog (TCP / TLS) panel ----
+
+interface SyslogPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  privateKeys?: string[];
+}
+
+// SyslogPanel configures an audit log destination that receives the audit
+// trail as RFC 5424 syslog over TLS or plain TCP (spec 2026-12-16-06): the
+// receiver, the transport, the certificates of TLS (the client key is sealed
+// and never shown back), the message header fields under "Advanced", and a
+// preview of the line the receiver gets.
+function SyslogPanel({ settings, onChange, privateKeys }: SyslogPanelProps) {
+  const { t } = useTranslation("integrations");
+  const update = (key: string, value: unknown) => {
+    const next: Record<string, unknown> = { ...settings, [key]: value };
+    if (value === undefined) delete next[key];
+    onChange(next);
+  };
+  const transport = syslogTransport(settings);
+  const keyStored = privateKeys?.includes("clientKey") ?? false;
+  const str = (key: string) => (typeof settings[key] === "string" ? (settings[key] as string) : "");
+  const port = settings.port;
+  const facility =
+    typeof settings.facility === "string" && settings.facility !== "" ? settings.facility : SYSLOG_DEFAULT_FACILITY;
+  const preview = syslogPreview(settings, typeof window === "undefined" ? "" : window.location.hostname);
+
+  return (
+    <div className="space-y-3" data-testid="syslog-panel">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem]">
+        <div className="space-y-2">
+          <Label htmlFor="ch-syslog-host">{t("form.syslog.host")}</Label>
+          <Input
+            id="ch-syslog-host"
+            data-testid="ch-syslog-host"
+            value={str("host")}
+            placeholder="siem.acme.com"
+            onChange={(e) => update("host", e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ch-syslog-port">{t("form.syslog.port")}</Label>
+          <Input
+            id="ch-syslog-port"
+            data-testid="ch-syslog-port"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            value={typeof port === "number" || typeof port === "string" ? String(port) : ""}
+            placeholder={String(syslogDefaultPort(transport))}
+            onChange={(e) => update("port", e.target.value === "" ? undefined : Number(e.target.value))}
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="ch-syslog-transport">{t("form.syslog.transport")}</Label>
+        <Select
+          value={transport}
+          onValueChange={(v) => onChange(withSyslogTransport(settings, v as SyslogTransport, keyStored))}
+        >
+          <SelectTrigger id="ch-syslog-transport" data-testid="ch-syslog-transport">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="tls" data-testid="ch-syslog-transport-tls">
+              {t("form.syslog.transportTLS")}
+            </SelectItem>
+            <SelectItem value="tcp" data-testid="ch-syslog-transport-tcp">
+              {t("form.syslog.transportTCP")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {transport === "tcp" && (
+          <p className="flex items-start gap-1 text-xs text-amber-600" data-testid="syslog-cleartext-warning">
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+            {t("form.syslog.cleartextWarning")}
+          </p>
+        )}
+      </div>
+      {transport === "tls" && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-ca">{t("form.syslog.caCertificate")}</Label>
+            <Textarea
+              id="ch-syslog-ca"
+              data-testid="ch-syslog-ca"
+              rows={4}
+              className="font-mono text-xs"
+              value={str("caCertificate")}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              onChange={(e) => update("caCertificate", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t("form.syslog.caCertificateHint")}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-client-cert">{t("form.syslog.clientCertificate")}</Label>
+            <Textarea
+              id="ch-syslog-client-cert"
+              data-testid="ch-syslog-client-cert"
+              rows={4}
+              className="font-mono text-xs"
+              value={str("clientCertificate")}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              onChange={(e) => update("clientCertificate", e.target.value)}
+            />
+          </div>
+          <SecretPanel
+            id="ch-syslog-client-key"
+            label={t("form.syslog.clientKey")}
+            value={str("clientKey")}
+            multiline
+            stored={keyStored}
+            storedLabel={t("form.syslog.clientKeyStored")}
+            onChange={(v) => update("clientKey", v === "" ? undefined : v)}
+          />
+        </>
+      )}
+      <details className="rounded border p-3" data-testid="syslog-advanced">
+        <summary className="cursor-pointer text-sm font-medium" data-testid="syslog-advanced-toggle">
+          {t("form.syslog.advanced")}
+        </summary>
+        <div className="mt-3 space-y-3">
+          {transport === "tls" && (
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-server-name">{t("form.syslog.serverName")}</Label>
+              <Input
+                id="ch-syslog-server-name"
+                data-testid="ch-syslog-server-name"
+                value={str("serverName")}
+                placeholder={str("host") || "siem.acme.com"}
+                onChange={(e) => update("serverName", e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t("form.syslog.serverNameHint")}</p>
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-framing">{t("form.syslog.framing")}</Label>
+            <Select
+              value={str("framing") || "octet-counting"}
+              onValueChange={(v) => update("framing", v)}
+            >
+              <SelectTrigger id="ch-syslog-framing" data-testid="ch-syslog-framing">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="octet-counting">{t("form.syslog.framingOctet")}</SelectItem>
+                <SelectItem value="newline" data-testid="ch-syslog-framing-newline">
+                  {t("form.syslog.framingNewline")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-facility">{t("form.syslog.facility")}</Label>
+            <Select value={facility} onValueChange={(v) => update("facility", v)}>
+              <SelectTrigger id="ch-syslog-facility" data-testid="ch-syslog-facility">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SYSLOG_FACILITIES.map(([name, code]) => (
+                  <SelectItem key={name} value={name}>
+                    {name} ({code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-app-name">{t("form.syslog.appName")}</Label>
+              <Input
+                id="ch-syslog-app-name"
+                data-testid="ch-syslog-app-name"
+                value={str("appName")}
+                placeholder={SYSLOG_DEFAULT_APP_NAME}
+                onChange={(e) => update("appName", e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-hostname">{t("form.syslog.hostname")}</Label>
+              <Input
+                id="ch-syslog-hostname"
+                data-testid="ch-syslog-hostname"
+                value={str("hostname")}
+                onChange={(e) => update("hostname", e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      </details>
+      <div className="space-y-1">
+        <p className="text-xs font-medium text-muted-foreground">{t("form.syslog.preview")}</p>
+        <pre
+          className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[11px]"
+          data-testid="syslog-preview"
+        >
+          {preview}
+        </pre>
+      </div>
     </div>
   );
 }
@@ -3066,24 +3507,52 @@ function SecretPanel({
   value,
   onChange,
   testId,
+  multiline,
+  stored,
+  storedLabel,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   testId?: string;
+  /** A textarea (a PEM key) instead of a single-line password input. */
+  multiline?: boolean;
+  /** A value is sealed on the server: show a pill, leave blank to keep it. */
+  stored?: boolean;
+  storedLabel?: string;
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        data-testid={testId ?? id}
-        type="password"
-        autoComplete="new-password"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <div className="flex items-center gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {stored && (
+          <Badge variant="secondary" data-testid={`${testId ?? id}-stored`}>
+            {storedLabel}
+          </Badge>
+        )}
+      </div>
+      {multiline ? (
+        <Textarea
+          id={id}
+          data-testid={testId ?? id}
+          data-secret-input
+          rows={4}
+          className="font-mono text-xs"
+          value={value}
+          placeholder={stored ? "••••••••" : "-----BEGIN PRIVATE KEY-----"}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : (
+        <Input
+          id={id}
+          data-testid={testId ?? id}
+          type="password"
+          autoComplete="new-password"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
     </div>
   );
 }

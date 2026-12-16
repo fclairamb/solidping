@@ -95,5 +95,26 @@
     "org": "Organização: {org}",
     "prefixes": "Prefixos: {prefixes}",
     "blocked": "Os códigos de verificação de telefone e WhatsApp dela serão recusados pelos próximos {minutes} minutos."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "O fluxo de auditoria {sink} do servidor está falhando",
+      "reminderSubject": "Lembrete: o fluxo de auditoria {sink} do servidor continua falhando",
+      "intro": "O fluxo de auditoria {sink} do servidor não consegue entregar os eventos de auditoria ao coletor. A entrega é repetida com espera crescente; nada se perde enquanto os eventos forem mantidos.",
+      "since": "Falhando desde: {since}",
+      "lastError": "Último erro:    {error}",
+      "pending": "Aguardando:     {count} evento(s)",
+      "retention": "Os eventos de auditoria são excluídos após {days} dias: os que não forem entregues até lá são perdidos."
+    },
+    "recovered": {
+      "subject": "O fluxo de auditoria {sink} do servidor voltou a entregar",
+      "intro": "O fluxo de auditoria {sink} do servidor voltou a entregar os eventos de auditoria ao coletor. Os eventos que aguardavam são enviados em ordem.",
+      "outage": "Falhou de {since} a {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Eventos de auditoria foram excluídos antes que o fluxo de auditoria {sink} do servidor pudesse entregá-los",
+      "intro": "A retenção de auditoria ({days} dias) excluiu eventos que o fluxo de auditoria {sink} do servidor ainda não tinha entregado. O fluxo continua depois deles.",
+      "range": "Eventos perdidos criados entre {from} e {to}."
+    }
   }
 }
