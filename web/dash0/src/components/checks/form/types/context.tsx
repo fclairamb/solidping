@@ -19,6 +19,8 @@ export interface CheckFormFieldsContextValue {
   checkUid?: string;
   connections: Integration[] | undefined;
   configPrivateKeys: string[] | undefined;
+  /** True when the edited check's stored secrets are browser-sealed. */
+  browserSealed?: boolean;
   name: string;
   setName: (name: string) => void;
   // Whether the check routes through an SSH tunnel (`tunnelCheckUid` set), so

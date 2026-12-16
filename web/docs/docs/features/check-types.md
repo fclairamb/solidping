@@ -139,8 +139,12 @@ config key) — both halves are protected, not just the password. The dashboard
 never gets the credential back: an existing one renders as
 `•••• (encrypted — enter new values to replace)`, and editing anything else on
 the check leaves it (and any secret headers) untouched. To change it, retype
-**both** fields; to remove it, clear both and save. Checks written before this
-change keep working and fold into the new shape the next time they are saved.
+**both** fields; to remove it, click **Remove basic auth** next to the stored
+credential and save. Stored secret headers render as one encrypted placeholder
+too: **Remove secret headers** clears every stored secret header. On a
+browser-sealed check, click **Replace** first; stored secrets are cleared
+together unless you retype the others. Checks written before this change keep
+working and fold into the new shape the next time they are saved.
 
 **Examples:**
 

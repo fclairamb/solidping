@@ -289,6 +289,45 @@ func TestUpdateCheckPreservesSecretHeadersOnUnrelatedPatch(t *testing.T) {
 	r.Equal("topsecret", headers["X-Api-Key"])
 }
 
+// TestUpdateCheckClearsSecretHeadersWhenSentEmptyMap verifies that the
+// dashboard's clear payload for a map-valued secret (`secretHeaders: {}`)
+// drops the stored key entirely, rather than keeping an empty encrypted map
+// advertised in ConfigPrivateKeys.
+func TestUpdateCheckClearsSecretHeadersWhenSentEmptyMap(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	svc, dbSvc, org := setupEncryptedChecksService(t)
+	ctx := t.Context()
+
+	created, err := svc.CreateCheck(ctx, org.Slug, checks.CreateCheckRequest{
+		Name: "clear-secret-headers",
+		Slug: "clear-secret-headers",
+		Type: "http",
+		Config: map[string]any{
+			"url":           "https://example.com",
+			"secretHeaders": map[string]any{"X-Api-Key": "topsecret"},
+		},
+	})
+	r.NoError(err)
+	r.Equal([]string{"secretHeaders"}, created.ConfigPrivateKeys)
+
+	configClearing := map[string]any{
+		"url":           "https://example.com",
+		"secretHeaders": map[string]any{},
+	}
+	_, err = svc.UpdateCheck(ctx, org.Slug, created.UID, &checks.UpdateCheckRequest{
+		Config: &configClearing,
+	})
+	r.NoError(err)
+
+	after, err := dbSvc.GetCheck(ctx, org.UID, created.UID)
+	r.NoError(err)
+	r.NotContains(privateKeys(t, after), "secretHeaders")
+	r.NotContains(after.Config, "secretHeaders")
+	r.Nil(after.ConfigPrivate)
+}
+
 // TestUpdateCheckClearsSecretWhenSentEmpty verifies the inverse: if the
 // caller does send the reserved key with an empty value, the encrypted
 // credential is cleared.

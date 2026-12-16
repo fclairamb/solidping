@@ -1166,6 +1166,8 @@
     "expectedStatus": "预期状态码",
     "usernameOptionalBasicAuth": "用户名（可选，Basic Auth）",
     "encryptedEnterNewValues": "（已加密，输入新值以替换）",
+    "removeBasicAuth": "移除基本认证",
+    "removeSecretHeaders": "移除密钥响应头",
     "followRedirects": "跟随重定向",
     "followRedirectsOffHelp": "监控项会评估第一个响应（例如 3XX），而不是跟随到最终地址。",
     "redirectHostPolicy": "重定向主机策略",

@@ -77,6 +77,7 @@ import {
   SEALING_RECIPIENTS_CHANGED,
   canSealInBrowser,
   fetchRecipients,
+  hasConfigValue,
   isBrowserSealingEligible,
   sealSecrets,
   targetChanged,
@@ -1546,15 +1547,15 @@ const showSlugFromNameOffer =
         return;
       }
       // A new target needs the secrets typed again (spec 2026-11-11-01),
-      // unless they are being cleared.
-      const clearing = stored.some((k) => config[k] === null || config[k] === "");
+      // unless they are being cleared (including a map cleared with `{}`).
+      const clearing = stored.some((k) => !hasConfigValue(config[k]));
       if (sealedTargetChanged && secretMode === "browser" && typed.length === 0 && !clearing) {
         setError(t("checks:sealing.targetChanged"));
         return;
       }
       if (secretMode === "browser" && typed.length > 0) {
         const cleared = Object.keys(publicConfig).filter(
-          (k) => publicConfig[k] === null || publicConfig[k] === "",
+          (k) => !hasConfigValue(publicConfig[k]),
         );
         const missing = storedSealed
           ? stored.filter((k) => !typed.includes(k) && !cleared.includes(k))
@@ -1905,6 +1906,7 @@ const showSlugFromNameOffer =
         checkUid: isEdit ? initialData?.uid : undefined,
         connections,
         configPrivateKeys: initialData?.configPrivateKeys,
+        browserSealed: storedSealed,
         name,
         setName,
         tunneled: supportsTunnel && tunnelCheckUid !== "",

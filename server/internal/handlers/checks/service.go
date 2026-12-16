@@ -6405,7 +6405,7 @@ func (s *Service) loadDecryptedConfig(ctx context.Context, check *models.Check) 
 
 // mergePatchConfig applies the PATCH-merge rule: existing secret values
 // are preserved unless the request explicitly sends them. Sending a key
-// with null or empty-string clears it.
+// with null, an empty string or an empty collection clears it.
 func mergePatchConfig(existing, patch map[string]any, secretFields []string) map[string]any {
 	merged := make(map[string]any, max(len(existing), len(patch)))
 
@@ -6424,7 +6424,11 @@ func mergePatchConfig(existing, patch map[string]any, secretFields []string) map
 
 	for key, val := range patch {
 		if _, isSecret := secretSet[key]; isSecret {
-			if val == nil || val == "" {
+			// An empty map ({}) is how the dashboard clears a map-valued
+			// secret (secretHeaders, secretMetadata, secrets); treat it like
+			// null/"" so the key is gone instead of lingering as a private
+			// placeholder with nothing behind it.
+			if !hasSecretValue(val) {
 				delete(merged, key)
 				continue
 			}
