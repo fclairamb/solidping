@@ -116,10 +116,11 @@ time</strong>, not at the end of the period. Everything else covers the period: 
 {{.To}} (excluded). CSV timestamps are UTC, RFC 3339.</p>
 <h2>Audit log retention</h2>
 {{if .Retention.KeptForever}}<p>This server keeps audit events for ever: <code>audit-log.csv</code> covers the whole
-period.</p>{{else}}{{if .Retention.CoversPeriod}}<p>Audit events are kept {{.Retention.Days}} days ({{.RetentionSource}}):
-<code>audit-log.csv</code> covers the whole period.</p>{{else}}<p class="warning" data-testid="audit-retention-warning"><strong>Part of
-the period's audit log has already been deleted.</strong> Audit events are kept {{.Retention.Days}} days
-({{.RetentionSource}}), so nothing older than {{.Horizon}} is left: <code>audit-log.csv</code> starts at that date,
+period.</p>{{else}}{{if .Retention.CoversPeriod}}<p>Audit events are kept {{.Retention.Days}} days
+({{.RetentionSource}}): <code>audit-log.csv</code> covers the whole period.</p>{{else}}<p class="warning"
+data-testid="audit-retention-warning"><strong>Part of the period's audit log has already been deleted.</strong>
+Audit events are kept {{.Retention.Days}} days ({{.RetentionSource}}), so nothing older than {{.Horizon}} is
+left: <code>audit-log.csv</code> starts at that date,
 not at the start of the period.</p>{{end}}{{end}}
 <p>This is the retention at generation time. A change of retention during the period is in
 <code>audit-log.csv</code> as an <code>org.audit_retention.changed</code> row, with the number of days before and

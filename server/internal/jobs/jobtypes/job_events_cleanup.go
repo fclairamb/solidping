@@ -83,23 +83,11 @@ func (r *EventsCleanupJobRun) batchLimit() int {
 	return eventsCleanupMaxBatches
 }
 
-// resolveRetentionDays returns how many days of audit history to keep, or 0
-// when every event must be kept.
-//
-// Precedence: SP_AUDIT_RETENTION_DAYS, then the global audit.retention_days
-// DB parameter, then the koanf value, then the 365-day default. At every tier a
-// value <= 0 means "keep forever": an explicit, supported choice for an operator
-// under a legal hold, so it is returned as 0 rather than falling through. Only
-// an absent or unparseable value falls through to the next tier. The koanf tier
-// is deliberate when AppConfig is set, because config.Load already defaults it
-// to 365.
-//
-// This does not use resolveRetentionTier: there 0 is invalid (the performance
-// tiers need >= 1).
-func (r *EventsCleanupJobRun) resolveRetentionDays(ctx context.Context, jctx *jobdef.JobContext) int {
-	return resolveAuditRetentionDays(ctx, jctx, os.LookupEnv)
-}
-
+// resolveAuditRetentionDays returns how many days of audit history the server
+// keeps, or 0 when every event must be kept: SP_AUDIT_RETENTION_DAYS, then the
+// global audit.retention_days DB parameter, then the koanf value, then the
+// 365-day default (audit.ServerRetentionWithEnv). At every tier a value <= 0
+// means "keep forever"; only an absent or unparseable value falls through.
 func resolveAuditRetentionDays(
 	ctx context.Context, jctx *jobdef.JobContext, lookupEnv func(string) (string, bool),
 ) int {

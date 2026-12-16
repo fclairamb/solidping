@@ -13,6 +13,33 @@ import (
 // their organization's audit trail longer than the server window, up to the
 // server maximum. Shortening it below the window is not offered.
 
+// auditTargetOrganization is the audit target type of an organization.
+const auditTargetOrganization = "organization"
+
+// AuditRetentionSettings is the audit log retention part of the org settings.
+type AuditRetentionSettings struct {
+	// AuditRetentionDays is the effective audit retention of the org, in
+	// days; 0 when the server keeps every event for ever.
+	AuditRetentionDays int `json:"auditRetentionDays"`
+	// AuditRetentionSource is `organization` when the org raised its
+	// retention, `server` when the server window applies.
+	AuditRetentionSource string `json:"auditRetentionSource"`
+	// AuditRetentionDefaultDays is the server window (0 = for ever).
+	AuditRetentionDefaultDays int `json:"auditRetentionDefaultDays"`
+	// AuditRetentionMaxDays is the highest value an owner may set; equal to
+	// the window when nothing can be raised.
+	AuditRetentionMaxDays int `json:"auditRetentionMaxDays"`
+}
+
+func auditRetentionSettings(retention audit.Retention) AuditRetentionSettings {
+	return AuditRetentionSettings{
+		AuditRetentionDays:        retention.Days,
+		AuditRetentionSource:      retention.Source,
+		AuditRetentionDefaultDays: retention.DefaultDays,
+		AuditRetentionMaxDays:     retention.MaxDays,
+	}
+}
+
 var (
 	// ErrInvalidAuditRetention is returned when auditRetentionDays is neither
 	// 0 nor in the allowed range. The wrapped message names the range.
@@ -69,7 +96,7 @@ func (s *Service) updateAuditRetention(ctx context.Context, org *models.Organiza
 	}
 
 	audit.Record(ctx, s.db, org.UID, models.EventTypeOrgAuditRetentionChanged,
-		audit.Target{Type: "organization", UID: org.UID, Name: org.Slug},
+		audit.Target{Type: auditTargetOrganization, UID: org.UID, Name: org.Slug},
 		models.JSONMap{"from_days": before.Days, "to_days": after.Days, "source": after.Source})
 
 	return nil

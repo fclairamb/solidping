@@ -13,6 +13,8 @@ import (
 // sweep (spec 2026-12-16-32): one organization keeps 730 days, the other the
 // server window. The other contract groups only hold recent events, so the
 // cutoffs here never reach them.
+//
+//nolint:funlen // linear contract scenario
 func runAuditRetention(t *testing.T, fix *fixture) {
 	t.Helper()
 

@@ -5213,7 +5213,7 @@ func (s *Service) DeleteEventsBeforeExcludingOrgs(
 				Model((*models.Event)(nil)).
 				Column("uid").
 				Where("created_at < ?", before).
-				Where("organization_uid NOT IN (?)", bun.In(excludedOrgUIDs)).
+				Where("organization_uid NOT IN (?)", bun.List(excludedOrgUIDs)).
 				Order("created_at ASC").
 				Limit(limit),
 		).

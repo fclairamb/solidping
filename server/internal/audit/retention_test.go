@@ -14,6 +14,8 @@ import (
 	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
+var errDBDown = errors.New("db down")
+
 // paramStore is an in-memory audit.ParameterStore.
 type paramStore struct {
 	system map[string]any
@@ -52,8 +54,8 @@ func retentionConfig(window, maximum int) *config.Config {
 func TestRetentionKeysMatchSystemConfig(t *testing.T) {
 	t.Parallel()
 
-	require.Equal(t, string(systemconfig.KeyAuditRetentionDays), audit.ParamKeyRetentionDays)
-	require.Equal(t, string(systemconfig.KeyAuditRetentionMaxDays), audit.ParamKeyRetentionMaxDays)
+	require.Equal(t, audit.ParamKeyRetentionDays, string(systemconfig.KeyAuditRetentionDays))
+	require.Equal(t, audit.ParamKeyRetentionMaxDays, string(systemconfig.KeyAuditRetentionMaxDays))
 }
 
 //nolint:paralleltest // t.Setenv: the server tiers read the process environment
@@ -105,7 +107,7 @@ func TestEffectiveRetention(t *testing.T) {
 			expect: audit.Retention{Days: 365, Source: "server", DefaultDays: 365, MaxDays: 1095},
 		},
 		{
-			name: "read error: the server window", store: &paramStore{err: errors.New("db down")},
+			name: "read error: the server window", store: &paramStore{err: errDBDown},
 			cfg:    retentionConfig(365, 1095),
 			expect: audit.Retention{Days: 365, Source: "server", DefaultDays: 365, MaxDays: 1095},
 		},

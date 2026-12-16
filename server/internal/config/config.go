@@ -3857,6 +3857,9 @@ const (
 	DefaultAuditFailedLoginMaxPerOrgPerHour = 60
 )
 
+// EnvAuditRetentionMaxDays overrides AuditConfig.RetentionMaxDays.
+const EnvAuditRetentionMaxDays = "SP_AUDIT_RETENTION_MAX_DAYS"
+
 // applyAuditEnv reads the multi-word SP_AUDIT_* knobs koanf's env loader cannot
 // bind (it would map SP_AUDIT_CAPTURE_IP to audit.capture.ip and miss the
 // snake_case koanf tag "capture_ip"). See project_koanf_env_quirk.
@@ -3865,9 +3868,6 @@ const (
 // parsed strictly: only an explicitly parseable boolean moves it, and an
 // unparseable value leaves the default alone rather than silently reading as
 // false and turning IP capture off by accident.
-// EnvAuditRetentionMaxDays overrides AuditConfig.RetentionMaxDays.
-const EnvAuditRetentionMaxDays = "SP_AUDIT_RETENTION_MAX_DAYS"
-
 func applyAuditEnv(cfg *AuditConfig) {
 	if v := os.Getenv("SP_AUDIT_CAPTURE_IP"); v != "" {
 		if b, err := strconv.ParseBool(v); err == nil {

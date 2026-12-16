@@ -562,12 +562,12 @@ func (r *run) deleteStream(ctx context.Context) {
 
 // streamRetentionDays is the retention that deleted the stream's events: its
 // organization's for an organization stream, the server's otherwise.
-func (eng *Engine) streamRetentionDays(ctx context.Context, stream *models.AuditStream) int {
-	if eng.OrgRetentionDays != nil && stream.OrganizationUID != nil {
-		return eng.OrgRetentionDays(ctx, *stream.OrganizationUID)
+func (e *Engine) streamRetentionDays(ctx context.Context, stream *models.AuditStream) int {
+	if e.OrgRetentionDays != nil && stream.OrganizationUID != nil {
+		return e.OrgRetentionDays(ctx, *stream.OrganizationUID)
 	}
 
-	return eng.RetentionDays
+	return e.RetentionDays
 }
 
 // applyRetention moves a cursor that fell behind the audit retention horizon:

@@ -4671,17 +4671,9 @@ type OrgSettingsResponse struct {
 	// MembersWithoutTwoFactor counts the members who have no second factor:
 	// those the requirement blocks, or would block once turned on.
 	MembersWithoutTwoFactor int `json:"membersWithoutTwoFactor"`
-	// AuditRetentionDays is the effective audit retention of the org, in
-	// days; 0 when the server keeps every event for ever (spec 2026-12-16-32).
-	AuditRetentionDays int `json:"auditRetentionDays"`
-	// AuditRetentionSource is `organization` when the org raised its
-	// retention, `server` when the server window applies.
-	AuditRetentionSource string `json:"auditRetentionSource"`
-	// AuditRetentionDefaultDays is the server window (0 = for ever).
-	AuditRetentionDefaultDays int `json:"auditRetentionDefaultDays"`
-	// AuditRetentionMaxDays is the highest value an owner may set; equal to
-	// the window when nothing can be raised.
-	AuditRetentionMaxDays int `json:"auditRetentionMaxDays"`
+	// AuditRetentionSettings is the audit log retention (spec 2026-12-16-32),
+	// flattened into the response.
+	AuditRetentionSettings
 }
 
 // GetOrgSettings returns settings for an organization.
@@ -4750,13 +4742,8 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 		return nil, err
 	}
 
-	retention := audit.EffectiveRetention(ctx, s.db, s.fullCfg, org.UID)
-
 	return &OrgSettingsResponse{
-		AuditRetentionDays:               retention.Days,
-		AuditRetentionSource:             retention.Source,
-		AuditRetentionDefaultDays:        retention.DefaultDays,
-		AuditRetentionMaxDays:            retention.MaxDays,
+		AuditRetentionSettings:           auditRetentionSettings(audit.EffectiveRetention(ctx, s.db, s.fullCfg, org.UID)),
 		RequireTwoFactor:                 twoFactor.required,
 		RequireTwoFactorEnforcedByServer: twoFactor.enforcedByServer,
 		MembersWithoutTwoFactor:          twoFactor.membersWithoutTwo,
@@ -4853,6 +4840,8 @@ type UpdateOrgSettingsRequest struct {
 }
 
 // UpdateOrgSettings updates settings for an organization.
+//
+//nolint:gocritic // req by value: value semantics keep the many call sites simple.
 func (s *Service) UpdateOrgSettings(
 	ctx context.Context, orgSlug string, req UpdateOrgSettingsRequest,
 ) (*OrgSettingsResponse, error) {
@@ -4865,10 +4854,6 @@ func (s *Service) UpdateOrgSettings(
 	// interval must refuse the whole PATCH, not land a 400 after the fields
 	// above it were saved.
 	if validErr := s.validateOrgSettings(ctx, &req); validErr != nil {
-		return nil, validErr
-	}
-
-	if validErr := s.validateAuditRetention(ctx, req.AuditRetentionDays); validErr != nil {
 		return nil, validErr
 	}
 
@@ -4898,18 +4883,12 @@ func (s *Service) UpdateOrgSettings(
 		}
 	}
 
-	if updateErr := s.updateOrgParameters(ctx, org.UID, &req, embedOrigins); updateErr != nil {
+	if updateErr := s.updateOrgParameters(ctx, org, &req, embedOrigins); updateErr != nil {
 		return nil, updateErr
 	}
 
 	if req.RequireTwoFactor != nil {
 		if updateErr := s.updateRequireTwoFactor(ctx, org, *req.RequireTwoFactor); updateErr != nil {
-			return nil, updateErr
-		}
-	}
-
-	if req.AuditRetentionDays != nil {
-		if updateErr := s.updateAuditRetention(ctx, org, *req.AuditRetentionDays); updateErr != nil {
 			return nil, updateErr
 		}
 	}
@@ -4927,6 +4906,10 @@ func (s *Service) UpdateOrgSettings(
 // range and enum fields, then the two-factor requirement.
 func (s *Service) validateOrgSettings(ctx context.Context, req *UpdateOrgSettingsRequest) error {
 	if err := validateOrgSettingsEnums(req); err != nil {
+		return err
+	}
+
+	if err := s.validateAuditRetention(ctx, req.AuditRetentionDays); err != nil {
 		return err
 	}
 
@@ -4953,6 +4936,8 @@ func validateOrgSettingsEnums(req *UpdateOrgSettingsRequest) error {
 // that decides who may auto-join the org, and session_max_duration is a
 // security control — knowing they were touched, by whom and when is the audit
 // fact; reconstructing them is what GetOrgSettings is for.
+//
+//nolint:gocritic // req by value, like UpdateOrgSettings.
 func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 	var changed []string
 
@@ -4995,8 +4980,10 @@ func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 // traceroute default, the embed allowlist (already normalized) and the
 // reminder interval (already range-checked).
 func (s *Service) updateOrgParameters(
-	ctx context.Context, orgUID string, req *UpdateOrgSettingsRequest, embedOrigins []string,
+	ctx context.Context, org *models.Organization, req *UpdateOrgSettingsRequest, embedOrigins []string,
 ) error {
+	orgUID := org.UID
+
 	if req.TracerouteOnFailure != nil {
 		if err := s.db.SetOrgParameter(
 			ctx, orgUID, models.ParamKeyTracerouteEnabled, *req.TracerouteOnFailure, false,
@@ -5029,6 +5016,10 @@ func (s *Service) updateOrgParameters(
 		if err := sealing.SetBrowserSealingMode(ctx, s.db, orgUID, *req.BrowserSealingMode); err != nil {
 			return fmt.Errorf("set browser sealing mode: %w", err)
 		}
+	}
+
+	if req.AuditRetentionDays != nil {
+		return s.updateAuditRetention(ctx, org, *req.AuditRetentionDays)
 	}
 
 	return nil

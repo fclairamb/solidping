@@ -28,9 +28,10 @@ import (
 // settings API, the evidence pack and the audit stream engine.
 
 const (
-	// RetentionSourceOrganization: the organization raised its retention.
+	// RetentionSourceOrganization is the source when the organization raised
+	// its retention.
 	RetentionSourceOrganization = "organization"
-	// RetentionSourceServer: the server window applies.
+	// RetentionSourceServer is the source when the server window applies.
 	RetentionSourceServer = "server"
 
 	// ParamKeyRetentionDays is both the system parameter of the server window
