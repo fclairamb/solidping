@@ -59,6 +59,7 @@
     "allClear_other": "Всё в порядке: восстановлено аномалий: {count}",
     "anomalies_one": "Аномалий платформы: {count}",
     "anomalies_other": "Аномалий платформы: {count}",
+    "subjectTitle": ": {title}",
     "critical_one": ", критических: {count}",
     "critical_other": ", критических: {count}",
     "recovered_one": " (+восстановлено: {count})",
@@ -73,9 +74,16 @@
     "new": "НОВОЕ",
     "stillBroken": "ПО-ПРЕЖНЕМУ НЕИСПРАВНО с {date}",
     "fix": "исправление: {remediation}",
+    "id": "id: {fingerprint}",
     "recoveredTitle": "ВОССТАНОВЛЕНО",
-    "clearAgain": "{fingerprint}: снова в норме (впервые замечено {date})",
-    "failuresTitle": "СБОИ ДЕТЕКТОРОВ (эти аномалии не удалось проверить в этом запуске)"
+    "clearAgain": "{title}: снова в норме (впервые замечено {date}, id: {fingerprint})",
+    "failuresTitle": "СБОИ ДЕТЕКТОРОВ (эти аномалии не удалось проверить в этом запуске)",
+    "title": {
+      "dark-region": "Регион не выполняет свои проверки",
+      "fleet-collapse": "Проверок выполнено намного меньше, чем сутки назад",
+      "stale-incidents": "Инциденты зависли открытыми",
+      "stale-checks": "Проверки перестали выполняться"
+    }
   },
   "aiRepair": {
     "subject": "Проверка исправлена: {check}",

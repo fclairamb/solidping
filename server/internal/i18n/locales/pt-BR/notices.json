@@ -59,6 +59,7 @@
     "allClear_other": "Tudo em ordem — {count} anomalias recuperadas",
     "anomalies_one": "{count} anomalia da plataforma",
     "anomalies_other": "{count} anomalias da plataforma",
+    "subjectTitle": ": {title}",
     "critical_one": ", {count} crítica",
     "critical_other": ", {count} críticas",
     "recovered_one": " (+{count} recuperada)",
@@ -73,9 +74,16 @@
     "new": "NOVA",
     "stillBroken": "AINDA ATIVA desde {date}",
     "fix": "correção: {remediation}",
+    "id": "id: {fingerprint}",
     "recoveredTitle": "RECUPERADAS",
-    "clearAgain": "{fingerprint} — limpar novamente (vista pela primeira vez em {date})",
-    "failuresTitle": "FALHAS DOS DETECTORES (estas anomalias NÃO puderam ser avaliadas nesta execução)"
+    "clearAgain": "{title}: normalizada (vista pela primeira vez em {date}, id: {fingerprint})",
+    "failuresTitle": "FALHAS DOS DETECTORES (estas anomalias NÃO puderam ser avaliadas nesta execução)",
+    "title": {
+      "dark-region": "Região não executa seus checks",
+      "fleet-collapse": "Muito menos checks executados que no dia anterior",
+      "stale-incidents": "Incidentes travados abertos",
+      "stale-checks": "Checks pararam de executar"
+    }
   },
   "aiRepair": {
     "subject": "Monitor reparado: {check}",

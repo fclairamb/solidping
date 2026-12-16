@@ -93,7 +93,7 @@ func TestTransitionLadder(t *testing.T) {
 	r.Equal(watchdog.TransitionRenotify, fourth[0].Kind)
 	r.True(fourth[0].Notify)
 	r.Equal(firstSeen.UTC(), fourth[0].FirstSeenAt.UTC())
-	r.Contains(watchdog.BuildDigest(fourth, reportOf(*env.nowHolder), *env.nowHolder).Text, "STILL BROKEN since")
+	r.Contains(watchdog.BuildDigest(fourth, reportOf(*env.nowHolder), *env.nowHolder).Text, "still going on since")
 
 	// 5. Condition gone → recovery notice, exactly once.
 	env.advance(time.Hour)
