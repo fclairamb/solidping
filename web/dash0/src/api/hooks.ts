@@ -1254,14 +1254,7 @@ export function useLabelSuggestions(
   const query = params.toString();
 
   return useQuery({
-    queryKey: [
-      "labels",
-      org,
-      opts.key ?? "",
-      opts.q ?? "",
-      opts.limit ?? 50,
-      query,
-    ],
+    queryKey: ["labels", org, opts.key ?? "", opts.q ?? "", opts.limit ?? 50, query],
     queryFn: async () => {
       const path = `/api/v1/orgs/${org}/labels${query ? `?${query}` : ""}`;
       const response = await apiFetch<{ data: LabelSuggestion[] }>(path);
@@ -1298,11 +1291,7 @@ export interface BulkCheckFilters {
 
 /** Every check matching the list's filters, all pages walked (spec
  * 2026-11-05-01). Only fetched while a bulk dialog is open. */
-export function useChecksMatching(
-  org: string,
-  filters: BulkCheckFilters,
-  enabled: boolean,
-) {
+export function useChecksMatching(org: string, filters: BulkCheckFilters, enabled: boolean) {
   return useQuery({
     queryKey: ["checksMatching", org, filters],
     queryFn: async () => {
@@ -1365,12 +1354,7 @@ export function useBulkUpdateChecksPreview(
 ) {
   return useQuery({
     queryKey: ["bulkUpdateChecksPreview", org, checkUids, changes],
-    queryFn: () =>
-      bulkUpdateChecks(org, {
-        checkUids,
-        changes: changes ?? {},
-        dryRun: true,
-      }),
+    queryFn: () => bulkUpdateChecks(org, { checkUids, changes: changes ?? {}, dryRun: true }),
     enabled: !!org && enabled && checkUids.length > 0 && changes !== null,
     staleTime: 0,
   });
@@ -1381,16 +1365,13 @@ export function useBulkUpdateChecks(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: { checkUids: string[]; changes: BulkCheckChanges }) =>
-      bulkUpdateChecks(org, body),
+    mutationFn: (body: { checkUids: string[]; changes: BulkCheckChanges }) => bulkUpdateChecks(org, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
-      queryClient.invalidateQueries({
-        queryKey: ["bulkUpdateChecksPreview", org],
-      });
+      queryClient.invalidateQueries({ queryKey: ["bulkUpdateChecksPreview", org] });
     },
   });
 }
@@ -1402,10 +1383,7 @@ export interface DeleteSelectedChecksResponse {
   skipped: { checkUid: string; code: string; detail?: string }[];
 }
 
-function deleteSelectedChecks(
-  org: string,
-  body: { checkUids: string[]; dryRun?: boolean },
-) {
+function deleteSelectedChecks(org: string, body: { checkUids: string[]; dryRun?: boolean }) {
   return apiFetch<DeleteSelectedChecksResponse>(`/api/v1/orgs/${org}/checks`, {
     method: "DELETE",
     body: JSON.stringify(body),
@@ -1413,11 +1391,7 @@ function deleteSelectedChecks(
 }
 
 /** Dry-runs a bulk delete: which of the given checks would go, and why the rest stay. */
-export function useDeleteSelectedChecksPreview(
-  org: string,
-  checkUids: string[],
-  enabled: boolean,
-) {
+export function useDeleteSelectedChecksPreview(org: string, checkUids: string[], enabled: boolean) {
   return useQuery({
     queryKey: ["bulkDeleteChecksPreview", org, checkUids],
     queryFn: () => deleteSelectedChecks(org, { checkUids, dryRun: true }),
@@ -1431,16 +1405,13 @@ export function useDeleteSelectedChecks(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: { checkUids: string[] }) =>
-      deleteSelectedChecks(org, body),
+    mutationFn: (body: { checkUids: string[] }) => deleteSelectedChecks(org, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
-      queryClient.invalidateQueries({
-        queryKey: ["bulkDeleteChecksPreview", org],
-      });
+      queryClient.invalidateQueries({ queryKey: ["bulkDeleteChecksPreview", org] });
       queryClient.invalidateQueries({ queryKey: ["checkStats", org] });
     },
   });
@@ -1504,10 +1475,7 @@ export function useCheckScreenshots(
   return useQuery({
     queryKey: ["check-screenshots", org, checkUid],
     queryFn: async (): Promise<CheckScreenshotListing> => {
-      const r = await apiFetch<{
-        data: CheckScreenshot[];
-        captureOutcome?: CheckCaptureOutcome;
-      }>(
+      const r = await apiFetch<{ data: CheckScreenshot[]; captureOutcome?: CheckCaptureOutcome }>(
         `/api/v1/orgs/${org}/checks/${checkUid}/screenshots?limit=${CHECK_SCREENSHOTS_LIMIT}`,
       );
       return { screenshots: r.data, captureOutcome: r.captureOutcome };
@@ -1542,20 +1510,13 @@ export interface CrawlReport {
 const CHECK_RUN_ACTIVE_POLL_MS = 5_000;
 const CHECK_RUN_IDLE_POLL_MS = 60_000;
 
-export function useCheckRun(
-  org: string,
-  checkUid: string,
-  options: { enabled?: boolean } = {},
-) {
+export function useCheckRun(org: string, checkUid: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["check-run", org, checkUid],
-    queryFn: () =>
-      apiFetch<CheckRun>(`/api/v1/orgs/${org}/checks/${checkUid}/run`),
+    queryFn: () => apiFetch<CheckRun>(`/api/v1/orgs/${org}/checks/${checkUid}/run`),
     enabled: (options.enabled ?? true) && !!org && !!checkUid,
     refetchInterval: (query) =>
-      query.state.data?.running
-        ? CHECK_RUN_ACTIVE_POLL_MS
-        : CHECK_RUN_IDLE_POLL_MS,
+      query.state.data?.running ? CHECK_RUN_ACTIVE_POLL_MS : CHECK_RUN_IDLE_POLL_MS,
   });
 }
 
@@ -1564,28 +1525,18 @@ export function useCancelCheckRun(org: string, checkUid: string) {
 
   return useMutation({
     mutationFn: () =>
-      apiFetch<void>(`/api/v1/orgs/${org}/checks/${checkUid}/run`, {
-        method: "DELETE",
-      }),
+      apiFetch<void>(`/api/v1/orgs/${org}/checks/${checkUid}/run`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["check-run", org, checkUid] });
     },
   });
 }
 
-export function useCrawlReports(
-  org: string,
-  checkUid: string,
-  options: { enabled?: boolean } = {},
-) {
+export function useCrawlReports(org: string, checkUid: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["crawl-reports", org, checkUid],
     queryFn: async () =>
-      (
-        await apiFetch<{ data: CrawlReport[] }>(
-          `/api/v1/orgs/${org}/checks/${checkUid}/crawl-reports`,
-        )
-      ).data,
+      (await apiFetch<{ data: CrawlReport[] }>(`/api/v1/orgs/${org}/checks/${checkUid}/crawl-reports`)).data,
     enabled: (options.enabled ?? true) && !!org && !!checkUid,
     refetchInterval: CHECK_RUN_IDLE_POLL_MS,
   });
@@ -1601,9 +1552,7 @@ export function useCaptureCheckScreenshot(org: string, checkUid: string) {
         { method: "POST" },
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["check-screenshots", org, checkUid],
-      });
+      queryClient.invalidateQueries({ queryKey: ["check-screenshots", org, checkUid] });
     },
   });
 }
@@ -1643,12 +1592,7 @@ export interface ResetCheckHistoryResponse {
   dryRun: boolean;
 }
 
-function resetCheckHistoryUrl(
-  org: string,
-  uid: string,
-  before: string,
-  dryRun: boolean,
-) {
+function resetCheckHistoryUrl(org: string, uid: string, before: string, dryRun: boolean) {
   const params = new URLSearchParams({ before });
   if (dryRun) params.set("dryRun", "true");
   return `/api/v1/orgs/${org}/checks/${uid}/results?${params.toString()}`;
@@ -1656,21 +1600,13 @@ function resetCheckHistoryUrl(
 
 /** Previews a history reset: the effective date and what would go. Org admins
  *  only. `before` is an RFC 3339 date, empty disables the query. */
-export function useResetCheckHistoryPreview(
-  org: string,
-  uid: string,
-  before: string,
-  enabled: boolean,
-) {
+export function useResetCheckHistoryPreview(org: string, uid: string, before: string, enabled: boolean) {
   return useQuery({
     queryKey: ["check-history-reset-preview", org, uid, before],
     queryFn: () =>
-      apiFetch<ResetCheckHistoryResponse>(
-        resetCheckHistoryUrl(org, uid, before, true),
-        {
-          method: "DELETE",
-        },
-      ),
+      apiFetch<ResetCheckHistoryResponse>(resetCheckHistoryUrl(org, uid, before, true), {
+        method: "DELETE",
+      }),
     enabled: enabled && before !== "",
     staleTime: 0,
     gcTime: 0,
@@ -1684,12 +1620,9 @@ export function useResetCheckHistory(org: string, uid: string) {
 
   return useMutation({
     mutationFn: (before: string) =>
-      apiFetch<ResetCheckHistoryResponse>(
-        resetCheckHistoryUrl(org, uid, before, false),
-        {
-          method: "DELETE",
-        },
-      ),
+      apiFetch<ResetCheckHistoryResponse>(resetCheckHistoryUrl(org, uid, before, false), {
+        method: "DELETE",
+      }),
     // Results, availability, incidents, SLOs, status pages and events all read
     // what just went: refetch everything rather than chase every key.
     onSuccess: () => queryClient.invalidateQueries(),
@@ -1830,25 +1763,13 @@ type AIStreamLine =
   | AIProgressEvent
   | { type: "ping" }
   | { type: "result"; result: AIGenerateResponse }
-  | {
-      type: "error";
-      httpStatus: number;
-      response: { title?: string; code?: string; detail?: string };
-    };
+  | { type: "error"; httpStatus: number; response: { title?: string; code?: string; detail?: string } };
 
-function aiStreamError(
-  status: number,
-  body: { title?: string; code?: string; detail?: string },
-): ApiError {
+function aiStreamError(status: number, body: { title?: string; code?: string; detail?: string }): ApiError {
   if (body.code === "AI_GENERATION_FAILED") {
     return new AIGenerationFailedError(body as AIGenerationFailed);
   }
-  return new ApiError(
-    body.title || i18n.t("apiErrors.generic", { ns: "common" }),
-    body.code || "UNKNOWN_ERROR",
-    body.detail,
-    status,
-  );
+  return new ApiError(body.title || i18n.t("apiErrors.generic", { ns: "common" }), body.code || "UNKNOWN_ERROR", body.detail, status);
 }
 
 /** POST /checks/ai/generate with its progress streamed as NDJSON. */
@@ -1857,19 +1778,13 @@ async function streamAIGenerate(
   req: AIGenerateRequest,
   onProgress?: (event: AIProgressEvent) => void,
 ): Promise<AIGenerateResponse> {
-  const response = await apiFetchResponse(
-    `/api/v1/orgs/${org}/checks/ai/generate`,
-    {
-      method: "POST",
-      headers: { Accept: "application/x-ndjson" },
-      body: JSON.stringify(req),
-    },
-  );
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/checks/ai/generate`, {
+    method: "POST",
+    headers: { Accept: "application/x-ndjson" },
+    body: JSON.stringify(req),
+  });
 
-  if (
-    !response.body ||
-    !response.headers.get("Content-Type")?.includes("ndjson")
-  ) {
+  if (!response.body || !response.headers.get("Content-Type")?.includes("ndjson")) {
     return (await response.json()) as AIGenerateResponse;
   }
 
@@ -1886,8 +1801,7 @@ async function streamAIGenerate(
       if (!raw) continue;
       const line = JSON.parse(raw) as AIStreamLine;
       if (line.type === "result") return line.result;
-      if (line.type === "error")
-        throw aiStreamError(line.httpStatus, line.response);
+      if (line.type === "error") throw aiStreamError(line.httpStatus, line.response);
       if (line.type !== "ping") onProgress?.(line);
     }
     if (done) break;
@@ -1968,9 +1882,7 @@ export function useCheckVersionAction(
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["check-versions", org, uid] });
-      queryClient.invalidateQueries({
-        queryKey: ["check-version-diff", org, uid],
-      });
+      queryClient.invalidateQueries({ queryKey: ["check-version-diff", org, uid] });
       queryClient.invalidateQueries({ queryKey: ["check", org, uid] });
       queryClient.invalidateQueries({ queryKey: ["checks", org] });
       queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
@@ -2417,9 +2329,7 @@ export async function fetchDependencyGraphMermaid(
 ): Promise<string> {
   const params = new URLSearchParams({ format: "mermaid" });
   if (opts?.includeIsolated) params.set("includeIsolated", "true");
-  const response = await apiFetchResponse(
-    `/api/v1/orgs/${org}/dependencies?${params}`,
-  );
+  const response = await apiFetchResponse(`/api/v1/orgs/${org}/dependencies?${params}`);
   return response.text();
 }
 
@@ -2749,10 +2659,7 @@ export function useOrgAvailabilityBuckets(
       );
     },
     enabled:
-      (options?.enabled ?? true) &&
-      !!org &&
-      checkUids.length > 0 &&
-      !!query.from,
+      (options?.enabled ?? true) && !!org && checkUids.length > 0 && !!query.from,
     refetchInterval: options?.refetchInterval,
   });
 }
@@ -3312,22 +3219,12 @@ function invalidateIncident(
 export function useAddIncidentTargets(org: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: {
-      uid: string;
-      checks?: string[];
-      checkGroups?: string[];
-    }) =>
-      apiFetch<IncidentDetail>(
-        `/api/v1/orgs/${org}/incidents/${vars.uid}/targets`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            checks: vars.checks,
-            checkGroups: vars.checkGroups,
-          }),
-          headers: { "Content-Type": "application/json" },
-        },
-      ),
+    mutationFn: (vars: { uid: string; checks?: string[]; checkGroups?: string[] }) =>
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents/${vars.uid}/targets`, {
+        method: "POST",
+        body: JSON.stringify({ checks: vars.checks, checkGroups: vars.checkGroups }),
+        headers: { "Content-Type": "application/json" },
+      }),
     onSuccess: (_, vars) => invalidateIncident(queryClient, org, vars.uid),
   });
 }
@@ -3352,14 +3249,11 @@ export function useSavePostmortem(org: string) {
 
   return useMutation({
     mutationFn: (vars: { uid: string; postmortem: string }) =>
-      apiFetch<IncidentDetail>(
-        `/api/v1/orgs/${org}/incidents/${vars.uid}/postmortem`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ postmortem: vars.postmortem }),
-          headers: { "Content-Type": "application/json" },
-        },
-      ),
+      apiFetch<IncidentDetail>(`/api/v1/orgs/${org}/incidents/${vars.uid}/postmortem`, {
+        method: "PUT",
+        body: JSON.stringify({ postmortem: vars.postmortem }),
+        headers: { "Content-Type": "application/json" },
+      }),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["incident", org, vars.uid] });
       queryClient.invalidateQueries({ queryKey: ["events", org] });
@@ -5440,25 +5334,15 @@ export async function downloadEvidencePack(
   timezone: string,
 ): Promise<void> {
   const token = getToken();
-  const query = new URLSearchParams({
-    from: range.from,
-    to: range.to,
-    timezone,
+  const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
+  const response = await fetch(`/api/v1/orgs/${org}/evidence-pack?${query.toString()}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
-  const response = await fetch(
-    `/api/v1/orgs/${org}/evidence-pack?${query.toString()}`,
-    {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    },
-  );
 
   if (!response.ok) {
     let message = i18n.t("compliance.downloadFailed", { ns: "org" });
     try {
-      const body = (await response.json()) as {
-        title?: string;
-        detail?: string;
-      };
+      const body = (await response.json()) as { title?: string; detail?: string };
       message = body.detail || body.title || message;
     } catch {
       // The failure had no JSON body: keep the generic message.
@@ -5468,8 +5352,7 @@ export async function downloadEvidencePack(
 
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const filename =
-    /filename="([^"]+)"/.exec(disposition)?.[1] ??
-    `solidping-evidence-${org}.zip`;
+    /filename="([^"]+)"/.exec(disposition)?.[1] ?? `solidping-evidence-${org}.zip`;
   const url = URL.createObjectURL(await response.blob());
 
   try {
@@ -5723,10 +5606,7 @@ export interface OrgSettings {
   membersWithoutTwoFactor?: number;
 }
 
-export function useOrgSettings(
-  org: string,
-  options: { enabled?: boolean } = {},
-) {
+export function useOrgSettings(org: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["org-settings", org],
     queryFn: () => apiFetch<OrgSettings>(`/api/v1/orgs/${org}/settings`),
@@ -6169,9 +6049,7 @@ export interface SchedulingReview {
   movableChecks: number;
   dryRun: boolean;
   spread: {
-    moves:
-      | { checkUid: string; from: number; to: number; delta: number }[]
-      | null;
+    moves: { checkUid: string; from: number; to: number; delta: number }[] | null;
     before: Record<string, SchedulingLoadStats>;
     after: Record<string, SchedulingLoadStats>;
     dropped: boolean;
@@ -6389,14 +6267,10 @@ export interface OrgDefaultRegions {
   inherited: string[];
 }
 
-export function useOrgDefaultRegions(
-  org: string,
-  options: { enabled?: boolean } = {},
-) {
+export function useOrgDefaultRegions(org: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["org-default-regions", org],
-    queryFn: () =>
-      apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`),
+    queryFn: () => apiFetch<OrgDefaultRegions>(`/api/v1/orgs/${org}/regions/defaults`),
     // Admin-only endpoint.
     enabled: !!org && (options.enabled ?? true),
   });
@@ -6470,11 +6344,9 @@ export function useSystemRegionHealth() {
   return useQuery({
     queryKey: ["system-region-health"],
     queryFn: () =>
-      apiFetch<{
-        regions: RegionHealthRow[];
-        ghostCount: number;
-        generatedAt: string;
-      }>("/api/v1/system/regions/health"),
+      apiFetch<{ regions: RegionHealthRow[]; ghostCount: number; generatedAt: string }>(
+        "/api/v1/system/regions/health",
+      ),
     refetchInterval: 60_000,
   });
 }
@@ -6544,11 +6416,7 @@ export type CheckConfigSchema = Record<string, unknown>;
  * Reads the schema through the org route, which also serves the plugin types
  * the org's private-location agents reported (spec 2026-10-17-05 §18).
  */
-export function useCheckConfigSchema(
-  org: string,
-  checkType: string,
-  enabled = true,
-) {
+export function useCheckConfigSchema(org: string, checkType: string, enabled = true) {
   return useQuery({
     queryKey: ["check-types", org, "schema", checkType],
     queryFn: () =>
@@ -7117,10 +6985,7 @@ export interface IntegrationCapabilities {
 const NOTIFY: IntegrationCapabilities = { canNotify: true, canSource: false };
 const SOURCE: IntegrationCapabilities = { canNotify: false, canSource: true };
 /** An audit log destination: it only streams the audit trail (lib/audit-stream.ts). */
-const AUDIT_ONLY: IntegrationCapabilities = {
-  canNotify: false,
-  canSource: false,
-};
+const AUDIT_ONLY: IntegrationCapabilities = { canNotify: false, canSource: false };
 
 export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   slack: NOTIFY,
@@ -7410,9 +7275,9 @@ export function useSystemAuditStreams() {
   return useQuery({
     queryKey: ["system", "audit-streams"],
     queryFn: () =>
-      apiFetch<{ data: SystemAuditStream[] }>(
-        "/api/v1/system/audit-streams",
-      ).then((res) => res.data ?? []),
+      apiFetch<{ data: SystemAuditStream[] }>("/api/v1/system/audit-streams").then(
+        (res) => res.data ?? [],
+      ),
     refetchInterval: 30_000,
   });
 }
@@ -7422,9 +7287,7 @@ export function useRetrySystemAuditStream() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (sink: string) =>
-      apiFetch<void>(`/api/v1/system/audit-streams/${sink}/retry`, {
-        method: "POST",
-      }),
+      apiFetch<void>(`/api/v1/system/audit-streams/${sink}/retry`, { method: "POST" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["system", "audit-streams"] });
     },
@@ -7451,17 +7314,11 @@ export interface A2ACardResult {
 
 export function useResolveA2ACard(org: string) {
   return useMutation({
-    mutationFn: (body: {
-      settings: Record<string, unknown>;
-      integrationUid?: string;
-    }) =>
-      apiFetch<A2ACardResult>(
-        `/api/v1/orgs/${org}/integrations/a2a/resolve-card`,
-        {
-          method: "POST",
-          body: JSON.stringify(body),
-        },
-      ),
+    mutationFn: (body: { settings: Record<string, unknown>; integrationUid?: string }) =>
+      apiFetch<A2ACardResult>(`/api/v1/orgs/${org}/integrations/a2a/resolve-card`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
   });
 }
 
@@ -8014,9 +7871,7 @@ export async function downloadMSTeamsManifest(org: string): Promise<void> {
   );
 
   if (!response.ok) {
-    throw new Error(
-      i18n.t("teamsPackageDownloadFailed", { ns: "integrations" }),
-    );
+    throw new Error(i18n.t("teamsPackageDownloadFailed", { ns: "integrations" }));
   }
 
   const blob = await response.blob();
@@ -9908,14 +9763,7 @@ export function useUpdatePrivateRegion(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      slug,
-      ...body
-    }: {
-      slug: string;
-      name?: string;
-      emoji?: string;
-    }) =>
+    mutationFn: ({ slug, ...body }: { slug: string; name?: string; emoji?: string }) =>
       apiFetch<PrivateRegion>(`/api/v1/orgs/${org}/private-regions/${slug}`, {
         method: "PATCH",
         body: JSON.stringify(body),
@@ -10091,11 +9939,7 @@ export interface IncidentPublication {
 export function useIncidentPublications(
   org: string,
   statusPageUid: string,
-  options?: {
-    activeOnly?: boolean;
-    staleOnly?: boolean;
-    refetchInterval?: number;
-  },
+  options?: { activeOnly?: boolean; staleOnly?: boolean; refetchInterval?: number },
 ) {
   return useQuery({
     queryKey: [
@@ -10752,13 +10596,10 @@ export function useDeleteReportSchedule(org: string) {
 export function useTestReportSchedule(org: string) {
   return useMutation({
     mutationFn: (uid: string) =>
-      apiFetch<{ jobUid: string }>(
-        `/api/v1/orgs/${org}/report-schedules/${uid}/test`,
-        {
-          method: "POST",
-          body: JSON.stringify({}),
-        },
-      ),
+      apiFetch<{ jobUid: string }>(`/api/v1/orgs/${org}/report-schedules/${uid}/test`, {
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
   });
 }
 
@@ -10888,10 +10729,7 @@ export function useSetOrgParameter(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      key,
-      ...request
-    }: SetOrgParameterRequest & { key: string }) =>
+    mutationFn: ({ key, ...request }: SetOrgParameterRequest & { key: string }) =>
       apiFetch<OrgParameter>(
         `/api/v1/orgs/${org}/parameters/${encodeURIComponent(key)}`,
         { method: "PUT", body: JSON.stringify(request) },
@@ -10907,12 +10745,9 @@ export function useDeleteOrgParameter(org: string) {
 
   return useMutation({
     mutationFn: (key: string) =>
-      apiFetch<void>(
-        `/api/v1/orgs/${org}/parameters/${encodeURIComponent(key)}`,
-        {
-          method: "DELETE",
-        },
-      ),
+      apiFetch<void>(`/api/v1/orgs/${org}/parameters/${encodeURIComponent(key)}`, {
+        method: "DELETE",
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orgParameters", org] });
     },
@@ -10949,21 +10784,10 @@ export function useSetRegionKey(org: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      slug,
-      recipient,
-      force,
-    }: {
-      slug: string;
-      recipient: string;
-      force?: boolean;
-    }) =>
+    mutationFn: ({ slug, recipient, force }: { slug: string; recipient: string; force?: boolean }) =>
       apiFetch<{ recipient: string; fingerprint: string }>(
         `/api/v1/orgs/${org}/private-regions/${slug}/region-key`,
-        {
-          method: "PUT",
-          body: JSON.stringify(force ? { recipient, force } : { recipient }),
-        },
+        { method: "PUT", body: JSON.stringify(force ? { recipient, force } : { recipient }) },
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });
@@ -10977,12 +10801,9 @@ export function useDeleteRegionKey(org: string) {
 
   return useMutation({
     mutationFn: (slug: string) =>
-      apiFetch<{ status: string }>(
-        `/api/v1/orgs/${org}/private-regions/${slug}/region-key`,
-        {
-          method: "DELETE",
-        },
-      ),
+      apiFetch<{ status: string }>(`/api/v1/orgs/${org}/private-regions/${slug}/region-key`, {
+        method: "DELETE",
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-regions", org] });
     },
@@ -11017,11 +10838,7 @@ export function useResealChecks(org: string) {
   return useQuery({
     queryKey: ["sealing-reseal", org],
     queryFn: async () =>
-      (
-        await apiFetch<{ data?: ResealCheck[] }>(
-          `/api/v1/orgs/${org}/sealing/reseal-checks`,
-        )
-      ).data ?? [],
+      (await apiFetch<{ data?: ResealCheck[] }>(`/api/v1/orgs/${org}/sealing/reseal-checks`)).data ?? [],
   });
 }
 
@@ -11051,13 +10868,10 @@ export function useStartRewrap(org: string) {
   return useMutation({
     mutationFn: async (body: { region?: string; checkUids?: string[] }) =>
       (
-        await apiFetch<{ data?: RewrapOutcome[] }>(
-          `/api/v1/orgs/${org}/sealing/rewrap`,
-          {
-            method: "POST",
-            body: JSON.stringify(body),
-          },
-        )
+        await apiFetch<{ data?: RewrapOutcome[] }>(`/api/v1/orgs/${org}/sealing/rewrap`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        })
       ).data ?? [],
   });
 }
@@ -11075,27 +10889,17 @@ export function useRewrapStatus(org: string, checkUids: string[]) {
     enabled: checkUids.length > 0,
     refetchInterval: (query) => {
       const data = query.state.data;
-      return data &&
-        data.length >= checkUids.length &&
-        data.every(isRewrapSettled)
-        ? false
-        : 2000;
+      return data && data.length >= checkUids.length && data.every(isRewrapSettled) ? false : 2000;
     },
   });
 }
 
-export function useNonCompliantChecks(
-  org: string,
-  options: { enabled?: boolean } = {},
-) {
+export function useNonCompliantChecks(org: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["sealing-noncompliant", org],
     queryFn: async () =>
-      (
-        await apiFetch<{ data?: NonCompliantCheck[] }>(
-          `/api/v1/orgs/${org}/sealing/noncompliant-checks`,
-        )
-      ).data ?? [],
+      (await apiFetch<{ data?: NonCompliantCheck[] }>(`/api/v1/orgs/${org}/sealing/noncompliant-checks`))
+        .data ?? [],
     enabled: options.enabled ?? true,
   });
 }
@@ -11155,12 +10959,9 @@ export function useRotateEventFeed(org: string) {
 
   return useMutation({
     mutationFn: (uid: string) =>
-      apiFetch<EventFeedSecret>(
-        `/api/v1/orgs/${org}/event-feeds/${uid}/rotate`,
-        {
-          method: "POST",
-        },
-      ),
+      apiFetch<EventFeedSecret>(`/api/v1/orgs/${org}/event-feeds/${uid}/rotate`, {
+        method: "POST",
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["eventFeeds", org] });
     },
@@ -11172,9 +10973,7 @@ export function useRevokeEventFeed(org: string) {
 
   return useMutation({
     mutationFn: (uid: string) =>
-      apiFetch<void>(`/api/v1/orgs/${org}/event-feeds/${uid}`, {
-        method: "DELETE",
-      }),
+      apiFetch<void>(`/api/v1/orgs/${org}/event-feeds/${uid}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["eventFeeds", org] });
     },
@@ -11227,9 +11026,7 @@ export function useTeams(org: string, opts?: ListQueryOptions) {
   return useQuery({
     queryKey: ["teams", org],
     queryFn: async () => {
-      const response = await apiFetch<{ data?: Team[] }>(
-        `/api/v1/orgs/${org}/teams`,
-      );
+      const response = await apiFetch<{ data?: Team[] }>(`/api/v1/orgs/${org}/teams`);
       return response.data ?? [];
     },
     enabled: (opts?.enabled ?? true) && !!org,
@@ -11240,8 +11037,7 @@ export function useTeams(org: string, opts?: ListQueryOptions) {
 export function useTeam(org: string, team: string) {
   return useQuery({
     queryKey: ["teams", org, team],
-    queryFn: () =>
-      apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`),
+    queryFn: () => apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`),
     enabled: !!org && !!team,
   });
 }
@@ -11279,24 +11075,20 @@ function useTeamMutation<TVars>(
 }
 
 export function useCreateTeam(org: string) {
-  return useTeamMutation(
-    org,
-    (request: { name: string; slug?: string; description?: string }) =>
-      apiFetch<Team>(`/api/v1/orgs/${org}/teams`, {
-        method: "POST",
-        body: JSON.stringify(request),
-      }),
+  return useTeamMutation(org, (request: { name: string; slug?: string; description?: string }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    }),
   );
 }
 
 export function useUpdateTeam(org: string, team: string) {
-  return useTeamMutation(
-    org,
-    (request: { name?: string; slug?: string; description?: string }) =>
-      apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`, {
-        method: "PATCH",
-        body: JSON.stringify(request),
-      }),
+  return useTeamMutation(org, (request: { name?: string; slug?: string; description?: string }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}`, {
+      method: "PATCH",
+      body: JSON.stringify(request),
+    }),
   );
 }
 
@@ -11310,37 +11102,26 @@ export function useDeleteTeam(org: string) {
 
 export function useAddTeamMember(org: string, team: string) {
   return useTeamMutation(org, (userUid: string) =>
-    apiFetch<Team>(
-      `/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`,
-      {
-        method: "PUT",
-      },
-    ),
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`, {
+      method: "PUT",
+    }),
   );
 }
 
 export function useRemoveTeamMember(org: string, team: string) {
   return useTeamMutation(org, (userUid: string) =>
-    apiFetch<void>(
-      `/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`,
-      {
-        method: "DELETE",
-      },
-    ),
+    apiFetch<void>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/members/${userUid}`, {
+      method: "DELETE",
+    }),
   );
 }
 
 export function useSetTeamLink(org: string, team: string) {
-  return useTeamMutation(
-    org,
-    (request: { entityUid: string; access: TeamAccess }) =>
-      apiFetch<Team>(
-        `/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/links`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ entityType: "check_group", ...request }),
-        },
-      ),
+  return useTeamMutation(org, (request: { entityUid: string; access: TeamAccess }) =>
+    apiFetch<Team>(`/api/v1/orgs/${org}/teams/${encodeURIComponent(team)}/links`, {
+      method: "PUT",
+      body: JSON.stringify({ entityType: "check_group", ...request }),
+    }),
   );
 }
 
