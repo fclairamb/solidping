@@ -46,7 +46,7 @@ const (
 	syslogKeyCACertificate     = "caCertificate"
 	syslogKeyClientCertificate = "clientCertificate"
 	// SyslogKeyClientKey is the sealed PEM private key of mutual TLS.
-	SyslogKeyClientKey = "clientKey"
+	SyslogKeyClientKey  = "clientKey"
 	syslogKeyServerName = "serverName"
 	syslogKeyFraming    = "framing"
 	syslogKeyFacility   = "facility"

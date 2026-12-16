@@ -480,12 +480,13 @@ func (s *Service) TestAuditStream(
 
 	conn.Settings = models.JSONMap(effective)
 
-	sink, _ := notifications.AuditSinkFor(conn.Type)
+	sink, _ := notifications.AuditTestSinkFor(conn.Type)
 	event := auditstream.NewTestEvent(ctx, events.NewService(s.db), org, conn.UID,
 		audit.ActorFromContext(ctx).UserUID, time.Now())
 	target := &auditstream.Target{
 		Integration: conn,
 		Guard:       s.egressGuard(),
+		BaseURL:     s.baseURL(),
 		UpdateChannel: func(ctx context.Context, channel *models.Integration) error {
 			return s.persistChannelSettings(ctx, channel, channel.Settings)
 		},

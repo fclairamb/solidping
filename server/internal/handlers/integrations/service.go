@@ -772,6 +772,7 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeA2A:          true,
 	models.ConnectionTypeTelegramBot:  true,
 	models.ConnectionTypeOTLPLogs:     true,
+	models.ConnectionTypeSyslog:       true,
 }
 
 // validateConnectionType checks the type is known and, for types with per-type
@@ -984,6 +985,15 @@ func (s *Service) validateSenderURLSettings(
 		return nil
 	}
 
+	// Syslog targets a host and a port, not a URL (spec 2026-12-16-06 §1).
+	if connType == models.ConnectionTypeSyslog {
+		if err := notifications.ValidateSyslogSettings(ctx, s.egressGuard(), settings, time.Now()); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return nil
+	}
+
 	key, ok := senderURLSettingsKey[connType]
 	if !ok {
 		return nil
@@ -1027,6 +1037,15 @@ func (s *Service) validateSenderURLSettings(
 // policy", every syntactically valid http(s) URL passes — when this Service
 // was built without a registry, the construction unit tests use
 // (NewService(db, creds, nil, nil)).
+// baseURL is the configured server.base_url, empty without a config.
+func (s *Service) baseURL() string {
+	if s.appConfig == nil {
+		return ""
+	}
+
+	return s.appConfig.Server.BaseURL
+}
+
 func (s *Service) egressGuard() *egress.Guard {
 	if s.registry == nil {
 		return nil

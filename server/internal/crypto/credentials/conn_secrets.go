@@ -38,7 +38,7 @@ var connectionSecretFields = map[models.ConnectionType][]string{
 	// Syslog: the PEM private key of mutual TLS. The certificates, host and
 	// message settings stay public.
 	models.ConnectionTypeSyslog: {"clientKey"},
-	models.ConnectionTypeEmail:    {"smtp_password"},
+	models.ConnectionTypeEmail:  {"smtp_password"},
 	// ntfy: auth_token is the canonical key. accessToken is the legacy name
 	// the sender read from 2026-03-29 to 2026-10-09 and still reads as a
 	// fallback, so it is a live bearer credential too.

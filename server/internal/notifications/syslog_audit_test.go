@@ -36,10 +36,10 @@ type syslogListener struct {
 }
 
 type listenerOptions struct {
-	tls        *tls.Config
-	newline    bool
-	reply      string
-	addr       string
+	tls     *tls.Config
+	newline bool
+	reply   string
+	addr    string
 }
 
 func startSyslogListener(t *testing.T, opts listenerOptions) *syslogListener {
@@ -597,10 +597,10 @@ func TestValidateSyslogSettings(t *testing.T) {
 			models.JSONMap{"host": "h", "clientCertificate": expired, "clientKey": expiredKey},
 			"clientCertificate expired on 2026-01-02",
 		},
-		"framing":  {models.JSONMap{"host": "h", "framing": "lf"}, "framing must be"},
-		"facility": {models.JSONMap{"host": "h", "facility": "local9"}, "facility must be"},
-		"app name": {models.JSONMap{"host": "h", "appName": "a b"}, "appName must be"},
-		"hostname": {models.JSONMap{"host": "h", "hostname": strings.Repeat("h", 256)}, "hostname must be"},
+		"framing":      {models.JSONMap{"host": "h", "framing": "lf"}, "framing must be"},
+		"facility":     {models.JSONMap{"host": "h", "facility": "local9"}, "facility must be"},
+		"app name":     {models.JSONMap{"host": "h", "appName": "a b"}, "appName must be"},
+		"hostname":     {models.JSONMap{"host": "h", "hostname": strings.Repeat("h", 256)}, "hostname must be"},
 		"private host": {models.JSONMap{"host": "127.0.0.1"}, "host:"},
 	}
 
