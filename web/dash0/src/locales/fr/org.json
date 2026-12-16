@@ -785,6 +785,62 @@
       "accessReview": "La revue des accès telle qu'elle est, avec la date et l'auteur de la dernière revue terminée.",
       "coverage": "Couverture de la supervision : le routage de chaque check actif, les failles de chaque politique d'escalade et les membres qu'aucune politique n'atteint (à ce jour), puis les checks désactivés pendant la période.",
       "manifest": "Période, auteur, version du produit et SHA-256 de chaque fichier."
+    },
+    "coverage": {
+      "title": "Couverture de la surveillance",
+      "subtitle": "Les checks qui n'alertent personne. Le routage, les politiques d'escalade et les membres sont tels qu'aujourd'hui ; les checks désactivés couvrent la période.",
+      "downloadCsv": "Télécharger le CSV",
+      "loadFailed": "Impossible de charger le rapport de couverture.",
+      "allClear": "Chaque check actif atteint une personne, et chaque politique d'escalade a quelqu'un à appeler.",
+      "tiles": {
+        "unrouted": "Checks qui n'alertent personne",
+        "unroutedSub": "sur {{total}} checks actifs",
+        "policies": "Politiques avec des trous",
+        "policiesSub": "sur {{total}} politiques d'escalade",
+        "members": "Membres qu'aucune politique n'atteint",
+        "membersSub": "sur {{total}} membres",
+        "disabled": "Checks désactivés sur la période",
+        "disabledSub": "{{duration}} d'arrêt au total"
+      },
+      "noPolicy": {
+        "title": "Cette organisation n'a aucune politique d'escalade",
+        "body": "Aucun de ses checks n'appelle donc personne.",
+        "link": "Créer une politique d'escalade"
+      },
+      "lists": {
+        "unrouted": "Checks qui n'alertent personne",
+        "channelOnly": "Checks qui ne postent que dans un canal",
+        "channelOnlyHelp": "Un canal est prévenu, personne n'est appelé.",
+        "policies": "Trous des politiques d'escalade",
+        "members": "Membres qu'aucune politique n'atteint",
+        "disabled": "Checks désactivés sur la période",
+        "empty": "Rien à signaler."
+      },
+      "showAll": "Tout afficher ({{total}})",
+      "channels": "Canaux : {{channels}}",
+      "unused": "Inutilisée",
+      "timeOff": "{{duration}} d'arrêt",
+      "stillDisabled": "Toujours désactivé",
+      "untilEnd": "fin de la période",
+      "disabledBy": "désactivé par {{actor}}",
+      "enabledBy": "réactivé par {{actor}}",
+      "disabledBeforePeriod": "désactivé avant la période",
+      "historyTruncated": "L'historique avant le {{date}} n'est pas disponible",
+      "reason": {
+        "no_policy": "Aucune politique d'escalade",
+        "policy_reaches_nobody": "Sa politique n'atteint personne : {{policy}}",
+        "policy_reaches_no_person": "Sa politique n'atteint qu'un canal, aucune personne : {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "La politique n'a aucune étape",
+        "empty_step": "L'étape {{step}} n'a aucune cible",
+        "user_gone": "L'étape {{step}} cible un utilisateur supprimé ou parti de l'organisation",
+        "schedule_gone": "L'étape {{step}} cible un planning supprimé",
+        "schedule_empty": "L'étape {{step}} cible un planning où il n'y a personne",
+        "schedule_not_started": "L'étape {{step}} cible un planning qui n'a pas encore commencé",
+        "integration_off": "L'étape {{step}} cible une connexion supprimée ou désactivée",
+        "severity_skips_people": "L'étape {{step}} saute ses personnes : sa sévérité n'a aucun canal personnel"
+      }
     }
   }
 }

@@ -785,6 +785,62 @@
       "accessReview": "Die Zugriffsprüfung wie sie jetzt ist, mit Datum und Autor der letzten abgeschlossenen Prüfung.",
       "coverage": "Überwachungsabdeckung: wie jeder aktive Check geroutet wird, die Lücken jeder Eskalationsrichtlinie und die Mitglieder, die keine Richtlinie erreicht (Stand jetzt), sowie die im Zeitraum deaktivierten Checks.",
       "manifest": "Zeitraum, Autor, Produktversion und SHA-256 jeder Datei."
+    },
+    "coverage": {
+      "title": "Überwachungsabdeckung",
+      "subtitle": "Welche Checks niemanden alarmieren würden. Routing, Eskalationsrichtlinien und Mitglieder zeigen den aktuellen Stand; deaktivierte Checks decken den Zeitraum ab.",
+      "downloadCsv": "CSV herunterladen",
+      "loadFailed": "Der Abdeckungsbericht konnte nicht geladen werden.",
+      "allClear": "Jeder aktive Check erreicht eine Person, und jede Eskalationsrichtlinie hat jemanden, den sie benachrichtigen kann.",
+      "tiles": {
+        "unrouted": "Checks, die niemanden alarmieren",
+        "unroutedSub": "von {{total}} aktiven Checks",
+        "policies": "Richtlinien mit Lücken",
+        "policiesSub": "von {{total}} Eskalationsrichtlinien",
+        "members": "Mitglieder, die keine Richtlinie erreicht",
+        "membersSub": "von {{total}} Mitgliedern",
+        "disabled": "Im Zeitraum deaktivierte Checks",
+        "disabledSub": "insgesamt {{duration}} aus"
+      },
+      "noPolicy": {
+        "title": "Diese Organisation hat keine Eskalationsrichtlinie",
+        "body": "Daher benachrichtigt keiner ihrer Checks jemanden.",
+        "link": "Eskalationsrichtlinie erstellen"
+      },
+      "lists": {
+        "unrouted": "Checks, die niemanden alarmieren",
+        "channelOnly": "Checks, die nur in einen Kanal posten",
+        "channelOnlyHelp": "Ein Kanal wird informiert, niemand wird benachrichtigt.",
+        "policies": "Lücken der Eskalationsrichtlinien",
+        "members": "Mitglieder, die keine Richtlinie erreicht",
+        "disabled": "Im Zeitraum deaktivierte Checks",
+        "empty": "Nichts zu melden."
+      },
+      "showAll": "Alle anzeigen ({{total}})",
+      "channels": "Kanäle: {{channels}}",
+      "unused": "Unbenutzt",
+      "timeOff": "{{duration}} aus",
+      "stillDisabled": "Noch deaktiviert",
+      "untilEnd": "Ende des Zeitraums",
+      "disabledBy": "deaktiviert von {{actor}}",
+      "enabledBy": "aktiviert von {{actor}}",
+      "disabledBeforePeriod": "vor dem Zeitraum deaktiviert",
+      "historyTruncated": "Der Verlauf vor dem {{date}} ist nicht verfügbar",
+      "reason": {
+        "no_policy": "Keine Eskalationsrichtlinie",
+        "policy_reaches_nobody": "Ihre Richtlinie erreicht niemanden: {{policy}}",
+        "policy_reaches_no_person": "Ihre Richtlinie erreicht nur einen Kanal, keine Person: {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "Die Richtlinie hat keinen Schritt",
+        "empty_step": "Schritt {{step}} hat kein Ziel",
+        "user_gone": "Schritt {{step}} zielt auf einen gelöschten oder ausgetretenen Benutzer",
+        "schedule_gone": "Schritt {{step}} zielt auf einen gelöschten Dienstplan",
+        "schedule_empty": "Schritt {{step}} zielt auf einen Dienstplan ohne Mitglieder",
+        "schedule_not_started": "Schritt {{step}} zielt auf einen Dienstplan, der noch nicht begonnen hat",
+        "integration_off": "Schritt {{step}} zielt auf eine gelöschte oder deaktivierte Verbindung",
+        "severity_skips_people": "Schritt {{step}} überspringt seine Personen: sein Schweregrad hat keinen persönlichen Kanal"
+      }
     }
   }
 }

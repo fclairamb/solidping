@@ -785,6 +785,62 @@
       "accessReview": "The access review as it is now, with the date and author of the last completed review.",
       "coverage": "Monitoring coverage: how each enabled check is routed, the gaps of each escalation policy and the members no policy reaches (as now), and the checks disabled during the period.",
       "manifest": "Period, author, product version and the SHA-256 of every file."
+    },
+    "coverage": {
+      "title": "Monitoring coverage",
+      "subtitle": "Which checks would alert nobody. Routing, escalation policies and members are as they are now; disabled checks cover the period.",
+      "downloadCsv": "Download CSV",
+      "loadFailed": "Could not load the monitoring coverage report.",
+      "allClear": "Every enabled check reaches a person, and every escalation policy has someone to page.",
+      "tiles": {
+        "unrouted": "Checks that alert nobody",
+        "unroutedSub": "of {{total}} enabled checks",
+        "policies": "Policies with gaps",
+        "policiesSub": "of {{total}} escalation policies",
+        "members": "Members no policy reaches",
+        "membersSub": "of {{total}} members",
+        "disabled": "Checks disabled in the period",
+        "disabledSub": "{{duration}} off in total"
+      },
+      "noPolicy": {
+        "title": "This organization has no escalation policy",
+        "body": "So none of its checks pages anyone.",
+        "link": "Create an escalation policy"
+      },
+      "lists": {
+        "unrouted": "Checks that alert nobody",
+        "channelOnly": "Checks that only post to a channel",
+        "channelOnlyHelp": "A channel is told, nobody is paged.",
+        "policies": "Escalation policy gaps",
+        "members": "Members no policy reaches",
+        "disabled": "Checks disabled in the period",
+        "empty": "Nothing to report."
+      },
+      "showAll": "Show all ({{total}})",
+      "channels": "Channels: {{channels}}",
+      "unused": "Unused",
+      "timeOff": "{{duration}} off",
+      "stillDisabled": "Still disabled",
+      "untilEnd": "end of the period",
+      "disabledBy": "disabled by {{actor}}",
+      "enabledBy": "enabled by {{actor}}",
+      "disabledBeforePeriod": "disabled before the period",
+      "historyTruncated": "History before {{date}} is not available",
+      "reason": {
+        "no_policy": "No escalation policy",
+        "policy_reaches_nobody": "Its policy reaches nobody: {{policy}}",
+        "policy_reaches_no_person": "Its policy only reaches a channel, no person: {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "The policy has no step",
+        "empty_step": "Step {{step}} has no target",
+        "user_gone": "Step {{step}} targets a user who was deleted or left the organization",
+        "schedule_gone": "Step {{step}} targets a deleted schedule",
+        "schedule_empty": "Step {{step}} targets a schedule with nobody in it",
+        "schedule_not_started": "Step {{step}} targets a schedule that has not started yet",
+        "integration_off": "Step {{step}} targets a connection that is deleted or disabled",
+        "severity_skips_people": "Step {{step}} skips its people: its severity has no personal channel"
+      }
     }
   }
 }

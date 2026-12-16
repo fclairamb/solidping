@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { PermissionDenied } from "@/components/shared/error-views";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadEvidencePack } from "@/api/hooks";
+import { MonitoringCoverageCard } from "@/components/compliance/monitoring-coverage";
 import {
   customRange,
   isValidRange,
@@ -48,6 +49,7 @@ function CompliancePage() {
     [preset, customFrom, customLast],
   );
   const valid = isValidRange(range);
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   if (isLoading) {
     return null;
@@ -60,7 +62,6 @@ function CompliancePage() {
   const download = async () => {
     setDownloading(true);
     try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       await downloadEvidencePack(org, range, timezone);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("compliance.downloadFailed"));
@@ -81,15 +82,8 @@ function CompliancePage() {
         {t("layout.title")}
       </Link>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileArchive className="h-5 w-5" />
-            {t("compliance.title")}
-          </CardTitle>
-          <CardDescription>{t("compliance.subtitle")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
+      <Card data-testid="compliance-period-card">
+        <CardContent className="pt-[var(--card-pad,1.5rem)]">
           <div className="space-y-2">
             <div className="text-sm font-medium">{t("compliance.period")}</div>
             <div className="flex flex-wrap gap-2" data-testid="compliance-presets">
@@ -139,7 +133,18 @@ function CompliancePage() {
               </p>
             )}
           </div>
+        </CardContent>
+      </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileArchive className="h-5 w-5" />
+            {t("compliance.title")}
+          </CardTitle>
+          <CardDescription>{t("compliance.subtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
           <Button
             onClick={() => void download()}
             disabled={!valid || downloading}
@@ -175,6 +180,8 @@ function CompliancePage() {
           </div>
         </CardContent>
       </Card>
+
+      <MonitoringCoverageCard org={org} range={range} valid={valid} timezone={timezone} />
     </div>
   );
 }
