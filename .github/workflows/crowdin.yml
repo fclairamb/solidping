@@ -7,6 +7,7 @@ name: Crowdin
 #   sources and the translations committed with them. A code PR still adds its
 #   keys in every language (the parity tests require it), so Crowdin learns
 #   those translations instead of reporting the keys as untranslated.
+# - Run by hand (Actions → Crowdin → Run workflow), it uploads, then downloads.
 # - download: daily, and by hand, builds the translations and opens (or
 #   updates) one pull request on the `l10n_crowdin` branch. It goes through CI
 #   like any other PR: a string left untranslated on Crowdin comes back as the
@@ -39,7 +40,7 @@ concurrency:
 
 jobs:
   upload:
-    if: github.event_name == 'push' && github.repository == 'fclairamb/solidping'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.repository == 'fclairamb/solidping'
     runs-on: ubuntu-26.04
     steps:
       - name: Check the Crowdin secrets
@@ -73,7 +74,9 @@ jobs:
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
 
   download:
-    if: github.event_name != 'push' && github.repository == 'fclairamb/solidping'
+    needs: upload
+    # always(): on the schedule the upload job is skipped, which must not skip this one.
+    if: always() && needs.upload.result != 'failure' && github.event_name != 'push' && github.repository == 'fclairamb/solidping'
     runs-on: ubuntu-26.04
     permissions:
       contents: write
