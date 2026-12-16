@@ -6,6 +6,8 @@
   "newSubtitle": "Elige el tipo de integración a configurar.",
   "groupNotify": "Canales de notificación",
   "groupSource": "Fuentes de datos",
+  "groupAudit": "Destinos del registro de auditoría",
+  "groupAuditHelp": "Adónde se transmite el registro de auditoría de la organización. Un webhook también puede recibir eventos de auditoría: active «Eventos de auditoría» en su formulario.",
   "newFormSubtitle": "Configura el canal y guarda.",
   "editTitle": "Editar canal",
   "editSubtitle": "Los valores secretos se almacenan cifrados; modificarlos reemplaza el valor guardado.",
@@ -271,7 +273,18 @@
       "remove": "Eliminar la cabecera {{name}}",
       "add": "Añadir cabecera",
       "signingRefused": "{{name}} lo fija la firma y no se puede sobrescribir.",
-      "duplicate": "{{name}} ya está en la lista."
+      "duplicate": "{{name}} ya está en la lista.",
+      "reservedRefused": "SolidPing define {{name}} y no se puede sobrescribir."
+    },
+    "otlp": {
+      "url": "URL del endpoint",
+      "urlHint": "Suele terminar en /v1/logs. Se usa tal cual: no se añade ninguna ruta.",
+      "advanced": "Avanzado",
+      "compression": "Compresión",
+      "compressionGzip": "gzip (recomendado)",
+      "compressionNone": "Ninguna",
+      "serviceName": "Nombre del servicio",
+      "serviceNameHint": "El service.name de los registros. Por defecto: solidping-audit."
     }
   },
   "kubernetes": {
@@ -318,7 +331,8 @@
     "kubernetes": "Monitorizar la salud de réplicas de cargas Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot de Teams bidireccional: alertas, comandos con @mención y actualizaciones agrupadas",
     "freebox": "Supervisar una Freebox de Free (calidad de línea, velocidad de sincronización, estado de red)",
-    "a2a": "Pasar los incidentes a un agente de IA que los investiga"
+    "a2a": "Pasar los incidentes a un agente de IA que los investiga",
+    "otlp-logs": "Transmitir el registro de auditoría como logs de OpenTelemetry (Grafana, Datadog, Elastic, cualquier Collector)"
   },
   "sms": {
     "title": "SMS y llamadas",

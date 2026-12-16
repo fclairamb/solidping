@@ -73,6 +73,7 @@ import {
   useDeleteIntegrationIdentity,
   useResolveA2ACard,
   type A2ACardResult,
+  canNotify,
 } from "@/api/hooks";
 import { useDiscordBotEnabled } from "@/api/public-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -85,6 +86,8 @@ import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-
 import {
   auditStreamFormValue,
   canStreamAudit,
+  enableAuditStream,
+  isAuditDestination,
   isAuditStreamValid,
   type AuditStreamFormValue,
 } from "@/lib/audit-stream";
@@ -92,6 +95,7 @@ import {
   headerRowErrors,
   headerRowsFromSettings,
   splitHeaderRows,
+  type HeaderPolicy,
   type WebhookHeaderRow,
 } from "@/lib/webhook-headers";
 
@@ -150,7 +154,10 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
   // Create flow (initial === null) starts enabled: most users setting up a
   // notification channel want it wired into new checks by default. Edit flows
   // pass a real `initial`, so the stored value is respected.
-  const [isDefault, setIsDefault] = useState(initial?.isDefault ?? true);
+  // A type that cannot notify (an audit log destination) is never a default
+  // channel of new checks: the API refuses it.
+  const notifies = canNotify(type);
+  const [isDefault, setIsDefault] = useState(initial?.isDefault ?? notifies);
   const [settings, setSettings] = useState<Record<string, unknown>>(
     initial?.settings || initialSettings || {},
   );
@@ -162,14 +169,19 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
   }, [initial]);
 
   const streams = canStreamAudit(type);
+  // An audit log destination exists only to stream: its switch starts on.
+  const initialStream = (from?: Integration | null) =>
+    !from && isAuditDestination(type)
+      ? enableAuditStream(auditStreamFormValue(undefined))
+      : auditStreamFormValue(from?.auditStream);
   const [auditStream, setAuditStream] = useState<AuditStreamFormValue>(() =>
-    auditStreamFormValue(initial?.auditStream),
+    initialStream(initial),
   );
   // A save refetches the integration: start again from the stored stream.
   const [streamSource, setStreamSource] = useState(initial);
   if (streamSource !== initial) {
     setStreamSource(initial);
-    setAuditStream(auditStreamFormValue(initial?.auditStream));
+    setAuditStream(initialStream(initial));
   }
   // The webhook header editor reports a refused row (a signing header, a
   // duplicate name) here so Save stays blocked until it is fixed.
@@ -187,8 +199,15 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
   const streamState = streams ? auditStream : undefined;
 
   useEffect(() => {
-    onChange({ name, enabled, isDefault, settings, isValid, auditStream: streamState });
-  }, [name, enabled, isDefault, settings, isValid, streamState, onChange]);
+    onChange({
+      name,
+      enabled,
+      isDefault: notifies && isDefault,
+      settings,
+      isValid,
+      auditStream: streamState,
+    });
+  }, [name, enabled, isDefault, notifies, settings, isValid, streamState, onChange]);
 
   return (
     <div className="space-y-4">
@@ -238,30 +257,34 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
         <Switch id="ch-enabled" checked={enabled} onCheckedChange={setEnabled} />
       </div>
 
-      <div className="flex items-center justify-between rounded border p-3">
-        <div>
-          <Label htmlFor="ch-default" className="font-medium">
-            {t("form.default", "Default for new checks")}
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "form.defaultHelp",
-              "Pre-checked when creating a new check. Existing checks are unaffected.",
-            )}
-          </p>
+      {notifies && (
+        <div className="flex items-center justify-between rounded border p-3">
+          <div>
+            <Label htmlFor="ch-default" className="font-medium">
+              {t("form.default", "Default for new checks")}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "form.defaultHelp",
+                "Pre-checked when creating a new check. Existing checks are unaffected.",
+              )}
+            </p>
+          </div>
+          <Switch
+            id="ch-default"
+            checked={isDefault}
+            onCheckedChange={setIsDefault}
+          />
         </div>
-        <Switch
-          id="ch-default"
-          checked={isDefault}
-          onCheckedChange={setIsDefault}
-        />
-      </div>
+      )}
 
       {/* Test delivery — available on every notifiable integration once it
-          exists (channelUid present). Data sources (Freebox, Kubernetes) are
-          not notification targets: Freebox has nothing to test, and Kubernetes
-          has its own "test connection" probe inside its panel. */}
-      {channelUid && type !== "freebox" && type !== "kubernetes" && type !== "a2a" && (
+          exists (channelUid present). Data sources (Freebox, Kubernetes) and
+          audit log destinations (OTLP logs) are not notification targets:
+          Freebox has nothing to test, Kubernetes has its own "test connection"
+          probe inside its panel, and an audit destination has "Send a test
+          event" on its audit stream card. */}
+      {channelUid && notifies && type !== "a2a" && (
         <TestNotificationSection
           org={org}
           channelUid={channelUid}
@@ -440,6 +463,16 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
             onValidChange={onHeadersValidChange}
           />
         </div>
+      );
+    case "otlp-logs":
+      return (
+        <OTLPLogsPanel
+          settings={settings}
+          onChange={onChange}
+          savedSettings={savedSettings}
+          secretHeaderNames={secretHeaderNames}
+          onHeadersValidChange={onHeadersValidChange}
+        />
       );
     case "discord":
       return (
@@ -1527,12 +1560,14 @@ interface WebhookHeadersPanelProps {
   savedSettings?: Record<string, unknown>;
   secretHeaderNames?: string[];
   onValidChange?: (valid: boolean) => void;
+  /** Which headers the sender owns (default: the webhook signing headers). */
+  policy?: HeaderPolicy;
 }
 
 // WebhookHeadersPanel writes the header rows to settings.headers and, for the
 // rows marked "Secret", to settings.secretHeaders (sealed at rest, returned by
 // name only). The settings_drift_test.go guard reads the update() calls below.
-function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNames, onValidChange }: WebhookHeadersPanelProps) {
+function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNames, onValidChange, policy = "webhook" }: WebhookHeadersPanelProps) {
   const [rows, setRows] = useState<WebhookHeaderRow[]>(() =>
     headerRowsFromSettings(savedSettings, secretHeaderNames),
   );
@@ -1543,7 +1578,7 @@ function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNa
     setRows(headerRowsFromSettings(savedSettings, secretHeaderNames));
   }
 
-  const valid = headerRowErrors(rows).every((e) => e === undefined);
+  const valid = headerRowErrors(rows, policy).every((e) => e === undefined);
   useEffect(() => {
     onValidChange?.(valid);
   }, [valid, onValidChange]);
@@ -1563,7 +1598,84 @@ function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNa
     onChange(out);
   };
 
-  return <WebhookHeadersEditor rows={rows} onChange={apply} />;
+  return <WebhookHeadersEditor rows={rows} onChange={apply} policy={policy} />;
+}
+
+// ---- OpenTelemetry (OTLP logs) panel ----
+
+interface OTLPLogsPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  savedSettings?: Record<string, unknown>;
+  secretHeaderNames?: string[];
+  onHeadersValidChange?: (valid: boolean) => void;
+}
+
+// OTLPLogsPanel configures an audit log destination that receives the audit
+// trail as OTLP/HTTP logs (spec 2026-12-16-05): the logs endpoint, used as is,
+// the request headers (the vendor API key goes in a secret one), and under
+// "Advanced" the compression and the service.name of the records.
+function OTLPLogsPanel({ settings, onChange, savedSettings, secretHeaderNames, onHeadersValidChange }: OTLPLogsPanelProps) {
+  const { t } = useTranslation("integrations");
+  const update = (key: string, value: unknown) =>
+    onChange({ ...settings, [key]: value });
+
+  return (
+    <div className="space-y-3" data-testid="otlp-logs-panel">
+      <div className="space-y-1">
+        <UrlPanel
+          label={t("form.otlp.url")}
+          value={(settings.url as string) || ""}
+          onChange={(v) => update("url", v)}
+          placeholder="https://otel-collector.acme.com:4318/v1/logs"
+        />
+        <p className="text-xs text-muted-foreground" data-testid="otlp-url-hint">
+          {t("form.otlp.urlHint")}
+        </p>
+      </div>
+      <WebhookHeadersPanel
+        settings={settings}
+        onChange={onChange}
+        savedSettings={savedSettings}
+        secretHeaderNames={secretHeaderNames}
+        onValidChange={onHeadersValidChange}
+        policy="otlp-logs"
+      />
+      <details className="rounded border p-3" data-testid="otlp-advanced">
+        <summary className="cursor-pointer text-sm font-medium" data-testid="otlp-advanced-toggle">
+          {t("form.otlp.advanced")}
+        </summary>
+        <div className="mt-3 space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="ch-otlp-compression">{t("form.otlp.compression")}</Label>
+            <Select
+              value={(settings.compression as string) || "gzip"}
+              onValueChange={(v) => update("compression", v)}
+            >
+              <SelectTrigger id="ch-otlp-compression" data-testid="ch-otlp-compression">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gzip">{t("form.otlp.compressionGzip")}</SelectItem>
+                <SelectItem value="none">{t("form.otlp.compressionNone")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-otlp-service-name">{t("form.otlp.serviceName")}</Label>
+            <Input
+              id="ch-otlp-service-name"
+              data-testid="ch-otlp-service-name"
+              value={(settings.serviceName as string) || ""}
+              placeholder="solidping-audit"
+              onChange={(e) => update("serviceName", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t("form.otlp.serviceNameHint")}</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
 }
 
 // ---- Webhook signing-secret panel ----

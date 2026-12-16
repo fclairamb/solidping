@@ -20,9 +20,13 @@ vi.mock("@/api/hooks", () => ({
     isLoading: false,
   }),
   useIntegrations: () => ({
-    data: [{ uid: "conn-1", name: "Acme Slack", type: "slack", enabled: true }],
+    data: [
+      { uid: "conn-1", name: "Acme Slack", type: "slack", enabled: true },
+      { uid: "conn-otlp", name: "Acme Collector", type: "otlp-logs", enabled: true },
+    ],
     isLoading: false,
   }),
+  canNotify: (type: string) => !["freebox", "kubernetes", "otlp-logs"].includes(type),
 }));
 
 vi.mock("@/components/notifications/member-coverage", () => ({
@@ -61,4 +65,18 @@ describe("StepTargetRow target select", () => {
       expect(logged).not.toMatch(/uncontrolled to controlled/);
     });
   }
+});
+
+describe("StepTargetRow connection picker", () => {
+  it("never offers an integration that cannot notify", () => {
+    render(
+      <StepTargetRow
+        org="acme"
+        target={{ type: "connection", targetUid: "conn-otlp" }}
+        onChange={() => {}}
+      />,
+    );
+
+    expect(screen.queryByText("Acme Collector", { exact: false })).toBeNull();
+  });
 });

@@ -34,10 +34,24 @@ export const OPT_IN_AUDIT_STREAM_CATEGORIES = [
 /** Integration types that can stream audit events (models.CanStreamAudit). */
 const AUDIT_STREAM_TYPES: ReadonlySet<ConnectionType> = new Set<ConnectionType>([
   "webhook",
+  "otlp-logs",
+]);
+
+/** Types that exist only to stream the audit trail: never a notification channel. */
+const AUDIT_DESTINATION_TYPES: ReadonlySet<ConnectionType> = new Set<ConnectionType>([
+  "otlp-logs",
 ]);
 
 export function canStreamAudit(type: ConnectionType): boolean {
   return AUDIT_STREAM_TYPES.has(type);
+}
+
+/**
+ * Whether the type is an audit log destination: it streams and cannot notify,
+ * so its stream is on from creation and it is listed in its own group.
+ */
+export function isAuditDestination(type: ConnectionType): boolean {
+  return AUDIT_DESTINATION_TYPES.has(type);
 }
 
 /** Form state of the "Audit events" panel. */

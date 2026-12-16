@@ -35,7 +35,7 @@ import {
   isPermissionDenied,
 } from "@/components/integrations/admin-only-note";
 import { useAuth } from "@/contexts/AuthContext";
-import { auditStreamRequest } from "@/lib/audit-stream";
+import { auditStreamRequest, isAuditDestination } from "@/lib/audit-stream";
 
 interface NewIntegrationSearch {
   type?: ConnectionType;
@@ -76,6 +76,7 @@ const ALL_TYPES: ConnectionType[] = [
   "freebox",
   "webpush",
   "kubernetes",
+  "otlp-logs",
 ];
 
 function NewIntegrationPage() {
@@ -162,6 +163,7 @@ function NewIntegrationPage() {
     const pickable = allowedIntegrationTypes(ALL_TYPES, disabledTypes);
     const notifyTypes = pickable.filter((c) => canNotify(c));
     const sourceTypes = pickable.filter((c) => canSource(c));
+    const auditTypes = pickable.filter((c) => isAuditDestination(c));
 
     const renderGroup = (groupTypes: ConnectionType[], testid: string) => (
       <div
@@ -219,6 +221,19 @@ function NewIntegrationPage() {
               {t("groupSource", "Data sources")}
             </h2>
             {renderGroup(sourceTypes, "group-source")}
+          </div>
+        )}
+        {auditTypes.length > 0 && (
+          <div className="space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground">
+                {t("groupAudit")}
+              </h2>
+              <p className="text-xs text-muted-foreground" data-testid="group-audit-help">
+                {t("groupAuditHelp")}
+              </p>
+            </div>
+            {renderGroup(auditTypes, "group-audit")}
           </div>
         )}
       </div>

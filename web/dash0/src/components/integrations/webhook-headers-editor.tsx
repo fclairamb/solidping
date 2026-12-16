@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import {
   headerRowErrors,
   looksLikeCredential,
+  type HeaderPolicy,
   type WebhookHeaderRow,
 } from "@/lib/webhook-headers";
 
@@ -17,6 +18,8 @@ export interface WebhookHeadersEditorProps {
   onChange: (rows: WebhookHeaderRow[]) => void;
   /** Read-only rows: a member sees the names, never an editor. */
   disabled?: boolean;
+  /** Which headers the sender owns (default: the webhook signing headers). */
+  policy?: HeaderPolicy;
 }
 
 // WebhookHeadersEditor edits the request headers of a webhook: a name, a
@@ -25,9 +28,9 @@ export interface WebhookHeadersEditorProps {
 // split between settings.headers and settings.secretHeaders lives in
 // lib/webhook-headers.ts. Rows stack below `sm` so a phone needs no
 // horizontal scroll.
-export function WebhookHeadersEditor({ rows, onChange, disabled }: WebhookHeadersEditorProps) {
+export function WebhookHeadersEditor({ rows, onChange, disabled, policy = "webhook" }: WebhookHeadersEditorProps) {
   const { t } = useTranslation("integrations");
-  const errors = headerRowErrors(rows);
+  const errors = headerRowErrors(rows, policy);
 
   const patch = (idx: number, next: Partial<WebhookHeaderRow>) => {
     const updated = [...rows];
@@ -126,7 +129,9 @@ export function WebhookHeadersEditor({ rows, onChange, disabled }: WebhookHeader
               >
                 {error === "signing"
                   ? t("form.headers.signingRefused", { name: row.name.trim() })
-                  : t("form.headers.duplicate", { name: row.name.trim() })}
+                  : error === "reserved"
+                    ? t("form.headers.reservedRefused", { name: row.name.trim() })
+                    : t("form.headers.duplicate", { name: row.name.trim() })}
               </p>
             )}
           </div>

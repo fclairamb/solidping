@@ -6,6 +6,8 @@
   "newSubtitle": "选择要配置的集成类型。",
   "groupNotify": "通知渠道",
   "groupSource": "数据源",
+  "groupAudit": "审计日志目的地",
+  "groupAuditHelp": "组织审计日志的推送目的地。Webhook 也可以接收审计事件：在其表单中开启“审计事件”。",
   "newFormSubtitle": "配置集成并保存。",
   "editTitle": "编辑集成",
   "editSubtitle": "密钥值加密存储；更新它们会替换已存储的值。",
@@ -271,7 +273,18 @@
       "remove": "删除请求头 {{name}}",
       "add": "添加请求头",
       "signingRefused": "{{name}} 由签名设置，不能覆盖。",
-      "duplicate": "{{name}} 已在列表中。"
+      "duplicate": "{{name}} 已在列表中。",
+      "reservedRefused": "{{name}} 由 SolidPing 设置，无法覆盖。"
+    },
+    "otlp": {
+      "url": "端点 URL",
+      "urlHint": "通常以 /v1/logs 结尾。按原样使用，不会追加路径。",
+      "advanced": "高级",
+      "compression": "压缩",
+      "compressionGzip": "gzip（推荐）",
+      "compressionNone": "不压缩",
+      "serviceName": "服务名称",
+      "serviceNameHint": "记录的 service.name。默认：solidping-audit。"
     }
   },
   "freebox": {
@@ -337,7 +350,8 @@
     "webpush": "在你订阅的设备上接收浏览器通知告警",
     "kubernetes": "监控 Kubernetes 工作负载副本健康（Deployment、ReplicaSet）",
     "msteams-bot": "双向 Teams 机器人：告警、@ 提及命令和按故障分线程的更新",
-    "a2a": "把故障交给 AI 智能体调查"
+    "a2a": "把故障交给 AI 智能体调查",
+    "otlp-logs": "将审计日志作为 OpenTelemetry 日志推送（Grafana、Datadog、Elastic、任意 Collector）"
   },
   "sms": {
     "title": "SMS 与语音",
