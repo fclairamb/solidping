@@ -1,0 +1,645 @@
+package auditstream
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math/bits"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/config"
+	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
+	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/models"
+	"github.com/fclairamb/solidping/server/internal/egress"
+	"github.com/fclairamb/solidping/server/internal/handlers/base"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
+	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
+	"github.com/fclairamb/solidping/server/internal/prommetrics"
+)
+
+const (
+	// LeaseDuration is how long a delivery job holds a stream; renewed after
+	// each slice.
+	LeaseDuration = 2 * time.Minute
+	// PageSize is how many events one read takes.
+	PageSize = 100
+	// MaxEventsPerRun and MaxRunDuration bound one delivery job.
+	MaxEventsPerRun = 500
+	MaxRunDuration  = 45 * time.Second
+	// LastWordLimit is how long a stopping stream keeps trying to deliver its
+	// last word before the change is applied anyway (§7).
+	LastWordLimit = time.Hour
+	// MaxErrorLength caps last_error.
+	MaxErrorLength = 1000
+	// retentionSlack keeps the retention skip to once per cleanup cycle: the
+	// events_cleanup sweep runs daily, so a cursor less than a day behind the
+	// horizon has lost nothing yet.
+	retentionSlack = 24 * time.Hour
+	// foldGrace is how long after its fold window a failed sign-in row is
+	// still re-read (§6).
+	foldGrace = time.Minute
+	// defaultFoldWindow mirrors the default of audit.failed_login_fold_window_minutes.
+	defaultFoldWindow = 10 * time.Minute
+	// payloadKeyCount is the fold counter of an auth.login_failed payload.
+	payloadKeyCount = "count"
+)
+
+// backoffSteps is the wait after the Nth consecutive failure; the last step
+// repeats. It never gives up while the stream is enabled.
+//
+//nolint:gochecknoglobals // constant schedule
+var backoffSteps = []time.Duration{
+	30 * time.Second, time.Minute, 2 * time.Minute, 5 * time.Minute, 15 * time.Minute, 30 * time.Minute, time.Hour,
+}
+
+// BackoffStep returns the un-jittered wait after the given number of
+// consecutive failures (1 for the first).
+func BackoffStep(failures int) time.Duration {
+	if failures < 1 {
+		failures = 1
+	}
+
+	if failures > len(backoffSteps) {
+		return backoffSteps[len(backoffSteps)-1]
+	}
+
+	return backoffSteps[failures-1]
+}
+
+// Engine delivers streams. One Engine serves one delivery job.
+type Engine struct {
+	DB       db.Service
+	Renderer Renderer
+	Sinks    SinkResolver
+	Creds    credentials.Service
+	Guard    *egress.Guard
+	Config   *config.Config
+	Logger   *slog.Logger
+	// RetentionDays is the audit retention (0 keeps forever).
+	RetentionDays int
+	// UpdateChannel persists an integration a sink changed. May be nil.
+	UpdateChannel func(ctx context.Context, channel *models.Integration) error
+	// Now is the clock; time.Now when nil.
+	Now func() time.Time
+	// Jitter spreads the backoff; jobsvc.Jitter when nil.
+	Jitter func(time.Duration) time.Duration
+
+	// Budgets, overridable by tests; the package constants when zero.
+	PageSize    int
+	MaxEvents   int
+	MaxDuration time.Duration
+}
+
+func (e *Engine) now() time.Time {
+	if e.Now != nil {
+		return e.Now()
+	}
+
+	return time.Now()
+}
+
+func (e *Engine) logger() *slog.Logger {
+	if e.Logger != nil {
+		return e.Logger
+	}
+
+	return slog.Default()
+}
+
+func orDefault[T int | time.Duration](value, fallback T) T {
+	if value > 0 {
+		return value
+	}
+
+	return fallback
+}
+
+// Run delivers what a stream has pending, within the run budgets. It returns
+// an error only when the stream could not even be read: delivery failures are
+// the stream's business (backoff, last_error), never a job retry.
+func (e *Engine) Run(ctx context.Context, streamUID string) error {
+	stream, err := e.DB.GetAuditStream(ctx, streamUID)
+	if err != nil {
+		return err
+	}
+
+	if stream == nil || !stream.Enabled || stream.IntegrationUID == nil {
+		return nil
+	}
+
+	if stream.FoldState == nil {
+		stream.FoldState = map[string]models.AuditStreamFoldEntry{}
+	}
+
+	now := e.now()
+	owner := uuid.New().String()
+
+	won, err := e.DB.ClaimAuditStreamLease(ctx, stream.UID, owner, now.Add(LeaseDuration), now)
+	if err != nil || !won {
+		return err
+	}
+
+	r := &run{engine: e, stream: stream, owner: owner, started: now}
+
+	if failed := r.execute(ctx); failed {
+		return nil // the failure write released the lease
+	}
+
+	if r.deleted {
+		return nil
+	}
+
+	return e.DB.ReleaseAuditStreamLease(ctx, stream.UID, owner, r.nextAttempt)
+}
+
+// run is the state of one delivery job.
+type run struct {
+	engine      *Engine
+	stream      *models.AuditStream
+	owner       string
+	started     time.Time
+	integration *models.Integration
+	org         *models.Organization
+	sink        Sink
+	target      *Target
+	sinkName    string
+	delivered   int
+	attempted   bool
+	deleted     bool
+	failed      bool
+	nextAttempt time.Time
+}
+
+// execute runs the stream once; it reports whether an attempt failed.
+func (r *run) execute(ctx context.Context) bool {
+	e := r.engine
+	r.nextAttempt = e.now()
+
+	if !r.load(ctx) {
+		return r.failed
+	}
+
+	if failed := r.deliverFoldFollowUps(ctx); failed {
+		return true
+	}
+
+	drained, failed := r.deliverBacklog(ctx)
+	if failed {
+		return true
+	}
+
+	stop := r.stream.StopAfterAt
+	if stop != nil && drained && e.now().Add(-base.SettleWindow).After(*stop) {
+		r.applyStop(ctx)
+	}
+
+	return false
+}
+
+// load resolves the integration, org and sink, and applies the rules that
+// stop a run before anything is sent: a stopping stream past its last-word
+// limit, a paused stream, a type that cannot stream. False ends the run.
+func (r *run) load(ctx context.Context) bool {
+	e := r.engine
+	stream := r.stream
+
+	integration, err := e.DB.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
+	if errors.Is(err, sql.ErrNoRows) {
+		r.deleteStream(ctx)
+
+		return false
+	}
+
+	if err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: loading the integration failed", "streamUid", stream.UID, "error", err)
+
+		return false
+	}
+
+	r.integration = integration
+
+	if stream.StopAfterAt != nil {
+		if e.now().After(stream.StopAfterAt.Add(LastWordLimit)) {
+			r.applyStop(ctx)
+
+			return false
+		}
+	} else if !Usable(integration, e.Config) {
+		if integration.DeletedAt != nil {
+			r.deleteStream(ctx)
+		}
+
+		return false // paused: cursor kept, resumes with the backlog
+	}
+
+	sink, ok := e.Sinks(integration.Type)
+	if !ok {
+		return false
+	}
+
+	org, err := e.DB.GetOrganization(ctx, integration.OrganizationUID)
+	if err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: loading the organization failed", "streamUid", stream.UID, "error", err)
+
+		return false
+	}
+
+	r.org = org
+	r.sink = sink
+	r.sinkName = string(integration.Type)
+
+	settings, err := credentials.OpenConnectionSettings(ctx, e.Creds, integration)
+	if err != nil {
+		r.fail(ctx, nil, err)
+
+		return false
+	}
+
+	opened := *integration
+	opened.Settings = models.JSONMap(settings)
+	r.target = &Target{Integration: &opened, Guard: e.Guard, Logger: e.logger(), UpdateChannel: e.UpdateChannel}
+
+	r.applyRetention(ctx)
+
+	return true
+}
+
+// Usable reports whether a stream delivers through this integration outside
+// a stop: present, enabled, and its type allowed by the operator policy.
+func Usable(integration *models.Integration, cfg *config.Config) bool {
+	return integration.DeletedAt == nil && integration.Enabled && cfg.IntegrationTypeAllowed(string(integration.Type))
+}
+
+// deliverBacklog sends the settled events after the cursor, page by page,
+// within the run budgets. drained is true when nothing settled is left.
+func (r *run) deliverBacklog(ctx context.Context) (bool, bool) {
+	e := r.engine
+	pageSize := orDefault(e.PageSize, PageSize)
+	maxEvents := orDefault(e.MaxEvents, MaxEventsPerRun)
+	maxDuration := orDefault(e.MaxDuration, MaxRunDuration)
+
+	for r.delivered < maxEvents && e.now().Sub(r.started) < maxDuration {
+		filter := EventFilter(r.stream, min(pageSize, maxEvents-r.delivered))
+		settled := e.now().Add(-base.SettleWindow)
+		filter.SettledBefore = &settled
+
+		rows, err := e.DB.ListEvents(ctx, filter)
+		if err != nil {
+			e.logger().WarnContext(ctx, "Audit stream: reading the trail failed", "streamUid", r.stream.UID, "error", err)
+
+			return false, false
+		}
+
+		if len(rows) == 0 {
+			return true, false
+		}
+
+		if failed := r.deliverRows(ctx, rows, true); failed {
+			return false, true
+		}
+
+		if len(rows) < filter.Limit {
+			return true, false
+		}
+	}
+
+	return false, false
+}
+
+// deliverRows hands rows to the sink in slices and persists after each one.
+// advance moves the cursor; follow-ups (advance false) only update the fold
+// state. It reports whether an attempt failed.
+func (r *run) deliverRows(ctx context.Context, rows []*models.Event, advance bool) bool {
+	wire := BuildWireEvents(ctx, r.engine.Renderer, r.org, rows)
+
+	if !advance {
+		for i := range wire {
+			wire[i].DeliveryID = fmt.Sprintf("%s.%d", rows[i].UID, payloadCount(rows[i]))
+		}
+	}
+
+	for start := 0; start < len(wire); {
+		size := max(r.sink.MaxBatch(), 1)
+		if r.stream.ConsecutiveFailures > 0 && !r.attempted {
+			size = 1 // after a failure, offer the receiver one event
+		}
+
+		end := min(start+size, len(wire))
+		r.attempted = true
+
+		accepted, err := r.sink.Deliver(ctx, r.target, wire[start:end])
+		accepted = max(0, min(accepted, end-start))
+
+		if accepted > 0 {
+			r.accept(ctx, rows[start:start+accepted], advance)
+		}
+
+		if err != nil {
+			return r.fail(ctx, rows[start+accepted], err)
+		}
+
+		start = end
+	}
+
+	return false
+}
+
+// accept persists what the receiver took: the cursor (when advancing), the
+// fold state, the success fields and a renewed lease.
+func (r *run) accept(ctx context.Context, rows []*models.Event, advance bool) {
+	e := r.engine
+	stream := r.stream
+	now := e.now()
+
+	for _, row := range rows {
+		if row.EventType == models.EventTypeAuthLoginFailed {
+			stream.FoldState[row.UID] = models.AuditStreamFoldEntry{Count: payloadCount(row), CreatedAt: row.CreatedAt}
+		}
+	}
+
+	if advance {
+		last := rows[len(rows)-1]
+		stream.CursorAt = last.CreatedAt
+		stream.CursorUID = last.UID
+	}
+
+	stream.ConsecutiveFailures = 0
+	r.delivered += len(rows)
+	prommetrics.AuditStreamEventsDelivered.WithLabelValues(r.sinkName).Add(float64(len(rows)))
+
+	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+		UID: stream.UID, LeaseOwner: r.owner, CursorAt: stream.CursorAt, CursorUID: stream.CursorUID,
+		FoldState: stream.FoldState, LeaseUntil: now.Add(LeaseDuration), Delivered: true, At: now,
+	})
+	if err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: saving the cursor failed", "streamUid", stream.UID, "error", err)
+	}
+}
+
+// fail records a failed attempt on row (nil when nothing was sent), schedules
+// the next one by the backoff and releases the lease. Always true.
+func (r *run) fail(ctx context.Context, row *models.Event, cause error) bool {
+	e := r.engine
+	stream := r.stream
+	now := e.now()
+	failures := stream.ConsecutiveFailures + 1
+
+	failingSince := now
+	if stream.FailingSince != nil && stream.ConsecutiveFailures > 0 {
+		failingSince = *stream.FailingSince
+	}
+
+	jitter := e.Jitter
+	if jitter == nil {
+		jitter = jobsvc.Jitter
+	}
+
+	wait := jitter(BackoffStep(failures))
+
+	failure := &models.AuditStreamFailure{
+		UID: stream.UID, LeaseOwner: r.owner, ConsecutiveFailures: failures, FailingSince: failingSince,
+		Error: CapError(cause.Error()), At: now,
+	}
+
+	var statusErr *jobdef.HTTPStatusError
+	if errors.As(cause, &statusErr) {
+		failure.Status = &statusErr.StatusCode
+		wait = max(wait, statusErr.RetryAfter)
+	}
+
+	if row != nil {
+		failure.EventUID = row.UID
+		failure.EventType = string(row.EventType)
+	}
+
+	failure.NextAttemptAt = now.Add(wait)
+
+	prommetrics.AuditStreamDeliveryFailures.WithLabelValues(r.sinkName).Inc()
+
+	// One line per failure would flood the log during a long outage: log the
+	// 1st, 2nd, 4th, 8th... like the job worker collapses repeats.
+	if bits.OnesCount(uint(failures)) == 1 {
+		e.logger().InfoContext(ctx, "Audit stream delivery failed",
+			"streamUid", stream.UID, "integrationUid", *stream.IntegrationUID,
+			"consecutiveFailures", failures, "error", failure.Error)
+	}
+
+	if err := e.DB.SaveAuditStreamFailure(ctx, failure); err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: saving the failure failed", "streamUid", stream.UID, "error", err)
+	}
+
+	r.failed = true
+
+	return true
+}
+
+// CapError truncates an error message to MaxErrorLength characters.
+func CapError(message string) string {
+	if utf8.RuneCountInString(message) <= MaxErrorLength {
+		return message
+	}
+
+	return string([]rune(message)[:MaxErrorLength])
+}
+
+// applyStop applies the change a stopping stream was waiting for (§7).
+func (r *run) applyStop(ctx context.Context) {
+	e := r.engine
+	stream := r.stream
+
+	reason := ""
+	if stream.StopReason != nil {
+		reason = *stream.StopReason
+	}
+
+	update := &models.AuditStreamConfigUpdate{ClearStop: true}
+
+	switch reason {
+	case models.AuditStreamStopIntegrationDeleted:
+		r.deleteStream(ctx)
+
+		return
+	case models.AuditStreamStopDisabled:
+		disabled := false
+		update.Enabled = &disabled
+	}
+
+	if err := e.DB.UpdateAuditStreamConfig(ctx, stream.UID, update); err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: applying the stop failed", "streamUid", stream.UID, "error", err)
+	}
+}
+
+func (r *run) deleteStream(ctx context.Context) {
+	if err := r.engine.DB.DeleteAuditStream(ctx, r.stream.UID); err != nil {
+		r.engine.logger().WarnContext(ctx, "Audit stream: deleting the stream failed",
+			"streamUid", r.stream.UID, "error", err)
+
+		return
+	}
+
+	r.deleted = true
+}
+
+// applyRetention moves a cursor that fell behind the audit retention horizon:
+// those events were deleted before they could be delivered. It records one
+// integration.audit_stream.skipped, which the stream then delivers.
+func (r *run) applyRetention(ctx context.Context) {
+	e := r.engine
+	stream := r.stream
+
+	if e.RetentionDays <= 0 {
+		return
+	}
+
+	now := e.now()
+	horizon := now.Add(-time.Duration(e.RetentionDays) * 24 * time.Hour)
+
+	if !stream.CursorAt.Before(horizon.Add(-retentionSlack)) {
+		return
+	}
+
+	from := stream.CursorAt
+	stream.CursorAt = horizon
+	stream.CursorUID = ""
+
+	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+		UID: stream.UID, LeaseOwner: r.owner, CursorAt: horizon, FoldState: stream.FoldState,
+		LeaseUntil: now.Add(LeaseDuration), At: now,
+	})
+	if err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: moving the cursor to the horizon failed",
+			"streamUid", stream.UID, "error", err)
+
+		return
+	}
+
+	RecordSkipped(ctx, e.DB, r.integration, SkipReasonRetention, from, horizon, -1)
+}
+
+// deliverFoldFollowUps re-reads the failed sign-ins the stream delivered and
+// re-delivers those whose count grew (§6), before any new event. Entries past
+// their fold window are dropped once checked.
+func (r *run) deliverFoldFollowUps(ctx context.Context) bool {
+	e := r.engine
+	stream := r.stream
+
+	if len(stream.FoldState) == 0 {
+		return false
+	}
+
+	uids := make([]string, 0, len(stream.FoldState))
+	for uid := range stream.FoldState {
+		uids = append(uids, uid)
+	}
+
+	rows, err := e.DB.ListEvents(ctx, &models.ListEventsFilter{
+		OrganizationUID: *stream.OrganizationUID, UIDs: uids, Ascending: true,
+	})
+	if err != nil {
+		return false
+	}
+
+	present := make(map[string]bool, len(rows))
+	grown := make([]*models.Event, 0, len(rows))
+
+	for _, row := range rows {
+		present[row.UID] = true
+		if payloadCount(row) > stream.FoldState[row.UID].Count {
+			grown = append(grown, row)
+		}
+	}
+
+	if len(grown) > 0 {
+		if failed := r.deliverRows(ctx, grown, false); failed {
+			return true
+		}
+	}
+
+	r.expireFoldEntries(ctx, present)
+
+	return false
+}
+
+// expireFoldEntries drops the entries whose row is gone or whose fold window
+// closed, and persists the state when it changed.
+func (r *run) expireFoldEntries(ctx context.Context, present map[string]bool) {
+	e := r.engine
+	stream := r.stream
+	now := e.now()
+	window := defaultFoldWindow
+
+	if e.Config != nil && e.Config.Audit.FailedLoginFoldWindowMinutes > 0 {
+		window = time.Duration(e.Config.Audit.FailedLoginFoldWindowMinutes) * time.Minute
+	}
+
+	changed := false
+
+	for uid, entry := range stream.FoldState {
+		if !present[uid] || now.After(entry.CreatedAt.Add(window+foldGrace)) {
+			delete(stream.FoldState, uid)
+
+			changed = true
+		}
+	}
+
+	if !changed {
+		return
+	}
+
+	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+		UID: stream.UID, LeaseOwner: r.owner, CursorAt: stream.CursorAt, CursorUID: stream.CursorUID,
+		FoldState: stream.FoldState, LeaseUntil: now.Add(LeaseDuration), At: now,
+	})
+	if err != nil {
+		e.logger().WarnContext(ctx, "Audit stream: saving the fold state failed", "streamUid", stream.UID, "error", err)
+	}
+}
+
+// payloadCount reads the fold counter of a failed sign-in (1 when absent).
+func payloadCount(row *models.Event) int {
+	switch count := row.Payload[payloadKeyCount].(type) {
+	case int:
+		return count
+	case int64:
+		return int(count)
+	case float64:
+		return int(count)
+	default:
+		return 1
+	}
+}
+
+// Skip reasons of integration.audit_stream.skipped.
+const (
+	SkipReasonAdmin     = "admin"
+	SkipReasonRetention = "retention"
+	// MaxSkippedCount caps skipped_count.
+	MaxSkippedCount = 10000
+)
+
+// RecordSkipped records integration.audit_stream.skipped. count < 0 omits
+// skipped_count (retention: the rows are gone, nothing is left to count).
+func RecordSkipped(
+	ctx context.Context, store audit.EventStore, integration *models.Integration,
+	reason string, from, to time.Time, count int,
+) *models.Event {
+	payload := models.JSONMap{
+		"reason": reason,
+		"from":   from.UTC().Format(time.RFC3339Nano),
+		"to":     to.UTC().Format(time.RFC3339Nano),
+	}
+
+	if count >= 0 {
+		payload["skipped_count"] = min(count, MaxSkippedCount)
+	}
+
+	return audit.Record(ctx, store, integration.OrganizationUID, models.EventTypeIntegrationAuditStreamSkipped,
+		audit.Target{Type: "integration", UID: integration.UID, Name: integration.Name}, payload)
+}

@@ -114,6 +114,9 @@ type Capabilities struct {
 	// giving up escalation calls in exchange for cheaper SMS.
 	CanSendSMS   bool
 	CanPlaceCall bool
+	// CanStreamAudit reports whether the integration can receive the org's
+	// audit trail as a stream (spec 2026-12-16-02). Webhook only for now.
+	CanStreamAudit bool
 }
 
 // CapabilitiesFor returns the capabilities of an integration connection type.
@@ -145,6 +148,8 @@ func CapabilitiesFor(t ConnectionType) Capabilities {
 		// and so it is unambiguous that this is NOT the instance-level direct
 		// channel (which is a severity token, not a connection type).
 		return Capabilities{CanNotify: true, CanSource: false}
+	case ConnectionTypeWebhook:
+		return Capabilities{CanNotify: true, CanStreamAudit: true}
 	default: // all current notification sinks
 		return Capabilities{CanNotify: true}
 	}

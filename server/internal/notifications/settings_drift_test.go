@@ -48,7 +48,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeTwilio:       jsonTagNames(models.TwilioSettings{}),
 		models.ConnectionTypeSMSFactor:    jsonTagNames(models.SMSFactorSettings{}),
 		models.ConnectionTypeEmail:        {"to", "subject_prefix"},
-		models.ConnectionTypeWebhook:      {"url", "headers"},
+		models.ConnectionTypeWebhook:      {"url", "headers", SettingsKeySecretHeaders},
 	}
 }
 

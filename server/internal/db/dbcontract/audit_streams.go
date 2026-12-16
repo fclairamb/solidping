@@ -101,7 +101,7 @@ func runAuditStreams(t *testing.T, fix *fixture) {
 
 	must.NoError(svc.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
 		UID: stream.UID, LeaseOwner: "c", CursorAt: cursor, CursorUID: "evt-2",
-		FoldState: map[string]models.AuditStreamFoldEntry{"evt-2": {Count: 3, CreatedAt: cursor}},
+		FoldState:  map[string]models.AuditStreamFoldEntry{"evt-2": {Count: 3, CreatedAt: cursor}},
 		LeaseUntil: now.Add(time.Minute), Delivered: true, At: now,
 	}))
 	must.NoError(svc.ReleaseAuditStreamLease(ctx, stream.UID, "c", now))
