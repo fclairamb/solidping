@@ -30,6 +30,7 @@ func TestCapabilitiesFor(t *testing.T) {
 		{name: "matrix", connType: ConnectionTypeMatrix, canNotify: true, canSource: false},
 		{name: "freebox", connType: ConnectionTypeFreebox, canNotify: false, canSource: true},
 		{name: "a2a", connType: ConnectionTypeA2A, canNotify: true, canSource: false},
+		{name: "otlp-logs", connType: ConnectionTypeOTLPLogs, canNotify: false, canSource: false},
 	}
 
 	for _, tt := range tests {
@@ -42,6 +43,15 @@ func TestCapabilitiesFor(t *testing.T) {
 			r.Equal(tt.canSource, caps.CanSource, "CanSource mismatch for %s", tt.connType)
 		})
 	}
+}
+
+// TestCapabilitiesFor_OTLPLogsOnlyStreams: an OTLP logs integration is an
+// audit log destination, never offered as an incident channel.
+func TestCapabilitiesFor_OTLPLogsOnlyStreams(t *testing.T) {
+	t.Parallel()
+
+	caps := CapabilitiesFor(ConnectionTypeOTLPLogs)
+	require.Equal(t, Capabilities{CanStreamAudit: true}, caps)
 }
 
 // TestCapabilitiesFor_FreeboxIsNotNotify guards the user-facing bug fix: a
