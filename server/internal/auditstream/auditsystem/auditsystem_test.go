@@ -66,25 +66,41 @@ func TestValidateNamesTheVariable(t *testing.T) {
 		edit func(cfg *config.Config)
 		env  string
 	}{
-		{"unknown OTLP category", func(cfg *config.Config) { cfg.OTel.Audit.Categories = "auth,bogus" },
-			"SP_OTEL_AUDIT_CATEGORIES"},
-		{"unknown syslog category", func(cfg *config.Config) { cfg.Audit.Syslog.Categories = "nope" },
-			"SP_AUDIT_SYSLOG_CATEGORIES"},
-		{"bad transport", func(cfg *config.Config) { cfg.Audit.Syslog.Transport = "udp" },
-			"SP_AUDIT_SYSLOG_TRANSPORT"},
+		{
+			"unknown OTLP category", func(cfg *config.Config) { cfg.OTel.Audit.Categories = "auth,bogus" },
+			"SP_OTEL_AUDIT_CATEGORIES",
+		},
+		{
+			"unknown syslog category", func(cfg *config.Config) { cfg.Audit.Syslog.Categories = "nope" },
+			"SP_AUDIT_SYSLOG_CATEGORIES",
+		},
+		{
+			"bad transport", func(cfg *config.Config) { cfg.Audit.Syslog.Transport = "udp" },
+			"SP_AUDIT_SYSLOG_TRANSPORT",
+		},
 		{"bad port", func(cfg *config.Config) { cfg.Audit.Syslog.Port = "70000" }, "SP_AUDIT_SYSLOG_PORT"},
 		{"bad framing", func(cfg *config.Config) { cfg.Audit.Syslog.Framing = "nul" }, "SP_AUDIT_SYSLOG_FRAMING"},
-		{"bad facility", func(cfg *config.Config) { cfg.Audit.Syslog.Facility = "kitchen" },
-			"SP_AUDIT_SYSLOG_FACILITY"},
-		{"bad app name", func(cfg *config.Config) { cfg.Audit.Syslog.AppName = "has space" },
-			"SP_AUDIT_SYSLOG_APP_NAME"},
+		{
+			"bad facility", func(cfg *config.Config) { cfg.Audit.Syslog.Facility = "kitchen" },
+			"SP_AUDIT_SYSLOG_FACILITY",
+		},
+		{
+			"bad app name", func(cfg *config.Config) { cfg.Audit.Syslog.AppName = "has space" },
+			"SP_AUDIT_SYSLOG_APP_NAME",
+		},
 		{"bad hostname", func(cfg *config.Config) { cfg.Audit.Syslog.Hostname = "a b" }, "SP_AUDIT_SYSLOG_HOSTNAME"},
-		{"unreadable CA file", func(cfg *config.Config) { cfg.Audit.Syslog.CAFile = missing },
-			"SP_AUDIT_SYSLOG_CA_FILE"},
-		{"CA file that is not a certificate", func(cfg *config.Config) { cfg.Audit.Syslog.CAFile = garbage },
-			"SP_AUDIT_SYSLOG_CA_FILE"},
-		{"client cert without key", func(cfg *config.Config) { cfg.Audit.Syslog.ClientCertFile = caFile },
-			"SP_AUDIT_SYSLOG_CLIENT_KEY_FILE"},
+		{
+			"unreadable CA file", func(cfg *config.Config) { cfg.Audit.Syslog.CAFile = missing },
+			"SP_AUDIT_SYSLOG_CA_FILE",
+		},
+		{
+			"CA file that is not a certificate", func(cfg *config.Config) { cfg.Audit.Syslog.CAFile = garbage },
+			"SP_AUDIT_SYSLOG_CA_FILE",
+		},
+		{
+			"client cert without key", func(cfg *config.Config) { cfg.Audit.Syslog.ClientCertFile = caFile },
+			"SP_AUDIT_SYSLOG_CLIENT_KEY_FILE",
+		},
 		{"TLS file with tcp", func(cfg *config.Config) {
 			cfg.Audit.Syslog.Transport = "tcp"
 			cfg.Audit.Syslog.CAFile = caFile

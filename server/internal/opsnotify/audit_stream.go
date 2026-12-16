@@ -58,7 +58,7 @@ func NewAuditStreamNotice(notice *AuditStreamFailing, url string) *Notice {
 
 // Localize implements Localizer.
 func (a *AuditStreamFailing) Localize(loc i18n.Locale) (string, string) {
-	at := func(t time.Time) string { return t.UTC().Format(noticeTimeLayout) }
+	stamp := func(t time.Time) string { return t.UTC().Format(noticeTimeLayout) }
 
 	var lines []string
 
@@ -67,7 +67,7 @@ func (a *AuditStreamFailing) Localize(loc i18n.Locale) (string, string) {
 		lines = []string{
 			loc.T("notices.auditStream.recovered.intro", "sink", a.Sink),
 			"",
-			loc.T("notices.auditStream.recovered.outage", "since", at(a.Since), "recoveredAt", at(a.RecoveredAt)),
+			loc.T("notices.auditStream.recovered.outage", "since", stamp(a.Since), "recoveredAt", stamp(a.RecoveredAt)),
 		}
 
 		return tagInstance + loc.T("notices.auditStream.recovered.subject", "sink", a.Sink), strings.Join(lines, "\n")
@@ -75,7 +75,7 @@ func (a *AuditStreamFailing) Localize(loc i18n.Locale) (string, string) {
 		lines = []string{
 			loc.T("notices.auditStream.retentionGap.intro", "sink", a.Sink, "days", a.RetentionDays),
 			"",
-			loc.T("notices.auditStream.retentionGap.range", "from", at(a.From), "to", at(a.To)),
+			loc.T("notices.auditStream.retentionGap.range", "from", stamp(a.From), "to", stamp(a.To)),
 		}
 
 		return tagInstance + loc.T("notices.auditStream.retentionGap.subject", "sink", a.Sink),
@@ -90,7 +90,7 @@ func (a *AuditStreamFailing) Localize(loc i18n.Locale) (string, string) {
 	lines = []string{
 		loc.T("notices.auditStream.failing.intro", "sink", a.Sink),
 		"",
-		loc.T("notices.auditStream.failing.since", "since", at(a.Since)),
+		loc.T("notices.auditStream.failing.since", "since", stamp(a.Since)),
 		loc.T("notices.auditStream.failing.lastError", "error", a.LastError),
 		loc.T("notices.auditStream.failing.pending", "count", pending),
 	}

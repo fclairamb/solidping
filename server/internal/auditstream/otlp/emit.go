@@ -23,13 +23,15 @@ func (d *Description) LogRecord(observed time.Time) otellog.Record {
 
 	attrs := make([]attribute.KeyValue, 0, len(d.Attributes))
 
-	for _, attr := range d.Attributes {
+	for i := range d.Attributes {
+		attr := &d.Attributes[i]
+
 		switch attr.Kind {
 		case KindStrings:
 			attrs = append(attrs, attribute.StringSlice(attr.Key, attr.Strings))
 		case KindInt:
 			attrs = append(attrs, attribute.Int64(attr.Key, attr.Int))
-		default:
+		case KindString:
 			attrs = append(attrs, attribute.String(attr.Key, attr.String))
 		}
 	}

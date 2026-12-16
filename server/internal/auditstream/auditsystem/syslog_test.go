@@ -44,7 +44,9 @@ func (l *tlsSyslogListener) snapshot() ([]string, []string) {
 	return append([]string(nil), l.messages...), append([]string(nil), l.clients...)
 }
 
-func startTLSSyslogListener(t *testing.T, server tls.Certificate, clientCA *testsupport.TestCA) (*tlsSyslogListener, int) {
+func startTLSSyslogListener(
+	t *testing.T, server tls.Certificate, clientCA *testsupport.TestCA,
+) (*tlsSyslogListener, int) {
 	t.Helper()
 
 	l := &tlsSyslogListener{server: &server}
@@ -114,8 +116,6 @@ func writeFile(t *testing.T, path, content string) {
 // TestSyslogStreamConfiguredByEnvironment sends through the server-wide
 // syslog sink set up by SP_AUDIT_SYSLOG_*, with mutual TLS. A certificate
 // file replaced on disk is used at the next dial, without a restart.
-//
-//nolint:paralleltest // t.Setenv
 func TestSyslogStreamConfiguredByEnvironment(t *testing.T) {
 	t.Cleanup(notifications.CloseSyslogConnections)
 

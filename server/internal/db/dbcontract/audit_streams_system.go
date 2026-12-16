@@ -20,7 +20,7 @@ func runSystemAuditStreams(t *testing.T, fix *fixture) {
 	svc := fix.svc
 
 	start := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
-	stream := models.NewSystemAuditStream(models.SystemSinkSyslog, []string{"auth", categoryMember}, start)
+	stream := models.NewSystemAuditStream(models.SystemSinkSyslog, []string{categoryAuth, categoryMember}, start)
 	must.NoError(svc.CreateAuditStream(ctx, stream))
 
 	got, err := svc.GetAuditStreamBySystemSink(ctx, models.SystemSinkSyslog)

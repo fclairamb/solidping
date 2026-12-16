@@ -1,7 +1,6 @@
 package opsnotify_test
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -64,7 +63,7 @@ func TestAuditStreamNoticeCopy(t *testing.T) {
 		for _, notice := range []*opsnotify.Notice{failing, reminder, recovered, gap} {
 			subject, body := notice.Localized.Localize(loc)
 			r.NotContains(subject, "notices.", lang)
-			r.False(strings.Contains(body, "notices."), "%s: %s", lang, body)
+			r.NotContains(body, "notices.", "%s: %s", lang, body)
 		}
 	}
 }

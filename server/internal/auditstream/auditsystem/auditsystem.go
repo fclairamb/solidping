@@ -131,12 +131,15 @@ func Validate(ctx context.Context, cfg *config.Config, now time.Time) error {
 func syslogErrorEnv(err error) string {
 	message := err.Error()
 
-	for _, pair := range [][2]string{
+	pairs := [][2]string{
 		{syslogSettingClientKey, config.EnvAuditSyslogClientKeyFile},
 		{syslogSettingClientCert, config.EnvAuditSyslogClientCertFile},
 		{syslogSettingCA, config.EnvAuditSyslogCAFile},
 		{syslogSettingServerName, config.EnvAuditSyslogServerName},
-	} {
+	}
+
+	for i := range pairs {
+		pair := &pairs[i]
 		if strings.Contains(message, pair[0]) {
 			return pair[1]
 		}
@@ -184,7 +187,9 @@ func SyslogSettings(cfg *config.AuditSyslogConfig) (models.JSONMap, error) {
 		{config.EnvAuditSyslogClientKeyFile, cfg.ClientKeyFile, syslogSettingClientKey},
 	}
 
-	for _, file := range files {
+	for i := range files {
+		file := &files[i]
+
 		path := strings.TrimSpace(file.path)
 		if path == "" {
 			continue
@@ -194,7 +199,7 @@ func SyslogSettings(cfg *config.AuditSyslogConfig) (models.JSONMap, error) {
 			return nil, invalid(file.env, "is a TLS setting: it cannot be set with %s=tcp", EnvSyslogTransport)
 		}
 
-		content, err := os.ReadFile(path) //nolint:gosec // operator-configured certificate path
+		content, err := os.ReadFile(path)
 		if err != nil {
 			return nil, invalid(file.env, "cannot be read: %v", err)
 		}

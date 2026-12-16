@@ -38,7 +38,9 @@ func (n *notices) kinds() []string {
 
 	out := make([]string, 0, len(n.got))
 	for _, notice := range n.got {
-		out = append(out, notice.Localized.(*opsnotify.AuditStreamFailing).Kind)
+		if payload, ok := notice.Localized.(*opsnotify.AuditStreamFailing); ok {
+			out = append(out, payload.Kind)
+		}
 	}
 
 	return out
@@ -74,7 +76,7 @@ func newSystemFixture(t *testing.T, dbSvc db.Service, categories []string) *syst
 	ctx := t.Context()
 	must := require.New(t)
 
-	var orgs []*models.Organization
+	orgs := make([]*models.Organization, 0, 3)
 
 	for _, slug := range []string{"default", "acme", "globex"} {
 		org := models.NewOrganization(slug, slug)

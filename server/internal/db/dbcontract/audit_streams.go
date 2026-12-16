@@ -10,7 +10,10 @@ import (
 )
 
 // categoryMember is the event category the contract streams.
-const categoryMember = "member"
+const (
+	categoryMember = "member"
+	categoryAuth   = "auth"
+)
 
 // runAuditStreams covers the audit stream rows (spec 2026-12-16-02): create and
 // lookups, the admin config update, the due listing, the guarded lease, the
@@ -29,14 +32,14 @@ func runAuditStreams(t *testing.T, fix *fixture) {
 	must.NoError(svc.CreateChannel(ctx, conn))
 
 	start := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
-	stream := models.NewAuditStream(fix.org.UID, conn.UID, []string{"auth", categoryMember}, start)
+	stream := models.NewAuditStream(fix.org.UID, conn.UID, []string{categoryAuth, categoryMember}, start)
 	stream.NextAttemptAt = start
 	must.NoError(svc.CreateAuditStream(ctx, stream))
 
 	got, err := svc.GetAuditStreamByIntegration(ctx, conn.UID)
 	must.NoError(err)
 	must.Equal(stream.UID, got.UID)
-	must.Equal([]string{"auth", categoryMember}, got.Categories)
+	must.Equal([]string{categoryAuth, categoryMember}, got.Categories)
 	must.True(got.CursorAt.Equal(start))
 	must.Empty(got.FoldState)
 

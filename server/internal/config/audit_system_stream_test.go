@@ -9,7 +9,7 @@ import (
 // TestAuditSystemStreamEnvBinds proves every SP_AUDIT_SYSLOG_* and
 // SP_OTEL_AUDIT_* variable lands on its field (spec 2026-12-16-07): the
 // single-word ones through koanf, the multi-word ones by hand.
-func TestAuditSystemStreamEnvBinds(t *testing.T) {
+func TestAuditSystemStreamEnvBinds(t *testing.T) { //nolint:paralleltest // t.Setenv in a loop
 	values := map[string]string{
 		"SP_OTEL_ENABLED":                  "true",
 		"SP_OTEL_AUDIT_ENABLED":            "true",

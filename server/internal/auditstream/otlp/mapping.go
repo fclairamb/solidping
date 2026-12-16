@@ -238,7 +238,9 @@ func describeAttributes(event *auditstream.WireEvent) []Attribute {
 func protoAttributes(attrs []Attribute) []*commonpb.KeyValue {
 	out := make([]*commonpb.KeyValue, 0, len(attrs))
 
-	for _, attr := range attrs {
+	for i := range attrs {
+		attr := &attrs[i]
+
 		switch attr.Kind {
 		case KindStrings:
 			values := make([]*commonpb.AnyValue, 0, len(attr.Strings))
@@ -253,7 +255,7 @@ func protoAttributes(attrs []Attribute) []*commonpb.KeyValue {
 			out = append(out, &commonpb.KeyValue{Key: attr.Key, Value: &commonpb.AnyValue{
 				Value: &commonpb.AnyValue_IntValue{IntValue: attr.Int},
 			}})
-		default:
+		case KindString:
 			out = append(out, stringAttr(attr.Key, attr.String))
 		}
 	}

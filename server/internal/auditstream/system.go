@@ -125,9 +125,9 @@ func ReconcileSystemStreams(
 		logger = slog.Default()
 	}
 
-	for _, spec := range specs {
-		if err := reconcileSystemStream(ctx, database, spec, now, logger); err != nil {
-			return fmt.Errorf("reconcile the %s audit stream: %w", spec.Sink, err)
+	for i := range specs {
+		if err := reconcileSystemStream(ctx, database, &specs[i], now, logger); err != nil {
+			return fmt.Errorf("reconcile the %s audit stream: %w", specs[i].Sink, err)
 		}
 	}
 
@@ -135,7 +135,7 @@ func ReconcileSystemStreams(
 }
 
 func reconcileSystemStream(
-	ctx context.Context, database db.Service, spec SystemStreamSpec, now time.Time, logger *slog.Logger,
+	ctx context.Context, database db.Service, spec *SystemStreamSpec, now time.Time, logger *slog.Logger,
 ) error {
 	stream, err := database.GetAuditStreamBySystemSink(ctx, spec.Sink)
 	if err != nil {

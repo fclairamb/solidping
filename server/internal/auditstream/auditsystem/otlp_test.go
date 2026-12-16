@@ -211,6 +211,8 @@ func richEvent(uid string, at time.Time) auditstream.WireEvent {
 // and gRPC, each record equals the protobuf mapping of the per-organization
 // sink attribute by attribute, under the solidping.audit scope and the
 // server's resource.
+//
+//nolint:paralleltest // Start sets the global OTel providers
 func TestOTLPSinkCarriesThePart4Mapping(t *testing.T) {
 	for _, protocol := range []string{"http", "grpc"} {
 		t.Run(protocol, func(t *testing.T) {
@@ -264,6 +266,8 @@ func TestOTLPSinkCarriesThePart4Mapping(t *testing.T) {
 // TestOTLPAuditIsIndependentOfApplicationLogs: audit on with SP_OTEL_LOGS
 // off exports audit records and no application log; the positive control
 // (SP_OTEL_LOGS on) shows application logs do arrive when asked for.
+//
+//nolint:paralleltest // Start sets the global OTel providers
 func TestOTLPAuditIsIndependentOfApplicationLogs(t *testing.T) {
 	for _, logs := range []bool{false, true} {
 		rcv, endpoint := startHTTPReceiver(t)
@@ -306,6 +310,8 @@ func TestOTLPAuditIsIndependentOfApplicationLogs(t *testing.T) {
 // TestOTLPStreamKeepsItsCursorWhileTheCollectorIsDown drives the engine with
 // the real sink: collector down, the cursor does not move; collector back,
 // every event arrives, in order.
+//
+//nolint:paralleltest // Start sets the global OTel providers
 func TestOTLPStreamKeepsItsCursorWhileTheCollectorIsDown(t *testing.T) {
 	ctx := t.Context()
 	must := require.New(t)
@@ -329,7 +335,7 @@ func TestOTLPStreamKeepsItsCursorWhileTheCollectorIsDown(t *testing.T) {
 	stream, err := dbSvc.GetAuditStreamBySystemSink(ctx, models.SystemSinkOTLP)
 	must.NoError(err)
 
-	var uids []string
+	uids := make([]string, 0, 3)
 
 	for i := range 3 {
 		evt := models.NewEvent(org.UID, models.EventTypeMemberJoined, models.ActorTypeSystem)
@@ -379,5 +385,4 @@ func TestOTLPStreamKeepsItsCursorWhileTheCollectorIsDown(t *testing.T) {
 	must.NoError(err)
 	must.Equal(uids[2], delivered.CursorUID)
 	must.Zero(delivered.ConsecutiveFailures)
-
 }

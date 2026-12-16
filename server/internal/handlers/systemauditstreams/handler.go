@@ -96,21 +96,7 @@ func (s *Service) response(ctx context.Context, stream *models.AuditStream) Stre
 
 	if stream.ConsecutiveFailures > 0 {
 		status.State = integrations.AuditStreamStateFailing
-
-		if stream.LastError != nil && stream.LastErrorAt != nil {
-			status.LastError = &integrations.AuditStreamError{At: *stream.LastErrorAt, Error: *stream.LastError}
-			if stream.LastErrorEventUID != nil {
-				status.LastError.EventUID = *stream.LastErrorEventUID
-			}
-
-			if stream.LastErrorEventType != nil {
-				status.LastError.EventType = *stream.LastErrorEventType
-			}
-
-			if stream.LastErrorStatus != nil {
-				status.LastError.HTTPStatusCode = *stream.LastErrorStatus
-			}
-		}
+		status.LastError = lastError(stream)
 	}
 
 	if stream.CursorUID != "" {
@@ -135,6 +121,29 @@ func (s *Service) response(ctx context.Context, stream *models.AuditStream) Stre
 	}
 
 	return StreamResponse{Sink: *stream.SystemSink, Categories: categories, Status: status}
+}
+
+// lastError is the last delivery error of a failing stream, nil when none
+// was recorded.
+func lastError(stream *models.AuditStream) *integrations.AuditStreamError {
+	if stream.LastError == nil || stream.LastErrorAt == nil {
+		return nil
+	}
+
+	out := &integrations.AuditStreamError{At: *stream.LastErrorAt, Error: *stream.LastError}
+	if stream.LastErrorEventUID != nil {
+		out.EventUID = *stream.LastErrorEventUID
+	}
+
+	if stream.LastErrorEventType != nil {
+		out.EventType = *stream.LastErrorEventType
+	}
+
+	if stream.LastErrorStatus != nil {
+		out.HTTPStatusCode = *stream.LastErrorStatus
+	}
+
+	return out
 }
 
 // Handler serves GET /api/v1/system/audit-streams and
