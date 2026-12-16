@@ -35,8 +35,8 @@
       "translatedHash": "sha256:b8158fbfec78593189bdd23fdf32c84e5fc7854fa69bae969f80a7c5234f4938"
     },
     "configuration/index.md": {
-      "sourceHash": "sha256:7edfbe72dc14f465cc6b84553108dec5be3e811260ecf4ab8309f80d622cad11",
-      "translatedHash": "sha256:f07e27410ea2f71291d0c7061482773829df4e4b3aed5bba563fb4717fe3eb7b"
+      "sourceHash": "sha256:18e3384f32bbd3697b6ce12593810921ab223e432284717590571abda549011e",
+      "translatedHash": "sha256:2534a38b20b66e9484da0b5ac05bea4eea3d058c1bf2a63b8c34c26e8a2db56e"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:9a65ce1a14eddce80ac30572921a2e9f30c9e62472c985803d84f2e9039a987a",
@@ -135,8 +135,8 @@
       "translatedHash": "sha256:e41a8c2e2db6d0596db0e7ae118275b8106f60f490fcece119d526e38c89c734"
     },
     "features/dashboard.md": {
-      "sourceHash": "sha256:ae7e6bb60383dc1ac0af9f32ad271458c79a8e9c6f77cda421fab8c2f7954ead",
-      "translatedHash": "sha256:f1280a9dbb5d7961ebff5d1496a323901ee5c42e87766fc6cfa0fbcb90fdb524"
+      "sourceHash": "sha256:dab844f8433bea25c59f79c99e157b0d44197751a0faf2133e1ea2be91719f33",
+      "translatedHash": "sha256:56c7a0d5c4a88f22b49ce0c5ace191d6e7615dbb7bf70b6bb9ba1b6e449db68b"
     },
     "features/dependency-tree.md": {
       "sourceHash": "sha256:35481b770191fe8caf0709443222379dc4d49907092ce53212943f36a93ca5df",
@@ -151,8 +151,8 @@
       "translatedHash": "sha256:43ab34a9cb92b054448ca2ae3f6aeedd6163c03886311f2d12a15167c96aea05"
     },
     "features/events.md": {
-      "sourceHash": "sha256:0f0b496b7bd947ea89bc6e52087c85b40a569429ac8a7c2c181b29b5056226c8",
-      "translatedHash": "sha256:f0ea9b58c2879c553f3ae06ba80ade14166dd546e14f899e86df3313f121658e"
+      "sourceHash": "sha256:7ea1a911c967e2178614d5e957b1242f7a20aa23fd69f8bb9833ca68ccaf7e0c",
+      "translatedHash": "sha256:3a3cccf37202da840a411b2b7c4bfa7d4a53a403633d47dd4bc15d92dfb087ad"
     },
     "features/evidence-pack.md": {
       "sourceHash": "sha256:12fd844be74023bb695e87d8c265598bbc26f4c3f8eeead9a188d5f590a102c3",

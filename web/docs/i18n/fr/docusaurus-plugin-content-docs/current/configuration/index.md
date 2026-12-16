@@ -340,7 +340,7 @@ Les utilisateurs peuvent aussi activer l'authentification à deux facteurs TOTP 
 | Variable | Valeur par défaut | Description |
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Mode d'exécution : `test` (données de test), `demo` |
-| `SP_SAMPLE_CHECKS` | `true` | `false` démarre une installation neuve avec une organisation par défaut vide, sans les contrôles d'exemple (ils atteignent Google, Cloudflare, GitHub et solidping.io). Lu uniquement au premier démarrage : le changer ensuite ne supprime ni n'ajoute de contrôles. Les modes d'exécution `test` et `demo` seedent toujours leurs données. |
+| `SP_SAMPLE_CHECKS` | `true` | `false` démarre une installation neuve avec une organisation par défaut vide, sans les contrôles d'exemple (ils atteignent Google, Cloudflare, GitHub et solidping.io). Lu uniquement au premier démarrage : le changer ensuite ne supprime ni n'ajoute de contrôles. Les modes d'exécution `test` et `demo` seedent toujours leurs données. Voir [Contrôles d'exemple](../features/sample-checks.md). |
 
 ### Démo publique en direct {#public-live-demo}
 
