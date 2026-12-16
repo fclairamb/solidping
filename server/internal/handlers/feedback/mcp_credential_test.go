@@ -51,3 +51,45 @@ func TestReportUnderMCPCredentialIsAnonymous(t *testing.T) {
 	r.Equal(user.UID, control.UserUID)
 	r.Equal("alice@acme.com", control.UserEmail)
 }
+
+// TestReportUnderEvidenceTokenIsAnonymous: an evidence token reads the evidence
+// API only (spec 2026-12-16-33), so a report sent with it is not attributed.
+func TestReportUnderEvidenceTokenIsAnonymous(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	ctx := t.Context()
+
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
+	r.NoError(err)
+	r.NoError(dbSvc.Initialize(ctx))
+	t.Cleanup(func() { _ = dbSvc.Close() })
+
+	cfg := &config.Config{Auth: config.AuthConfig{
+		JWTSecret: "test-jwt-secret", AccessTokenExpiry: time.Hour, RefreshTokenExpiry: time.Hour,
+	}}
+	authSvc := auth.NewService(dbSvc, cfg.Auth, cfg, nil, nil)
+
+	org := models.NewOrganization("acme", "Acme")
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
+
+	user := models.NewUser("alice@acme.com")
+	r.NoError(dbSvc.CreateUser(ctx, user))
+	r.NoError(dbSvc.CreateOrganizationMember(ctx,
+		models.NewOrganizationMember(org.UID, user.UID, models.MemberRoleAdmin)))
+
+	evidence, err := authSvc.CreatePAT(ctx, "acme", user.UID,
+		auth.CreateTokenRequest{Name: "evidence", Scopes: []string{auth.ScopeEvidenceRead}})
+	r.NoError(err)
+	plain, err := authSvc.CreatePAT(ctx, "acme", user.UID, auth.CreateTokenRequest{Name: "plain"})
+	r.NoError(err)
+
+	h := &Handler{svc: &Service{db: dbSvc}, auth: authSvc}
+
+	var sub SubmitReportRequest
+	h.attachUserIfAuthenticated(ctx, "Bearer "+evidence.Token, &sub)
+	r.Empty(sub.UserUID)
+
+	var control SubmitReportRequest
+	h.attachUserIfAuthenticated(ctx, "Bearer "+plain.Token, &control)
+	r.Equal(user.UID, control.UserUID)
+}

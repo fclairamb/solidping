@@ -59,6 +59,9 @@ const maxCheckRows = 50
 //
 //nolint:tagliatelle // template view-model keys are PascalCase; see the note above.
 type CheckRow struct {
+	// UID is the check's uid, for the evidence API (spec 2026-12-16-33).
+	// Never marshaled: the template has no use for it.
+	UID     string `json:"-"`
 	Name    string `json:"Name"`
 	HasData bool   `json:"HasData"`
 	// URL is the check's dash0 detail page, empty when the server has no
@@ -104,6 +107,8 @@ type DayCell struct {
 //
 //nolint:tagliatelle // template view-model keys are PascalCase; see the note above.
 type SLORow struct {
+	// UID is the objective's uid, for the evidence API (spec 2026-12-16-33).
+	UID     string `json:"-"`
 	Name    string `json:"Name"`
 	HasData bool   `json:"HasData"`
 	// URL is the objective's dash0 detail page, empty when the server has no
@@ -667,6 +672,7 @@ func buildCheckRows(
 		overall.Add(stats)
 
 		row := CheckRow{
+			UID:  check.UID,
 			Name: checkDisplayName(check),
 			URL:  checkReportURL(baseURL, orgSlug, check),
 			Days: strips[check.UID],
@@ -962,6 +968,7 @@ func (b *Builder) sloRows(
 		}
 
 		rows = append(rows, SLORow{
+			UID:        objective.UID,
 			Name:       objective.Name,
 			HasData:    status.HasData,
 			URL:        sloReportURL(baseURL, org.Slug, objective),

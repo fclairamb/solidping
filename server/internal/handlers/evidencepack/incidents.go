@@ -2,10 +2,8 @@ package evidencepack
 
 import (
 	"context"
-	"encoding/csv"
 	"fmt"
 	"io"
-	"strconv"
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -15,18 +13,18 @@ const incidentPageSize = 200
 
 // loadIncidents lists the incidents overlapping the period, oldest first:
 // those that started before its end and were open or resolved after its start.
-func (s *Service) loadIncidents(ctx context.Context, pack *Pack) ([]*models.Incident, error) {
+func (s *Service) loadIncidents(ctx context.Context, orgUID string, params *Params) ([]*models.Incident, error) {
 	var (
 		all       []*models.Incident
 		cursorTS  *time.Time
 		cursorUID *string
 	)
 
-	since, until := pack.Params.From, pack.Params.To
+	since, until := params.From, params.To
 
 	for {
 		page, _, err := s.db.ListIncidents(ctx, &models.ListIncidentsFilter{
-			OrganizationUID: pack.Org.UID,
+			OrganizationUID: orgUID,
 			ActiveSince:     &since,
 			Until:           &until,
 			Ascending:       true,
@@ -79,36 +77,10 @@ func severityOf(incident *models.Incident) string {
 func (s *Service) writeIncidentsCSV(
 	ctx context.Context, archive *packWriter, dir *directory, incidents []*models.Incident,
 ) error {
+	rows := incidentRows(ctx, dir, incidents)
+
 	return archive.add(fileIncidentsCSV, func(out io.Writer) error {
-		writer := csv.NewWriter(out)
-
-		if err := writer.Write(incidentsHeader); err != nil {
-			return err //nolint:wrapcheck // wrapped by add
-		}
-
-		for _, incident := range incidents {
-			// Duration, time to acknowledge and time to resolve are the same
-			// figures incidentinsights aggregates: from the opening instant.
-			record := safeRecord([]string{
-				incident.UID, strconv.FormatInt(incident.Number, 10),
-				incident.CheckUID, dir.checkName(ctx, incident.CheckUID), severityOf(incident),
-				stateName(incident), utc(&incident.StartedAt),
-				utc(incident.AcknowledgedAt), dir.user(ctx, incident.AcknowledgedBy),
-				utc(incident.ResolvedAt), dir.user(ctx, incident.ResolvedBy),
-				seconds(incident.StartedAt, incident.ResolvedAt),
-				seconds(incident.StartedAt, incident.AcknowledgedAt),
-				seconds(incident.StartedAt, incident.ResolvedAt),
-				strconv.FormatBool(hasPostmortem(incident)),
-			})
-
-			if err := writer.Write(record); err != nil {
-				return err //nolint:wrapcheck // wrapped by add
-			}
-		}
-
-		writer.Flush()
-
-		return writer.Error() //nolint:wrapcheck // wrapped by add
+		return writeCSV(out, incidentsHeader, len(rows), func(i int) []string { return rows[i].record() })
 	})
 }
 

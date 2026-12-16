@@ -226,7 +226,7 @@ func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
 
 	dir := newDirectory(s.db, pack.Org.UID)
 
-	incidents, err := s.loadIncidents(ctx, pack)
+	incidents, err := s.loadIncidents(ctx, pack.Org.UID, pack.Params)
 	if err != nil {
 		return err
 	}

@@ -1736,6 +1736,27 @@ func (e CreateStatusPageRequestVisibility) Valid() bool {
 	}
 }
 
+// Defines values for CreateTokenRequestScopes.
+const (
+	CreateTokenRequestScopesEvidenceRead CreateTokenRequestScopes = "evidence:read"
+	CreateTokenRequestScopesMcp          CreateTokenRequestScopes = "mcp"
+	CreateTokenRequestScopesMcpRead      CreateTokenRequestScopes = "mcp:read"
+)
+
+// Valid indicates whether the value is a known member of the CreateTokenRequestScopes enum.
+func (e CreateTokenRequestScopes) Valid() bool {
+	switch e {
+	case CreateTokenRequestScopesEvidenceRead:
+		return true
+	case CreateTokenRequestScopesMcp:
+		return true
+	case CreateTokenRequestScopesMcpRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeclareIncidentRequestSeverity.
 const (
 	DeclareIncidentRequestSeverityCritical DeclareIncidentRequestSeverity = "critical"
@@ -1981,6 +2002,7 @@ const (
 	ErrorCodeCHECKHASACTIVEINCIDENTS ErrorCode = "CHECK_HAS_ACTIVE_INCIDENTS"
 	ErrorCodeCHECKNOTFOUND           ErrorCode = "CHECK_NOT_FOUND"
 	ErrorCodeCONFLICT                ErrorCode = "CONFLICT"
+	ErrorCodeEVIDENCETOKENFORBIDDEN  ErrorCode = "EVIDENCE_TOKEN_FORBIDDEN"
 	ErrorCodeFORBIDDEN               ErrorCode = "FORBIDDEN"
 	ErrorCodeINTERNALERROR           ErrorCode = "INTERNAL_ERROR"
 	ErrorCodeINVALIDCREDENTIALS      ErrorCode = "INVALID_CREDENTIALS"
@@ -2005,6 +2027,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeCHECKNOTFOUND:
 		return true
 	case ErrorCodeCONFLICT:
+		return true
+	case ErrorCodeEVIDENCETOKENFORBIDDEN:
 		return true
 	case ErrorCodeFORBIDDEN:
 		return true
@@ -2087,6 +2111,63 @@ func (e EventFeedCreateRequestEventTypes) Valid() bool {
 	case EventFeedCreateRequestEventTypesMaintenanceWindow:
 		return true
 	case EventFeedCreateRequestEventTypesStatusUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceChangeRowKind.
+const (
+	EvidenceChangeRowKindCheckVersion      EvidenceChangeRowKind = "check_version"
+	EvidenceChangeRowKindMaintenanceWindow EvidenceChangeRowKind = "maintenance_window"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceChangeRowKind enum.
+func (e EvidenceChangeRowKind) Valid() bool {
+	switch e {
+	case EvidenceChangeRowKindCheckVersion:
+		return true
+	case EvidenceChangeRowKindMaintenanceWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceIncidentRowState.
+const (
+	EvidenceIncidentRowStateActive   EvidenceIncidentRowState = "active"
+	EvidenceIncidentRowStateResolved EvidenceIncidentRowState = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceIncidentRowState enum.
+func (e EvidenceIncidentRowState) Valid() bool {
+	switch e {
+	case EvidenceIncidentRowStateActive:
+		return true
+	case EvidenceIncidentRowStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceInventoryRowRouting.
+const (
+	EvidenceInventoryRowRoutingChannelOnly EvidenceInventoryRowRouting = "channel_only"
+	EvidenceInventoryRowRoutingNone        EvidenceInventoryRowRouting = "none"
+	EvidenceInventoryRowRoutingPaged       EvidenceInventoryRowRouting = "paged"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceInventoryRowRouting enum.
+func (e EvidenceInventoryRowRouting) Valid() bool {
+	switch e {
+	case EvidenceInventoryRowRoutingChannelOnly:
+		return true
+	case EvidenceInventoryRowRoutingNone:
+		return true
+	case EvidenceInventoryRowRoutingPaged:
 		return true
 	default:
 		return false
@@ -2918,6 +2999,24 @@ func (e OrgResultStatus) Valid() bool {
 	case OrgResultStatusUp:
 		return true
 	case OrgResultStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OrgSettingsResponseAuditRetentionSource.
+const (
+	OrgSettingsResponseAuditRetentionSourceOrganization OrgSettingsResponseAuditRetentionSource = "organization"
+	OrgSettingsResponseAuditRetentionSourceServer       OrgSettingsResponseAuditRetentionSource = "server"
+)
+
+// Valid indicates whether the value is a known member of the OrgSettingsResponseAuditRetentionSource enum.
+func (e OrgSettingsResponseAuditRetentionSource) Valid() bool {
+	switch e {
+	case OrgSettingsResponseAuditRetentionSourceOrganization:
+		return true
+	case OrgSettingsResponseAuditRetentionSourceServer:
 		return true
 	default:
 		return false
@@ -5027,6 +5126,24 @@ func (e GetMonitoringCoverageParamsSection) Valid() bool {
 	case GetMonitoringCoverageParamsSectionMembers:
 		return true
 	case GetMonitoringCoverageParamsSectionPolicies:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMonitoringCoverageParamsFormat.
+const (
+	GetMonitoringCoverageParamsFormatCsv  GetMonitoringCoverageParamsFormat = "csv"
+	GetMonitoringCoverageParamsFormatJson GetMonitoringCoverageParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetMonitoringCoverageParamsFormat enum.
+func (e GetMonitoringCoverageParamsFormat) Valid() bool {
+	switch e {
+	case GetMonitoringCoverageParamsFormatCsv:
+		return true
+	case GetMonitoringCoverageParamsFormatJson:
 		return true
 	default:
 		return false
@@ -7456,7 +7573,13 @@ type CreateTeamRequest struct {
 type CreateTokenRequest struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	Name      string     `json:"name"`
+
+	// Scopes Empty for a full-access token (the owner's role). `mcp` or `mcp:read` for a token valid on the MCP endpoint only. `evidence:read`, alone, for a read-only evidence token: it reaches the evidence API only (403 EVIDENCE_TOKEN_FORBIDDEN elsewhere), only an org admin or owner may create one (403 FORBIDDEN), and it works while its creator is an admin of the organization. Any other value, or `evidence:read` with another scope, is 400 VALIDATION_ERROR.
+	Scopes *[]CreateTokenRequestScopes `json:"scopes,omitempty"`
 }
+
+// CreateTokenRequestScopes defines model for CreateTokenRequest.Scopes.
+type CreateTokenRequestScopes string
 
 // CreateTokenResponse defines model for CreateTokenResponse.
 type CreateTokenResponse struct {
@@ -8120,6 +8243,172 @@ type EventFeedSecretResponse struct {
 type EventListResponse struct {
 	Data       *[]Event          `json:"data,omitempty"`
 	Pagination *CursorPagination `json:"pagination,omitempty"`
+}
+
+// EvidenceAvailabilityResponse defines model for EvidenceAvailabilityResponse.
+type EvidenceAvailabilityResponse struct {
+	Data *[]struct {
+		AvailabilityPercent *float32 `json:"availabilityPercent"`
+		DownAllPeriod       *bool    `json:"downAllPeriod,omitempty"`
+		HasData             *bool    `json:"hasData,omitempty"`
+		Name                *string  `json:"name,omitempty"`
+		Uid                 *string  `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
+	GeneratedAt *time.Time      `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod `json:"period,omitempty"`
+	Slos        *[]struct {
+		AttainmentPercent      *float32 `json:"attainmentPercent"`
+		BudgetRemainingSeconds *int64   `json:"budgetRemainingSeconds,omitempty"`
+		HasData                *bool    `json:"hasData,omitempty"`
+		Name                   *string  `json:"name,omitempty"`
+		State                  *string  `json:"state,omitempty"`
+		TargetPercent          *float32 `json:"targetPercent,omitempty"`
+		Uid                    *string  `json:"uid,omitempty"`
+	} `json:"slos,omitempty"`
+}
+
+// EvidenceChangeRow defines model for EvidenceChangeRow.
+type EvidenceChangeRow struct {
+	Actor    *string                `json:"actor,omitempty"`
+	Check    *string                `json:"check,omitempty"`
+	CheckUid *string                `json:"checkUid,omitempty"`
+	End      *time.Time             `json:"end"`
+	Kind     *EvidenceChangeRowKind `json:"kind,omitempty"`
+	Origin   *string                `json:"origin,omitempty"`
+	Scope    *string                `json:"scope,omitempty"`
+	Status   *string                `json:"status,omitempty"`
+	Time     *time.Time             `json:"time,omitempty"`
+	Title    *string                `json:"title,omitempty"`
+	Version  *int                   `json:"version"`
+}
+
+// EvidenceChangeRowKind defines model for EvidenceChangeRow.Kind.
+type EvidenceChangeRowKind string
+
+// EvidenceChangesResponse defines model for EvidenceChangesResponse.
+type EvidenceChangesResponse struct {
+	Data        *[]EvidenceChangeRow `json:"data,omitempty"`
+	GeneratedAt *time.Time           `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod      `json:"period,omitempty"`
+}
+
+// EvidenceIncidentRow defines model for EvidenceIncidentRow.
+type EvidenceIncidentRow struct {
+	AcknowledgedAt           *time.Time                `json:"acknowledgedAt"`
+	AcknowledgedBy           *string                   `json:"acknowledgedBy,omitempty"`
+	Check                    *string                   `json:"check,omitempty"`
+	CheckUid                 *string                   `json:"checkUid,omitempty"`
+	DurationSeconds          *int64                    `json:"durationSeconds"`
+	HasPostmortem            *bool                     `json:"hasPostmortem,omitempty"`
+	Number                   *int64                    `json:"number,omitempty"`
+	OpenedAt                 *time.Time                `json:"openedAt,omitempty"`
+	ResolvedAt               *time.Time                `json:"resolvedAt"`
+	ResolvedBy               *string                   `json:"resolvedBy,omitempty"`
+	Severity                 *string                   `json:"severity,omitempty"`
+	State                    *EvidenceIncidentRowState `json:"state,omitempty"`
+	TimeToAcknowledgeSeconds *int64                    `json:"timeToAcknowledgeSeconds"`
+	TimeToResolveSeconds     *int64                    `json:"timeToResolveSeconds"`
+	Uid                      *string                   `json:"uid,omitempty"`
+}
+
+// EvidenceIncidentRowState defines model for EvidenceIncidentRow.State.
+type EvidenceIncidentRowState string
+
+// EvidenceIncidentsResponse defines model for EvidenceIncidentsResponse.
+type EvidenceIncidentsResponse struct {
+	Data        *[]EvidenceIncidentRow `json:"data,omitempty"`
+	GeneratedAt *time.Time             `json:"generatedAt,omitempty"`
+	Pagination  *struct {
+		// Cursor Cursor of the next page, absent on the last one
+		Cursor *string `json:"cursor,omitempty"`
+		Size   *int    `json:"size,omitempty"`
+	} `json:"pagination,omitempty"`
+	Period *EvidencePeriod `json:"period,omitempty"`
+
+	// Summary The whole period, whatever the page
+	Summary *struct {
+		AckRate           *float32                  `json:"ackRate,omitempty"`
+		AcknowledgedCount *int                      `json:"acknowledgedCount,omitempty"`
+		ByResolution      *map[string]any           `json:"byResolution,omitempty"`
+		IncidentCount     *int                      `json:"incidentCount,omitempty"`
+		PagedCount        *int                      `json:"pagedCount,omitempty"`
+		TimeToAcknowledge *IncidentInsightsDuration `json:"timeToAcknowledge,omitempty"`
+		TimeToResolve     *IncidentInsightsDuration `json:"timeToResolve,omitempty"`
+	} `json:"summary,omitempty"`
+}
+
+// EvidenceIndex defines model for EvidenceIndex.
+type EvidenceIndex struct {
+	AuditRetention *struct {
+		Days        *int       `json:"days,omitempty"`
+		Horizon     *time.Time `json:"horizon"`
+		KeptForever *bool      `json:"keptForever,omitempty"`
+		Source      *string    `json:"source,omitempty"`
+	} `json:"auditRetention,omitempty"`
+	GeneratedAt  *time.Time `json:"generatedAt,omitempty"`
+	Organization *struct {
+		Name *string `json:"name,omitempty"`
+		Slug *string `json:"slug,omitempty"`
+		Uid  *string `json:"uid,omitempty"`
+	} `json:"organization,omitempty"`
+	Resources *[]struct {
+		Description *string `json:"description,omitempty"`
+		Name        *string `json:"name,omitempty"`
+		Url         *string `json:"url,omitempty"`
+	} `json:"resources,omitempty"`
+	SolidpingVersion *string `json:"solidpingVersion,omitempty"`
+}
+
+// EvidenceInventoryResponse defines model for EvidenceInventoryResponse.
+type EvidenceInventoryResponse struct {
+	Data        *[]EvidenceInventoryRow `json:"data,omitempty"`
+	GeneratedAt *time.Time              `json:"generatedAt,omitempty"`
+}
+
+// EvidenceInventoryRow defines model for EvidenceInventoryRow.
+type EvidenceInventoryRow struct {
+	Channels         *[]string `json:"channels,omitempty"`
+	Enabled          *bool     `json:"enabled,omitempty"`
+	EscalationPolicy *string   `json:"escalationPolicy,omitempty"`
+	IntervalSeconds  *int64    `json:"intervalSeconds,omitempty"`
+	Labels           *[]struct {
+		Key   *string `json:"key,omitempty"`
+		Value *string `json:"value,omitempty"`
+	} `json:"labels,omitempty"`
+	Name         *string   `json:"name,omitempty"`
+	PolicySource *string   `json:"policySource,omitempty"`
+	Regions      *[]string `json:"regions,omitempty"`
+
+	// Routing Effective routing of an enabled check
+	Routing *EvidenceInventoryRowRouting `json:"routing,omitempty"`
+
+	// Target Sanitized target, never the configuration
+	Target *string `json:"target,omitempty"`
+	Type   *string `json:"type,omitempty"`
+	Uid    *string `json:"uid,omitempty"`
+}
+
+// EvidenceInventoryRowRouting Effective routing of an enabled check
+type EvidenceInventoryRowRouting string
+
+// EvidencePeriod defines model for EvidencePeriod.
+type EvidencePeriod struct {
+	From     *time.Time `json:"from,omitempty"`
+	Timezone *string    `json:"timezone,omitempty"`
+	To       *time.Time `json:"to,omitempty"`
+}
+
+// EvidenceTokensResponse defines model for EvidenceTokensResponse.
+type EvidenceTokensResponse struct {
+	Data *[]struct {
+		CreatedAt  *time.Time `json:"createdAt,omitempty"`
+		ExpiresAt  *time.Time `json:"expiresAt"`
+		LastUsedAt *time.Time `json:"lastUsedAt"`
+		Name       *string    `json:"name,omitempty"`
+		OwnerEmail *string    `json:"ownerEmail,omitempty"`
+		OwnerUid   *string    `json:"ownerUid,omitempty"`
+		Uid        *string    `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
 }
 
 // ExportedDependency defines model for ExportedDependency.
@@ -9227,8 +9516,11 @@ type MonitoringCoverageDisabledCheck struct {
 	CurrentlyDisabled bool   `json:"currentlyDisabled"`
 
 	// DisabledSeconds Seconds disabled inside the period
-	DisabledSeconds  int64 `json:"disabledSeconds"`
-	HistoryTruncated bool  `json:"historyTruncated"`
+	DisabledSeconds int64 `json:"disabledSeconds"`
+
+	// HistoryStartsAt The oldest kept version when `historyTruncated`; the time before it is not counted
+	HistoryStartsAt  *time.Time `json:"historyStartsAt,omitempty"`
+	HistoryTruncated bool       `json:"historyTruncated"`
 	Intervals        []struct {
 		// DisabledBy Email of the author, or the change origin when there is no user
 		DisabledBy string `json:"disabledBy"`
@@ -9670,6 +9962,24 @@ type OrgResultListResponse struct {
 
 // OrgSettingsResponse defines model for OrgSettingsResponse.
 type OrgSettingsResponse struct {
+	// AuditRetentionDays The effective audit log retention of the organization, in days. 0 when the server keeps every audit event for ever.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
+	// AuditRetentionDefaultDays The server window (`SP_AUDIT_RETENTION_DAYS`), 0 for ever.
+	//
+	// Example: 365
+	AuditRetentionDefaultDays *int `json:"auditRetentionDefaultDays,omitempty"`
+
+	// AuditRetentionMaxDays The highest retention an owner may set (`SP_AUDIT_RETENTION_MAX_DAYS`, 1095 by default). Equal to the server window when nothing can be raised.
+	//
+	// Example: 1095
+	AuditRetentionMaxDays *int `json:"auditRetentionMaxDays,omitempty"`
+
+	// AuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+	AuditRetentionSource *OrgSettingsResponseAuditRetentionSource `json:"auditRetentionSource,omitempty"`
+
 	// AvailabilityExcludeMaintenance Whether the organization's availability figures leave probes recorded during an active maintenance window out: the dashboard (glance strips, the 24h / 7d / 30d tiles, the check page strip and table), the availability API, badges and the uptime report email. True when the organization has never set it. Status pages and SLOs keep their own setting.
 	AvailabilityExcludeMaintenance bool `json:"availabilityExcludeMaintenance"`
 
@@ -9705,6 +10015,9 @@ type OrgSettingsResponse struct {
 	// TracerouteOnFailure Organization default for path-trace-on-failure. Applies to every check whose own `tracerouteOnFailure` is `inherit`. True when the organization has never set it.
 	TracerouteOnFailure bool `json:"tracerouteOnFailure"`
 }
+
+// OrgSettingsResponseAuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+type OrgSettingsResponseAuditRetentionSource string
 
 // OrganizationMemberSummary defines model for OrganizationMemberSummary.
 type OrganizationMemberSummary struct {
@@ -11489,8 +11802,11 @@ type Token struct {
 	Name       *string    `json:"name,omitempty"`
 
 	// OrgSlug Organization slug the token belongs to
-	OrgSlug *string             `json:"orgSlug,omitempty"`
-	Uid     *openapi_types.UUID `json:"uid,omitempty"`
+	OrgSlug *string `json:"orgSlug,omitempty"`
+
+	// Scopes Scopes of a PAT, absent on a full-access token
+	Scopes *[]string           `json:"scopes,omitempty"`
+	Uid    *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // TokenListResponse defines model for TokenListResponse.
@@ -11761,6 +12077,11 @@ type UpdateOrgProfileRequest struct {
 
 // UpdateOrgSettingsRequest defines model for UpdateOrgSettingsRequest.
 type UpdateOrgSettingsRequest struct {
+	// AuditRetentionDays Owners only: keeps the organization's audit events longer than the server window. 0 removes the organization value (back to the server window); otherwise above the server window and at most the server maximum, else 400 `VALIDATION_ERROR` naming the allowed range. A request carrying it from an admin who is not an owner is refused with 403 and changes nothing. Lowering it makes older events eligible at the next daily sweep, which cannot be undone. Recorded as `org.audit_retention.changed`. Omit to leave unchanged.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
 	// AvailabilityExcludeMaintenance Sets whether the dashboard availability surfaces leave planned maintenance probes out. Omit to leave unchanged.
 	AvailabilityExcludeMaintenance *bool `json:"availabilityExcludeMaintenance,omitempty"`
 
@@ -12288,6 +12609,15 @@ type EscalationPolicyUidPath = openapi_types.UUID
 
 // EventFeedUidPath defines model for EventFeedUidPath.
 type EventFeedUidPath = openapi_types.UUID
+
+// EvidenceFrom defines model for EvidenceFrom.
+type EvidenceFrom = string
+
+// EvidenceTimezone defines model for EvidenceTimezone.
+type EvidenceTimezone = string
+
+// EvidenceTo defines model for EvidenceTo.
+type EvidenceTo = string
 
 // FileUidPath defines model for FileUidPath.
 type FileUidPath = openapi_types.UUID
@@ -12939,6 +13269,48 @@ type GetEvidencePackParams struct {
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
 }
 
+// GetEvidenceAvailabilityParams defines parameters for GetEvidenceAvailability.
+type GetEvidenceAvailabilityParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceChangesParams defines parameters for GetEvidenceChanges.
+type GetEvidenceChangesParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceIncidentsParams defines parameters for GetEvidenceIncidents.
+type GetEvidenceIncidentsParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+
+	// Limit Page size, default 100, at most 1000
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `pagination.cursor` of the previous page
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
 	// Q Filter by filename substring
@@ -13124,10 +13496,16 @@ type GetMonitoringCoverageParams struct {
 
 	// Section Return only this list (with the period and the summary)
 	Section *GetMonitoringCoverageParamsSection `form:"section,omitempty" json:"section,omitempty"`
+
+	// Format `json` (default) or `csv`: the `coverage.csv` of the evidence pack (`section` is ignored)
+	Format *GetMonitoringCoverageParamsFormat `form:"format,omitempty" json:"format,omitempty"`
 }
 
 // GetMonitoringCoverageParamsSection defines parameters for GetMonitoringCoverage.
 type GetMonitoringCoverageParamsSection string
+
+// GetMonitoringCoverageParamsFormat defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParamsFormat string
 
 // ListNotificationsParams defines parameters for ListNotifications.
 type ListNotificationsParams struct {
@@ -15862,12 +16240,54 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetEvidenceIndex Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetEvidencePack Download the evidence pack of a period
 	//
 	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 	GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceChanges Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceIncidents Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceInventory Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListEvidenceTokens List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -16464,7 +16884,7 @@ type ClientInterface interface {
 
 	// GetMonitoringCoverage Monitoring coverage report
 	//
-	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. Reading the report is not an audit event. Admin only.
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
 	GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21867,6 +22287,23 @@ func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEv
 	return c.Client.Do(req)
 }
 
+// GetEvidenceIndex Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *Client) GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIndexRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetEvidencePack Download the evidence pack of a period
 //
 // Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
@@ -21874,6 +22311,91 @@ func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEv
 // Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 func (c *Client) GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetEvidencePackRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *Client) GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceAvailabilityRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceChanges Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *Client) GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceChangesRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceIncidents Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *Client) GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIncidentsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceInventory Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *Client) GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceInventoryRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListEvidenceTokens List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *Client) ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListEvidenceTokensRequest(c.Server, org)
 	if err != nil {
 		return nil, err
 	}
@@ -23309,7 +23831,7 @@ func (c *Client) RejectMembershipRequest(ctx context.Context, org OrgPath, uid M
 
 // GetMonitoringCoverage Monitoring coverage report
 //
-// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. Reading the report is not an audit event. Admin only.
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
 //
 // Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
 func (c *Client) GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -34491,6 +35013,40 @@ func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsPara
 	return req, nil
 }
 
+// NewGetEvidenceIndexRequest constructs an http.Request for the GetEvidenceIndex method
+func NewGetEvidenceIndexRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetEvidencePackRequest constructs an http.Request for the GetEvidencePack method
 func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePackParams) (*http.Request, error) {
 	var err error
@@ -34558,6 +35114,329 @@ func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePa
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceAvailabilityRequest constructs an http.Request for the GetEvidenceAvailability method
+func NewGetEvidenceAvailabilityRequest(server string, org OrgPath, params *GetEvidenceAvailabilityParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/availability"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceChangesRequest constructs an http.Request for the GetEvidenceChanges method
+func NewGetEvidenceChangesRequest(server string, org OrgPath, params *GetEvidenceChangesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/changes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceIncidentsRequest constructs an http.Request for the GetEvidenceIncidents method
+func NewGetEvidenceIncidentsRequest(server string, org OrgPath, params *GetEvidenceIncidentsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/incidents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceInventoryRequest constructs an http.Request for the GetEvidenceInventory method
+func NewGetEvidenceInventoryRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/inventory"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListEvidenceTokensRequest constructs an http.Request for the ListEvidenceTokens method
+func NewListEvidenceTokensRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -37996,6 +38875,18 @@ func NewGetMonitoringCoverageRequest(server string, org OrgPath, params *GetMoni
 		if params.Section != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "section", *params.Section, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -47780,6 +48671,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
 
+	// GetEvidenceIndexWithResponse Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error)
+
 	// GetEvidencePackWithResponse Download the evidence pack of a period
 	//
 	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
@@ -47788,6 +48688,51 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 	GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error)
+
+	// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error)
+
+	// GetEvidenceChangesWithResponse Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error)
+
+	// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error)
+
+	// GetEvidenceInventoryWithResponse Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error)
+
+	// ListEvidenceTokensWithResponse List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error)
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
@@ -48468,7 +49413,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetMonitoringCoverageWithResponse Monitoring coverage report
 	//
-	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. Reading the report is not an audit event. Admin only.
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -58864,6 +59809,68 @@ func (r ExportEventsResult) ContentType() string {
 	return ""
 }
 
+type GetEvidenceIndexResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIndex
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON200() *EvidenceIndex {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIndexResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIndexResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIndexResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIndexResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetEvidencePackResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -58920,6 +59927,337 @@ func (r GetEvidencePackResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetEvidencePackResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceAvailabilityResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceAvailabilityResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON200() *EvidenceAvailabilityResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceAvailabilityResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceAvailabilityResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceAvailabilityResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceAvailabilityResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceChangesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceChangesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON200() *EvidenceChangesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceChangesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceChangesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceChangesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceChangesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceIncidentsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIncidentsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON200() *EvidenceIncidentsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIncidentsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIncidentsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIncidentsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIncidentsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceInventoryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceInventoryResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON200() *EvidenceInventoryResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceInventoryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceInventoryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceInventoryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceInventoryResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListEvidenceTokensResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceTokensResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON200() *EvidenceTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListEvidenceTokensResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListEvidenceTokensResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListEvidenceTokensResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListEvidenceTokensResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -75178,6 +76516,21 @@ func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org 
 	return ParseExportEventsResult(rsp)
 }
 
+// GetEvidenceIndexWithResponse Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *ClientWithResponses) GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error) {
+	rsp, err := c.GetEvidenceIndex(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIndexResult(rsp)
+}
+
 // GetEvidencePackWithResponse Download the evidence pack of a period
 //
 // Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
@@ -75191,6 +76544,81 @@ func (c *ClientWithResponses) GetEvidencePackWithResponse(ctx context.Context, o
 		return nil, err
 	}
 	return ParseGetEvidencePackResult(rsp)
+}
+
+// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *ClientWithResponses) GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error) {
+	rsp, err := c.GetEvidenceAvailability(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceAvailabilityResult(rsp)
+}
+
+// GetEvidenceChangesWithResponse Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *ClientWithResponses) GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error) {
+	rsp, err := c.GetEvidenceChanges(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceChangesResult(rsp)
+}
+
+// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *ClientWithResponses) GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error) {
+	rsp, err := c.GetEvidenceIncidents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIncidentsResult(rsp)
+}
+
+// GetEvidenceInventoryWithResponse Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *ClientWithResponses) GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error) {
+	rsp, err := c.GetEvidenceInventory(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceInventoryResult(rsp)
+}
+
+// ListEvidenceTokensWithResponse List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *ClientWithResponses) ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error) {
+	rsp, err := c.ListEvidenceTokens(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListEvidenceTokensResult(rsp)
 }
 
 // ExportManifestWithResponse Export every kind as one manifest
@@ -76370,7 +77798,7 @@ func (c *ClientWithResponses) RejectMembershipRequestWithResponse(ctx context.Co
 
 // GetMonitoringCoverageWithResponse Monitoring coverage report
 //
-// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. Reading the report is not an audit event. Admin only.
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -85813,6 +87241,53 @@ func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
 	return response, nil
 }
 
+// ParseGetEvidenceIndexResult parses an HTTP response from a GetEvidenceIndexWithResponse call
+func ParseGetEvidenceIndexResult(rsp *http.Response) (*GetEvidenceIndexResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIndexResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIndex
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetEvidencePackResult parses an HTTP response from a GetEvidencePackWithResponse call
 func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -85833,6 +87308,262 @@ func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, err
 			return nil, err
 		}
 		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceAvailabilityResult parses an HTTP response from a GetEvidenceAvailabilityWithResponse call
+func ParseGetEvidenceAvailabilityResult(rsp *http.Response) (*GetEvidenceAvailabilityResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceAvailabilityResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceAvailabilityResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceChangesResult parses an HTTP response from a GetEvidenceChangesWithResponse call
+func ParseGetEvidenceChangesResult(rsp *http.Response) (*GetEvidenceChangesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceChangesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceChangesResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceIncidentsResult parses an HTTP response from a GetEvidenceIncidentsWithResponse call
+func ParseGetEvidenceIncidentsResult(rsp *http.Response) (*GetEvidenceIncidentsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIncidentsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIncidentsResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceInventoryResult parses an HTTP response from a GetEvidenceInventoryWithResponse call
+func ParseGetEvidenceInventoryResult(rsp *http.Response) (*GetEvidenceInventoryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceInventoryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceInventoryResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListEvidenceTokensResult parses an HTTP response from a ListEvidenceTokensWithResponse call
+func ParseListEvidenceTokensResult(rsp *http.Response) (*ListEvidenceTokensResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListEvidenceTokensResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceTokensResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized
@@ -88766,6 +90497,9 @@ func ParseGetMonitoringCoverageResult(rsp *http.Response) (*GetMonitoringCoverag
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
 
 	}
 

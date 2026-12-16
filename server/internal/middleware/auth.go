@@ -155,6 +155,12 @@ func (m *AuthMiddleware) authenticate(req *http.Request) (*http.Request, *authFa
 		}
 	}
 
+	// An evidence token reads the evidence API and nothing else, while its
+	// creator is an admin of its organization (spec 2026-12-16-33).
+	if failure := m.evidenceGate(req, claims, user); failure != nil {
+		return nil, failure
+	}
+
 	// Forced password rotation (spec 2026-08-23-04). This is THE choke
 	// point: every authenticated REST surface — the dashboard, the CLI,
 	// PAT creation, every org route — runs through RequireAuth, so one
@@ -1012,4 +1018,48 @@ func (m *AuthMiddleware) RequireSuperAdmin(next httpx.HandlerFunc) httpx.Handler
 
 		return next(writer, req)
 	}
+}
+
+// evidenceGate refuses an evidence token outside its allowlist of GET routes
+// (403 EVIDENCE_TOKEN_FORBIDDEN: the token is valid, the route is not for it),
+// then once its creator is no longer an admin (403 FORBIDDEN). The audit log is
+// open to members, so the role is checked here, on the live membership rather
+// than the role cached with the PAT. Nil for any other credential.
+func (m *AuthMiddleware) evidenceGate(req *http.Request, claims *auth.Claims, user *models.User) *authFailure {
+	if !claims.IsEvidenceCredential() {
+		return nil
+	}
+
+	if !auth.IsEvidenceRouteAllowed(req.Method, httpx.RoutePattern(req)) {
+		return &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeEvidenceTokenForbidden,
+			message: auth.EvidenceTokenForbiddenMessage,
+		}
+	}
+
+	if !m.evidenceOwnerIsAdmin(req.Context(), user, claims.OrgSlug) {
+		return &authFailure{
+			status: http.StatusForbidden, code: base.ErrorCodeForbidden,
+			message: auth.EvidenceTokenOwnerMessage,
+		}
+	}
+
+	return nil
+}
+
+// evidenceOwnerIsAdmin reports whether the owner of an evidence token is, now,
+// an admin or owner of the organization the token is bound to.
+func (m *AuthMiddleware) evidenceOwnerIsAdmin(ctx context.Context, user *models.User, orgSlug string) bool {
+	if user.SuperAdmin {
+		return true
+	}
+
+	org, err := m.dbService.GetOrganizationBySlug(ctx, orgSlug)
+	if err != nil || org == nil {
+		return false
+	}
+
+	member, err := m.dbService.GetMemberByUserAndOrg(ctx, user.UID, org.UID)
+
+	return err == nil && member != nil && member.Role.AtLeast(models.MemberRoleAdmin)
 }

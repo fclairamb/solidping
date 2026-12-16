@@ -145,6 +145,11 @@ const (
 	// offering sign-up — the session is perfectly valid, it is the demo that
 	// is bounded.
 	ErrorCodeDemoReadOnly ErrorCode = "DEMO_READ_ONLY"
+	// ErrorCodeEvidenceTokenForbidden accompanies the 403 an evidence token
+	// (a PAT with the evidence:read scope, spec 2026-12-16-33) gets on any
+	// route outside the evidence API. 403 and not 401: the token is valid, the
+	// route is not for it.
+	ErrorCodeEvidenceTokenForbidden ErrorCode = "EVIDENCE_TOKEN_FORBIDDEN"
 	// ErrorCodeImpersonationForbidden accompanies the 403 a super admin gets
 	// for anything an impersonation token must never do (spec 2026-09-29-03):
 	// change the target's credentials, mint a token or a session for them, or

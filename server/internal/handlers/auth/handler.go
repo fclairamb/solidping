@@ -482,6 +482,14 @@ func (h *Handler) CreateToken(writer http.ResponseWriter, req *http.Request) err
 
 	resp, err := h.svc.CreatePAT(req.Context(), orgSlug, claims.UserUID, createReq)
 	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidScope):
+			return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		case errors.Is(err, ErrEvidenceTokenForbidden):
+			return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden,
+				ErrEvidenceTokenForbidden.Error(), err)
+		}
+
 		return h.handleTokenError(writer, req, err, http.StatusNotFound)
 	}
 

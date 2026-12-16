@@ -115,6 +115,11 @@ func (h *Handler) authenticateToken(
 		return nil, nil, base.ErrorCodeInvalidToken, auth.MCPCredentialRESTMessage
 	}
 
+	// An evidence token only reads the evidence API (spec 2026-12-16-33).
+	if claims.IsEvidenceCredential() {
+		return nil, nil, base.ErrorCodeEvidenceTokenForbidden, auth.EvidenceTokenForbiddenMessage
+	}
+
 	user, err := h.dbService.GetUser(ctx, claims.UserUID)
 	if err != nil {
 		return nil, nil, base.ErrorCodeUserNotFound, "User not found"

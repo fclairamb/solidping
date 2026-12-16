@@ -118,7 +118,14 @@ func (h *Handler) Serve(writer http.ResponseWriter, req *http.Request) error {
 			"token_iss", unverifiedIssuer(token),
 		)
 
-		return h.WriteError(writer, http.StatusUnauthorized, errCode, errMsg)
+		// An evidence token is valid, the socket is not for it: 403, as
+		// RequireAuth answers it on REST (spec 2026-12-16-33).
+		status := http.StatusUnauthorized
+		if errCode == base.ErrorCodeEvidenceTokenForbidden {
+			status = http.StatusForbidden
+		}
+
+		return h.WriteError(writer, status, errCode, errMsg)
 	}
 
 	// The org-wide two-factor requirement (spec 2026-12-13-10), through the

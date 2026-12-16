@@ -6990,6 +6990,205 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence:
+    get:
+      tags: [Events]
+      summary: Evidence API index
+      description: >-
+        Org admin only. Lists the resources of the evidence API with their
+        URLs, the audit log retention and the server version. Readable with a
+        session, an admin personal access token or a read-only evidence token
+        (a PAT created with `scopes: ["evidence:read"]`, which reaches only the
+        evidence API and works while its creator is an admin of the
+        organization). Reading records no audit event.
+      operationId: getEvidenceIndex
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: The index
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceIndex"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence/inventory:
+    get:
+      tags: [Events]
+      summary: Evidence API, check inventory
+      description: >-
+        Org admin only. The rows of `inventory.csv` of the evidence pack, as
+        JSON: every check as it is now, with its sanitized target (userinfo
+        removed, query values replaced with `REDACTED`), never its
+        configuration, plus the effective routing of each enabled check from
+        the monitoring coverage. Reading records no audit event.
+      operationId: getEvidenceInventory
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: The checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceInventoryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence/incidents:
+    get:
+      tags: [Events]
+      summary: Evidence API, incidents of a period
+      description: >-
+        Org admin only. The rows of `incidents.csv` of the evidence pack, as
+        JSON, oldest first, paginated, with a `summary` of the whole period
+        (count, median and p90 time to acknowledge and to resolve). Post-mortems
+        are not served here. Reading records no audit event.
+      operationId: getEvidenceIncidents
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/EvidenceFrom"
+        - $ref: "#/components/parameters/EvidenceTo"
+        - $ref: "#/components/parameters/EvidenceTimezone"
+        - name: limit
+          in: query
+          description: Page size, default 100, at most 1000
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          description: The `pagination.cursor` of the previous page
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of incidents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceIncidentsResponse"
+        "400":
+          description: Missing or invalid `from`, `to`, `timezone`, `limit` or `cursor`, or a period over 366 days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence/changes:
+    get:
+      tags: [Events]
+      summary: Evidence API, changes of a period
+      description: >-
+        Org admin only. The rows of `changes.csv` of the evidence pack, as
+        JSON: the check versions created in the period, then the maintenance
+        windows overlapping it. Reading records no audit event.
+      operationId: getEvidenceChanges
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/EvidenceFrom"
+        - $ref: "#/components/parameters/EvidenceTo"
+        - $ref: "#/components/parameters/EvidenceTimezone"
+      responses:
+        "200":
+          description: The changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceChangesResponse"
+        "400":
+          description: Missing or invalid `from`, `to`, `timezone`, `limit` or `cursor`, or a period over 366 days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence/availability:
+    get:
+      tags: [Events]
+      summary: Evidence API, availability and SLO attainment of a period
+      description: >-
+        Org admin only. The per-check table and the SLO table of
+        `availability.html` of the evidence pack, as JSON, from the same
+        report builder. Reading records no audit event.
+      operationId: getEvidenceAvailability
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/EvidenceFrom"
+        - $ref: "#/components/parameters/EvidenceTo"
+        - $ref: "#/components/parameters/EvidenceTimezone"
+      responses:
+        "200":
+          description: The availability tables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceAvailabilityResponse"
+        "400":
+          description: Missing or invalid `from`, `to`, `timezone`, `limit` or `cursor`, or a period over 366 days
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orgs/{org}/evidence/tokens:
+    get:
+      tags: [Events]
+      summary: List the organization's evidence tokens
+      description: >-
+        Org admin only. The live evidence tokens of every member of the
+        organization (name, owner, created, last used, expiry), metadata only,
+        never a token value. Not readable with an evidence token.
+      operationId: listEvidenceTokens
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: The evidence tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceTokensResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/orgs/{org}/event-feeds:
     get:
       tags: [Events]
@@ -12672,6 +12871,26 @@ components:
       schema:
         type: string
         format: uuid
+    EvidenceFrom:
+      name: from
+      in: query
+      required: true
+      description: Start of the period (RFC 3339 timestamp or plain date), inclusive
+      schema:
+        type: string
+    EvidenceTo:
+      name: to
+      in: query
+      required: true
+      description: End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+      schema:
+        type: string
+    EvidenceTimezone:
+      name: timezone
+      in: query
+      description: IANA time zone that reads plain dates (default UTC)
+      schema:
+        type: string
     OrgPath:
       name: org
       in: path
@@ -13475,6 +13694,7 @@ components:
             - CHECK_HAS_ACTIVE_INCIDENTS
             - INVITE_LOGIN_REQUIRED
             - INVITE_EMAIL_MISMATCH
+            - EVIDENCE_TOKEN_FORBIDDEN
         detail:
           type: string
           description: Detailed error explanation
@@ -14517,6 +14737,20 @@ components:
         expiresAt:
           type: string
           format: date-time
+        scopes:
+          type: array
+          description: >-
+            Empty for a full-access token (the owner's role). `mcp` or
+            `mcp:read` for a token valid on the MCP endpoint only.
+            `evidence:read`, alone, for a read-only evidence token: it reaches
+            the evidence API only (403 EVIDENCE_TOKEN_FORBIDDEN elsewhere),
+            only an org admin or owner may create one (403 FORBIDDEN), and it
+            works while its creator is an admin of the organization. Any other
+            value, or `evidence:read` with another scope, is 400
+            VALIDATION_ERROR.
+          items:
+            type: string
+            enum: [mcp, "mcp:read", "evidence:read"]
 
     CreateTokenResponse:
       type: object
@@ -14552,6 +14786,324 @@ components:
         expiresAt:
           type: string
           format: date-time
+        scopes:
+          type: array
+          description: Scopes of a PAT, absent on a full-access token
+          items:
+            type: string
+
+    EvidencePeriod:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+
+    EvidenceIndex:
+      type: object
+      properties:
+        organization:
+          type: object
+          properties:
+            uid:
+              type: string
+            slug:
+              type: string
+            name:
+              type: string
+        resources:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              url:
+                type: string
+              description:
+                type: string
+        auditRetention:
+          type: object
+          properties:
+            days:
+              type: integer
+            source:
+              type: string
+            keptForever:
+              type: boolean
+            horizon:
+              type: string
+              format: date-time
+              nullable: true
+        solidpingVersion:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+
+    EvidenceInventoryRow:
+      type: object
+      properties:
+        uid:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        target:
+          type: string
+          description: Sanitized target, never the configuration
+        intervalSeconds:
+          type: integer
+          format: int64
+        regions:
+          type: array
+          items:
+            type: string
+        labels:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+        enabled:
+          type: boolean
+        escalationPolicy:
+          type: string
+        channels:
+          type: array
+          items:
+            type: string
+        routing:
+          type: string
+          enum: [paged, channel_only, none]
+          description: Effective routing of an enabled check
+        policySource:
+          type: string
+
+    EvidenceInventoryResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceInventoryRow"
+        generatedAt:
+          type: string
+          format: date-time
+
+    EvidenceIncidentRow:
+      type: object
+      properties:
+        uid:
+          type: string
+        number:
+          type: integer
+          format: int64
+        checkUid:
+          type: string
+        check:
+          type: string
+        severity:
+          type: string
+        state:
+          type: string
+          enum: [active, resolved]
+        openedAt:
+          type: string
+          format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          nullable: true
+        acknowledgedBy:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        resolvedBy:
+          type: string
+        durationSeconds:
+          type: integer
+          format: int64
+          nullable: true
+        timeToAcknowledgeSeconds:
+          type: integer
+          format: int64
+          nullable: true
+        timeToResolveSeconds:
+          type: integer
+          format: int64
+          nullable: true
+        hasPostmortem:
+          type: boolean
+
+    EvidenceIncidentsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceIncidentRow"
+        summary:
+          type: object
+          description: The whole period, whatever the page
+          properties:
+            incidentCount:
+              type: integer
+            pagedCount:
+              type: integer
+            acknowledgedCount:
+              type: integer
+            ackRate:
+              type: number
+            timeToAcknowledge:
+              $ref: "#/components/schemas/IncidentInsightsDuration"
+            timeToResolve:
+              $ref: "#/components/schemas/IncidentInsightsDuration"
+            byResolution:
+              type: object
+              additionalProperties: true
+        pagination:
+          type: object
+          properties:
+            cursor:
+              type: string
+              description: Cursor of the next page, absent on the last one
+            size:
+              type: integer
+        period:
+          $ref: "#/components/schemas/EvidencePeriod"
+        generatedAt:
+          type: string
+          format: date-time
+
+    EvidenceChangeRow:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [check_version, maintenance_window]
+        time:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+          nullable: true
+        checkUid:
+          type: string
+        check:
+          type: string
+        version:
+          type: integer
+          nullable: true
+        origin:
+          type: string
+        status:
+          type: string
+        actor:
+          type: string
+        scope:
+          type: string
+        title:
+          type: string
+
+    EvidenceChangesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceChangeRow"
+        period:
+          $ref: "#/components/schemas/EvidencePeriod"
+        generatedAt:
+          type: string
+          format: date-time
+
+    EvidenceAvailabilityResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              uid:
+                type: string
+              name:
+                type: string
+              hasData:
+                type: boolean
+              availabilityPercent:
+                type: number
+                nullable: true
+              downAllPeriod:
+                type: boolean
+        slos:
+          type: array
+          items:
+            type: object
+            properties:
+              uid:
+                type: string
+              name:
+                type: string
+              hasData:
+                type: boolean
+              attainmentPercent:
+                type: number
+                nullable: true
+              targetPercent:
+                type: number
+              state:
+                type: string
+              budgetRemainingSeconds:
+                type: integer
+                format: int64
+        period:
+          $ref: "#/components/schemas/EvidencePeriod"
+        generatedAt:
+          type: string
+          format: date-time
+
+    EvidenceTokensResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              uid:
+                type: string
+              name:
+                type: string
+              ownerUid:
+                type: string
+              ownerEmail:
+                type: string
+              createdAt:
+                type: string
+                format: date-time
+              lastUsedAt:
+                type: string
+                format: date-time
+                nullable: true
+              expiresAt:
+                type: string
+                format: date-time
+                nullable: true
 
     TokenListResponse:
       type: object
