@@ -429,7 +429,7 @@ test.describe("Browser-sealed check secrets", () => {
     await ensureRegionChecked(page, "region-option-default");
     await expect(page.getByTestId("secret-encryption-panel")).toHaveAttribute("data-mode", "server");
     await expect(page.getByTestId("secret-encryption-switched-notice")).toBeVisible();
-    await expect(page.getByTestId("secret-encryption-mode-browser")).toBeDisabled();
+    await expect(page.getByTestId("secret-encryption-toggle")).toBeDisabled();
     await expect(page.getByTestId("check-password-input")).toHaveValue("");
     await expect(page.getByTestId("check-username-input")).toHaveValue("");
 
@@ -501,8 +501,9 @@ test.describe("Browser-sealed check secrets", () => {
     await choosePinnedRegions(page);
     await ensureRegionChecked(page, "region-option-default");
     await openAuthSection(page);
-    await expect(page.getByTestId("secret-encryption-mode-server")).toHaveCount(0);
-    await expect(page.getByTestId("secret-encryption-mode-browser")).toBeVisible();
+    // The toggle is locked: there is no switching to server encryption.
+    await expect(page.getByTestId("secret-encryption-toggle")).toBeVisible();
+    await expect(page.getByTestId("secret-encryption-toggle")).toBeDisabled();
 
     // A shared region picked first closes the secret inputs, with the reason.
     await expect(page.getByTestId("check-password-input")).toBeDisabled();

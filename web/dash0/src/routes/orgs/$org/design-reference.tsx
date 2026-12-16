@@ -474,7 +474,7 @@ function SecretEncryptionSection() {
     <Section
       id="secret-encryption"
       title="Secret encryption"
-      description="The choice above a check's secret inputs (spec 2026-11-08-01): encrypted by SolidPing, or sealed in the browser for the private agents' keys. The sealed secret input state shows the lock badge with its recipients and the stored-blob notice; the browser choice is disabled with its reason when a shared region is picked."
+      description="The signature-and-lock toggle on the right of a check's secret inputs (spec 2026-11-08-01), with an info tooltip: off, SolidPing encrypts the secrets; on, they are sealed in the browser for the private agents' keys. The sealed secret input state shows the lock badge with its recipients and the stored-blob notice; the toggle is disabled, with its reason as title, when a shared region is picked."
     >
       <ExampleRow
         preview={
