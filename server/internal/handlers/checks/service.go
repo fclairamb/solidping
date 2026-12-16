@@ -1166,6 +1166,12 @@ type CheckResponse struct {
 	// window has since lapsed).
 	FlapState *FlapStateResponse `json:"flapState,omitempty"`
 
+	// Sample is true for a check the server seeded at first boot, omitted for
+	// an ordinary check; SampleState is then pending, ok or unavailable (spec
+	// 2026-12-16-21).
+	Sample      bool    `json:"sample,omitempty"`
+	SampleState *string `json:"sampleState,omitempty"`
+
 	// Wall-clock incident-tracking periods (seconds), per spec 2026-05-08-02.
 	// 0 means "open / resolve immediately on first signal".
 	ConfirmationPeriodSeconds int `json:"confirmationPeriodSeconds"`
@@ -1316,6 +1322,9 @@ type ListChecksOptions struct {
 	Types    []string
 	Internal *string
 	Statuses []models.CheckStatus
+	// Sample filters on the first-boot sample marker (`?sample=true|false`,
+	// spec 2026-12-16-21); nil lists both.
+	Sample *bool
 	Cursor   string
 	Limit    int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
@@ -1369,6 +1378,7 @@ func (s *Service) ListChecks(ctx context.Context, orgSlug string, opts ListCheck
 		Types:            opts.Types,
 		Internal:         opts.Internal,
 		Statuses:         opts.Statuses,
+		Sample:           opts.Sample,
 		Limit:            opts.Limit,
 		SortByGroup:      sortByGroup,
 		SortByTargetHost: sortByTargetHost,
@@ -2131,6 +2141,9 @@ type UpdateCheckRequest struct {
 	Internal *bool              `json:"internal,omitempty"`
 	Period   *string            `json:"period,omitempty"`
 	Labels   *map[string]string `json:"labels,omitempty"`
+	// Sample false keeps a first-boot sample: it becomes an ordinary check
+	// (spec 2026-12-16-21). true is refused: a check cannot become a sample.
+	Sample *bool `json:"sample,omitempty"`
 
 	// RegionSpread is the optional inter-region scheduling offset override
 	// (spec 2026-07-20-05). A duration string sets it; an explicit empty
@@ -2463,6 +2476,9 @@ func (s *Service) prepareCheckUpdate(
 	}
 	if req.Enabled != nil {
 		update.Enabled = req.Enabled
+	}
+	if sampleErr := planSampleUpdate(check, req, configBefore, &update); sampleErr != nil {
+		return nil, sampleErr
 	}
 	if req.Period != nil {
 		duration, errScan := scanPeriod(*req.Period)
@@ -3962,6 +3978,8 @@ func (s *Service) convertCheckToResponse(check *models.Check) CheckResponse {
 		DegradedSlowWindow:        check.EffectiveDegradedSlowWindow(),
 		SlowThresholdMs:           check.EffectiveSlowThresholdMs(),
 		DegradedEnabled:           check.DegradedEnabled,
+		Sample:                    check.IsSample(),
+		SampleState:               check.SampleState,
 	}
 
 	failQuorumResponse(check, &response)
