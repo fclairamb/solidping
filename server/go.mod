@@ -31,7 +31,7 @@ require (
 	github.com/crewjam/saml v0.6.3
 	github.com/dlclark/regexp2/v2 v2.14.0
 	github.com/docker/go-units v0.5.0
-	github.com/dop251/goja v0.0.0-20261216192833-0377b74bf6f1
+	github.com/dop251/goja v0.0.0-20261216225202-e6e18dd99264
 	github.com/dreamscached/minequery/v2 v2.5.0
 	github.com/dustin/go-humanize v1.1.0
 	github.com/eclipse/paho.mqtt.golang v1.5.2
