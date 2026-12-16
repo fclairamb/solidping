@@ -63,8 +63,17 @@
     },
     "steps": {
       "check": {
-        "title": "Создайте первую проверку",
-        "description": "Выберите, что мониторить: URL, хост или сертификат.",
+        "title": "Мониторьте что-то своё",
+        "description": "Введите адрес, и SolidPing начнёт его проверять.",
+        "descriptionSamples_one": "{{count}} проверка на этой странице — пример. Введите свой адрес, и SolidPing начнёт его проверять.",
+        "descriptionSamples_few": "{{count}} проверки на этой странице — примеры. Введите свой адрес, и SolidPing начнёт его проверять.",
+        "descriptionSamples_many": "{{count}} проверок на этой странице — примеры. Введите свой адрес, и SolidPing начнёт его проверять.",
+        "descriptionSamples_other": "{{count}} проверки на этой странице — примеры. Введите свой адрес, и SolidPing начнёт его проверять.",
+        "inputLabel": "Адрес для мониторинга",
+        "placeholder": "https://example.com",
+        "submit": "Начать мониторинг",
+        "submitting": "Запуск…",
+        "otherTypes": "Другие типы проверок",
         "cta": "Открыть проверки"
       },
       "alerts": {
