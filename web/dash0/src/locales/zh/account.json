@@ -179,10 +179,8 @@
     "failedRevoke": "撤销会话失败",
     "signOutOthers": "退出其他会话",
     "signOutOthersTitle": "退出其他会话？",
-    "signOutOthersDescription": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersDescription_other": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersConfirm": "退出其他会话",
-    "signOutOthersSuccess": "已退出 {{count}} 个其他会话",
     "signOutOthersSuccess_other": "已退出 {{count}} 个其他会话",
     "failedSignOutOthers": "退出其他会话失败"
   },

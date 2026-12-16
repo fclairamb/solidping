@@ -7,7 +7,6 @@
   "noMatch": "没有匹配搜索的维护窗口",
   "backToList": "返回维护窗口列表",
   "edit": "编辑",
-  "checksCount_one": "{{count}} 个监控项",
   "checksCount_other": "{{count}} 个监控项",
   "table": {
     "title": "标题",
@@ -125,7 +124,6 @@
   },
   "noChecks": "没有监控项",
   "noChecksTitle": "这个窗口没有关联任何监控项，因此不会暂停任何告警。",
-  "checksLabel_one": "个监控项",
   "checksLabel_other": "个监控项",
   "emptyHint": "创建一个，在计划维护期间暂停故障告警。"
 }
