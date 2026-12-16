@@ -44,6 +44,37 @@ export function ancestorsAndDescendants(
   };
 }
 
+/**
+ * groupFilterOptions returns the group uids the dependency-tree group filter
+ * should offer: every group the org has defined, plus any group uid still
+ * referenced by a graph node (e.g. a deleted group whose check kept the uid,
+ * or the window before `checkGroups` has loaded). Sorted by group name, with
+ * the raw uid as the fallback when no name is known.
+ */
+export function groupFilterOptions(
+  checkGroups: readonly { uid: string; name?: string }[] | undefined,
+  graphNodes:
+    | readonly { checkGroupUid?: string | null }[]
+    | undefined,
+): string[] {
+  const nameByUid = new Map<string, string>();
+  const uids = new Set<string>();
+
+  for (const group of checkGroups ?? []) {
+    if (!group.uid) continue;
+    uids.add(group.uid);
+    if (group.name) nameByUid.set(group.uid, group.name);
+  }
+
+  for (const node of graphNodes ?? []) {
+    if (node.checkGroupUid) uids.add(node.checkGroupUid);
+  }
+
+  return [...uids].sort((a, b) =>
+    (nameByUid.get(a) ?? a).localeCompare(nameByUid.get(b) ?? b),
+  );
+}
+
 // findCyclePath returns the chain of check names that would form a cycle when
 // we add an edge from parentUid to childUid. It walks the existing graph from
 // parentUid back down to childUid via children edges (which is the cycle path

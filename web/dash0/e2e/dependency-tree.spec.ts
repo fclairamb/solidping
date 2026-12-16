@@ -281,6 +281,71 @@ test.describe("Dependency tree", () => {
     }
   });
 
+  test("the group filter lists every defined group, including groups with no graph node", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("groups");
+
+    const parent = await createCheck(page, token, `${MARKER} parent`, UP_URL);
+    const child = await createCheck(page, token, `${MARKER} child`, UP_URL);
+    const groups: { uid: string; name: string }[] = [];
+    try {
+      await addDependency(page, token, child, parent);
+
+      // More than the 10 entries the issue reported missing, and none of them
+      // has a check in the graph: they must still be offered by the selector.
+      for (let i = 0; i < 12; i++) {
+        const name = `${MARKER} group ${String(i).padStart(2, "0")}`;
+        const resp = await page.request.post(
+          `${API_BASE}/api/v1/orgs/test/check-groups`,
+          { headers: { Authorization: `Bearer ${token}` }, data: { name } },
+        );
+        expect(resp.status()).toBe(201);
+        groups.push((await resp.json()) as { uid: string; name: string });
+      }
+
+      await openDependencyTree(page, MARKER);
+      await page.getByTestId("dependency-tree-group-filter").click();
+      for (const group of groups) {
+        await expect(
+          page.getByTestId(`dependency-tree-group-filter-option-${group.uid}`),
+        ).toBeVisible();
+        await expect(
+          page.getByTestId(`dependency-tree-group-filter-option-${group.uid}`),
+        ).toHaveText(group.name);
+      }
+
+      // Give the first group a graph node so the deep-linked view renders
+      // the filter bar (an empty group filters to the "no matches" empty
+      // state, which mounts no filter bar), then check the trigger label.
+      const patch = await page.request.patch(
+        `${API_BASE}/api/v1/orgs/test/checks/${parent}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          data: { checkGroupUid: groups[0].uid },
+        },
+      );
+      expect(patch.ok()).toBeTruthy();
+      await page.keyboard.press("Escape");
+      await page.goto(
+        `orgs/test/dependency-tree?q=${encodeURIComponent(MARKER)}&group=${groups[0].uid}`,
+      );
+      await expect(
+        page.getByTestId("dependency-tree-group-filter"),
+      ).toContainText(groups[0].name);
+    } finally {
+      await deleteChecks(page, token, [parent, child]);
+      for (const group of groups) {
+        await page.request.delete(
+          `${API_BASE}/api/v1/orgs/test/check-groups/${group.uid}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+      }
+    }
+  });
+
   test("a check flipping to down recolours its node within 10s without a reload; the healthy node stays green", async ({
     authenticatedPage,
   }) => {

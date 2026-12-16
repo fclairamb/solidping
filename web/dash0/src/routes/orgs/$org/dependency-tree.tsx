@@ -5,6 +5,7 @@ import { AlertTriangle, Copy, LocateFixed, Maximize2, Network, RefreshCw, Search
 import { toast } from "sonner";
 import { useDependencyTreeLayout } from "@/hooks/use-dependency-tree-layout";
 import { fetchDependencyGraphMermaid, useCheckGroups, useDependencyGraph } from "@/api/hooks";
+import { groupFilterOptions } from "@/lib/dependency-graph";
 import {
   DependencyTreeCanvas,
 } from "@/components/dependencies/dependency-tree-canvas";
@@ -296,18 +297,18 @@ function DependencyTreePage() {
     () => [...new Set(graph?.nodes.map((n) => n.type).filter(Boolean))].sort() as string[],
     [graph],
   );
-  // The graph carries group uids only; names come from the groups list.
+  // The graph carries group uids only; names come from the groups list. The
+  // filter offers every defined group, not just the ones with a node in the
+  // current graph: a group whose checks are all edge-less (or empty) must
+  // still appear (issue #1555).
   const { data: checkGroups } = useCheckGroups(org);
   const groupNames = useMemo(
     () => new Map((checkGroups ?? []).map((g) => [g.uid, g.name] as const)),
     [checkGroups],
   );
   const groups = useMemo(
-    () =>
-      (
-        [...new Set(graph?.nodes.map((n) => n.checkGroupUid).filter(Boolean))] as string[]
-      ).sort((a, b) => (groupNames.get(a) ?? a).localeCompare(groupNames.get(b) ?? b)),
-    [graph, groupNames],
+    () => groupFilterOptions(checkGroups, graph?.nodes),
+    [checkGroups, graph],
   );
 
   // Panel node: resolve from the full graph, not the visible set, so a
@@ -620,7 +621,11 @@ function DependencyTreePage() {
               <SelectContent>
                 <SelectItem value="all">{t("filters.allGroups")}</SelectItem>
                 {groups.map((g) => (
-                  <SelectItem key={g} value={g}>
+                  <SelectItem
+                    key={g}
+                    value={g}
+                    data-testid={`dependency-tree-group-filter-option-${g}`}
+                  >
                     {groupNames.get(g) ?? g}
                   </SelectItem>
                 ))}
