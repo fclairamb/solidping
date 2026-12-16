@@ -40,6 +40,9 @@
     "sessionDurationHoursLabel": "Durée maximale de session (heures)",
     "sessionDurationPlaceholder": "Illimitée",
     "sessionDurationHelp": "Une fois définie, la session expire de force ce nombre d'heures après la connexion, même si l'utilisateur reste actif — indépendamment du délai d'inactivité de 7 jours.",
+    "defaultEscalation": "Politique d'escalade par défaut",
+    "defaultEscalationDescription": "Appliquée aux checks qui ne résolvent à aucune politique propre (check → groupe → défaut de l'organisation → aucune). Laissez non défini pour aucun repli à l'échelle de l'organisation.",
+    "defaultEscalationNone": "Aucune (pas de repli)",
     "dangerZone": {
       "title": "Zone de danger",
       "description": "Actions irréversibles. Seuls les propriétaires voient cette section.",
@@ -70,9 +73,6 @@
       "help": "S'applique à chaque check réglé sur « Valeur de l'organisation ». Acquitter, mettre en pause ou résoudre un incident arrête ses relances. Les canaux SMS et PagerDuty n'en reçoivent jamais.",
       "off": "Désactivé"
     },
-    "defaultEscalation": "Politique d'escalade par défaut",
-    "defaultEscalationDescription": "Appliquée aux checks qui ne résolvent à aucune politique propre (check → groupe → défaut de l'organisation → aucune). Laissez non défini pour aucun repli à l'échelle de l'organisation.",
-    "defaultEscalationNone": "Aucune (pas de repli)",
     "embed": {
       "title": "Intégration des pages de statut",
       "description": "Par défaut, une page de statut ne peut être affichée dans un cadre que par SolidPing lui-même (l'aperçu de l'apparence). Listez les sites autorisés à intégrer les pages de statut de cette organisation dans une iframe, comme un intranet ou un écran mural.",
@@ -324,8 +324,8 @@
       "title": "Configurer l'alerte",
       "backToMembers": "Retour aux membres",
       "currentCoverage": "Couverture actuelle",
-      "unverifiedBody": "Vous épargnez la saisie à votre collègue, pas la vérification. Rien n'appellera ce numéro tant qu'il ne l'aura pas confirmé depuis ses propres réglages de notification.",
       "unverifiedTitle": "Les contacts ajoutés ici démarrent non vérifiés",
+      "unverifiedBody": "Vous épargnez la saisie à votre collègue, pas la vérification. Rien n'appellera ce numéro tant qu'il ne l'aura pas confirmé depuis ses propres réglages de notification.",
       "type": "Canal",
       "typePhone": "Téléphone (SMS / voix)",
       "typeWhatsApp": "WhatsApp",

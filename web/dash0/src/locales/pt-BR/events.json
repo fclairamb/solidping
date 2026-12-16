@@ -226,8 +226,8 @@
     "export": {
       "button": "Exportar",
       "csv": "Arquivo CSV",
-      "error": "Falha na exportação",
-      "ndjson": "Arquivo NDJSON"
+      "ndjson": "Arquivo NDJSON",
+      "error": "Falha na exportação"
     }
   }
 }

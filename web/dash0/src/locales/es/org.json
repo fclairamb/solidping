@@ -40,6 +40,9 @@
     "sessionDurationHoursLabel": "Duración máxima de la sesión (horas)",
     "sessionDurationPlaceholder": "Ilimitada",
     "sessionDurationHelp": "Una vez establecida, la sesión expira forzosamente tras este número de horas desde el inicio de sesión, incluso si el usuario permanece activo, independientemente del tiempo de inactividad de 7 días.",
+    "defaultEscalation": "Política de escalada predeterminada",
+    "defaultEscalationDescription": "Se aplica a los checks que no resuelven a ninguna política propia (check → grupo → predeterminado de la organización → ninguna). Déjalo sin definir para no tener respaldo a nivel de organización.",
+    "defaultEscalationNone": "Ninguna (sin respaldo)",
     "dangerZone": {
       "title": "Zona de peligro",
       "description": "Acciones irreversibles. Solo los propietarios ven esta sección.",
@@ -70,9 +73,6 @@
       "help": "Se aplica a cada check configurado como «Valor de la organización». Reconocer, posponer o resolver un incidente detiene sus recordatorios. Los canales de SMS y PagerDuty nunca los reciben.",
       "off": "Desactivado"
     },
-    "defaultEscalation": "Política de escalada predeterminada",
-    "defaultEscalationDescription": "Se aplica a los checks que no resuelven a ninguna política propia (check → grupo → predeterminado de la organización → ninguna). Déjalo sin definir para no tener respaldo a nivel de organización.",
-    "defaultEscalationNone": "Ninguna (sin respaldo)",
     "embed": {
       "title": "Inserción de páginas de estado",
       "description": "De forma predeterminada, una página de estado solo puede mostrarse en un marco dentro del propio SolidPing (la vista previa de la apariencia). Indica los sitios autorizados a insertar las páginas de estado de esta organización en un iframe, como una intranet o una pantalla mural.",

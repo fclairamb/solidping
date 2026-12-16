@@ -8,6 +8,8 @@
     "editToSeeSteps": "Öffnen, um die Schritte anzuzeigen.",
     "searchPlaceholder": "Nach Name suchen…",
     "noMatches": "Keine Richtlinie entspricht der Suche.",
+    "silentBadge": "0 Schritte — lautlos",
+    "deleteUsage": "Verwendet von {{checks}} Checks und {{groups}} Gruppen — sie fallen auf die geerbte Eskalation zurück.",
     "col": {
       "name": "Name",
       "description": "Beschreibung",
@@ -23,8 +25,6 @@
     "emptyTitle": "Noch keine Eskalationsrichtlinien",
     "stepsLabel_one": "Schritt",
     "stepsLabel_other": "Schritte",
-    "deleteUsage": "Verwendet von {{checks}} Checks und {{groups}} Gruppen — sie fallen auf die geerbte Eskalation zurück.",
-    "silentBadge": "0 Schritte — lautlos",
     "silentBadgeTooltip": "Richtlinie ohne Schritte — alarmiert niemanden"
   },
   "new": {
