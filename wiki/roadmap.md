@@ -125,13 +125,11 @@ alongside the check/incident lifecycle, with actor + source-IP attribution, a
 365-day retention sweep, an admin-gated **Organization → Audit** page, and the
 catalogue in `api-specification/events-catalogue.md`.
 
-**Follow-up, deliberately NOT built:** streaming export to a SIEM (webhook or
-syslog). The in-product trail had to exist first — an export path with nothing
-worth exporting is a integration surface with no content. Worth its own spec
-now that the trail is real: the open questions are delivery guarantees
-(at-least-once with a cursor, or fire-and-forget), whether the format is
-CEF/ECS or SolidPing's own JSON, and how a self-hoster's egress failure is
-surfaced without becoming a second incident source.
+**Follow-up, in progress:** streaming export to a SIEM (issue #1431, specs
+2026-12-16-02 to -07). Part 1 ships the delivery engine (a cursor on `events`,
+at least once, in order, never dropping an event), the `audit_streams` table,
+the API on the integration resource and the webhook sink. The dashboard, the
+stalled notice, OTLP logs, syslog and the server-wide streams follow.
 
 ### 3.2 On-call maturity
 Business-hours restriction windows, layered/concurrent rotations, per-user

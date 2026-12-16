@@ -204,6 +204,22 @@ let the user in: `admin_add`, `invitation`, `org_bootstrap`,
 - `config.applied` carries `manifest`, `created`, `updated`, `deleted`,
   `unmanaged`, `pruned`, `forced`, `errors`.
 
+### `integration.audit_stream.*` — the audit stream of an integration
+
+Recorded by the integrations service (spec 2026-12-16-02). Target = the
+integration; actor from the request. A stream always delivers these events
+about itself, whatever its selected categories.
+
+| Type | When | Payload (besides the target keys) |
+|---|---|---|
+| `integration.audit_stream.enabled` | a stream is enabled | `integration_type`, `categories` |
+| `integration.audit_stream.updated` | its categories change | `categories_added`, `categories_removed` |
+| `integration.audit_stream.disabled` | it is disabled (the last event its receiver gets) | `integration_type` |
+| `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000, absent for `retention`) |
+
+The synthetic `integration.audit_stream.test` event of
+`POST .../audit-stream/test` is never written to the trail.
+
 ### `region.*` — platform outage notices
 
 Written by the per-minute region sweep (spec 2026-09-25-03), `actorType=system`,
@@ -284,7 +300,15 @@ operator under a legal hold.
 Every key is snake_case and therefore unreachable by koanf's env loader; they
 are bound by hand in `applyAuditEnv` and listed in `manualReaderEnvVars`.
 
-## Not in scope
+## Streaming to a SIEM
 
-Streaming export (SIEM webhook / syslog) is deliberately **not** built. The
-in-product trail comes first; a push path is a separate spec.
+An integration can stream the trail to a receiver (spec 2026-12-16-02, webhook
+first): the `audit_streams` row is a cursor on this table, delivered in
+`(created_at, uid)` order, at least once, with the event `uid` as
+deduplication key. The wire event is the `GET /events` item as an org admin
+reads it, plus `category` and `organization`. Categories are the families
+above; `org.activation.*` and `check.ai_usage` are never streamed. A grown
+`auth.login_failed` fold is re-delivered with the same `uid` (webhook-id
+`<uid>.<count>`): receivers keep the highest `payload.count`. See
+`integrations.md` for the API and `../database-model/notifications.md` for the
+table.

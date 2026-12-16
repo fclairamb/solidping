@@ -38,6 +38,65 @@ secret stops working immediately. Auth: required
 ### POST /api/v1/orgs/:org/integrations/:uid/test
 Send a test notification through the integration. Auth: required
 
+## Audit stream (spec 2026-12-16-02)
+
+A webhook integration can stream the organization's audit trail to a SIEM, in
+order and at least once. Writes are admin-only.
+
+`POST` / `PATCH /orgs/:org/integrations[/:uid]` accept:
+
+```json
+"auditStream": { "enabled": true, "categories": ["auth", "member"] }
+```
+
+- `400 VALIDATION_ERROR` when the type cannot stream (webhook only), a category
+  is unknown, or `enabled` is true with an explicitly empty `categories`.
+- `categories` omitted on enable: the default set (`auth`, `member`,
+  `integration`, `escalation_policy`, `oncall_schedule`, `status_page`,
+  `maintenance_window`, `team`, `config`, `org`, `agent`, `private_region`).
+  Opt-in: `check`, `incident`, `statuspage`, `status_update`, `region`,
+  `discovery`. `auditStream` omitted on a PATCH: untouched.
+- A new stream starts at its enable time (its own `enabled` event comes first).
+- Disabling the stream, disabling or deleting the integration records its event
+  first; the stream delivers up to it (the last word), for at most one hour,
+  then applies the change. A disabled integration pauses the stream (cursor
+  kept, backlog delivered on re-enable).
+
+`GET` (list and detail) returns `auditStream: {enabled, categories, status}`;
+`status` (while enabled) has `state` (`active`, `failing`, `paused` with
+`pausedReason` `integration_disabled` / `type_disabled_on_server`, `stopping`
+with `stopReason`), `lastSuccessAt`, `lastEventAt`, `consecutiveFailures`,
+`failingSince`, `nextAttemptAt`, `lastError {at, eventUid, eventType, error,
+httpStatusCode}`, and on the detail only `pendingCount` (capped at 1000) and
+`oldestPendingAt`. `lastDeliveryError` is the more recent of the notification
+and the stream failure, with `source` (`notification` or `audit_stream`).
+
+Delivery: one Standard Webhooks request per event, body
+`{"type": "audit.<eventType>", "timestamp": <createdAt>, "data": <wire event>}`,
+`Webhook-Id` = the event uid (`<uid>.<count>` for a grown failed sign-in fold),
+signed with the integration's secret(s). Any failure keeps the cursor and
+retries with a backoff of 30 s, 1 min, 2 min, 5 min, 15 min, 30 min, then 1 h
+(a longer `Retry-After` wins); it never gives up.
+
+Webhook `settings.secretHeaders` (`{"Authorization": "..."}`) are sealed at
+rest, applied after `headers`, and returned by name only (`secretHeaderNames`).
+In a PATCH the object replaces the set; a header sent as `""` keeps its stored
+value. A name also in `headers`, or a signing header, is refused (`400`).
+
+### POST /api/v1/orgs/:org/integrations/:uid/audit-stream/test
+Sends one synthetic `integration.audit_stream.test` event (never written to the
+trail) through the sink, synchronously; answers like `/test`. Works whether or
+not the stream is enabled. Auth: admin
+
+### POST /api/v1/orgs/:org/integrations/:uid/audit-stream/retry
+Makes the stream due now. `204`; `404` without a stream. Auth: admin
+
+### POST /api/v1/orgs/:org/integrations/:uid/audit-stream/skip
+Moves the cursor to now and records `integration.audit_stream.skipped`
+(`reason: "admin"`, `from`, `to`, `skipped_count`), which the receiver gets
+next: the only way an event is ever not delivered on purpose. `204`; `404`
+without a stream. Auth: admin
+
 ## Member identity mapping (Slack)
 
 "Who is this org member on this integration instance" — the Slack user id used
