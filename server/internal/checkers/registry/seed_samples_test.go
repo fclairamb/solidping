@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -104,20 +105,16 @@ func TestSeededDefaultSamplesTargetPublicIPv4Hosts(t *testing.T) {
 	}
 }
 
-// publicResolvers are the addresses and hostnames of the public DNS resolvers.
-// Home networks commonly block or hijack them (Pi-hole, AdGuard Home, router
+// isPublicResolver reports whether host names a public DNS resolver. Home
+// networks commonly block or hijack them (Pi-hole, AdGuard Home, router
 // and captive portal answers), so a seed on them is red on a fresh install
 // (#1513).
-var publicResolvers = map[string]bool{
-	"1.1.1.1":            true,
-	"1.0.0.1":            true,
-	"one.one.one.one":    true,
-	"cloudflare-dns.com": true,
-	"8.8.8.8":            true,
-	"8.8.4.4":            true,
-	"dns.google":         true,
-	"9.9.9.9":            true,
-	"dns.quad9.net":      true,
+func isPublicResolver(host string) bool {
+	return slices.Contains([]string{
+		"1.1.1.1", "1.0.0.1", "one.one.one.one", "cloudflare-dns.com",
+		"8.8.8.8", "8.8.4.4", "dns.google",
+		"9.9.9.9", "dns.quad9.net",
+	}, host)
 }
 
 func TestSeededDefaultSamplesAvoidPublicResolvers(t *testing.T) {
@@ -154,7 +151,7 @@ func requireNotPublicResolver(r *require.Assertions, value string) {
 
 	for _, host := range hosts {
 		host = strings.TrimSuffix(strings.ToLower(strings.Trim(host, "[]")), ".")
-		r.False(publicResolvers[host], "seed targets a public DNS resolver: %q", value)
+		r.False(isPublicResolver(host), "seed targets a public DNS resolver: %q", value)
 	}
 }
 

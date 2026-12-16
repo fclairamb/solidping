@@ -118,8 +118,6 @@ func TestStartup_SeedReadsTheLiveReport(t *testing.T) {
 }
 
 // Test and Demo seed everything they are given, whatever the report says.
-//
-//nolint:paralleltest // sets SP_RUN_MODE
 func TestStartup_TestModeSeedIgnoresTheReport(t *testing.T) {
 	dbSvc, jctx, _ := seedWorld(t, config.NodeRoleAll)
 	t.Setenv("SP_RUN_MODE", "test")

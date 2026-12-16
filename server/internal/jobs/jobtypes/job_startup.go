@@ -529,12 +529,8 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 
 	opts := &checkerdef.ListSampleOptions{Type: sampleType, BaseURL: baseURL}
 
-	// A Default seed this server cannot run is not created (#1513). Test and
-	// Demo seed everything they are given.
-	var available []string
-	if sampleType == checkerdef.Default {
-		available = r.seedCapabilities(ctx, jctx)
-	}
+	// A Default seed this server cannot run is not created (#1513).
+	available := r.seedCapabilities(ctx, jctx, sampleType)
 
 	// Load samples from all checkers
 	checkTypes := checkerdef.ListCheckTypes(opts)

@@ -19,8 +19,11 @@ import (
 //     deployment) knows nothing of the workers that will;
 //   - egressreport.Current returns nil when its probe answered nothing, which
 //     egressreport.From documents as never meaning "none".
-func (r *StartupJobRun) seedCapabilities(ctx context.Context, jctx *jobdef.JobContext) []string {
-	if jctx.AppConfig == nil || !jctx.AppConfig.NodeRoles().Runs(config.NodeRoleChecks) {
+func (r *StartupJobRun) seedCapabilities(
+	ctx context.Context, jctx *jobdef.JobContext, sampleType checkerdef.ListSampleOptionType,
+) []string {
+	if sampleType != checkerdef.Default || jctx.AppConfig == nil ||
+		!jctx.AppConfig.NodeRoles().Runs(config.NodeRoleChecks) {
 		return nil
 	}
 
