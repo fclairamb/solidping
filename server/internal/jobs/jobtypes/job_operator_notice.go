@@ -45,6 +45,9 @@ type OperatorNoticeJobConfig struct {
 	// SMSDestinationProbing is the structured form of an
 	// sms.destination_probing notice (spec 2026-11-15-01).
 	SMSDestinationProbing *opsnotify.SMSDestinationProbing `json:"smsDestinationProbing,omitempty"`
+	// AuditStreamFailing is the structured form of an audit_stream.failing
+	// notice (spec 2026-12-16-07).
+	AuditStreamFailing *opsnotify.AuditStreamFailing `json:"auditStreamFailing,omitempty"`
 }
 
 // NewOperatorNoticeJobConfig is the ONLY place a Notice becomes a queued job
@@ -75,6 +78,8 @@ func NewOperatorNoticeJobConfig(notice *opsnotify.Notice) OperatorNoticeJobConfi
 		cfg.UserRegistered = localized
 	case *opsnotify.SMSDestinationProbing:
 		cfg.SMSDestinationProbing = localized
+	case *opsnotify.AuditStreamFailing:
+		cfg.AuditStreamFailing = localized
 	}
 
 	return cfg
@@ -99,6 +104,8 @@ func (c *OperatorNoticeJobConfig) Notice() *opsnotify.Notice {
 		notice.Localized = c.UserRegistered
 	case c.SMSDestinationProbing != nil:
 		notice.Localized = c.SMSDestinationProbing
+	case c.AuditStreamFailing != nil:
+		notice.Localized = c.AuditStreamFailing
 	}
 
 	return notice

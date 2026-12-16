@@ -22,6 +22,7 @@
     "check.deleted": "Monitor excluído",
     "check.placement_changed": "Monitor movido para outra região",
     "check.baseline_captured": "Linha de base de DNS capturada",
+    "check.sample_unavailable": "Exemplo pausado: não foi possível executar aqui",
     "check.history_reset": "Histórico do monitor redefinido",
     "check.ai_repair_attempted": "Reparo por IA tentado",
     "check.ai_repair_proposed": "Reparo por IA proposto",
@@ -74,6 +75,12 @@
     "integration.created": "Integração criada",
     "integration.updated": "Integração atualizada",
     "integration.deleted": "Integração excluída",
+    "integration.audit_stream.enabled": "Fluxo de auditoria ativado",
+    "integration.audit_stream.updated": "Fluxo de auditoria atualizado",
+    "integration.audit_stream.disabled": "Fluxo de auditoria desativado",
+    "integration.audit_stream.skipped": "Eventos de auditoria ignorados",
+    "integration.audit_stream.failing": "Fluxo de auditoria com falha",
+    "integration.audit_stream.recovered": "Fluxo de auditoria restabelecido",
     "escalation_policy.created": "Política de escalonamento criada",
     "escalation_policy.updated": "Política de escalonamento atualizada",
     "escalation_policy.deleted": "Política de escalonamento excluída",
@@ -96,6 +103,9 @@
     "org.two_factor_requirement.enabled": "Exigência de dois fatores ativada",
     "org.two_factor_requirement.disabled": "Exigência de dois fatores desativada",
     "org.access_review.completed": "Revisão de acesso concluída",
+    "org.audit_log.exported": "Registro de auditoria exportado",
+    "org.evidence_pack.generated": "Pacote de evidências gerado",
+    "org.audit_retention.changed": "Retenção de auditoria alterada",
     "auth.token_misuse": "Tentativa de uso indevido de token",
     "auth.impersonation_started": "Acesso como outro usuário iniciado",
     "auth.email_changed": "E-mail alterado",
@@ -108,15 +118,7 @@
     "private_region.sealing_switched": "Selagem da região privada alterada",
     "discovery.scan_started": "Varredura de descoberta iniciada",
     "discovery.scan_canceled": "Varredura de descoberta cancelada",
-    "discovery.chunk_refused": "Bloco de descoberta recusado",
-    "org": {
-      "audit_log": {
-        "exported": "Registro de auditoria exportado"
-      },
-      "evidence_pack": {
-        "generated": "Pacote de evidências gerado"
-      }
-    }
+    "discovery.chunk_refused": "Bloco de descoberta recusado"
   },
   "descriptions": {
     "org.activation.signup_completed": "Sua organização está configurada e pronta para uso.",
@@ -228,6 +230,16 @@
       "csv": "Arquivo CSV",
       "ndjson": "Arquivo NDJSON",
       "error": "Falha na exportação"
+    },
+    "stream": {
+      "link": "Envie estes eventos para o seu SIEM em tempo real",
+      "docs": "ler a documentação"
+    },
+    "retention": {
+      "kept_one": "Os eventos são mantidos por {{count}} dia.",
+      "kept_other": "Os eventos são mantidos por {{count}} dias.",
+      "forever": "Os eventos são mantidos para sempre neste servidor.",
+      "change": "Alterar a retenção"
     }
   }
 }

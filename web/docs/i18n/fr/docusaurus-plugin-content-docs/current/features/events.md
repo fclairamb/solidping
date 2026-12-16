@@ -20,6 +20,7 @@ Le filtre par type restreint la chronologie aux événements opérationnels les 
 | `check.updated` | La configuration d'un contrôle a changé |
 | `check.deleted` | Un contrôle a été supprimé |
 | `check.history_reset` | Un admin a supprimé l'historique d'un contrôle avant une date |
+| `check.sample_unavailable` | Un contrôle d'exemple créé au premier démarrage n'a jamais fonctionné sur ce serveur et a été mis en pause, avec l'erreur |
 | `incident.created` | Un nouvel incident s'est ouvert |
 | `incident.acknowledged` | Un incident a été acquis |
 | `incident.escalated` | Un incident a escaladé à l'étape suivante |
@@ -70,7 +71,8 @@ destinées à des publics différents :
 
 Tout événement que vous voyez sur l'une ou l'autre page provient au final du même point de
 terminaison `GET /api/v1/orgs/:org/events` — voir la page [journal d'audit](audit-log.md) pour la
-référence complète du filtrage.
+référence complète du filtrage. Les admins peuvent aussi les exporter dans un fichier, ou les
+[diffuser vers un SIEM](audit-log.md#streaming-to-a-siem) au fil de leur enregistrement.
 
 ## Événements d'incident {#incident-events}
 

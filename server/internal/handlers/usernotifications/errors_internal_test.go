@@ -20,6 +20,7 @@ func TestErrorMapperCoversEverySentinel(t *testing.T) {
 		testsupport.Case(ErrNoProvider, 422),
 		testsupport.Case(ErrNoWhatsAppProvider, 422),
 		testsupport.Case(ErrSMSDestinationNotAllowed, 422),
+		testsupport.Case(ErrSMSDestinationRefused, 422),
 		testsupport.Case(ErrResendTooSoon, 429),
 		testsupport.Case(ErrTooManyAttempts, 429),
 		testsupport.Case(ErrSMSInstanceCapReached, 429),

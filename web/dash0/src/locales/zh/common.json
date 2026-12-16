@@ -88,7 +88,9 @@
     "webhook": "Webhook",
     "telegram": "Telegram",
     "telegram-bot": "Telegram (机器人)",
-    "a2a": "AI 智能体（A2A）"
+    "a2a": "AI 智能体（A2A）",
+    "otlp-logs": "OpenTelemetry（OTLP 日志）",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {
@@ -251,7 +253,6 @@
     "unknown": "未知",
     "os": "操作系统：{{value}}",
     "kernel": "内核：{{value}}",
-    "cpus_one": "{{count}} 个 CPU",
     "cpus_other": "{{count}} 个 CPU",
     "app": "应用：{{value}}",
     "wrappers": {

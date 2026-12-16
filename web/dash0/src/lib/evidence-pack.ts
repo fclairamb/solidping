@@ -68,5 +68,6 @@ export const PACK_FILES: { name: string; key: string }[] = [
   { name: "changes.csv", key: "changes" },
   { name: "inventory.csv", key: "inventory" },
   { name: "access-review.csv", key: "accessReview" },
+  { name: "coverage.csv", key: "coverage" },
   { name: "manifest.json", key: "manifest" },
 ];

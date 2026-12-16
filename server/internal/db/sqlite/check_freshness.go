@@ -39,7 +39,7 @@ func (s *Service) readCheckLiveState(ctx context.Context, checkUID string) (*mod
 	err := s.db.NewSelect().
 		TableExpr("checks").
 		ColumnExpr("status, status_streak, status_changed_at, first_failure_at, first_success_since_failure_at").
-		ColumnExpr("regions, fail_quorum").
+		ColumnExpr("regions, fail_quorum, sample_state").
 		Where("uid = ?", checkUID).
 		Where("deleted_at IS NULL").
 		Scan(ctx, &state)

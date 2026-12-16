@@ -142,7 +142,6 @@
     "failed": "Не удалось удалить цель"
   },
   "chip": {
-    "covered": "Покрыто {{count}} целью",
     "covered_one": "Покрыто {{count}} целью",
     "covered_few": "Покрыто {{count}} целями",
     "covered_many": "Покрыто {{count}} целями",
@@ -169,7 +168,6 @@
     "scopeOrgWide": "Все проверки",
     "scopeCounts": "Проверок: {{checks}}, групп: {{groups}}",
     "never": "Никогда",
-    "recipientCount": "{{count}} получатель",
     "recipientCount_one": "{{count}} получатель",
     "recipientCount_few": "{{count}} получателя",
     "recipientCount_many": "{{count}} получателей",

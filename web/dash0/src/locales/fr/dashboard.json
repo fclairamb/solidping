@@ -198,5 +198,11 @@
     "24h": "24 h",
     "7d": "7 jours",
     "30d": "30 jours"
+  },
+  "samples": {
+    "count_one": "{{count}} contrôle d'exemple",
+    "count_other": "{{count}} contrôles d'exemple",
+    "paused_one": "{{count}} n'a pas pu s'exécuter ici",
+    "paused_other": "{{count}} n'ont pas pu s'exécuter ici"
   }
 }

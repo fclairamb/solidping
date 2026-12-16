@@ -41,6 +41,7 @@ export const ALL_EVENT_TYPES = [
   "check.deleted",
   "check.placement_changed",
   "check.baseline_captured",
+  "check.sample_unavailable",
   "check.history_reset",
   "check.ai_repair_attempted",
   "check.ai_repair_proposed",
@@ -103,6 +104,7 @@ export const ALL_EVENT_TYPES = [
   "org.access_review.completed",
   "org.audit_log.exported",
   "org.evidence_pack.generated",
+  "org.audit_retention.changed",
 
   "auth.login_succeeded",
   "auth.login_failed",
@@ -122,6 +124,12 @@ export const ALL_EVENT_TYPES = [
   "integration.created",
   "integration.updated",
   "integration.deleted",
+  "integration.audit_stream.enabled",
+  "integration.audit_stream.updated",
+  "integration.audit_stream.disabled",
+  "integration.audit_stream.skipped",
+  "integration.audit_stream.failing",
+  "integration.audit_stream.recovered",
 
   "escalation_policy.created",
   "escalation_policy.updated",

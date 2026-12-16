@@ -198,5 +198,11 @@
     "24h": "24 Std.",
     "7d": "7 Tage",
     "30d": "30 Tage"
+  },
+  "samples": {
+    "count_one": "{{count}} Beispiel-Check",
+    "count_other": "{{count}} Beispiel-Checks",
+    "paused_one": "{{count}} konnte hier nicht ausgeführt werden",
+    "paused_other": "{{count}} konnten hier nicht ausgeführt werden"
   }
 }

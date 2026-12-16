@@ -132,7 +132,12 @@
     "expiry30days": "30 Tage",
     "expiry90days": "90 Tage",
     "expiry1year": "1 Jahr",
-    "expiryNone": "Kein Ablauf"
+    "expiryNone": "Kein Ablauf",
+    "type": "Token-Typ",
+    "typeColumn": "Typ",
+    "typeFull": "Vollzugriff (Ihre Rolle)",
+    "typeEvidence": "Nachweise, nur lesen",
+    "typeEvidenceHint": "Liest die Nachweis-API dieser Organisation und sonst nichts. Er funktioniert, solange Sie Administrator dieser Organisation sind."
   },
   "sessions": {
     "title": "Sitzungen",
@@ -174,10 +179,10 @@
     "failedRevoke": "Widerrufen der Sitzung fehlgeschlagen",
     "signOutOthers": "Andere Sitzungen abmelden",
     "signOutOthersTitle": "Andere Sitzungen abmelden?",
-    "signOutOthersDescription": "Dies meldet {{count}} andere Sitzung ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
+    "signOutOthersDescription_one": "Dies meldet {{count}} andere Sitzung ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
     "signOutOthersDescription_other": "Dies meldet {{count}} andere Sitzungen ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
     "signOutOthersConfirm": "Andere abmelden",
-    "signOutOthersSuccess": "{{count}} andere Sitzung abgemeldet",
+    "signOutOthersSuccess_one": "{{count}} andere Sitzung abgemeldet",
     "signOutOthersSuccess_other": "{{count}} andere Sitzungen abgemeldet",
     "failedSignOutOthers": "Abmelden der anderen Sitzungen fehlgeschlagen"
   },

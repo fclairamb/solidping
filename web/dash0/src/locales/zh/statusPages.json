@@ -161,9 +161,7 @@
       "autoTooltip": "由此分区的纳入规则自动添加。编辑规则即可更改。",
       "truncated": "显示 {{total}} 个匹配监控项中的 {{shown}} 个。用标签缩小规则范围即可看到其余部分。",
       "claimedElsewhere": {
-        "full_one": "匹配的监控项已显示在“{{section}}”中。一个监控项在每个页面上只出现一次；请将此分区上移，或缩小另一个分区的规则范围，使其显示在这里。",
         "full_other": "全部 {{count}} 个匹配监控项都已显示在“{{section}}”中。一个监控项在每个页面上只出现一次；请将此分区上移，或缩小另一个分区的规则范围，使它们显示在这里。",
-        "partial_one": "另有 {{count}} 个匹配监控项已显示在此页面的其他位置。",
         "partial_other": "另有 {{count}} 个匹配监控项已显示在此页面的其他位置。"
       },
       "labelsRequired": "至少添加一个标签",
@@ -190,13 +188,9 @@
     "noGroupMatches": "没有匹配的分组。",
     "selectChecks": "选择监控项...",
     "addAllChecks": "添加所有监控项",
-    "addN_one": "添加 {{count}} 个组件",
     "addN_other": "添加 {{count}} 个组件",
-    "addedMany_one": "已添加 {{count}} 个组件。",
     "addedMany_other": "已添加 {{count}} 个组件。",
-    "skippedMany_one": "{{count}} 个已在页面上。",
     "skippedMany_other": "{{count}} 个已在页面上。",
-    "groupMemberCount_one": "{{count}} 个监控项",
     "groupMemberCount_other": "{{count}} 个监控项",
     "groupHelp": "该分组会作为单个组件发布：合并的状态和合并的可用率历史。其成员监控项不会公开列出。",
     "changeTarget": "更改组件目标",
@@ -479,7 +473,6 @@
   },
   "stalePublications": {
     "title": "有一个状态页故障仍未关闭",
-    "description_one": "{{page}} 上有 {{count}} 个状态页故障仍处于打开状态，而所有关联监控项都正常。",
     "description_other": "{{page}} 上有 {{count}} 个状态页故障仍处于打开状态，而所有关联监控项都正常。",
     "review": "查看",
     "hint": "请在状态页上关闭它，否则它会继续向访客显示异常。"

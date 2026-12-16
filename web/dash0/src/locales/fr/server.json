@@ -21,7 +21,8 @@
     "notifications": "Notifications",
     "activation": "Activation",
     "usage": "Utilisation",
-    "regions": "Régions"
+    "regions": "Régions",
+    "auditStreams": "Flux d'audit"
   },
   "tabGroups": {
     "general": "Général",
@@ -323,7 +324,7 @@
       "connection": "Statut :",
       "connected": "Connecté",
       "disconnected": "Déconnecté",
-      "teams": "{{count}} espace de travail connecté",
+      "teams_one": "{{count}} espace de travail connecté",
       "teams_other": "{{count}} espaces de travail connectés",
       "lastConnected": "Dernière connexion :",
       "lastError": "Dernière erreur :",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Message de support",
       "userRegistered": "Nouvelle inscription",
-      "smsDestinationProbing": "Sondage de destinations SMS"
+      "smsDestinationProbing": "Sondage de destinations SMS",
+      "auditStreamFailing": "Flux d'audit du serveur en échec"
     },
     "noRoutes": "Aucun canal de notification — cet administrateur doit en ajouter un pour recevoir quoi que ce soit",
     "noRoutesSelf": "Aucun canal de notification — configurez-en un sur votre page de notifications",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Deux régions ont le même slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Les flux d'audit du serveur envoient les événements d'audit de toutes les organisations au collecteur de l'opérateur. Ils se règlent par variables d'environnement ; cette page montre leur état.",
+    "emptyTitle": "Aucun flux d'audit du serveur n'est configuré.",
+    "emptyHelp": "Définissez SP_OTEL_AUDIT_ENABLED ou SP_AUDIT_SYSLOG_HOST pour envoyer les événements d'audit de toutes les organisations à un même collecteur.",
+    "docsLink": "Comment le mettre en place",
+    "sinks": {
+      "otlp": "OpenTelemetry (journaux OTLP)",
+      "syslog": "Syslog"
+    },
+    "retry": "Réessayer maintenant",
+    "retryQueued": "La remise sera retentée dans quelques secondes.",
+    "actionFailed": "L'action a échoué."
   }
 }

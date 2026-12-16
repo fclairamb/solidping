@@ -21,6 +21,7 @@ import {
   getEscalatedDetail,
   getEventPublication,
   getEventRowStripe,
+  getEventSampleError,
 } from "@/components/dashboard/event-display";
 import { DurationAgo } from "@/components/shared/relative-time";
 import {
@@ -128,6 +129,16 @@ function getEventDetail(
     return (
       <span data-testid="event-detail-member">
         {[who, roles].filter(Boolean).join(" · ")}
+      </span>
+    );
+  }
+
+  // check.sample_unavailable: the error the paused sample failed with.
+  const sampleError = getEventSampleError(event);
+  if (sampleError) {
+    return (
+      <span className="break-words font-mono" data-testid="event-detail-sample-error">
+        {sampleError}
       </span>
     );
   }

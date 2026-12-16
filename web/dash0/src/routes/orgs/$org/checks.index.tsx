@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ChevronDown,
   Eye,
+  RotateCcw,
   FolderPlus,
   FolderSymlink,
   ListChecks,
@@ -52,6 +53,14 @@ import { SetRegionsBulkDialog } from "@/components/checks/set-regions-bulk";
 import { MoveGroupBulkDialog } from "@/components/checks/move-group-bulk";
 import { SetPeriodBulkDialog } from "@/components/checks/set-period-bulk";
 import { DeleteBulkDialog } from "@/components/checks/delete-bulk";
+import {
+  CheckStatusBadge,
+  CouldNotRunBadge,
+  SampleBadge,
+  checkDotTitle,
+  isPausedSample,
+} from "@/components/checks/sample";
+import { ChecksSamplesSection } from "@/components/checks/samples-section";
 import { ChecksSelectionContext, GroupSelectCheckbox, useChecksSelection } from "@/components/checks/selection";
 import { renderedCheckRowUids, uidRange } from "@/lib/check-selection-range";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -70,6 +79,7 @@ import {
   useCheckStatsCounts,
   useStalePublications,
   useCheck,
+  useUpdateCheck,
   type Check,
   type CheckGroup,
   type ConversionWarning,
@@ -190,6 +200,9 @@ interface ChecksIndexSearch {
   view?: "split";
   /** Uid of the check previewed in split view. */
   preview?: string;
+  /** Only the first-boot sample checks (spec 2026-12-16-22). A boolean, so
+   * the URL reads `?sample=true` (a "true" string is JSON-quoted). */
+  sample?: true;
 }
 
 // Status tokens the faceted filter offers, in display order. `degraded` is
@@ -261,6 +274,7 @@ export const Route = createFileRoute("/orgs/$org/checks/")({
     view: search.view === "split" ? "split" : undefined,
     preview:
       typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
+    sample: search.sample === true || search.sample === "true" ? true : undefined,
   }),
 });
 
@@ -586,6 +600,19 @@ function CheckRow({
     }
   };
 
+  // "Try again" on a sample paused because it never worked here: enabling it
+  // puts it back to pending server-side (spec 2026-12-16-22).
+  const pausedSample = isPausedSample(check);
+  const updateCheck = useUpdateCheck(org, check.uid);
+  const handleTryAgain = async () => {
+    try {
+      await updateCheck.mutateAsync({ enabled: true });
+      toast.success(t("samples.tryAgainToast"));
+    } catch {
+      toast.error(t("samples.tryAgainFailed"));
+    }
+  };
+
   const durationMs = check.lastResult?.durationMs;
   const selection = useChecksSelection();
   const preview = useChecksPreview();
@@ -631,7 +658,7 @@ function CheckRow({
             <StatusDot
               status={check.status ?? check.lastResult?.status}
               enabled={check.enabled}
-              title={check.enabled === false ? t("checks:detail.disabled") : undefined}
+              title={checkDotTitle(check, t)}
             />
             <span
               className="min-w-0 truncate"
@@ -658,9 +685,13 @@ function CheckRow({
           )}
         </div>
         {/* Below md the Target column is hidden: the target moves under the
-            name, so a phone still tells two similarly named checks apart. */}
-        <div className="mt-0.5 truncate pl-[18px] font-mono text-xs text-muted-foreground md:hidden">
-          {renderTarget()}
+            name, so a phone still tells two similarly named checks apart. The
+            sample badge (type column, hidden below sm) and the paused state
+            (status column, hidden below md) join it there. */}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[18px] md:hidden">
+          {check.sample && <SampleBadge className="sm:hidden" />}
+          {pausedSample && <CouldNotRunBadge />}
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{renderTarget()}</span>
         </div>
       </TableCell>
       <TableCell className="hidden sm:table-cell">
@@ -671,13 +702,14 @@ function CheckRow({
               {t("internal")}
             </Badge>
           )}
+          {check.sample && <SampleBadge />}
         </div>
       </TableCell>
       <TableCell className="hidden md:table-cell text-muted-foreground font-mono text-xs max-w-0 truncate">
         {renderTarget()}
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        <StatusBadge status={check.status ?? check.lastResult?.status} />
+        <CheckStatusBadge check={check} />
       </TableCell>
       <TableCell>
         {/* Plain tabular text: the status column already carries the color,
@@ -697,6 +729,19 @@ function CheckRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {pausedSample && canEdit && (
+              <>
+                <DropdownMenuItem
+                  disabled={updateCheck.isPending}
+                  onSelect={handleTryAgain}
+                  data-testid="check-row-try-again"
+                >
+                  <RotateCcw className="mr-2 h-4 w-4" />
+                  {t("samples.tryAgain")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem asChild>
               <Link
                 to="/orgs/$org/checks/$checkUid"
@@ -1270,6 +1315,7 @@ function ChecksIndexPage() {
     group: groupParam,
     view: viewParam,
     preview: previewParam,
+    sample: sampleParam,
   } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const labelFilters = parseLabelsParam(labelsParam);
@@ -1388,6 +1434,7 @@ function ChecksIndexPage() {
     typeValues.length > 0 ||
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
+    Boolean(sampleParam) ||
     internalFilter !== "false";
 
   // "Reset" only tracks the four facet filters (status, type, labels, scope).
@@ -1398,11 +1445,19 @@ function ChecksIndexPage() {
     typeValues.length > 0 ||
     Boolean(labelsParam) ||
     Boolean(groupParam) ||
+    Boolean(sampleParam) ||
     internalFilter !== "false";
   const resetFilters = () => {
     setInternalFilter("false");
     void navigate({
-      search: (prev) => ({ ...prev, status: undefined, type: undefined, labels: undefined, group: undefined }),
+      search: (prev) => ({
+        ...prev,
+        status: undefined,
+        type: undefined,
+        labels: undefined,
+        group: undefined,
+        sample: undefined,
+      }),
       replace: true,
     });
   };
@@ -1571,6 +1626,7 @@ function ChecksIndexPage() {
     with: "last_result",
     q: debouncedSearch || undefined,
     internal: internalFilter,
+    sample: sampleParam ? "true" : undefined,
     labels: labelsParam,
     checkGroupUid: groupFilterUid,
     // Pass the raw URL params through untouched, not the leniently-parsed
@@ -2187,6 +2243,7 @@ function ChecksIndexPage() {
         filters={{
           q: debouncedSearch || undefined,
           internal: internalFilter,
+          sample: sampleParam ? "true" : undefined,
           labels: labelsParam,
           status: statusParam,
           type: typeParam,
@@ -2235,6 +2292,22 @@ function ChecksIndexPage() {
         checksPerMinute={entitlements?.checksPerMinute}
         upgradeUrl={entitlements?.upgradeUrl}
         showUsageLink
+      />
+
+      {/*
+        First-boot samples (spec 2026-12-16-22): what they are, and one
+        button to remove them or to keep them.
+      */}
+      <ChecksSamplesSection
+        org={org}
+        samplesCount={checkStats?.samples ?? 0}
+        filterActive={!!sampleParam}
+        onToggleFilter={() =>
+          void navigate({
+            search: (prev) => ({ ...prev, sample: sampleParam ? undefined : true }),
+            replace: true,
+          })
+        }
       />
 
       {/*

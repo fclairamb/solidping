@@ -22,6 +22,7 @@
     "check.deleted": "Проверка удалена",
     "check.placement_changed": "Проверка перенесена в другой регион",
     "check.baseline_captured": "Записана DNS-базовая линия",
+    "check.sample_unavailable": "Пример приостановлен: не удалось запустить здесь",
     "check.history_reset": "История проверки сброшена",
     "check.ai_repair_attempted": "Выполнена попытка ИИ-исправления",
     "check.ai_repair_proposed": "ИИ-исправление предложено",
@@ -74,6 +75,12 @@
     "integration.created": "Интеграция создана",
     "integration.updated": "Интеграция обновлена",
     "integration.deleted": "Интеграция удалена",
+    "integration.audit_stream.enabled": "Поток аудита включён",
+    "integration.audit_stream.updated": "Поток аудита изменён",
+    "integration.audit_stream.disabled": "Поток аудита отключён",
+    "integration.audit_stream.skipped": "События аудита пропущены",
+    "integration.audit_stream.failing": "Сбой потока аудита",
+    "integration.audit_stream.recovered": "Поток аудита восстановлен",
     "escalation_policy.created": "Создана политика эскалации",
     "escalation_policy.updated": "Политика эскалации обновлена",
     "escalation_policy.deleted": "Политика эскалации удалена",
@@ -98,6 +105,7 @@
     "org.access_review.completed": "Проверка доступа завершена",
     "org.audit_log.exported": "Журнал аудита экспортирован",
     "org.evidence_pack.generated": "Сформирован пакет доказательств",
+    "org.audit_retention.changed": "Срок хранения аудита изменён",
     "auth.token_misuse": "Попытка неправомерного использования токена",
     "auth.impersonation_started": "Начат вход от имени другого пользователя",
     "auth.email_changed": "Email изменён",
@@ -222,6 +230,18 @@
       "csv": "Файл CSV",
       "ndjson": "Файл NDJSON",
       "error": "Экспорт не удался"
+    },
+    "stream": {
+      "link": "Отправлять эти события в ваш SIEM в реальном времени",
+      "docs": "читать документацию"
+    },
+    "retention": {
+      "kept_one": "События хранятся {{count}} день.",
+      "kept_few": "События хранятся {{count}} дня.",
+      "kept_many": "События хранятся {{count}} дней.",
+      "kept_other": "События хранятся {{count}} дня.",
+      "forever": "На этом сервере события хранятся бессрочно.",
+      "change": "Изменить срок хранения"
     }
   }
 }

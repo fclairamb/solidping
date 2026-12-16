@@ -1,0 +1,98 @@
+{
+  "resource_logs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "string_value": "solidping-audit"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "string_value": "1.2.3"
+            }
+          }
+        ]
+      },
+      "scope_logs": [
+        {
+          "scope": {
+            "name": "solidping.audit",
+            "version": "1.2.3"
+          },
+          "log_records": [
+            {
+              "time_unix_nano": "1797413400123456789",
+              "observed_time_unix_nano": "1797413405000000000",
+              "severity_number": "SEVERITY_NUMBER_WARN",
+              "severity_text": "WARN",
+              "body": {
+                "string_value": "{\"uid\":\"evt-login-1\",\"eventType\":\"auth.login_failed\",\"actorType\":\"system\",\"sourceIp\":\"198.51.100.4\",\"userAgent\":\"curl/8.0\",\"payload\":{\"count\":3,\"email\":\"bob@acme.test\",\"method\":\"password\"},\"createdAt\":\"2026-12-16T09:30:00.123456789Z\",\"category\":\"auth\",\"organization\":{\"uid\":\"org-uid-1\",\"slug\":\"acme\"}}"
+              },
+              "attributes": [
+                {
+                  "key": "solidping.event.uid",
+                  "value": {
+                    "string_value": "evt-login-1"
+                  }
+                },
+                {
+                  "key": "solidping.event.type",
+                  "value": {
+                    "string_value": "auth.login_failed"
+                  }
+                },
+                {
+                  "key": "solidping.event.category",
+                  "value": {
+                    "string_value": "auth"
+                  }
+                },
+                {
+                  "key": "solidping.organization.uid",
+                  "value": {
+                    "string_value": "org-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.organization.slug",
+                  "value": {
+                    "string_value": "acme"
+                  }
+                },
+                {
+                  "key": "solidping.actor.type",
+                  "value": {
+                    "string_value": "system"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "string_value": "198.51.100.4"
+                  }
+                },
+                {
+                  "key": "user_agent.original",
+                  "value": {
+                    "string_value": "curl/8.0"
+                  }
+                },
+                {
+                  "key": "solidping.login_failed.count",
+                  "value": {
+                    "int_value": "3"
+                  }
+                }
+              ],
+              "event_name": "solidping.audit.auth.login_failed"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -21,7 +21,8 @@
     "notifications": "Notificações",
     "activation": "Ativação",
     "usage": "Utilização",
-    "regions": "Regiões"
+    "regions": "Regiões",
+    "auditStreams": "Fluxos de auditoria"
   },
   "tabGroups": {
     "general": "Geral",
@@ -323,7 +324,7 @@
       "connection": "Estado:",
       "connected": "Ligado",
       "disconnected": "Desligado",
-      "teams": "{{count}} workspace ligado",
+      "teams_one": "{{count}} workspace ligado",
       "teams_other": "{{count}} workspaces ligados",
       "lastConnected": "Última ligação:",
       "lastError": "Último erro:",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Mensagem de suporte",
       "userRegistered": "Novo registo",
-      "smsDestinationProbing": "Sondagem de destino de SMS"
+      "smsDestinationProbing": "Sondagem de destino de SMS",
+      "auditStreamFailing": "Fluxo de auditoria do servidor com falha"
     },
     "noRoutes": "Nenhum canal de notificação — este admin tem de adicionar um antes de algo ser entregue",
     "noRoutesSelf": "Nenhum canal de notificação — configure um na sua página de notificações",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Duas regiões têm o mesmo slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Os fluxos de auditoria do servidor enviam os eventos de auditoria de todas as organizações para o coletor do operador. São configurados através de variáveis de ambiente; esta página mostra o seu estado.",
+    "emptyTitle": "Não está configurado nenhum fluxo de auditoria do servidor.",
+    "emptyHelp": "Defina SP_OTEL_AUDIT_ENABLED ou SP_AUDIT_SYSLOG_HOST para enviar os eventos de auditoria de todas as organizações para um único coletor.",
+    "docsLink": "Como configurar",
+    "sinks": {
+      "otlp": "OpenTelemetry (registos OTLP)",
+      "syslog": "Syslog"
+    },
+    "retry": "Tentar novamente agora",
+    "retryQueued": "A entrega será tentada novamente dentro de alguns segundos.",
+    "actionFailed": "A ação falhou."
   }
 }

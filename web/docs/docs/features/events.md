@@ -21,6 +21,7 @@ The type filter narrows the timeline to the most common operational events:
 | `check.updated` | A check's configuration changed |
 | `check.deleted` | A check was removed |
 | `check.history_reset` | An admin deleted the history of a check before a date |
+| `check.sample_unavailable` | A sample check seeded at first boot never worked on this server and was paused, with the error |
 | `incident.created` | A new incident opened |
 | `incident.acknowledged` | An incident was acknowledged |
 | `incident.escalated` | An incident escalated to the next step |
@@ -72,7 +73,8 @@ underlying record, aimed at different audiences:
 
 Any event you see on either page ultimately comes from the same
 `GET /api/v1/orgs/:org/events` endpoint — see the [audit log](audit-log.md)
-page for the full filtering reference.
+page for the full filtering reference. Admins can also export them as a file, or
+[stream them to a SIEM](audit-log.md#streaming-to-a-siem) as they are recorded.
 
 ## Incident events
 

@@ -133,18 +133,18 @@ func mcpAction(ctx context.Context, cmd *cli.Command) error {
 // startup job has run, then serves MCP on input/out until input reaches EOF, a
 // signal arrives or the server stops on its own (a database fault).
 func serveMCPStdio(ctx context.Context, orgSlug, userRef, toolsets string, input io.Reader, out io.Writer) error {
-	cfg, shutdownOTel, err := loadServeConfig(ctx, os.Stderr)
+	cfg, otelProvider, err := loadServeConfig(ctx, os.Stderr)
 	if err != nil {
 		return err
 	}
 
-	defer shutdownOTel()
+	defer otelProvider.Shutdown(ctx)
 
 	if cfg.IsAgentMode() {
 		return errMCPStdioAgentMode
 	}
 
-	server, err := prepareServer(ctx, cfg, true)
+	server, err := prepareServer(ctx, cfg, true, otelProvider.AuditLoggerProvider())
 	if err != nil {
 		return err
 	}

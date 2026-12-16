@@ -53,7 +53,10 @@ describe("customRange and isValidRange", () => {
     expect(isValidRange({ from: "", to: "2026-02-01" })).toBe(false);
   });
 
-  it("lists the ten files of the pack", () => {
-    expect(PACK_FILES.map((file) => file.name)).toHaveLength(10);
+  it("lists the eleven files of the pack", () => {
+    const names = PACK_FILES.map((file) => file.name);
+    expect(names).toHaveLength(11);
+    expect(names).toContain("coverage.csv");
+    expect(names[names.length - 1]).toBe("manifest.json");
   });
 });

@@ -88,6 +88,7 @@ Monitoring results are not the only thing SolidPing keeps on a clock.
 | Data | Default retention | Setting |
 |---|---|---|
 | Audit events | 365 days (`0` keeps forever) | `SP_AUDIT_RETENTION_DAYS` / `audit.retention_days` |
+| Audit events, longest retention an organization owner may set (since v0.70) | 1095 days | `SP_AUDIT_RETENTION_MAX_DAYS` / `audit.retention_max_days` |
 | Support-inbox threads and messages (closed only) | 365 days | `SP_SUPPORT_RETENTION_DAYS` / `support.retention_days` |
 
 The [support inbox](../features/support-inbox.md) is the one that stores

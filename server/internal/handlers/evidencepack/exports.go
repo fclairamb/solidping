@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -65,82 +64,27 @@ const (
 // writeChanges writes the check versions created in the period, then the
 // maintenance windows overlapping it.
 func (s *Service) writeChanges(ctx context.Context, archive *packWriter, dir *directory, pack *Pack) error {
-	checks, err := s.listChecks(ctx, pack.Org.UID)
-	if err != nil {
-		return err
-	}
-
-	from, until := pack.Params.From, pack.Params.To
-
-	var versions []*models.CheckVersion
-
-	for _, check := range checks {
-		all, listErr := s.db.ListCheckVersions(ctx, check.UID, 0)
-		if listErr != nil {
-			return fmt.Errorf("list versions of check %s: %w", check.UID, listErr)
-		}
-
-		for _, version := range all {
-			if !version.CreatedAt.Before(from) && version.CreatedAt.Before(until) {
-				versions = append(versions, version)
-			}
-		}
-	}
-
-	sort.SliceStable(versions, func(i, j int) bool { return versions[i].CreatedAt.Before(versions[j].CreatedAt) })
-
-	windows, err := s.windowsOverlapping(ctx, pack)
+	rows, err := s.changeRows(ctx, dir, pack.Params)
 	if err != nil {
 		return err
 	}
 
 	return archive.add(fileChanges, func(out io.Writer) error {
-		writer := csv.NewWriter(out)
-
-		if err = writer.Write(changesHeader); err != nil {
-			return err //nolint:wrapcheck // wrapped by add
-		}
-
-		for _, version := range versions {
-			created := version.CreatedAt
-			record := safeRecord([]string{
-				kindCheckVersion, utc(&created), "", version.CheckUID, dir.checkName(ctx, version.CheckUID),
-				strconv.Itoa(version.Version), string(version.Origin), string(version.Status),
-				dir.user(ctx, version.ActorUserUID), "", derefString(version.Reason),
-			})
-
-			if err = writer.Write(record); err != nil {
-				return err //nolint:wrapcheck // wrapped by add
-			}
-		}
-
-		for _, window := range windows {
-			start, end := window.StartAt, window.EndAt
-			record := safeRecord([]string{
-				kindMaintenanceWindow, utc(&start), utc(&end), "", "", "", "", "",
-				dir.user(ctx, window.CreatedBy), s.windowScope(ctx, dir, window), window.Title,
-			})
-
-			if err = writer.Write(record); err != nil {
-				return err //nolint:wrapcheck // wrapped by add
-			}
-		}
-
-		writer.Flush()
-
-		return writer.Error() //nolint:wrapcheck // wrapped by add
+		return writeCSV(out, changesHeader, len(rows), func(i int) []string { return rows[i].record() })
 	})
 }
 
 // windowsOverlapping lists the maintenance windows touching the period. A
 // recurring window counts from its first occurrence until its recurrence end.
-func (s *Service) windowsOverlapping(ctx context.Context, pack *Pack) ([]*models.MaintenanceWindow, error) {
-	all, err := s.db.ListMaintenanceWindows(ctx, pack.Org.UID, models.ListMaintenanceWindowsFilter{})
+func (s *Service) windowsOverlapping(
+	ctx context.Context, orgUID string, params *Params,
+) ([]*models.MaintenanceWindow, error) {
+	all, err := s.db.ListMaintenanceWindows(ctx, orgUID, models.ListMaintenanceWindowsFilter{})
 	if err != nil {
 		return nil, fmt.Errorf("list maintenance windows: %w", err)
 	}
 
-	from, until := pack.Params.From, pack.Params.To
+	from, until := params.From, params.To
 	out := make([]*models.MaintenanceWindow, 0, len(all))
 
 	for _, window := range all {
@@ -216,73 +160,33 @@ var inventoryHeader = []string{
 // writeInventory writes the checks as they are now. The config is never read
 // beyond the target, which is sanitized.
 func (s *Service) writeInventory(ctx context.Context, archive *packWriter, dir *directory) error {
-	checks, err := s.listChecks(ctx, dir.orgUID)
+	rows, err := s.inventoryRows(ctx, dir)
 	if err != nil {
 		return err
 	}
 
 	return archive.add(fileInventory, func(out io.Writer) error {
-		writer := csv.NewWriter(out)
-
-		if err = writer.Write(inventoryHeader); err != nil {
-			return err //nolint:wrapcheck // wrapped by add
-		}
-
-		for _, check := range checks {
-			record, recErr := s.inventoryRecord(ctx, dir, check)
-			if recErr != nil {
-				return recErr
-			}
-
-			if err = writer.Write(safeRecord(record)); err != nil {
-				return err //nolint:wrapcheck // wrapped by add
-			}
-		}
-
-		writer.Flush()
-
-		return writer.Error() //nolint:wrapcheck // wrapped by add
+		return writeCSV(out, inventoryHeader, len(rows), func(i int) []string { return rows[i].record() })
 	})
 }
 
-func (s *Service) inventoryRecord(ctx context.Context, dir *directory, check *models.Check) ([]string, error) {
-	labels, err := s.db.GetLabelsForCheck(ctx, check.UID)
-	if err != nil {
-		return nil, fmt.Errorf("labels of check %s: %w", check.UID, err)
+// writeCSV writes a header then count records.
+func writeCSV(out io.Writer, header []string, count int, record func(int) []string) error {
+	writer := csv.NewWriter(out)
+
+	if err := writer.Write(header); err != nil {
+		return err //nolint:wrapcheck // wrapped by add
 	}
 
-	labelPairs := make([]string, 0, len(labels))
-	for _, label := range labels {
-		labelPairs = append(labelPairs, label.Key+":"+label.Value)
+	for i := range count {
+		if err := writer.Write(record(i)); err != nil {
+			return err //nolint:wrapcheck // wrapped by add
+		}
 	}
 
-	sort.Strings(labelPairs)
+	writer.Flush()
 
-	connections, err := s.db.ListCheckConnectionsWithSettings(ctx, check.UID)
-	if err != nil {
-		return nil, fmt.Errorf("channels of check %s: %w", check.UID, err)
-	}
-
-	channels := make([]string, 0, len(connections))
-	for _, connection := range connections {
-		channels = append(channels, dir.channelName(ctx, connection.ConnectionUID))
-	}
-
-	sort.Strings(channels)
-
-	policy := ""
-	if check.EscalationPolicyUID != nil && *check.EscalationPolicyUID != "" {
-		policy = dir.policyName(ctx, *check.EscalationPolicyUID)
-	}
-
-	regions := append([]string(nil), check.Regions...)
-	sort.Strings(regions)
-
-	return []string{
-		check.UID, displayName(check), check.Type, targetOf(check.Config),
-		time.Duration(check.Period).String(), joinSorted(regions), joinSorted(labelPairs),
-		strconv.FormatBool(check.Enabled), policy, joinSorted(channels),
-	}, nil
+	return writer.Error() //nolint:wrapcheck // wrapped by add
 }
 
 // writeAccessReview writes the access review as it is now, with the latest

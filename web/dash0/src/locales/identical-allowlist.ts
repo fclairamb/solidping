@@ -147,6 +147,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:channels.mqtt": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "MQTT"
   "integrations:form.mqttQos": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "QoS"
   "common:channels.matrix": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Matrix"
+  "common:channels.syslog": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Syslog (TCP / TLS)": protocol names
+  "server:auditStreams.sinks.syslog": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Syslog": protocol name
   "common:channels.zulip": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Zulip"
   "common:channels.pagerduty": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "PagerDuty"
   "integrations:a2a.protocolVersion": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "A2A {{version}}"
@@ -279,6 +281,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "account:security.passkeys.title": ["de"], // "Passkeys"
   "account:security.totp.status": ["de", "pt-BR"], // "Status"
   "account:profile.name": ["de"], // "Name"
+  "account:tokens.typeColumn": ["fr"], // "Type"
+  "org:compliance.evidenceApi.name": ["de"], // "Name"
   "account:tokens.expiration": ["fr"], // "Expiration"
   "account:sessions.title": ["fr"], // "Sessions"
   "account:sessions.methodPasskey": ["de"], // "Passkey"
@@ -582,6 +586,12 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "integrations:form.matrixHomeserver": ["zh"], // "Homeserver URL"
   "integrations:form.twilioMessagingServiceSid": ["zh", "pt-BR", "pt-PT", "ru"], // "Messaging Service SID"
   "integrations:form.webhookUrl": ["zh"], // "Webhook URL"
+  "integrations:form.syslog.facility": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Facility": the RFC 5424 field name
+  "integrations:form.syslog.host": ["de", "es", "pt-BR"], // "Host": same word
+  "integrations:form.syslog.port": ["fr", "de"], // "Port": same word
+  "integrations:form.syslog.transport": ["fr", "de"], // "Transport": same word
+  "integrations:form.syslog.framing": ["de"], // "Framing": the technical term German keeps
+  "integrations:form.syslog.hostname": ["de"], // "Hostname": same word
   "oncall:form.namePlaceholder": ["zh", "pt-BR", "pt-PT"], // "Platform EU"
   "org:invitations.emailPlaceholder": ["zh", "pt-BR", "pt-PT", "ru"], // "colleague@example.com"
   "org:settings.profile.slug": ["zh"], // "URL slug"

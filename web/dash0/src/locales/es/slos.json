@@ -142,7 +142,7 @@
     "failed": "No se pudo eliminar el objetivo"
   },
   "chip": {
-    "covered": "Cubierto por {{count}} objetivo",
+    "covered_one": "Cubierto por {{count}} objetivo",
     "covered_other": "Cubierto por {{count}} objetivos"
   },
   "reports": {
@@ -166,7 +166,7 @@
     "scopeOrgWide": "Todas las comprobaciones",
     "scopeCounts": "{{checks}} comprobaciones, {{groups}} grupos",
     "never": "Nunca",
-    "recipientCount": "{{count}} destinatario",
+    "recipientCount_one": "{{count}} destinatario",
     "recipientCount_other": "{{count}} destinatarios",
     "test": "Enviarme una prueba",
     "testSent": "Informe de prueba en cola, llegará pronto a tu bandeja de entrada",

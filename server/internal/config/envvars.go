@@ -243,12 +243,6 @@ func manualReaderServerEnvVars() []string {
 		"SP_AUTH_PASSWORD_BCRYPT_COST",
 		"SP_AUTH_PASSWORD_REHASH_ON_LOGIN",
 		"SP_AUTH_PASSWORD_ARGON2_AUTO_PROFILE",
-		// applyAuditEnv — every audit key is snake_case, so koanf's env loader
-		// cannot reach any of them (see AuditConfig).
-		"SP_AUDIT_CAPTURE_IP",
-		"SP_AUDIT_RETENTION_DAYS",
-		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
-		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
 		// applyJobsEnv
 		"SP_EMAIL_MAX_CONCURRENT_SENDS",
 		"SP_EMAIL_MAX_SENDS_PER_SECOND",
@@ -291,7 +285,27 @@ func manualReaderServerEnvVars() []string {
 		"SP_ENCRYPTION_AUTO_MIGRATE",
 		"SP_ENCRYPTION_GENERATE_KEY",
 	}, append(manualReaderSchedulingEnvVars(),
-		append(manualReaderWorkerPoolEnvVars(), manualReaderACMEEnvVars()...)...)...)
+		append(manualReaderWorkerPoolEnvVars(),
+			append(manualReaderACMEEnvVars(), manualReaderAuditEnvVars()...)...)...)...)
+}
+
+// manualReaderAuditEnvVars: applyAuditEnv and applyAuditSyslogEnv.
+func manualReaderAuditEnvVars() []string {
+	return []string{
+		// applyAuditEnv — every audit key is snake_case, so koanf's env loader
+		// cannot reach any of them (see AuditConfig).
+		"SP_AUDIT_CAPTURE_IP",
+		"SP_AUDIT_RETENTION_DAYS",
+		EnvAuditRetentionMaxDays,
+		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
+		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
+		// applyAuditSyslogEnv: the multi-word SP_AUDIT_SYSLOG_* keys.
+		EnvAuditSyslogCAFile,
+		EnvAuditSyslogClientCertFile,
+		EnvAuditSyslogClientKeyFile,
+		EnvAuditSyslogServerName,
+		EnvAuditSyslogAppName,
+	}
 }
 
 // manualReaderSchedulingEnvVars lists the names applySchedulingEnv reads.
@@ -322,6 +336,7 @@ func manualReaderWorkerPoolEnvVars() []string {
 		"SP_SERVER_CHECK_WORKER_NB",
 		"SP_SERVER_JOB_WORKER_NB",
 		"SP_SERVER_CHECK_WORKER_FETCH_MAX_AHEAD",
+		"SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL",
 	}
 }
 

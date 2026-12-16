@@ -1,0 +1,143 @@
+{
+  "resource_logs": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "string_value": "solidping-audit"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "string_value": "1.2.3"
+            }
+          }
+        ]
+      },
+      "scope_logs": [
+        {
+          "scope": {
+            "name": "solidping.audit",
+            "version": "1.2.3"
+          },
+          "log_records": [
+            {
+              "time_unix_nano": "1797413400123456789",
+              "observed_time_unix_nano": "1797413405000000000",
+              "severity_number": "SEVERITY_NUMBER_INFO",
+              "severity_text": "INFO",
+              "body": {
+                "string_value": "{\"uid\":\"evt-check-1\",\"incidentUid\":\"incident-uid-1\",\"checkUid\":\"check-uid-1\",\"eventType\":\"check.updated\",\"actorType\":\"user\",\"actorUid\":\"user-uid-1\",\"actorName\":\"Alice Admin\",\"actorEmail\":\"alice@acme.test\",\"payload\":{\"changed_fields\":[\"interval\",\"name\"],\"target_name\":\"Homepage\",\"target_type\":\"check\",\"target_uid\":\"check-uid-1\"},\"createdAt\":\"2026-12-16T09:30:00.123456789Z\",\"category\":\"check\",\"organization\":{\"uid\":\"org-uid-1\",\"slug\":\"acme\"}}"
+              },
+              "attributes": [
+                {
+                  "key": "solidping.event.uid",
+                  "value": {
+                    "string_value": "evt-check-1"
+                  }
+                },
+                {
+                  "key": "solidping.event.type",
+                  "value": {
+                    "string_value": "check.updated"
+                  }
+                },
+                {
+                  "key": "solidping.event.category",
+                  "value": {
+                    "string_value": "check"
+                  }
+                },
+                {
+                  "key": "solidping.organization.uid",
+                  "value": {
+                    "string_value": "org-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.organization.slug",
+                  "value": {
+                    "string_value": "acme"
+                  }
+                },
+                {
+                  "key": "solidping.actor.type",
+                  "value": {
+                    "string_value": "user"
+                  }
+                },
+                {
+                  "key": "user.id",
+                  "value": {
+                    "string_value": "user-uid-1"
+                  }
+                },
+                {
+                  "key": "user.full_name",
+                  "value": {
+                    "string_value": "Alice Admin"
+                  }
+                },
+                {
+                  "key": "user.email",
+                  "value": {
+                    "string_value": "alice@acme.test"
+                  }
+                },
+                {
+                  "key": "solidping.target.type",
+                  "value": {
+                    "string_value": "check"
+                  }
+                },
+                {
+                  "key": "solidping.target.uid",
+                  "value": {
+                    "string_value": "check-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.target.name",
+                  "value": {
+                    "string_value": "Homepage"
+                  }
+                },
+                {
+                  "key": "solidping.changed_fields",
+                  "value": {
+                    "array_value": {
+                      "values": [
+                        {
+                          "string_value": "interval"
+                        },
+                        {
+                          "string_value": "name"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "solidping.incident.uid",
+                  "value": {
+                    "string_value": "incident-uid-1"
+                  }
+                },
+                {
+                  "key": "solidping.check.uid",
+                  "value": {
+                    "string_value": "check-uid-1"
+                  }
+                }
+              ],
+              "event_name": "solidping.audit.check.updated"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

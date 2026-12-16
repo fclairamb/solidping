@@ -1040,6 +1040,14 @@ func (s *Service) PurgeOrganization(ctx context.Context, orgUID string) error {
 	return db.PurgeOrganization(ctx, s.db, orgUID)
 }
 
+// ListOrganizationFilesForPurge pages through every file row of an org. See
+// db.ListOrganizationFilesForPurge.
+func (s *Service) ListOrganizationFilesForPurge(
+	ctx context.Context, orgUID, afterUID string, limit int,
+) ([]*models.File, error) {
+	return db.ListOrganizationFilesForPurge(ctx, s.db, orgUID, afterUID, limit)
+}
+
 // AnonymizeUser erases a deleted account's personal data. See db.AnonymizeUser.
 func (s *Service) AnonymizeUser(ctx context.Context, uid string, now time.Time) error {
 	return db.AnonymizeUser(ctx, s.db, uid, now)
@@ -2403,6 +2411,14 @@ func applyChecksFilter(
 		query = query.Where("status IN (?)", bun.List(filter.Statuses))
 	}
 
+	if filter.Sample != nil {
+		if *filter.Sample {
+			query = query.Where("sample_state IS NOT NULL")
+		} else {
+			query = query.Where("sample_state IS NULL")
+		}
+	}
+
 	return query
 }
 
@@ -2594,6 +2610,13 @@ func applyPlacementPg(query *bun.UpdateQuery, update *models.CheckUpdate) *bun.U
 	}
 
 	// Multi-region quorum (spec 2026-09-25-10).
+	switch {
+	case update.ClearSampleState:
+		query = query.Set("sample_state = NULL")
+	case update.SampleState != nil:
+		query = query.Set("sample_state = ?", *update.SampleState)
+	}
+
 	switch {
 	case update.ClearFailQuorum:
 		query = query.Set("fail_quorum = NULL")
@@ -4895,12 +4918,27 @@ func (s *Service) CreateEvent(ctx context.Context, event *models.Event) error {
 	return err
 }
 
+// ListEventsAcrossOrganizations is ListEvents without the organization
+// predicate: the forward read of a server-wide audit stream. It runs on
+// idx_events_created (created_at), like the org-scoped read without its
+// leading column.
+func (s *Service) ListEventsAcrossOrganizations(
+	ctx context.Context, filter *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	across := *filter
+	across.AcrossOrganizations = true
+
+	return s.ListEvents(ctx, &across)
+}
+
 func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error) {
 	var events []*models.Event
 
-	query := s.db.NewSelect().
-		Model(&events).
-		Where("organization_uid = ?", filter.OrganizationUID)
+	query := s.db.NewSelect().Model(&events)
+
+	if !filter.AcrossOrganizations {
+		query = query.Where("organization_uid = ?", filter.OrganizationUID)
+	}
 
 	// uid is part of the sort key, not decoration: the keyset cursor's
 	// predicate is (created_at < ? OR (created_at = ? AND uid < ?)), which
@@ -4922,8 +4960,14 @@ func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilte
 		}
 
 		if filter.CursorUID != nil {
-			query = query.Where("(created_at "+cmp+" ? OR (created_at = ? AND uid "+cmp+" ?))",
-				*filter.CursorTimestamp, *filter.CursorTimestamp, *filter.CursorUID)
+			// The redundant `created_at >= cursor` bound is what lets the planner
+			// start an index range scan at the cursor: the OR alone is opaque to
+			// it and a stream far behind the head scanned (and discarded) every
+			// older row (measured on 3M rows, spec 2026-12-16-07).
+			cmpEq := cmp + "="
+			query = query.Where("created_at "+cmpEq+" ?", *filter.CursorTimestamp).
+				Where("(created_at "+cmp+" ? OR (created_at = ? AND uid "+cmp+" ?))",
+					*filter.CursorTimestamp, *filter.CursorTimestamp, *filter.CursorUID)
 		} else {
 			query = query.Where("created_at "+cmp+" ?", *filter.CursorTimestamp)
 		}
@@ -4955,28 +4999,13 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 		query = query.Where("check_uid = ?", *filter.CheckUID)
 	}
 
-	// Exact types and family prefixes are ORed together inside one AND group:
-	// "?eventType=check.created&type=auth" means "either", not "both", which
-	// would be unsatisfiable.
-	if len(filter.EventTypes) > 0 || len(filter.EventTypePrefixes) > 0 {
-		query = query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
-			if len(filter.EventTypes) > 0 {
-				group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
-			}
-
-			for _, prefix := range filter.EventTypePrefixes {
-				group = group.WhereOr("event_type LIKE ? ESCAPE ?",
-					models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
-			}
-
-			return group
-		})
-	}
+	query = applyEventIncludes(query, filter)
 
 	// Exclusions are ANDed on top and therefore cannot be argued away by any
 	// caller-supplied include filter — this is what makes "auth events are
 	// admin-only" hold for `?type=auth` as well as for an unfiltered listing.
 	query = applyEventExclusions(query, filter)
+	query = applyEventStreamFilters(query, filter)
 
 	if filter.ActorType != nil {
 		query = query.Where("actor_type = ?", *filter.ActorType)
@@ -4994,6 +5023,52 @@ func applyEventFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) 
 	// column of its own. jsonb's ->> is the Postgres half; the SQLite store
 	// spells the identical predicate with json_extract.
 	query = applyEventTargetFilters(query, filter)
+
+	return query
+}
+
+// applyEventIncludes ORs the type include predicates inside one AND group:
+// "?eventType=check.created&type=auth" means "either", not "both", which
+// would be unsatisfiable. The AlsoTarget branch is how an audit stream always
+// carries the events about its own integration (spec 2026-12-16-02 §5).
+func applyEventIncludes(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	alsoTarget := filter.AlsoTargetUID != "" && len(filter.AlsoTargetEventTypes) > 0
+	if len(filter.EventTypes) == 0 && len(filter.EventTypePrefixes) == 0 && !alsoTarget {
+		return query
+	}
+
+	return query.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
+		if len(filter.EventTypes) > 0 {
+			group = group.WhereOr("event_type IN (?)", bun.List(filter.EventTypes))
+		}
+
+		for _, prefix := range filter.EventTypePrefixes {
+			group = group.WhereOr("event_type LIKE ? ESCAPE ?",
+				models.EventTypeLikePattern(prefix), models.EventTypeLikeEscape)
+		}
+
+		if alsoTarget {
+			group = group.WhereGroup(" OR ", func(own *bun.SelectQuery) *bun.SelectQuery {
+				return own.
+					Where("event_type IN (?)", bun.List(filter.AlsoTargetEventTypes)).
+					Where("payload->>'target_uid' = ?", filter.AlsoTargetUID)
+			})
+		}
+
+		return group
+	})
+}
+
+// applyEventStreamFilters folds the audit-stream predicates: a uid list and
+// the exact types that are never streamed.
+func applyEventStreamFilters(query *bun.SelectQuery, filter *models.ListEventsFilter) *bun.SelectQuery {
+	if len(filter.UIDs) > 0 {
+		query = query.Where("uid IN (?)", bun.List(filter.UIDs))
+	}
+
+	if len(filter.ExcludeEventTypes) > 0 {
+		query = query.Where("event_type NOT IN (?)", bun.List(filter.ExcludeEventTypes))
+	}
 
 	return query
 }
@@ -5100,6 +5175,68 @@ func (s *Service) DeleteEventsBefore(ctx context.Context, before time.Time, limi
 				Model((*models.Event)(nil)).
 				Column("uid").
 				Where("created_at < ?", before).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// DeleteOrgEventsBefore hard-deletes up to limit events of one organization
+// created before the cutoff (spec 2026-12-16-32: an organization that raised
+// its audit retention is swept at its own horizon).
+func (s *Service) DeleteOrgEventsBefore(
+	ctx context.Context, orgUID string, before time.Time, limit int,
+) (int64, error) {
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("organization_uid = ?", orgUID).
+				Where("created_at < ?", before).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// DeleteEventsBeforeExcludingOrgs is DeleteEventsBefore for every organization
+// but the excluded ones. With no exclusion it is exactly DeleteEventsBefore,
+// on the created_at index.
+func (s *Service) DeleteEventsBeforeExcludingOrgs(
+	ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+) (int64, error) {
+	if len(excludedOrgUIDs) == 0 {
+		return s.DeleteEventsBefore(ctx, before, limit)
+	}
+
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("created_at < ?", before).
+				Where("organization_uid NOT IN (?)", bun.List(excludedOrgUIDs)).
 				Order("created_at ASC").
 				Limit(limit),
 		).
@@ -7427,6 +7564,7 @@ func (s *Service) GetCheckStatusCounts(
 		ColumnExpr("status").
 		ColumnExpr("enabled").
 		ColumnExpr("COUNT(*) AS count").
+		ColumnExpr("COUNT(sample_state) AS samples").
 		ColumnExpr("MIN(created_at) AS oldest_created_at").
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7473,6 +7611,26 @@ func (s *Service) GetCheckStatusCounts(
 func (s *Service) GetOrgAvailability(
 	ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
+	return s.availabilityCounts(ctx, orgUID, nil, now, windows)
+}
+
+// GetChecksAvailability is GetOrgAvailability restricted to the given checks
+// of the org (spec 2026-12-16-21). An empty list reads nothing.
+func (s *Service) GetChecksAvailability(
+	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	if len(checkUIDs) == 0 {
+		return make([]models.AvailabilityCounts, len(windows)), nil
+	}
+
+	return s.availabilityCounts(ctx, orgUID, checkUIDs, now, windows)
+}
+
+// availabilityCounts is GetOrgAvailability's body; a non-nil checkUIDs
+// restricts both tiers to those checks.
+func (s *Service) availabilityCounts(
+	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
 		return out, nil
@@ -7483,7 +7641,7 @@ func (s *Service) GetOrgAvailability(
 		widest = max(widest, window)
 	}
 
-	tiers := orgAvailabilityTiers(s.db, orgUID, now.Add(-widest), now)
+	tiers := orgAvailabilityTiers(s.db, orgUID, checkUIDs, now.Add(-widest), now)
 
 	for _, window := range windows {
 		since := now.Add(-window)
@@ -7541,13 +7699,21 @@ type availabilityTier struct {
 // of the first two: those would need the maintenance columns, which the 048
 // indexes do not carry, and turn both index-only scans into heap scans. Whether
 // the subset counts is the caller's uptimebar.Policy (spec 2026-12-10-01).
-func orgAvailabilityTiers(db bun.IDB, orgUID string, start, end time.Time) []availabilityTier {
+func orgAvailabilityTiers(
+	db bun.IDB, orgUID string, checkUIDs []string, start, end time.Time,
+) []availabilityTier {
 	base := func(rawTier bool) *bun.SelectQuery {
 		query := db.NewSelect().
 			TableExpr("results").
 			Where("organization_uid = ?", orgUID).
 			Where("period_start >= ?", start).
 			Where("period_start < ?", end)
+
+		// A check subset (GetChecksAvailability) still rides the same
+		// indexes: they all start with (organization_uid, check_uid).
+		if checkUIDs != nil {
+			query = query.Where("check_uid IN (?)", bun.List(checkUIDs))
+		}
 
 		if rawTier {
 			// Same rows the CASE sums skip; stated so the partial index is eligible.
@@ -9376,6 +9542,17 @@ func (s *Service) GetCheckVersion(ctx context.Context, checkUID string, version 
 
 func (s *Service) GetLatestAppliedCheckVersion(ctx context.Context, checkUID string) (*models.CheckVersion, error) {
 	return db.LatestAppliedCheckVersion(ctx, s.db, checkUID)
+}
+
+func (s *Service) ListCheckVersionsForPeriod(
+	ctx context.Context, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	return db.ListCheckVersionsForPeriod(ctx, s.db, orgUID, from, until)
+}
+
+// ListCheckChannelLinks returns every check-channel link of the org.
+func (s *Service) ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error) {
+	return db.ListCheckChannelLinks(ctx, s.db, orgUID)
 }
 
 func (s *Service) CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error {

@@ -5,6 +5,8 @@ title: Security & Encryption
 
 # Security & Encryption
 
+For the ISO 27001 and SOC 2 controls SolidPing gives evidence for (access, authentication, logging, monitoring), see [Using SolidPing for ISO 27001 and SOC 2](../guides/iso-27001-soc-2.md).
+
 Check secrets for private locations can be sealed in the browser, so the server never receives them: see [browser-sealed secrets](../features/browser-sealed-secrets.md).
 
 SolidPing stores sensitive data two ways, depending on whether the server ever needs to read it back:

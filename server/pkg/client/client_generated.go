@@ -407,6 +407,69 @@ func (e ApproveMembershipRequestRequestRole) Valid() bool {
 	}
 }
 
+// Defines values for AuditStreamStatusPausedReason.
+const (
+	AuditStreamStatusPausedReasonIntegrationDisabled  AuditStreamStatusPausedReason = "integration_disabled"
+	AuditStreamStatusPausedReasonTypeDisabledOnServer AuditStreamStatusPausedReason = "type_disabled_on_server"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusPausedReason enum.
+func (e AuditStreamStatusPausedReason) Valid() bool {
+	switch e {
+	case AuditStreamStatusPausedReasonIntegrationDisabled:
+		return true
+	case AuditStreamStatusPausedReasonTypeDisabledOnServer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditStreamStatusState.
+const (
+	AuditStreamStatusStateActive   AuditStreamStatusState = "active"
+	AuditStreamStatusStateFailing  AuditStreamStatusState = "failing"
+	AuditStreamStatusStatePaused   AuditStreamStatusState = "paused"
+	AuditStreamStatusStateStopping AuditStreamStatusState = "stopping"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusState enum.
+func (e AuditStreamStatusState) Valid() bool {
+	switch e {
+	case AuditStreamStatusStateActive:
+		return true
+	case AuditStreamStatusStateFailing:
+		return true
+	case AuditStreamStatusStatePaused:
+		return true
+	case AuditStreamStatusStateStopping:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditStreamStatusStopReason.
+const (
+	AuditStreamStatusStopReasonDisabled            AuditStreamStatusStopReason = "disabled"
+	AuditStreamStatusStopReasonIntegrationDeleted  AuditStreamStatusStopReason = "integration_deleted"
+	AuditStreamStatusStopReasonIntegrationDisabled AuditStreamStatusStopReason = "integration_disabled"
+)
+
+// Valid indicates whether the value is a known member of the AuditStreamStatusStopReason enum.
+func (e AuditStreamStatusStopReason) Valid() bool {
+	switch e {
+	case AuditStreamStatusStopReasonDisabled:
+		return true
+	case AuditStreamStatusStopReasonIntegrationDeleted:
+		return true
+	case AuditStreamStatusStopReasonIntegrationDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AvailabilityBucketStatus.
 const (
 	AvailabilityBucketStatusDegraded    AvailabilityBucketStatus = "degraded"
@@ -446,6 +509,24 @@ func (e BulkCheckChangesPlacement) Valid() bool {
 	case BulkCheckChangesPlacementAuto:
 		return true
 	case BulkCheckChangesPlacementPinned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelLastDeliveryErrorSource.
+const (
+	ChannelLastDeliveryErrorSourceAuditStream  ChannelLastDeliveryErrorSource = "audit_stream"
+	ChannelLastDeliveryErrorSourceNotification ChannelLastDeliveryErrorSource = "notification"
+)
+
+// Valid indicates whether the value is a known member of the ChannelLastDeliveryErrorSource enum.
+func (e ChannelLastDeliveryErrorSource) Valid() bool {
+	switch e {
+	case ChannelLastDeliveryErrorSourceAuditStream:
+		return true
+	case ChannelLastDeliveryErrorSourceNotification:
 		return true
 	default:
 		return false
@@ -1655,6 +1736,27 @@ func (e CreateStatusPageRequestVisibility) Valid() bool {
 	}
 }
 
+// Defines values for CreateTokenRequestScopes.
+const (
+	CreateTokenRequestScopesEvidenceRead CreateTokenRequestScopes = "evidence:read"
+	CreateTokenRequestScopesMcp          CreateTokenRequestScopes = "mcp"
+	CreateTokenRequestScopesMcpRead      CreateTokenRequestScopes = "mcp:read"
+)
+
+// Valid indicates whether the value is a known member of the CreateTokenRequestScopes enum.
+func (e CreateTokenRequestScopes) Valid() bool {
+	switch e {
+	case CreateTokenRequestScopesEvidenceRead:
+		return true
+	case CreateTokenRequestScopesMcp:
+		return true
+	case CreateTokenRequestScopesMcpRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeclareIncidentRequestSeverity.
 const (
 	DeclareIncidentRequestSeverityCritical DeclareIncidentRequestSeverity = "critical"
@@ -1900,6 +2002,7 @@ const (
 	ErrorCodeCHECKHASACTIVEINCIDENTS ErrorCode = "CHECK_HAS_ACTIVE_INCIDENTS"
 	ErrorCodeCHECKNOTFOUND           ErrorCode = "CHECK_NOT_FOUND"
 	ErrorCodeCONFLICT                ErrorCode = "CONFLICT"
+	ErrorCodeEVIDENCETOKENFORBIDDEN  ErrorCode = "EVIDENCE_TOKEN_FORBIDDEN"
 	ErrorCodeFORBIDDEN               ErrorCode = "FORBIDDEN"
 	ErrorCodeINTERNALERROR           ErrorCode = "INTERNAL_ERROR"
 	ErrorCodeINVALIDCREDENTIALS      ErrorCode = "INVALID_CREDENTIALS"
@@ -1924,6 +2027,8 @@ func (e ErrorCode) Valid() bool {
 	case ErrorCodeCHECKNOTFOUND:
 		return true
 	case ErrorCodeCONFLICT:
+		return true
+	case ErrorCodeEVIDENCETOKENFORBIDDEN:
 		return true
 	case ErrorCodeFORBIDDEN:
 		return true
@@ -2006,6 +2111,63 @@ func (e EventFeedCreateRequestEventTypes) Valid() bool {
 	case EventFeedCreateRequestEventTypesMaintenanceWindow:
 		return true
 	case EventFeedCreateRequestEventTypesStatusUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceChangeRowKind.
+const (
+	EvidenceChangeRowKindCheckVersion      EvidenceChangeRowKind = "check_version"
+	EvidenceChangeRowKindMaintenanceWindow EvidenceChangeRowKind = "maintenance_window"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceChangeRowKind enum.
+func (e EvidenceChangeRowKind) Valid() bool {
+	switch e {
+	case EvidenceChangeRowKindCheckVersion:
+		return true
+	case EvidenceChangeRowKindMaintenanceWindow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceIncidentRowState.
+const (
+	EvidenceIncidentRowStateActive   EvidenceIncidentRowState = "active"
+	EvidenceIncidentRowStateResolved EvidenceIncidentRowState = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceIncidentRowState enum.
+func (e EvidenceIncidentRowState) Valid() bool {
+	switch e {
+	case EvidenceIncidentRowStateActive:
+		return true
+	case EvidenceIncidentRowStateResolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EvidenceInventoryRowRouting.
+const (
+	EvidenceInventoryRowRoutingChannelOnly EvidenceInventoryRowRouting = "channel_only"
+	EvidenceInventoryRowRoutingNone        EvidenceInventoryRowRouting = "none"
+	EvidenceInventoryRowRoutingPaged       EvidenceInventoryRowRouting = "paged"
+)
+
+// Valid indicates whether the value is a known member of the EvidenceInventoryRowRouting enum.
+func (e EvidenceInventoryRowRouting) Valid() bool {
+	switch e {
+	case EvidenceInventoryRowRoutingChannelOnly:
+		return true
+	case EvidenceInventoryRowRoutingNone:
+		return true
+	case EvidenceInventoryRowRoutingPaged:
 		return true
 	default:
 		return false
@@ -2663,6 +2825,129 @@ func (e MemorySampleMode) Valid() bool {
 	}
 }
 
+// Defines values for MonitoringCoverageCheckPolicySource.
+const (
+	MonitoringCoverageCheckPolicySourceCheck      MonitoringCoverageCheckPolicySource = "check"
+	MonitoringCoverageCheckPolicySourceEmpty      MonitoringCoverageCheckPolicySource = ""
+	MonitoringCoverageCheckPolicySourceGroup      MonitoringCoverageCheckPolicySource = "group"
+	MonitoringCoverageCheckPolicySourceOrgDefault MonitoringCoverageCheckPolicySource = "org_default"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckPolicySource enum.
+func (e MonitoringCoverageCheckPolicySource) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckPolicySourceCheck:
+		return true
+	case MonitoringCoverageCheckPolicySourceEmpty:
+		return true
+	case MonitoringCoverageCheckPolicySourceGroup:
+		return true
+	case MonitoringCoverageCheckPolicySourceOrgDefault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageCheckReason.
+const (
+	MonitoringCoverageCheckReasonNoPolicy              MonitoringCoverageCheckReason = "no_policy"
+	MonitoringCoverageCheckReasonPolicyReachesNoPerson MonitoringCoverageCheckReason = "policy_reaches_no_person"
+	MonitoringCoverageCheckReasonPolicyReachesNobody   MonitoringCoverageCheckReason = "policy_reaches_nobody"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckReason enum.
+func (e MonitoringCoverageCheckReason) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckReasonNoPolicy:
+		return true
+	case MonitoringCoverageCheckReasonPolicyReachesNoPerson:
+		return true
+	case MonitoringCoverageCheckReasonPolicyReachesNobody:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageCheckRouting.
+const (
+	MonitoringCoverageCheckRoutingChannelOnly MonitoringCoverageCheckRouting = "channel_only"
+	MonitoringCoverageCheckRoutingNone        MonitoringCoverageCheckRouting = "none"
+	MonitoringCoverageCheckRoutingPaged       MonitoringCoverageCheckRouting = "paged"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageCheckRouting enum.
+func (e MonitoringCoverageCheckRouting) Valid() bool {
+	switch e {
+	case MonitoringCoverageCheckRoutingChannelOnly:
+		return true
+	case MonitoringCoverageCheckRoutingNone:
+		return true
+	case MonitoringCoverageCheckRoutingPaged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageGapKind.
+const (
+	MonitoringCoverageGapKindEmptyStep           MonitoringCoverageGapKind = "empty_step"
+	MonitoringCoverageGapKindIntegrationOff      MonitoringCoverageGapKind = "integration_off"
+	MonitoringCoverageGapKindNoSteps             MonitoringCoverageGapKind = "no_steps"
+	MonitoringCoverageGapKindScheduleEmpty       MonitoringCoverageGapKind = "schedule_empty"
+	MonitoringCoverageGapKindScheduleGone        MonitoringCoverageGapKind = "schedule_gone"
+	MonitoringCoverageGapKindScheduleNotStarted  MonitoringCoverageGapKind = "schedule_not_started"
+	MonitoringCoverageGapKindSeveritySkipsPeople MonitoringCoverageGapKind = "severity_skips_people"
+	MonitoringCoverageGapKindUserGone            MonitoringCoverageGapKind = "user_gone"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageGapKind enum.
+func (e MonitoringCoverageGapKind) Valid() bool {
+	switch e {
+	case MonitoringCoverageGapKindEmptyStep:
+		return true
+	case MonitoringCoverageGapKindIntegrationOff:
+		return true
+	case MonitoringCoverageGapKindNoSteps:
+		return true
+	case MonitoringCoverageGapKindScheduleEmpty:
+		return true
+	case MonitoringCoverageGapKindScheduleGone:
+		return true
+	case MonitoringCoverageGapKindScheduleNotStarted:
+		return true
+	case MonitoringCoverageGapKindSeveritySkipsPeople:
+		return true
+	case MonitoringCoverageGapKindUserGone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitoringCoverageMemberCoveredBy.
+const (
+	MonitoringCoverageMemberCoveredByNone       MonitoringCoverageMemberCoveredBy = "none"
+	MonitoringCoverageMemberCoveredByOrgDefault MonitoringCoverageMemberCoveredBy = "org_default"
+	MonitoringCoverageMemberCoveredBySomeChecks MonitoringCoverageMemberCoveredBy = "some_checks"
+)
+
+// Valid indicates whether the value is a known member of the MonitoringCoverageMemberCoveredBy enum.
+func (e MonitoringCoverageMemberCoveredBy) Valid() bool {
+	switch e {
+	case MonitoringCoverageMemberCoveredByNone:
+		return true
+	case MonitoringCoverageMemberCoveredByOrgDefault:
+		return true
+	case MonitoringCoverageMemberCoveredBySomeChecks:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationPagingCoverageCoveredBy.
 const (
 	NotificationPagingCoverageCoveredByNone       NotificationPagingCoverageCoveredBy = "none"
@@ -2720,6 +3005,24 @@ func (e OrgResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for OrgSettingsResponseAuditRetentionSource.
+const (
+	OrgSettingsResponseAuditRetentionSourceOrganization OrgSettingsResponseAuditRetentionSource = "organization"
+	OrgSettingsResponseAuditRetentionSourceServer       OrgSettingsResponseAuditRetentionSource = "server"
+)
+
+// Valid indicates whether the value is a known member of the OrgSettingsResponseAuditRetentionSource enum.
+func (e OrgSettingsResponseAuditRetentionSource) Valid() bool {
+	switch e {
+	case OrgSettingsResponseAuditRetentionSourceOrganization:
+		return true
+	case OrgSettingsResponseAuditRetentionSourceServer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrganizationMemberSummaryRole.
 const (
 	OrganizationMemberSummaryRoleAdmin  OrganizationMemberSummaryRole = "admin"
@@ -2738,6 +3041,51 @@ func (e OrganizationMemberSummaryRole) Valid() bool {
 	case OrganizationMemberSummaryRoleUser:
 		return true
 	case OrganizationMemberSummaryRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrivateRegionCapabilities.
+const (
+	PrivateRegionCapabilitiesNo      PrivateRegionCapabilities = "no"
+	PrivateRegionCapabilitiesUnknown PrivateRegionCapabilities = "unknown"
+	PrivateRegionCapabilitiesYes     PrivateRegionCapabilities = "yes"
+)
+
+// Valid indicates whether the value is a known member of the PrivateRegionCapabilities enum.
+func (e PrivateRegionCapabilities) Valid() bool {
+	switch e {
+	case PrivateRegionCapabilitiesNo:
+		return true
+	case PrivateRegionCapabilitiesUnknown:
+		return true
+	case PrivateRegionCapabilitiesYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PrivateRegionState.
+const (
+	PrivateRegionStateDegraded PrivateRegionState = "degraded"
+	PrivateRegionStateEmpty    PrivateRegionState = "empty"
+	PrivateRegionStateOffline  PrivateRegionState = "offline"
+	PrivateRegionStateOnline   PrivateRegionState = "online"
+)
+
+// Valid indicates whether the value is a known member of the PrivateRegionState enum.
+func (e PrivateRegionState) Valid() bool {
+	switch e {
+	case PrivateRegionStateDegraded:
+		return true
+	case PrivateRegionStateEmpty:
+		return true
+	case PrivateRegionStateOffline:
+		return true
+	case PrivateRegionStateOnline:
 		return true
 	default:
 		return false
@@ -4760,6 +5108,63 @@ func (e ListOrgMembershipRequestsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetMonitoringCoverageParamsSection.
+const (
+	GetMonitoringCoverageParamsSectionChecks         GetMonitoringCoverageParamsSection = "checks"
+	GetMonitoringCoverageParamsSectionDisabledChecks GetMonitoringCoverageParamsSection = "disabledChecks"
+	GetMonitoringCoverageParamsSectionMembers        GetMonitoringCoverageParamsSection = "members"
+	GetMonitoringCoverageParamsSectionPolicies       GetMonitoringCoverageParamsSection = "policies"
+)
+
+// Valid indicates whether the value is a known member of the GetMonitoringCoverageParamsSection enum.
+func (e GetMonitoringCoverageParamsSection) Valid() bool {
+	switch e {
+	case GetMonitoringCoverageParamsSectionChecks:
+		return true
+	case GetMonitoringCoverageParamsSectionDisabledChecks:
+		return true
+	case GetMonitoringCoverageParamsSectionMembers:
+		return true
+	case GetMonitoringCoverageParamsSectionPolicies:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetMonitoringCoverageParamsFormat.
+const (
+	GetMonitoringCoverageParamsFormatCsv  GetMonitoringCoverageParamsFormat = "csv"
+	GetMonitoringCoverageParamsFormatJson GetMonitoringCoverageParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetMonitoringCoverageParamsFormat enum.
+func (e GetMonitoringCoverageParamsFormat) Valid() bool {
+	switch e {
+	case GetMonitoringCoverageParamsFormatCsv:
+		return true
+	case GetMonitoringCoverageParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeletePrivateRegion200JSONResponseBodyStatus.
+const (
+	DeletePrivateRegion200JSONResponseBodyStatusDeleted DeletePrivateRegion200JSONResponseBodyStatus = "deleted"
+)
+
+// Valid indicates whether the value is a known member of the DeletePrivateRegion200JSONResponseBodyStatus enum.
+func (e DeletePrivateRegion200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case DeletePrivateRegion200JSONResponseBodyStatusDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListSealingRecipients200JSONResponseBodyBrowserSealingMode.
 const (
 	ListSealingRecipients200JSONResponseBodyBrowserSealingModeOptional ListSealingRecipients200JSONResponseBodyBrowserSealingMode = "optional"
@@ -4940,6 +5345,42 @@ func (e ListSupportThreadsParamsChannel) Valid() bool {
 	case ListSupportThreadsParamsChannelTelegram:
 		return true
 	case ListSupportThreadsParamsChannelWhatsapp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSystemAuditStreams200JSONResponseBodyDataSink.
+const (
+	ListSystemAuditStreams200JSONResponseBodyDataSinkOtlp   ListSystemAuditStreams200JSONResponseBodyDataSink = "otlp"
+	ListSystemAuditStreams200JSONResponseBodyDataSinkSyslog ListSystemAuditStreams200JSONResponseBodyDataSink = "syslog"
+)
+
+// Valid indicates whether the value is a known member of the ListSystemAuditStreams200JSONResponseBodyDataSink enum.
+func (e ListSystemAuditStreams200JSONResponseBodyDataSink) Valid() bool {
+	switch e {
+	case ListSystemAuditStreams200JSONResponseBodyDataSinkOtlp:
+		return true
+	case ListSystemAuditStreams200JSONResponseBodyDataSinkSyslog:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RetrySystemAuditStreamParamsSink.
+const (
+	RetrySystemAuditStreamParamsSinkOtlp   RetrySystemAuditStreamParamsSink = "otlp"
+	RetrySystemAuditStreamParamsSinkSyslog RetrySystemAuditStreamParamsSink = "syslog"
+)
+
+// Valid indicates whether the value is a known member of the RetrySystemAuditStreamParamsSink enum.
+func (e RetrySystemAuditStreamParamsSink) Valid() bool {
+	switch e {
+	case RetrySystemAuditStreamParamsSinkOtlp:
+		return true
+	case RetrySystemAuditStreamParamsSinkSyslog:
 		return true
 	default:
 		return false
@@ -5466,6 +5907,58 @@ type ApproveMembershipRequestRequest struct {
 // ApproveMembershipRequestRequestRole Role to grant the new member (default `user`). `viewer` is read-only and enforced as such: every state-changing request is refused with 403 FORBIDDEN — a viewer reads everything and changes nothing, except their own notification settings and their own API tokens.
 type ApproveMembershipRequestRequestRole string
 
+// AuditStream The audit stream of the integration, when it has one.
+type AuditStream struct {
+	Categories []string `json:"categories"`
+	Enabled    bool     `json:"enabled"`
+
+	// Status Delivery state, present while the stream is enabled.
+	Status *AuditStreamStatus `json:"status,omitempty"`
+}
+
+// AuditStreamRequest The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+type AuditStreamRequest struct {
+	// Categories Event families to stream (auth, member, integration, escalation_policy, oncall_schedule, status_page, maintenance_window, team, config, org, agent, private_region, check, incident, statuspage, status_update, region, discovery). Never empty when enabled.
+	Categories *[]string `json:"categories,omitempty"`
+	Enabled    *bool     `json:"enabled,omitempty"`
+}
+
+// AuditStreamStatus Delivery state, present while the stream is enabled.
+type AuditStreamStatus struct {
+	ConsecutiveFailures int        `json:"consecutiveFailures"`
+	FailingSince        *time.Time `json:"failingSince,omitempty"`
+	LastError           *struct {
+		At             time.Time `json:"at"`
+		Error          string    `json:"error"`
+		EventType      *string   `json:"eventType,omitempty"`
+		EventUid       *string   `json:"eventUid,omitempty"`
+		HttpStatusCode *int      `json:"httpStatusCode,omitempty"`
+	} `json:"lastError,omitempty"`
+
+	// LastEventAt Time of the last delivered event
+	LastEventAt   *time.Time `json:"lastEventAt,omitempty"`
+	LastSuccessAt *time.Time `json:"lastSuccessAt,omitempty"`
+	NextAttemptAt time.Time  `json:"nextAttemptAt"`
+
+	// OldestPendingAt Detail endpoint only.
+	OldestPendingAt *time.Time                     `json:"oldestPendingAt,omitempty"`
+	PausedReason    *AuditStreamStatusPausedReason `json:"pausedReason,omitempty"`
+
+	// PendingCount Events waiting after the cursor, capped at 1000. Detail endpoint only.
+	PendingCount *int                         `json:"pendingCount,omitempty"`
+	State        AuditStreamStatusState       `json:"state"`
+	StopReason   *AuditStreamStatusStopReason `json:"stopReason,omitempty"`
+}
+
+// AuditStreamStatusPausedReason defines model for AuditStreamStatus.PausedReason.
+type AuditStreamStatusPausedReason string
+
+// AuditStreamStatusState defines model for AuditStreamStatus.State.
+type AuditStreamStatusState string
+
+// AuditStreamStatusStopReason defines model for AuditStreamStatus.StopReason.
+type AuditStreamStatusStopReason string
+
 // AuthProvider defines model for AuthProvider.
 type AuthProvider struct {
 	Name *string `json:"name,omitempty"`
@@ -5628,9 +6121,11 @@ type ChangePasswordRequest struct {
 
 // Channel defines model for Channel.
 type Channel struct {
-	CreatedAt time.Time `json:"createdAt"`
-	Enabled   bool      `json:"enabled"`
-	IsDefault bool      `json:"isDefault"`
+	// AuditStream The audit stream of the integration, when it has one.
+	AuditStream *AuditStream `json:"auditStream,omitempty"`
+	CreatedAt   time.Time    `json:"createdAt"`
+	Enabled     bool         `json:"enabled"`
+	IsDefault   bool         `json:"isDefault"`
 
 	// LastDeliveryError Latest failed notification delivery through this channel, not
 	// followed by a later success. Omitted when the last delivery
@@ -5642,11 +6137,17 @@ type Channel struct {
 
 		// HttpStatusCode HTTP status returned by the target, when there was one
 		HttpStatusCode *int `json:"httpStatusCode,omitempty"`
+
+		// Source What failed: an incident notification, or the audit stream of the integration. The more recent of the two is reported.
+		Source *ChannelLastDeliveryErrorSource `json:"source,omitempty"`
 	} `json:"lastDeliveryError"`
 
 	// ManagedBy Name of the `sp apply` manifest that owns this channel.
 	ManagedBy *string `json:"managedBy,omitempty"`
 	Name      string  `json:"name"`
+
+	// SecretHeaderNames Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`), sorted. Their values are never returned.
+	SecretHeaderNames *[]string `json:"secretHeaderNames,omitempty"`
 
 	// Settings Public (non-secret) settings for the channel
 	Settings *map[string]any `json:"settings,omitempty"`
@@ -5657,11 +6158,14 @@ type Channel struct {
 	// Slug Optional per-organization-unique manifest key set by `sp apply`.
 	Slug *string `json:"slug,omitempty"`
 
-	// Type Channel type (slack, discord, webhook, email, ...)
+	// Type Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
 	Type      string             `json:"type"`
 	Uid       openapi_types.UUID `json:"uid"`
 	UpdatedAt time.Time          `json:"updatedAt"`
 }
+
+// ChannelLastDeliveryErrorSource What failed: an incident notification, or the audit stream of the integration. The more recent of the two is reported.
+type ChannelLastDeliveryErrorSource string
 
 // ChannelListResponse defines model for ChannelListResponse.
 type ChannelListResponse struct {
@@ -6596,12 +7100,14 @@ type CrawlReportListResponse struct {
 
 // CreateChannelRequest defines model for CreateChannelRequest.
 type CreateChannelRequest struct {
-	Enabled   *bool           `json:"enabled,omitempty"`
-	IsDefault *bool           `json:"isDefault,omitempty"`
-	Name      string          `json:"name"`
-	Settings  *map[string]any `json:"settings,omitempty"`
+	// AuditStream The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
+	Enabled     *bool               `json:"enabled,omitempty"`
+	IsDefault   *bool               `json:"isDefault,omitempty"`
+	Name        string              `json:"name"`
+	Settings    *map[string]any     `json:"settings,omitempty"`
 
-	// Type Channel type (slack, discord, webhook, email, ...)
+	// Type Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
 	Type string `json:"type"`
 }
 
@@ -6862,6 +7368,18 @@ type CreateOrgRequest struct {
 	SlugBase *string `json:"slugBase,omitempty"`
 }
 
+// CreatePrivateRegionRequest defines model for CreatePrivateRegionRequest.
+type CreatePrivateRegionRequest struct {
+	// Emoji Defaults to 🏠.
+	Emoji *string `json:"emoji,omitempty"`
+
+	// Name Display name. Defaults to the slug.
+	Name *string `json:"name,omitempty"`
+
+	// Slug Lowercase letters, digits and hyphens. Cannot change later.
+	Slug string `json:"slug"`
+}
+
 // CreateReportScheduleRequest defines model for CreateReportScheduleRequest.
 type CreateReportScheduleRequest struct {
 	CheckGroupUids *[]string                             `json:"checkGroupUids,omitempty"`
@@ -7055,7 +7573,13 @@ type CreateTeamRequest struct {
 type CreateTokenRequest struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	Name      string     `json:"name"`
+
+	// Scopes Empty for a full-access token (the owner's role). `mcp` or `mcp:read` for a token valid on the MCP endpoint only. `evidence:read`, alone, for a read-only evidence token: it reaches the evidence API only (403 EVIDENCE_TOKEN_FORBIDDEN elsewhere), only an org admin or owner may create one (403 FORBIDDEN), and it works while its creator is an admin of the organization. Any other value, or `evidence:read` with another scope, is 400 VALIDATION_ERROR.
+	Scopes *[]CreateTokenRequestScopes `json:"scopes,omitempty"`
 }
+
+// CreateTokenRequestScopes defines model for CreateTokenRequest.Scopes.
+type CreateTokenRequestScopes string
 
 // CreateTokenResponse defines model for CreateTokenResponse.
 type CreateTokenResponse struct {
@@ -7719,6 +8243,172 @@ type EventFeedSecretResponse struct {
 type EventListResponse struct {
 	Data       *[]Event          `json:"data,omitempty"`
 	Pagination *CursorPagination `json:"pagination,omitempty"`
+}
+
+// EvidenceAvailabilityResponse defines model for EvidenceAvailabilityResponse.
+type EvidenceAvailabilityResponse struct {
+	Data *[]struct {
+		AvailabilityPercent *float32 `json:"availabilityPercent"`
+		DownAllPeriod       *bool    `json:"downAllPeriod,omitempty"`
+		HasData             *bool    `json:"hasData,omitempty"`
+		Name                *string  `json:"name,omitempty"`
+		Uid                 *string  `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
+	GeneratedAt *time.Time      `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod `json:"period,omitempty"`
+	Slos        *[]struct {
+		AttainmentPercent      *float32 `json:"attainmentPercent"`
+		BudgetRemainingSeconds *int64   `json:"budgetRemainingSeconds,omitempty"`
+		HasData                *bool    `json:"hasData,omitempty"`
+		Name                   *string  `json:"name,omitempty"`
+		State                  *string  `json:"state,omitempty"`
+		TargetPercent          *float32 `json:"targetPercent,omitempty"`
+		Uid                    *string  `json:"uid,omitempty"`
+	} `json:"slos,omitempty"`
+}
+
+// EvidenceChangeRow defines model for EvidenceChangeRow.
+type EvidenceChangeRow struct {
+	Actor    *string                `json:"actor,omitempty"`
+	Check    *string                `json:"check,omitempty"`
+	CheckUid *string                `json:"checkUid,omitempty"`
+	End      *time.Time             `json:"end"`
+	Kind     *EvidenceChangeRowKind `json:"kind,omitempty"`
+	Origin   *string                `json:"origin,omitempty"`
+	Scope    *string                `json:"scope,omitempty"`
+	Status   *string                `json:"status,omitempty"`
+	Time     *time.Time             `json:"time,omitempty"`
+	Title    *string                `json:"title,omitempty"`
+	Version  *int                   `json:"version"`
+}
+
+// EvidenceChangeRowKind defines model for EvidenceChangeRow.Kind.
+type EvidenceChangeRowKind string
+
+// EvidenceChangesResponse defines model for EvidenceChangesResponse.
+type EvidenceChangesResponse struct {
+	Data        *[]EvidenceChangeRow `json:"data,omitempty"`
+	GeneratedAt *time.Time           `json:"generatedAt,omitempty"`
+	Period      *EvidencePeriod      `json:"period,omitempty"`
+}
+
+// EvidenceIncidentRow defines model for EvidenceIncidentRow.
+type EvidenceIncidentRow struct {
+	AcknowledgedAt           *time.Time                `json:"acknowledgedAt"`
+	AcknowledgedBy           *string                   `json:"acknowledgedBy,omitempty"`
+	Check                    *string                   `json:"check,omitempty"`
+	CheckUid                 *string                   `json:"checkUid,omitempty"`
+	DurationSeconds          *int64                    `json:"durationSeconds"`
+	HasPostmortem            *bool                     `json:"hasPostmortem,omitempty"`
+	Number                   *int64                    `json:"number,omitempty"`
+	OpenedAt                 *time.Time                `json:"openedAt,omitempty"`
+	ResolvedAt               *time.Time                `json:"resolvedAt"`
+	ResolvedBy               *string                   `json:"resolvedBy,omitempty"`
+	Severity                 *string                   `json:"severity,omitempty"`
+	State                    *EvidenceIncidentRowState `json:"state,omitempty"`
+	TimeToAcknowledgeSeconds *int64                    `json:"timeToAcknowledgeSeconds"`
+	TimeToResolveSeconds     *int64                    `json:"timeToResolveSeconds"`
+	Uid                      *string                   `json:"uid,omitempty"`
+}
+
+// EvidenceIncidentRowState defines model for EvidenceIncidentRow.State.
+type EvidenceIncidentRowState string
+
+// EvidenceIncidentsResponse defines model for EvidenceIncidentsResponse.
+type EvidenceIncidentsResponse struct {
+	Data        *[]EvidenceIncidentRow `json:"data,omitempty"`
+	GeneratedAt *time.Time             `json:"generatedAt,omitempty"`
+	Pagination  *struct {
+		// Cursor Cursor of the next page, absent on the last one
+		Cursor *string `json:"cursor,omitempty"`
+		Size   *int    `json:"size,omitempty"`
+	} `json:"pagination,omitempty"`
+	Period *EvidencePeriod `json:"period,omitempty"`
+
+	// Summary The whole period, whatever the page
+	Summary *struct {
+		AckRate           *float32                  `json:"ackRate,omitempty"`
+		AcknowledgedCount *int                      `json:"acknowledgedCount,omitempty"`
+		ByResolution      *map[string]any           `json:"byResolution,omitempty"`
+		IncidentCount     *int                      `json:"incidentCount,omitempty"`
+		PagedCount        *int                      `json:"pagedCount,omitempty"`
+		TimeToAcknowledge *IncidentInsightsDuration `json:"timeToAcknowledge,omitempty"`
+		TimeToResolve     *IncidentInsightsDuration `json:"timeToResolve,omitempty"`
+	} `json:"summary,omitempty"`
+}
+
+// EvidenceIndex defines model for EvidenceIndex.
+type EvidenceIndex struct {
+	AuditRetention *struct {
+		Days        *int       `json:"days,omitempty"`
+		Horizon     *time.Time `json:"horizon"`
+		KeptForever *bool      `json:"keptForever,omitempty"`
+		Source      *string    `json:"source,omitempty"`
+	} `json:"auditRetention,omitempty"`
+	GeneratedAt  *time.Time `json:"generatedAt,omitempty"`
+	Organization *struct {
+		Name *string `json:"name,omitempty"`
+		Slug *string `json:"slug,omitempty"`
+		Uid  *string `json:"uid,omitempty"`
+	} `json:"organization,omitempty"`
+	Resources *[]struct {
+		Description *string `json:"description,omitempty"`
+		Name        *string `json:"name,omitempty"`
+		Url         *string `json:"url,omitempty"`
+	} `json:"resources,omitempty"`
+	SolidpingVersion *string `json:"solidpingVersion,omitempty"`
+}
+
+// EvidenceInventoryResponse defines model for EvidenceInventoryResponse.
+type EvidenceInventoryResponse struct {
+	Data        *[]EvidenceInventoryRow `json:"data,omitempty"`
+	GeneratedAt *time.Time              `json:"generatedAt,omitempty"`
+}
+
+// EvidenceInventoryRow defines model for EvidenceInventoryRow.
+type EvidenceInventoryRow struct {
+	Channels         *[]string `json:"channels,omitempty"`
+	Enabled          *bool     `json:"enabled,omitempty"`
+	EscalationPolicy *string   `json:"escalationPolicy,omitempty"`
+	IntervalSeconds  *int64    `json:"intervalSeconds,omitempty"`
+	Labels           *[]struct {
+		Key   *string `json:"key,omitempty"`
+		Value *string `json:"value,omitempty"`
+	} `json:"labels,omitempty"`
+	Name         *string   `json:"name,omitempty"`
+	PolicySource *string   `json:"policySource,omitempty"`
+	Regions      *[]string `json:"regions,omitempty"`
+
+	// Routing Effective routing of an enabled check
+	Routing *EvidenceInventoryRowRouting `json:"routing,omitempty"`
+
+	// Target Sanitized target, never the configuration
+	Target *string `json:"target,omitempty"`
+	Type   *string `json:"type,omitempty"`
+	Uid    *string `json:"uid,omitempty"`
+}
+
+// EvidenceInventoryRowRouting Effective routing of an enabled check
+type EvidenceInventoryRowRouting string
+
+// EvidencePeriod defines model for EvidencePeriod.
+type EvidencePeriod struct {
+	From     *time.Time `json:"from,omitempty"`
+	Timezone *string    `json:"timezone,omitempty"`
+	To       *time.Time `json:"to,omitempty"`
+}
+
+// EvidenceTokensResponse defines model for EvidenceTokensResponse.
+type EvidenceTokensResponse struct {
+	Data *[]struct {
+		CreatedAt  *time.Time `json:"createdAt,omitempty"`
+		ExpiresAt  *time.Time `json:"expiresAt"`
+		LastUsedAt *time.Time `json:"lastUsedAt"`
+		Name       *string    `json:"name,omitempty"`
+		OwnerEmail *string    `json:"ownerEmail,omitempty"`
+		OwnerUid   *string    `json:"ownerUid,omitempty"`
+		Uid        *string    `json:"uid,omitempty"`
+	} `json:"data,omitempty"`
 }
 
 // ExportedDependency defines model for ExportedDependency.
@@ -8793,6 +9483,145 @@ type MessageResponse struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// MonitoringCoverageCheck defines model for MonitoringCoverageCheck.
+type MonitoringCoverageCheck struct {
+	// Channels Names of the check's channels
+	Channels   []string `json:"channels"`
+	CheckUid   string   `json:"checkUid"`
+	Name       string   `json:"name"`
+	PolicyName *string  `json:"policyName,omitempty"`
+
+	// PolicySource Where the effective policy comes from (same precedence as incidents); empty when none
+	PolicySource MonitoringCoverageCheckPolicySource `json:"policySource"`
+	PolicyUid    *string                             `json:"policyUid,omitempty"`
+
+	// Reason Why the check is not paged
+	Reason  *MonitoringCoverageCheckReason `json:"reason,omitempty"`
+	Routing MonitoringCoverageCheckRouting `json:"routing"`
+	Type    string                         `json:"type"`
+}
+
+// MonitoringCoverageCheckPolicySource Where the effective policy comes from (same precedence as incidents); empty when none
+type MonitoringCoverageCheckPolicySource string
+
+// MonitoringCoverageCheckReason Why the check is not paged
+type MonitoringCoverageCheckReason string
+
+// MonitoringCoverageCheckRouting defines model for MonitoringCoverageCheck.Routing.
+type MonitoringCoverageCheckRouting string
+
+// MonitoringCoverageDisabledCheck defines model for MonitoringCoverageDisabledCheck.
+type MonitoringCoverageDisabledCheck struct {
+	CheckUid          string `json:"checkUid"`
+	CurrentlyDisabled bool   `json:"currentlyDisabled"`
+
+	// DisabledSeconds Seconds disabled inside the period
+	DisabledSeconds int64 `json:"disabledSeconds"`
+
+	// HistoryStartsAt The oldest kept version when `historyTruncated`; the time before it is not counted
+	HistoryStartsAt  *time.Time `json:"historyStartsAt,omitempty"`
+	HistoryTruncated bool       `json:"historyTruncated"`
+	Intervals        []struct {
+		// DisabledBy Email of the author, or the change origin when there is no user
+		DisabledBy string `json:"disabledBy"`
+		EnabledBy  string `json:"enabledBy"`
+
+		// From Clipped to the period start when the check was disabled earlier
+		From                time.Time `json:"from"`
+		StartedBeforePeriod *bool     `json:"startedBeforePeriod,omitempty"`
+
+		// To Null when still disabled at the end of the period
+		To *time.Time `json:"to"`
+	} `json:"intervals"`
+	Name  string  `json:"name"`
+	Notes *string `json:"notes,omitempty"`
+}
+
+// MonitoringCoverageGap defines model for MonitoringCoverageGap.
+type MonitoringCoverageGap struct {
+	Detail string                    `json:"detail"`
+	Kind   MonitoringCoverageGapKind `json:"kind"`
+
+	// Step 1-based step number; 0 for a policy-wide gap
+	Step int `json:"step"`
+}
+
+// MonitoringCoverageGapKind defines model for MonitoringCoverageGap.Kind.
+type MonitoringCoverageGapKind string
+
+// MonitoringCoverageMember defines model for MonitoringCoverageMember.
+type MonitoringCoverageMember struct {
+	Channels          []MemberChannelCoverage           `json:"channels"`
+	CoveredBy         MonitoringCoverageMemberCoveredBy `json:"coveredBy"`
+	Email             string                            `json:"email"`
+	EmailFallbackOnly bool                              `json:"emailFallbackOnly"`
+
+	// HasUnusedMethods Unreached, with a working personal channel besides email
+	HasUnusedMethods bool    `json:"hasUnusedMethods"`
+	Name             *string `json:"name,omitempty"`
+	Role             string  `json:"role"`
+
+	// Unreached No live escalation policy pages this member
+	Unreached bool   `json:"unreached"`
+	UserUid   string `json:"userUid"`
+}
+
+// MonitoringCoverageMemberCoveredBy defines model for MonitoringCoverageMember.CoveredBy.
+type MonitoringCoverageMemberCoveredBy string
+
+// MonitoringCoveragePeriod defines model for MonitoringCoveragePeriod.
+type MonitoringCoveragePeriod struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+}
+
+// MonitoringCoveragePolicy defines model for MonitoringCoveragePolicy.
+type MonitoringCoveragePolicy struct {
+	Gaps      []MonitoringCoverageGap `json:"gaps"`
+	Name      string                  `json:"name"`
+	PolicyUid string                  `json:"policyUid"`
+
+	// ReachesAnyone At least one step reaches a person or an enabled integration
+	ReachesAnyone bool `json:"reachesAnyone"`
+
+	// ReachesPerson At least one step reaches a live member
+	ReachesPerson bool `json:"reachesPerson"`
+	Unused        bool `json:"unused"`
+	UsedBy        struct {
+		Checks     int  `json:"checks"`
+		Groups     int  `json:"groups"`
+		OrgDefault bool `json:"orgDefault"`
+	} `json:"usedBy"`
+}
+
+// MonitoringCoverageReport Without `section`, every list is present. `checks`, `policies` and `members` are a snapshot taken at `generatedAt`; `disabledChecks` covers `period`.
+type MonitoringCoverageReport struct {
+	Checks         *[]MonitoringCoverageCheck         `json:"checks,omitempty"`
+	DisabledChecks *[]MonitoringCoverageDisabledCheck `json:"disabledChecks,omitempty"`
+	GeneratedAt    time.Time                          `json:"generatedAt"`
+	Members        *[]MonitoringCoverageMember        `json:"members,omitempty"`
+	Period         MonitoringCoveragePeriod           `json:"period"`
+	Policies       *[]MonitoringCoveragePolicy        `json:"policies,omitempty"`
+	Summary        MonitoringCoverageSummary          `json:"summary"`
+}
+
+// MonitoringCoverageSummary defines model for MonitoringCoverageSummary.
+type MonitoringCoverageSummary struct {
+	Checks                 int `json:"checks"`
+	ChecksChannelOnly      int `json:"checksChannelOnly"`
+	ChecksDisabledInPeriod int `json:"checksDisabledInPeriod"`
+	ChecksPaged            int `json:"checksPaged"`
+
+	// ChecksUnrouted Enabled checks whose incidents alert nobody (`routing` = `none`)
+	ChecksUnrouted         int   `json:"checksUnrouted"`
+	DisabledSecondsTotal   int64 `json:"disabledSecondsTotal"`
+	Members                int   `json:"members"`
+	MembersUnreached       int   `json:"membersUnreached"`
+	Policies               int   `json:"policies"`
+	PoliciesReachingNobody int   `json:"policiesReachingNobody"`
+	PoliciesWithGaps       int   `json:"policiesWithGaps"`
+}
+
 // Notification A single notification delivery audit row.
 type Notification struct {
 	ChannelType *string                 `json:"channelType,omitempty"`
@@ -9133,6 +9962,24 @@ type OrgResultListResponse struct {
 
 // OrgSettingsResponse defines model for OrgSettingsResponse.
 type OrgSettingsResponse struct {
+	// AuditRetentionDays The effective audit log retention of the organization, in days. 0 when the server keeps every audit event for ever.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
+	// AuditRetentionDefaultDays The server window (`SP_AUDIT_RETENTION_DAYS`), 0 for ever.
+	//
+	// Example: 365
+	AuditRetentionDefaultDays *int `json:"auditRetentionDefaultDays,omitempty"`
+
+	// AuditRetentionMaxDays The highest retention an owner may set (`SP_AUDIT_RETENTION_MAX_DAYS`, 1095 by default). Equal to the server window when nothing can be raised.
+	//
+	// Example: 1095
+	AuditRetentionMaxDays *int `json:"auditRetentionMaxDays,omitempty"`
+
+	// AuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+	AuditRetentionSource *OrgSettingsResponseAuditRetentionSource `json:"auditRetentionSource,omitempty"`
+
 	// AvailabilityExcludeMaintenance Whether the organization's availability figures leave probes recorded during an active maintenance window out: the dashboard (glance strips, the 24h / 7d / 30d tiles, the check page strip and table), the availability API, badges and the uptime report email. True when the organization has never set it. Status pages and SLOs keep their own setting.
 	AvailabilityExcludeMaintenance bool `json:"availabilityExcludeMaintenance"`
 
@@ -9168,6 +10015,9 @@ type OrgSettingsResponse struct {
 	// TracerouteOnFailure Organization default for path-trace-on-failure. Applies to every check whose own `tracerouteOnFailure` is `inherit`. True when the organization has never set it.
 	TracerouteOnFailure bool `json:"tracerouteOnFailure"`
 }
+
+// OrgSettingsResponseAuditRetentionSource `organization` when an owner raised the retention, `server` when the server window applies.
+type OrgSettingsResponseAuditRetentionSource string
 
 // OrganizationMemberSummary defines model for OrganizationMemberSummary.
 type OrganizationMemberSummary struct {
@@ -9224,6 +10074,46 @@ type PeriodIncidents struct {
 	// TotalDowntimeSeconds Sum of clamped incident durations.
 	TotalDowntimeSeconds *int64 `json:"totalDowntimeSeconds,omitempty"`
 }
+
+// PrivateRegion defines model for PrivateRegion.
+type PrivateRegion struct {
+	// AgentCount Active agents serving this region.
+	AgentCount int `json:"agentCount"`
+
+	// Capabilities What the live agents of the region can do, e.g. `ipv6`.
+	Capabilities *map[string]PrivateRegionCapabilities `json:"capabilities,omitempty"`
+	Emoji        string                                `json:"emoji"`
+
+	// LivenessMonitor The check watching this region, when it has one.
+	LivenessMonitor *struct {
+		Enabled *bool               `json:"enabled,omitempty"`
+		Slug    *string             `json:"slug,omitempty"`
+		Status  *string             `json:"status,omitempty"`
+		Uid     *openapi_types.UUID `json:"uid,omitempty"`
+	} `json:"livenessMonitor,omitempty"`
+
+	// LivenessMonitorOff The organization turned the liveness monitor off (deleted or disabled it).
+	LivenessMonitorOff bool   `json:"livenessMonitorOff"`
+	Name               string `json:"name"`
+
+	// OnlineAgentCount Active agents seen within the liveness window.
+	OnlineAgentCount int `json:"onlineAgentCount"`
+
+	// Region The fully-qualified region string stored on checks.
+	Region string `json:"region"`
+
+	// Slug Identifier of the region in the organization. Checks target it as `@<slug>`.
+	Slug string `json:"slug"`
+
+	// State online (every active agent online), degraded (some), offline (none) or empty (no active agent).
+	State PrivateRegionState `json:"state"`
+}
+
+// PrivateRegionCapabilities defines model for PrivateRegion.Capabilities.
+type PrivateRegionCapabilities string
+
+// PrivateRegionState online (every active agent online), degraded (some), offline (none) or empty (no active agent).
+type PrivateRegionState string
 
 // PromoteChecksRequest defines model for PromoteChecksRequest.
 type PromoteChecksRequest struct {
@@ -10912,8 +11802,11 @@ type Token struct {
 	Name       *string    `json:"name,omitempty"`
 
 	// OrgSlug Organization slug the token belongs to
-	OrgSlug *string             `json:"orgSlug,omitempty"`
-	Uid     *openapi_types.UUID `json:"uid,omitempty"`
+	OrgSlug *string `json:"orgSlug,omitempty"`
+
+	// Scopes Scopes of a PAT, absent on a full-access token
+	Scopes *[]string           `json:"scopes,omitempty"`
+	Uid    *openapi_types.UUID `json:"uid,omitempty"`
 }
 
 // TokenListResponse defines model for TokenListResponse.
@@ -10986,10 +11879,12 @@ type Translations map[string]TranslationEntry
 
 // UpdateChannelRequest defines model for UpdateChannelRequest.
 type UpdateChannelRequest struct {
-	Enabled   *bool           `json:"enabled,omitempty"`
-	IsDefault *bool           `json:"isDefault,omitempty"`
-	Name      *string         `json:"name,omitempty"`
-	Settings  *map[string]any `json:"settings,omitempty"`
+	// AuditStream The audit stream of an integration (webhook only). Omitted on a PATCH: untouched. `categories` omitted on enable: the default set.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
+	Enabled     *bool               `json:"enabled,omitempty"`
+	IsDefault   *bool               `json:"isDefault,omitempty"`
+	Name        *string             `json:"name,omitempty"`
+	Settings    *map[string]any     `json:"settings,omitempty"`
 }
 
 // UpdateCheckGroupRequest defines model for UpdateCheckGroupRequest.
@@ -11182,6 +12077,11 @@ type UpdateOrgProfileRequest struct {
 
 // UpdateOrgSettingsRequest defines model for UpdateOrgSettingsRequest.
 type UpdateOrgSettingsRequest struct {
+	// AuditRetentionDays Owners only: keeps the organization's audit events longer than the server window. 0 removes the organization value (back to the server window); otherwise above the server window and at most the server maximum, else 400 `VALIDATION_ERROR` naming the allowed range. A request carrying it from an admin who is not an owner is refused with 403 and changes nothing. Lowering it makes older events eligible at the next daily sweep, which cannot be undone. Recorded as `org.audit_retention.changed`. Omit to leave unchanged.
+	//
+	// Example: 730
+	AuditRetentionDays *int `json:"auditRetentionDays,omitempty"`
+
 	// AvailabilityExcludeMaintenance Sets whether the dashboard availability surfaces leave planned maintenance probes out. Omit to leave unchanged.
 	AvailabilityExcludeMaintenance *bool `json:"availabilityExcludeMaintenance,omitempty"`
 
@@ -11230,6 +12130,12 @@ type UpdatePreferencesRequest struct {
 	//
 	// Example: Europe/Paris
 	Timezone *string `json:"timezone,omitempty"`
+}
+
+// UpdatePrivateRegionRequest defines model for UpdatePrivateRegionRequest.
+type UpdatePrivateRegionRequest struct {
+	Emoji *string `json:"emoji,omitempty"`
+	Name  *string `json:"name,omitempty"`
 }
 
 // UpdateProfileRequest defines model for UpdateProfileRequest.
@@ -11704,6 +12610,15 @@ type EscalationPolicyUidPath = openapi_types.UUID
 // EventFeedUidPath defines model for EventFeedUidPath.
 type EventFeedUidPath = openapi_types.UUID
 
+// EvidenceFrom defines model for EvidenceFrom.
+type EvidenceFrom = string
+
+// EvidenceTimezone defines model for EvidenceTimezone.
+type EvidenceTimezone = string
+
+// EvidenceTo defines model for EvidenceTo.
+type EvidenceTo = string
+
 // FileUidPath defines model for FileUidPath.
 type FileUidPath = openapi_types.UUID
 
@@ -11778,6 +12693,9 @@ type OrgPath = string
 
 // ParameterKeyPath defines model for ParameterKeyPath.
 type ParameterKeyPath = string
+
+// PrivateRegionSlugPath defines model for PrivateRegionSlugPath.
+type PrivateRegionSlugPath = string
 
 // PublicationUidPath defines model for PublicationUidPath.
 type PublicationUidPath = openapi_types.UUID
@@ -12351,6 +13269,48 @@ type GetEvidencePackParams struct {
 	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
 }
 
+// GetEvidenceAvailabilityParams defines parameters for GetEvidenceAvailability.
+type GetEvidenceAvailabilityParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceChangesParams defines parameters for GetEvidenceChanges.
+type GetEvidenceChangesParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+}
+
+// GetEvidenceIncidentsParams defines parameters for GetEvidenceIncidents.
+type GetEvidenceIncidentsParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive
+	From EvidenceFrom `form:"from" json:"from"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now; at most 366 days after `from`
+	To EvidenceTo `form:"to" json:"to"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *EvidenceTimezone `form:"timezone,omitempty" json:"timezone,omitempty"`
+
+	// Limit Page size, default 100, at most 1000
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor The `pagination.cursor` of the previous page
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListFilesParams defines parameters for ListFiles.
 type ListFilesParams struct {
 	// Q Filter by filename substring
@@ -12523,6 +13483,30 @@ type ListOrgMembershipRequestsParams struct {
 // ListOrgMembershipRequestsParamsStatus defines parameters for ListOrgMembershipRequests.
 type ListOrgMembershipRequestsParamsStatus string
 
+// GetMonitoringCoverageParams defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParams struct {
+	// From Start of the period (RFC 3339 timestamp or plain date), inclusive. Default 90 days before `to`
+	From *string `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now. Default now
+	To *string `form:"to,omitempty" json:"to,omitempty"`
+
+	// Timezone IANA time zone that reads plain dates (default UTC)
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty"`
+
+	// Section Return only this list (with the period and the summary)
+	Section *GetMonitoringCoverageParamsSection `form:"section,omitempty" json:"section,omitempty"`
+
+	// Format `json` (default) or `csv`: the `coverage.csv` of the evidence pack (`section` is ignored)
+	Format *GetMonitoringCoverageParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetMonitoringCoverageParamsSection defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParamsSection string
+
+// GetMonitoringCoverageParamsFormat defines parameters for GetMonitoringCoverage.
+type GetMonitoringCoverageParamsFormat string
+
 // ListNotificationsParams defines parameters for ListNotifications.
 type ListNotificationsParams struct {
 	// ConnectionUid Connection (channel) UID to filter by
@@ -12549,6 +13533,9 @@ type PreviewOncallScheduleParams struct {
 	// Days Window length in days (1-365, default 14)
 	Days *int `form:"days,omitempty" json:"days,omitempty"`
 }
+
+// DeletePrivateRegion200JSONResponseBodyStatus defines model for DeletePrivateRegion200JSONResponseBody.Status.
+type DeletePrivateRegion200JSONResponseBodyStatus string
 
 // SetOrgDefaultRegionsJSONBody defines body for SetOrgDefaultRegions for application/json ContentType.
 type SetOrgDefaultRegionsJSONBody struct {
@@ -12788,6 +13775,12 @@ type ListSupportThreadsParamsChannel string
 type ListSupportMessagesParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListSystemAuditStreams200JSONResponseBodyDataSink defines model for ListSystemAuditStreams200JSONResponseBody.Data.Sink.
+type ListSystemAuditStreams200JSONResponseBodyDataSink string
+
+// RetrySystemAuditStreamParamsSink defines parameters for RetrySystemAuditStream.
+type RetrySystemAuditStreamParamsSink string
 
 // ListSystemCheckJobsParams defines parameters for ListSystemCheckJobs.
 type ListSystemCheckJobsParams struct {
@@ -13085,6 +14078,12 @@ type CreateOncallOverrideJSONRequestBody = CreateOncallOverrideRequest
 
 // SetOrgParameterJSONRequestBody defines body for SetOrgParameter for application/json ContentType.
 type SetOrgParameterJSONRequestBody = SetOrgParameterRequest
+
+// CreatePrivateRegionJSONRequestBody defines body for CreatePrivateRegion for application/json ContentType.
+type CreatePrivateRegionJSONRequestBody = CreatePrivateRegionRequest
+
+// UpdatePrivateRegionJSONRequestBody defines body for UpdatePrivateRegion for application/json ContentType.
+type UpdatePrivateRegionJSONRequestBody = UpdatePrivateRegionRequest
 
 // SetOrgDefaultRegionsJSONRequestBody defines body for SetOrgDefaultRegions for application/json ContentType.
 type SetOrgDefaultRegionsJSONRequestBody SetOrgDefaultRegionsJSONBody
@@ -14365,6 +15364,27 @@ type ClientInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// RetryAuditStream Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+	RetryAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SkipAuditStream Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+	SkipAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestAuditStream Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+	TestAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RotateChannelSecret Rotate a webhook channel's signing secret
 	//
 	// Rotates the per-channel signing secret (webhook channels only). The current secret becomes the previous one (valid for a 24 h grace window) and a fresh secret is generated. Returns 400 for non-webhook channels.
@@ -15220,12 +16240,54 @@ type ClientInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEvents(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetEvidenceIndex Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetEvidencePack Download the evidence pack of a period
 	//
-	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 	GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceChanges Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceIncidents Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEvidenceInventory Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListEvidenceTokens List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ExportManifest Export every kind as one manifest
 	//
@@ -15469,6 +16531,27 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetryAuditStreamViaIntegrations Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+	RetryAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SkipAuditStreamViaIntegrations Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+	SkipAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TestAuditStreamViaIntegrations Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+	TestAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListIntegrationIdentities List member identity mappings for an integration
 	//
@@ -15799,6 +16882,13 @@ type ClientInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/membership-requests/{uid}/reject (the `RejectMembershipRequest` operationId).
 	RejectMembershipRequest(ctx context.Context, org OrgPath, uid MembershipRequestUidPath, body RejectMembershipRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMonitoringCoverage Monitoring coverage report
+	//
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+	GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListNotifications List notification deliveries by connection
 	//
 	// Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -15936,6 +17026,56 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /api/v1/orgs/{org}/parameters/{key} (the `SetOrgParameter` operationId).
 	SetOrgParameter(ctx context.Context, org OrgPath, key ParameterKeyPath, body SetOrgParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPrivateRegions List the private regions of the organization
+	//
+	// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+	ListPrivateRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePrivateRegionWithBody Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePrivateRegion Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegion(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePrivateRegion Delete a private region
+	//
+	// Org admin only. Deletes the private region and its region key.
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+	DeletePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePrivateRegionWithBody Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithBody(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdatePrivateRegion Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListRegions List regions available to an organization
 	//
@@ -17006,6 +18146,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 	GetActivationFunnel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListSystemAuditStreams List the server-wide audit streams
+	//
+	// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+	//
+	// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+	ListSystemAuditStreams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RetrySystemAuditStream Retry a server-wide audit stream now
+	//
+	// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+	//
+	// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+	RetrySystemAuditStream(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSystemCheckJobs List check-schedule jobs (all orgs)
 	//
@@ -19159,6 +20313,57 @@ func (c *Client) UpdateChannel(ctx context.Context, org OrgPath, uid ChannelUidP
 	return c.Client.Do(req)
 }
 
+// RetryAuditStream Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+func (c *Client) RetryAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryAuditStreamRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SkipAuditStream Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+func (c *Client) SkipAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSkipAuditStreamRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestAuditStream Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+func (c *Client) TestAuditStream(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestAuditStreamRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // RotateChannelSecret Rotate a webhook channel's signing secret
 //
 // Rotates the per-channel signing secret (webhook channels only). The current secret becomes the previous one (valid for a 24 h grace window) and a fresh secret is generated. Returns 400 for non-webhook channels.
@@ -21082,13 +22287,115 @@ func (c *Client) ExportEvents(ctx context.Context, org OrgPath, params *ExportEv
 	return c.Client.Do(req)
 }
 
+// GetEvidenceIndex Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *Client) GetEvidenceIndex(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIndexRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetEvidencePack Download the evidence pack of a period
 //
-// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
 //
 // Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 func (c *Client) GetEvidencePack(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetEvidencePackRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceAvailability Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *Client) GetEvidenceAvailability(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceAvailabilityRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceChanges Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *Client) GetEvidenceChanges(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceChangesRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceIncidents Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *Client) GetEvidenceIncidents(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceIncidentsRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetEvidenceInventory Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *Client) GetEvidenceInventory(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEvidenceInventoryRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListEvidenceTokens List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *Client) ListEvidenceTokens(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListEvidenceTokensRequest(c.Server, org)
 	if err != nil {
 		return nil, err
 	}
@@ -21682,6 +22989,57 @@ func (c *Client) ResolveA2AAgentCardWithBody(ctx context.Context, org OrgPath, c
 // Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 func (c *Client) ResolveA2AAgentCard(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResolveA2AAgentCardRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetryAuditStreamViaIntegrations Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+func (c *Client) RetryAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetryAuditStreamViaIntegrationsRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SkipAuditStreamViaIntegrations Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+func (c *Client) SkipAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSkipAuditStreamViaIntegrationsRequest(c.Server, org, uid)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// TestAuditStreamViaIntegrations Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+func (c *Client) TestAuditStreamViaIntegrations(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTestAuditStreamViaIntegrationsRequest(c.Server, org, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -22471,6 +23829,23 @@ func (c *Client) RejectMembershipRequest(ctx context.Context, org OrgPath, uid M
 	return c.Client.Do(req)
 }
 
+// GetMonitoringCoverage Monitoring coverage report
+//
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+//
+// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+func (c *Client) GetMonitoringCoverage(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMonitoringCoverageRequest(c.Server, org, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListNotifications List notification deliveries by connection
 //
 // Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -22819,6 +24194,116 @@ func (c *Client) SetOrgParameterWithBody(ctx context.Context, org OrgPath, key P
 // Corresponds with PUT /api/v1/orgs/{org}/parameters/{key} (the `SetOrgParameter` operationId).
 func (c *Client) SetOrgParameter(ctx context.Context, org OrgPath, key ParameterKeyPath, body SetOrgParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetOrgParameterRequest(c.Server, org, key, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPrivateRegions List the private regions of the organization
+//
+// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+//
+// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+func (c *Client) ListPrivateRegions(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPrivateRegionsRequest(c.Server, org)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePrivateRegionWithBody Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *Client) CreatePrivateRegionWithBody(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePrivateRegionRequestWithBody(c.Server, org, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePrivateRegion Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *Client) CreatePrivateRegion(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePrivateRegionRequest(c.Server, org, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePrivateRegion Delete a private region
+//
+// Org admin only. Deletes the private region and its region key.
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+func (c *Client) DeletePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePrivateRegionRequest(c.Server, org, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePrivateRegionWithBody Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *Client) UpdatePrivateRegionWithBody(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePrivateRegionRequestWithBody(c.Server, org, slug, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdatePrivateRegion Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *Client) UpdatePrivateRegion(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdatePrivateRegionRequest(c.Server, org, slug, body)
 	if err != nil {
 		return nil, err
 	}
@@ -25289,6 +26774,40 @@ func (c *Client) ResendSupportMessage(ctx context.Context, uid string, messageUi
 // Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 func (c *Client) GetActivationFunnel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetActivationFunnelRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListSystemAuditStreams List the server-wide audit streams
+//
+// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+//
+// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+func (c *Client) ListSystemAuditStreams(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSystemAuditStreamsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RetrySystemAuditStream Retry a server-wide audit stream now
+//
+// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+//
+// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+func (c *Client) RetrySystemAuditStream(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRetrySystemAuditStreamRequest(c.Server, sink)
 	if err != nil {
 		return nil, err
 	}
@@ -28763,6 +30282,129 @@ func NewUpdateChannelRequestWithBody(server string, org OrgPath, uid ChannelUidP
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRetryAuditStreamRequest constructs an http.Request for the RetryAuditStream method
+func NewRetryAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSkipAuditStreamRequest constructs an http.Request for the SkipAuditStream method
+func NewSkipAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/skip"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTestAuditStreamRequest constructs an http.Request for the TestAuditStream method
+func NewTestAuditStreamRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/channels/" + pathParam1 + "/audit-stream/test"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -33371,6 +35013,40 @@ func NewExportEventsRequest(server string, org OrgPath, params *ExportEventsPara
 	return req, nil
 }
 
+// NewGetEvidenceIndexRequest constructs an http.Request for the GetEvidenceIndex method
+func NewGetEvidenceIndexRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetEvidencePackRequest constructs an http.Request for the GetEvidencePack method
 func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePackParams) (*http.Request, error) {
 	var err error
@@ -33438,6 +35114,329 @@ func NewGetEvidencePackRequest(server string, org OrgPath, params *GetEvidencePa
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceAvailabilityRequest constructs an http.Request for the GetEvidenceAvailability method
+func NewGetEvidenceAvailabilityRequest(server string, org OrgPath, params *GetEvidenceAvailabilityParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/availability"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceChangesRequest constructs an http.Request for the GetEvidenceChanges method
+func NewGetEvidenceChangesRequest(server string, org OrgPath, params *GetEvidenceChangesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/changes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceIncidentsRequest constructs an http.Request for the GetEvidenceIncidents method
+func NewGetEvidenceIncidentsRequest(server string, org OrgPath, params *GetEvidenceIncidentsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/incidents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEvidenceInventoryRequest constructs an http.Request for the GetEvidenceInventory method
+func NewGetEvidenceInventoryRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/inventory"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListEvidenceTokensRequest constructs an http.Request for the ListEvidenceTokens method
+func NewListEvidenceTokensRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/evidence/tokens"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -34936,6 +36935,129 @@ func NewResolveA2AAgentCardRequestWithBody(server string, org OrgPath, contentTy
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRetryAuditStreamViaIntegrationsRequest constructs an http.Request for the RetryAuditStreamViaIntegrations method
+func NewRetryAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSkipAuditStreamViaIntegrationsRequest constructs an http.Request for the SkipAuditStreamViaIntegrations method
+func NewSkipAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/skip"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTestAuditStreamViaIntegrationsRequest constructs an http.Request for the TestAuditStreamViaIntegrations method
+func NewTestAuditStreamViaIntegrationsRequest(server string, org OrgPath, uid ChannelUidPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "uid", uid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/integrations/" + pathParam1 + "/audit-stream/test"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -36679,6 +38801,115 @@ func NewRejectMembershipRequestRequestWithBody(server string, org OrgPath, uid M
 	return req, nil
 }
 
+// NewGetMonitoringCoverageRequest constructs an http.Request for the GetMonitoringCoverage method
+func NewGetMonitoringCoverageRequest(server string, org OrgPath, params *GetMonitoringCoverageParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/monitoring-coverage"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Timezone != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "timezone", *params.Timezone, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Section != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "section", *params.Section, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Format != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "format", *params.Format, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListNotificationsRequest constructs an http.Request for the ListNotifications method
 func NewListNotificationsRequest(server string, org OrgPath, params *ListNotificationsParams) (*http.Request, error) {
 	var err error
@@ -37552,6 +39783,182 @@ func NewSetOrgParameterRequestWithBody(server string, org OrgPath, key Parameter
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListPrivateRegionsRequest constructs an http.Request for the ListPrivateRegions method
+func NewListPrivateRegionsRequest(server string, org OrgPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePrivateRegionRequest calls the generic CreatePrivateRegion builder with application/json body
+func NewCreatePrivateRegionRequest(server string, org OrgPath, body CreatePrivateRegionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePrivateRegionRequestWithBody(server, org, "application/json", bodyReader)
+}
+
+// NewCreatePrivateRegionRequestWithBody constructs an http.Request for the CreatePrivateRegion method, with any body, and a specified content type
+func NewCreatePrivateRegionRequestWithBody(server string, org OrgPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeletePrivateRegionRequest constructs an http.Request for the DeletePrivateRegion method
+func NewDeletePrivateRegionRequest(server string, org OrgPath, slug PrivateRegionSlugPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdatePrivateRegionRequest calls the generic UpdatePrivateRegion builder with application/json body
+func NewUpdatePrivateRegionRequest(server string, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdatePrivateRegionRequestWithBody(server, org, slug, "application/json", bodyReader)
+}
+
+// NewUpdatePrivateRegionRequestWithBody constructs an http.Request for the UpdatePrivateRegion method, with any body, and a specified content type
+func NewUpdatePrivateRegionRequestWithBody(server string, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "org", org, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/orgs/" + pathParam0 + "/private-regions/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -42960,6 +45367,67 @@ func NewGetActivationFunnelRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListSystemAuditStreamsRequest constructs an http.Request for the ListSystemAuditStreams method
+func NewListSystemAuditStreamsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/audit-streams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRetrySystemAuditStreamRequest constructs an http.Request for the RetrySystemAuditStream method
+func NewRetrySystemAuditStreamRequest(server string, sink RetrySystemAuditStreamParamsSink) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sink", sink, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/v1/system/audit-streams/" + pathParam0 + "/retry"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListSystemCheckJobsRequest constructs an http.Request for the ListSystemCheckJobs method
 func NewListSystemCheckJobsRequest(server string, params *ListSystemCheckJobsParams) (*http.Request, error) {
 	var err error
@@ -45207,6 +47675,33 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/v1/orgs/{org}/channels/{uid} (the `UpdateChannel` operationId).
 	UpdateChannelWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, body UpdateChannelJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateChannelResult, error)
 
+	// RetryAuditStreamWithResponse Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+	RetryAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamResult, error)
+
+	// SkipAuditStreamWithResponse Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+	SkipAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamResult, error)
+
+	// TestAuditStreamWithResponse Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+	TestAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamResult, error)
+
 	// RotateChannelSecretWithResponse Rotate a webhook channel's signing secret
 	//
 	// Rotates the per-channel signing secret (webhook channels only). The current secret becomes the previous one (valid for a 24 h grace window) and a fresh secret is generated. Returns 400 for non-webhook channels.
@@ -46176,14 +48671,68 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/v1/orgs/{org}/events/export (the `ExportEvents` operationId).
 	ExportEventsWithResponse(ctx context.Context, org OrgPath, params *ExportEventsParams, reqEditors ...RequestEditorFn) (*ExportEventsResult, error)
 
+	// GetEvidenceIndexWithResponse Evidence API index
+	//
+	// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+	GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error)
+
 	// GetEvidencePackWithResponse Download the evidence pack of a period
 	//
-	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+	// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /api/v1/orgs/{org}/evidence-pack (the `GetEvidencePack` operationId).
 	GetEvidencePackWithResponse(ctx context.Context, org OrgPath, params *GetEvidencePackParams, reqEditors ...RequestEditorFn) (*GetEvidencePackResult, error)
+
+	// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+	//
+	// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+	GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error)
+
+	// GetEvidenceChangesWithResponse Evidence API, changes of a period
+	//
+	// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+	GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error)
+
+	// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+	//
+	// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+	GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error)
+
+	// GetEvidenceInventoryWithResponse Evidence API, check inventory
+	//
+	// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+	GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error)
+
+	// ListEvidenceTokensWithResponse List the organization's evidence tokens
+	//
+	// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+	ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error)
 
 	// ExportManifestWithResponse Export every kind as one manifest
 	//
@@ -46461,6 +49010,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/v1/orgs/{org}/integrations/a2a/resolve-card (the `ResolveA2AAgentCard` operationId).
 	ResolveA2AAgentCardWithResponse(ctx context.Context, org OrgPath, body ResolveA2AAgentCardJSONRequestBody, reqEditors ...RequestEditorFn) (*ResolveA2AAgentCardResult, error)
+
+	// RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
+	//
+	// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+	RetryAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamViaIntegrationsResult, error)
+
+	// SkipAuditStreamViaIntegrationsWithResponse Skip the backlog of the audit stream
+	//
+	// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+	SkipAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamViaIntegrationsResult, error)
+
+	// TestAuditStreamViaIntegrationsWithResponse Send a synthetic audit event through the audit stream
+	//
+	// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+	TestAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamViaIntegrationsResult, error)
 
 	// ListIntegrationIdentitiesWithResponse List member identity mappings for an integration
 	//
@@ -46835,6 +49411,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/v1/orgs/{org}/membership-requests/{uid}/reject (the `RejectMembershipRequest` operationId).
 	RejectMembershipRequestWithResponse(ctx context.Context, org OrgPath, uid MembershipRequestUidPath, body RejectMembershipRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*RejectMembershipRequestResult, error)
 
+	// GetMonitoringCoverageWithResponse Monitoring coverage report
+	//
+	// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+	GetMonitoringCoverageWithResponse(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*GetMonitoringCoverageResult, error)
+
 	// ListNotificationsWithResponse List notification deliveries by connection
 	//
 	// Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -47000,6 +49585,60 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /api/v1/orgs/{org}/parameters/{key} (the `SetOrgParameter` operationId).
 	SetOrgParameterWithResponse(ctx context.Context, org OrgPath, key ParameterKeyPath, body SetOrgParameterJSONRequestBody, reqEditors ...RequestEditorFn) (*SetOrgParameterResult, error)
+
+	// ListPrivateRegionsWithResponse List the private regions of the organization
+	//
+	// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+	ListPrivateRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListPrivateRegionsResult, error)
+
+	// CreatePrivateRegionWithBodyWithResponse Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error)
+
+	// CreatePrivateRegionWithResponse Create a private region
+	//
+	// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+	CreatePrivateRegionWithResponse(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error)
+
+	// DeletePrivateRegionWithResponse Delete a private region
+	//
+	// Org admin only. Deletes the private region and its region key.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+	DeletePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*DeletePrivateRegionResult, error)
+
+	// UpdatePrivateRegionWithBodyWithResponse Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error)
+
+	// UpdatePrivateRegionWithResponse Rename a private region
+	//
+	// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+	UpdatePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error)
 
 	// ListRegionsWithResponse List regions available to an organization
 	//
@@ -48194,6 +50833,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/v1/system/activation (the `GetActivationFunnel` operationId).
 	GetActivationFunnelWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetActivationFunnelResult, error)
+
+	// ListSystemAuditStreamsWithResponse List the server-wide audit streams
+	//
+	// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+	ListSystemAuditStreamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemAuditStreamsResult, error)
+
+	// RetrySystemAuditStreamWithResponse Retry a server-wide audit stream now
+	//
+	// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+	RetrySystemAuditStreamWithResponse(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*RetrySystemAuditStreamResult, error)
 
 	// ListSystemCheckJobsWithResponse List check-schedule jobs (all orgs)
 	//
@@ -52025,6 +54682,199 @@ func (r UpdateChannelResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateChannelResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RetryAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetryAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetryAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetryAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryAuditStreamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SkipAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SkipAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SkipAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SkipAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SkipAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SkipAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SkipAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SkipAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SkipAuditStreamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TestAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChannelTestResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TestAuditStreamResult) GetJSON200() *ChannelTestResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r TestAuditStreamResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r TestAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r TestAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r TestAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r TestAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TestAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TestAuditStreamResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -56959,6 +59809,68 @@ func (r ExportEventsResult) ContentType() string {
 	return ""
 }
 
+type GetEvidenceIndexResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIndex
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON200() *EvidenceIndex {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIndexResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIndexResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIndexResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIndexResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIndexResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetEvidencePackResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -57015,6 +59927,337 @@ func (r GetEvidencePackResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetEvidencePackResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceAvailabilityResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceAvailabilityResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON200() *EvidenceAvailabilityResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceAvailabilityResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceAvailabilityResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceAvailabilityResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceAvailabilityResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceAvailabilityResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceChangesResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceChangesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON200() *EvidenceChangesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceChangesResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceChangesResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceChangesResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceChangesResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceChangesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceIncidentsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceIncidentsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON200() *EvidenceIncidentsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceIncidentsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceIncidentsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceIncidentsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceIncidentsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceIncidentsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetEvidenceInventoryResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceInventoryResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON200() *EvidenceInventoryResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetEvidenceInventoryResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetEvidenceInventoryResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEvidenceInventoryResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEvidenceInventoryResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetEvidenceInventoryResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListEvidenceTokensResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *EvidenceTokensResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON200() *EvidenceTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListEvidenceTokensResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListEvidenceTokensResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListEvidenceTokensResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListEvidenceTokensResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListEvidenceTokensResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -58626,6 +61869,199 @@ func (r ResolveA2AAgentCardResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ResolveA2AAgentCardResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetryAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetryAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetryAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetryAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetryAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetryAuditStreamViaIntegrationsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SkipAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SkipAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SkipAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SkipAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SkipAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SkipAuditStreamViaIntegrationsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TestAuditStreamViaIntegrationsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChannelTestResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON200() *ChannelTestResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r TestAuditStreamViaIntegrationsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r TestAuditStreamViaIntegrationsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r TestAuditStreamViaIntegrationsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TestAuditStreamViaIntegrationsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TestAuditStreamViaIntegrationsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -60628,6 +64064,75 @@ func (r RejectMembershipRequestResult) ContentType() string {
 	return ""
 }
 
+type GetMonitoringCoverageResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MonitoringCoverageReport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON200() *MonitoringCoverageReport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetMonitoringCoverageResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMonitoringCoverageResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMonitoringCoverageResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMonitoringCoverageResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMonitoringCoverageResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListNotificationsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -61661,6 +65166,283 @@ func (r SetOrgParameterResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SetOrgParameterResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPrivateRegionsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PrivateRegion `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON200() *struct {
+	Data []PrivateRegion `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListPrivateRegionsResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPrivateRegionsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPrivateRegionsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPrivateRegionsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPrivateRegionsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PrivateRegion
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Conflict
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON201() *PrivateRegion {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreatePrivateRegionResult) GetJSON409() *Conflict {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePrivateRegionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON200() *struct {
+	Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeletePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePrivateRegionResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdatePrivateRegionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PrivateRegion
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *ValidationError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON200() *PrivateRegion {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON400() *ValidationError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdatePrivateRegionResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdatePrivateRegionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdatePrivateRegionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdatePrivateRegionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdatePrivateRegionResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -67636,6 +71418,132 @@ func (r GetActivationFunnelResult) ContentType() string {
 	return ""
 }
 
+type ListSystemAuditStreamsResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []struct {
+			Categories []string                                          `json:"categories"`
+			Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+			// Status Delivery state, present while the stream is enabled.
+			Status AuditStreamStatus `json:"status"`
+		} `json:"data"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON200() *struct {
+	Data []struct {
+		Categories []string                                          `json:"categories"`
+		Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+		// Status Delivery state, present while the stream is enabled.
+		Status AuditStreamStatus `json:"status"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSystemAuditStreamsResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSystemAuditStreamsResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSystemAuditStreamsResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSystemAuditStreamsResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSystemAuditStreamsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RetrySystemAuditStreamResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RetrySystemAuditStreamResult) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RetrySystemAuditStreamResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RetrySystemAuditStreamResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RetrySystemAuditStreamResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RetrySystemAuditStreamResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListSystemCheckJobsResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -70953,6 +74861,51 @@ func (c *ClientWithResponses) UpdateChannelWithResponse(ctx context.Context, org
 	return ParseUpdateChannelResult(rsp)
 }
 
+// RetryAuditStreamWithResponse Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry (the `RetryAuditStream` operationId).
+func (c *ClientWithResponses) RetryAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamResult, error) {
+	rsp, err := c.RetryAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryAuditStreamResult(rsp)
+}
+
+// SkipAuditStreamWithResponse Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip (the `SkipAuditStream` operationId).
+func (c *ClientWithResponses) SkipAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamResult, error) {
+	rsp, err := c.SkipAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSkipAuditStreamResult(rsp)
+}
+
+// TestAuditStreamWithResponse Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/channels/{uid}/audit-stream/test (the `TestAuditStream` operationId).
+func (c *ClientWithResponses) TestAuditStreamWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamResult, error) {
+	rsp, err := c.TestAuditStream(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestAuditStreamResult(rsp)
+}
+
 // RotateChannelSecretWithResponse Rotate a webhook channel's signing secret
 //
 // Rotates the per-channel signing secret (webhook channels only). The current secret becomes the previous one (valid for a 24 h grace window) and a fresh secret is generated. Returns 400 for non-webhook channels.
@@ -72563,9 +76516,24 @@ func (c *ClientWithResponses) ExportEventsWithResponse(ctx context.Context, org 
 	return ParseExportEventsResult(rsp)
 }
 
+// GetEvidenceIndexWithResponse Evidence API index
+//
+// Org admin only. Lists the resources of the evidence API with their URLs, the audit log retention and the server version. Readable with a session, an admin personal access token or a read-only evidence token (a PAT created with `scopes: ["evidence:read"]`, which reaches only the evidence API and works while its creator is an admin of the organization). Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence (the `GetEvidenceIndex` operationId).
+func (c *ClientWithResponses) GetEvidenceIndexWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceIndexResult, error) {
+	rsp, err := c.GetEvidenceIndex(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIndexResult(rsp)
+}
+
 // GetEvidencePackWithResponse Download the evidence pack of a period
 //
-// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv` and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
+// Org admin only. Streams a zip with what an auditor asks for over a period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16, A.8.32): `README.html`, `availability.html`, `incidents.csv`, `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`, `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other file. `from` is inclusive and `to` exclusive (clamped to now), at most 366 days apart. Check targets are sanitized (userinfo removed, query values replaced with `REDACTED`) and configs are never included. The inventory and the access review are a snapshot at generation time. Generating a pack is recorded as an `org.evidence_pack.generated` event with the file hashes. Exempt from the request timeout; a failure after the first byte aborts the response and the manifest is then missing.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -72576,6 +76544,81 @@ func (c *ClientWithResponses) GetEvidencePackWithResponse(ctx context.Context, o
 		return nil, err
 	}
 	return ParseGetEvidencePackResult(rsp)
+}
+
+// GetEvidenceAvailabilityWithResponse Evidence API, availability and SLO attainment of a period
+//
+// Org admin only. The per-check table and the SLO table of `availability.html` of the evidence pack, as JSON, from the same report builder. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/availability (the `GetEvidenceAvailability` operationId).
+func (c *ClientWithResponses) GetEvidenceAvailabilityWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceAvailabilityParams, reqEditors ...RequestEditorFn) (*GetEvidenceAvailabilityResult, error) {
+	rsp, err := c.GetEvidenceAvailability(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceAvailabilityResult(rsp)
+}
+
+// GetEvidenceChangesWithResponse Evidence API, changes of a period
+//
+// Org admin only. The rows of `changes.csv` of the evidence pack, as JSON: the check versions created in the period, then the maintenance windows overlapping it. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/changes (the `GetEvidenceChanges` operationId).
+func (c *ClientWithResponses) GetEvidenceChangesWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceChangesParams, reqEditors ...RequestEditorFn) (*GetEvidenceChangesResult, error) {
+	rsp, err := c.GetEvidenceChanges(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceChangesResult(rsp)
+}
+
+// GetEvidenceIncidentsWithResponse Evidence API, incidents of a period
+//
+// Org admin only. The rows of `incidents.csv` of the evidence pack, as JSON, oldest first, paginated, with a `summary` of the whole period (count, median and p90 time to acknowledge and to resolve). Post-mortems are not served here. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/incidents (the `GetEvidenceIncidents` operationId).
+func (c *ClientWithResponses) GetEvidenceIncidentsWithResponse(ctx context.Context, org OrgPath, params *GetEvidenceIncidentsParams, reqEditors ...RequestEditorFn) (*GetEvidenceIncidentsResult, error) {
+	rsp, err := c.GetEvidenceIncidents(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceIncidentsResult(rsp)
+}
+
+// GetEvidenceInventoryWithResponse Evidence API, check inventory
+//
+// Org admin only. The rows of `inventory.csv` of the evidence pack, as JSON: every check as it is now, with its sanitized target (userinfo removed, query values replaced with `REDACTED`), never its configuration, plus the effective routing of each enabled check from the monitoring coverage. Reading records no audit event.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/inventory (the `GetEvidenceInventory` operationId).
+func (c *ClientWithResponses) GetEvidenceInventoryWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*GetEvidenceInventoryResult, error) {
+	rsp, err := c.GetEvidenceInventory(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEvidenceInventoryResult(rsp)
+}
+
+// ListEvidenceTokensWithResponse List the organization's evidence tokens
+//
+// Org admin only. The live evidence tokens of every member of the organization (name, owner, created, last used, expiry), metadata only, never a token value. Not readable with an evidence token.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/evidence/tokens (the `ListEvidenceTokens` operationId).
+func (c *ClientWithResponses) ListEvidenceTokensWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListEvidenceTokensResult, error) {
+	rsp, err := c.ListEvidenceTokens(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListEvidenceTokensResult(rsp)
 }
 
 // ExportManifestWithResponse Export every kind as one manifest
@@ -73063,6 +77106,51 @@ func (c *ClientWithResponses) ResolveA2AAgentCardWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseResolveA2AAgentCardResult(rsp)
+}
+
+// RetryAuditStreamViaIntegrationsWithResponse Retry the audit stream now
+//
+// Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry (the `RetryAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) RetryAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*RetryAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.RetryAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetryAuditStreamViaIntegrationsResult(rsp)
+}
+
+// SkipAuditStreamViaIntegrationsWithResponse Skip the backlog of the audit stream
+//
+// Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip (the `SkipAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) SkipAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*SkipAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.SkipAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSkipAuditStreamViaIntegrationsResult(rsp)
+}
+
+// TestAuditStreamViaIntegrationsWithResponse Send a synthetic audit event through the audit stream
+//
+// Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test (the `TestAuditStreamViaIntegrations` operationId).
+func (c *ClientWithResponses) TestAuditStreamViaIntegrationsWithResponse(ctx context.Context, org OrgPath, uid ChannelUidPath, reqEditors ...RequestEditorFn) (*TestAuditStreamViaIntegrationsResult, error) {
+	rsp, err := c.TestAuditStreamViaIntegrations(ctx, org, uid, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTestAuditStreamViaIntegrationsResult(rsp)
 }
 
 // ListIntegrationIdentitiesWithResponse List member identity mappings for an integration
@@ -73708,6 +77796,21 @@ func (c *ClientWithResponses) RejectMembershipRequestWithResponse(ctx context.Co
 	return ParseRejectMembershipRequestResult(rsp)
 }
 
+// GetMonitoringCoverageWithResponse Monitoring coverage report
+//
+// Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16). Four sections. As of now (a snapshot): `checks`, the routing of every enabled check (`paged` when its effective policy reaches a person, `channel_only` when nobody is paged but a channel gets the alert, `none` when nobody is alerted); `policies`, the gaps of every live escalation policy; `members`, whether a policy reaches each member (channel types only, never a contact value). Over the period: `disabledChecks`, how long each check stayed disabled, read from its versions (only the last 100 are kept per check: `historyTruncated` marks a check whose time before its oldest kept version is not counted; a check deleted during the period is not listed). `from`, `to` and `timezone` follow the evidence pack (366 days at most, `to` clamped to now) and default to the last 90 days. `section` returns the period, the summary and that one list. `format=csv` returns the whole report as the `coverage.csv` file of the evidence pack, byte for byte. Reading the report is not an audit event. Admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/monitoring-coverage (the `GetMonitoringCoverage` operationId).
+func (c *ClientWithResponses) GetMonitoringCoverageWithResponse(ctx context.Context, org OrgPath, params *GetMonitoringCoverageParams, reqEditors ...RequestEditorFn) (*GetMonitoringCoverageResult, error) {
+	rsp, err := c.GetMonitoringCoverage(ctx, org, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMonitoringCoverageResult(rsp)
+}
+
 // ListNotificationsWithResponse List notification deliveries by connection
 //
 // Lists notification delivery audit rows for the org, filtered by a connection (channel). `connectionUid` is required.
@@ -74004,6 +78107,96 @@ func (c *ClientWithResponses) SetOrgParameterWithResponse(ctx context.Context, o
 		return nil, err
 	}
 	return ParseSetOrgParameterResult(rsp)
+}
+
+// ListPrivateRegionsWithResponse List the private regions of the organization
+//
+// Org admin only. Every private region (private location) of the organization, with the agents that serve it and its state. Checks target a private region as `@<slug>` in their regions.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/orgs/{org}/private-regions (the `ListPrivateRegions` operationId).
+func (c *ClientWithResponses) ListPrivateRegionsWithResponse(ctx context.Context, org OrgPath, reqEditors ...RequestEditorFn) (*ListPrivateRegionsResult, error) {
+	rsp, err := c.ListPrivateRegions(ctx, org, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPrivateRegionsResult(rsp)
+}
+
+// CreatePrivateRegionWithBodyWithResponse Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *ClientWithResponses) CreatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error) {
+	rsp, err := c.CreatePrivateRegionWithBody(ctx, org, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePrivateRegionResult(rsp)
+}
+
+// CreatePrivateRegionWithResponse Create a private region
+//
+// Org admin only. Creates an empty private region: agents enrolled into it then run the checks that target `@<slug>`. Counts against the maxDeportedAgents entitlement only when agents enroll.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/orgs/{org}/private-regions (the `CreatePrivateRegion` operationId).
+func (c *ClientWithResponses) CreatePrivateRegionWithResponse(ctx context.Context, org OrgPath, body CreatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePrivateRegionResult, error) {
+	rsp, err := c.CreatePrivateRegion(ctx, org, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePrivateRegionResult(rsp)
+}
+
+// DeletePrivateRegionWithResponse Delete a private region
+//
+// Org admin only. Deletes the private region and its region key.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/v1/orgs/{org}/private-regions/{slug} (the `DeletePrivateRegion` operationId).
+func (c *ClientWithResponses) DeletePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, reqEditors ...RequestEditorFn) (*DeletePrivateRegionResult, error) {
+	rsp, err := c.DeletePrivateRegion(ctx, org, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePrivateRegionResult(rsp)
+}
+
+// UpdatePrivateRegionWithBodyWithResponse Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *ClientWithResponses) UpdatePrivateRegionWithBodyWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error) {
+	rsp, err := c.UpdatePrivateRegionWithBody(ctx, org, slug, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePrivateRegionResult(rsp)
+}
+
+// UpdatePrivateRegionWithResponse Rename a private region
+//
+// Org admin only. Changes the display name or emoji. The slug, which checks reference, cannot change. Omitted fields are left unchanged.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/v1/orgs/{org}/private-regions/{slug} (the `UpdatePrivateRegion` operationId).
+func (c *ClientWithResponses) UpdatePrivateRegionWithResponse(ctx context.Context, org OrgPath, slug PrivateRegionSlugPath, body UpdatePrivateRegionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePrivateRegionResult, error) {
+	rsp, err := c.UpdatePrivateRegion(ctx, org, slug, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdatePrivateRegionResult(rsp)
 }
 
 // ListRegionsWithResponse List regions available to an organization
@@ -76038,6 +80231,36 @@ func (c *ClientWithResponses) GetActivationFunnelWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetActivationFunnelResult(rsp)
+}
+
+// ListSystemAuditStreamsWithResponse List the server-wide audit streams
+//
+// One item per server-wide audit stream enabled by the environment (`SP_OTEL_AUDIT_ENABLED`, `SP_AUDIT_SYSLOG_HOST`): its sink, its categories and its delivery state. No secret and no certificate content. Super-admin only.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/v1/system/audit-streams (the `ListSystemAuditStreams` operationId).
+func (c *ClientWithResponses) ListSystemAuditStreamsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListSystemAuditStreamsResult, error) {
+	rsp, err := c.ListSystemAuditStreams(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSystemAuditStreamsResult(rsp)
+}
+
+// RetrySystemAuditStreamWithResponse Retry a server-wide audit stream now
+//
+// Makes the stream due now instead of at its backoff. Super-admin only; 404 when no server-wide stream of that sink is enabled.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/v1/system/audit-streams/{sink}/retry (the `RetrySystemAuditStream` operationId).
+func (c *ClientWithResponses) RetrySystemAuditStreamWithResponse(ctx context.Context, sink RetrySystemAuditStreamParamsSink, reqEditors ...RequestEditorFn) (*RetrySystemAuditStreamResult, error) {
+	rsp, err := c.RetrySystemAuditStream(ctx, sink, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRetrySystemAuditStreamResult(rsp)
 }
 
 // ListSystemCheckJobsWithResponse List check-schedule jobs (all orgs)
@@ -79155,6 +83378,160 @@ func ParseUpdateChannelResult(rsp *http.Response) (*UpdateChannelResult, error) 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Channel
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryAuditStreamResult parses an HTTP response from a RetryAuditStreamWithResponse call
+func ParseRetryAuditStreamResult(rsp *http.Response) (*RetryAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSkipAuditStreamResult parses an HTTP response from a SkipAuditStreamWithResponse call
+func ParseSkipAuditStreamResult(rsp *http.Response) (*SkipAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SkipAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTestAuditStreamResult parses an HTTP response from a TestAuditStreamWithResponse call
+func ParseTestAuditStreamResult(rsp *http.Response) (*TestAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChannelTestResult
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -82864,6 +87241,53 @@ func ParseExportEventsResult(rsp *http.Response) (*ExportEventsResult, error) {
 	return response, nil
 }
 
+// ParseGetEvidenceIndexResult parses an HTTP response from a GetEvidenceIndexWithResponse call
+func ParseGetEvidenceIndexResult(rsp *http.Response) (*GetEvidenceIndexResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIndexResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIndex
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetEvidencePackResult parses an HTTP response from a GetEvidencePackWithResponse call
 func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -82884,6 +87308,262 @@ func ParseGetEvidencePackResult(rsp *http.Response) (*GetEvidencePackResult, err
 			return nil, err
 		}
 		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceAvailabilityResult parses an HTTP response from a GetEvidenceAvailabilityWithResponse call
+func ParseGetEvidenceAvailabilityResult(rsp *http.Response) (*GetEvidenceAvailabilityResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceAvailabilityResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceAvailabilityResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceChangesResult parses an HTTP response from a GetEvidenceChangesWithResponse call
+func ParseGetEvidenceChangesResult(rsp *http.Response) (*GetEvidenceChangesResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceChangesResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceChangesResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceIncidentsResult parses an HTTP response from a GetEvidenceIncidentsWithResponse call
+func ParseGetEvidenceIncidentsResult(rsp *http.Response) (*GetEvidenceIncidentsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceIncidentsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceIncidentsResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEvidenceInventoryResult parses an HTTP response from a GetEvidenceInventoryWithResponse call
+func ParseGetEvidenceInventoryResult(rsp *http.Response) (*GetEvidenceInventoryResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEvidenceInventoryResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceInventoryResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListEvidenceTokensResult parses an HTTP response from a ListEvidenceTokensWithResponse call
+func ParseListEvidenceTokensResult(rsp *http.Response) (*ListEvidenceTokensResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListEvidenceTokensResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EvidenceTokensResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized
@@ -84080,6 +88760,160 @@ func ParseResolveA2AAgentCardResult(rsp *http.Response) (*ResolveA2AAgentCardRes
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetryAuditStreamViaIntegrationsResult parses an HTTP response from a RetryAuditStreamViaIntegrationsWithResponse call
+func ParseRetryAuditStreamViaIntegrationsResult(rsp *http.Response) (*RetryAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetryAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSkipAuditStreamViaIntegrationsResult parses an HTTP response from a SkipAuditStreamViaIntegrationsWithResponse call
+func ParseSkipAuditStreamViaIntegrationsResult(rsp *http.Response) (*SkipAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SkipAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTestAuditStreamViaIntegrationsResult parses an HTTP response from a TestAuditStreamViaIntegrationsWithResponse call
+func ParseTestAuditStreamViaIntegrationsResult(rsp *http.Response) (*TestAuditStreamViaIntegrationsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TestAuditStreamViaIntegrationsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChannelTestResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
@@ -85615,6 +90449,63 @@ func ParseRejectMembershipRequestResult(rsp *http.Response) (*RejectMembershipRe
 	return response, nil
 }
 
+// ParseGetMonitoringCoverageResult parses an HTTP response from a GetMonitoringCoverageWithResponse call
+func ParseGetMonitoringCoverageResult(rsp *http.Response) (*GetMonitoringCoverageResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMonitoringCoverageResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MonitoringCoverageReport
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case rsp.StatusCode == 200:
+		// Content-type (text/csv) unsupported
+
+	}
+
+	return response, nil
+}
+
 // ParseListNotificationsResult parses an HTTP response from a ListNotificationsWithResponse call
 func ParseListNotificationsResult(rsp *http.Response) (*ListNotificationsResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -86358,6 +91249,219 @@ func ParseSetOrgParameterResult(rsp *http.Response) (*SetOrgParameterResult, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest OrgParameter
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPrivateRegionsResult parses an HTTP response from a ListPrivateRegionsWithResponse call
+func ParseListPrivateRegionsResult(rsp *http.Response) (*ListPrivateRegionsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPrivateRegionsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PrivateRegion `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePrivateRegionResult parses an HTTP response from a CreatePrivateRegionWithResponse call
+func ParseCreatePrivateRegionResult(rsp *http.Response) (*CreatePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PrivateRegion
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ValidationError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePrivateRegionResult parses an HTTP response from a DeletePrivateRegionWithResponse call
+func ParseDeletePrivateRegionResult(rsp *http.Response) (*DeletePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Status *DeletePrivateRegion200JSONResponseBodyStatus `json:"status,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdatePrivateRegionResult parses an HTTP response from a UpdatePrivateRegionWithResponse call
+func ParseUpdatePrivateRegionResult(rsp *http.Response) (*UpdatePrivateRegionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdatePrivateRegionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PrivateRegion
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -90892,6 +95996,97 @@ func ParseGetActivationFunnelResult(rsp *http.Response) (*GetActivationFunnelRes
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSystemAuditStreamsResult parses an HTTP response from a ListSystemAuditStreamsWithResponse call
+func ParseListSystemAuditStreamsResult(rsp *http.Response) (*ListSystemAuditStreamsResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSystemAuditStreamsResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []struct {
+				Categories []string                                          `json:"categories"`
+				Sink       ListSystemAuditStreams200JSONResponseBodyDataSink `json:"sink"`
+
+				// Status Delivery state, present while the stream is enabled.
+				Status AuditStreamStatus `json:"status"`
+			} `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRetrySystemAuditStreamResult parses an HTTP response from a RetrySystemAuditStreamWithResponse call
+func ParseRetrySystemAuditStreamResult(rsp *http.Response) (*RetrySystemAuditStreamResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RetrySystemAuditStreamResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

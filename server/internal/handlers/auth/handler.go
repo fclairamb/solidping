@@ -482,6 +482,14 @@ func (h *Handler) CreateToken(writer http.ResponseWriter, req *http.Request) err
 
 	resp, err := h.svc.CreatePAT(req.Context(), orgSlug, claims.UserUID, createReq)
 	if err != nil {
+		switch {
+		case errors.Is(err, ErrInvalidScope):
+			return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
+		case errors.Is(err, ErrEvidenceTokenForbidden):
+			return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden,
+				ErrEvidenceTokenForbidden.Error(), err)
+		}
+
 		return h.handleTokenError(writer, req, err, http.StatusNotFound)
 	}
 
@@ -1279,6 +1287,14 @@ func (h *Handler) UpdateOrgSettings(writer http.ResponseWriter, req *http.Reques
 		})
 	}
 
+	// The audit retention is the one owner-only field (spec 2026-12-16-32):
+	// the length of the trail that records the admins sits one level up. A
+	// request carrying it from a non-owner changes nothing at all.
+	if updateReq.AuditRetentionDays != nil && !claims.HasOrgRole(models.MemberRoleOwner) {
+		return h.WriteErrorErr(writer, req, http.StatusForbidden, base.ErrorCodeForbidden,
+			ErrAuditRetentionOwnerOnly.Error(), ErrAuditRetentionOwnerOnly)
+	}
+
 	resp, err := h.svc.UpdateOrgSettings(req.Context(), orgSlug, updateReq)
 	if err != nil {
 		return h.writeUpdateOrgSettingsError(writer, req, err)
@@ -1330,6 +1346,16 @@ func (h *Handler) writeUpdateOrgSettingsError(writer http.ResponseWriter, req *h
 			Code:  string(base.ErrorCodeValidationError),
 			Fields: []base.ValidationErrorField{
 				{Name: "browserSealingMode", Message: err.Error()},
+			},
+		})
+	}
+
+	if errors.Is(err, ErrInvalidAuditRetention) {
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title: "Invalid audit log retention",
+			Code:  string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{
+				{Name: "auditRetentionDays", Message: err.Error()},
 			},
 		})
 	}

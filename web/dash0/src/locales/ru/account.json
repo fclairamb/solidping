@@ -132,7 +132,12 @@
     "expiry30days": "30 дней",
     "expiry90days": "90 дней",
     "expiry1year": "1 год",
-    "expiryNone": "Без срока действия"
+    "expiryNone": "Без срока действия",
+    "type": "Тип токена",
+    "typeColumn": "Тип",
+    "typeFull": "Полный доступ (ваша роль)",
+    "typeEvidence": "Доказательства, только чтение",
+    "typeEvidenceHint": "Читает API доказательств этой организации и больше ничего. Работает, пока вы администратор этой организации."
   },
   "sessions": {
     "title": "Сессии",
@@ -174,13 +179,11 @@
     "failedRevoke": "Не удалось отозвать сессию",
     "signOutOthers": "Завершить другие сессии",
     "signOutOthersTitle": "Завершить другие сессии?",
-    "signOutOthersDescription": "Будет завершена {{count}} другая сессия, но сессия на этом устройстве останется активной.",
     "signOutOthersDescription_one": "Будет завершена {{count}} другая сессия, но сессия на этом устройстве останется активной.",
     "signOutOthersDescription_few": "Будут завершены {{count}} другие сессии, но сессия на этом устройстве останется активной.",
     "signOutOthersDescription_many": "Будут завершены {{count}} других сессий, но сессия на этом устройстве останется активной.",
     "signOutOthersDescription_other": "Будут завершены {{count}} другой сессии, но сессия на этом устройстве останется активной.",
     "signOutOthersConfirm": "Завершить другие",
-    "signOutOthersSuccess": "Завершена {{count}} другая сессия",
     "signOutOthersSuccess_one": "Завершена {{count}} другая сессия",
     "signOutOthersSuccess_few": "Завершены {{count}} другие сессии",
     "signOutOthersSuccess_many": "Завершены {{count}} других сессий",

@@ -25,6 +25,7 @@ const (
 	labelMessageType  = "type"
 	labelListener     = "listener"
 	labelChannel      = "channel"
+	labelSink         = "sink"
 	labelEvent        = "event"
 	labelContactType  = "contact_type"
 	labelDetector     = "detector"
@@ -876,6 +877,36 @@ var (
 		[]string{labelChannel},
 	)
 
+	// AuditStreamEventsDelivered counts the audit events receivers accepted
+	// from audit streams, by sink type (spec 2026-12-16-02). No org or
+	// integration label: the cardinality would follow the customer count.
+	AuditStreamEventsDelivered = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "solidping_audit_stream_events_delivered_total",
+			Help: "Audit events accepted by the receivers of audit streams, by sink type.",
+		},
+		[]string{labelSink},
+	)
+
+	// AuditStreamDeliveryFailures counts failed audit stream delivery
+	// attempts, by sink type.
+	AuditStreamDeliveryFailures = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "solidping_audit_stream_delivery_failures_total",
+			Help: "Failed audit stream delivery attempts, by sink type.",
+		},
+		[]string{labelSink},
+	)
+
+	// AuditStreamFailing is the number of enabled audit streams whose last
+	// attempt failed. Written by the audit stream sweep every 30 s.
+	AuditStreamFailing = prometheus.NewGauge(
+		prometheus.GaugeOpts{
+			Name: "solidping_audit_stream_failing",
+			Help: "Enabled audit streams with a failure since their last success. Written by the audit stream sweep.",
+		},
+	)
+
 	allCollectors = []prometheus.Collector{
 		SupportCapture, SupportMirror, SupportDMUnavailable, OrgProviderLinksDangling,
 		OperatorNotice,
@@ -903,6 +934,7 @@ var (
 		StatusPageMemoHits, StatusPageMemoMisses, StatusPageMemoSingleflightShared,
 		AgentWSConnStale, AgentWSConnClosed, AgentWSReconnects,
 		AgentLegacySignatureRequests,
+		AuditStreamEventsDelivered, AuditStreamDeliveryFailures, AuditStreamFailing,
 		BrokerConnections, BrokerConnectionsOpened, BrokerSignals, BrokerMessages, BrokerTakeovers,
 		RegionCheckCapacity,
 		RegionCheckPeakBusy,

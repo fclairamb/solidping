@@ -7,6 +7,10 @@ import { ShortcutsList } from "@/components/shortcuts-help";
 import { asTranslateFn } from "@/lib/i18n-types";
 import { useMemo, useState } from "react";
 import { Chip } from "@/components/ui/chip";
+import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";
+import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";
+import type { WebhookHeaderRow } from "@/lib/webhook-headers";
+import type { AuditStreamFormValue } from "@/lib/audit-stream";
 import { Kbd } from "@/components/ui/kbd";
 import { HttpTimingCard } from "@/components/checks/http-timing-card";
 import { SecretEncryptionPanel } from "@/components/checks/secret-encryption";
@@ -141,6 +145,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { CouldNotRunBadge, SampleBadge, SamplesNotice } from "@/components/checks/sample";
 import { CheckRateLimitBanner } from "@/components/shared/check-rate-limit-banner";
 import { StalePublicationsBanner } from "@/components/shared/stale-publications-banner";
 import {
@@ -3388,6 +3393,16 @@ function FormsSection() {
         />
 
         <ExampleRow
+          preview={<WebhookHeadersEditorExample />}
+          importLine={`import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";\nimport { headerRowsFromSettings, splitHeaderRows } from "@/lib/webhook-headers";\n\nconst [rows, setRows] = useState(headerRowsFromSettings(settings, integration.secretHeaderNames));\n\n<WebhookHeadersEditor rows={rows} onChange={setRows} />\n\n{/* A row with "Secret" goes to settings.secretHeaders, the others to settings.headers.\n    A stored secret shows its name and a pill, never its value; splitHeaderRows\n    leaves the secrets out while they are untouched. */}`}
+        />
+
+        <ExampleRow
+          preview={<AuditStreamPanelExample />}
+          importLine={`import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";\n\n<AuditStreamPanel\n  type={integration.type}          // renders nothing for a type that cannot stream\n  value={auditStream}              // { enabled, categories }\n  onChange={setAuditStream}\n  savedEnabled={integration.auditStream?.enabled}  // turning off then asks in the page\n/>`}
+        />
+
+        <ExampleRow
           preview={<KeyValueRowsExample />}
           importLine={`import { KeyValueRows } from "@/components/ui/key-value-rows";\n\nconst [rows, setRows] = useState<KeyValueRow[]>([]);\n\n<KeyValueRows\n  rows={rows}\n  onChange={setRows}\n  addLabel="Add header"\n  keyPlaceholder="Header-Name"\n  valuePlaceholder="value"\n  removeLabel={(key) => \`Remove \${key}\`}\n  testIdPrefix="request-header"\n/>\n\n{/* secretValues renders the value inputs as password fields */}`}
         />
@@ -3757,6 +3772,30 @@ function KeyValueRowsExample() {
         horizontally on a phone. Pass <code>secretValues</code> for masked
         values.
       </p>
+    </div>
+  );
+}
+
+// WebhookHeadersEditorExample: a plain header, a stored secret (name and pill
+// only) and the "Secret" box a credential-looking name pre-checks.
+function WebhookHeadersEditorExample() {
+  const [rows, setRows] = useState<WebhookHeaderRow[]>([
+    { name: "X-Tenant", value: "acme", secret: false, stored: false },
+    { name: "Authorization", value: "", secret: true, stored: true },
+  ]);
+  return (
+    <div className="w-full max-w-xl">
+      <WebhookHeadersEditor rows={rows} onChange={setRows} />
+    </div>
+  );
+}
+
+// AuditStreamPanelExample: the "Audit events" section of an integration form.
+function AuditStreamPanelExample() {
+  const [value, setValue] = useState<AuditStreamFormValue>({ enabled: false, categories: [] });
+  return (
+    <div className="w-full max-w-xl">
+      <AuditStreamPanel type="webhook" value={value} onChange={setValue} />
     </div>
   );
 }
@@ -5091,6 +5130,38 @@ function FeedbackSection() {
             </div>
           }
           importLine={`import { StalePublicationsBanner } from "@/components/shared/stale-publications-banner";`}
+        />
+
+        <h3 className="text-sm font-medium">Notice with two actions</h3>
+        <p className="text-sm text-muted-foreground">
+          A default (informational) Alert that explains a state and offers its
+          two ways out, side by side, as small outline buttons, with a link
+          that narrows the page to what it is about. Here, the first-boot
+          sample checks (spec 2026-12-16-22): &ldquo;Remove the samples&rdquo; opens
+          the bulk delete without the typed count, &ldquo;Keep them&rdquo; acts at
+          once since nothing is lost. A paused sample is never red: it reads
+          &ldquo;Could not run here&rdquo; in an outline badge, and every sample row
+          carries the secondary &ldquo;Sample&rdquo; badge.
+        </p>
+        <ExampleRow
+          preview={
+            <div className="flex w-full max-w-md flex-col gap-2" data-testid="design-ref-samples-notice">
+              <SamplesNotice
+                count={11}
+                paused={2}
+                filterActive={false}
+                canManage
+                onToggleFilter={() => {}}
+                onRemove={() => {}}
+                onKeep={() => {}}
+              />
+              <div className="flex flex-wrap gap-2">
+                <SampleBadge />
+                <CouldNotRunBadge />
+              </div>
+            </div>
+          }
+          importLine={`import { CouldNotRunBadge, SampleBadge, SamplesNotice } from "@/components/checks/sample";`}
         />
 
         <h3 className="text-sm font-medium">Region outage banner</h3>

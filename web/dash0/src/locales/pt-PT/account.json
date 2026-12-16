@@ -132,7 +132,12 @@
     "expiry30days": "30 dias",
     "expiry90days": "90 dias",
     "expiry1year": "1 ano",
-    "expiryNone": "Sem expiração"
+    "expiryNone": "Sem expiração",
+    "type": "Tipo de token",
+    "typeColumn": "Tipo",
+    "typeFull": "Acesso total (a sua função)",
+    "typeEvidence": "Evidências, apenas leitura",
+    "typeEvidenceHint": "Lê a API de evidências desta organização e nada mais. Funciona enquanto for administrador desta organização."
   },
   "sessions": {
     "title": "Sessões",
@@ -174,10 +179,10 @@
     "failedRevoke": "Não foi possível revogar a sessão",
     "signOutOthers": "Terminar as outras sessões",
     "signOutOthersTitle": "Terminar as outras sessões?",
-    "signOutOthersDescription": "Isto terminará {{count}} outra sessão, mas manterá a sua sessão neste dispositivo ativa.",
+    "signOutOthersDescription_one": "Isto terminará {{count}} outra sessão, mas manterá a sua sessão neste dispositivo ativa.",
     "signOutOthersDescription_other": "Isto terminará {{count}} outras sessões, mas manterá a sua sessão neste dispositivo ativa.",
     "signOutOthersConfirm": "Terminar as outras",
-    "signOutOthersSuccess": "Terminada {{count}} outra sessão",
+    "signOutOthersSuccess_one": "Terminada {{count}} outra sessão",
     "signOutOthersSuccess_other": "Terminadas {{count}} outras sessões",
     "failedSignOutOthers": "Não foi possível terminar as outras sessões"
   },

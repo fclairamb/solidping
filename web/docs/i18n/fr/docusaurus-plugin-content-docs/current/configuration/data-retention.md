@@ -90,6 +90,7 @@ Les résultats de surveillance ne sont pas la seule chose que SolidPing garde à
 | Données | Conservation par défaut | Réglage |
 |---|---|---|
 | Événements d'audit | 365 jours (`0` conserve pour toujours) | `SP_AUDIT_RETENTION_DAYS` / `audit.retention_days` |
+| Événements d'audit, rétention la plus longue qu'un propriétaire d'organisation peut choisir (depuis la v0.70) | 1095 jours | `SP_AUDIT_RETENTION_MAX_DAYS` / `audit.retention_max_days` |
 | Conversations et messages de la boîte de réception support (fermées uniquement) | 365 jours | `SP_SUPPORT_RETENTION_DAYS` / `support.retention_days` |
 
 La [boîte de réception support](../features/support-inbox.md) est celle qui stocke des

@@ -147,6 +147,24 @@
       "private": "Privada",
       "offline": "Sin conexión",
       "existingChecks": "Las comprobaciones existentes conservan sus regiones: cámbialas en cada comprobación."
+    },
+    "auditRetention": {
+      "title": "Retención del registro de auditoría",
+      "description": "El servidor conserva los eventos de auditoría {{days}} días. Puede conservar los suyos más tiempo, hasta {{max}} días.",
+      "forever": "Los eventos de auditoría se conservan para siempre en este servidor.",
+      "fixed": "Este servidor no permite una retención más larga. Los eventos de auditoría se conservan {{days}} días.",
+      "current_one": "Los eventos de auditoría de esta organización se conservan {{count}} día.",
+      "current_other": "Los eventos de auditoría de esta organización se conservan {{count}} días.",
+      "ownerOnly": "Solo un propietario puede cambiar la retención del registro de auditoría.",
+      "label": "Retención en días",
+      "years_one": "{{count}} año",
+      "years_other": "{{count}} años",
+      "range": "Entre {{min}} y {{max}} días. Aumentarla no recupera los eventos ya eliminados.",
+      "save": "Guardar la retención",
+      "confirmTitle": "¿Eliminar los eventos de auditoría más antiguos?",
+      "confirmDescription": "Con la retención más corta, los eventos de auditoría anteriores al {{date}} se eliminarán en la próxima limpieza diaria. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Acortar la retención"
     }
   },
   "usage": {
@@ -783,7 +801,79 @@
       "changes": "Versiones de los checks con su origen y ventanas de mantenimiento.",
       "inventory": "Los checks como están ahora: destino sin credenciales, intervalo, regiones, etiquetas, enrutamiento de alertas.",
       "accessReview": "La revisión de accesos como está ahora, con la fecha y el autor de la última completada.",
+      "coverage": "Cobertura de la monitorización: cómo se enruta cada check activo, los huecos de cada política de escalado y los miembros a los que no llega ninguna política (a día de hoy), y los checks desactivados durante el periodo.",
       "manifest": "Periodo, autor, versión del producto y SHA-256 de cada archivo."
+    },
+    "coverage": {
+      "title": "Cobertura de la monitorización",
+      "subtitle": "Qué checks no alertarían a nadie. El enrutamiento, las políticas de escalado y los miembros son los de ahora; los checks desactivados cubren el periodo.",
+      "downloadCsv": "Descargar CSV",
+      "loadFailed": "No se pudo cargar el informe de cobertura.",
+      "allClear": "Cada check activo llega a una persona y cada política de escalado tiene a alguien a quien avisar.",
+      "tiles": {
+        "unrouted": "Checks que no alertan a nadie",
+        "unroutedSub": "de {{total}} checks activos",
+        "policies": "Políticas con huecos",
+        "policiesSub": "de {{total}} políticas de escalado",
+        "members": "Miembros a los que no llega ninguna política",
+        "membersSub": "de {{total}} miembros",
+        "disabled": "Checks desactivados en el periodo",
+        "disabledSub": "{{duration}} desactivados en total"
+      },
+      "noPolicy": {
+        "title": "Esta organización no tiene ninguna política de escalado",
+        "body": "Así que ninguno de sus checks avisa a nadie.",
+        "link": "Crear una política de escalado"
+      },
+      "lists": {
+        "unrouted": "Checks que no alertan a nadie",
+        "channelOnly": "Checks que solo publican en un canal",
+        "channelOnlyHelp": "Se informa a un canal, no se avisa a nadie.",
+        "policies": "Huecos de las políticas de escalado",
+        "members": "Miembros a los que no llega ninguna política",
+        "disabled": "Checks desactivados en el periodo",
+        "empty": "Nada que señalar."
+      },
+      "showAll": "Mostrar todo ({{total}})",
+      "channels": "Canales: {{channels}}",
+      "unused": "Sin uso",
+      "timeOff": "{{duration}} desactivado",
+      "stillDisabled": "Sigue desactivado",
+      "untilEnd": "fin del periodo",
+      "disabledBy": "desactivado por {{actor}}",
+      "enabledBy": "activado por {{actor}}",
+      "disabledBeforePeriod": "desactivado antes del periodo",
+      "historyTruncated": "El historial anterior al {{date}} no está disponible",
+      "reason": {
+        "no_policy": "Sin política de escalado",
+        "policy_reaches_nobody": "Su política no llega a nadie: {{policy}}",
+        "policy_reaches_no_person": "Su política solo llega a un canal, a ninguna persona: {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "La política no tiene ningún paso",
+        "empty_step": "El paso {{step}} no tiene destino",
+        "user_gone": "El paso {{step}} apunta a un usuario eliminado o que dejó la organización",
+        "schedule_gone": "El paso {{step}} apunta a un calendario eliminado",
+        "schedule_empty": "El paso {{step}} apunta a un calendario sin nadie",
+        "schedule_not_started": "El paso {{step}} apunta a un calendario que aún no ha empezado",
+        "integration_off": "El paso {{step}} apunta a una conexión eliminada o desactivada",
+        "severity_skips_people": "El paso {{step}} omite a sus personas: su severidad no tiene canal personal"
+      }
+    },
+    "retentionWarning": "Parte del registro de auditoría de este periodo ya se ha eliminado: los eventos de auditoría se conservan {{days}} días, no queda nada anterior al {{date}}. El paquete lo indicará.",
+    "evidenceApi": {
+      "title": "Recopilar evidencias automáticamente",
+      "description": "Un token de evidencias de solo lectura permite a un script o a una plataforma de cumplimiento leer en JSON las evidencias de esta organización: checks, incidentes, cambios, disponibilidad, revisión de accesos y registro de auditoría. No lee nada más y funciona mientras su creador sea administrador de esta organización.",
+      "createToken": "Crear un token de evidencias",
+      "docs": "Documentación de la API de evidencias",
+      "name": "Nombre",
+      "owner": "Propietario",
+      "created": "Creado",
+      "lastUsed": "Último uso",
+      "expires": "Caduca",
+      "never": "Nunca",
+      "noExpiry": "Sin caducidad",
+      "none": "Aún no hay tokens de evidencias."
     }
   }
 }

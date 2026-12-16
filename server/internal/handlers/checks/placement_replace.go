@@ -128,7 +128,7 @@ func (s *Service) replaceOne(
 	eligible := regions.Eligible(&regions.PlacementInput{
 		Candidates:   env.candidates,
 		Pool:         check.RegionPool,
-		Required:     requiredCapabilities(check.Type, check.Config),
+		Required:     regions.RequiredCapabilities(check.Type, check.Config),
 		Capabilities: env.capabilities,
 	})
 

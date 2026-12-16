@@ -47,6 +47,9 @@ func (d *StartupJobDefinition) CreateJobRun(config json.RawMessage) (jobdef.JobR
 // StartupJobRun is an executable startup job instance.
 type StartupJobRun struct {
 	config StartupJobConfig
+
+	// capabilityReport replaces egressreport.Current in tests.
+	capabilityReport func(ctx context.Context) []string
 }
 
 // Run executes the startup job.
@@ -212,6 +215,12 @@ func (r *StartupJobRun) ensureGlobalSweeps(ctx context.Context, jctx *jobdef.Job
 	if err := r.ensureDegradedEvalJob(ctx, jctx); err != nil {
 		return err
 	}
+
+	// Audit streams, every 30 s (spec 2026-12-16-02).
+	r.ensureGlobalJob(ctx, jctx, jobdef.JobTypeAuditStreamSweep)
+
+	// Server-wide audit streams follow the configuration (spec 2026-12-16-07).
+	reconcileSystemAuditStreams(ctx, jctx)
 
 	// Check freshness, every minute (spec 2026-09-25-02).
 	if err := r.ensureGlobalSweep(ctx, jctx, jobdef.JobTypeCheckFreshnessSweep, "check freshness sweep"); err != nil {
@@ -526,12 +535,15 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 
 	opts := &checkerdef.ListSampleOptions{Type: sampleType, BaseURL: baseURL}
 
+	// A Default seed this server cannot run is not created (#1513).
+	available := r.seedCapabilities(ctx, jctx, sampleType)
+
 	// Load samples from all checkers
 	checkTypes := checkerdef.ListCheckTypes(opts)
 	sampleCount := 0
 
 	for _, checkType := range checkTypes {
-		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts)
+		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts, available)
 		if loadErr != nil {
 			return loadErr
 		}
@@ -556,6 +568,7 @@ func (r *StartupJobRun) loadSamplesForChecker(
 	orgUID string,
 	checkType checkerdef.CheckType,
 	opts *checkerdef.ListSampleOptions,
+	available []string,
 ) (int, error) {
 	log := jctx.Logger
 
@@ -579,9 +592,23 @@ func (r *StartupJobRun) loadSamplesForChecker(
 
 	count := 0
 
+	// Only a normal-mode first boot marks its seeds as samples (spec
+	// 2026-12-16-21): the test and demo seeds keep their ordinary behavior.
+	var sampleState *string
+	if opts != nil && opts.Type == checkerdef.Default {
+		pending := models.SampleStatePending
+		sampleState = &pending
+	}
+
 	seeds := checkerdef.SamplesToSeed(opts, samples)
 	for i := range seeds {
-		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i]); err != nil {
+		if missing := missingSeedCapability(checkType, &seeds[i], available); missing != "" {
+			logSkippedSeed(ctx, jctx, &seeds[i], missing)
+
+			continue
+		}
+
+		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i], sampleState); err != nil {
 			return count, err
 		}
 
@@ -599,6 +626,7 @@ func (r *StartupJobRun) createSampleCheck(
 	checkType checkerdef.CheckType,
 	checker checkerdef.Checker,
 	sample checkerdef.CheckSpec,
+	sampleState *string,
 ) error {
 	log := jctx.Logger
 
@@ -613,6 +641,7 @@ func (r *StartupJobRun) createSampleCheck(
 	// each run starts a Chrome, against a placeholder site that cannot pass.
 	check.Enabled = !sample.NeedsBrowser
 	check.Period = timeutils.Duration(sample.Period)
+	check.SampleState = sampleState
 
 	// Validate the sample config
 	if validationErr := checker.Validate(&sample); validationErr != nil {

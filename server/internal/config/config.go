@@ -125,6 +125,9 @@ var (
 	ErrInvalidAggregationRetention = errors.New("aggregation retention values must be >= 1")
 	// ErrInvalidDeploymentMode is returned when SP_DEPLOYMENT_MODE is set to something other than "saas" / "self-hosted".
 	ErrInvalidDeploymentMode = errors.New("deployment mode must be 'saas' or 'self-hosted'")
+	// ErrOTelAuditNeedsOTel is returned when SP_OTEL_AUDIT_ENABLED is set
+	// without SP_OTEL_ENABLED: the audit records would have no collector.
+	ErrOTelAuditNeedsOTel = errors.New("SP_OTEL_AUDIT_ENABLED=true needs SP_OTEL_ENABLED=true")
 	// ErrInvalidPasswordAlgorithm is returned when auth.password.algorithm is not a supported algorithm.
 	ErrInvalidPasswordAlgorithm = errors.New("password hashing algorithm must be 'argon2id' or 'bcrypt'")
 	// ErrInvalidArgon2Params is returned when an argon2id cost parameter is below its hard floor.
@@ -467,6 +470,20 @@ type OTelConfig struct {
 	Logs     bool   `koanf:"logs"`
 	Traces   bool   `koanf:"traces"`
 	Metrics  bool   `koanf:"metrics"`
+	// Audit sends every organization's audit events as OTLP log records to
+	// the same collector (spec 2026-12-16-07 §2). Independent of Logs.
+	Audit OTelAuditConfig `koanf:"audit"`
+}
+
+// OTelAuditConfig is the server-wide OTLP audit stream. Both keys are single
+// words, so koanf's env loader binds SP_OTEL_AUDIT_ENABLED and
+// SP_OTEL_AUDIT_CATEGORIES on its own.
+type OTelAuditConfig struct {
+	// Enabled sends audit events as OTLP log records. Needs otel.enabled.
+	Enabled bool `koanf:"enabled"`
+	// Categories is the comma-separated list of streamed event categories;
+	// empty means the default set of an audit stream.
+	Categories string `koanf:"categories"`
 }
 
 // EncryptionConfig configures the credential-encryption KEK. The master
@@ -1853,6 +1870,14 @@ type AuditConfig struct {
 	// tier; only an absent or unparseable value falls through. Load defaults
 	// this field to 365, so a 0 here is always deliberate.
 	RetentionDays int `koanf:"retention_days"`
+	// RetentionMaxDays is the highest audit retention an organization owner may
+	// set for their organization (spec 2026-12-16-32). Default 1095 (3 years).
+	// A value below the server window reads as equal to it: nothing can be
+	// raised. SP_AUDIT_RETENTION_MAX_DAYS.
+	//
+	// Resolved at read time like RetentionDays: env → global DB parameter
+	// (audit.retention_max_days) → this koanf value → default.
+	RetentionMaxDays int `koanf:"retention_max_days"`
 	// FailedLoginFoldWindowMinutes is how long repeated failed logins from the
 	// same (org, email, IP) fold into a single event. Default 10.
 	FailedLoginFoldWindowMinutes int `koanf:"failed_login_fold_window_minutes"`
@@ -1860,6 +1885,43 @@ type AuditConfig struct {
 	// per org per hour, so a credential-stuffing run cannot flood the trail it
 	// is supposed to appear in. Default 60.
 	FailedLoginMaxPerOrgPerHour int `koanf:"failed_login_max_per_org_per_hour"`
+	// Syslog is the server-wide syslog audit stream (spec 2026-12-16-07 §3).
+	Syslog AuditSyslogConfig `koanf:"syslog"`
+}
+
+// AuditSyslogConfig is the server-wide syslog audit stream: every
+// organization's audit events to one operator collector. Setting Host turns
+// it on. The multi-word keys are bound by hand in applyAuditEnv.
+type AuditSyslogConfig struct {
+	// Host is the receiver. SP_AUDIT_SYSLOG_HOST.
+	Host string `koanf:"host"`
+	// Port defaults to 6514 with TLS, 514 without. A string so an invalid
+	// value is refused with the variable named. SP_AUDIT_SYSLOG_PORT.
+	Port string `koanf:"port"`
+	// Transport is tls (default) or tcp. SP_AUDIT_SYSLOG_TRANSPORT.
+	Transport string `koanf:"transport"`
+	// CAFile is a PEM file of the CA certificates; empty uses the system
+	// roots. SP_AUDIT_SYSLOG_CA_FILE.
+	CAFile string `koanf:"ca_file"`
+	// ClientCertFile / ClientKeyFile are PEM files for mutual TLS.
+	// SP_AUDIT_SYSLOG_CLIENT_CERT_FILE, SP_AUDIT_SYSLOG_CLIENT_KEY_FILE.
+	ClientCertFile string `koanf:"client_cert_file"`
+	ClientKeyFile  string `koanf:"client_key_file"`
+	// ServerName is the name verified in the receiver's certificate; empty
+	// is the host. SP_AUDIT_SYSLOG_SERVER_NAME.
+	ServerName string `koanf:"server_name"`
+	// Framing is octet-counting (default) or newline. SP_AUDIT_SYSLOG_FRAMING.
+	Framing string `koanf:"framing"`
+	// Facility defaults to logaudit. SP_AUDIT_SYSLOG_FACILITY.
+	Facility string `koanf:"facility"`
+	// AppName defaults to solidping. SP_AUDIT_SYSLOG_APP_NAME.
+	AppName string `koanf:"app_name"`
+	// Hostname defaults to the host of server.base_url.
+	// SP_AUDIT_SYSLOG_HOSTNAME.
+	Hostname string `koanf:"hostname"`
+	// Categories is the comma-separated list of streamed event categories;
+	// empty means the default set. SP_AUDIT_SYSLOG_CATEGORIES.
+	Categories string `koanf:"categories"`
 }
 
 // AuthConfig contains authentication configuration.
@@ -2321,6 +2383,11 @@ type JobsConfig struct {
 
 	// ReaperInterval is how often the stuck-job reaper wakes up.
 	ReaperInterval time.Duration `koanf:"reaper_interval"`
+
+	// AuditStreamSweepInterval is how often due audit streams are looked for
+	// (SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL). Zero means the 30 s default; the
+	// E2E side-car sets it to a couple of seconds.
+	AuditStreamSweepInterval time.Duration `koanf:"audit_stream_sweep_interval"`
 }
 
 // CheckWorkerConfig contains check runner configuration.
@@ -2767,6 +2834,7 @@ func Load() (*Config, error) {
 		Audit: AuditConfig{
 			CaptureIP:                    true,
 			RetentionDays:                DefaultAuditRetentionDays,
+			RetentionMaxDays:             DefaultAuditRetentionMaxDays,
 			FailedLoginFoldWindowMinutes: DefaultAuditFailedLoginFoldWindowMinutes,
 			FailedLoginMaxPerOrgPerHour:  DefaultAuditFailedLoginMaxPerOrgPerHour,
 		},
@@ -3279,6 +3347,11 @@ func applyJobsEnv(cfg *JobsConfig) {
 			cfg.ReaperInterval = d
 		}
 	}
+	if v := os.Getenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			cfg.AuditStreamSweepInterval = d
+		}
+	}
 }
 
 // applyRealtimeEnv reads the multi-word SP_REALTIME_* knobs koanf's env
@@ -3762,6 +3835,9 @@ func applySchedulingEnv(cfg *SchedulingConfig) {
 const (
 	// DefaultAuditRetentionDays is one year of audit history.
 	DefaultAuditRetentionDays = 365
+	// DefaultAuditRetentionMaxDays is the highest retention an organization may
+	// set by default: three years (spec 2026-12-16-32).
+	DefaultAuditRetentionMaxDays = 1095
 	// DefaultDemoOrgSlug is the slug of the shared public-demo organization.
 	DefaultDemoOrgSlug = "demo"
 	// DefaultDemoEmail is the shared public-demo account.
@@ -3780,6 +3856,9 @@ const (
 	// newly created auth.login_failed events.
 	DefaultAuditFailedLoginMaxPerOrgPerHour = 60
 )
+
+// EnvAuditRetentionMaxDays overrides AuditConfig.RetentionMaxDays.
+const EnvAuditRetentionMaxDays = "SP_AUDIT_RETENTION_MAX_DAYS"
 
 // applyAuditEnv reads the multi-word SP_AUDIT_* knobs koanf's env loader cannot
 // bind (it would map SP_AUDIT_CAPTURE_IP to audit.capture.ip and miss the
@@ -3810,6 +3889,15 @@ func applyAuditEnv(cfg *AuditConfig) {
 		}
 	}
 
+	if v := strings.TrimSpace(os.Getenv(EnvAuditRetentionMaxDays)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.RetentionMaxDays = n
+		} else {
+			slog.Warn("Ignoring unparseable "+EnvAuditRetentionMaxDays+"; keeping current setting",
+				"value", v, "retentionMaxDays", cfg.RetentionMaxDays)
+		}
+	}
+
 	if n := envInt("SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES"); n > 0 {
 		cfg.FailedLoginFoldWindowMinutes = n
 	}
@@ -3817,7 +3905,35 @@ func applyAuditEnv(cfg *AuditConfig) {
 	if n := envInt("SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR"); n > 0 {
 		cfg.FailedLoginMaxPerOrgPerHour = n
 	}
+
+	applyAuditSyslogEnv(&cfg.Syslog)
 }
+
+// applyAuditSyslogEnv binds the multi-word SP_AUDIT_SYSLOG_* keys koanf's env
+// loader cannot reach (SP_AUDIT_SYSLOG_CA_FILE would land on
+// audit.syslog.ca.file). The single-word ones bind through koanf.
+func applyAuditSyslogEnv(cfg *AuditSyslogConfig) {
+	for name, field := range map[string]*string{
+		EnvAuditSyslogCAFile:         &cfg.CAFile,
+		EnvAuditSyslogClientCertFile: &cfg.ClientCertFile,
+		EnvAuditSyslogClientKeyFile:  &cfg.ClientKeyFile,
+		EnvAuditSyslogServerName:     &cfg.ServerName,
+		EnvAuditSyslogAppName:        &cfg.AppName,
+	} {
+		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+			*field = v
+		}
+	}
+}
+
+// The multi-word SP_AUDIT_SYSLOG_* variables bound by applyAuditSyslogEnv.
+const (
+	EnvAuditSyslogCAFile         = "SP_AUDIT_SYSLOG_CA_FILE"
+	EnvAuditSyslogClientCertFile = "SP_AUDIT_SYSLOG_CLIENT_CERT_FILE"
+	EnvAuditSyslogClientKeyFile  = "SP_AUDIT_SYSLOG_CLIENT_KEY_FILE"
+	EnvAuditSyslogServerName     = "SP_AUDIT_SYSLOG_SERVER_NAME"
+	EnvAuditSyslogAppName        = "SP_AUDIT_SYSLOG_APP_NAME"
+)
 
 // applyProfilerEnv reads the multi-word SP_PROFILER_* knobs koanf's env loader
 // cannot bind (it would map them to profiler.block.rate / profiler.mutex.fraction
@@ -4374,6 +4490,10 @@ func (c *Config) Validate() error {
 
 	if err := validateCustomDomainTLSConfig(&c.Server, &c.ACME); err != nil {
 		return err
+	}
+
+	if c.OTel.Audit.Enabled && !c.OTel.Enabled {
+		return ErrOTelAuditNeedsOTel
 	}
 
 	return c.AI.Validate()

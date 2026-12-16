@@ -113,6 +113,13 @@ function assertPluralAwareParity(
   }
 }
 
+/** A plural leaf whose CLDR category the language never produces (zh has only
+ * `other`, so Crowdin drops `_one`) is not rendered and need not exist. */
+function isUnusedPluralLeaf(key: string, lang: string): boolean {
+  const split = splitPluralSuffix(key);
+  return split !== null && !pluralCategories(lang).has(split[1]);
+}
+
 /** Placeholders of an extra plural leaf (ru _few/_many) must match the en
  * leaf's placeholders, referenced by the base's en _other leaf. */
 function assertExtraLeafPlaceholders(
@@ -187,6 +194,7 @@ describe("TV mode locale parity", () => {
       const theirs = flatten((locale as Record<string, unknown>).tv, "tv");
 
       for (const [key, english] of enTv) {
+        if (isUnusedPluralLeaf(key, name)) continue;
         const wanted = [...english.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
         const got = theirs.get(key) ?? "";
 
@@ -262,6 +270,7 @@ describe("status page locale parity", () => {
       const theirs = flatten(locale);
 
       for (const [key, english] of enAll) {
+        if (isUnusedPluralLeaf(key, name)) continue;
         const wanted = [...english.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
         const got = theirs.get(key) ?? "";
 

@@ -87,6 +87,13 @@ func seedPack(t *testing.T) *packEnv {
 	event.CreatedAt = now.Add(-2 * time.Hour)
 	r.NoError(dbSvc.CreateEvent(ctx, event))
 
+	// A policy whose name a spreadsheet would read as a formula (coverage.csv).
+	r.NoError(dbSvc.CreateEscalationPolicy(ctx, models.NewEscalationPolicy(env.orgUID, "=SUM(1+1)")))
+
+	// A check disabled during the period (coverage.csv, check_disabled).
+	disabled := false
+	r.NoError(dbSvc.UpdateCheck(ctx, other.UID, &models.CheckUpdate{Enabled: &disabled}))
+
 	// The pack's end is the current second, truncated: what was just created
 	// (the checks' first versions) belongs to the period once that second is over.
 	time.Sleep(1100 * time.Millisecond)
@@ -192,7 +199,7 @@ func TestEvidencePackContent(t *testing.T) {
 
 	wantFiles := []string{
 		"README.html", "availability.html", "incidents.csv", "incidents.html", "audit-log.csv",
-		"changes.csv", "inventory.csv", "access-review.csv", "manifest.json",
+		"changes.csv", "inventory.csv", "access-review.csv", "coverage.csv", "manifest.json",
 	}
 	for _, name := range wantFiles {
 		require.Contains(t, files, name)
@@ -270,6 +277,26 @@ func TestEvidencePackContent(t *testing.T) {
 	// Access review with its extra columns.
 	review := csvOf(t, files["access-review.csv"])
 	require.Equal(t, []string{"last_review_at", "last_review_by"}, review[0][len(review[0])-2:])
+
+	// Monitoring coverage: every enabled check routed, the policy gap with its
+	// formula neutralized, the members, the disabled interval; the README sums it up.
+	coverage := csvOf(t, files["coverage.csv"])
+	require.Equal(t, []string{
+		"kind", "subject_uid", "subject_name", "status", "detail", "from", "to", "seconds", "actor",
+	}, coverage[0])
+
+	kinds := map[string][]string{}
+	for _, line := range coverage[1:] {
+		kinds[line[0]] = append(kinds[line[0]], line[2]+"|"+line[3])
+	}
+
+	require.Equal(t, []string{"Pack HTTP|none"}, kinds["check_routing"])
+	require.Equal(t, []string{"'=SUM(1+1)|no_steps"}, kinds["policy_gap"])
+	require.NotEmpty(t, kinds["member"])
+	require.Equal(t, []string{"pack-tcp|disabled"}, kinds["check_disabled"])
+	require.NotContains(t, string(files["coverage.csv"]), "\n=SUM")
+	require.Contains(t, string(files["README.html"]), "Monitoring coverage")
+	require.Contains(t, string(files["README.html"]), "1 alert nobody")
 
 	// Audit log: the settings event, and none of the export bookkeeping.
 	require.Contains(t, string(files["audit-log.csv"]), "org.settings_updated")

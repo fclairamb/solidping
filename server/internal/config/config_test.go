@@ -1294,12 +1294,14 @@ func TestApplyJobsEnv(t *testing.T) {
 
 	t.Setenv("SP_JOBS_STUCK_TIMEOUT", "42m")
 	t.Setenv("SP_JOBS_REAPER_INTERVAL", "30s")
+	t.Setenv("SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL", "2s")
 
 	cfg := JobsConfig{StuckTimeout: 15 * time.Minute, ReaperInterval: time.Minute}
 	applyJobsEnv(&cfg)
 
 	r.Equal(42*time.Minute, cfg.StuckTimeout)
 	r.Equal(30*time.Second, cfg.ReaperInterval)
+	r.Equal(2*time.Second, cfg.AuditStreamSweepInterval)
 }
 
 // TestApplyJobsEnv_InvalidKeepsExisting confirms an unparsable duration leaves
@@ -2165,6 +2167,26 @@ func TestApplyAuditEnvRetention(t *testing.T) {
 			cfg := AuditConfig{RetentionDays: 365}
 			applyAuditEnv(&cfg)
 			require.Equal(t, tc.expect, cfg.RetentionDays)
+		})
+	}
+}
+
+func TestApplyAuditEnvRetentionMax(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		value  string
+		expect int
+	}{
+		{"unset", "", DefaultAuditRetentionMaxDays},
+		{"positive", "730", 730},
+		{"garbage", "abc", DefaultAuditRetentionMaxDays},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(EnvAuditRetentionMaxDays, tc.value)
+
+			cfg := AuditConfig{RetentionMaxDays: DefaultAuditRetentionMaxDays}
+			applyAuditEnv(&cfg)
+			require.Equal(t, tc.expect, cfg.RetentionMaxDays)
 		})
 	}
 }

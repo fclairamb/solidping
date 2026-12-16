@@ -22,6 +22,7 @@
     "check.deleted": "Monitor eliminado",
     "check.placement_changed": "Monitor movido para outra região",
     "check.baseline_captured": "Linha de base de DNS capturada",
+    "check.sample_unavailable": "Exemplo pausado: não foi possível executar aqui",
     "check.history_reset": "Histórico do monitor reposto",
     "check.ai_repair_attempted": "Reparação por IA tentada",
     "check.ai_repair_proposed": "Reparação por IA proposta",
@@ -74,6 +75,12 @@
     "integration.created": "Integração criada",
     "integration.updated": "Integração atualizada",
     "integration.deleted": "Integração eliminada",
+    "integration.audit_stream.enabled": "Fluxo de auditoria ativado",
+    "integration.audit_stream.updated": "Fluxo de auditoria atualizado",
+    "integration.audit_stream.disabled": "Fluxo de auditoria desativado",
+    "integration.audit_stream.skipped": "Eventos de auditoria ignorados",
+    "integration.audit_stream.failing": "Fluxo de auditoria com falhas",
+    "integration.audit_stream.recovered": "Fluxo de auditoria restabelecido",
     "escalation_policy.created": "Política de escalonamento criada",
     "escalation_policy.updated": "Política de escalonamento atualizada",
     "escalation_policy.deleted": "Política de escalonamento eliminada",
@@ -96,6 +103,7 @@
     "org.two_factor_requirement.enabled": "Exigência de dois fatores ativada",
     "org.two_factor_requirement.disabled": "Exigência de dois fatores desativada",
     "org.access_review.completed": "Revisão de acesso concluída",
+    "org.audit_retention.changed": "Retenção de auditoria alterada",
     "auth.token_misuse": "Tentativa de utilização indevida de token",
     "auth.impersonation_started": "Iniciada sessão como outro utilizador",
     "auth.email_changed": "Endereço de e-mail alterado",
@@ -228,6 +236,16 @@
       "csv": "Ficheiro CSV",
       "ndjson": "Ficheiro NDJSON",
       "error": "Não foi possível exportar"
+    },
+    "stream": {
+      "link": "Envie estes eventos para o seu SIEM em tempo real",
+      "docs": "ler a documentação"
+    },
+    "retention": {
+      "kept_one": "Os eventos são mantidos durante {{count}} dia.",
+      "kept_other": "Os eventos são mantidos durante {{count}} dias.",
+      "forever": "Os eventos são mantidos para sempre neste servidor.",
+      "change": "Alterar a retenção"
     }
   }
 }

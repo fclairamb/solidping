@@ -31,6 +31,7 @@ import {
   Shuffle,
   Sparkles,
   Pin,
+  CirclePause,
   Eraser,
   TrendingUp,
   Undo2,
@@ -117,6 +118,10 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // outage dot: it is OUR outage, not the org's target going down.
   "region.offline": { emoji: "📴", tone: TONE_DESTRUCTIVE },
   "region.recovered": { emoji: "📶", tone: TONE_EMERALD },
+  // An audit stream down for an hour, and back (spec 2026-12-16-04): the
+  // org's SIEM is blind, so the row reads as a failure, not a config change.
+  "integration.audit_stream.failing": { emoji: "📭", tone: TONE_DESTRUCTIVE },
+  "integration.audit_stream.recovered": { emoji: "📬", tone: TONE_EMERALD },
   // An automatically placed check moved off a region that went dark (spec
   // 2026-09-25-06). Emerald: the platform routed around its own outage and the
   // check kept running — nothing for the org to fix. 🔀 reads as "rerouted".
@@ -124,6 +129,10 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   // A dns check stored its first change-detection baseline for a region (spec
   // 2026-10-03-04). Bookkeeping, nothing to fix: emerald, 📌 for "pinned".
   "check.baseline_captured": { emoji: "📌", tone: TONE_EMERALD },
+  // A first-boot sample that never worked from this server was paused instead
+  // of opening an incident (spec 2026-12-16-21). Slate, never the failure
+  // tone: the target is fine, the sample just cannot run here.
+  "check.sample_unavailable": { emoji: "⏸️", tone: TONE_SLATE },
   // An admin deleted the history of a check before a date (issue #1211).
   // Amber: deliberate, but data went. 🧹 for "swept".
   "check.history_reset": { emoji: "🧹", tone: TONE_AMBER },
@@ -194,6 +203,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   "org.audit_log.exported": { emoji: "📤", tone: TONE_SLATE },
   // An admin downloaded the evidence pack of a period (spec 2026-12-13-12).
   "org.evidence_pack.generated": { emoji: "🗂️", tone: TONE_SLATE },
+  // An owner changed the audit log retention (spec 2026-12-16-32).
+  "org.audit_retention.changed": { emoji: "🗄️", tone: TONE_SLATE },
 };
 
 // CONFIG_EVENT_FAMILIES are the audit families that describe a configuration
@@ -418,8 +429,11 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "statuspage.custom_domain.demoted": { icon: Globe, tone: MARK_DANGER },
   "region.offline": { icon: WifiOff, tone: MARK_DANGER, loud: true },
   "region.recovered": { icon: Wifi, tone: MARK_SUCCESS },
+  "integration.audit_stream.failing": { icon: Unplug, tone: MARK_DANGER },
+  "integration.audit_stream.recovered": { icon: Plug, tone: MARK_SUCCESS },
   "check.placement_changed": { icon: Shuffle, tone: MARK_SUCCESS },
   "check.baseline_captured": { icon: Pin, tone: MARK_QUIET },
+  "check.sample_unavailable": { icon: CirclePause, tone: MARK_QUIET },
   "check.history_reset": { icon: Eraser, tone: MARK_WARNING },
   "check.ai_repair_attempted": { icon: Sparkles, tone: MARK_QUIET },
   "check.ai_repair_proposed": { icon: Sparkles, tone: MARK_WARNING },
@@ -449,6 +463,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "org.access_review.completed": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.audit_log.exported": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.evidence_pack.generated": { icon: ShieldCheck, tone: MARK_QUIET },
+  "org.audit_retention.changed": { icon: ShieldCheck, tone: MARK_QUIET },
 };
 
 export function getEventMark(eventType?: string): EventMark {
@@ -632,6 +647,18 @@ export function getEventDisconnectReason(event: {
   return (AGENT_DISCONNECT_REASONS as readonly string[]).includes(reason)
     ? (reason as AgentDisconnectReason)
     : undefined;
+}
+
+// getEventSampleError returns the error a paused sample failed with
+// (check.sample_unavailable, key "error"), or undefined for any other event
+// and for a payload without it.
+export function getEventSampleError(event: {
+  eventType?: string;
+  payload?: Record<string, unknown>;
+}): string | undefined {
+  if (event.eventType !== "check.sample_unavailable") return undefined;
+  const error = event.payload?.error;
+  return typeof error === "string" && error.length > 0 ? error : undefined;
 }
 
 // getEventChannelName returns the notification channel name captured in the

@@ -132,7 +132,12 @@
     "expiry30days": "30 天",
     "expiry90days": "90 天",
     "expiry1year": "1 年",
-    "expiryNone": "永不过期"
+    "expiryNone": "永不过期",
+    "type": "令牌类型",
+    "typeColumn": "类型",
+    "typeFull": "完全访问（您的角色）",
+    "typeEvidence": "证据，只读",
+    "typeEvidenceHint": "只读取本组织的证据 API，不做其他任何事。只要您是本组织的管理员，它就有效。"
   },
   "sessions": {
     "title": "会话",
@@ -174,10 +179,8 @@
     "failedRevoke": "撤销会话失败",
     "signOutOthers": "退出其他会话",
     "signOutOthersTitle": "退出其他会话？",
-    "signOutOthersDescription": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersDescription_other": "这将退出 {{count}} 个其他会话，但保留你在这台设备上的会话。",
     "signOutOthersConfirm": "退出其他会话",
-    "signOutOthersSuccess": "已退出 {{count}} 个其他会话",
     "signOutOthersSuccess_other": "已退出 {{count}} 个其他会话",
     "failedSignOutOthers": "退出其他会话失败"
   },

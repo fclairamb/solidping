@@ -95,5 +95,26 @@
     "org": "Org:      {org}",
     "prefixes": "Prefixes: {prefixes}",
     "blocked": "Its phone and WhatsApp verification codes are refused for the next {minutes} minutes."
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "The server-wide {sink} audit stream is failing",
+      "reminderSubject": "Reminder: the server-wide {sink} audit stream is still failing",
+      "intro": "The server-wide {sink} audit stream cannot deliver audit events to its collector. Delivery is retried with a backoff; nothing is lost while the events are kept.",
+      "since": "Failing since: {since}",
+      "lastError": "Last error:    {error}",
+      "pending": "Waiting:       {count} event(s)",
+      "retention": "Audit events are deleted after {days} days: events not delivered by then are lost."
+    },
+    "recovered": {
+      "subject": "The server-wide {sink} audit stream is delivering again",
+      "intro": "The server-wide {sink} audit stream delivers audit events to its collector again. The events that waited are sent in order.",
+      "outage": "Failing from {since} to {recoveredAt}."
+    },
+    "retentionGap": {
+      "subject": "Audit events were deleted before the server-wide {sink} audit stream could deliver them",
+      "intro": "The audit retention ({days} days) deleted events the server-wide {sink} audit stream had not delivered yet. The stream resumes after them.",
+      "range": "Lost events created between {from} and {to}."
+    }
   }
 }

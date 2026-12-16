@@ -186,3 +186,36 @@ test.describe("Email template preview", () => {
     await expect(framed.locator("html")).toHaveAttribute("lang", "de");
   });
 });
+
+// Audit stream failing notice (spec 2026-12-16-04): the operator mail an
+// org's admins get when their SIEM has not received audit events for an hour.
+test.describe("Audit stream notices", () => {
+  test("previews the failing and recovered emails", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("orgs/test/test/emails?template=audit-stream-failing.html");
+
+    await expect(page.getByTestId("email-preview-subject")).toContainText(
+      "Audit events are not reaching Acme SIEM",
+    );
+
+    const framed = page.frameLocator('[data-testid="email-preview-frame"]');
+    await expect(framed.locator("h1")).toContainText(
+      "Audit events are not reaching Acme SIEM",
+    );
+    await expect(framed.locator(".details-table")).toContainText("HTTP 503");
+
+    await page.getByTestId("email-preview-format-text").click();
+    const pre = page.getByTestId("email-preview-text");
+    await expect(pre).toContainText("The last attempt reported:");
+    await expect(pre).toContainText("/d/orgs/acme/integrations/");
+    await expect(pre).not.toContainText("?");
+
+    await page.goto(
+      "orgs/test/test/emails?template=audit-stream-recovered.html",
+    );
+    await expect(page.getByTestId("email-preview-subject")).toContainText(
+      "Audit events are reaching Acme SIEM again",
+    );
+  });
+});

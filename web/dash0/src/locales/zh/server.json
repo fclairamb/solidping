@@ -21,7 +21,8 @@
     "notifications": "通知",
     "activation": "上手进度",
     "usage": "使用情况",
-    "regions": "区域"
+    "regions": "区域",
+    "auditStreams": "审计流"
   },
   "tabGroups": {
     "general": "常规",
@@ -323,7 +324,6 @@
       "connection": "状态：",
       "connected": "已连接",
       "disconnected": "未连接",
-      "teams": "已连接 {{count}} 个工作区",
       "teams_other": "已连接 {{count}} 个工作区",
       "lastConnected": "上次连接：",
       "lastError": "上次错误：",
@@ -373,7 +373,6 @@
       "connection": "连接",
       "connected": "已连接",
       "disconnected": "未连接",
-      "guilds_one": "{{count}} 个服务器",
       "guilds_other": "{{count}} 个服务器",
       "lastConnected": "上次连接",
       "lastError": "上次错误",
@@ -531,7 +530,8 @@
     "events": {
       "supportMessage": "新的用户支持消息",
       "userRegistered": "新用户注册",
-      "smsDestinationProbing": "可疑短信发送"
+      "smsDestinationProbing": "可疑短信发送",
+      "auditStreamFailing": "服务器级审计流投递失败"
     },
     "noRoutes": "没有通知方式，此管理员必须先添加一种方式才能收到投递",
     "noRoutesSelf": "没有通知方式，请在你的通知页面设置一个",
@@ -540,7 +540,6 @@
     "notSuperAdmin": "已不再是超级管理员，投递时跳过",
     "superAdminOnly": "只有超级管理员可以成为接收人：通知可能引用客户的支持消息，而只有超级管理员才能打开。",
     "sendTest": "给我发送测试",
-    "testDelivered_one": "测试通知已通过 {{count}} 种通知方式投递。",
     "testDelivered_other": "测试通知已通过 {{count}} 种通知方式投递。",
     "testUndeliverable": "未投递任何内容。请确认你至少有一个已启用的通知方式。"
   },
@@ -605,7 +604,6 @@
     "title": "Worker 容量",
     "description": "显示每个区域的检查 worker 是否跟得上负载。这是每日调度评审的即时估算：不会更改任何内容。页面每分钟刷新一次。",
     "docs": "为什么容量规划很重要",
-    "summary_one": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
     "summary_other": "已评审 {{count}} 个检查，其中 {{movable}} 个可移动。下一次每日评审将移动 {{moves}} 个以分散负载。",
     "lastReview": "上次每日评审：{{date}}。",
     "noLastReview": "尚未运行过每日评审。",
@@ -613,7 +611,6 @@
     "anyRegion": "任意区域",
     "workers": "Worker 数",
     "runners": "执行槽",
-    "fastLaneHint_one": "其中 {{count}} 个预留给快速检查",
     "fastLaneHint_other": "其中 {{count}} 个预留给快速检查",
     "avgBusy": "平均占用执行槽",
     "peakBusy": "峰值占用执行槽",
@@ -622,7 +619,6 @@
     "ms": "{{value}} 毫秒",
     "recommended": "建议执行槽数",
     "utilization": "执行槽的峰值使用率",
-    "slowUtilization_one": "慢速检查可用的 {{count}} 个执行槽的峰值使用率",
     "slowUtilization_other": "慢速检查可用的 {{count}} 个执行槽的峰值使用率",
     "warnAt": "超过 {{percent}} % 时告警",
     "runnersValue": "{{value}} 个执行槽",
@@ -641,7 +637,6 @@
     "advice": {
       "noWorker": "没有在线的 worker 服务此区域。",
       "poolUnreported": "此区域有 worker 未上报其池大小（外部代理或旧版本），因此无法给出结论。",
-      "raisePool_one": "在该 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：其主机内存足够。",
       "raisePool_other": "在全部 {{count}} 个 worker 上将 SP_SERVER_CHECK_WORKER_NB 提高到 {{pool}}：它们的主机内存足够。",
       "addWorker": "增加一个 worker，总共约 {{runners}} 个执行槽。",
       "removeWorker": "可以移除一个 worker：其余 worker 保留 {{remaining}} 个执行槽，需求为 {{needed}} 个。",
@@ -703,5 +698,18 @@
         "duplicateSlug": "两个区域的 slug 相同。"
       }
     }
+  },
+  "auditStreams": {
+    "description": "服务器级审计流会把所有组织的审计事件发送到运维方的收集器。它们通过环境变量配置；本页显示其状态。",
+    "emptyTitle": "未配置服务器级审计流。",
+    "emptyHelp": "设置 SP_OTEL_AUDIT_ENABLED 或 SP_AUDIT_SYSLOG_HOST，即可将所有组织的审计事件发送到同一个收集器。",
+    "docsLink": "如何配置",
+    "sinks": {
+      "otlp": "OpenTelemetry（OTLP 日志）",
+      "syslog": "Syslog"
+    },
+    "retry": "立即重试",
+    "retryQueued": "将在几秒钟后重新尝试投递。",
+    "actionFailed": "操作失败。"
   }
 }

@@ -2090,5 +2090,36 @@
     "openFull": "Öffnen",
     "close": "Vorschau schließen",
     "notFound": "Dieser Check konnte nicht geladen werden."
+  },
+  "samples": {
+    "badge": "Beispiel",
+    "badgeTooltip": "Bei der Installation angelegt, damit das Dashboard nicht leer ist. Bearbeiten Sie es, um es zu Ihrem eigenen zu machen, oder entfernen Sie es.",
+    "couldNotRun": "Konnte hier nicht ausgeführt werden",
+    "tryAgain": "Erneut versuchen",
+    "tryAgainToast": "Das Beispiel wird wieder ausgeführt",
+    "tryAgainFailed": "Das Beispiel konnte nicht neu gestartet werden",
+    "editHint": "Wenn Sie das Ziel ändern, gehört dieser Check Ihnen: Er ist dann kein Beispiel mehr.",
+    "notice": {
+      "intro_one": "{{count}} dieser Checks ist ein Beispiel, bei der Installation angelegt, damit das Dashboard nicht leer ist. Es überwacht eine öffentliche Website (Google, GitHub, Cloudflare, solidping.io).",
+      "intro_other": "{{count}} dieser Checks sind Beispiele, bei der Installation angelegt, damit das Dashboard nicht leer ist. Sie überwachen öffentliche Websites (Google, GitHub, Cloudflare, solidping.io).",
+      "paused_one": "{{count}} konnte von diesem Server aus nicht ausgeführt werden und wurde pausiert, daher wurde kein Vorfall eröffnet.",
+      "paused_other": "{{count}} konnten von diesem Server aus nicht ausgeführt werden und wurden pausiert, daher wurde kein Vorfall eröffnet.",
+      "show": "Beispiele anzeigen",
+      "showAll": "Alle Checks anzeigen",
+      "remove": "Beispiele entfernen",
+      "keep": "Behalten",
+      "kept": "Die Beispiele sind jetzt normale Checks",
+      "keptDisabled_one": "{{count}} bleibt deaktiviert.",
+      "keptDisabled_other": "{{count}} bleiben deaktiviert.",
+      "keepFailed": "Die Beispiele konnten nicht behalten werden",
+      "loadFailed": "Die Beispiele konnten nicht geladen werden"
+    },
+    "alert": {
+      "pending": "Dieses Beispiel war von diesem Server aus noch nie erfolgreich. Schlägt es 10 Minuten nach dem ersten Fehlschlag weiterhin fehl, wird es pausiert. Ein Beispiel, das nie funktioniert hat, eröffnet keinen Vorfall.",
+      "unavailable": "Dieses Beispiel war von diesem Server aus nie erfolgreich, daher wurde es pausiert, statt einen Vorfall zu eröffnen.",
+      "lastError": "Letzter Fehler:",
+      "icmpDocs": "Warum ICMP-Checks hier womöglich nicht laufen",
+      "delete": "Löschen"
+    }
   }
 }

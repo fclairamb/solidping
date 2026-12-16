@@ -2,6 +2,7 @@ package escalationcoverage_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -152,4 +153,89 @@ func TestCompute_SoftDeletedPolicyIgnored(t *testing.T) {
 	got := f.coverage(t, f.admin)
 	require.Equal(t, escalationcoverage.CoveredByNone, got.CoveredBy)
 	require.Equal(t, 0, got.PolicyCount)
+}
+
+// TestComputeAll_MatchesCompute: one load for the whole org gives every member
+// exactly what Compute gives them alone.
+func TestComputeAll_MatchesCompute(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	ctx := context.Background()
+
+	mk := func(email string) *models.User {
+		user := models.NewUser(email)
+		require.NoError(t, f.db.CreateUser(ctx, user))
+		require.NoError(t, f.db.CreateOrganizationMember(ctx,
+			models.NewOrganizationMember(f.org.UID, user.UID, models.MemberRoleUser)))
+
+		return user
+	}
+
+	direct := mk("direct@acme.test")
+	nobody := mk("nobody@acme.test")
+
+	f.setDefault(t, f.policy(t, models.EscalationTargetAllAdmins, nil))
+
+	sched := models.NewOnCallSchedule(f.org.UID, "primary", "UTC", models.RotationTypeDaily)
+	require.NoError(t, f.db.CreateOnCallSchedule(ctx, sched))
+	require.NoError(t, f.db.ReplaceOnCallScheduleUsers(ctx, sched.UID, []string{f.member.UID}))
+
+	for _, pol := range []*models.EscalationPolicy{
+		f.policy(t, models.EscalationTargetSchedule, &sched.UID),
+		f.policy(t, models.EscalationTargetUser, &direct.UID),
+	} {
+		check := models.NewCheck(f.org.UID, "c-"+pol.UID[:8], "http")
+		check.EscalationPolicyUID = &pol.UID
+		require.NoError(t, f.db.CreateCheck(ctx, check))
+	}
+
+	all, err := escalationcoverage.ComputeAll(ctx, f.db, f.org.UID)
+	require.NoError(t, err)
+	require.Len(t, all, 4)
+
+	for _, user := range []*models.User{f.admin, f.member, direct, nobody} {
+		require.Equal(t, f.coverage(t, user), all[user.UID], user.Email)
+	}
+
+	require.Equal(t, escalationcoverage.CoveredByOrgDefault, all[f.admin.UID].CoveredBy)
+	require.Equal(t, escalationcoverage.CoveredBySomeChecks, all[f.member.UID].CoveredBy)
+	require.Equal(t, escalationcoverage.CoveredBySomeChecks, all[direct.UID].CoveredBy)
+	require.Equal(t, escalationcoverage.CoveredByNone, all[nobody.UID].CoveredBy)
+}
+
+func TestResolvePolicy_NilCheck(t *testing.T) {
+	t.Parallel()
+
+	uid, source := escalationcoverage.ResolvePolicy(nil, nil)
+	require.Empty(t, uid)
+	require.Equal(t, escalationcoverage.PolicySourceNone, source)
+}
+
+type failingMembers struct {
+	db.Service
+}
+
+func (f *failingMembers) ListMembersByOrg(context.Context, string) ([]*models.OrganizationMember, error) {
+	return nil, errMembers
+}
+
+var errMembers = errors.New("members unavailable")
+
+func TestComputeAll_Failures(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	ctx := context.Background()
+
+	_, err := escalationcoverage.ComputeAll(ctx, &failingMembers{Service: f.db}, f.org.UID)
+	require.ErrorIs(t, err, errMembers)
+
+	require.NoError(t, f.db.Close())
+
+	_, err = escalationcoverage.ComputeAll(ctx, f.db, f.org.UID)
+	require.Error(t, err)
+
+	_, err = escalationcoverage.Compute(ctx, f.db, f.org.UID, f.admin.UID)
+	require.Error(t, err)
 }

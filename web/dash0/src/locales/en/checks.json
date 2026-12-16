@@ -2090,5 +2090,36 @@
     "openFull": "Open",
     "close": "Close the preview",
     "notFound": "This check could not be loaded."
+  },
+  "samples": {
+    "badge": "Sample",
+    "badgeTooltip": "Created at install so the dashboard is not empty. Edit it to make it yours, or remove it.",
+    "couldNotRun": "Could not run here",
+    "tryAgain": "Try again",
+    "tryAgainToast": "The sample will run again",
+    "tryAgainFailed": "Could not start the sample again",
+    "editHint": "Changing the target makes this check yours: it stops being a sample.",
+    "notice": {
+      "intro_one": "{{count}} of these checks is a sample, created at install so the dashboard is not empty. It watches a public site (Google, GitHub, Cloudflare, solidping.io).",
+      "intro_other": "{{count}} of these checks are samples, created at install so the dashboard is not empty. They watch public sites (Google, GitHub, Cloudflare, solidping.io).",
+      "paused_one": "{{count}} could not run from this server and was paused, so no incident was opened.",
+      "paused_other": "{{count}} could not run from this server and were paused, so no incident was opened.",
+      "show": "Show the samples",
+      "showAll": "Show all checks",
+      "remove": "Remove the samples",
+      "keep": "Keep them",
+      "kept": "The samples are now regular checks",
+      "keptDisabled_one": "{{count}} stays disabled.",
+      "keptDisabled_other": "{{count}} stay disabled.",
+      "keepFailed": "Could not keep the samples",
+      "loadFailed": "Could not load the samples"
+    },
+    "alert": {
+      "pending": "This sample has not succeeded from this server yet. If it still fails 10 minutes after its first failure it will be paused. A sample that never worked does not open an incident.",
+      "unavailable": "This sample never succeeded from this server, so it was paused instead of opening an incident.",
+      "lastError": "Last error:",
+      "icmpDocs": "Why ICMP checks may not run here",
+      "delete": "Delete"
+    }
   }
 }

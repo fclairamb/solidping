@@ -278,7 +278,7 @@ examples) and every `SP_AGENT_*` variable are in
 
 The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
 `msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
-`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush` and `kubernetes`. Creating, updating or testing a connection
+`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes`, `otlp-logs` and `syslog`. Creating, updating or testing a connection
 of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
 `disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but
 they stop sending: their notification jobs end with a permanent error and a log line, with no retry.
@@ -341,7 +341,7 @@ Users can also enable TOTP two-factor authentication on their accounts. See [Aut
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Runtime mode: `test` (seed test data), `demo` |
-| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks (they reach Google, Cloudflare, GitHub and solidping.io). Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. |
+| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks. They contact `google.com`, `github.com`, `solidping.io` (ping, website and port 443) and the DNS record of `cloudflare.com`, never a public DNS resolver. A sample this server cannot run (the ping without an ICMP socket) is not created, and the log says how to fix it. Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. See [Sample checks](../features/sample-checks.md). |
 
 ### Public Live Demo
 
@@ -462,8 +462,30 @@ sidebar, a one-time prompt on the dashboard home, one startup log line and one C
 | `SP_SENTRY_DSN` | - | Sentry DSN for error tracking |
 | `SP_OTEL_ENABLED` | `false` | Enable OpenTelemetry export |
 | `SP_OTEL_ENDPOINT` | - | OTLP collector endpoint |
+| `SP_OTEL_AUDIT_ENABLED` | `false` | Since v0.70. Send every organization's audit events as OTLP log records; needs `SP_OTEL_ENABLED` |
+| `SP_OTEL_AUDIT_CATEGORIES` | the default set | Since v0.70. Comma-separated audit categories of that stream |
 
 See [Observability](/features/observability) for Sentry and OpenTelemetry details.
+
+### Server-wide audit streams
+
+*Since v0.70.* Every organization's audit events to one collector of the operator.
+Details, guarantees and the privacy note: [Audit log](/features/audit-log#for-the-whole-server-self-hosted).
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SP_AUDIT_SYSLOG_HOST` | - | Syslog receiver. Setting it turns the server-wide syslog stream on |
+| `SP_AUDIT_SYSLOG_PORT` | 6514 with TLS, 514 without | Receiver port |
+| `SP_AUDIT_SYSLOG_TRANSPORT` | tls | `tls` or `tcp` |
+| `SP_AUDIT_SYSLOG_CA_FILE` | system roots | PEM file of the CA certificates |
+| `SP_AUDIT_SYSLOG_CLIENT_CERT_FILE` | - | PEM client certificate, for mutual TLS |
+| `SP_AUDIT_SYSLOG_CLIENT_KEY_FILE` | - | PEM client key, for mutual TLS |
+| `SP_AUDIT_SYSLOG_SERVER_NAME` | the host | Name verified in the receiver's certificate |
+| `SP_AUDIT_SYSLOG_FRAMING` | octet-counting | or `newline` |
+| `SP_AUDIT_SYSLOG_FACILITY` | logaudit | Facility name or number (0 to 23) |
+| `SP_AUDIT_SYSLOG_APP_NAME` | solidping | RFC 5424 APP-NAME |
+| `SP_AUDIT_SYSLOG_HOSTNAME` | host of the base URL | RFC 5424 HOSTNAME |
+| `SP_AUDIT_SYSLOG_CATEGORIES` | the default set | Comma-separated audit categories |
 
 ### Runtime memory
 

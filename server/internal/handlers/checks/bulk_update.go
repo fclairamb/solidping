@@ -42,7 +42,7 @@ func bulkUpdatableFields() []string {
 	return []string{
 		"enabled", "resolveOpenIncidents", "period", "checkGroupUid",
 		"placement", "regions", "regionCount", "regionPool",
-		"confirmationPeriodSeconds", "recoveryPeriodSeconds",
+		"confirmationPeriodSeconds", "recoveryPeriodSeconds", "sample",
 	}
 }
 

@@ -99,18 +99,12 @@
   },
   "banner": {
     "allGreen": "所有系统运行正常",
-    "allGreenSub_one": "{{count}} 个监控项，24 小时可用率 {{availability}}%",
     "allGreenSub_other": "{{count}} 个监控项，24 小时可用率 {{availability}}%",
-    "allGreenSub_7d_one": "{{count}} 个监控项，7 天可用率 {{availability}}%",
     "allGreenSub_7d_other": "{{count}} 个监控项，7 天可用率 {{availability}}%",
-    "allGreenSub_30d_one": "{{count}} 个监控项，30 天可用率 {{availability}}%",
     "allGreenSub_30d_other": "{{count}} 个监控项，30 天可用率 {{availability}}%",
-    "allGreenSubNoData_one": "{{count}} 个监控项，暂无可用率数据",
     "allGreenSubNoData_other": "{{count}} 个监控项，暂无可用率数据",
     "issues": "检测到问题",
-    "issuesSubDown_one": "{{count}} 个监控项处于故障状态",
     "issuesSubDown_other": "{{count}} 个监控项处于故障状态",
-    "issuesSubIncidents_one": "{{count}} 个未解决的故障",
     "issuesSubIncidents_other": "{{count}} 个未解决的故障",
     "warning": "部分监控项降级",
     "warningSub": "{{count}} 个监控项出现超时",
@@ -145,7 +139,6 @@
   },
   "glance": {
     "title": "监控概览",
-    "footer_one": "查看 {{count}} 个监控项 →",
     "footer_other": "查看全部 {{count}} 个监控项 →",
     "since": "已持续 {{time}}",
     "description": "整体健康状况预览与实时响应遥测",
@@ -198,5 +191,11 @@
     "24h": "24 小时",
     "7d": "7 天",
     "30d": "30 天"
+  },
+  "samples": {
+    "count_one": "{{count}} 个示例监控项",
+    "count_other": "{{count}} 个示例监控项",
+    "paused_one": "{{count}} 个无法在此运行",
+    "paused_other": "{{count}} 个无法在此运行"
   }
 }

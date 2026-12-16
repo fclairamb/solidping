@@ -18,6 +18,7 @@ import {
   getEventPublication,
   getEventLucideIcon,
   getEventRegionName,
+  getEventSampleError,
   getEventTone,
   getCommentSource,
 } from "@/components/dashboard/event-display";
@@ -140,6 +141,10 @@ const INTENTIONALLY_UNMAPPED: Record<string, string> = {
   "team.deleted": "configuration change — blue family fallback is enough",
   "team.members_changed": "configuration change — blue family fallback is enough",
   "team.links_changed": "configuration change — blue family fallback is enough",
+  "integration.audit_stream.enabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.updated": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.disabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.skipped": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
   "config.applied": "configuration change — blue family fallback is enough",
   "org.settings_updated": "configuration change — blue family fallback is enough",
 };
@@ -238,11 +243,17 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     // dash0 owns the pairing outright.
     ["region.offline", "📴"],
     ["region.recovered", "📶"],
+    // Audit stream failing / recovered notices (spec 2026-12-16-04): an audit
+    // event plus an email to owners/admins, never a chat message, so dash0
+    // owns the pairing. The SIEM's mailbox stays empty, then fills again.
+    ["integration.audit_stream.failing", "📭"],
+    ["integration.audit_stream.recovered", "📬"],
     // Automatic re-placement (spec 2026-09-25-06): an audit/timeline event
     // only, never sent through a chat integration, so dash0 owns the pairing.
     ["check.placement_changed", "🔀"],
     // DNS baseline capture (spec 2026-10-03-04): timeline only, dash0 owns it.
     ["check.baseline_captured", "📌"],
+    ["check.sample_unavailable", "⏸️"],
     // History reset (issue #1211): an audit/timeline event only.
     ["check.history_reset", "🧹"],
     // AI-authored js checks (spec 2026-10-03-07): timeline only, dash0 owns it.
@@ -288,6 +299,7 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     ["org.access_review.completed", "✅"],
     ["org.audit_log.exported", "📤"],
     ["org.evidence_pack.generated", "🗂️"],
+    ["org.audit_retention.changed", "🗄️"],
   ];
 
   it.each(BINDING_PAIRS)("%s pairs with %s", (eventType, emoji) => {
@@ -459,6 +471,8 @@ describe("agent identity getters read the payload, and nothing else", () => {
     // Plug/Unplug itself (spec 2026-09-28-02 proposal step 2).
     expect(getEventLucideIcon("agent.connected")).toBe(Plug);
     expect(getEventLucideIcon("agent.disconnected")).toBe(Unplug);
+    expect(getEventLucideIcon("integration.audit_stream.failing")).toBe(Unplug);
+    expect(getEventLucideIcon("integration.audit_stream.recovered")).toBe(Plug);
   });
 });
 
@@ -597,5 +611,26 @@ describe("getEventFailedLogin", () => {
   it("ignores other event types and rows without an account", () => {
     expect(getEventFailedLogin({ eventType: "auth.login_succeeded", payload: { email: "a@acme.com" } })).toBeUndefined();
     expect(getEventFailedLogin({ eventType: "auth.login_failed", payload: {} })).toBeUndefined();
+  });
+});
+
+// A paused sample (spec 2026-12-16-22): its own label, a neutral mark, and the
+// error it failed with as the detail line.
+describe("check.sample_unavailable", () => {
+  it("is never drawn in the failure tone", () => {
+    expect(EVENT_TYPE_MARKS["check.sample_unavailable"]?.tone).toBe("text-muted-foreground");
+    expect(EVENT_TYPE_REGISTRY["check.sample_unavailable"]?.tone).not.toContain("destructive");
+  });
+
+  it("reads the error of the payload", () => {
+    expect(
+      getEventSampleError({ eventType: "check.sample_unavailable", payload: { error: "ping: permission denied" } }),
+    ).toBe("ping: permission denied");
+  });
+
+  it("has no detail without an error, nor for another event", () => {
+    expect(getEventSampleError({ eventType: "check.sample_unavailable", payload: {} })).toBeUndefined();
+    expect(getEventSampleError({ eventType: "check.sample_unavailable" })).toBeUndefined();
+    expect(getEventSampleError({ eventType: "check.created", payload: { error: "x" } })).toBeUndefined();
   });
 });

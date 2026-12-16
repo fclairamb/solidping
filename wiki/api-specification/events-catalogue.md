@@ -204,6 +204,24 @@ let the user in: `admin_add`, `invitation`, `org_bootstrap`,
 - `config.applied` carries `manifest`, `created`, `updated`, `deleted`,
   `unmanaged`, `pruned`, `forced`, `errors`.
 
+### `integration.audit_stream.*` — the audit stream of an integration
+
+Recorded by the integrations service (spec 2026-12-16-02). Target = the
+integration; actor from the request. A stream always delivers these events
+about itself, whatever its selected categories.
+
+| Type | When | Payload (besides the target keys) |
+|---|---|---|
+| `integration.audit_stream.enabled` | a stream is enabled | `integration_type`, `categories` |
+| `integration.audit_stream.updated` | its categories change | `categories_added`, `categories_removed` |
+| `integration.audit_stream.disabled` | it is disabled (the last event its receiver gets) | `integration_type` |
+| `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000, absent for `retention`) |
+| `integration.audit_stream.failing` | the org's admins were told the stream has failed for an hour, or reminded (24 h, then weekly). System actor (spec 2026-12-16-04) | `integration_type`, `failing_since`, `consecutive_failures`, `last_error` (capped, no secret), `last_error_status`, `pending_count` (capped at 1000), `reminder` (0 for the first notice) |
+| `integration.audit_stream.recovered` | the first delivery after a failing notice. System actor | `integration_type`, `failing_since`, `recovered_at`, `outage_seconds` |
+
+The synthetic `integration.audit_stream.test` event of
+`POST .../audit-stream/test` is never written to the trail.
+
 ### `region.*` — platform outage notices
 
 Written by the per-minute region sweep (spec 2026-09-25-03), `actorType=system`,
@@ -236,6 +254,27 @@ events of the incidents it deletes, never this event.
 | Type | Payload highlights |
 |---|---|
 | `check.history_reset` | `before` and `effective_before` (RFC3339; the effective date is the end of the rollup bucket `before` falls in), `deleted_results`, `deleted_incidents`, `check_uid`, `check_slug`, `check_name`. |
+
+### `check.sample_unavailable` — a first-boot sample paused
+
+Written by the incident pipeline when it pauses a first-boot sample that never
+had a successful run on this server within 10 minutes of its first failure
+(spec 2026-12-16-21), `actorType=system`, `checkUid` set, once per pause. Never
+pages: the check never worked here, so no incident is opened either.
+
+| Type | Payload highlights |
+|---|---|
+| `check.sample_unavailable` | `check_uid`, `check_slug`, `check_name`, `check_type`, `first_failure_at` (RFC3339), `error` (the failing result's `output.error`, cut to 500 characters). |
+
+### `org.audit_retention.changed` — the organization's audit retention
+
+Written when an owner changes the audit retention of the organization
+(`PATCH /orgs/:org/settings` with `auditRetentionDays`, spec 2026-12-16-32),
+only when the effective retention moved. Actor-attributed.
+
+| Type | Payload highlights |
+|---|---|
+| `org.audit_retention.changed` | `from_days` and `to_days` (the effective retention before and after, 0 = for ever), `source` (`organization` or `server`, after the change). |
 
 ### Pre-existing families
 
@@ -272,19 +311,67 @@ Resolution order, at each run: `SP_AUDIT_RETENTION_DAYS` → the global
 less means **keep forever** and disables the sweep — a supported choice for an
 operator under a legal hold.
 
+An organization owner may **raise** the retention of their organization (org
+parameter `audit.retention_days`, set through `PATCH /orgs/:org/settings`
+`auditRetentionDays`, never through the org parameters API), above the server
+window and up to `audit.retention_max_days` (`SP_AUDIT_RETENTION_MAX_DAYS`,
+default **1095**, same resolution order; a maximum below the window reads as
+the window). A stored value above the maximum is clamped at read time. When
+the server keeps everything (window 0) the organization value has no effect.
+`audit.EffectiveRetention` is the one resolution, used by the sweep, the
+settings API, the evidence pack manifest and the audit streams.
+
+The sweep runs in two steps sharing the batch ceiling: each organization with
+its own value at its own horizon (`DeleteOrgEventsBefore`), then every other
+organization at the server horizon (`DeleteEventsBeforeExcludingOrgs`). An
+organization whose value cannot be parsed is left alone for the run, and a
+failure to list the values deletes nothing.
+
 ## Configuration
 
 | Key | Env | Default | Effect |
 |---|---|---|---|
 | `audit.capture_ip` | `SP_AUDIT_CAPTURE_IP` | `true` | When false, `source_ip` is never stored. The user agent is unaffected. |
 | `audit.retention_days` | `SP_AUDIT_RETENTION_DAYS` | `365` | Retention window; `<= 0` disables the sweep. |
+| `audit.retention_max_days` | `SP_AUDIT_RETENTION_MAX_DAYS` | `1095` | Highest retention an organization owner may set. |
 | `audit.failed_login_fold_window_minutes` | `SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES` | `10` | Fold window. |
 | `audit.failed_login_max_per_org_per_hour` | `SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR` | `60` | Per-org hourly ceiling on created failed-login events. |
 
 Every key is snake_case and therefore unreachable by koanf's env loader; they
 are bound by hand in `applyAuditEnv` and listed in `manualReaderEnvVars`.
 
-## Not in scope
+Server-wide streams (spec 2026-12-16-07), environment only, no system
+parameter: `SP_OTEL_AUDIT_ENABLED` / `SP_OTEL_AUDIT_CATEGORIES` (OTLP, through
+the server's `SP_OTEL_*` collector, needs `SP_OTEL_ENABLED`) and
+`SP_AUDIT_SYSLOG_*` (host, port, transport, CA / client cert / client key
+files, server name, framing, facility, app name, hostname, categories; the host
+turns it on). The multi-word syslog keys are bound by hand in
+`applyAuditSyslogEnv`. Validation (`auditsystem.Validate`) fails the boot with
+a message naming the variable.
 
-Streaming export (SIEM webhook / syslog) is deliberately **not** built. The
-in-product trail comes first; a push path is a separate spec.
+## Streaming to a SIEM
+
+An integration can stream the trail to a receiver (spec 2026-12-16-02, webhook
+first): the `audit_streams` row is a cursor on this table, delivered in
+`(created_at, uid)` order, at least once, with the event `uid` as
+deduplication key. The wire event is the `GET /events` item as an org admin
+reads it, plus `category` and `organization`. Categories are the families
+above; `org.activation.*` and `check.ai_usage` are never streamed. A grown
+`auth.login_failed` fold is re-delivered with the same `uid` (webhook-id
+`<uid>.<count>`): receivers keep the highest `payload.count`. See
+`integrations.md` for the API and `../database-model/notifications.md` for the
+table. The dashboard sets it up on the webhook form and shows its delivery state
+on the integration page (spec 2026-12-16-03); user docs:
+`web/docs/docs/features/audit-log.md` § Streaming to a SIEM and
+`web/docs/docs/configuration/notifications.md` § Audit events.
+
+Server-wide streams (spec 2026-12-16-07) are `audit_streams` rows with
+`system_sink` set (`otlp`, `syslog`) and no organization: they read
+`ListEventsAcrossOrganizations` (no org predicate, same `(created_at, uid)`
+cursor on `idx_events_created`) and render each event with its own
+organization. Reconciled at startup (`auditstream.ReconcileSystemStreams`):
+created at now on first enable, cursor kept while on, disabled when off, restarted
+at now when turned on again. They record no audit event: failures, recoveries
+and retention gaps go to operators as the `audit_stream.failing` notice
+(subscribable), or a WARN log line with no subscriber. Code:
+`server/internal/auditstream/system.go`, `auditstream/auditsystem/`.
