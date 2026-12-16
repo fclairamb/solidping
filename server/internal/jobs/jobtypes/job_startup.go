@@ -216,6 +216,9 @@ func (r *StartupJobRun) ensureGlobalSweeps(ctx context.Context, jctx *jobdef.Job
 	// Audit streams, every 30 s (spec 2026-12-16-02).
 	r.ensureGlobalJob(ctx, jctx, jobdef.JobTypeAuditStreamSweep)
 
+	// Server-wide audit streams follow the configuration (spec 2026-12-16-07).
+	reconcileSystemAuditStreams(ctx, jctx)
+
 	// Check freshness, every minute (spec 2026-09-25-02).
 	if err := r.ensureGlobalSweep(ctx, jctx, jobdef.JobTypeCheckFreshnessSweep, "check freshness sweep"); err != nil {
 		return err

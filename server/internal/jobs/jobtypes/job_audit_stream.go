@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/auditstream"
+	"github.com/fclairamb/solidping/server/internal/auditstream/auditsystem"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
@@ -75,6 +76,11 @@ func (r *AuditStreamSweepJobRun) Run(ctx context.Context, jctx *jobdef.JobContex
 			// to its admins whether or not it is due (spec 2026-12-16-04).
 			if _, err := newAuditStreamNotifier(jctx).Notices(ctx, now); err != nil {
 				jctx.Logger.WarnContext(ctx, "Audit stream failing notices could not run", "error", err)
+			}
+
+			// The server-wide streams tell the operator (spec 2026-12-16-07).
+			if _, err := newSystemAuditStreamNotifier(jctx).Notices(ctx, now); err != nil {
+				jctx.Logger.WarnContext(ctx, "Server-wide audit stream notices could not run", "error", err)
 			}
 
 			enqueued, err := auditstream.Sweep(ctx, jctx.DBService, jctx.AppConfig, now,
@@ -152,23 +158,68 @@ func (r *AuditStreamDeliveryJobRun) Run(ctx context.Context, jctx *jobdef.JobCon
 // NewAuditStreamEngine wires the delivery engine from a job context.
 func NewAuditStreamEngine(ctx context.Context, jctx *jobdef.JobContext) *auditstream.Engine {
 	engine := &auditstream.Engine{
-		DB:            jctx.DBService,
-		Renderer:      events.NewService(jctx.DBService),
-		Sinks:         notifications.AuditSinkFor,
-		Config:        jctx.AppConfig,
-		Logger:        jctx.Logger,
-		RetentionDays: resolveAuditRetentionDays(ctx, jctx, os.LookupEnv),
-		UpdateChannel: webhookChannelUpdater(jctx),
-		Now:           jctx.ClockNow,
-		Notifier:      newAuditStreamNotifier(jctx),
+		DB:             jctx.DBService,
+		Renderer:       events.NewService(jctx.DBService),
+		Sinks:          notifications.AuditSinkFor,
+		Config:         jctx.AppConfig,
+		Logger:         jctx.Logger,
+		RetentionDays:  resolveAuditRetentionDays(ctx, jctx, os.LookupEnv),
+		UpdateChannel:  webhookChannelUpdater(jctx),
+		Now:            jctx.ClockNow,
+		Notifier:       newAuditStreamNotifier(jctx),
+		SystemNotifier: newSystemAuditStreamNotifier(jctx),
 	}
+
+	resolver := &auditsystem.Resolver{Config: jctx.AppConfig, Logger: jctx.Logger, Now: jctx.ClockNow}
 
 	if jctx.Services != nil {
 		engine.Creds = jctx.Services.Credentials
 		engine.Guard = jctx.Services.EgressGuard
+
+		if jctx.Services.AuditLogs != nil {
+			resolver.AuditLogs = jctx.Services.AuditLogs
+		}
 	}
 
+	engine.SystemSinks = resolver.Resolve
+
 	return engine
+}
+
+// newSystemAuditStreamNotifier wires the operator notices of the server-wide
+// audit streams from a job context (spec 2026-12-16-07 §5).
+func newSystemAuditStreamNotifier(jctx *jobdef.JobContext) *auditstream.SystemNotifier {
+	notifier := &auditstream.SystemNotifier{
+		DB:     jctx.DBService,
+		Logger: jctx.Logger,
+		RetentionDays: func(ctx context.Context) int {
+			return resolveAuditRetentionDays(ctx, jctx, os.LookupEnv)
+		},
+	}
+
+	if jctx.AppConfig != nil {
+		notifier.BaseURL = jctx.AppConfig.Server.BaseURL
+	}
+
+	return notifier
+}
+
+// reconcileSystemAuditStreams brings the server-wide stream rows in line with
+// the configuration at startup (spec 2026-12-16-07 §1). The configuration was
+// validated at boot; an error here is logged, never fatal to the startup job.
+func reconcileSystemAuditStreams(ctx context.Context, jctx *jobdef.JobContext) {
+	if jctx.AppConfig == nil || jctx.DBService == nil {
+		return
+	}
+
+	specs, err := auditsystem.Specs(jctx.AppConfig)
+	if err == nil {
+		err = auditstream.ReconcileSystemStreams(ctx, jctx.DBService, specs, jctx.ClockNow(), jctx.Logger)
+	}
+
+	if err != nil {
+		jctx.Logger.ErrorContext(ctx, "Server-wide audit streams could not be reconciled", "error", err)
+	}
 }
 
 // newAuditStreamNotifier wires the failing and recovery notices of the audit

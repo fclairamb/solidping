@@ -7,6 +7,7 @@ import (
 
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
+	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/prommetrics"
 )
@@ -33,28 +34,8 @@ func Sweep(
 	enqueued := 0
 
 	for _, stream := range streams {
-		if stream.IntegrationUID == nil {
+		if !worthRunning(ctx, database, cfg, stream, now) {
 			continue
-		}
-
-		// A stopping stream always runs: it delivers its last word, or
-		// applies the stop once the last-word limit has passed.
-		if stream.StopAfterAt == nil {
-			integration, getErr := database.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
-			if getErr != nil || !Usable(integration, cfg) {
-				continue // paused (or gone: the delivery job cleans up a deleted one)
-			}
-
-			if len(stream.FoldState) == 0 {
-				filter := EventFilter(stream, 1)
-				settled := now.Add(-base.SettleWindow)
-				filter.SettledBefore = &settled
-
-				pending, listErr := database.ListEvents(ctx, filter)
-				if listErr != nil || len(pending) == 0 {
-					continue
-				}
-			}
 		}
 
 		if err := enqueue(ctx, stream.UID); err != nil {
@@ -65,4 +46,38 @@ func Sweep(
 	}
 
 	return enqueued, nil
+}
+
+// worthRunning reports whether a due stream has something to do: a stopping
+// stream always runs (it delivers its last word, or applies the stop once
+// the last-word limit has passed); a paused one waits; otherwise it needs a
+// settled event after its cursor or a failed sign-in to re-read.
+func worthRunning(
+	ctx context.Context, database db.Service, cfg *config.Config, stream *models.AuditStream, now time.Time,
+) bool {
+	switch {
+	case stream.SystemSink != nil:
+		// A server-wide stream has no integration to pause it.
+	case stream.IntegrationUID == nil:
+		return false
+	case stream.StopAfterAt != nil:
+		return true
+	default:
+		integration, err := database.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
+		if err != nil || !Usable(integration, cfg) {
+			return false // paused (or gone: the delivery job cleans up a deleted one)
+		}
+	}
+
+	if len(stream.FoldState) > 0 {
+		return true
+	}
+
+	filter := EventFilter(stream, 1)
+	settled := now.Add(-base.SettleWindow)
+	filter.SettledBefore = &settled
+
+	pending, err := ReadEvents(ctx, database, stream, filter)
+
+	return err == nil && len(pending) > 0
 }

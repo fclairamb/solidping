@@ -484,3 +484,9 @@ func (s SyslogAuditSink) Deliver(
 
 	return len(events), nil
 }
+
+// SystemSyslogAuditSink is the sink of the server-wide syslog stream (spec
+// 2026-12-16-07 §3): the delivery sink, with its kept connection.
+func SystemSyslogAuditSink() auditstream.Sink {
+	return SyslogAuditSink{pool: defaultSyslogPool}
+}

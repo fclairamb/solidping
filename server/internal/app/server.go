@@ -24,6 +24,7 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/klauspost/compress/gzhttp"
 	"github.com/prometheus/client_golang/prometheus"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	k8sclient "k8s.io/client-go/kubernetes"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
@@ -4203,6 +4204,17 @@ func (s *Server) serveAPIOrWait(ctx, runnerCtx context.Context) error {
 // supervisors are built there.
 func (s *Server) SetHeadless() {
 	s.headless = true
+}
+
+// SetAuditLogProvider wires the logger provider of the server-wide OTLP audit
+// stream (spec 2026-12-16-07). A nil provider leaves the field nil, never a
+// typed nil in the interface.
+func (s *Server) SetAuditLogProvider(provider *sdklog.LoggerProvider) {
+	if provider == nil {
+		return
+	}
+
+	s.services.AuditLogs = provider
 }
 
 // reportDanglingProviderLinks runs the startup dangling-link report only on

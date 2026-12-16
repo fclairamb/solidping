@@ -5,6 +5,8 @@ import (
 	"context"
 	"time"
 
+	otellog "go.opentelemetry.io/otel/log"
+
 	"github.com/fclairamb/solidping/server/internal/checkworker/checkjobsvc"
 	"github.com/fclairamb/solidping/server/internal/crypto/credentials"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -139,6 +141,11 @@ type Registry struct {
 	// everything), matching a nil *egress.Guard's own contract.
 	EgressGuard *egress.Guard
 
+	// AuditLogs is the logger provider of the server-wide OTLP audit stream
+	// (spec 2026-12-16-07 §2), never attached to slog. Nil when
+	// SP_OTEL_AUDIT_ENABLED is off: the OTLP system stream then waits.
+	AuditLogs AuditLogProvider
+
 	// AIRepair runs the drift-only repair of AI-authored js checks (spec
 	// 2026-10-03-07), the ai_repair job's body. Nil when no AI provider is
 	// configured; the job nil-guards.
@@ -182,4 +189,11 @@ type CheckDeleter interface {
 // NewRegistry creates a new services registry.
 func NewRegistry() *Registry {
 	return &Registry{}
+}
+
+// AuditLogProvider is the audit logger provider of otelsetup: an
+// *sdklog.LoggerProvider whose ForceFlush returns the export error.
+type AuditLogProvider interface {
+	Logger(name string, options ...otellog.LoggerOption) otellog.Logger
+	ForceFlush(ctx context.Context) error
 }

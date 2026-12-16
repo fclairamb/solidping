@@ -96,6 +96,12 @@ type Engine struct {
 	// Notifier sends the recovery notice on the first delivery after a
 	// failing notice (spec 2026-12-16-04). Nil sends none.
 	Notifier *Notifier
+	// SystemSinks resolves the sink of a server-wide stream (spec
+	// 2026-12-16-07). Nil, or false, pauses those streams.
+	SystemSinks SystemSinkResolver
+	// SystemNotifier tells the operator about a server-wide stream: its
+	// recovery and a retention gap. Nil sends none.
+	SystemNotifier *SystemNotifier
 
 	// Budgets, overridable by tests; the package constants when zero.
 	PageSize    int
@@ -145,7 +151,7 @@ func (e *Engine) Run(ctx context.Context, streamUID string) error {
 		return err
 	}
 
-	if stream == nil || !stream.Enabled || stream.IntegrationUID == nil {
+	if stream == nil || !stream.Enabled || (stream.IntegrationUID == nil && stream.SystemSink == nil) {
 		return nil
 	}
 
@@ -182,6 +188,8 @@ type run struct {
 	started     time.Time
 	integration *models.Integration
 	org         *models.Organization
+	// orgs caches the organizations of a server-wide stream's events.
+	orgs        map[string]*models.Organization
 	sink        Sink
 	target      *Target
 	sinkName    string
@@ -227,6 +235,10 @@ func (r *run) execute(ctx context.Context) bool {
 func (r *run) load(ctx context.Context) bool {
 	eng := r.engine
 	stream := r.stream
+
+	if stream.SystemSink != nil {
+		return r.loadSystem(ctx)
+	}
 
 	integration, err := eng.DB.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -311,7 +323,7 @@ func (r *run) deliverBacklog(ctx context.Context) (bool, bool) {
 		settled := eng.now().Add(-base.SettleWindow)
 		filter.SettledBefore = &settled
 
-		rows, err := eng.DB.ListEvents(ctx, filter)
+		rows, err := ReadEvents(ctx, eng.DB, r.stream, filter)
 		if err != nil {
 			eng.logger().WarnContext(ctx, "Audit stream: reading the trail failed", "streamUid", r.stream.UID, "error", err)
 
@@ -338,7 +350,7 @@ func (r *run) deliverBacklog(ctx context.Context) (bool, bool) {
 // advance moves the cursor; follow-ups (advance false) only update the fold
 // state. It reports whether an attempt failed.
 func (r *run) deliverRows(ctx context.Context, rows []*models.Event, advance bool) bool {
-	wire := BuildWireEvents(ctx, r.engine.Renderer, r.org, rows)
+	wire := r.buildWire(ctx, rows)
 
 	if !advance {
 		for i := range wire {
@@ -420,11 +432,19 @@ func (r *run) checkRecovery(ctx context.Context, before *models.AuditStream, now
 
 	r.recoveryChecked = true
 
-	if r.engine.Notifier == nil || before.StopAfterAt != nil {
+	if before.ConsecutiveFailures == 0 && before.FirstNoticeAt == nil {
 		return
 	}
 
-	if before.ConsecutiveFailures == 0 && before.FirstNoticeAt == nil {
+	if r.stream.SystemSink != nil {
+		if r.engine.SystemNotifier != nil {
+			r.engine.SystemNotifier.Recovered(ctx, before, now)
+		}
+
+		return
+	}
+
+	if r.engine.Notifier == nil || before.StopAfterAt != nil {
 		return
 	}
 
@@ -475,7 +495,7 @@ func (r *run) fail(ctx context.Context, row *models.Event, cause error) bool {
 	// 1st, 2nd, 4th, 8th... like the job worker collapses repeats.
 	if bits.OnesCount(uint(failures)) == 1 {
 		eng.logger().InfoContext(ctx, "Audit stream delivery failed",
-			"streamUid", stream.UID, "integrationUid", *stream.IntegrationUID,
+			"streamUid", stream.UID, "sink", r.sinkName,
 			"consecutiveFailures", failures, "error", failure.Error)
 	}
 
@@ -568,6 +588,19 @@ func (r *run) applyRetention(ctx context.Context) {
 		return
 	}
 
+	if stream.SystemSink != nil {
+		// No organization to record the skip in: the operator's log and
+		// notice carry it (spec 2026-12-16-07 §1).
+		eng.logger().WarnContext(ctx, "Audit stream: events were deleted by the retention before delivery",
+			"sink", *stream.SystemSink, "from", from, "to", horizon)
+
+		if eng.SystemNotifier != nil {
+			eng.SystemNotifier.RetentionGap(ctx, stream, from, horizon)
+		}
+
+		return
+	}
+
 	RecordSkipped(ctx, eng.DB, r.integration, SkipReasonRetention, from, horizon, -1)
 }
 
@@ -587,9 +620,12 @@ func (r *run) deliverFoldFollowUps(ctx context.Context) bool {
 		uids = append(uids, uid)
 	}
 
-	rows, err := eng.DB.ListEvents(ctx, &models.ListEventsFilter{
-		OrganizationUID: *stream.OrganizationUID, UIDs: uids, Ascending: true,
-	})
+	filter := &models.ListEventsFilter{UIDs: uids, Ascending: true}
+	if stream.OrganizationUID != nil {
+		filter.OrganizationUID = *stream.OrganizationUID
+	}
+
+	rows, err := ReadEvents(ctx, eng.DB, stream, filter)
 	if err != nil {
 		return false
 	}
