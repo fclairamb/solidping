@@ -145,7 +145,8 @@ checks were disabled during the period, {{.DisabledTime}} in total. The routing,
 <code>coverage.csv</code> are a snapshot taken when the pack was generated; the disabled intervals cover the period.</p>
 <h2>Files</h2>
 <table><thead><tr><th>File</th><th>Content</th><th>ISO 27001 Annex A</th><th>SOC 2 criteria</th></tr></thead><tbody>
-{{range .Files}}<tr><td><code>{{.Name}}</code></td><td>{{.Content}}</td><td>{{.Controls}}</td><td>{{.Criteria}}</td></tr>
+{{range .Files}}<tr><td><code>{{.Name}}</code></td><td>{{.Content}}</td><td>{{.Controls}}</td>
+<td>{{.Criteria}}</td></tr>
 {{end}}</tbody></table>
 </main></body></html>
 `))
