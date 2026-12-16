@@ -604,6 +604,18 @@ export function getEventAgentRegion(event: {
   return typeof region === "string" && region.length > 0 ? region : undefined;
 }
 
+// getEventAgentConnectionId returns the ID of the agent connection an
+// agent.connected / agent.disconnected event is about
+// (models.AgentEventPayloadConnectionID = "connection_id"): both events of one
+// connection carry the same value. Undefined for rows recorded before the
+// backend wrote it.
+export function getEventAgentConnectionId(event: {
+  payload?: Record<string, unknown>;
+}): string | undefined {
+  const id = event.payload?.connection_id;
+  return typeof id === "string" && id.length > 0 ? id : undefined;
+}
+
 // getEventRegionName returns the SolidPing region a region.offline /
 // region.recovered event is about: the human name (`regionName`) the sweep
 // recorded, falling back to the region slug (`region`) for rows without it.
