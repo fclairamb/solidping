@@ -249,6 +249,8 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,
 		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated,
 		models.EventTypeIntegrationDeleted,
+		models.EventTypeIntegrationAuditStreamEnabled, models.EventTypeIntegrationAuditStreamUpdated,
+		models.EventTypeIntegrationAuditStreamDisabled, models.EventTypeIntegrationAuditStreamSkipped,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
 		models.EventTypeEscalationPolicyDeleted,
 		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
