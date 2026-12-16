@@ -9,7 +9,8 @@ SolidPing records who did what, when, and from where — sign-ins, membership
 changes, API tokens, and every configuration change — in one org-scoped,
 append-only trail. It is the answer to the questions an ISO 27001 or SOC 2
 reviewer asks, and to the more urgent ones you ask at 3am ("who changed this
-escalation policy?").
+escalation policy?"). [Using SolidPing for ISO 27001 and SOC 2](../guides/iso-27001-soc-2.md)
+lists the controls it gives evidence for.
 
 Find it in the dashboard under **Organization → Audit**. It is visible to org
 **admins and owners** only.

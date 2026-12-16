@@ -7,7 +7,9 @@ title: Access review
 
 ISO 27001 Annex A 5.18 asks for periodic access reviews: "show me your last
 access review". The access review report gives org admins (owners and admins)
-one screen, and one CSV, to answer it.
+one screen, and one CSV, to answer it. For SOC 2 it gives evidence for CC6.2
+and CC6.3; see [Using SolidPing for ISO 27001 and SOC 2](../guides/iso-27001-soc-2.md)
+for the other controls SolidPing supports.
 
 Open it from **Organization > Members > Access review** (or the *Access
 review* tab of the organization page). Only owners and admins can read it;
