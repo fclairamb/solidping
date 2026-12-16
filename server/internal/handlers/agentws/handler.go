@@ -1113,7 +1113,13 @@ func (h *Handler) runAgentConnection(
 
 	_ = h.dbService.UpdateAgentLastSeen(ctx, agent.UID, time.Now())
 
-	h.recordConnectionEvent(ctx, agent, models.EventTypeAgentConnected, "")
+	// One ID per connection, carried by both its agent.connected and its
+	// agent.disconnected events, so the events page can tell which
+	// connection closed when an agent reconnects before its previous
+	// connection's teardown is recorded.
+	connID := newConnectionID()
+
+	h.recordConnectionEvent(ctx, agent, connID, models.EventTypeAgentConnected, "")
 
 	loopCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -1147,23 +1153,33 @@ func (h *Handler) runAgentConnection(
 		upgrade:  upgradeTick,
 	})
 
-	h.finishConnection(ctx, agent, reason)
+	h.finishConnection(ctx, agent, connID, reason)
 }
 
+// newConnectionID returns a short random ID for one agent connection: 8 hex
+// characters, enough to tell apart the connections of one agent on the
+// events page (it is not a key anywhere).
+func newConnectionID() string {
+	return strings.ReplaceAll(uuid.NewString(), "-", "")[:connectionIDLen]
+}
+
+// connectionIDLen is the length of newConnectionID's IDs.
+const connectionIDLen = 8
+
 // finishConnection records why an agent connection ended.
-func (h *Handler) finishConnection(ctx context.Context, agent *models.Agent, reason string) {
+func (h *Handler) finishConnection(ctx context.Context, agent *models.Agent, connID, reason string) {
 	prommetrics.RecordAgentWSClosed(reason)
 
 	if reason == models.AgentDisconnectReasonServerShutdown {
 		// The process is going away: nothing would wait for a detached write,
 		// and the connection path is ending anyway, so record synchronously
 		// (still bounded by connectionEventTimeout).
-		h.writeConnectionEvent(ctx, agent, models.EventTypeAgentDisconnected, reason)
+		h.writeConnectionEvent(ctx, agent, connID, models.EventTypeAgentDisconnected, reason)
 
 		return
 	}
 
-	h.recordConnectionEvent(ctx, agent, models.EventTypeAgentDisconnected, reason)
+	h.recordConnectionEvent(ctx, agent, connID, models.EventTypeAgentDisconnected, reason)
 }
 
 // readFrames is the connection's reader: it decodes client frames and hands
@@ -1201,7 +1217,7 @@ func readFrames(
 // connection path. System agents serve shared cloud regions and have no org
 // to record into.
 func (h *Handler) recordConnectionEvent(
-	ctx context.Context, agent *models.Agent, eventType models.EventType, reason string,
+	ctx context.Context, agent *models.Agent, connID string, eventType models.EventType, reason string,
 ) {
 	if agent.IsSystem() || agent.OrgUID() == "" {
 		return
@@ -1213,7 +1229,7 @@ func (h *Handler) recordConnectionEvent(
 	go func() {
 		defer h.eventsWG.Done()
 
-		h.writeConnectionEvent(ctx, agent, eventType, reason)
+		h.writeConnectionEvent(ctx, agent, connID, eventType, reason)
 	}()
 }
 
@@ -1221,13 +1237,17 @@ func (h *Handler) recordConnectionEvent(
 // bounded by connectionEventTimeout on a context that survives ctx's
 // cancellation.
 func (h *Handler) writeConnectionEvent(
-	ctx context.Context, agent *models.Agent, eventType models.EventType, reason string,
+	ctx context.Context, agent *models.Agent, connID string, eventType models.EventType, reason string,
 ) {
 	if agent.IsSystem() || agent.OrgUID() == "" {
 		return
 	}
 
 	payload := models.JSONMap{models.AgentEventPayloadRegion: agent.Region}
+	if connID != "" {
+		payload[models.AgentEventPayloadConnectionID] = connID
+	}
+
 	if reason != "" {
 		payload[models.AgentEventPayloadReason] = reason
 	}

@@ -8,6 +8,7 @@ import {
   EVENT_TYPE_MARKS,
   EVENT_TYPE_REGISTRY,
   getEscalatedDetail,
+  getEventAgentConnectionId,
   getEventAgentName,
   getEventAgentRegion,
   getEventDisconnectReason,
@@ -445,6 +446,15 @@ describe("agent identity getters read the payload, and nothing else", () => {
     expect(getEventAgentName(regionOnly)).toBeUndefined();
     expect(getEventAgentRegion(regionOnly)).toBe("@acme-paris");
     expect(getEventDisconnectReason(regionOnly)).toBe("revoked");
+  });
+
+  it("reads the connection ID that pairs a connect with its disconnect", () => {
+    expect(
+      getEventAgentConnectionId({
+        payload: { ...fullPayload.payload, connection_id: "3f9a0c1e" },
+      }),
+    ).toBe("3f9a0c1e");
+    expect(getEventAgentConnectionId(fullPayload)).toBeUndefined();
   });
 
   it("drops an unknown reason rather than returning a raw machine code", () => {

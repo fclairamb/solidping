@@ -7,6 +7,7 @@ import {
   EventTypeLabel,
   getEventActorName,
   getEventAgentName,
+  getEventAgentConnectionId,
   getEventAgentRegion,
   getEventRegionName,
   getEventChannelName,
@@ -68,8 +69,9 @@ function isAgentConnectionEvent(eventType?: string): boolean {
 // - org.activation.*: a translated description, or — for
 //   first_notification_configured specifically — the channel name linked to
 //   its integration page.
-// - agent.connected / agent.disconnected: `name · region`, plus the
-//   translated disconnect reason on a disconnect — the three questions a
+// - agent.connected / agent.disconnected: `name · region · #connection`, plus
+//   the translated disconnect reason on a disconnect (the connection ID pairs
+//   a disconnect with its connect) — the three questions a
 //   reader has about an agent row (which agent, which private location, why
 //   it dropped), answered from the payload the backend already records.
 //
@@ -86,9 +88,11 @@ function getEventDetail(
       event.eventType === "agent.disconnected"
         ? getEventDisconnectReason(event)
         : undefined;
+    const connectionId = getEventAgentConnectionId(event);
     const parts = [
       getEventAgentName(event),
       getEventAgentRegion(event),
+      connectionId ? `#${connectionId}` : undefined,
       reason ? t(`disconnectReasons.${reason}`) : undefined,
     ].filter(Boolean);
     return parts.length > 0 ? parts.join(" · ") : null;
