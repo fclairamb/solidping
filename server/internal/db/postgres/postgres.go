@@ -1040,6 +1040,14 @@ func (s *Service) PurgeOrganization(ctx context.Context, orgUID string) error {
 	return db.PurgeOrganization(ctx, s.db, orgUID)
 }
 
+// ListOrganizationFilesForPurge pages through every file row of an org. See
+// db.ListOrganizationFilesForPurge.
+func (s *Service) ListOrganizationFilesForPurge(
+	ctx context.Context, orgUID, afterUID string, limit int,
+) ([]*models.File, error) {
+	return db.ListOrganizationFilesForPurge(ctx, s.db, orgUID, afterUID, limit)
+}
+
 // AnonymizeUser erases a deleted account's personal data. See db.AnonymizeUser.
 func (s *Service) AnonymizeUser(ctx context.Context, uid string, now time.Time) error {
 	return db.AnonymizeUser(ctx, s.db, uid, now)

@@ -57,6 +57,37 @@ func ListOrganizationsDeletedBefore(
 	return orgs, nil
 }
 
+// ListOrganizationFilesForPurge returns up to limit `files` rows of an
+// organization whose uid sorts after afterUID, in uid order, soft-deleted rows
+// included: a row soft-deleted earlier still names a live blob, and the purge
+// must reap it before the rows go. Pass "" for the first page, then the last
+// uid of a page as afterUID to read the next one.
+func ListOrganizationFilesForPurge(
+	ctx context.Context, idb bun.IDB, orgUID, afterUID string, limit int,
+) ([]*models.File, error) {
+	var files []*models.File
+
+	query := idb.NewSelect().
+		Model(&files).
+		Where("organization_uid = ?", orgUID).
+		Order("uid ASC")
+
+	// Postgres types uid as uuid: an empty cursor is no filter, not "".
+	if afterUID != "" {
+		query = query.Where("uid > ?", afterUID)
+	}
+
+	if limit > 0 {
+		query = query.Limit(limit)
+	}
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list organization files: %w", err)
+	}
+
+	return files, nil
+}
+
 // ErrOrganizationNotDeleted is returned when asked to purge a live organization.
 var ErrOrganizationNotDeleted = errors.New("organization is not soft-deleted")
 
