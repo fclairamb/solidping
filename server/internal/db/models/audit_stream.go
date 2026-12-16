@@ -20,6 +20,18 @@ const (
 	AuditStreamStopIntegrationDeleted = "integration_deleted"
 )
 
+// Sinks of the server-wide audit streams (spec 2026-12-16-07): the values of
+// audit_streams.system_sink.
+const (
+	SystemSinkOTLP   = "otlp"
+	SystemSinkSyslog = "syslog"
+)
+
+// SystemSinks returns the server-wide sinks, in display order.
+func SystemSinks() []string {
+	return []string{SystemSinkOTLP, SystemSinkSyslog}
+}
+
 // AuditStreamFoldEntry is what a stream remembers of an auth.login_failed row
 // it delivered while the row may still fold (spec 2026-12-16-02 §6).
 type AuditStreamFoldEntry struct {
@@ -35,7 +47,9 @@ type AuditStream struct {
 	UID             string  `bun:"uid,pk,type:varchar(36)"`
 	OrganizationUID *string `bun:"organization_uid"`
 	IntegrationUID  *string `bun:"integration_uid"`
-	// SystemSink is reserved for the server-wide streams (part 6).
+	// SystemSink names the sink of a server-wide stream (SystemSinkOTLP,
+	// SystemSinkSyslog), which has no organization and no integration
+	// (spec 2026-12-16-07).
 	SystemSink *string  `bun:"system_sink"`
 	Enabled    bool     `bun:"enabled,notnull"`
 	Categories []string `bun:"categories,type:jsonb,notnull"`
@@ -83,6 +97,23 @@ func NewAuditStream(orgUID, integrationUID string, categories []string, cursorAt
 		NextAttemptAt:   now,
 		CreatedAt:       now,
 		UpdatedAt:       now,
+	}
+}
+
+// NewSystemAuditStream builds a server-wide stream, enabled from cursorAt.
+func NewSystemAuditStream(sink string, categories []string, cursorAt time.Time) *AuditStream {
+	now := time.Now()
+
+	return &AuditStream{
+		UID:           uuid.New().String(),
+		SystemSink:    &sink,
+		Enabled:       true,
+		Categories:    categories,
+		CursorAt:      cursorAt,
+		FoldState:     map[string]AuditStreamFoldEntry{},
+		NextAttemptAt: now,
+		CreatedAt:     now,
+		UpdatedAt:     now,
 	}
 }
 

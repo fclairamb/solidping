@@ -4895,12 +4895,27 @@ func (s *Service) CreateEvent(ctx context.Context, event *models.Event) error {
 	return err
 }
 
+// ListEventsAcrossOrganizations is ListEvents without the organization
+// predicate: the forward read of a server-wide audit stream. It runs on
+// idx_events_created (created_at), like the org-scoped read without its
+// leading column.
+func (s *Service) ListEventsAcrossOrganizations(
+	ctx context.Context, filter *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	across := *filter
+	across.AcrossOrganizations = true
+
+	return s.ListEvents(ctx, &across)
+}
+
 func (s *Service) ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error) {
 	var events []*models.Event
 
-	query := s.db.NewSelect().
-		Model(&events).
-		Where("organization_uid = ?", filter.OrganizationUID)
+	query := s.db.NewSelect().Model(&events)
+
+	if !filter.AcrossOrganizations {
+		query = query.Where("organization_uid = ?", filter.OrganizationUID)
+	}
 
 	// uid is part of the sort key, not decoration: the keyset cursor's
 	// predicate is (created_at < ? OR (created_at = ? AND uid < ?)), which

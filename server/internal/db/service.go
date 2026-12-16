@@ -1042,6 +1042,10 @@ type Service interface {
 	// Event operations
 	CreateEvent(ctx context.Context, event *models.Event) error
 	ListEvents(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
+	// ListEventsAcrossOrganizations is ListEvents without the organization
+	// predicate (filter.OrganizationUID is ignored): the forward read of a
+	// server-wide audit stream (spec 2026-12-16-07).
+	ListEventsAcrossOrganizations(ctx context.Context, filter *models.ListEventsFilter) ([]*models.Event, error)
 	// UpdateEventPayload is the ONE sanctioned mutation of an audit row —
 	// auth.login_failed folding (spec 2026-08-21-09). Everything else about
 	// events stays append-only.
@@ -1242,6 +1246,10 @@ type Service interface {
 	GetAuditStream(ctx context.Context, uid string) (*models.AuditStream, error)
 	GetAuditStreamByIntegration(ctx context.Context, integrationUID string) (*models.AuditStream, error)
 	ListAuditStreamsByOrganization(ctx context.Context, orgUID string) ([]*models.AuditStream, error)
+	// GetAuditStreamBySystemSink and ListSystemAuditStreams read the
+	// server-wide streams (spec 2026-12-16-07).
+	GetAuditStreamBySystemSink(ctx context.Context, sink string) (*models.AuditStream, error)
+	ListSystemAuditStreams(ctx context.Context) ([]*models.AuditStream, error)
 	UpdateAuditStreamConfig(ctx context.Context, uid string, update *models.AuditStreamConfigUpdate) error
 	DeleteAuditStream(ctx context.Context, uid string) error
 	ListDueAuditStreams(ctx context.Context, now time.Time, limit int) ([]*models.AuditStream, error)

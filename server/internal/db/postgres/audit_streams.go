@@ -68,6 +68,39 @@ func (s *Service) ListAuditStreamsByOrganization(ctx context.Context, orgUID str
 	return streams, nil
 }
 
+// GetAuditStreamBySystemSink returns the server-wide stream of a sink, or nil.
+func (s *Service) GetAuditStreamBySystemSink(ctx context.Context, sink string) (*models.AuditStream, error) {
+	stream := new(models.AuditStream)
+
+	err := s.db.NewSelect().Model(stream).Where("system_sink = ?", sink).Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil //nolint:nilnil // no stream is not an error
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("get audit stream by system sink: %w", err)
+	}
+
+	return stream, nil
+}
+
+// ListSystemAuditStreams returns every server-wide stream, enabled or not,
+// ordered by sink.
+func (s *Service) ListSystemAuditStreams(ctx context.Context) ([]*models.AuditStream, error) {
+	var streams []*models.AuditStream
+
+	err := s.db.NewSelect().
+		Model(&streams).
+		Where("system_sink IS NOT NULL").
+		OrderExpr("system_sink ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list system audit streams: %w", err)
+	}
+
+	return streams, nil
+}
+
 // UpdateAuditStreamConfig applies an admin-side change. It never touches the
 // lease, and moves the cursor only on Restart.
 func (s *Service) UpdateAuditStreamConfig(

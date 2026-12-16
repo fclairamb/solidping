@@ -602,6 +602,12 @@ type ListEventsFilter struct {
 	AlsoTargetUID        string
 	AlsoTargetEventTypes []EventType
 
+	// AcrossOrganizations drops the organization predicate: the forward read
+	// of a server-wide audit stream (spec 2026-12-16-07). Only
+	// ListEventsAcrossOrganizations sets it; every other caller is scoped by
+	// OrganizationUID.
+	AcrossOrganizations bool
+
 	Limit int // Optional: pagination limit
 }
 
