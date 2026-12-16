@@ -102,7 +102,7 @@ function SystemAuditStreamCard({ stream }: { stream: SystemAuditStream }) {
     <Card data-testid={`system-audit-stream-${stream.sink}`}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="space-y-1">
-          <CardTitle className="text-base">
+          <CardTitle className="text-base" data-testid="system-audit-stream-title">
             {t(`auditStreams.sinks.${stream.sink}`)}
           </CardTitle>
           <CardDescription data-testid="system-audit-stream-categories">

@@ -1210,6 +1210,12 @@ jobs:
           # Audit stream sweep every 2 s instead of 30 s, for
           # audit-stream-webhook.spec.ts (spec 2026-12-16-03).
           SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s"
+          # A server-wide syslog audit stream, for system-audit-streams.spec.ts
+          # (spec 2026-12-16-07): plain TCP to a port nobody listens on, so the
+          # "Audit streams" tab of the server section lists a configured stream.
+          SP_AUDIT_SYSLOG_HOST: 127.0.0.1
+          SP_AUDIT_SYSLOG_PORT: "6599"
+          SP_AUDIT_SYSLOG_TRANSPORT: tcp
           # Self-registration is off unless auth.registration_email_pattern is
           # set, and systemconfig applies its DB overlay ONCE at process boot —
           # PUT-ing the parameter at runtime does not take effect. Specs that
@@ -1258,6 +1264,9 @@ jobs:
           SP_SERVER_RATE_LIMITING_REQUESTS_PER_MINUTE: "0"
           SP_SERVER_RATE_LIMITING_MAX_CONCURRENT: "0"
           SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s"
+          SP_AUDIT_SYSLOG_HOST: 127.0.0.1
+          SP_AUDIT_SYSLOG_PORT: "6599"
+          SP_AUDIT_SYSLOG_TRANSPORT: tcp
           SP_AUTH_REGISTRATION_EMAIL_PATTERN: ".*"
           SP_AUTH_AUTO_PERSONAL_ORG: "true"
           SP_PLUGINS_DIR: ${{ github.workspace }}/plugins
