@@ -140,6 +140,10 @@ const INTENTIONALLY_UNMAPPED: Record<string, string> = {
   "team.deleted": "configuration change — blue family fallback is enough",
   "team.members_changed": "configuration change — blue family fallback is enough",
   "team.links_changed": "configuration change — blue family fallback is enough",
+  "integration.audit_stream.enabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.updated": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.disabled": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
+  "integration.audit_stream.skipped": "audit stream configuration (spec 2026-12-16-02) — blue family fallback is enough",
   "config.applied": "configuration change — blue family fallback is enough",
   "org.settings_updated": "configuration change — blue family fallback is enough",
 };
