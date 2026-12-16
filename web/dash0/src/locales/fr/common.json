@@ -30,6 +30,7 @@
   "cancel": "Annuler",
   "delete": "Supprimer",
   "edit": "Modifier",
+  "rename": "Renommer",
   "create": "Créer",
   "search": "Rechercher",
   "refresh": "Actualiser",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Documentation"
   },
-  "rename": "Renommer",
   "liveStatus": {
     "live": "Mises à jour en direct actives",
     "connecting": "Connexion…",
@@ -97,7 +97,7 @@
       "cta": "Paramètres de notification"
     },
     "title": "Mes alertes",
-    "description": "Incidents pour lesquels vous avez été alerté(e), du plus récent au plus ancien.",
+    "description": "Chaque fois que SolidPing vous a alerté pour un incident, et si l'alerte vous a atteint. Pour changer la façon dont vous êtes alerté, ouvrez les paramètres de notification.",
     "cardTitle": "Notifications",
     "cardDescription": "Chaque fois que vous avez été alerté(e) pour un incident.",
     "columns": {

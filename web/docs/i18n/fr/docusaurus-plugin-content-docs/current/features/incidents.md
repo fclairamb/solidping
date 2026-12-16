@@ -314,6 +314,14 @@ Le bouton **Insights** dans l'en-tête de la liste des incidents ouvre une page 
 
 Chaque durée est une **médiane** et un **p90** (rang le plus proche), jamais une moyenne, si bien qu'une panne de six heures ne déforme pas l'image. Sans données, la carte montre un tiret, pas zéro. Les mêmes nombres sont disponibles via `GET /api/v1/orgs/{org}/incidents/insights?period=30d`. Au plus 5 000 incidents sont lus ; la réponse porte alors `truncated: true`.
 
+## Mes alertes {#my-alerts}
+
+**Mes alertes** (barre latérale) est l'historique de chaque fois que SolidPing
+*vous* a alerté pour un incident, avec le canal utilisé et si le message a été
+remis. Cette page ne configure rien. Pour changer *comment* vous êtes alerté
+(e-mail, push, message direct Slack...), ouvrez **Compte > Notifications** ;
+chaque page renvoie vers l'autre.
+
 ## Événements de notification {#notification-events}
 
 | Événement | Quand | Description |

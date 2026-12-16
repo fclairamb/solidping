@@ -8,6 +8,8 @@
     "editToSeeSteps": "Abrir para ver los pasos.",
     "searchPlaceholder": "Buscar por nombre…",
     "noMatches": "Ninguna política coincide con tu búsqueda.",
+    "silentBadge": "0 pasos — silencioso",
+    "deleteUsage": "Usado por {{checks}} checks y {{groups}} grupos — volverán a la escalada heredada.",
     "col": {
       "name": "Nombre",
       "description": "Descripción",
@@ -23,8 +25,6 @@
     "emptyTitle": "Aún no hay políticas de escalado",
     "stepsLabel_one": "paso",
     "stepsLabel_other": "pasos",
-    "deleteUsage": "Usado por {{checks}} checks y {{groups}} grupos — volverán a la escalada heredada.",
-    "silentBadge": "0 pasos — silencioso",
     "silentBadgeTooltip": "Política sin pasos — no avisa a nadie"
   },
   "new": {

@@ -27,11 +27,21 @@ synced: it builds English only until the i18n pipeline of PR #1484 lands, and
   sources, and the translations committed with them. A code PR still adds its
   keys in all eight languages (the parity tests require it), and the upload
   hands those translations to Crowdin.
-- **Download**, daily at 05:17 UTC, and by hand (Actions → Crowdin → Run
-  workflow, which uploads first): one PR, `chore(i18n): sync translations from Crowdin`, on the
-  `l10n_crowdin` branch, updated in place until it merges. It runs the normal
-  CI. Review it like any translation PR: the
-  [dash0 rules](dash0-translations.md) and the per-language terminology apply.
+- **Download**, right after each upload, daily at 05:17 UTC, and by hand
+  (Actions → Crowdin → Run workflow, which uploads first): one PR,
+  `chore(i18n): sync translations from Crowdin`, on the `l10n_crowdin` branch,
+  updated in place until it merges. Running it after every upload keeps it
+  based on the current `main`, so it never reverts a translation that landed
+  after it was built. It runs the normal CI. Review it like any translation PR:
+  the [dash0 rules](dash0-translations.md) and the per-language terminology apply.
+
+Key order: Crowdin writes each file in the order of the English source, moves
+i18next plural keys (`_one`, `_other`...) to the end of their object and drops
+the final newline. The download job runs `node scripts/i18n-normalize.mjs`
+before opening the PR, which rewrites every catalog in en's key order (plural
+forms grouped where en has them) with a final newline, so the PR shows only
+real text changes. Run the same script after a hand edit that adds keys;
+`make lint-i18n` (`node scripts/i18n-normalize.mjs --check`) lists the files out of order.
 
 Precedence: imported translations are not approved. A translation approved on
 Crowdin wins over the repository's copy; an unapproved one is replaced by the

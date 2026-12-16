@@ -20,7 +20,10 @@
   "new": "Nuevo",
   "edit": "Editar",
   "register": "Registro",
+  "promote": "Promover",
   "profile": "Perfil",
+  "security": "Seguridad",
+  "sessions": "Sesiones",
   "tokens": "Tokens",
   "account": "Cuenta",
   "organizations": "Organizaciones",
@@ -164,12 +167,9 @@
     "aiDescription": "Conectar asistentes de IA vía MCP",
     "organizationSettings": "Configuración de la organización"
   },
-  "security": "Seguridad",
   "slos": "SLO",
   "reportSchedules": "Informes de dispo.",
   "audit": "Auditoría",
-  "promote": "Promover",
-  "sessions": "Sesiones",
   "parameters": "Variables",
   "groups": {
     "monitoring": "Supervisión",

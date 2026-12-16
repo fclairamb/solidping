@@ -56,6 +56,7 @@ function MyNotificationsPage() {
         icon={BellRing}
         title={t("common:myNotifications.title")}
         description={t("common:myNotifications.description")}
+        docsHref="/docs/features/incidents#my-alerts"
         actions={
           <Button
             asChild

@@ -3,6 +3,81 @@
     "title": "Compte",
     "subtitle": "Gérer vos paramètres personnels et vos jetons d'accès"
   },
+  "security": {
+    "password": {
+      "title": "Changer le mot de passe",
+      "setTitle": "Définir un mot de passe",
+      "subtitle": "Renouvelez le mot de passe utilisé pour vous connecter. Vos autres sessions seront déconnectées.",
+      "setSubtitle": "Ce compte se connecte actuellement via un fournisseur d'identité. Définissez un mot de passe pour vous connecter aussi directement.",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "confirm": "Confirmer le nouveau mot de passe",
+      "submit": "Changer le mot de passe",
+      "setSubmit": "Définir le mot de passe",
+      "changed": "Mot de passe mis à jour.",
+      "mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
+      "tooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
+      "invalidCurrent": "Ce n'est pas votre mot de passe actuel.",
+      "failed": "Impossible de modifier votre mot de passe."
+    },
+    "passkeys": {
+      "title": "Clés d'accès",
+      "subtitle": "Sign in without a password using your device or a hardware key.",
+      "empty": "Aucune clé d'accès enregistrée pour l'instant.",
+      "add": "Ajouter une clé d'accès",
+      "added": "Clé d'accès ajoutée.",
+      "removed": "Clé d'accès supprimée.",
+      "lastUsed": "Dernière utilisation",
+      "renamePrompt": "Nouveau nom pour cette clé d'accès :",
+      "lastAuthMethod": "Ajoutez une autre clé d'accès ou définissez un mot de passe avant de supprimer celle-ci.",
+      "unsupported": "Ce navigateur ne prend pas en charge les clés d'accès.",
+      "removeFailed": "Impossible de supprimer la clé d'accès.",
+      "renameFailed": "Impossible de renommer la clé d'accès.",
+      "defaultLabel": "Clé de sécurité"
+    },
+    "totp": {
+      "title": "Authentification à deux facteurs (TOTP)",
+      "subtitle": "Ajoutez un code temporaire comme second facteur de connexion.",
+      "status": "Statut",
+      "enabled": "Activée",
+      "notEnabled": "Non activée",
+      "enable": "Activer la 2FA",
+      "disable": "Désactiver la 2FA",
+      "disabled": "2FA désactivée.",
+      "skippedWithPasskey": "Ignorée lorsque vous vous connectez avec une clé d'accès.",
+      "setupTitle": "Configurer l'authentification à deux facteurs",
+      "setupSubtitle": "Scannez le QR code avec votre application d'authentification, ou saisissez le secret manuellement.",
+      "manualSecret": "Secret manuel",
+      "codeLabel": "Code à 6 chiffres",
+      "confirm": "Confirmer",
+      "recoveryTitle": "Codes de récupération",
+      "recoverySubtitle": "Conservez ces codes : ils vous permettent de vous connecter si vous perdez votre appareil. Chaque code ne fonctionne qu'une fois.",
+      "copyAll": "Copier tous les codes",
+      "savedCheck": "J'ai enregistré ces codes en lieu sûr.",
+      "done": "Terminé",
+      "disableTitle": "Désactiver l'authentification à deux facteurs",
+      "disableSubtitle": "Saisissez un code à 6 chiffres actuel pour confirmer.",
+      "setupFailed": "Impossible de configurer l'authentification à deux facteurs. Réessayez.",
+      "disableFailed": "Impossible de désactiver l'authentification à deux facteurs.",
+      "qrAlt": "QR code pour votre application d'authentification",
+      "setupExpired": "La configuration a expiré. Recommencez-la."
+    },
+    "loadFailed": "Impossible de charger vos paramètres de sécurité.",
+    "reauth": {
+      "subtitle": "Par sécurité, confirmez votre mot de passe actuel pour continuer.",
+      "passwordLabel": "Mot de passe actuel",
+      "continue": "Continuer",
+      "invalidPassword": "Ce n'est pas votre mot de passe actuel.",
+      "rateLimited": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+      "failed": "Impossible de confirmer votre identité.",
+      "signInAgainBody": "Par sécurité, reconnectez-vous pour faire cette modification. Votre dernière connexion date de plus de 10 minutes.",
+      "signInAgain": "Se reconnecter"
+    },
+    "enrollRequired": {
+      "message": "{{org}} exige la double authentification. Configurez ci-dessous une application d'authentification ou une clé d'accès pour continuer à l'utiliser.",
+      "signOut": "Se déconnecter"
+    }
+  },
   "profile": {
     "title": "Profil",
     "subtitle": "Mettez à jour votre nom d'affichage. C'est ainsi que les autres utilisateurs vous verront.",
@@ -105,81 +180,6 @@
     "signOutOthersSuccess": "{{count}} autre session déconnectée",
     "signOutOthersSuccess_other": "{{count}} autres sessions déconnectées",
     "failedSignOutOthers": "Échec de la déconnexion des autres sessions"
-  },
-  "security": {
-    "password": {
-      "title": "Changer le mot de passe",
-      "setTitle": "Définir un mot de passe",
-      "subtitle": "Renouvelez le mot de passe utilisé pour vous connecter. Vos autres sessions seront déconnectées.",
-      "setSubtitle": "Ce compte se connecte actuellement via un fournisseur d'identité. Définissez un mot de passe pour vous connecter aussi directement.",
-      "current": "Mot de passe actuel",
-      "new": "Nouveau mot de passe",
-      "confirm": "Confirmer le nouveau mot de passe",
-      "submit": "Changer le mot de passe",
-      "setSubmit": "Définir le mot de passe",
-      "changed": "Mot de passe mis à jour.",
-      "mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
-      "tooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
-      "invalidCurrent": "Ce n'est pas votre mot de passe actuel.",
-      "failed": "Impossible de modifier votre mot de passe."
-    },
-    "passkeys": {
-      "title": "Clés d'accès",
-      "subtitle": "Sign in without a password using your device or a hardware key.",
-      "empty": "Aucune clé d'accès enregistrée pour l'instant.",
-      "add": "Ajouter une clé d'accès",
-      "added": "Clé d'accès ajoutée.",
-      "removed": "Clé d'accès supprimée.",
-      "lastUsed": "Dernière utilisation",
-      "renamePrompt": "Nouveau nom pour cette clé d'accès :",
-      "lastAuthMethod": "Ajoutez une autre clé d'accès ou définissez un mot de passe avant de supprimer celle-ci.",
-      "unsupported": "Ce navigateur ne prend pas en charge les clés d'accès.",
-      "removeFailed": "Impossible de supprimer la clé d'accès.",
-      "renameFailed": "Impossible de renommer la clé d'accès.",
-      "defaultLabel": "Clé de sécurité"
-    },
-    "totp": {
-      "title": "Authentification à deux facteurs (TOTP)",
-      "subtitle": "Ajoutez un code temporaire comme second facteur de connexion.",
-      "status": "Statut",
-      "enabled": "Activée",
-      "notEnabled": "Non activée",
-      "enable": "Activer la 2FA",
-      "disable": "Désactiver la 2FA",
-      "disabled": "2FA désactivée.",
-      "skippedWithPasskey": "Ignorée lorsque vous vous connectez avec une clé d'accès.",
-      "setupTitle": "Configurer l'authentification à deux facteurs",
-      "setupSubtitle": "Scannez le QR code avec votre application d'authentification, ou saisissez le secret manuellement.",
-      "manualSecret": "Secret manuel",
-      "codeLabel": "Code à 6 chiffres",
-      "confirm": "Confirmer",
-      "recoveryTitle": "Codes de récupération",
-      "recoverySubtitle": "Conservez ces codes : ils vous permettent de vous connecter si vous perdez votre appareil. Chaque code ne fonctionne qu'une fois.",
-      "copyAll": "Copier tous les codes",
-      "savedCheck": "J'ai enregistré ces codes en lieu sûr.",
-      "done": "Terminé",
-      "disableTitle": "Désactiver l'authentification à deux facteurs",
-      "disableSubtitle": "Saisissez un code à 6 chiffres actuel pour confirmer.",
-      "setupFailed": "Impossible de configurer l'authentification à deux facteurs. Réessayez.",
-      "disableFailed": "Impossible de désactiver l'authentification à deux facteurs.",
-      "qrAlt": "QR code pour votre application d'authentification",
-      "setupExpired": "La configuration a expiré. Recommencez-la."
-    },
-    "loadFailed": "Impossible de charger vos paramètres de sécurité.",
-    "reauth": {
-      "subtitle": "Par sécurité, confirmez votre mot de passe actuel pour continuer.",
-      "passwordLabel": "Mot de passe actuel",
-      "continue": "Continuer",
-      "invalidPassword": "Ce n'est pas votre mot de passe actuel.",
-      "rateLimited": "Trop de tentatives. Attendez quelques minutes et réessayez.",
-      "failed": "Impossible de confirmer votre identité.",
-      "signInAgainBody": "Par sécurité, reconnectez-vous pour faire cette modification. Votre dernière connexion date de plus de 10 minutes.",
-      "signInAgain": "Se reconnecter"
-    },
-    "enrollRequired": {
-      "message": "{{org}} exige la double authentification. Configurez ci-dessous une application d'authentification ou une clé d'accès pour continuer à l'utiliser.",
-      "signOut": "Se déconnecter"
-    }
   },
   "organizations": {
     "title": "Organisations",
@@ -300,7 +300,8 @@
       "methodsSubtitle": "Configurez comment vous recevez les alertes d'incident. Toutes les méthodes activées se déclenchent lorsqu'une politique d'escalade vous cible.",
       "noMethods": "Aucune méthode de notification configurée. Ajoutez-en une ci-dessous.",
       "addMethodButton": "+ Ajouter une méthode",
-      "loading": "Chargement des paramètres de notification…"
+      "loading": "Chargement des paramètres de notification…",
+      "historyHint": "Pour voir les alertes passées, ouvrez <alerts>Mes alertes</alerts>."
     },
     "discord": {
       "title": "Messages privés Discord",
