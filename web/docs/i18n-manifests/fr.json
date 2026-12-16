@@ -19,8 +19,8 @@
       "translatedHash": "sha256:fd8795d99fe2dce3a13e5c9b99a75e66ec958a316d7bae628dc3d32cdba4868f"
     },
     "configuration/data-retention.md": {
-      "sourceHash": "sha256:0d7b706a69f59c1afb1493ddb4bce3a3167e1d9e6ed7a858c5ec8b5afd267d2a",
-      "translatedHash": "sha256:9ee78ae3ba1a5800c4ceb9b75b57a7af16ae5e771b881e3d6ef0aba08c077b86"
+      "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
+      "translatedHash": "sha256:08d41d18bb98ef83780111256949e94fb60ebc66e569db702955a0bb51e87591"
     },
     "configuration/database.md": {
       "sourceHash": "sha256:90f556bbe7c3f0cf12e94867a96669212da22bda3faf18e4d420d46c3abba570",
@@ -103,8 +103,8 @@
       "translatedHash": "sha256:1c79a2b285cf1234bbd5895398089df16e499d708d3464602ff573c50ebd6768"
     },
     "features/audit-log.md": {
-      "sourceHash": "sha256:d394731f1649ecb6ccd8dd37743ffa85d4361aa36f449d319eb27b332623a133",
-      "translatedHash": "sha256:f2a90baf5119152f0e7e4c64f640e181894599502f806c8e8af3d16aa63ab99a"
+      "sourceHash": "sha256:80c7be65fdbff10c41b45600221dbe9454010bcc82081a8556256826cd6bd8b7",
+      "translatedHash": "sha256:829c17cb95d1663c28525a0206f84b01b2f338ca185fc18cdbcfb86ffa7f7879"
     },
     "features/browser-sealed-secrets.md": {
       "sourceHash": "sha256:5be81fdaae03b7c102bd3bc26ed12deff0148facd3c28616f0798eaba6524fbe",
@@ -155,8 +155,8 @@
       "translatedHash": "sha256:653df9a876c6ee86f04dcd4827d9e01d0809f1863989c5053c24b421db744c4c"
     },
     "features/evidence-pack.md": {
-      "sourceHash": "sha256:afcb44a95e1a8ed42e7374c5c731971c62d1192ae2e22a1cc26e83d821d1f336",
-      "translatedHash": "sha256:68259655adb46febfe05f8d846a036f4cc75ece29f639194ebd8f6620b36eb2a"
+      "sourceHash": "sha256:3da4a1f836c60a7c4d8f07e8b1b8423929151a4e360406674b7e63024b79d33b",
+      "translatedHash": "sha256:f11783b8949ec4f5e2d0af62c15f646cc5848ffd71f13d7d7b328cc8e3e3c5fb"
     },
     "features/home-assistant-mqtt.md": {
       "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",
