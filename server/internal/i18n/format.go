@@ -22,6 +22,7 @@ var printers = map[string]*message.Printer{
 	LangGerman:       message.NewPrinter(language.German),
 	LangSpanish:      message.NewPrinter(language.Spanish),
 	LangChinese:      message.NewPrinter(language.Chinese),
+	LangRussian:      message.NewPrinter(language.Russian),
 	LangPortugueseBR: message.NewPrinter(language.BrazilianPortuguese),
 	LangPortuguesePT: message.NewPrinter(language.EuropeanPortuguese),
 }

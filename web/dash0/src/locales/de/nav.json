@@ -14,7 +14,7 @@
   "badges": "Abzeichen",
   "discovery": "Entdeckung",
   "jobs": "Jobs",
-  "myAlerts": "Meine Benachrichtigungen",
+  "myAlerts": "Meine Alarme",
   "testTools": "Testwerkzeuge",
   "designReference": "Design-Referenz",
   "new": "Neu",
@@ -178,7 +178,7 @@
     "administration": "Administration"
   },
   "history": "Verlauf",
-  "notifications": "Benachrichtigungen",
+  "notifications": "Benachrichtigungsmethoden",
   "notification": "Benachrichtigung",
   "section": "Bereich",
   "accessReview": "Zugriffsprüfung",

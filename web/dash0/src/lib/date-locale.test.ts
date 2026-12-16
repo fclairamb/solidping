@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { describe, expect, it } from "vitest";
-import { de, enUS, es, fr, ptBR, pt, zhCN } from "date-fns/locale";
+import { de, enUS, es, fr, ptBR, pt, ru, zhCN } from "date-fns/locale";
 import { dateFnsLocale } from "./date-locale";
 
 describe("dateFnsLocale", () => {
@@ -9,6 +9,7 @@ describe("dateFnsLocale", () => {
     expect(dateFnsLocale("de")).toBe(de);
     expect(dateFnsLocale("es")).toBe(es);
     expect(dateFnsLocale("zh")).toBe(zhCN);
+    expect(dateFnsLocale("ru")).toBe(ru);
     expect(dateFnsLocale("en")).toBe(enUS);
     expect(dateFnsLocale("fr-CA")).toBe(fr);
     expect(dateFnsLocale("pt-BR")).toBe(ptBR);

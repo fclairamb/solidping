@@ -1,0 +1,80 @@
+{
+  "list": {
+    "title": "Политики эскалации",
+    "subtitle": "Многоразовое построение цепочек оповещения дежурных с задержками и отменой при подтверждении, отложенных уведомлениях или устранении инцидента.",
+    "create": "Новая политика",
+    "empty": "Создайте политику, чтобы начать оповещать дежурных об инцидентах.",
+    "repeats": "Повторяется {{count}}× каждые {{duration}}",
+    "editToSeeSteps": "Откройте, чтобы увидеть шаги.",
+    "searchPlaceholder": "Поиск по названию…",
+    "noMatches": "Нет политик, соответствующих запросу.",
+    "silentBadge": "0 шагов: без оповещений",
+    "deleteUsage": "Используют {{checks}} и {{groups}}: они переключатся на унаследованную эскалацию.",
+    "col": {
+      "name": "Название",
+      "description": "Описание",
+      "repeats": "Повторы",
+      "steps": "Шаги",
+      "usedBy": "Используют"
+    },
+    "usedChecks_one": "{{count}} проверка",
+    "usedChecks_few": "{{count}} проверки",
+    "usedChecks_many": "{{count}} проверок",
+    "usedChecks_other": "{{count}} проверки",
+    "usedGroups_one": "{{count}} группа",
+    "usedGroups_few": "{{count}} группы",
+    "usedGroups_many": "{{count}} групп",
+    "usedGroups_other": "{{count}} группы",
+    "unused": "Не используется",
+    "emptyTitle": "Политик эскалации пока нет",
+    "stepsLabel_one": "шаг",
+    "stepsLabel_few": "шага",
+    "stepsLabel_many": "шагов",
+    "stepsLabel_other": "шага",
+    "silentBadgeTooltip": "Политика без шагов: никого не оповещает"
+  },
+  "new": {
+    "title": "Новая политика эскалации"
+  },
+  "editor": {
+    "basics": "Основное",
+    "name": "Название",
+    "description": "Описание",
+    "steps": "Шаги",
+    "step": "Шаг",
+    "delaySeconds": "Задержка (с)",
+    "addStep": "Добавить шаг",
+    "repeat": "Повторение",
+    "repeatMax": "Максимум повторов (0 = не повторять)",
+    "repeatAfterSeconds": "Повторять через (с)",
+    "create": "Создать политику",
+    "deleteConfirm": "Удалить эту политику эскалации? Сначала будут проверены открытые инциденты, которые её используют.",
+    "targetUidPlaceholder": "UID цели",
+    "loadingTargets": "Загрузка…",
+    "pickSchedule": "Выберите график",
+    "pickUser": "Выберите пользователя",
+    "pickConnection": "Выберите канал",
+    "noSchedules": "Графиков дежурств пока нет:",
+    "noMembers": "В этой организации нет участников.",
+    "noConnections": "Каналов пока нет:",
+    "createSchedule": "создайте",
+    "createConnection": "создайте",
+    "targetMissing": "Выбранный ранее {{kind}} больше не существует. Выберите другой или удалите эту цель.",
+    "targetMissingShort": "отсутствует",
+    "namePlaceholder": "Оповещение продакшена"
+  },
+  "targets": {
+    "user": "Пользователь",
+    "schedule": "График дежурств",
+    "connection": "Канал уведомлений",
+    "all_admins": "Все администраторы"
+  },
+  "timeline": {
+    "title": "Шкала эскалации",
+    "fired": "Сработала",
+    "pending": "Ожидает",
+    "failed": "Сбой эскалации",
+    "stepSuffix": "· шаг {{step}}",
+    "cycleSuffix": "· цикл {{cycle}}"
+  }
+}

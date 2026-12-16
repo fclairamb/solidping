@@ -6,8 +6,9 @@ title: Terraform / OpenTofu
 # Terraform and OpenTofu provider
 
 The `fclairamb/solidping` provider manages SolidPing monitoring as code, from Terraform or
-OpenTofu: checks, notification channels, status pages and their sections, and maintenance
-windows. It talks to the same REST API as the dashboard and the [CLI](/cli).
+OpenTofu: checks and check groups, notification channels and routing, status pages, incident
+response (severities, escalation policies, on-call schedules, teams), SLOs and organization
+settings. It talks to the same REST API as the dashboard and the [CLI](/cli).
 
 - Source and issues: [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
 - Reference documentation: [Terraform Registry](https://registry.terraform.io/providers/fclairamb/solidping/latest/docs)
@@ -50,15 +51,36 @@ just as well.
 | Resource | Notes |
 |---|---|
 | `solidping_check` | Any [check type](/features/check-types). Type-specific settings in `config` (JSON), secrets in `config_sensitive`. |
+| `solidping_check_group` | A check group, to organize checks and give them a shared escalation policy. |
 | `solidping_channel` | Every [notification channel](/configuration/notifications) except Slack, which is connected by installing the Slack app. |
 | `solidping_status_page` | A [status page](/features/status-pages). |
 | `solidping_status_page_section` | A section and its components: a hand-picked list of checks, or a selector. |
 | `solidping_maintenance_window` | A one-off or recurring [maintenance window](/features/maintenance-windows), with its checks and check groups. |
 
-The data sources `solidping_check`, `solidping_channel` and `solidping_status_page` look up
-existing objects by UID, slug or name.
+Since provider v0.3.0:
 
-Escalation policies and on-call schedules are not covered yet.
+| Resource | Notes |
+|---|---|
+| `solidping_check` `channels` | The notification channels a check routes to, declared on the check. |
+| `solidping_status_update` | A post on a status page, optionally scoped to a section, a check or an incident. |
+| `solidping_severity` | An incident severity, with its notification channels. |
+| `solidping_escalation_policy` | The ordered steps a firing check walks through: users, schedules, connections, all admins. |
+| `solidping_on_call_schedule` | A daily or weekly rotation over an ordered list of users. |
+| `solidping_on_call_schedule_override` | One user takes the page for a fixed window. |
+| `solidping_team` | Organization members and their access to check groups. |
+| `solidping_slo` | A service level objective on a check or a check group, with its burn-rate alerts. |
+| `solidping_report_schedule` | A recurring availability report emailed to a list of recipients. |
+| `solidping_event_feed` | An Atom feed of events. |
+| `solidping_org_parameter` | A `${param:KEY}` value; secret values are write-only. |
+| `solidping_private_region` | A private location that agents run checks from. |
+
+The data sources `solidping_check`, `solidping_check_group`, `solidping_channel` and
+`solidping_status_page` look up existing objects by UID, slug or name. Since provider v0.3.0, so do
+`solidping_severity`, `solidping_team`, `solidping_escalation_policy` and
+`solidping_on_call_schedule` (escalation policies and schedules have no slug: they are looked up by
+UID).
+
+Users are referenced by UID: inviting them stays in the dashboard.
 
 ## Example
 

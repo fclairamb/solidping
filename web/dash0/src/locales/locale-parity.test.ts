@@ -17,26 +17,71 @@ import path from "node:path";
 // locale file, don't narrow this test.
 
 const LOCALES_DIR = path.resolve(__dirname);
-const LANGS = ["en", "fr", "de", "es", "zh", "pt-BR", "pt-PT"] as const;
+const LANGS = ["en", "fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"] as const;
 
-/** Recursively lists every leaf key path, dotted, the way i18next resolves a
- * nested key ("form.confirmationPeriod"). Array values are treated as leaves
- * (a locale file has none today, but arrays should be compared for equality
- * of the array itself, not key-recursed). */
-function flattenKeys(obj: unknown, prefix = ""): string[] {
-  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
-    return prefix ? [prefix] : [];
+// Plural leaves are compared by BASE key, not literally: ru needs four
+// categories (one/few/many/other) where en ships two (_one/_other), and zh
+// keeps a redundant _one. A base is a key ending in a CLDR plural suffix.
+const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
+
+function splitPluralSuffix(key: string): [string, string] | null {
+  for (const suffix of PLURAL_SUFFIXES) {
+    if (key.endsWith(suffix)) return [key.slice(0, -suffix.length), suffix.slice(1)];
   }
-  const keys: string[] = [];
+  return null;
+}
+
+/** Leaves with their values, for placeholder checks. */
+function flattenLeaves(obj: unknown, prefix = ""): Map<string, string> {
+  const out = new Map<string, string>();
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+    if (prefix && typeof obj === "string") out.set(prefix, obj);
+    return out;
+  }
   for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
     const nextPrefix = prefix ? `${prefix}.${key}` : key;
     if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-      keys.push(...flattenKeys(value, nextPrefix));
+      for (const [k, v] of flattenLeaves(value, nextPrefix)) out.set(k, v);
     } else {
-      keys.push(nextPrefix);
+      out.set(nextPrefix, String(value));
     }
   }
-  return keys;
+  return out;
+}
+
+const pluralCategoryCache = new Map<string, Set<string>>();
+
+/** Every plural category `Intl.PluralRules(lang)` produces for realistic
+ * counts (0..201 plus a fraction): a language must provide a leaf for each of
+ * them, or i18next silently falls back to English for those counts. */
+function pluralCategories(lang: string): Set<string> {
+  const cached = pluralCategoryCache.get(lang);
+  if (cached) return cached;
+  const rules = new Intl.PluralRules(lang);
+  const cats = new Set<string>();
+  for (let n = 0; n <= 201; n++) cats.add(rules.select(n));
+  cats.add(rules.select(0.5));
+  pluralCategoryCache.set(lang, cats);
+  return cats;
+}
+
+/** Pure helper: which `base_category` leaves a language is missing for the
+ * plural bases en defines, given the categories that language needs. */
+function missingPluralLeaves(
+  enKeys: string[],
+  langKeys: Set<string>,
+  categories: Iterable<string>,
+): string[] {
+  const bases = new Set(
+    enKeys.flatMap((k) => splitPluralSuffix(k)?.[0] ?? []),
+  );
+  const missing: string[] = [];
+  for (const base of bases) {
+    for (const cat of categories) {
+      if (!langKeys.has(`${base}_${cat}`)) missing.push(`${base}_${cat}`);
+    }
+  }
+  return missing.sort();
 }
 
 function readJson(filePath: string): unknown {
@@ -54,12 +99,40 @@ describe("locale parity — every namespace carries the same key set in every lo
     expect(namespaces.length).toBeGreaterThan(0);
   });
 
+  it("plural parity helper is not a no-op (positive control)", () => {
+    // ru needs one/few/many/other: a catalog missing _few must be caught.
+    expect(
+      missingPluralLeaves(
+        ["x_one", "x_other"],
+        new Set(["x_one", "x_many", "x_other"]),
+        ["one", "few", "many", "other"],
+      ),
+    ).toEqual(["x_few"]);
+    expect(
+      missingPluralLeaves(["x_one", "x_other"], new Set(["x_one", "x_other"]), ["one", "other"]),
+    ).toEqual([]);
+  });
+
   for (const ns of namespaces) {
     const enPath = path.join(LOCALES_DIR, "en", `${ns}.json`);
-    const enKeys = new Set(flattenKeys(readJson(enPath)));
+    const enLeaves = flattenLeaves(readJson(enPath));
+
+    // en's plural bases, with each base's suffix → value leaves.
+    const enPlural = new Map<string, Map<string, string>>();
+    const enPlain = new Map<string, string>();
+    for (const [key, value] of enLeaves) {
+      const split = splitPluralSuffix(key);
+      if (split) {
+        const [base, suffix] = split;
+        if (!enPlural.has(base)) enPlural.set(base, new Map());
+        enPlural.get(base)!.set(suffix, value);
+      } else {
+        enPlain.set(key, value);
+      }
+    }
 
     it.each(LANGS.filter((lang) => lang !== "en"))(
-      `${ns}.json: %s has the same keys as en`,
+      `${ns}.json: %s matches en (key parity and plural categories)`,
       (lang) => {
         const bundlePath = path.join(LOCALES_DIR, lang, `${ns}.json`);
         expect(
@@ -67,19 +140,79 @@ describe("locale parity — every namespace carries the same key set in every lo
           `${lang}/${ns}.json does not exist`,
         ).toBe(true);
 
-        const keys = new Set(flattenKeys(readJson(bundlePath)));
+        const leaves = flattenLeaves(readJson(bundlePath));
+        const langPlural = new Map<string, Map<string, string>>();
+        const langPlain = new Set<string>();
+        for (const key of leaves.keys()) {
+          const split = splitPluralSuffix(key);
+          if (split) {
+            const [base, suffix] = split;
+            if (!langPlural.has(base)) langPlural.set(base, new Map());
+            langPlural.get(base)!.set(suffix, leaves.get(key)!);
+          } else {
+            langPlain.add(key);
+          }
+        }
 
-        const missing = [...enKeys].filter((k) => !keys.has(k)).sort();
-        const extra = [...keys].filter((k) => !enKeys.has(k)).sort();
-
+        // Non-plural keys must exist exactly, both ways.
+        const missingPlain = [...enPlain.keys()].filter((k) => !langPlain.has(k)).sort();
+        const extraPlain = [...langPlain].filter((k) => !enPlain.has(k)).sort();
         expect(
-          missing,
-          `${lang}/${ns}.json is missing keys present in en: ${missing.join(", ")}`,
+          missingPlain,
+          `${lang}/${ns}.json is missing keys present in en: ${missingPlain.join(", ")}`,
         ).toEqual([]);
         expect(
-          extra,
-          `${lang}/${ns}.json has keys not present in en (stale or renamed): ${extra.join(", ")}`,
+          extraPlain,
+          `${lang}/${ns}.json has keys not present in en (stale or renamed): ${extraPlain.join(", ")}`,
         ).toEqual([]);
+
+        // Every en plural base must exist, and no base may be invented.
+        const missingBases = [...enPlural.keys()].filter((b) => !langPlural.has(b)).sort();
+        const extraBases = [...langPlural.keys()].filter((b) => !enPlural.has(b)).sort();
+        expect(
+          missingBases,
+          `${lang}/${ns}.json is missing plural bases en defines: ${missingBases.join(", ")}`,
+        ).toEqual([]);
+        expect(
+          extraBases,
+          `${lang}/${ns}.json has plural bases en does not define: ${extraBases.join(", ")}`,
+        ).toEqual([]);
+
+        // Each language must provide every plural category its own CLDR rules
+        // produce for realistic counts (ru: one/few/many/other). A two-category
+        // language may express the singular with the plain key (en's `x` +
+        // `x_other` shape), which i18next falls back to for count 1.
+        const requiredCategories = pluralCategories(lang);
+        for (const [base, langLeavesByCat] of langPlural) {
+          for (const cat of requiredCategories) {
+            const satisfied =
+              langLeavesByCat.has(cat) ||
+              (cat === "one" && requiredCategories.size === 2 && langPlain.has(base));
+            expect(
+              satisfied,
+              `${lang}/${ns}.json is missing the ${cat} form of ${base} (needed by Intl.PluralRules("${lang}"))`,
+            ).toBe(true);
+          }
+        }
+
+        // Placeholder parity on plural leaves: a leaf that exists in en keeps
+        // that leaf's exact {{placeholders}}; an extra category (_few/_many,
+        // or _one on a plain+_other base) keeps the placeholders of its base's
+        // en _other leaf (the reference i18next resolves it from).
+        const tokenSet = (value: string) =>
+          [...new Set([...value.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))].sort();
+        for (const [key, value] of leaves) {
+          const split = splitPluralSuffix(key);
+          if (!split) continue;
+          const enBase = enPlural.get(split[0]);
+          if (!enBase) continue;
+          const reference =
+            enLeaves.get(key) ?? enBase.get("other") ?? enBase.get("one") ?? enPlain.get(split[0]) ?? "";
+          expect(
+            tokenSet(value),
+            `${lang}/${ns}.json ${key} does not keep the placeholders of its en reference`,
+          ).toEqual(tokenSet(reference));
+        }
       },
     );
   }
