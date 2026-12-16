@@ -21,7 +21,7 @@ Find it in the dashboard under **Organization → Audit**. It is visible to org
 | Authentication | sign-in succeeded / failed, sign-out |
 | Credentials | API token, agent enrollment key, and OAuth/MCP grant created / revoked |
 | Membership | invited, joined, removed, role changed |
-| Integrations | created, updated, deleted; audit stream enabled, updated, disabled, skipped (see [Streaming to a SIEM](#streaming-to-a-siem)) |
+| Integrations | created, updated, deleted; audit stream enabled, updated, disabled, skipped, failing, recovered (see [Streaming to a SIEM](#streaming-to-a-siem)) |
 | Escalation policies | created, updated, deleted |
 | On-call schedules | created, updated, deleted; overrides added / removed (as an update of the schedule) |
 | Status pages | created, updated, deleted |
@@ -220,6 +220,33 @@ admins and owners see that option. **Organization → Audit** links to it.
 | `integration.audit_stream.updated` | its categories change (`categories_added`, `categories_removed`) |
 | `integration.audit_stream.disabled` | it is turned off |
 | `integration.audit_stream.skipped` | events were not delivered: `reason` is `admin` (Skip, with `skipped_count`) or `retention` |
+| `integration.audit_stream.failing` | the admins were told the stream is failing (`reminder` is 0 for the first notice) |
+| `integration.audit_stream.recovered` | the first delivery after that notice (`outage_seconds`) |
+
+### When a stream has been failing for an hour
+
+A receiver that restarts or is redeployed is not worth a mail: the stream simply
+retries. Once it has failed for **one hour** (the seventh attempt), every owner
+and admin of the organization gets an email, in their language, and
+`integration.audit_stream.failing` is recorded:
+
+| Moment | What happens |
+|---|---|
+| failing for 1 hour | first email: the integration, since when, the last error and its HTTP status, how many events are waiting, and whether anything can be lost |
+| 24 hours after that | reminder ("Still failing after …") |
+| every 7 days after that | reminder |
+| first successful delivery after an email | recovery email: how long it lasted, how many events arrive late, whether any were lost to the retention window; `integration.audit_stream.recovered` is recorded |
+
+Nothing is lost while the outage is shorter than the
+[audit retention](#privacy-and-retention). The emails never contain an event, a
+header or the query string of the receiver URL. A stream paused by a disabled
+integration, or being turned off, sends none, and turning a stream off ends the
+outage without a recovery email.
+
+These notices are not incidents: no on-call escalation, no chat message. To be
+paged when your collector goes down, monitor it with a check. The receiver gets
+both events once it works again, whatever the selected categories, so the SIEM
+keeps the record of its own blind window.
 
 The body of a delivery, its headers and a receiver example are in the
 [webhook documentation](../configuration/notifications.md#audit-events).

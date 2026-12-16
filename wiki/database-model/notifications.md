@@ -233,6 +233,7 @@ moves the cursor only past what the receiver accepted.
 | last_success_at | timestamptz | Last attempt that delivered at least one event |
 | next_attempt_at | timestamptz | Earliest next attempt (backoff 30 s … 1 h) |
 | lease_owner, lease_until | text, timestamptz | Delivery lease between replicas (2 min, renewed per batch) |
+| first_notice_at, last_notice_at, notice_count | timestamptz, timestamptz, integer | Failing notices sent to the org's admins in the current run of failures (spec 2026-12-16-04); cleared by the recovery notice and by a disable |
 
 **Foreign Keys**:
 - `organization_uid` → organizations(uid), on delete cascade

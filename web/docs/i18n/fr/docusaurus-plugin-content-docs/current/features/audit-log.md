@@ -20,7 +20,7 @@ Retrouvez-le dans le tableau de bord sous **Organization → Audit**. Il n'est v
 | Authentification | connexion réussie / échouée, déconnexion |
 | Identifiants | token d'API, clé d'enrôlement d'agent et grant OAuth/MCP créés / révoqués |
 | Adhésion | invitation, adhésion, retrait, changement de rôle |
-| Intégrations | créées, mises à jour, supprimées ; flux d'audit activé, mis à jour, désactivé, ignoré (voir [Diffusion vers un SIEM](#streaming-to-a-siem)) |
+| Intégrations | créées, mises à jour, supprimées ; flux d'audit activé, mis à jour, désactivé, ignoré, en échec, rétabli (voir [Diffusion vers un SIEM](#streaming-to-a-siem)) |
 | Politiques d'escalade | créées, mises à jour, supprimées |
 | Astreintes | créées, mises à jour, supprimées ; overrides ajoutés / retirés (comme une mise à jour du planning) |
 | Pages de statut | créées, mises à jour, supprimées |
@@ -227,6 +227,33 @@ ouvrez **Intégrations**, créez ou modifiez un webhook, et activez **Envoyer le
 | `integration.audit_stream.updated` | ses catégories changent (`categories_added`, `categories_removed`) |
 | `integration.audit_stream.disabled` | il est désactivé |
 | `integration.audit_stream.skipped` | des événements n'ont pas été livrés : `reason` vaut `admin` (Ignorer, avec `skipped_count`) ou `retention` |
+| `integration.audit_stream.failing` | les administrateurs ont été prévenus que le flux est en échec (`reminder` vaut 0 pour le premier avis) |
+| `integration.audit_stream.recovered` | la première livraison après cet avis (`outage_seconds`) |
+
+### Quand un flux est en échec depuis une heure {#when-a-stream-has-been-failing-for-an-hour}
+
+Un destinataire qui redémarre ou est redéployé ne mérite pas un e-mail : le flux
+réessaie, tout simplement. Une fois en échec depuis **une heure** (la septième
+tentative), chaque propriétaire et administrateur de l'organisation reçoit un
+e-mail, dans sa langue, et `integration.audit_stream.failing` est enregistré :
+
+| Moment | Ce qui se passe |
+|---|---|
+| en échec depuis 1 heure | premier e-mail : l'intégration, depuis quand, la dernière erreur et son statut HTTP, le nombre d'événements en attente, et si quelque chose peut être perdu |
+| 24 heures plus tard | rappel (« Toujours en échec après … ») |
+| tous les 7 jours ensuite | rappel |
+| première livraison réussie après un e-mail | e-mail de rétablissement : la durée de la panne, le nombre d'événements livrés en retard, et si certains ont été perdus à cause de la rétention ; `integration.audit_stream.recovered` est enregistré |
+
+Rien n'est perdu tant que la panne dure moins que la
+[rétention de l'audit](#privacy-and-retention). Les e-mails ne contiennent jamais
+un événement, un en-tête ou la query string de l'URL du destinataire. Un flux en
+pause parce que son intégration est désactivée, ou en cours d'arrêt, n'en envoie
+aucun, et désactiver un flux met fin à la panne sans e-mail de rétablissement.
+
+Ces avis ne sont pas des incidents : ni escalade d'astreinte, ni message de chat.
+Pour être alerté quand votre collecteur tombe, surveillez-le avec un contrôle. Le
+destinataire reçoit les deux événements une fois rétabli, quelles que soient les
+catégories choisies : le SIEM garde la trace de sa propre période aveugle.
 
 Le corps d'une livraison, ses en-têtes et un exemple de destinataire sont dans la
 [documentation des webhooks](../configuration/notifications.md#audit-events).

@@ -126,6 +126,8 @@ export const ALL_EVENT_TYPES = [
   "integration.audit_stream.updated",
   "integration.audit_stream.disabled",
   "integration.audit_stream.skipped",
+  "integration.audit_stream.failing",
+  "integration.audit_stream.recovered",
 
   "escalation_policy.created",
   "escalation_policy.updated",

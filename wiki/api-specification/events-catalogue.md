@@ -216,6 +216,8 @@ about itself, whatever its selected categories.
 | `integration.audit_stream.updated` | its categories change | `categories_added`, `categories_removed` |
 | `integration.audit_stream.disabled` | it is disabled (the last event its receiver gets) | `integration_type` |
 | `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000, absent for `retention`) |
+| `integration.audit_stream.failing` | the org's admins were told the stream has failed for an hour, or reminded (24 h, then weekly). System actor (spec 2026-12-16-04) | `integration_type`, `failing_since`, `consecutive_failures`, `last_error` (capped, no secret), `last_error_status`, `pending_count` (capped at 1000), `reminder` (0 for the first notice) |
+| `integration.audit_stream.recovered` | the first delivery after a failing notice. System actor | `integration_type`, `failing_since`, `recovered_at`, `outage_seconds` |
 
 The synthetic `integration.audit_stream.test` event of
 `POST .../audit-stream/test` is never written to the trail.

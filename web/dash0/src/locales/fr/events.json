@@ -78,6 +78,8 @@
     "integration.audit_stream.updated": "Flux d'audit modifié",
     "integration.audit_stream.disabled": "Flux d'audit désactivé",
     "integration.audit_stream.skipped": "Événements d'audit ignorés",
+    "integration.audit_stream.failing": "Flux d'audit en échec",
+    "integration.audit_stream.recovered": "Flux d'audit rétabli",
     "escalation_policy.created": "Politique d'escalade créée",
     "escalation_policy.updated": "Politique d'escalade mise à jour",
     "escalation_policy.deleted": "Politique d'escalade supprimée",

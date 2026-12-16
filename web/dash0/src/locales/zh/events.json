@@ -78,6 +78,8 @@
     "integration.audit_stream.updated": "审计流已更新",
     "integration.audit_stream.disabled": "审计流已停用",
     "integration.audit_stream.skipped": "已跳过审计事件",
+    "integration.audit_stream.failing": "审计流失败",
+    "integration.audit_stream.recovered": "审计流已恢复",
     "escalation_policy.created": "告警升级策略创建",
     "escalation_policy.updated": "告警升级策略更新",
     "escalation_policy.deleted": "告警升级策略删除",

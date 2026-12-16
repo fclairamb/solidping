@@ -78,6 +78,8 @@
     "integration.audit_stream.updated": "Flujo de auditoría actualizado",
     "integration.audit_stream.disabled": "Flujo de auditoría desactivado",
     "integration.audit_stream.skipped": "Eventos de auditoría omitidos",
+    "integration.audit_stream.failing": "Flujo de auditoría con fallos",
+    "integration.audit_stream.recovered": "Flujo de auditoría restablecido",
     "escalation_policy.created": "Política de escalado creada",
     "escalation_policy.updated": "Política de escalado actualizada",
     "escalation_policy.deleted": "Política de escalado eliminada",
