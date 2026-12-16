@@ -57,6 +57,8 @@ click later.
    - a sample the user kept (`PATCH` with `sample: false`) or edited is a check of their own;
    - checks seeded in test and demo run modes are not marked, so they count as own checks, and the
      existing E2E suite and the demo keep their current first step;
+   - samples seeded before spec `2026-12-16-21` are not marked either (no backfill), so an install
+     that predates it keeps its current first step;
    - an organization created on the hosted service has no samples: nothing changes for it.
 3. The response shape does not change. Update the description of the `check` step in
    `server/internal/app/openapi/openapi.yaml` and `wiki/api-specification/orgs.md`.
@@ -110,9 +112,13 @@ click later.
     field and "Start monitoring". Typing `acme.com` and pressing Enter creates `HTTP — acme.com` and
     opens its page. Back on the dashboard, or through the sidebar entry, the guide reads "1 of 5 done"
     and its next step is alerting.
-14. An install that already has the card open on "1 of 5 done" only thanks to the samples goes back
-    to "0 of 5" after the upgrade. That is the intent. An organization whose guide is complete or
-    hidden is not touched.
+14. This applies to installs created after spec `2026-12-16-21` ships. That spec does not backfill
+    the marker: samples seeded before the upgrade keep `sample_state` NULL and count as the
+    organization's own checks, so an existing install keeps its ticked first step and sees no change.
+    If the backfill question of that spec (its open question 3) is answered the other way, an install
+    whose card reads "1 of 5 done" only thanks to the samples goes back to "0 of 5" after the upgrade;
+    nothing has to change here for either answer. An organization whose guide is complete or hidden
+    is not touched.
 15. With `SP_SAMPLE_CHECKS=false`, or once every check is deleted, the organization has zero checks
     and the empty-state hero is shown, as today.
 
@@ -141,7 +147,8 @@ click later.
 - Locale parity and untranslated-value tests (`web/dash0/src/components/dashboard/
   onboarding-checklist.test.ts` and the locale tests) pass with the new keys, plural forms included.
 - Playwright, `web/dash0/e2e/onboarding-checklist.spec.ts`, on an organization that holds only marked
-  samples (spec `2026-12-16-21` provides a test-mode way to seed them):
+  samples (seeded with `POST /api/v1/test/checks/samples`, the test-mode endpoint of spec
+  `2026-12-16-21`):
   1. the card reads "0 of 5 done", the `check` row is the next one and holds the field; no other row
      has a filled button;
   2. submitting an empty field shows the message and keeps the focus in the field;
@@ -160,8 +167,9 @@ click later.
 
 ## To verify
 
-- The final names from spec `2026-12-16-21` (`sample_state`, `samples` in the stats, the test-mode
-  seeding endpoint) once it is merged: this spec was written against its draft.
+- The names from spec `2026-12-16-21` as merged (`checks.sample_state`, `sample` and `sampleState` in
+  the check API, `samples` in the check stats, `PATCH` with `sample: false`,
+  `POST /api/v1/test/checks/samples`): this spec was written against its draft (PR #1532).
 - Whether the stats `samples` count reaches the card for free: the dashboard already loads the
   counters and passes `totalChecks` to `OnboardingChecklist`; pass `samples` the same way.
 - That a demo session, which may only create a few checks of its own, still sees a sensible first
