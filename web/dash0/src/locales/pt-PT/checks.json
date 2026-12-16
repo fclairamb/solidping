@@ -1939,7 +1939,9 @@
     "replace": "Substituir",
     "replaceToEdit": "Os segredos selados são substituídos em conjunto: clique em Substituir para os escrever todos de novo.",
     "targetChanged": "O alvo deste monitor mudou: os segredos selados estão vinculados ao antigo, escreva-os novamente.",
-    "sharedRegionDisabled": "As localizações partilhadas estão desativadas: esta organização exige que os segredos dos monitores sejam selados no navegador."
+    "sharedRegionDisabled": "As localizações partilhadas estão desativadas: esta organização exige que os segredos dos monitores sejam selados no navegador.",
+    "infoLabel": "O que é a encriptação de segredos?",
+    "info": "Por omissão, o SolidPing encripta os segredos desta verificação. Ative o cadeado para os selar no seu navegador com as chaves dos seus agentes privados: só esses agentes os conseguem ler, nunca o SolidPing."
   },
   "groupFilterUnknown": "Nenhum grupo corresponde a «{{slug}}».",
   "clearGroupFilter": "Limpar o filtro",

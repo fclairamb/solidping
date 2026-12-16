@@ -1939,7 +1939,9 @@
     "replace": "Replace",
     "replaceToEdit": "Sealed secrets are replaced together: click Replace to type them all again.",
     "targetChanged": "The target of this check changed: its sealed secrets are bound to the old one, type them again.",
-    "sharedRegionDisabled": "Shared locations are disabled: this organization requires check secrets to be sealed in the browser."
+    "sharedRegionDisabled": "Shared locations are disabled: this organization requires check secrets to be sealed in the browser.",
+    "infoLabel": "What is secret encryption?",
+    "info": "SolidPing encrypts this check's secrets by default. Turn on the lock to seal them in your browser with the keys of your private agents instead: only those agents can read them, SolidPing never can."
   },
   "groupFilterUnknown": "No group matches “{{slug}}”.",
   "clearGroupFilter": "Clear filter",
