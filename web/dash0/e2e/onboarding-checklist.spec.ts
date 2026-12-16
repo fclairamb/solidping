@@ -464,11 +464,35 @@ test.describe("Getting-started checklist", () => {
     await expect(page.getByTestId("onboarding-title")).toBeFocused();
     await reopened;
 
-    // 5. A channel created in the app ticks the step: the entry follows
-    // without a reload.
-    await page.locator(`a[href$="/orgs/${orgSlug}/integrations"]`).first().click();
-    await page.getByTestId("wand-create-email-alerts").click();
+    // 5. A channel created through the API ticks the step: the entry follows
+    // without a reload, as soon as the user comes back to the tab (the API
+    // write publishes no live event; the progress refetches on focus).
+    const progressRefetch = page.waitForResponse(
+      (r) =>
+        r.url().endsWith(`/api/v1/orgs/${orgSlug}/onboarding`) &&
+        r.request().method() === "GET",
+    );
+    const created = await page.request.post(
+      `${API_BASE}/api/v1/orgs/${orgSlug}/integrations`,
+      {
+        headers: auth,
+        data: {
+          type: "email",
+          name: `E2E setup guide channel ${Date.now()}`,
+          settings: { to: ["ops@acme.com"] },
+        },
+      },
+    );
+    expect(created.status()).toBeLessThan(300);
+    await expect(badge).toHaveText("2/5");
+    // The user switches back to this tab.
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await progressRefetch;
     await expect(badge).toHaveText("3/5");
+    await expect(page).toHaveURL(new RegExp(`/orgs/${orgSlug}#getting-started$`));
 
     // 6. "Don't show this again" hides both, for good.
     await entry.click();

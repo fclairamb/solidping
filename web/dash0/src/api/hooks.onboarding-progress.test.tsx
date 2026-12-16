@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -94,6 +94,28 @@ describe("onboarding progress", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mocks.apiFetch).toHaveBeenCalledWith(`/api/v1/orgs/${ORG}/onboarding`);
     expect(result.current.data).toEqual(progress);
+  });
+
+  it("useOnboardingProgress refetches on a return to the tab, even while fresh", async () => {
+    // A channel created through the API publishes no live event: coming
+    // back to the tab is what brings the guide up to date.
+    mocks.apiFetch
+      .mockResolvedValueOnce({ steps: [{ id: "alerts", done: false }], doneCount: 0, totalCount: 1 })
+      .mockResolvedValueOnce({ steps: [{ id: "alerts", done: true }], doneCount: 1, totalCount: 1 });
+
+    const { result } = renderHook(() => hooks.useOnboardingProgress(ORG), {
+      wrapper: makeWrapper(newClient()),
+    });
+    await waitFor(() => expect(result.current.data?.doneCount).toBe(0));
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await waitFor(() => expect(result.current.data?.doneCount).toBe(1));
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(2);
+    focusManager.setFocused(undefined);
   });
 
   it("useOnboardingProgress costs nothing while disabled", () => {

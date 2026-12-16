@@ -4230,6 +4230,12 @@ export function useOnboardingProgress(org: string, opts?: { enabled?: boolean })
       apiFetch<OnboardingProgress>(`/api/v1/orgs/${org}/onboarding`),
     enabled: (opts?.enabled ?? true) && !!org,
     staleTime: ONBOARDING_STALE_MS,
+    // Spec 2026-12-16-11: a step done outside this tab (a channel created
+    // through the API, from a terminal or another tab) publishes no live
+    // event, so the guide refetches when the user comes back to the tab,
+    // fresh or not. One small request per return to the tab; the stale time
+    // still spares page-to-page navigation.
+    refetchOnWindowFocus: "always",
   });
 }
 
