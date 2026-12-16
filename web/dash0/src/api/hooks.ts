@@ -1024,13 +1024,13 @@ export function checkStatsUrl(org: string, part: CheckStatsPart): string {
  */
 export function useCheckStatsCounts(
   org: string,
-  options?: { refetchInterval?: number },
+  options?: { refetchInterval?: number; enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["check-stats", org, "counts"],
     queryFn: async () =>
       apiFetch<CheckStatsCounts>(checkStatsUrl(org, "counts")),
-    enabled: !!org,
+    enabled: (options?.enabled ?? true) && !!org,
     refetchInterval: options?.refetchInterval,
   });
 }

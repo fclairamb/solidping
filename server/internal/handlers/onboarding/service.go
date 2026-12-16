@@ -29,9 +29,7 @@ const (
 // Store is the narrow slice of db.Service the progress reads.
 type Store interface {
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
-	ListChecks(
-		ctx context.Context, orgUID string, filter *models.ListChecksFilter,
-	) ([]*models.Check, int64, error)
+	GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error)
 	ListChannels(ctx context.Context, filter *models.ListIntegrationsFilter) ([]*models.Integration, error)
 	ListReportSchedules(ctx context.Context, orgUID string) ([]*models.ReportSchedule, error)
 	ListStatusPages(ctx context.Context, orgUID string) ([]*models.StatusPage, error)
@@ -116,17 +114,23 @@ func (s *Service) GetProgress(ctx context.Context, orgSlug string, canSeeInvitat
 	return &Progress{Steps: steps, DoneCount: done, TotalCount: len(steps)}, nil
 }
 
-// hasCheck counts the checks like the `total` of the stats endpoint: not
-// deleted, not internal (ListChecks hides internal checks by default, and its
-// total ignores the limit). Spec 2026-12-16-23 narrows this to the user's own
-// checks, leaving the seeded samples out.
+// hasCheck tells whether the organization has a check of its own (spec
+// 2026-12-16-23): total - samples >= 1, both counted by the query behind the
+// check stats (not deleted, not internal; a sample is a check whose
+// sample_state is set). The samples seeded at first boot do not tick the
+// step; a sample the user kept or edited has lost its marker and does.
 func (s *Service) hasCheck(ctx context.Context, orgUID string) (bool, error) {
-	_, total, err := s.db.ListChecks(ctx, orgUID, &models.ListChecksFilter{Limit: 1})
+	rows, err := s.db.GetCheckStatusCounts(ctx, orgUID)
 	if err != nil {
-		return false, fmt.Errorf("list checks: %w", err)
+		return false, fmt.Errorf("count checks: %w", err)
 	}
 
-	return total > 0, nil
+	own := 0
+	for idx := range rows {
+		own += rows[idx].Count - rows[idx].Samples
+	}
+
+	return own > 0, nil
 }
 
 // hasNotifiableIntegration: any enabled integration whose type can notify. A

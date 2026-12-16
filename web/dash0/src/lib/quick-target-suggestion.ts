@@ -68,6 +68,14 @@ function isFreeMailDomain(domain: string): boolean {
 }
 
 /**
+ * The address the server seeds its first administrator with
+ * (`isDefaultEmail`, server/internal/handlers/auth/email_change.go). Its
+ * domain is SolidPing's own, never the user's: no suggestion for it
+ * (spec 2026-12-16-23).
+ */
+const SEED_ADMIN_EMAIL = "admin@solidping.io";
+
+/**
  * The target to pre-fill the hero with for this user, or `null` for none.
  *
  * Returns the bare email domain (`acme.com`), never `https://`-prefixed: a
@@ -86,6 +94,7 @@ export function suggestQuickTarget(email: string | null | undefined): string | n
 
   const trimmedEmail = email.trim();
   if (!trimmedEmail || !trimmedEmail.includes("@")) return null;
+  if (trimmedEmail.toLowerCase() === SEED_ADMIN_EMAIL) return null;
 
   // The LAST "@": a quoted local part carrying its own "@" (`"a@b"@acme.com`)
   // still resolves to the right domain this way, with no special-casing.

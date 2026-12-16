@@ -48,7 +48,13 @@ test.describe("Incident post-mortem", () => {
     const edited = draft.replace("## Root cause\n\n_To be written._", "## Root cause\n\nThe payment provider rate limited us.");
     await editor.fill(edited);
     await expect(save).toBeEnabled();
+    // The button is also disabled while the save is pending, so wait for the
+    // response itself: reloading before it lands would drop the edit.
+    const saved = page.waitForResponse(
+      (r) => r.url().includes(`/incidents/${incident.uid}/postmortem`) && r.request().method() !== "GET",
+    );
     await save.click();
+    expect((await saved).ok()).toBeTruthy();
     await expect(save).toBeDisabled({ timeout: 10000 });
 
     await page.goto(`${DASH_BASE}/orgs/test/incidents/${incident.uid}?tab=postmortem`);

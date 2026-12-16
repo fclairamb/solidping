@@ -1,27 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, Bot, Globe, Network, Shield, Loader2, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useCreateCheck } from "@/api/hooks";
-import { ApiError } from "@/api/client";
 import { DASH_BASE } from "@/lib/base-path";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   carryOverTarget,
-  normalizeTarget,
-  validateTarget,
+  type QuickCheckType,
+  type QuickTargetProblem,
 } from "@/lib/quick-check-target";
 import { suggestQuickTarget } from "@/lib/quick-target-suggestion";
 import { shouldFocusOnMount } from "@/lib/mount-focus";
-import { captureEvent } from "@/lib/analytics";
+import { useQuickCheckCreate } from "@/lib/use-quick-check-create";
 
-type QuickType = "http" | "icmp" | "ssl";
+type QuickType = QuickCheckType;
 
 interface EmptyStateOnboardingProps {
   org: string;
@@ -39,36 +36,18 @@ interface EmptyStateOnboardingProps {
 // certificate"), matching the same friendlier-over-precise choice already
 // made for Ping/ICMP — see spec 2026-08-24-07 for the full reasoning. Do
 // not "fix" this to TLS without redoing that analysis.
+// The config field and the name prefix come from QUICK_CHECK_DEFS
+// (lib/quick-check-target.ts), shared with the guide's first row.
 const QUICK_DEFS: Record<
   QuickType,
   {
     icon: typeof Globe;
     placeholder: string;
-    field: "url" | "host";
-    namePrefix: string;
   }
 > = {
-  http: {
-    icon: Globe,
-    placeholder: "https://example.com",
-    field: "url",
-    namePrefix: "HTTP",
-  },
-  icmp: {
-    icon: Network,
-    placeholder: "example.com",
-    field: "host",
-    namePrefix: "Ping",
-  },
-  ssl: {
-    icon: Shield,
-    placeholder: "example.com",
-    // `host`, NOT `domain`: checkssl.SSLConfig.FromMap reads only `host`
-    // (server/internal/checkers/checkssl/config.go), so a `domain` key was
-    // silently dropped and every SSL quick-create died on "host is required".
-    field: "host",
-    namePrefix: "SSL",
-  },
+  http: { icon: Globe, placeholder: "https://example.com" },
+  icmp: { icon: Network, placeholder: "example.com" },
+  ssl: { icon: Shield, placeholder: "example.com" },
 };
 
 // EmptyStateOnboarding renders the focused "create your first check" hero
@@ -79,7 +58,6 @@ const QUICK_DEFS: Record<
 // and the full check editor for those who want the long form.
 export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
   const { t } = useTranslation("dashboard");
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [tab, setTab] = useState<QuickType>("http");
   // Spec 2026-09-16-01: someone signing up as alice@acme.com almost
@@ -90,8 +68,7 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
   const suggestion = suggestQuickTarget(user?.email);
   const [value, setValue] = useState(() => suggestion ?? "");
   const [error, setError] = useState<string | null>(null);
-  const queryClient = useQueryClient();
-  const createCheck = useCreateCheck(org);
+  const quickCreate = useQuickCheckCreate(org, { surface: "hero" });
   const inputRef = useRef<HTMLInputElement>(null);
 
   const def = QUICK_DEFS[tab];
@@ -118,7 +95,7 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
-  function failValidation(problem: "empty" | "invalid") {
+  function failValidation(problem: QuickTargetProblem) {
     setError(t(`welcome.validation.${problem}.${tab}`));
     inputRef.current?.focus();
   }
@@ -133,41 +110,20 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
     // submitting something unusable says so — in the locale's own words, in an
     // `Alert` (role="alert", so it is announced), with focus handed back to the
     // field to fix.
-    const problem = validateTarget(tab, value);
-    if (problem) {
-      failValidation(problem);
-      return;
-    }
-
-    const target = normalizeTarget(tab, value);
     // Captured from the pre-submit value/suggestion, before setValue("")
     // below clears the field.
     const targetSource = untouched ? "suggested" : "typed";
-
-    try {
-      const created = await createCheck.mutateAsync({
-        name: `${def.namePrefix} — ${displayHostFor(def.field, target)}`,
-        type: tab,
-        config: { [def.field]: target },
-      });
-      // Spec 2026-09-16-01: measures whether the pre-filled suggestion moves
-      // the signup → first-check rate. Never includes the target itself —
-      // it's a customer hostname.
-      captureEvent("quick_check_created", { checkType: tab, targetSource });
-      setValue("");
-      // Refresh checks so the list (and this hero, once the user navigates
-      // back to the dashboard) reflect the new check.
-      queryClient.invalidateQueries({ queryKey: ["checks", org] });
-      // Land on the check's own page — the moment of highest engagement
-      // right after creating it — instead of staying on the dashboard.
-      // Mirrors checks.new.tsx's post-create navigation.
-      navigate({
-        to: "/orgs/$org/checks/$checkUid",
-        params: { org, checkUid: created.uid },
-      });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("welcome.unexpectedError"));
+    const outcome = await quickCreate.create(tab, value, targetSource);
+    if (outcome.kind === "invalid") {
+      failValidation(outcome.problem);
+      return;
     }
+    if (outcome.kind === "failed") {
+      setError(outcome.message ?? t("welcome.unexpectedError"));
+      return;
+    }
+    // The hook already navigated to the new check's page.
+    setValue("");
   }
 
   return (
@@ -251,7 +207,7 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
               }}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "quick-input-error" : undefined}
-              disabled={createCheck.isPending}
+              disabled={quickCreate.isPending}
               data-testid="quick-start-input"
             />
           </div>
@@ -269,10 +225,10 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
             className="w-full"
             // The only disabled state left is "a create is already in
             // flight", which the spinner and label explain on their own.
-            disabled={createCheck.isPending}
+            disabled={quickCreate.isPending}
             data-testid="quick-start-submit"
           >
-            {createCheck.isPending ? (
+            {quickCreate.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 {t("welcome.creating", "Creating...")}
@@ -342,14 +298,4 @@ export function EmptyStateOnboarding({ org }: EmptyStateOnboardingProps) {
       </CardContent>
     </Card>
   );
-}
-
-function displayHostFor(field: string, value: string): string {
-  if (field !== "url") return value;
-
-  try {
-    return new URL(value).hostname;
-  } catch {
-    return value;
-  }
 }

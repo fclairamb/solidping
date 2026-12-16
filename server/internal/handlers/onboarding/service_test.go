@@ -55,6 +55,21 @@ func (f *fixture) addCheck(slug string, internal bool) {
 	require.NoError(f.t, f.db.CreateCheck(f.ctx, check))
 }
 
+// addSample seeds a check marked as a first-boot sample (spec 2026-12-16-21).
+func (f *fixture) addSample(slug string) *models.Check {
+	check := models.NewCheck(f.org.UID, slug, "http")
+	state := models.SampleStatePending
+	check.SampleState = &state
+	require.NoError(f.t, f.db.CreateCheck(f.ctx, check))
+
+	return check
+}
+
+// keepSample clears the sample marker, as PATCH with sample: false does.
+func (f *fixture) keepSample(check *models.Check) {
+	require.NoError(f.t, f.db.UpdateCheck(f.ctx, check.UID, &models.CheckUpdate{ClearSampleState: true}))
+}
+
 func (f *fixture) addIntegration(connType models.ConnectionType, enabled bool) {
 	integration := models.NewIntegration(f.org.UID, connType, string(connType))
 	integration.Enabled = enabled
@@ -130,6 +145,22 @@ func TestProgressRules(t *testing.T) {
 		{"no check", func(*fixture) {}, true, StepCheck, false},
 		{"one check", func(f *fixture) { f.addCheck("web", false) }, true, StepCheck, true},
 		{"only an internal check", func(f *fixture) { f.addCheck("internal", true) }, true, StepCheck, false},
+		{
+			"only samples",
+			func(f *fixture) { f.addSample("sample-a"); f.addSample("sample-b") }, true, StepCheck, false,
+		},
+		{
+			"samples plus a created check",
+			func(f *fixture) { f.addSample("sample-a"); f.addCheck("web", false) }, true, StepCheck, true,
+		},
+		{
+			"only samples, one kept",
+			func(f *fixture) { f.addSample("sample-a"); f.keepSample(f.addSample("sample-b")) }, true, StepCheck, true,
+		},
+		{
+			"unmarked seeded checks, as in test and demo modes",
+			func(f *fixture) { f.addCheck("seeded-a", false); f.addCheck("seeded-b", false) }, true, StepCheck, true,
+		},
 		{"no integration", func(*fixture) {}, true, StepAlerts, false},
 		{
 			"disabled notifiable integration",
@@ -204,14 +235,12 @@ type failingStore struct {
 
 var errBoom = errors.New("boom")
 
-func (s *failingStore) ListChecks(
-	ctx context.Context, orgUID string, filter *models.ListChecksFilter,
-) ([]*models.Check, int64, error) {
+func (s *failingStore) GetCheckStatusCounts(ctx context.Context, orgUID string) ([]models.CheckStatusCount, error) {
 	if s.failOn == "checks" {
-		return nil, 0, errBoom
+		return nil, errBoom
 	}
 
-	return s.Store.ListChecks(ctx, orgUID, filter)
+	return s.Store.GetCheckStatusCounts(ctx, orgUID)
 }
 
 func (s *failingStore) ListChannels(
