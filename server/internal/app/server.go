@@ -1938,7 +1938,8 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Same builder inputs as the scheduled uptime report job, so the numbers match.
 	evidencePackService := evidencepack.NewService(
 		s.dbService, eventsService, accessreview.NewService(s.dbService),
-		uptimereport.NewBuilder(s.dbService, s.config, slos.NewService(s.dbService, s.config, nil)))
+		uptimereport.NewBuilder(s.dbService, s.config, slos.NewService(s.dbService, s.config, nil))).
+		WithConfig(s.config)
 	orgEvidencePack := api.NewGroup("/orgs/:org/evidence-pack").
 		Use(orgSlugRedirect.Middleware,
 			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)

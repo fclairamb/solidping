@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/fclairamb/solidping/server/internal/audit"
+	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/db"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
@@ -50,7 +51,16 @@ type Service struct {
 	access    *accessreview.Service
 	builder   *uptimereport.Builder
 	formatter *email.TemplateFormatter
+	cfg       *config.Config
 	now       func() time.Time
+}
+
+// WithConfig sets the configuration the audit retention is resolved with
+// (spec 2026-12-16-32). Without it the built-in defaults apply.
+func (s *Service) WithConfig(cfg *config.Config) *Service {
+	s.cfg = cfg
+
+	return s
 }
 
 // NewService creates the evidence pack service.
@@ -81,6 +91,7 @@ type Pack struct {
 
 	availability []byte
 	coverage     *monitoringcoverage.Report
+	retention    manifestRetention
 }
 
 // Prepare resolves the organization and builds the availability report, so
@@ -116,6 +127,7 @@ func (s *Service) Prepare(
 
 	return &Pack{
 		Org: org, Params: params, User: user, GeneratedAt: now, availability: []byte(html), coverage: coverage,
+		retention: retentionOf(audit.EffectiveRetention(ctx, s.db, s.cfg, org.UID), params.From, now),
 	}, nil
 }
 
@@ -272,12 +284,42 @@ func (s *Service) recordGenerated(ctx context.Context, pack *Pack, files []fileE
 
 type manifest struct {
 	Period           manifestPeriod       `json:"period"`
+	AuditRetention   manifestRetention    `json:"auditRetention"`
 	GeneratedAt      string               `json:"generatedAt"`
 	GeneratedBy      manifestUser         `json:"generatedBy"`
 	Organization     manifestOrganization `json:"organization"`
 	SolidpingVersion string               `json:"solidpingVersion"`
 	Commit           string               `json:"commit"`
 	Files            []fileEntry          `json:"files"`
+}
+
+// manifestRetention is the audit retention at generation time (spec
+// 2026-12-16-32). Horizon is generatedAt minus days, null when kept for ever.
+// CoversPeriod is false when the period starts before the horizon: part of
+// its audit log was already deleted.
+type manifestRetention struct {
+	Days         int     `json:"days"`
+	Source       string  `json:"source"`
+	KeptForever  bool    `json:"keptForever"`
+	Horizon      *string `json:"horizon"`
+	CoversPeriod bool    `json:"coversPeriod"`
+
+	horizon time.Time
+}
+
+func retentionOf(retention audit.Retention, from, generatedAt time.Time) manifestRetention {
+	out := manifestRetention{
+		Days: retention.Days, Source: retention.Source, KeptForever: retention.KeptForever(), CoversPeriod: true,
+	}
+
+	if horizon, ok := retention.Horizon(generatedAt); ok {
+		formatted := horizon.Format(time.RFC3339)
+		out.Horizon = &formatted
+		out.horizon = horizon
+		out.CoversPeriod = !from.Before(horizon)
+	}
+
+	return out
 }
 
 type manifestPeriod struct {
@@ -308,6 +350,7 @@ func (s *Service) writeManifest(archive *packWriter, pack *Pack) error {
 			To:       pack.Params.To.Format(time.RFC3339),
 			Timezone: pack.Params.Timezone,
 		},
+		AuditRetention:   pack.retention,
 		GeneratedAt:      pack.GeneratedAt.Format(time.RFC3339),
 		GeneratedBy:      manifestUser{UID: pack.User.UID, Email: pack.User.Email},
 		Organization:     manifestOrganization{UID: pack.Org.UID, Slug: pack.Org.Slug},

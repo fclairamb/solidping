@@ -10,6 +10,7 @@ import (
 	"github.com/yuin/goldmark/v2/parser"
 	"github.com/yuin/goldmark/v2/renderer/html"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentinsights"
 )
@@ -27,6 +28,7 @@ th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:6px 8px;vertical-a
 th{color:#64748b;font-weight:600}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:12px}
 .incident{page-break-inside:avoid;margin-bottom:24px}
 .postmortem{background:#f8fafc;border-left:3px solid #cbd5e1;padding:4px 16px}
+.warning{background:#fef3c7;border-left:3px solid #d97706;padding:8px 12px}
 @media print{body{background:#fff;padding:0}main{border:0;padding:0}}`
 
 // fileDescription is a README line: what a file holds and the Annex A controls
@@ -94,7 +96,8 @@ var packFiles = []fileDescription{
 	},
 	{
 		fileManifest,
-		"Period, generation time and author, product version, and the size and SHA-256 of every other file.",
+		"Period, generation time and author, product version, the audit log retention, and the size and SHA-256 of " +
+			"every other file.",
 		"Integrity of this pack",
 	},
 }
@@ -111,6 +114,16 @@ handling, changes, logs and access. Generated {{.GeneratedAt}} by {{.GeneratedBy
 <p><strong>The inventory, the access review and the coverage routing are a snapshot taken at generation
 time</strong>, not at the end of the period. Everything else covers the period: from {{.From}} (included) to
 {{.To}} (excluded). CSV timestamps are UTC, RFC 3339.</p>
+<h2>Audit log retention</h2>
+{{if .Retention.KeptForever}}<p>This server keeps audit events for ever: <code>audit-log.csv</code> covers the whole
+period.</p>{{else}}{{if .Retention.CoversPeriod}}<p>Audit events are kept {{.Retention.Days}} days ({{.RetentionSource}}):
+<code>audit-log.csv</code> covers the whole period.</p>{{else}}<p class="warning" data-testid="audit-retention-warning"><strong>Part of
+the period's audit log has already been deleted.</strong> Audit events are kept {{.Retention.Days}} days
+({{.RetentionSource}}), so nothing older than {{.Horizon}} is left: <code>audit-log.csv</code> starts at that date,
+not at the start of the period.</p>{{end}}{{end}}
+<p>This is the retention at generation time. A change of retention during the period is in
+<code>audit-log.csv</code> as an <code>org.audit_retention.changed</code> row, with the number of days before and
+after.</p>
 <h2>Monitoring coverage</h2>
 <p>{{.Coverage.Checks}} enabled checks: {{.Coverage.ChecksPaged}} page a person, {{.Coverage.ChecksChannelOnly}} only
 reach a shared channel, {{.Coverage.ChecksUnrouted}} alert nobody. {{.Coverage.Policies}} escalation policies,
@@ -140,6 +153,12 @@ func (s *Service) writeREADME(archive *packWriter, pack *Pack) error {
 		"GeneratedBy":  pack.User.Email,
 		"Coverage":     pack.coverage.Summary,
 		"DisabledTime": (time.Duration(pack.coverage.Summary.DisabledSecondsTotal) * time.Second).String(),
+		"Retention":    pack.retention,
+		"Horizon":      stamp(pack.retention.horizon),
+		"RetentionSource": map[string]string{
+			audit.RetentionSourceOrganization: "set by the organization",
+			audit.RetentionSourceServer:       "the server's retention",
+		}[pack.retention.Source],
 	})
 	if err != nil {
 		return fmt.Errorf("render readme: %w", err)

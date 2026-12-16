@@ -23229,6 +23229,30 @@ components:
           description: >-
             How many members have no second factor: those the requirement
             blocks, or would block once turned on.
+        auditRetentionDays:
+          type: integer
+          description: >-
+            The effective audit log retention of the organization, in days. 0
+            when the server keeps every audit event for ever.
+          example: 730
+        auditRetentionSource:
+          type: string
+          enum: [organization, server]
+          description: >-
+            `organization` when an owner raised the retention, `server` when
+            the server window applies.
+        auditRetentionDefaultDays:
+          type: integer
+          description: >-
+            The server window (`SP_AUDIT_RETENTION_DAYS`), 0 for ever.
+          example: 365
+        auditRetentionMaxDays:
+          type: integer
+          description: >-
+            The highest retention an owner may set
+            (`SP_AUDIT_RETENTION_MAX_DAYS`, 1095 by default). Equal to the
+            server window when nothing can be raised.
+          example: 1095
 
     UpdateOrgSettingsRequest:
       type: object
@@ -23284,6 +23308,19 @@ components:
             who has none. Turning it off is refused with 409
             `TWO_FACTOR_ENFORCED_BY_SERVER` while the server-wide switch
             enforces it. Omit to leave unchanged.
+        auditRetentionDays:
+          type: integer
+          description: >-
+            Owners only: keeps the organization's audit events longer than
+            the server window. 0 removes the organization value (back to the
+            server window); otherwise above the server window and at most the
+            server maximum, else 400 `VALIDATION_ERROR` naming the allowed
+            range. A request carrying it from an admin who is not an owner is
+            refused with 403 and changes nothing. Lowering it makes older
+            events eligible at the next daily sweep, which cannot be undone.
+            Recorded as `org.audit_retention.changed`. Omit to leave
+            unchanged.
+          example: 730
 
     # Access review schemas
     AccessReviewUserRef:

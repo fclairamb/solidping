@@ -255,6 +255,16 @@ events of the incidents it deletes, never this event.
 |---|---|
 | `check.history_reset` | `before` and `effective_before` (RFC3339; the effective date is the end of the rollup bucket `before` falls in), `deleted_results`, `deleted_incidents`, `check_uid`, `check_slug`, `check_name`. |
 
+### `org.audit_retention.changed` — the organization's audit retention
+
+Written when an owner changes the audit retention of the organization
+(`PATCH /orgs/:org/settings` with `auditRetentionDays`, spec 2026-12-16-32),
+only when the effective retention moved. Actor-attributed.
+
+| Type | Payload highlights |
+|---|---|
+| `org.audit_retention.changed` | `from_days` and `to_days` (the effective retention before and after, 0 = for ever), `source` (`organization` or `server`, after the change). |
+
 ### Pre-existing families
 
 `check.*`, `incident.*`, `statuspage.incident.*`,
@@ -290,12 +300,29 @@ Resolution order, at each run: `SP_AUDIT_RETENTION_DAYS` → the global
 less means **keep forever** and disables the sweep — a supported choice for an
 operator under a legal hold.
 
+An organization owner may **raise** the retention of their organization (org
+parameter `audit.retention_days`, set through `PATCH /orgs/:org/settings`
+`auditRetentionDays`, never through the org parameters API), above the server
+window and up to `audit.retention_max_days` (`SP_AUDIT_RETENTION_MAX_DAYS`,
+default **1095**, same resolution order; a maximum below the window reads as
+the window). A stored value above the maximum is clamped at read time. When
+the server keeps everything (window 0) the organization value has no effect.
+`audit.EffectiveRetention` is the one resolution, used by the sweep, the
+settings API, the evidence pack manifest and the audit streams.
+
+The sweep runs in two steps sharing the batch ceiling: each organization with
+its own value at its own horizon (`DeleteOrgEventsBefore`), then every other
+organization at the server horizon (`DeleteEventsBeforeExcludingOrgs`). An
+organization whose value cannot be parsed is left alone for the run, and a
+failure to list the values deletes nothing.
+
 ## Configuration
 
 | Key | Env | Default | Effect |
 |---|---|---|---|
 | `audit.capture_ip` | `SP_AUDIT_CAPTURE_IP` | `true` | When false, `source_ip` is never stored. The user agent is unaffected. |
 | `audit.retention_days` | `SP_AUDIT_RETENTION_DAYS` | `365` | Retention window; `<= 0` disables the sweep. |
+| `audit.retention_max_days` | `SP_AUDIT_RETENTION_MAX_DAYS` | `1095` | Highest retention an organization owner may set. |
 | `audit.failed_login_fold_window_minutes` | `SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES` | `10` | Fold window. |
 | `audit.failed_login_max_per_org_per_hour` | `SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR` | `60` | Per-org hourly ceiling on created failed-login events. |
 

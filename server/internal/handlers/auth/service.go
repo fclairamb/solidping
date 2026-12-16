@@ -4671,6 +4671,17 @@ type OrgSettingsResponse struct {
 	// MembersWithoutTwoFactor counts the members who have no second factor:
 	// those the requirement blocks, or would block once turned on.
 	MembersWithoutTwoFactor int `json:"membersWithoutTwoFactor"`
+	// AuditRetentionDays is the effective audit retention of the org, in
+	// days; 0 when the server keeps every event for ever (spec 2026-12-16-32).
+	AuditRetentionDays int `json:"auditRetentionDays"`
+	// AuditRetentionSource is `organization` when the org raised its
+	// retention, `server` when the server window applies.
+	AuditRetentionSource string `json:"auditRetentionSource"`
+	// AuditRetentionDefaultDays is the server window (0 = for ever).
+	AuditRetentionDefaultDays int `json:"auditRetentionDefaultDays"`
+	// AuditRetentionMaxDays is the highest value an owner may set; equal to
+	// the window when nothing can be raised.
+	AuditRetentionMaxDays int `json:"auditRetentionMaxDays"`
 }
 
 // GetOrgSettings returns settings for an organization.
@@ -4739,7 +4750,13 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 		return nil, err
 	}
 
+	retention := audit.EffectiveRetention(ctx, s.db, s.fullCfg, org.UID)
+
 	return &OrgSettingsResponse{
+		AuditRetentionDays:               retention.Days,
+		AuditRetentionSource:             retention.Source,
+		AuditRetentionDefaultDays:        retention.DefaultDays,
+		AuditRetentionMaxDays:            retention.MaxDays,
 		RequireTwoFactor:                 twoFactor.required,
 		RequireTwoFactorEnforcedByServer: twoFactor.enforcedByServer,
 		MembersWithoutTwoFactor:          twoFactor.membersWithoutTwo,
@@ -4828,6 +4845,11 @@ type UpdateOrgSettingsRequest struct {
 	// caller's own account; turning it off is refused while the server
 	// switch enforces it. Omit to leave it unchanged.
 	RequireTwoFactor *bool `json:"requireTwoFactor"`
+	// AuditRetentionDays raises the org's audit retention (spec
+	// 2026-12-16-32): 0 removes the org value (back to the server window),
+	// otherwise above the server window and at most the server maximum.
+	// Owners only (checked by the handler). Omit to leave it unchanged.
+	AuditRetentionDays *int `json:"auditRetentionDays"`
 }
 
 // UpdateOrgSettings updates settings for an organization.
@@ -4843,6 +4865,10 @@ func (s *Service) UpdateOrgSettings(
 	// interval must refuse the whole PATCH, not land a 400 after the fields
 	// above it were saved.
 	if validErr := s.validateOrgSettings(ctx, &req); validErr != nil {
+		return nil, validErr
+	}
+
+	if validErr := s.validateAuditRetention(ctx, req.AuditRetentionDays); validErr != nil {
 		return nil, validErr
 	}
 
@@ -4878,6 +4904,12 @@ func (s *Service) UpdateOrgSettings(
 
 	if req.RequireTwoFactor != nil {
 		if updateErr := s.updateRequireTwoFactor(ctx, org, *req.RequireTwoFactor); updateErr != nil {
+			return nil, updateErr
+		}
+	}
+
+	if req.AuditRetentionDays != nil {
+		if updateErr := s.updateAuditRetention(ctx, org, *req.AuditRetentionDays); updateErr != nil {
 			return nil, updateErr
 		}
 	}
