@@ -20,7 +20,7 @@ Retrouvez-le dans le tableau de bord sous **Organization → Audit**. Il n'est v
 | Authentification | connexion réussie / échouée, déconnexion |
 | Identifiants | token d'API, clé d'enrôlement d'agent et grant OAuth/MCP créés / révoqués |
 | Adhésion | invitation, adhésion, retrait, changement de rôle |
-| Intégrations | créées, mises à jour, supprimées |
+| Intégrations | créées, mises à jour, supprimées ; flux d'audit activé, mis à jour, désactivé, ignoré (voir [Diffusion vers un SIEM](#streaming-to-a-siem)) |
 | Politiques d'escalade | créées, mises à jour, supprimées |
 | Astreintes | créées, mises à jour, supprimées ; overrides ajoutés / retirés (comme une mise à jour du planning) |
 | Pages de statut | créées, mises à jour, supprimées |
@@ -167,4 +167,66 @@ exporté quelle période et quels filtres.
 
 Le journal d'audit est aussi l'un des fichiers du [pack de preuves](./evidence-pack.md).
 
-L'export en flux continu vers un SIEM (webhook ou syslog) n'est pas encore disponible.
+## Diffusion vers un SIEM {#streaming-to-a-siem}
+
+*Depuis la v0.70.*
+
+Un **flux** envoie chaque nouvel événement d'audit de l'organisation à un
+destinataire, au fil de l'eau : un SIEM, une chaîne de logs ou n'importe quel
+endpoint HTTPS. Il se configure sur une [intégration webhook](../configuration/notifications.md#audit-events) :
+ouvrez **Intégrations**, créez ou modifiez un webhook, et activez **Envoyer les
+événements d'audit**. Seuls les admins et les propriétaires voient cette option.
+**Organisation → Audit** y mène.
+
+- **Au moins une fois, dans l'ordre.** Les événements partent du plus ancien au
+  plus récent, et un événement n'est jamais envoyé avant que tous les précédents
+  aient été acceptés. Après un crash, un événement peut partir deux fois :
+  dédupliquez sur son `uid`.
+- **Le flux commence quand vous l'activez.** Un nouveau flux envoie les événements
+  enregistrés à partir de ce moment. Pour le passé, utilisez
+  l'[export](#exporting-for-an-audit). Désactiver puis réactiver un flux repart de
+  la nouvelle heure.
+- **Catégories.** Un flux transporte les familles cochées. Un nouveau flux commence
+  avec celles de sécurité et de configuration : authentification, adhésion,
+  intégrations, politiques d'escalade, astreintes, pages de statut, fenêtres de
+  maintenance, équipes, configuration as code, organisation, agents des
+  emplacements privés et clés des régions privées. Les familles d'exploitation sont
+  décochées tant que vous ne les cochez pas : checks, incidents, publications des
+  pages de statut, mises à jour de statut, régions et découverte. Quelle que soit la
+  sélection, un flux transporte toujours les événements de sa propre intégration
+  (mise à jour, suppression, et les événements `integration.audit_stream.*`
+  ci-dessous).
+- **Jamais envoyés :** les étapes d'onboarding (`org.activation.*`) et les relevés
+  d'usage de l'IA (`check.ai_usage`).
+- **Connexions échouées.** Une entrée de [connexion échouée](#failed-sign-ins) voit
+  son compteur grandir après son écriture. Le flux la renvoie, avec le même `uid`
+  et un `payload.count` plus élevé, tant que sa fenêtre de regroupement est
+  ouverte. Gardez le compteur le plus élevé.
+- **Pannes.** Quand le destinataire échoue (statut d'erreur, délai dépassé,
+  connexion refusée), rien n'est perdu : le flux réessaie le même événement après
+  30 secondes, puis 1, 2, 5, 15 et 30 minutes, puis toutes les heures, et respecte
+  un `Retry-After`. La page de l'intégration affiche **En échec**, l'erreur et le
+  nombre d'événements en attente ; **Réessayer maintenant** relance aussitôt. Tant
+  que l'intégration est désactivée, le flux est en pause, et les événements en
+  attente partent quand elle est réactivée. La seule limite est la
+  [durée de rétention](#privacy-and-retention) : les événements supprimés avant
+  d'avoir pu partir sont ignorés, et cet abandon est enregistré.
+- **Ignorer.** **Ignorer les événements en attente** fait passer le flux au-delà de
+  ce qui attend, quand un arriéré ne vaut plus la peine d'être envoyé. L'abandon est
+  enregistré (`integration.audit_stream.skipped`) et c'est le prochain événement que
+  reçoit le destinataire.
+- **Le dernier mot.** Désactiver un flux, désactiver son intégration ou la supprimer
+  est d'abord enregistré, et le flux livre jusqu'à cet événement inclus avant de
+  s'arrêter. Celui qui coupe le flux ne peut pas le cacher au destinataire. Si le
+  destinataire reste injoignable plus d'une heure, le changement s'applique quand
+  même.
+
+| Événement | Quand |
+|---|---|
+| `integration.audit_stream.enabled` | un flux est activé, avec ses catégories |
+| `integration.audit_stream.updated` | ses catégories changent (`categories_added`, `categories_removed`) |
+| `integration.audit_stream.disabled` | il est désactivé |
+| `integration.audit_stream.skipped` | des événements n'ont pas été livrés : `reason` vaut `admin` (Ignorer, avec `skipped_count`) ou `retention` |
+
+Le corps d'une livraison, ses en-têtes et un exemple de destinataire sont dans la
+[documentation des webhooks](../configuration/notifications.md#audit-events).

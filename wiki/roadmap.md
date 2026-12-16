@@ -128,8 +128,11 @@ catalogue in `api-specification/events-catalogue.md`.
 **Follow-up, in progress:** streaming export to a SIEM (issue #1431, specs
 2026-12-16-02 to -07). Part 1 ships the delivery engine (a cursor on `events`,
 at least once, in order, never dropping an event), the `audit_streams` table,
-the API on the integration resource and the webhook sink. The dashboard, the
-stalled notice, OTLP logs, syslog and the server-wide streams follow.
+the API on the integration resource and the webhook sink. Part 2 shipped the
+dashboard (the "Audit events" panel and secret headers of the webhook form, the
+delivery card) and the docs (`features/audit-log.md` § Streaming to a SIEM,
+`configuration/notifications.md` § Audit events, with a Splunk HEC example).
+The stalled notice, OTLP logs, syslog and the server-wide streams follow.
 
 ### 3.2 On-call maturity
 Business-hours restriction windows, layered/concurrent rotations, per-user

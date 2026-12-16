@@ -21,7 +21,7 @@ Find it in the dashboard under **Organization → Audit**. It is visible to org
 | Authentication | sign-in succeeded / failed, sign-out |
 | Credentials | API token, agent enrollment key, and OAuth/MCP grant created / revoked |
 | Membership | invited, joined, removed, role changed |
-| Integrations | created, updated, deleted |
+| Integrations | created, updated, deleted; audit stream enabled, updated, disabled, skipped (see [Streaming to a SIEM](#streaming-to-a-siem)) |
 | Escalation policies | created, updated, deleted |
 | On-call schedules | created, updated, deleted; overrides added / removed (as an update of the schedule) |
 | Status pages | created, updated, deleted |
@@ -169,4 +169,57 @@ exported which period and filters.
 
 The audit log is also one of the files of the [evidence pack](./evidence-pack.md).
 
-Streaming export to a SIEM (webhook or syslog) is not available yet.
+## Streaming to a SIEM
+
+*Since v0.70.*
+
+A **stream** sends every new audit event of the organization to a receiver as it
+happens: a SIEM, a log pipeline, or any HTTPS endpoint. It is set up on a
+[webhook integration](../configuration/notifications.md#audit-events): open
+**Integrations**, create or edit a webhook, and turn on **Send audit events**. Only
+admins and owners see that option. **Organization → Audit** links to it.
+
+- **At least once, in order.** Events are sent oldest first, and an event is never
+  sent before every earlier one was accepted. After a crash an event can be sent
+  twice: deduplicate on its `uid`.
+- **It starts when you turn it on.** A new stream sends the events recorded from
+  that moment. For the past, use the [export](#exporting-for-an-audit). Turning a
+  stream off and on again starts from the new time.
+- **Categories.** A stream carries the families you check. A new stream starts with
+  the security and configuration ones: authentication, membership, integrations,
+  escalation policies, on-call schedules, status pages, maintenance windows, teams,
+  config as code, organization, private-location agents and private region keys.
+  The operational ones are off until you check them: checks, incidents, status page
+  publications, status updates, regions and discovery. Whatever the selection, a
+  stream always carries the events about its own integration (updated, deleted, and
+  the `integration.audit_stream.*` events below).
+- **Never sent:** the onboarding milestones (`org.activation.*`) and the AI usage
+  records (`check.ai_usage`).
+- **Failed sign-ins.** A [failed sign-in](#failed-sign-ins) entry grows its counter
+  after it was written. The stream sends it again, with the same `uid` and a higher
+  `payload.count`, while its fold window is open. Keep the highest count.
+- **Outages.** When the receiver fails (an error status, a timeout, a refused
+  connection), nothing is dropped: the stream retries the same event, waiting
+  30 seconds, then 1, 2, 5, 15 and 30 minutes, then every hour, and honours a
+  `Retry-After`. The integration page shows **Failing**, the error and the number of
+  events waiting; **Retry now** tries again at once. While the integration is
+  disabled the stream is paused, and the waiting events are sent when it is enabled
+  again. The only limit is the [retention window](#privacy-and-retention): events
+  deleted before they could be sent are skipped, and that skip is recorded.
+- **Skip.** **Skip waiting events** moves the stream past what is waiting, when a
+  backlog is no longer worth sending. The skip is recorded
+  (`integration.audit_stream.skipped`) and is the next event the receiver gets.
+- **The last word.** Turning a stream off, disabling its integration or deleting it
+  is recorded first, and the stream delivers up to and including that event before
+  it stops. Someone who turns the stream off cannot hide it from the receiver. If
+  the receiver stays down for more than an hour, the change is applied anyway.
+
+| Event | When |
+|---|---|
+| `integration.audit_stream.enabled` | a stream is turned on, with its categories |
+| `integration.audit_stream.updated` | its categories change (`categories_added`, `categories_removed`) |
+| `integration.audit_stream.disabled` | it is turned off |
+| `integration.audit_stream.skipped` | events were not delivered: `reason` is `admin` (Skip, with `skipped_count`) or `retention` |
+
+The body of a delivery, its headers and a receiver example are in the
+[webhook documentation](../configuration/notifications.md#audit-events).

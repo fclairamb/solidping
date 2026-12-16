@@ -1316,6 +1316,12 @@ prochaine livraison réussie. Les mêmes informations sont renvoyées comme
 `lastDeliveryError` (`at`, `eventType`, `error`, `httpStatusCode`) par l'API
 d'intégration.
 
+Sur une intégration qui diffuse aussi les [événements d'audit](#audit-events), la
+bannière et le badge montrent le plus récent des deux échecs.
+`lastDeliveryError.source` indique lequel : `notification` (« La dernière
+notification n'a pas pu être livrée ») ou `audit_stream` (« Les événements d'audit
+ne sont pas livrés »).
+
 ### Format du payload {#payload-format}
 
 ```json
@@ -1395,9 +1401,12 @@ Dans le tableau de bord SolidPing :
 3. Ouvrez à nouveau l'intégration : le **Signing secret** y est affiché, avec
    des boutons **Copy** et **Rotate**
 
-Des en-têtes de requête personnalisés (par exemple `Authorization`) peuvent
-être définis via l'API dans l'objet `settings.headers` de l'intégration. Ils ne
-peuvent pas outrepasser les trois en-têtes de signature.
+Des en-têtes de requête personnalisés (par exemple `Authorization`) se
+définissent sous **En-têtes de requête** dans le formulaire de l'intégration, ou
+via l'API dans `settings.headers`. Cochez **Confidentiel** sur un en-tête qui porte
+un identifiant : il va dans `settings.secretHeaders`, est stocké chiffré et n'est
+plus jamais affiché (voir [Événements d'audit](#audit-events)). Aucun des deux ne
+peut outrepasser les trois en-têtes de signature.
 
 Une réponse avec un code de statut de 300 ou plus, ou aucune réponse dans les
 30 secondes, compte comme une livraison échouée.
@@ -1480,6 +1489,154 @@ précédent.
 Un secret copié avant que SolidPing ne soit passé au base64 standard est la
 même clé sous une autre orthographe (URL-safe, sans padding). Il continue de
 fonctionner, aucune rotation nécessaire.
+
+### Événements d'audit {#audit-events}
+
+*Depuis la v0.70.*
+
+Une intégration webhook peut aussi transporter le
+[journal d'audit](../features/audit-log.md#streaming-to-a-siem) de l'organisation,
+au fil de son écriture. Activez **Envoyer les événements d'audit** sur
+l'intégration (admins et propriétaires seulement) et choisissez les catégories. La
+même intégration peut transporter des notifications d'incident, des événements
+d'audit, ou les deux.
+
+Chaque événement d'audit est un `POST`, signé comme les notifications, avec une
+enveloppe Standard Webhooks :
+
+- `type` vaut `audit.` suivi du type d'événement, par exemple
+  `audit.member.role_changed`. Aiguillez sur le préfixe `audit.` : les événements
+  `incident.*` existent à la fois comme notifications et comme événements d'audit.
+- `timestamp` est l'heure d'enregistrement de l'événement.
+- `data` est l'événement, sous la forme de l'API du journal d'audit, avec
+  `category` et `organization` en plus.
+
+```json
+{
+  "type": "audit.member.role_changed",
+  "timestamp": "2026-12-16T09:12:44.512Z",
+  "data": {
+    "uid": "0b0c6f8e-9a51-4c43-a2a8-0e7d5c1e7f20",
+    "eventType": "member.role_changed",
+    "category": "member",
+    "createdAt": "2026-12-16T09:12:44.512Z",
+    "organization": { "uid": "5e6f7a8b-1c2d-4e3f-8a9b-0c1d2e3f4a5b", "slug": "acme" },
+    "actorType": "user",
+    "actorUid": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "actorName": "alice",
+    "actorEmail": "alice@acme.com",
+    "sourceIp": "203.0.113.7",
+    "userAgent": "Mozilla/5.0",
+    "targetUserName": "bob",
+    "payload": {
+      "target_type": "member",
+      "target_uid": "6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c",
+      "changes": { "role": { "from": "user", "to": "admin" } }
+    }
+  }
+}
+```
+
+`sourceIp` est absent quand la capture des IP est désactivée.
+
+- **`Webhook-Id`** est l'`uid` de l'événement, identique à chaque nouvel essai :
+  dédupliquez dessus. Une [connexion échouée](../features/audit-log.md#failed-sign-ins)
+  renvoyée avec un `payload.count` plus élevé a pour `Webhook-Id` `<uid>.<count>`,
+  et le même `data.uid`.
+- **`Webhook-Timestamp`** est l'heure de la tentative : un événement réessayé passe
+  donc encore une vérification anti-rejeu de 5 minutes.
+- **Les en-têtes de requête** sont aussi envoyés avec les événements d'audit.
+  Cochez **Confidentiel** sur un en-tête (ou nommez-le `Authorization`, `Cookie`, ou
+  avec `key`, `token`, `secret` ou `password` dedans, ce qui coche la case pour
+  vous) : il est stocké chiffré, renvoyé par son nom seulement (`secretHeaderNames`
+  dans l'API), et n'est plus jamais affiché. Via l'API, les en-têtes secrets vont
+  dans `settings.secretHeaders` ; une valeur vide garde celle qui est stockée.
+- **État de la livraison.** La page de l'intégration a une carte **Livraison des
+  événements d'audit** : En livraison, En échec (avec l'erreur, le statut HTTP,
+  l'événement bloquant et la prochaine tentative), En pause (l'intégration, ou son
+  type sur ce serveur, est désactivée) ou En arrêt. Elle indique quand le dernier
+  événement a été livré et combien attendent (`1000+` au-delà de mille), et propose
+  **Envoyer un événement de test**, **Réessayer maintenant** et **Ignorer les
+  événements en attente**. L'événement de test,
+  `audit.integration.audit_stream.test`, n'est pas enregistré et fonctionne avant
+  l'activation du flux.
+
+Une livraison d'audit échouée est réessayée jusqu'à ce qu'elle passe, elle n'est
+jamais abandonnée : voir [Diffusion vers un SIEM](../features/audit-log.md#streaming-to-a-siem).
+
+#### Exemple : Splunk HTTP Event Collector {#example-splunk-http-event-collector}
+
+Splunk reçoit les livraisons sur l'endpoint brut de HEC, sans code intermédiaire :
+
+1. Dans Splunk, **Settings → Data inputs → HTTP Event Collector → New Token**.
+   Nommez-le `solidping-audit`, laissez **Enable indexer acknowledgement**
+   désactivé, choisissez un index (par exemple `solidping`) et le source type
+   `_json`. Copiez le token.
+2. Vérifiez que **Global Settings** a **All Tokens** activé et notez le port HEC
+   (8088 par défaut).
+3. Dans SolidPing, ajoutez une intégration **Webhook** avec l'URL
+   `https://splunk.acme.com:8088/services/collector/raw?sourcetype=_json`.
+4. Sous **En-têtes de requête**, ajoutez `Authorization` avec la valeur
+   `Splunk <votre token>`. **Confidentiel** est coché pour vous.
+5. Activez **Envoyer les événements d'audit**, gardez les catégories par défaut,
+   enregistrez.
+6. Cliquez sur **Envoyer un événement de test** sur la page de l'intégration : la
+   réponse doit être `200 OK`.
+
+Si vous activez l'acquittement d'indexation sur le token, Splunk exige un canal sur
+l'endpoint brut : ajoutez `&channel=<un GUID de votre choix>` à l'URL.
+
+Puis listez les événements, du plus récent au plus ancien :
+
+```text
+index=solidping sourcetype=_json type="audit.*"
+| table _time, type, data.actorName, data.actorEmail, data.sourceIp, data.uid
+| dedup data.uid
+```
+
+#### Un destinataire générique {#a-generic-receiver}
+
+Pour un SIEM qui ne sait pas recevoir un webhook directement, ce destinataire
+(bibliothèque standard de Python uniquement) vérifie la signature et ajoute chaque
+événement à un fichier NDJSON que l'agent du SIEM peut lire :
+
+```python
+import base64, hashlib, hmac, json, os, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+SECRET = os.environ["SOLIDPING_WEBHOOK_SECRET"]  # whsec_... from the integration page
+KEY = base64.b64decode(SECRET.removeprefix("whsec_"))
+
+
+def valid(headers, body: bytes) -> bool:
+    msg_id, ts = headers["webhook-id"], headers["webhook-timestamp"]
+    if abs(time.time() - int(ts)) > 300:
+        return False
+    digest = hmac.new(KEY, f"{msg_id}.{ts}.".encode() + body, hashlib.sha256).digest()
+    expected = base64.b64encode(digest).decode()
+    return any(hmac.compare_digest(e.partition(",")[2], expected)
+               for e in headers["webhook-signature"].split())
+
+
+class Receiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["content-length"]))
+        if not valid(self.headers, body):
+            self.send_response(401)
+        else:
+            event = json.loads(body)
+            if event["type"].startswith("audit."):
+                with open("solidping-audit.ndjson", "a") as out:
+                    out.write(json.dumps(event["data"]) + "\n")
+            self.send_response(204)
+        self.end_headers()
+
+
+HTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
+```
+
+Placez-le derrière votre reverse proxy HTTPS. Une livraison qui ne reçoit pas de
+réponse 2xx est réessayée : un destinataire en panne ne perd rien.
 
 ## Seuils d'incident {#incident-thresholds}
 

@@ -311,4 +311,7 @@ above; `org.activation.*` and `check.ai_usage` are never streamed. A grown
 `auth.login_failed` fold is re-delivered with the same `uid` (webhook-id
 `<uid>.<count>`): receivers keep the highest `payload.count`. See
 `integrations.md` for the API and `../database-model/notifications.md` for the
-table.
+table. The dashboard sets it up on the webhook form and shows its delivery state
+on the integration page (spec 2026-12-16-03); user docs:
+`web/docs/docs/features/audit-log.md` § Streaming to a SIEM and
+`web/docs/docs/configuration/notifications.md` § Audit events.
