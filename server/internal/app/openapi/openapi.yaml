@@ -17936,7 +17936,7 @@ components:
           format: uuid
         type:
           type: string
-          description: Integration type (slack, discord, webhook, email, otlp-logs, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
         name:
           type: string
         slug:
@@ -18094,7 +18094,7 @@ components:
       properties:
         type:
           type: string
-          description: Integration type (slack, discord, webhook, email, otlp-logs, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, syslog, ...)
         name:
           type: string
         enabled:

@@ -35,9 +35,11 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [Telegram](./telegram.md) | Available | [Telegram Bot API](./telegram.md) (instance-level bot, free per message) |
 | [Telegram (your own bot)](#telegram-your-own-bot) | Available | Your own @BotFather bot token + chat id (per organization) |
 
-OpenTelemetry (OTLP logs) is listed under **Integrations** too, but it is not a
-notification channel: it streams the audit trail to a log platform. See
-[Audit log → OpenTelemetry (OTLP logs)](../features/audit-log.md#opentelemetry-otlp-logs).
+OpenTelemetry (OTLP logs) and Syslog (TCP / TLS) are listed under **Integrations**
+too, but they are not notification channels: they stream the audit trail to a log
+platform or a SIEM. See
+[Audit log → OpenTelemetry (OTLP logs)](../features/audit-log.md#opentelemetry-otlp-logs)
+and [Audit log → Syslog (TCP / TLS)](../features/audit-log.md#syslog-tcp--tls).
 
 ## Email (SMTP)
 

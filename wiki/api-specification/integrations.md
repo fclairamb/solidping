@@ -58,9 +58,32 @@ is, through the sender URL and egress checks), `headers`, `secretHeaders`
 - Record mapping: `docs/features/audit-log.md` § OpenTelemetry (OTLP logs),
   built by `auditstream/otlp`.
 
+## Syslog integrations (spec 2026-12-16-06)
+
+`type: "syslog"` ("Syslog (TCP / TLS)") is an audit log destination like
+`otlp-logs` (`CanStreamAudit` only): RFC 5424 messages over TLS (RFC 5425) or
+plain TCP (RFC 6587). Settings: `host` (required, through the egress check),
+`port` (default 6514 with TLS, 514 without), `transport` (`tls` default, or
+`tcp`; UDP is refused), `caCertificate`, `clientCertificate`, `clientKey`
+(sealed, listed in `settingsPrivateKeys`, never returned; absent from a PATCH
+keeps it, `""` clears it), `serverName`, `framing` (`octet-counting` default or
+`newline`), `facility` (name or 0-23, default `logaudit`), `appName` (default
+`solidping`), `hostname` (default the host of `server.base_url`).
+
+- `400 VALIDATION_ERROR`, naming the field: no host, a non-public host when the
+  egress policy enforces, an unknown transport, a TLS field with `tcp`, a
+  certificate that does not parse, an expired certificate (with its date), a key
+  without its certificate (or the reverse) or that does not match it, a bad
+  port, framing, facility, app name or hostname. There is no skip-verify option.
+- Same create rules as `otlp-logs`: streams by default, never `isDefault`,
+  `POST /:uid/test` is a `400`.
+- `POST /:uid/audit-stream/test` dials a fresh connection, sends the test event,
+  probes and closes. Delivery keeps one connection per stream per process
+  (`notifications/syslog_pool.go`), closed after 5 minutes idle and at shutdown.
+
 ## Audit stream (spec 2026-12-16-02)
 
-A webhook or an `otlp-logs` integration can stream the organization's audit
+A webhook, an `otlp-logs` or a `syslog` integration can stream the organization's audit
 trail to a SIEM, in order and at least once. Writes are admin-only.
 
 `POST` / `PATCH /orgs/:org/integrations[/:uid]` accept:
@@ -69,7 +92,7 @@ trail to a SIEM, in order and at least once. Writes are admin-only.
 "auditStream": { "enabled": true, "categories": ["auth", "member"] }
 ```
 
-- `400 VALIDATION_ERROR` when the type cannot stream (webhook and otlp-logs only), a category
+- `400 VALIDATION_ERROR` when the type cannot stream (webhook, otlp-logs and syslog only), a category
   is unknown, or `enabled` is true with an explicitly empty `categories`.
 - `categories` omitted on enable: the default set (`auth`, `member`,
   `integration`, `escalation_policy`, `oncall_schedule`, `status_page`,

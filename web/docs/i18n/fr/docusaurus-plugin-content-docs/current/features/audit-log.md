@@ -177,7 +177,8 @@ endpoint HTTPS. Il se configure sur une [intégration webhook](../configuration/
 ouvrez **Intégrations**, créez ou modifiez un webhook, et activez **Envoyer les
 événements d'audit**. Seuls les admins et les propriétaires voient cette option.
 **Organisation → Audit** y mène. Une plateforme de logs qui accepte OpenTelemetry reçoit le
-même flux par une intégration [OpenTelemetry (logs OTLP)](#opentelemetry-otlp-logs).
+même flux par une intégration [OpenTelemetry (logs OTLP)](#opentelemetry-otlp-logs), et un
+SIEM sur site qui accepte syslog par une intégration [Syslog (TCP / TLS)](#syslog-tcp--tls).
 
 - **Au moins une fois, dans l'ordre.** Les événements partent du plus ancien au
   plus récent, et un événement n'est jamais envoyé avant que tous les précédents
@@ -370,3 +371,139 @@ tirets bas. Pour lister les événements d'audit, puis seulement les avertisseme
 
 et un seul type : `{service_name="solidping-audit"} | solidping_event_type="member.role_changed"`.
 
+
+### Syslog (TCP / TLS) {#syslog-tcp--tls}
+
+*Depuis la v0.70.*
+
+Les SIEM et piles de logs sur site (Wazuh, Graylog, rsyslog, syslog-ng, QRadar,
+ArcSight) acceptent syslog. Une intégration **Syslog (TCP / TLS)** leur écrit le flux
+d'audit sous forme de messages RFC 5424, en TLS (RFC 5425) ou en TCP simple, avec les
+mêmes catégories, le même ordre, les mêmes nouvelles tentatives, avis et **Ignorer**
+qu'un flux webhook. Ouvrez **Intégrations → Nouvelle**, choisissez-la dans le groupe
+**Destinations du journal d'audit**, saisissez l'hôte du récepteur et enregistrez :
+son flux est actif dès la création, avec les catégories par défaut. Comme les logs
+OTLP, ce n'est pas un canal de notification. UDP n'est pas proposé : il ne garantit
+pas la livraison.
+
+| Réglage | Signification |
+|---|---|
+| Hôte (`host`) | Nom d'hôte ou IP du récepteur. Obligatoire. Les mêmes [règles de sortie](../configuration/notifications.md) s'appliquent que pour un webhook |
+| Port (`port`) | `6514` en TLS, `514` sans, par défaut |
+| Transport (`transport`) | `tls` (par défaut) ou `tcp`. Le TCP simple envoie les événements en clair : réservez-le à un réseau privé |
+| Certificat de l'autorité (`caCertificate`) | PEM. S'il est renseigné, il remplace les autorités du système pour cette destination : c'est ainsi qu'on fait confiance à un récepteur au certificat auto-signé ou interne. Il n'existe pas d'option pour ignorer la vérification |
+| Certificat et clé du client (`clientCertificate`, `clientKey`) | PEM, pour le TLS mutuel. La clé est stockée chiffrée et n'est plus jamais affichée ; laissez le champ vide pour la garder |
+| Nom du serveur (`serverName`) | Le nom vérifié dans le certificat du récepteur, sous **Avancé**. Par défaut : l'hôte |
+| Délimitation (`framing`) | `octet-counting` (par défaut, RFC 6587, la seule délimitation que RFC 5425 autorise) ou `newline` (un message par ligne, pour les entrées TCP qui l'attendent), sous **Avancé** |
+| Facility (`facility`) | Un nom (`kern`, `auth`, `authpriv`, `local0` à `local7`…) ou un nombre de 0 à 23. Par défaut `logaudit` (13), la facility que RFC 5424 réserve aux journaux d'audit |
+| Nom de l'application (`appName`) | L'APP-NAME, par défaut `solidping`. 1 à 48 caractères ASCII imprimables, sans espace |
+| Nom d'hôte (`hostname`) | Le HOSTNAME, par défaut l'hôte de l'URL publique du serveur |
+
+Les réglages sont vérifiés à l'enregistrement : un certificat illisible, une clé qui
+ne correspond pas à son certificat, un certificat expiré (sa date d'expiration figure
+dans le message) ou un réglage TLS avec le TCP simple sont refusés. Le formulaire
+montre un aperçu de la ligne que reçoit le récepteur.
+
+**Un message par événement :**
+
+```
+<109>1 2026-12-16T09:12:44.512000Z solidping.acme.com solidping - member.role_changed - {"uid":"0b0c6f8e-...","eventType":"member.role_changed",...}
+```
+
+| Partie | Valeur |
+|---|---|
+| PRI | facility × 8 + sévérité. La sévérité est `warning` (4) pour `auth.login_failed`, `auth.token_misuse`, `integration.audit_stream.disabled`, `integration.audit_stream.skipped` et `integration.audit_stream.failing`, `notice` (5) pour tous les autres événements. `<109>` correspond à `logaudit` et `notice` |
+| TIMESTAMP | le moment où l'événement a été enregistré (`createdAt`), en UTC, avec six décimales |
+| HOSTNAME, APP-NAME | les réglages ci-dessus |
+| PROCID, STRUCTURED-DATA | `-` |
+| MSGID | le type d'événement, coupé à 32 caractères (le type complet est dans le JSON) |
+| MSG | l'événement en JSON compact, exactement l'objet `data` d'une [livraison webhook](../configuration/notifications.md#audit-events), en UTF-8, sur une ligne |
+
+Avec le comptage d'octets, chaque message est précédé de sa longueur en octets et
+d'une espace ; avec `newline`, il est suivi d'un saut de ligne. Un événement fait en
+général moins de 2 Ko, mais les messages ne sont jamais coupés : augmentez la taille
+maximale des messages du récepteur (64 Ko suffisent). Un événement dont le message
+dépasserait 32 Ko voit son `payload` remplacé par `{"truncated": true}` ; son `uid`
+est conservé, pour le lire en entier [via l'API](#reading-it-through-the-api). Une
+[connexion échouée](#failed-sign-ins) dont le compteur augmente est renvoyée dans un
+second message, avec le même `uid` et un `payload.count` plus élevé.
+
+**Ce qui est garanti.** Les messages sont écrits dans l'ordre, et rien n'est perdu
+tant que le récepteur est injoignable : le flux garde sa position et réessaie, comme
+pour un webhook. SolidPing garde une connexion ouverte par flux et vérifie, après
+chaque lot, que le récepteur ne l'a pas fermée ; s'il l'a fait, le lot est renvoyé sur
+une nouvelle connexion, si bien qu'un message peut arriver deux fois : dédupliquez sur
+`uid`. **Ce qui ne l'est pas :** syslog n'a pas d'accusé de réception. Un message écrit
+juste avant que le récepteur ne plante peut être perdu sans que SolidPing le sache.
+Si vous avez besoin d'une livraison acquittée, utilisez un webhook ou les logs OTLP.
+
+**Envoyer un événement de test**, sur la page de l'intégration, ouvre une nouvelle
+connexion, envoie un message `integration.audit_stream.test` et la ferme : cela
+valide l'hôte, le port, le TLS et la délimitation. Un échec TLS est affiché tel quel,
+par exemple `x509: certificate signed by unknown authority`.
+
+#### Exemple : rsyslog {#example-rsyslog}
+
+L'entrée `imtcp` de rsyslog prend en charge le TLS avec son pilote `gtls` et détecte
+seule la délimitation par comptage d'octets. Cette configuration écoute sur 6514 et
+écrit chaque événement d'audit, en JSON, sur sa propre ligne d'un fichier :
+
+```
+global(
+  DefaultNetstreamDriver="gtls"
+  DefaultNetstreamDriverCAFile="/etc/rsyslog.d/tls/ca.pem"
+  DefaultNetstreamDriverCertFile="/etc/rsyslog.d/tls/server.pem"
+  DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/tls/server-key.pem"
+  maxMessageSize="64k"
+)
+
+module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="anon")
+input(type="imtcp" port="6514" ruleset="solidping")
+
+template(name="solidping-json" type="string" string="%msg%\n")
+
+ruleset(name="solidping") {
+  if $app-name == "solidping" then {
+    action(type="omfile" file="/var/log/solidping-audit.jsonl" template="solidping-json")
+  }
+}
+```
+
+Si le certificat du serveur est signé par une autorité interne, collez-la dans
+**Certificat de l'autorité**. Pour le TLS mutuel, réglez
+`StreamDriver.AuthMode="x509/certvalid"` et donnez à SolidPing un certificat client
+signé par l'autorité à laquelle rsyslog fait confiance.
+
+#### Exemple : Wazuh {#example-wazuh}
+
+Wazuh lit nativement les fichiers JSON d'une ligne par objet. Gardez le récepteur
+rsyslog ci-dessus sur l'hôte Wazuh (ou sur un hôte doté d'un agent Wazuh), et
+ajoutez le fichier au `ossec.conf` de l'agent :
+
+```xml
+<localfile>
+  <location>/var/log/solidping-audit.jsonl</location>
+  <log_format>json</log_format>
+  <label key="@source">solidping</label>
+</localfile>
+```
+
+Chaque champ de l'événement (`eventType`, `actorEmail`, `sourceIp`, `payload.*`…)
+devient alors un champ de l'alerte. Des règles dans
+`/var/ossec/etc/rules/local_rules.xml` enregistrent chaque événement d'audit et
+font ressortir les connexions échouées et les jetons mal utilisés :
+
+```xml
+<group name="solidping,audit,">
+  <rule id="100200" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="@source">^solidping$</field>
+    <description>SolidPing audit: $(eventType)</description>
+  </rule>
+  <rule id="100201" level="8">
+    <if_sid>100200</if_sid>
+    <field name="eventType">^auth.login_failed$|^auth.token_misuse$</field>
+    <description>SolidPing audit: $(eventType) from $(sourceIp)</description>
+  </rule>
+</group>
+```

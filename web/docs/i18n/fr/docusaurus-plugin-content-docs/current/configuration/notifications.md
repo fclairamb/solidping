@@ -36,9 +36,11 @@ quand des incidents surviennent.
 | [Telegram](./telegram.md) | Disponible | [Telegram Bot API](./telegram.md) (bot au niveau de l'instance, gratuit par message) |
 | [Telegram (votre propre bot)](#telegram-your-own-bot) | Disponible | Votre propre token de bot @BotFather + chat id (par organisation) |
 
-OpenTelemetry (logs OTLP) figure aussi dans **Intégrations**, mais ce n'est pas un
-canal de notification : elle diffuse le journal d'audit vers une plateforme de logs.
-Voir [Journal d'audit → OpenTelemetry (logs OTLP)](../features/audit-log.md#opentelemetry-otlp-logs).
+OpenTelemetry (logs OTLP) et Syslog (TCP / TLS) figurent aussi dans **Intégrations**,
+mais ce ne sont pas des canaux de notification : elles diffusent le journal d'audit
+vers une plateforme de logs ou un SIEM. Voir
+[Journal d'audit → OpenTelemetry (logs OTLP)](../features/audit-log.md#opentelemetry-otlp-logs)
+et [Journal d'audit → Syslog (TCP / TLS)](../features/audit-log.md#syslog-tcp--tls).
 
 ## Email (SMTP) {#email-smtp}
 
