@@ -9,6 +9,8 @@ SolidPing enregistre qui a fait quoi, quand, et depuis où — connexions, chang
 tokens d'API et chaque modification de configuration — dans une seule piste append-only limitée à
 l'organisation. C'est la réponse aux questions qu'un évaluateur ISO 27001 ou SOC 2 pose, et aux
 plus urgentes que vous vous posez à 3 h du matin (« qui a modifié cette politique d'escalade ? »).
+[Utiliser SolidPing pour ISO 27001 et SOC 2](../guides/iso-27001-soc-2.md) liste les mesures
+pour lesquelles il apporte une preuve.
 
 Retrouvez-le dans le tableau de bord sous **Organization → Audit**. Il n'est visible que des
 **admins et propriétaires** de l'organisation.

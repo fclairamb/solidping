@@ -5,7 +5,9 @@ title: Revue des accès
 
 # Revue des accès
 
-L'annexe A 5.18 d'ISO 27001 demande des revues d'accès périodiques : « montrez-moi votre dernière revue d'accès ». Le rapport de revue des accès donne aux admins d'organisation (owners et admins) un seul écran, et un seul CSV, pour y répondre.
+L'annexe A 5.18 d'ISO 27001 demande des revues d'accès périodiques : « montrez-moi votre dernière revue d'accès ». Le rapport de revue des accès donne aux admins d'organisation (owners et admins) un seul écran, et un seul CSV, pour y répondre. Pour SOC 2, il apporte une preuve pour CC6.2
+et CC6.3 ; voir [Utiliser SolidPing pour ISO 27001 et SOC 2](../guides/iso-27001-soc-2.md)
+pour les autres mesures que SolidPing soutient.
 
 Ouvrez-le depuis **Organisation > Membres > Revue des accès** (ou l'onglet
 *Revue des accès* de la page de l'organisation). Seuls les owners et les admins
