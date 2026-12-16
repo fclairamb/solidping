@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -363,6 +364,14 @@ func TestOperatorNoticeJobConfigCarriesEveryNoticeField(t *testing.T) {
 		&opsnotify.SMSDestinationProbing{
 			OrgUID: "org-1", OrgSlug: "acme", Refusals: 3, WindowMinutes: 10,
 			Prefixes: []string{"880", "998"}, BlockMinutes: 60,
+		},
+		&opsnotify.AuditStreamFailing{
+			Kind: opsnotify.AuditStreamNoticeFailing, Sink: "syslog",
+			Since:     time.Date(2026, 12, 16, 8, 0, 0, 0, time.UTC),
+			LastError: "connection refused", Pending: 1000, PendingMore: true, RetentionDays: 365, Reminder: 1,
+			RecoveredAt: time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC),
+			From:        time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			To:          time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC),
 		},
 	} {
 		r := require.New(t)

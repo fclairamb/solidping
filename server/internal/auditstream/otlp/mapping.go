@@ -101,9 +101,46 @@ func BuildRequest(events []auditstream.WireEvent, opts Options) (*collogspb.Expo
 	}, nil
 }
 
-// Record maps one event. The body is the wire event as compact JSON, byte for
-// byte what the webhook sends in `data`.
-func Record(event *auditstream.WireEvent, observed time.Time) (*logspb.LogRecord, error) {
+// Description is the neutral form of one mapped event: what both the
+// protobuf builder (the per-organization sink) and the OpenTelemetry SDK
+// emitter (the server-wide stream) send, so the two cannot drift.
+type Description struct {
+	// EventName is EventNamePrefix + the event type.
+	EventName string
+	// Time is the event's created_at.
+	Time time.Time
+	// Severity is the shared audit level mapped to OTLP: WARN or INFO.
+	Severity     logspb.SeverityNumber
+	SeverityText string
+	// Body is the wire event as compact JSON.
+	Body string
+	// Attributes are in a fixed order, without the empty ones.
+	Attributes []Attribute
+}
+
+// Attribute is one record attribute: exactly one of String, Strings and Int
+// is meaningful, by Kind.
+type Attribute struct {
+	Key     string
+	Kind    AttributeKind
+	String  string
+	Strings []string
+	Int     int64
+}
+
+// AttributeKind is the value type of an Attribute.
+type AttributeKind int
+
+// The value types of an Attribute.
+const (
+	KindString AttributeKind = iota
+	KindStrings
+	KindInt
+)
+
+// Describe maps one event. Every string is valid UTF-8: invalid bytes become
+// U+FFFD, as in the JSON body.
+func Describe(event *auditstream.WireEvent) (*Description, error) {
 	body, err := json.Marshal(event)
 	if err != nil {
 		return nil, fmt.Errorf("marshaling audit event %s: %w", event.UID, err)
@@ -111,14 +148,32 @@ func Record(event *auditstream.WireEvent, observed time.Time) (*logspb.LogRecord
 
 	number, text := severityOf(event.EventType)
 
+	return &Description{
+		EventName:    EventNamePrefix + event.EventType,
+		Time:         event.CreatedAt,
+		Severity:     number,
+		SeverityText: text,
+		Body:         string(body),
+		Attributes:   describeAttributes(event),
+	}, nil
+}
+
+// Record maps one event. The body is the wire event as compact JSON, byte for
+// byte what the webhook sends in `data`.
+func Record(event *auditstream.WireEvent, observed time.Time) (*logspb.LogRecord, error) {
+	desc, err := Describe(event)
+	if err != nil {
+		return nil, err
+	}
+
 	return &logspb.LogRecord{
-		TimeUnixNano:         unixNano(event.CreatedAt),
+		TimeUnixNano:         unixNano(desc.Time),
 		ObservedTimeUnixNano: unixNano(observed),
-		EventName:            EventNamePrefix + event.EventType,
-		SeverityNumber:       number,
-		SeverityText:         text,
-		Body:                 &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: string(body)}},
-		Attributes:           attributes(event),
+		EventName:            desc.EventName,
+		SeverityNumber:       desc.Severity,
+		SeverityText:         desc.SeverityText,
+		Body:                 &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: desc.Body}},
+		Attributes:           protoAttributes(desc.Attributes),
 	}, nil
 }
 
@@ -132,14 +187,14 @@ func severityOf(eventType string) (logspb.SeverityNumber, string) {
 	return logspb.SeverityNumber_SEVERITY_NUMBER_INFO, "INFO"
 }
 
-// attributes returns the attributes of an event, in a fixed order, without
-// the ones the event has no value for.
-func attributes(event *auditstream.WireEvent) []*commonpb.KeyValue {
-	var out []*commonpb.KeyValue
+// describeAttributes returns the attributes of an event, in a fixed order,
+// without the ones the event has no value for.
+func describeAttributes(event *auditstream.WireEvent) []Attribute {
+	var out []Attribute
 
 	add := func(key, value string) {
 		if value != "" {
-			out = append(out, stringAttr(key, value))
+			out = append(out, Attribute{Key: key, Kind: KindString, String: validUTF8(value)})
 		}
 	}
 
@@ -159,16 +214,12 @@ func attributes(event *auditstream.WireEvent) []*commonpb.KeyValue {
 	add(AttrTargetName, payloadString(event.Payload, payloadKeyTargetName))
 
 	if fields := payloadStrings(event.Payload, payloadKeyChanged); len(fields) > 0 {
-		values := make([]*commonpb.AnyValue, 0, len(fields))
+		values := make([]string, 0, len(fields))
 		for _, field := range fields {
-			values = append(values, &commonpb.AnyValue{
-				Value: &commonpb.AnyValue_StringValue{StringValue: strings.ToValidUTF8(field, "\uFFFD")},
-			})
+			values = append(values, validUTF8(field))
 		}
 
-		out = append(out, &commonpb.KeyValue{Key: AttrChangedFields, Value: &commonpb.AnyValue{
-			Value: &commonpb.AnyValue_ArrayValue{ArrayValue: &commonpb.ArrayValue{Values: values}},
-		}})
+		out = append(out, Attribute{Key: AttrChangedFields, Kind: KindStrings, Strings: values})
 	}
 
 	add(AttrIncidentUID, deref(event.IncidentUID))
@@ -176,13 +227,45 @@ func attributes(event *auditstream.WireEvent) []*commonpb.KeyValue {
 
 	if event.EventType == string(models.EventTypeAuthLoginFailed) {
 		if count, ok := payloadInt(event.Payload, payloadKeyFailedCount); ok {
-			out = append(out, &commonpb.KeyValue{Key: AttrLoginFailedCount, Value: &commonpb.AnyValue{
-				Value: &commonpb.AnyValue_IntValue{IntValue: count},
-			}})
+			out = append(out, Attribute{Key: AttrLoginFailedCount, Kind: KindInt, Int: count})
 		}
 	}
 
 	return out
+}
+
+// protoAttributes renders the attributes as OTLP protobuf key-values.
+func protoAttributes(attrs []Attribute) []*commonpb.KeyValue {
+	out := make([]*commonpb.KeyValue, 0, len(attrs))
+
+	for _, attr := range attrs {
+		switch attr.Kind {
+		case KindStrings:
+			values := make([]*commonpb.AnyValue, 0, len(attr.Strings))
+			for _, value := range attr.Strings {
+				values = append(values, &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: value}})
+			}
+
+			out = append(out, &commonpb.KeyValue{Key: attr.Key, Value: &commonpb.AnyValue{
+				Value: &commonpb.AnyValue_ArrayValue{ArrayValue: &commonpb.ArrayValue{Values: values}},
+			}})
+		case KindInt:
+			out = append(out, &commonpb.KeyValue{Key: attr.Key, Value: &commonpb.AnyValue{
+				Value: &commonpb.AnyValue_IntValue{IntValue: attr.Int},
+			}})
+		default:
+			out = append(out, stringAttr(attr.Key, attr.String))
+		}
+	}
+
+	return out
+}
+
+// validUTF8 replaces invalid bytes with U+FFFD: protobuf strings must be
+// valid UTF-8, and a user agent that is not would make the whole request
+// unencodable and stop the stream.
+func validUTF8(value string) string {
+	return strings.ToValidUTF8(value, "\uFFFD")
 }
 
 // stringAttr builds a string attribute. Protobuf strings must be valid

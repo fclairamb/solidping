@@ -249,6 +249,12 @@ func manualReaderServerEnvVars() []string {
 		"SP_AUDIT_RETENTION_DAYS",
 		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
 		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
+		// applyAuditSyslogEnv: the multi-word SP_AUDIT_SYSLOG_* keys.
+		EnvAuditSyslogCAFile,
+		EnvAuditSyslogClientCertFile,
+		EnvAuditSyslogClientKeyFile,
+		EnvAuditSyslogServerName,
+		EnvAuditSyslogAppName,
 		// applyJobsEnv
 		"SP_EMAIL_MAX_CONCURRENT_SENDS",
 		"SP_EMAIL_MAX_SENDS_PER_SECOND",

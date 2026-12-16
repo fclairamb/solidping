@@ -3687,3 +3687,17 @@ func (m *mockDBService) SaveAuditStreamFailure(_ context.Context, _ *models.Audi
 func (m *mockDBService) ReleaseAuditStreamLease(_ context.Context, _, _ string, _ time.Time) error {
 	panic("not implemented")
 }
+
+func (m *mockDBService) ListEventsAcrossOrganizations(
+	_ context.Context, _ *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetAuditStreamBySystemSink(_ context.Context, _ string) (*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListSystemAuditStreams(_ context.Context) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}

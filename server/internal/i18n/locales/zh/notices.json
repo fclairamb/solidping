@@ -95,5 +95,26 @@
     "org": "组织：{org}",
     "prefixes": "前缀：{prefixes}",
     "blocked": "它的电话和 WhatsApp 验证码将在接下来的 {minutes} 分钟内被拒绝。"
+  },
+  "auditStream": {
+    "failing": {
+      "subject": "服务器级 {sink} 审计流投递失败",
+      "reminderSubject": "提醒：服务器级 {sink} 审计流仍在投递失败",
+      "intro": "服务器级 {sink} 审计流无法将审计事件投递到其收集器。投递会以递增的间隔重试；只要事件仍被保留，就不会丢失。",
+      "since": "失败开始于：{since}",
+      "lastError": "最近错误：  {error}",
+      "pending": "等待中：    {count} 个事件",
+      "retention": "审计事件会在 {days} 天后删除：届时仍未投递的事件将会丢失。"
+    },
+    "recovered": {
+      "subject": "服务器级 {sink} 审计流已恢复投递",
+      "intro": "服务器级 {sink} 审计流已重新将审计事件投递到其收集器。等待中的事件将按顺序发送。",
+      "outage": "失败时段：{since} 至 {recoveredAt}。"
+    },
+    "retentionGap": {
+      "subject": "服务器级 {sink} 审计流投递前审计事件已被删除",
+      "intro": "审计保留期（{days} 天）删除了服务器级 {sink} 审计流尚未投递的事件。审计流将从这些事件之后继续。",
+      "range": "丢失的事件创建于 {from} 至 {to} 之间。"
+    }
   }
 }
