@@ -107,6 +107,7 @@ Frontend rules:
 - camelCase for all JSON properties and query parameters.
 - Multi-value query params use the singular form, comma-separated (e.g. `?checkUid=a,b`).
 - Full endpoint list: `wiki/api-specification/`.
+- Every route under `/api/` is declared in `server/internal/app/openapi/openapi.yaml`, in the same PR: the SDKs, the Terraform provider and the Ansible collection are checked against it. `TestOpenAPI_EveryAPIRouteIsDocumented` enforces it; `internal/app/testdata/openapi_undocumented_routes.txt` is the older debt and may only shrink.
 
 ### Error shape
 ```json
