@@ -300,7 +300,8 @@
       "methodsSubtitle": "Configure how you receive incident alerts. All enabled methods fire when an escalation policy targets you.",
       "noMethods": "No notification methods configured. Add one below.",
       "addMethodButton": "+ Add method",
-      "loading": "Loading notification settings…"
+      "loading": "Loading notification settings…",
+      "historyHint": "To see past pages, open <alerts>My alerts</alerts>."
     },
     "discord": {
       "title": "Discord direct messages",

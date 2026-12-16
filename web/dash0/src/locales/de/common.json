@@ -98,8 +98,8 @@
       "hint": "Sie wurden noch für keinen Vorfall alarmiert.",
       "cta": "Benachrichtigungseinstellungen"
     },
-    "title": "Meine Alarmierungen",
-    "description": "Vorfälle, für die Sie alarmiert wurden, in umgekehrter chronologischer Reihenfolge.",
+    "title": "Meine Alarme",
+    "description": "Jedes Mal, wenn SolidPing Sie bei einem Vorfall alarmiert hat, und ob der Alarm Sie erreicht hat. Um zu ändern, wie Sie alarmiert werden, öffnen Sie die Benachrichtigungseinstellungen.",
     "cardTitle": "Benachrichtigungen",
     "cardDescription": "Jedes Mal, wenn Sie für einen Vorfall alarmiert wurden.",
     "columns": {

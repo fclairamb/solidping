@@ -99,7 +99,7 @@
       "cta": "通知设置"
     },
     "title": "我的告警",
-    "description": "你收到过告警的故障，按时间倒序排列",
+    "description": "SolidPing 因故障向你发出告警的每一次记录，以及告警是否送达。要更改接收告警的方式，请打开通知设置。",
     "cardTitle": "通知",
     "cardDescription": "记录你每次因故障收到的通知",
     "columns": {
