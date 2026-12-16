@@ -2128,6 +2128,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		// Standard Webhooks: rotate the per-integration signing secret
 		// (webhook-only, 400 otherwise).
 		admin.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
+		// Audit stream (spec 2026-12-16-02): send a synthetic event, retry
+		// now, or skip the backlog (recorded in the trail).
+		admin.POST("/:uid/audit-stream/test", integrationsHandler.TestAuditStream)
+		admin.POST("/:uid/audit-stream/retry", integrationsHandler.RetryAuditStream)
+		admin.POST("/:uid/audit-stream/skip", integrationsHandler.SkipAuditStream)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is

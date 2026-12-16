@@ -27,7 +27,7 @@ const (
 //
 //nolint:gochecknoglobals // registry of secret-key declarations; treated as a constant lookup table
 var connectionSecretFields = map[models.ConnectionType][]string{
-	models.ConnectionTypeSlack:   {"access_token"},
+	models.ConnectionTypeSlack: {"access_token"},
 	// Webhook: secretHeaders is the map of custom headers sealed at rest (a
 	// SIEM collector's Authorization, spec 2026-12-16-02); the plain
 	// `headers` map stays public.

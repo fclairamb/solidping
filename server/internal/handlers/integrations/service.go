@@ -277,6 +277,12 @@ type IntegrationResponse struct {
 	// DisabledReason is "server" when the operator's integration policy
 	// forbids this connection's type: it stays listed but does not send.
 	DisabledReason string `json:"disabledReason,omitempty"`
+	// AuditStream is the audit delivery of the integration, when it has one
+	// (spec 2026-12-16-02).
+	AuditStream *AuditStreamResponse `json:"auditStream,omitempty"`
+	// SecretHeaderNames lists the sealed webhook headers by name, sorted;
+	// their values are never returned.
+	SecretHeaderNames []string `json:"secretHeaderNames,omitempty"`
 }
 
 // LastDeliveryError describes the latest failed notification delivery of an
@@ -286,6 +292,9 @@ type LastDeliveryError struct {
 	EventType      string    `json:"eventType"`
 	Error          string    `json:"error"`
 	HTTPStatusCode int       `json:"httpStatusCode,omitempty"`
+	// Source is what failed: "notification" (an incident notification) or
+	// "audit_stream" (the audit stream of the integration).
+	Source string `json:"source"`
 }
 
 // ListConnectionsResponse represents the response for listing connections.
@@ -303,6 +312,8 @@ type CreateIntegrationRequest struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream enables the audit stream of the integration.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
 }
 
 // UpdateIntegrationRequest represents the request to update a connection.
@@ -313,6 +324,8 @@ type UpdateIntegrationRequest struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream changes the audit stream; omitted leaves it untouched.
+	AuditStream *AuditStreamRequest `json:"auditStream,omitempty"`
 }
 
 // toResponse converts a model to a response. The Settings map is the
@@ -409,13 +422,25 @@ func (s *Service) ListIntegrations(
 		return nil, err
 	}
 
+	streams, err := s.db.ListAuditStreamsByOrganization(ctx, org.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	byIntegration := make(map[string]*models.AuditStream, len(streams))
+	for _, stream := range streams {
+		if stream.IntegrationUID != nil {
+			byIntegration[*stream.IntegrationUID] = stream
+		}
+	}
+
 	response := &ListConnectionsResponse{
 		Data: make([]*IntegrationResponse, 0, len(connections)),
 	}
 
 	for _, conn := range connections {
 		item := toResponse(conn, false)
-		item.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+		s.decorate(ctx, item, conn, byIntegration[conn.UID], false)
 		if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
 			item.DisabledReason = "server"
 		}
@@ -454,7 +479,13 @@ func (s *Service) GetIntegration(
 	}
 
 	resp := toResponse(conn, true)
-	resp.LastDeliveryError = s.lastDeliveryError(ctx, conn.OrganizationUID, conn.UID)
+
+	stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	s.decorate(ctx, resp, conn, stream, true)
 
 	if !s.appConfig.IntegrationTypeAllowed(string(conn.Type)) {
 		resp.DisabledReason = "server"
@@ -486,6 +517,8 @@ func (s *Service) injectSigningSecrets(
 	if resp.Settings == nil {
 		resp.Settings = map[string]any{}
 	}
+
+	resp.SecretHeaderNames = secretHeaderNames(effective)
 
 	// Re-encode at read time: the same key bytes in the standard spelling the
 	// official Standard Webhooks libraries accept. Storage is not rewritten.
@@ -549,6 +582,10 @@ func (s *Service) CreateIntegration(
 		return nil, err
 	}
 
+	if err := validateAuditStreamRequest(connType, req.AuditStream); err != nil {
+		return nil, err
+	}
+
 	conn := models.NewIntegration(org.UID, connType, req.Name)
 	conn.Slug = req.Slug
 	conn.ManagedBy = req.ManagedBy
@@ -566,6 +603,19 @@ func (s *Service) CreateIntegration(
 	if connType == models.ConnectionTypeWebhook {
 		settings, secErr := ensureWebhookCreateSecret(req.Settings)
 		if secErr != nil {
+			return nil, secErr
+		}
+
+		settings, secErr = prepareSecretHeaders(settings, nil)
+		if secErr != nil {
+			return nil, secErr
+		}
+
+		if settings[notifications.SettingsKeySecretHeaders] == nil {
+			delete(settings, notifications.SettingsKeySecretHeaders)
+		}
+
+		if secErr = validateSecretHeaders(settings); secErr != nil {
 			return nil, secErr
 		}
 
@@ -600,7 +650,15 @@ func (s *Service) CreateIntegration(
 			"enabled":               conn.Enabled,
 		})
 
+	if err := s.applyAuditStream(ctx, conn, req.AuditStream); err != nil {
+		return nil, err
+	}
+
 	resp := toResponse(conn, true)
+
+	if stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID); err == nil && stream != nil {
+		resp.AuditStream = s.auditStreamResponse(ctx, conn, stream, false)
+	}
 
 	if conn.Type == models.ConnectionTypeWebhook {
 		if err := s.injectSigningSecrets(ctx, conn, resp); err != nil {
@@ -1379,6 +1437,10 @@ func (s *Service) UpdateIntegration(
 		return nil, policyErr
 	}
 
+	if streamErr := validateAuditStreamRequest(conn.Type, req.AuditStream); streamErr != nil {
+		return nil, streamErr
+	}
+
 	update := &models.IntegrationUpdate{
 		Name:      req.Name,
 		Enabled:   req.Enabled,
@@ -1413,15 +1475,45 @@ func (s *Service) UpdateIntegration(
 		extraFields = append(extraFields, "settings")
 	}
 
+	var eventAt time.Time
+
 	if len(changed) > 0 || len(extraFields) > 0 {
-		audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationUpdated,
+		evt := audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationUpdated,
 			auditTarget(updated), audit.ChangePayload(changed, safe, extraFields, models.JSONMap{
 				auditKeyIntegrationType: string(updated.Type),
 				"settings_keys_touched": settingsKeyNames(req.Settings),
 			}))
+		if evt != nil {
+			eventAt = evt.CreatedAt
+		}
 	}
 
-	return toResponse(updated, true), nil
+	if err := s.onIntegrationUpdated(ctx, conn, updated, eventAt); err != nil {
+		return nil, err
+	}
+
+	if err := s.applyAuditStream(ctx, updated, req.AuditStream); err != nil {
+		return nil, err
+	}
+
+	resp := toResponse(updated, true)
+
+	stream, err := s.db.GetAuditStreamByIntegration(ctx, updated.UID)
+	if err != nil {
+		return nil, err
+	}
+
+	if stream != nil {
+		resp.AuditStream = s.auditStreamResponse(ctx, updated, stream, false)
+	}
+
+	if updated.Type == models.ConnectionTypeWebhook {
+		if effective, decErr := s.loadDecryptedSettings(ctx, updated); decErr == nil {
+			resp.SecretHeaderNames = secretHeaderNames(effective)
+		}
+	}
+
+	return resp, nil
 }
 
 // auditKeyIntegrationType names the audit payload field carrying the
@@ -1500,6 +1592,13 @@ func (s *Service) applyUpdateSettings(
 		if vErr := canonicalizeSuppliedWebhookSecrets(reqSettings, existing); vErr != nil {
 			return vErr
 		}
+
+		prepared, vErr := prepareSecretHeaders(reqSettings, existing)
+		if vErr != nil {
+			return vErr
+		}
+
+		reqSettings = prepared
 	}
 
 	// A legacy ntfy accessToken carried by the PATCH is stored under the
@@ -1508,6 +1607,12 @@ func (s *Service) applyUpdateSettings(
 
 	secrets := credentials.ConnectionSecretFields(conn.Type)
 	merged := credentials.MergePatch(existing, reqSettings, secrets)
+
+	if conn.Type == models.ConnectionTypeWebhook {
+		if vErr := validateSecretHeaders(merged); vErr != nil {
+			return vErr
+		}
+	}
 
 	if vErr := restoreServerOwnedSettings(conn.Type, existing, merged); vErr != nil {
 		return vErr
@@ -2005,10 +2110,14 @@ func (s *Service) DeleteIntegration(ctx context.Context, orgSlug, connectionUID 
 		return err
 	}
 
-	audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationDeleted,
-		auditTarget(conn), models.JSONMap{"integration_type": string(conn.Type)})
+	eventAt := time.Now()
 
-	return nil
+	if evt := audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationDeleted,
+		auditTarget(conn), models.JSONMap{"integration_type": string(conn.Type)}); evt != nil {
+		eventAt = evt.CreatedAt
+	}
+
+	return s.onIntegrationDeleted(ctx, conn, eventAt)
 }
 
 // assertIntegrationNotUsed refuses to delete an MQTT integration that mqtt

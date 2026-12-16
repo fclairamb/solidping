@@ -6172,6 +6172,158 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/test:
+    post:
+      tags: [Channels]
+      summary: Send a synthetic audit event through the audit stream
+      description: >-
+        Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+      operationId: testAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Test delivery outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTestResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/retry:
+    post:
+      tags: [Channels]
+      summary: Retry the audit stream now
+      description: >-
+        Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+      operationId: retryAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Retry scheduled
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/channels/{uid}/audit-stream/skip:
+    post:
+      tags: [Channels]
+      summary: Skip the backlog of the audit stream
+      description: >-
+        Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+      operationId: skipAuditStream
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Backlog skipped
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/test:
+    post:
+      tags: [Channels]
+      summary: Send a synthetic audit event through the audit stream
+      description: >-
+        Sends one synthetic `integration.audit_stream.test` event through the audit sink of the integration, synchronously, with the caller as actor. The event is not written to the trail. Works whether or not the stream is enabled, so an admin can test before enabling. Always 200; inspect `success`. Admin only; 400 for a type that cannot stream.
+      operationId: testAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "200":
+          description: Test delivery outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTestResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/retry:
+    post:
+      tags: [Channels]
+      summary: Retry the audit stream now
+      description: >-
+        Makes the audit stream due now instead of at its backoff. Admin only; 404 when the integration has no stream.
+      operationId: retryAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Retry scheduled
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/integrations/{uid}/audit-stream/skip:
+    post:
+      tags: [Channels]
+      summary: Skip the backlog of the audit stream
+      description: >-
+        Moves the cursor of the audit stream to now: the pending events are not delivered. Records `integration.audit_stream.skipped` (reason `admin`, `from`, `to`, `skipped_count`), which the receiver gets next. The only way an event is ever not delivered on purpose. Admin only; 404 when the integration has no stream.
+      operationId: skipAuditStreamViaIntegrations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/ChannelUidPath"
+      responses:
+        "204":
+          description: Backlog skipped
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/v1/orgs/{org}/integrations/a2a/resolve-card:
     post:
       tags: [Channels]
@@ -17831,6 +17983,102 @@ components:
             httpStatusCode:
               type: integer
               description: HTTP status returned by the target, when there was one
+            source:
+              type: string
+              enum: [notification, audit_stream]
+              description: >-
+                What failed: an incident notification, or the audit stream of
+                the integration. The more recent of the two is reported.
+        auditStream:
+          $ref: "#/components/schemas/AuditStream"
+        secretHeaderNames:
+          type: array
+          items:
+            type: string
+          description: >-
+            Names of the webhook headers sealed at rest (`settings.secretHeaders`),
+            sorted. Their values are never returned.
+
+    AuditStreamRequest:
+      type: object
+      description: >-
+        The audit stream of an integration (webhook only). Omitted on a PATCH:
+        untouched. `categories` omitted on enable: the default set.
+      properties:
+        enabled:
+          type: boolean
+        categories:
+          type: array
+          items:
+            type: string
+          description: >-
+            Event families to stream (auth, member, integration, escalation_policy,
+            oncall_schedule, status_page, maintenance_window, team, config, org,
+            agent, private_region, check, incident, statuspage, status_update,
+            region, discovery). Never empty when enabled.
+
+    AuditStream:
+      type: object
+      description: The audit stream of the integration, when it has one.
+      required: [enabled, categories]
+      properties:
+        enabled:
+          type: boolean
+        categories:
+          type: array
+          items:
+            type: string
+        status:
+          type: object
+          description: Delivery state, present while the stream is enabled.
+          required: [state, consecutiveFailures, nextAttemptAt]
+          properties:
+            state:
+              type: string
+              enum: [active, failing, paused, stopping]
+            pausedReason:
+              type: string
+              enum: [integration_disabled, type_disabled_on_server]
+            stopReason:
+              type: string
+              enum: [disabled, integration_disabled, integration_deleted]
+            lastSuccessAt:
+              type: string
+              format: date-time
+            lastEventAt:
+              type: string
+              format: date-time
+              description: Time of the last delivered event
+            consecutiveFailures:
+              type: integer
+            failingSince:
+              type: string
+              format: date-time
+            nextAttemptAt:
+              type: string
+              format: date-time
+            lastError:
+              type: object
+              required: [at, error]
+              properties:
+                at:
+                  type: string
+                  format: date-time
+                eventUid:
+                  type: string
+                eventType:
+                  type: string
+                error:
+                  type: string
+                httpStatusCode:
+                  type: integer
+            pendingCount:
+              type: integer
+              description: Events waiting after the cursor, capped at 1000. Detail endpoint only.
+            oldestPendingAt:
+              type: string
+              format: date-time
+              description: Detail endpoint only.
 
     ChannelListResponse:
       type: object
@@ -17856,6 +18104,8 @@ components:
         settings:
           type: object
           additionalProperties: true
+        auditStream:
+          $ref: "#/components/schemas/AuditStreamRequest"
 
     UpdateChannelRequest:
       type: object
@@ -17869,6 +18119,8 @@ components:
         settings:
           type: object
           additionalProperties: true
+        auditStream:
+          $ref: "#/components/schemas/AuditStreamRequest"
 
     ChannelTestResult:
       type: object
