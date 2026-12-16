@@ -586,6 +586,47 @@ func TestEngineRetentionSkipsOnce(t *testing.T) {
 	must.True(f.reload(t).CursorAt.After(stale.Add(24 * time.Hour)))
 }
 
+// An organization that raised its audit retention (spec 2026-12-16-32) keeps
+// the events the server window would have deleted: its stream must not report
+// a gap for them. The server-window run is the positive control.
+func TestEngineRetentionFollowsTheOrganization(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		orgDays func(context.Context, string) int
+		skipped int
+	}{
+		{name: "server window", orgDays: nil, skipped: 1},
+		{name: "organization keeps 730 days", orgDays: func(context.Context, string) int { return 730 }, skipped: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := newFixture(t, []string{"member"})
+			must := require.New(t)
+			ctx := t.Context()
+
+			f.engine.RetentionDays = 365
+			f.engine.OrgRetentionDays = tc.orgDays
+			f.engine.Now = time.Now
+			stale := time.Now().AddDate(0, 0, -400).UTC()
+			must.NoError(f.db.UpdateAuditStreamConfig(ctx, f.stream.UID, &models.AuditStreamConfigUpdate{
+				Restart: true, CursorAt: stale,
+			}))
+
+			must.NoError(f.engine.Run(ctx, f.stream.UID))
+
+			skipped, err := f.db.ListEvents(ctx, &models.ListEventsFilter{
+				OrganizationUID: f.org.UID,
+				EventTypes:      []models.EventType{models.EventTypeIntegrationAuditStreamSkipped},
+			})
+			must.NoError(err)
+			must.Len(skipped, tc.skipped)
+		})
+	}
+}
+
 func TestSweepEnqueuesOnlyStreamsWithWork(t *testing.T) {
 	t.Parallel()
 

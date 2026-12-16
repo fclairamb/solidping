@@ -102,7 +102,7 @@ func newNoticeFixture(t *testing.T) *noticeFixture {
 	jobs := &mailJobs{}
 	notifier := &auditstream.Notifier{
 		DB: f.db, Jobs: jobs, Config: f.engine.Config, BaseURL: "https://sp.acme.com",
-		RetentionDays: func(context.Context) int { return 90 },
+		RetentionDays: func(context.Context, string) int { return 90 },
 	}
 	f.engine.Notifier = notifier
 

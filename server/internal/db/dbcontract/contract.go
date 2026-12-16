@@ -80,6 +80,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"open_incident_flags", runOpenIncidentFlags},
 		{"incident_targets", runIncidentTargets},
 		{"events_and_labels", runEventsAndLabels},
+		{"audit_retention", runAuditRetention},
 		{"bulk_results", runBulkResults},
 		{"label_counts_scoped_to_selection", runLabelCountsScopedToSelection},
 		{"access_review_batch_reads", runAccessReviewBatchReads},

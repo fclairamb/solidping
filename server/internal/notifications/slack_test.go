@@ -759,6 +759,16 @@ func (m *mockDBService) DeleteEventsBefore(_ context.Context, _ time.Time, _ int
 	panic("not implemented")
 }
 
+func (m *mockDBService) DeleteOrgEventsBefore(_ context.Context, _ string, _ time.Time, _ int) (int64, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteEventsBeforeExcludingOrgs(
+	_ context.Context, _ time.Time, _ []string, _ int,
+) (int64, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) GetEvent(_ context.Context, _ string) (*models.Event, error) {
 	panic("not implemented")
 }

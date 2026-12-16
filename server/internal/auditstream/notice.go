@@ -49,9 +49,10 @@ type Notifier struct {
 	Config *config.Config
 	// BaseURL builds the integration link. Empty omits it.
 	BaseURL string
-	// RetentionDays resolves the audit retention (0 keeps forever) when a
-	// failing mail is written. Nil reads 0.
-	RetentionDays func(ctx context.Context) int
+	// RetentionDays resolves the audit retention of the integration's
+	// organization (0 keeps forever) when a failing mail is written. Nil
+	// reads 0.
+	RetentionDays func(ctx context.Context, orgUID string) int
 	// Logger defaults to slog.Default.
 	Logger *slog.Logger
 }
@@ -152,7 +153,7 @@ func (n *Notifier) sendFailing(
 
 	retention := 0
 	if n.RetentionDays != nil {
-		retention = n.RetentionDays(ctx)
+		retention = n.RetentionDays(ctx, integration.OrganizationUID)
 	}
 
 	data := FailingEmailData(integration.Name, string(integration.Type), receiverURL(integration),

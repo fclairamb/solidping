@@ -1060,6 +1060,14 @@ type Service interface {
 	// DeleteEventsBefore is the audit-retention sweep (default 365 days),
 	// batched; returns how many rows it removed.
 	DeleteEventsBefore(ctx context.Context, before time.Time, limit int) (int64, error)
+	// DeleteOrgEventsBefore is the sweep of one organization that raised its
+	// audit retention (spec 2026-12-16-32), batched like DeleteEventsBefore.
+	DeleteOrgEventsBefore(ctx context.Context, orgUID string, before time.Time, limit int) (int64, error)
+	// DeleteEventsBeforeExcludingOrgs is the server-window sweep of every other
+	// organization. No exclusion is exactly DeleteEventsBefore.
+	DeleteEventsBeforeExcludingOrgs(
+		ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+	) (int64, error)
 
 	// --- IncidentNotifications ---
 	CreateIncidentNotification(ctx context.Context, n *models.IncidentNotification) error

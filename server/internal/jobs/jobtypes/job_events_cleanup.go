@@ -3,15 +3,14 @@ package jobtypes
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/config"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobdef"
 	"github.com/fclairamb/solidping/server/internal/jobs/jobsvc"
-	"github.com/fclairamb/solidping/server/internal/systemconfig"
 )
 
 // events_cleanup enforces audit retention (spec 2026-08-21-09).
@@ -104,62 +103,89 @@ func (r *EventsCleanupJobRun) resolveRetentionDays(ctx context.Context, jctx *jo
 func resolveAuditRetentionDays(
 	ctx context.Context, jctx *jobdef.JobContext, lookupEnv func(string) (string, bool),
 ) int {
-	log := aggregationLogger(jctx)
-
-	if raw, ok := lookupEnv("SP_AUDIT_RETENTION_DAYS"); ok && strings.TrimSpace(raw) != "" {
-		if n, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil {
-			return keepForeverAsZero(n)
-		}
-
-		log.WarnContext(ctx, "Ignoring unparseable SP_AUDIT_RETENTION_DAYS, falling through", "value", raw)
-	}
-
-	if jctx != nil && jctx.DBService != nil {
-		param, err := jctx.DBService.GetSystemParameter(ctx, string(systemconfig.KeyAuditRetentionDays))
-		if err == nil && param != nil {
-			if n, ok := parameterInt(param); ok {
-				return keepForeverAsZero(n)
-			}
-
-			log.WarnContext(ctx, "Ignoring unparseable audit.retention_days parameter, falling through")
-		}
-	}
-
-	if jctx != nil && jctx.AppConfig != nil {
-		return keepForeverAsZero(jctx.AppConfig.Audit.RetentionDays)
-	}
-
-	return config.DefaultAuditRetentionDays
+	return serverAuditRetention(ctx, jctx, lookupEnv).DefaultDays
 }
 
-// keepForeverAsZero normalizes any non-positive retention to 0 (keep forever).
-func keepForeverAsZero(n int) int {
-	if n <= 0 {
+// serverAuditRetention resolves the server window and maximum through the one
+// implementation in package audit (spec 2026-12-16-32).
+func serverAuditRetention(
+	ctx context.Context, jctx *jobdef.JobContext, lookupEnv func(string) (string, bool),
+) audit.Retention {
+	store, cfg := auditRetentionDeps(jctx)
+
+	return audit.ServerRetentionWithEnv(ctx, store, cfg, lookupEnv)
+}
+
+// orgAuditRetentionDays is the retention of one organization (0 keeps
+// forever), for the audit stream engine: a stream of an organization that
+// raised its retention must not report a gap the sweep never made. An
+// unreadable value answers 0, because the sweep deletes nothing of such an
+// organization either.
+func orgAuditRetentionDays(ctx context.Context, jctx *jobdef.JobContext, orgUID string) int {
+	store, cfg := auditRetentionDeps(jctx)
+
+	retention, err := audit.OrgRetention(ctx, store, cfg, orgUID)
+	if err != nil {
+		aggregationLogger(jctx).WarnContext(ctx, "Audit retention of the organization unreadable",
+			"orgUid", orgUID, "error", err)
+
 		return 0
 	}
 
-	return n
+	return retention.Days
 }
 
-// Run deletes audit events older than the retention window, then reschedules
-// itself one interval out.
+func auditRetentionDeps(jctx *jobdef.JobContext) (audit.ParameterStore, *config.Config) {
+	if jctx == nil {
+		return nil, nil
+	}
+
+	var store audit.ParameterStore
+	if jctx.DBService != nil {
+		store = jctx.DBService
+	}
+
+	return store, jctx.AppConfig
+}
+
+// Run deletes audit events older than their organization's retention, then
+// reschedules itself one interval out.
+//
+// Two steps share the per-run batch ceiling (spec 2026-12-16-32): first each
+// organization that stored its own audit.retention_days, at its own horizon;
+// then every other organization at the server horizon. An organization whose
+// value cannot be parsed is left alone for the run, and a failure to list the
+// organization values deletes nothing at all: a read error must never delete
+// events an organization asked to keep.
 func (r *EventsCleanupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) error {
 	log := jctx.Logger
 
-	retentionDays := r.resolveRetentionDays(ctx, jctx)
-	if retentionDays <= 0 {
+	server := serverAuditRetention(ctx, jctx, os.LookupEnv)
+	if server.KeptForever() {
 		log.InfoContext(ctx, "Audit retention disabled; keeping every event")
 		r.rescheduleSelf(ctx, jctx)
 
 		return nil
 	}
 
-	before := time.Now().Add(-time.Duration(retentionDays) * 24 * time.Hour)
+	now := jctx.ClockNow()
+	before, _ := server.Horizon(now)
 
 	log.DebugContext(ctx, "Starting audit events cleanup",
-		"retentionDays", retentionDays, "before", before)
+		"retentionDays", server.Days, "before", before)
 
-	deleted, err := r.deletePass(ctx, jctx, before)
+	budget := r.batchLimit()
+
+	deleted, excluded, err := r.deleteOrgOverrides(ctx, jctx, server, now, &budget)
+	if err == nil {
+		var n int64
+
+		n, err = r.deletePass(&budget, func(limit int) (int64, error) {
+			return jctx.DBService.DeleteEventsBeforeExcludingOrgs(ctx, before, excluded, limit)
+		})
+		deleted += n
+	}
+
 	if err != nil {
 		log.ErrorContext(ctx, "Failed to delete expired audit events", "error", err, "deleted", deleted)
 
@@ -173,15 +199,64 @@ func (r *EventsCleanupJobRun) Run(ctx context.Context, jctx *jobdef.JobContext) 
 	return nil
 }
 
+// deleteOrgOverrides sweeps every organization that stored its own retention
+// at its own horizon. It returns the organizations step 2 must leave alone:
+// all of them, the unparseable ones included.
+func (r *EventsCleanupJobRun) deleteOrgOverrides(
+	ctx context.Context, jctx *jobdef.JobContext, server audit.Retention, now time.Time, budget *int,
+) (int64, []string, error) {
+	params, err := jctx.DBService.ListOrgParametersByKey(ctx, audit.ParamKeyRetentionDays)
+	if err != nil {
+		return 0, nil, fmt.Errorf("list organization audit retentions: %w", err)
+	}
+
+	var (
+		total    int64
+		excluded = make([]string, 0, len(params))
+	)
+
+	for _, param := range params {
+		if param.OrganizationUID == nil {
+			continue
+		}
+
+		orgUID := *param.OrganizationUID
+		excluded = append(excluded, orgUID)
+
+		retention, parseErr := server.WithOrgParameter(param)
+		if parseErr != nil {
+			jctx.Logger.WarnContext(ctx, "Unreadable audit retention of an organization; keeping its events this run",
+				"orgUid", orgUID, "error", parseErr)
+
+			continue
+		}
+
+		before, _ := retention.Horizon(now)
+
+		n, delErr := r.deletePass(budget, func(limit int) (int64, error) {
+			return jctx.DBService.DeleteOrgEventsBefore(ctx, orgUID, before, limit)
+		})
+		total += n
+
+		if delErr != nil {
+			return total, excluded, delErr
+		}
+	}
+
+	return total, excluded, nil
+}
+
 // deletePass deletes in batches until a short batch drains the backlog or the
-// per-run batch ceiling is hit.
+// per-run batch budget, shared by every pass of the run, is spent.
 func (r *EventsCleanupJobRun) deletePass(
-	ctx context.Context, jctx *jobdef.JobContext, before time.Time,
+	budget *int, deleteBatch func(limit int) (int64, error),
 ) (int64, error) {
 	var total int64
 
-	for i := 0; i < r.batchLimit(); i++ {
-		n, err := jctx.DBService.DeleteEventsBefore(ctx, before, r.batch())
+	for *budget > 0 {
+		*budget--
+
+		n, err := deleteBatch(r.batch())
 		if err != nil {
 			return total, err
 		}
