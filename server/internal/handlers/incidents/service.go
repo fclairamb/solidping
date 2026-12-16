@@ -2099,10 +2099,11 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeMemberInvited, models.EventTypeMemberJoined,
 		models.EventTypeMemberRemoved, models.EventTypeMemberRoleChanged,
 		models.EventTypeIntegrationCreated, models.EventTypeIntegrationUpdated, models.EventTypeIntegrationDeleted,
+		models.EventTypeIntegrationAuditStreamEnabled, models.EventTypeIntegrationAuditStreamUpdated,
+		models.EventTypeIntegrationAuditStreamDisabled, models.EventTypeIntegrationAuditStreamSkipped,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
 		models.EventTypeEscalationPolicyDeleted,
-		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
-		models.EventTypeOnCallScheduleDeleted,
+		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated, models.EventTypeOnCallScheduleDeleted,
 		models.EventTypeStatusPageCreated, models.EventTypeStatusPageUpdated,
 		models.EventTypeStatusPageDeleted, models.EventTypeMaintenanceWindowCreated, models.EventTypeMaintenanceWindowUpdated,
 		models.EventTypeMaintenanceWindowDeleted,
@@ -2111,8 +2112,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeConfigApplied, models.EventTypeOrgSettingsUpdated, models.EventTypeOrgAuditLogExported,
 		models.EventTypeOrgAccessReviewCompleted, models.EventTypeOrgEvidencePackGenerated,
 		models.EventTypeOrgTwoFactorRequirementEnabled, models.EventTypeOrgTwoFactorRequirementDisabled,
-		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled,
-		models.EventTypeDiscoveryChunkRefused:
+		models.EventTypeDiscoveryScanStarted, models.EventTypeDiscoveryScanCanceled, models.EventTypeDiscoveryChunkRefused:
 		// No notifications for these event types — operator actions, soft
 		// escalation failures, status updates, activation milestones, or
 		// audit-trail entries.
