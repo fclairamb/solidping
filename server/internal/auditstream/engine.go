@@ -189,14 +189,14 @@ type run struct {
 	integration *models.Integration
 	org         *models.Organization
 	// orgs caches the organizations of a server-wide stream's events.
-	orgs        map[string]*models.Organization
-	sink        Sink
-	target      *Target
-	sinkName    string
-	delivered   int
-	attempted   bool
-	deleted     bool
-	failed      bool
+	orgs      map[string]*models.Organization
+	sink      Sink
+	target    *Target
+	sinkName  string
+	delivered int
+	attempted bool
+	deleted   bool
+	failed    bool
 	// recoveryChecked is set once the first success of the run looked for a
 	// recovery notice to send.
 	recoveryChecked bool
