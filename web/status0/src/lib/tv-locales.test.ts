@@ -4,6 +4,7 @@ import fr from "../locales/fr/status.json";
 import de from "../locales/de/status.json";
 import es from "../locales/es/status.json";
 import zh from "../locales/zh/status.json";
+import ru from "../locales/ru/status.json";
 import ptBR from "../locales/pt-BR/status.json";
 import ptPT from "../locales/pt-PT/status.json";
 import { statusStyle } from "./status-style";
@@ -18,7 +19,35 @@ import { statusStyle } from "./status-style";
  * reads for the rest of the day.
  */
 
-const LOCALES = { fr, de, es, zh, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+const LOCALES = { fr, de, es, zh, ru, "pt-BR": ptBR, "pt-PT": ptPT } as const;
+
+// Plural leaves are compared by BASE key: ru needs four categories
+// (one/few/many/other) where en ships two (_one/_other), and zh keeps a
+// redundant _one. A base is a key ending in a CLDR plural suffix.
+const PLURAL_SUFFIXES = ["_zero", "_one", "_two", "_few", "_many", "_other"] as const;
+
+function splitPluralSuffix(key: string): [string, string] | null {
+  for (const suffix of PLURAL_SUFFIXES) {
+    if (key.endsWith(suffix)) return [key.slice(0, -suffix.length), suffix.slice(1)];
+  }
+  return null;
+}
+
+const pluralCategoryCache = new Map<string, Set<string>>();
+
+/** Every plural category `Intl.PluralRules(lang)` produces for realistic
+ * counts (0..201 plus a fraction): a language must provide a leaf for each of
+ * them, or i18next silently falls back to English for those counts. */
+function pluralCategories(lang: string): Set<string> {
+  const cached = pluralCategoryCache.get(lang);
+  if (cached) return cached;
+  const rules = new Intl.PluralRules(lang);
+  const cats = new Set<string>();
+  for (let n = 0; n <= 201; n++) cats.add(rules.select(n));
+  cats.add(rules.select(0.5));
+  pluralCategoryCache.set(lang, cats);
+  return cats;
+}
 
 function flatten(value: unknown, prefix = ""): Map<string, string> {
   const out = new Map<string, string>();
@@ -41,6 +70,68 @@ function flatten(value: unknown, prefix = ""): Map<string, string> {
 }
 
 const enTv = flatten((en as Record<string, unknown>).tv, "tv");
+
+/** Base-key parity: every en plural base must exist in `theirs`, no base may
+ * be invented, and every category the language's own CLDR rules produce for
+ * realistic counts must have a leaf (ru: one/few/many/other). */
+function assertPluralAwareParity(
+  enMap: Map<string, string>,
+  theirs: Map<string, string>,
+  lang: string,
+): void {
+  const enPlain = new Set<string>();
+  const enPluralBases = new Set<string>();
+  for (const key of enMap.keys()) {
+    const split = splitPluralSuffix(key);
+    if (split) enPluralBases.add(split[0]);
+    else enPlain.add(key);
+  }
+  const theirPlain = new Set<string>();
+  const theirPluralBases = new Set<string>();
+  for (const key of theirs.keys()) {
+    const split = splitPluralSuffix(key);
+    if (split) theirPluralBases.add(split[0]);
+    else theirPlain.add(key);
+  }
+
+  expect([...enPlain].filter((key) => !theirPlain.has(key))).toEqual([]);
+  expect([...theirPlain].filter((key) => !enPlain.has(key))).toEqual([]);
+  expect([...enPluralBases].filter((base) => !theirPluralBases.has(base))).toEqual([]);
+  expect([...theirPluralBases].filter((base) => !enPluralBases.has(base))).toEqual([]);
+
+  const required = pluralCategories(lang);
+  for (const base of enPluralBases) {
+    for (const cat of required) {
+      if (theirs.has(`${base}_${cat}`)) continue;
+      // A two-category language may use the plain key for the singular (en's
+      // `x` + `x_other` shape), which i18next falls back to for count 1.
+      if (cat === "one" && required.size === 2 && theirs.has(base)) continue;
+      expect.fail(
+        `missing the ${cat} form of ${base} (needed by Intl.PluralRules("${lang}"))`,
+      );
+    }
+  }
+}
+
+/** Placeholders of an extra plural leaf (ru _few/_many) must match the en
+ * leaf's placeholders, referenced by the base's en _other leaf. */
+function assertExtraLeafPlaceholders(
+  enMap: Map<string, string>,
+  theirs: Map<string, string>,
+): void {
+  const baseOf = (key: string) => splitPluralSuffix(key)?.[0] ?? key;
+  for (const [key, value] of theirs) {
+    if (enMap.has(key)) continue;
+    const reference = enMap.get(`${baseOf(key)}_other`);
+    if (reference === undefined) continue;
+    const wanted = [...reference.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
+    const got = [...value.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
+    expect(
+      wanted.filter((p) => !got.includes(p)),
+      `${key} dropped placeholders`,
+    ).toEqual([]);
+  }
+}
 
 describe("TV mode locale parity", () => {
   test("English defines the keys the board actually renders", () => {
@@ -89,8 +180,7 @@ describe("TV mode locale parity", () => {
     test(`${name} defines every key English does`, () => {
       const theirs = flatten((locale as Record<string, unknown>).tv, "tv");
 
-      expect([...enTv.keys()].filter((key) => !theirs.has(key))).toEqual([]);
-      expect([...theirs.keys()].filter((key) => !enTv.has(key))).toEqual([]);
+      assertPluralAwareParity(enTv, theirs, name);
     });
 
     test(`${name} keeps every interpolation placeholder`, () => {
@@ -106,6 +196,8 @@ describe("TV mode locale parity", () => {
           expect(got).toContain(`{{${placeholder}}}`);
         }
       }
+
+      assertExtraLeafPlaceholders(enTv, theirs);
     });
 
     test(`${name} is actually translated, not copied from English`, () => {
@@ -163,8 +255,7 @@ describe("status page locale parity", () => {
     test(`${name} defines every key English does, across the whole bundle`, () => {
       const theirs = flatten(locale);
 
-      expect([...enAll.keys()].filter((key) => !theirs.has(key))).toEqual([]);
-      expect([...theirs.keys()].filter((key) => !enAll.has(key))).toEqual([]);
+      assertPluralAwareParity(enAll, theirs, name);
     });
 
     test(`${name} keeps every interpolation placeholder, across the whole bundle`, () => {
@@ -178,6 +269,8 @@ describe("status page locale parity", () => {
           expect(got).toContain(`{{${placeholder}}}`);
         }
       }
+
+      assertExtraLeafPlaceholders(enAll, theirs);
     });
 
     test(`${name} translates the stale-status copy`, () => {
