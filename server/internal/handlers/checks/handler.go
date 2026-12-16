@@ -1242,8 +1242,10 @@ func (h *Handler) writeCheckFieldValidationError(
 	}
 
 	if errors.Is(err, errSampleNotSettable) {
-		return h.WriteValidationError(writer, "Invalid sample", []base.ValidationErrorField{
-			{Name: sampleFieldName, Message: err.Error()},
+		return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+			Title:  "Invalid " + sampleFieldName,
+			Code:   string(base.ErrorCodeValidationError),
+			Fields: []base.ValidationErrorField{{Name: sampleFieldName, Message: err.Error()}},
 		})
 	}
 
