@@ -1,4 +1,5 @@
 import type { SealedSecrets } from "@/lib/sealing";
+import { ONBOARDING_STALE_MS } from "@/lib/onboarding-checklist";
 import { useMemo } from "react";
 import {
   useQueries,
@@ -1129,6 +1130,7 @@ export function useCreateCheck(org: string) {
       // gate reads this query, so it must not wait out its own poll/TTL
       // window to notice (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -1905,6 +1907,7 @@ export function useDeleteCheck(org: string) {
       // flip the dashboard back to the empty-org hero without waiting out
       // the stats query's own poll/TTL window (spec 2026-09-01-01).
       queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -4205,6 +4208,31 @@ export interface UpdateResourceRequest {
   position?: number;
 }
 
+// Getting-started guide progress (spec 2026-12-16-10). The server derives
+// every step from the resources that exist; the mutations that can flip a
+// step invalidate ["onboarding-progress", org].
+export interface OnboardingProgressStep {
+  /** An open list: a client ignores an id it does not know. */
+  id: string;
+  done: boolean;
+}
+
+export interface OnboardingProgress {
+  steps: OnboardingProgressStep[];
+  doneCount: number;
+  totalCount: number;
+}
+
+export function useOnboardingProgress(org: string, opts?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["onboarding-progress", org],
+    queryFn: () =>
+      apiFetch<OnboardingProgress>(`/api/v1/orgs/${org}/onboarding`),
+    enabled: (opts?.enabled ?? true) && !!org,
+    staleTime: ONBOARDING_STALE_MS,
+  });
+}
+
 // Status Page hooks
 export function useStatusPages(org: string, opts?: ListQueryOptions) {
   return useQuery({
@@ -4249,6 +4277,7 @@ export function useCreateStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -4386,6 +4415,7 @@ export function useDeleteStatusPage(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["statusPages", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5060,6 +5090,7 @@ export function useCreateInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5073,6 +5104,7 @@ export function useRevokeInvitation(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -5390,6 +5422,7 @@ export function useRemoveMember(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7087,6 +7120,7 @@ export function useCreateIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7102,6 +7136,7 @@ export function useUpdateIntegration(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
       queryClient.invalidateQueries({ queryKey: ["integration", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -7115,6 +7150,7 @@ export function useDeleteIntegration(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10433,6 +10469,7 @@ export function useCreateReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10449,6 +10486,7 @@ export function useUpdateReportSchedule(org: string, uid: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
       queryClient.invalidateQueries({ queryKey: ["reportSchedule", org, uid] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }
@@ -10463,6 +10501,7 @@ export function useDeleteReportSchedule(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reportSchedules", org] });
+      queryClient.invalidateQueries({ queryKey: ["onboarding-progress", org] });
     },
   });
 }

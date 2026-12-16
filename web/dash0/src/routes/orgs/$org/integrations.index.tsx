@@ -63,8 +63,10 @@ import { cn } from "@/lib/utils";
 import { useIsDemoSession } from "@/hooks/use-is-demo-session";
 import { IntegrationsAdminOnlyNote } from "@/components/integrations/admin-only-note";
 import { integrationDeleteErrorMessage } from "@/components/integrations/delete-error";
-import { hasNotifiableIntegration } from "@/lib/onboarding-checklist";
-import { buildEmailAlertsWandPayload } from "@/lib/onboarding-wand";
+import {
+  buildEmailAlertsWandPayload,
+  hasNotifiableIntegration,
+} from "@/lib/onboarding-wand";
 
 interface IntegrationsIndexSearch {
   q?: string;

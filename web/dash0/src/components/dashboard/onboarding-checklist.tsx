@@ -18,22 +18,19 @@ import {
 import {
   onboardingUiStateKey,
   useIntegrations,
-  useInvitations,
-  useMembers,
-  useReportSchedules,
+  useOnboardingProgress,
   useSetUiState,
-  useStatusPages,
   useTestIntegration,
   useUiState,
   type OnboardingUiState,
 } from "@/api/hooks";
 import { ApiError } from "@/api/client";
-import { useAuth } from "@/contexts/AuthContext";
 import {
   allStepsComplete,
   completedStepCount,
-  deriveOnboardingSteps,
   isChecklistVisible,
+  knownOnboardingSteps,
+  ONBOARDING_STALE_MS,
   pickTestAlertIntegration,
   type OnboardingStep,
   type OnboardingStepId,
@@ -47,13 +44,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-
-// The checklist derives everything from list endpoints that barely change on
-// an onboarding timescale, so it holds its answers for a while instead of
-// joining the dashboard's 30s poll. Creating an integration or a status page
-// invalidates the matching query key anyway, so the card still flips
-// immediately when the user does the thing it is asking for.
-const ONBOARDING_STALE_MS = 60_000;
 
 const STEP_ICONS: Record<OnboardingStepId, typeof ListChecks> = {
   check: ListChecks,
@@ -92,11 +82,6 @@ export function OnboardingChecklist({
   onVisibleChange,
 }: OnboardingChecklistProps) {
   const { t } = useTranslation("dashboard");
-  const { user } = useAuth();
-  // Listing invitations is admin-only, so only an admin-capable member can
-  // contribute that half of the team step.
-  const isAdmin = Boolean(user?.isAdmin);
-
   const stateKey = onboardingUiStateKey(org);
   const dismissalQuery = useUiState<OnboardingUiState>(stateKey, {
     staleTime: ONBOARDING_STALE_MS,
@@ -106,43 +91,28 @@ export function OnboardingChecklist({
   const dismissalLoaded = !dismissalQuery.isPending;
   const dismissed = Boolean(dismissalQuery.data?.dismissedAt);
 
-  // Once dismissed, the card costs zero requests: every derivation query is
-  // switched off rather than merely ignored.
+  // Once dismissed, the card costs zero requests: the progress query (and the
+  // integrations list the test-alert button needs) is switched off rather
+  // than merely ignored.
   const derivationEnabled = dismissalLoaded && !dismissed && totalChecks >= 1;
-  const listOpts = {
+
+  // The steps are derived on the server (spec 2026-12-16-10). A disabled
+  // react-query query keeps returning its cached data, which is what keeps
+  // the finished card on screen after the self-dismissal below switches the
+  // query off: the last steps stay until the user leaves or reloads.
+  const progressQuery = useOnboardingProgress(org, {
+    enabled: derivationEnabled,
+  });
+  const integrationsQuery = useIntegrations(org, {
     enabled: derivationEnabled,
     staleTime: ONBOARDING_STALE_MS,
-  };
-
-  const integrationsQuery = useIntegrations(org, listOpts);
-  const reportSchedulesQuery = useReportSchedules(org, listOpts);
-  const statusPagesQuery = useStatusPages(org, { enabled: derivationEnabled });
-  const membersQuery = useMembers(org, listOpts);
-  // Listing invitations is admin-only; asking as a plain member would 403 on
-  // every dashboard load. Their member count alone decides the team step.
-  const invitationsQuery = useInvitations(org, {
-    ...listOpts,
-    enabled: derivationEnabled && isAdmin,
   });
 
+  // Only the steps this build can render (icon, texts, link) are shown and
+  // counted: the server's list of ids is open.
   const steps = useMemo(
-    () =>
-      deriveOnboardingSteps({
-        totalChecks,
-        integrations: integrationsQuery.data,
-        reportSchedules: reportSchedulesQuery.data,
-        statusPages: statusPagesQuery.data,
-        memberCount: membersQuery.data?.data?.length,
-        pendingInvitationCount: invitationsQuery.data?.data?.length,
-      }),
-    [
-      totalChecks,
-      integrationsQuery.data,
-      reportSchedulesQuery.data,
-      statusPagesQuery.data,
-      membersQuery.data,
-      invitationsQuery.data,
-    ],
+    () => knownOnboardingSteps(progressQuery.data?.steps),
+    [progressQuery.data],
   );
 
   const allSet = allStepsComplete(steps);
@@ -151,8 +121,8 @@ export function OnboardingChecklist({
   // step is done we write the same dismissal the "X" writes. The write is
   // fire-and-forget and guarded by a ref rather than state, so it never
   // cascades a render; the card stays on screen for the rest of the visit
-  // (react-query keeps the derivation data cached even once the queries are
-  // switched off) so the user actually sees the finish line instead of a card
+  // (react-query keeps the progress cached even once the query is switched
+  // off) so the user actually sees the finish line instead of a card
   // that vanishes mid-blink. A reload then finds the dismissal and skips it.
   const selfDismissWritten = useRef(false);
   const shouldSelfDismiss = derivationEnabled && allSet;
@@ -172,6 +142,7 @@ export function OnboardingChecklist({
 
   const visible = isChecklistVisible({
     totalChecks,
+    progressLoaded: progressQuery.data !== undefined,
     dismissalLoaded,
     dismissed,
     manuallyDismissed,
