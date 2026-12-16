@@ -81,9 +81,9 @@ export function OnboardingChecklist({ org, onVisibleChange }: OnboardingChecklis
   const { steps, allSet, done, total } = guide;
   const visible = guide.surfaces.card && !closed;
 
-  useEffect(() => {
-    if (visible && allSet && !kept) setKept(true);
-  }, [visible, allSet, kept]);
+  // Adjusted during render (React's documented pattern), not in an effect:
+  // the card must not blink out between the completion write and this flag.
+  if (visible && allSet && !kept) setKept(true);
 
   useEffect(() => {
     onVisibleChange?.(visible);
