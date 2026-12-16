@@ -1,11 +1,11 @@
 {
   "layout": {
     "title": "Objetivos de nível de serviço",
-    "subtitle": "Acompanhe metas de disponibilidade e orçamentos de erro"
+    "subtitle": "Defina qual disponibilidade um check ou grupo precisa ter (99,9 % no mês) e veja quanta indisponibilidade você ainda pode ter."
   },
   "list": {
     "empty": "Nenhum objetivo ainda",
-    "emptyHint": "Um objetivo transforma \"está operacional?\" em \"está operacional o suficiente?\" — defina uma meta e acompanhe o orçamento de erro.",
+    "emptyHint": "Exemplo: API disponível 99,9 % do mês, cerca de 43 minutos de indisponibilidade permitidos. O SolidPing acompanha o orçamento de erros para você.",
     "new": "Novo objetivo",
     "searchPlaceholder": "Buscar objetivos...",
     "columns": {
@@ -124,7 +124,13 @@
     "cancel": "Cancelar",
     "created": "Objetivo criado",
     "updated": "Objetivo atualizado",
-    "saveFailed": "Falha ao salvar o objetivo"
+    "saveFailed": "Falha ao salvar o objetivo",
+    "advanced": "Avançado",
+    "targetSentenceCheck": "Este check deve estar disponível {{target}} % do mês: cerca de {{downtime}} de indisponibilidade permitidos.",
+    "targetSentenceGroup": "Todos os checks deste grupo juntos devem estar disponíveis {{target}} % do mês: cerca de {{downtime}} de indisponibilidade permitidos.",
+    "downtimeSeconds": "{{n}} segundos",
+    "downtimeMinutes": "{{n}} minutos",
+    "downtimeHours": "{{n}} horas"
   },
   "delete": {
     "action": "Excluir",

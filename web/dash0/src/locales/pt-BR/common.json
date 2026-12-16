@@ -97,7 +97,7 @@
       "cta": "Configurações de notificação"
     },
     "title": "Meus alertas",
-    "description": "Incidentes para os quais você foi acionado, em ordem cronológica inversa.",
+    "description": "Cada vez que o SolidPing acionou você por um incidente, e se o alerta chegou até você. Para mudar como você é acionado, abra as configurações de notificação.",
     "cardTitle": "Notificações",
     "cardDescription": "Todas as vezes em que você foi acionado para um incidente.",
     "columns": {

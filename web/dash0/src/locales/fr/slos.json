@@ -1,11 +1,11 @@
 {
   "layout": {
     "title": "Objectifs de niveau de service",
-    "subtitle": "Suivez les cibles de disponibilité et les budgets d'erreur"
+    "subtitle": "Fixez la disponibilité qu'un check ou un groupe doit atteindre (99,9 % sur un mois) et voyez combien d'indisponibilité vous pouvez encore vous permettre."
   },
   "list": {
     "empty": "Aucun objectif pour l'instant",
-    "emptyHint": "Un objectif transforme « est-ce en ligne ? » en « est-ce assez en ligne ? » : fixez une cible et surveillez le budget d'erreur.",
+    "emptyHint": "Exemple : API disponible à 99,9 % sur le mois, soit environ 43 minutes d'indisponibilité tolérées. SolidPing suit le budget d'erreur pour vous.",
     "new": "Nouvel objectif",
     "searchPlaceholder": "Rechercher des objectifs...",
     "columns": {
@@ -124,7 +124,13 @@
     "cancel": "Annuler",
     "created": "Objectif créé",
     "updated": "Objectif mis à jour",
-    "saveFailed": "Échec de l'enregistrement de l'objectif"
+    "saveFailed": "Échec de l'enregistrement de l'objectif",
+    "advanced": "Avancé",
+    "targetSentenceCheck": "Ce check doit être disponible {{target}} % du mois : environ {{downtime}} d'indisponibilité tolérées.",
+    "targetSentenceGroup": "Tous les checks de ce groupe ensemble doivent être disponibles {{target}} % du mois : environ {{downtime}} d'indisponibilité tolérées.",
+    "downtimeSeconds": "{{n}} secondes",
+    "downtimeMinutes": "{{n}} minutes",
+    "downtimeHours": "{{n}} heures"
   },
   "delete": {
     "action": "Supprimer",

@@ -300,7 +300,8 @@
       "methodsSubtitle": "Configura cómo recibes las alertas de incidentes. Todos los métodos activados se disparan cuando una política de escalado te selecciona.",
       "noMethods": "No hay métodos de notificación configurados. Añade uno abajo.",
       "addMethodButton": "+ Añadir método",
-      "loading": "Cargando la configuración de notificaciones…"
+      "loading": "Cargando la configuración de notificaciones…",
+      "historyHint": "Para ver los avisos pasados, abre <alerts>Mis alertas</alerts>."
     },
     "discord": {
       "title": "Mensajes directos de Discord",

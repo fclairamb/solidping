@@ -97,7 +97,7 @@
       "cta": "Definições de notificação"
     },
     "title": "Os meus alertas",
-    "description": "Incidentes para os quais foi chamado, por ordem cronológica inversa.",
+    "description": "Cada vez que o SolidPing o chamou por um incidente, e se o alerta o alcançou. Para mudar como é chamado, abra as definições de notificação.",
     "cardTitle": "Notificações",
     "cardDescription": "Todas as vezes em que foi chamado para um incidente.",
     "columns": {
