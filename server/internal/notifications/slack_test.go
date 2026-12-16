@@ -244,6 +244,12 @@ func (m *mockDBService) PurgeOrganization(_ context.Context, _ string) error {
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListOrganizationFilesForPurge(
+	_ context.Context, _, _ string, _ int,
+) ([]*models.File, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) CreateUserProvider(_ context.Context, _ *models.UserProvider) error {
 	panic("not implemented")
 }

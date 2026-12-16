@@ -160,6 +160,9 @@ type Service interface {
 	ListOrganizationsDeletedBefore(ctx context.Context, before time.Time, limit int) ([]*models.Organization, error)
 	// PurgeOrganization hard-deletes a soft-deleted organization and all it owns; see db.PurgeOrganization.
 	PurgeOrganization(ctx context.Context, orgUID string) error
+	// ListOrganizationFilesForPurge pages, in uid order, through every `files` row of an org,
+	// soft-deleted ones included, so the purge can reap their blobs; see db.ListOrganizationFilesForPurge.
+	ListOrganizationFilesForPurge(ctx context.Context, orgUID, afterUID string, limit int) ([]*models.File, error)
 	GetOrganizationBySlug(ctx context.Context, slug string) (*models.Organization, error)
 	ListOrganizations(ctx context.Context) ([]*models.Organization, error)
 	UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error

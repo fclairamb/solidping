@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"time"
 
@@ -198,10 +199,34 @@ func (s *Service) VerifyContact(
 	}
 
 	if sendErr := send(ctx, contact.Value, code); sendErr != nil {
-		return fmt.Errorf("send verification code: %w", sendErr)
+		return s.handleCodeSendError(ctx, contactUID, now, sendErr)
 	}
 
 	return nil
+}
+
+// handleCodeSendError undoes a code issuance the provider definitely refused:
+// nothing left, so the stored code is cleared and the resend slot given back.
+// A transport error (timeout, reset) keeps both: the code may have gone out.
+// The destination slot stays counted either way, so a refused number cannot be
+// probed for free. A destination refusal is the user's to fix (another channel),
+// not a server fault.
+func (s *Service) handleCodeSendError(ctx context.Context, contactUID string, now time.Time, sendErr error) error {
+	var apiErr *twilio.APIError
+	if errors.As(sendErr, &apiErr) {
+		resendTracker.release(contactUID, now)
+
+		if clearErr := s.db.SetUserContactVerifyState(ctx, contactUID, nil, nil, 0); clearErr != nil {
+			slog.WarnContext(ctx, "Failed to clear a verification code that was never sent",
+				"contactUid", contactUID, "error", clearErr)
+		}
+	}
+
+	if errors.Is(sendErr, twilio.ErrDestinationRefused) {
+		return fmt.Errorf("%w: %w", ErrSMSDestinationRefused, sendErr)
+	}
+
+	return fmt.Errorf("send verification code: %w", sendErr)
 }
 
 // ConfirmVerify checks a submitted code and, on success, marks the contact

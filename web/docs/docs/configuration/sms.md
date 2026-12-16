@@ -404,6 +404,13 @@ The code rides whichever provider the organization resolves to. If neither mode
 is available — no organization integration *and* no instance-level SMS —
 requesting a code returns a validation error naming the missing provider.
 
+If Twilio refuses the number itself (a country the Twilio account's geo
+permissions do not enable, an invalid, landline or unsubscribed number), the
+request answers *"SMS can't be delivered to this number or country; use another
+channel"*. That attempt does not count against the 3 re-sends.
+With the server-provided mode, keep `SP_SMS_ALLOWED_COUNTRIES` in line with the
+Twilio geo permissions so SolidPing refuses those countries before calling Twilio.
+
 ## Route severities to phone
 
 Add the channel tokens to the severities that should page:
