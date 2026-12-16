@@ -12,8 +12,8 @@
   },
   "onboardingChecklist": {
     "title": "Erste-Schritte-Liste",
-    "subtitle": "Die Liste auf dem Dashboard, die durch Benachrichtigungen, Berichte und Statusseiten führt. Pro Organisation ausgeblendet – und geräteübergreifend.",
-    "body": "Die Erste-Schritte-Liste im Dashboard von {{org}} wieder einblenden.",
+    "subtitle": "Die Anleitung im Dashboard für Alarme, Berichte und Statusseiten. Das „X“ minimiert sie nur in die Seitenleiste. Pro Organisation, und sie folgt Ihnen auf alle Geräte.",
+    "body": "Mit „Nicht mehr anzeigen“ dauerhaft ausgeblendet? Blenden Sie die Checkliste im Dashboard von {{org}} und in der Seitenleiste wieder ein.",
     "cta": "Liste wieder einblenden",
     "restored": "Die Erste-Schritte-Liste ist im Dashboard von {{org}} wieder da.",
     "failed": "Die Erste-Schritte-Liste konnte nicht wiederhergestellt werden."

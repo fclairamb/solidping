@@ -45,11 +45,18 @@
   "onboarding": {
     "title": "开始使用",
     "progress": "{{total}} 项中已完成 {{done}} 项",
-    "dismiss": "隐藏入门清单",
+    "minimize": "最小化到侧边栏",
     "doneLabel": "已完成",
     "todoLabel": "尚未完成",
     "nextUp": "下一步",
-    "reenableHint": "不小心隐藏了？可以从“账户 → 个人资料”恢复。",
+    "hideForever": "不再显示",
+    "sidebarLabel": "{{title}}：{{progress}}",
+    "minimizedToast": "“开始使用”现在位于侧边栏中。",
+    "minimizedToastMenu": "“开始使用”现在位于菜单中。",
+    "minimizedToastAction": "不再显示",
+    "hiddenToast": "“开始使用”已隐藏。可以从“账户 › 个人资料”恢复。",
+    "hiddenToastAction": "打开我的个人资料",
+    "saveFailed": "无法保存入门指南。",
     "allSet": {
       "title": "一切就绪",
       "body": "所有设置都已完成，此清单不会再自动出现。"

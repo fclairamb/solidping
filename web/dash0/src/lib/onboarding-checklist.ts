@@ -1,4 +1,8 @@
-import type { Integration, OnboardingProgressStep } from "@/api/hooks";
+import type {
+  Integration,
+  OnboardingProgressStep,
+  OnboardingUiState,
+} from "@/api/hooks";
 
 /**
  * Getting-started checklist derivation (spec 2026-08-28-17).
@@ -7,8 +11,9 @@ import type { Integration, OnboardingProgressStep } from "@/api/hooks";
  * per-step "done" flag anywhere, on the server or in the browser. That is the
  * whole point: a user who wires up alerting through the API, or who joins an
  * org that is already configured, must see the truth rather than a stale
- * tick-list. The only thing that IS stored is the dismissal, and that lives
- * server-side per user per org (`onboarding.<org>` ui-state).
+ * tick-list. The only thing that IS stored is whether the user minimized or
+ * hid the guide, and that lives server-side per user per org
+ * (`onboarding.<org>` ui-state).
  *
  * The derivation itself lives on the server since spec 2026-12-16-10
  * (`GET /orgs/:org/onboarding`), so the card and the sidebar read one answer.
@@ -81,31 +86,55 @@ export function allStepsComplete(steps: OnboardingStep[]): boolean {
   return steps.length > 0 && steps.every((step) => step.done);
 }
 
-export interface ChecklistVisibilityInput {
-  totalChecks: number;
-  /** The progress has answered at least once (cached data counts). */
-  progressLoaded: boolean;
-  dismissalLoaded: boolean;
-  dismissed: boolean;
-  manuallyDismissed: boolean;
-  allSet: boolean;
+/** Where the getting-started guide shows up (spec 2026-12-16-11). */
+export interface GuideSurfaces {
+  /** The card on the dashboard home. */
+  card: boolean;
+  /** The "Getting started 2/5" entry in the sidebar footer. */
+  sidebarEntry: boolean;
 }
 
+export interface GuideSurfacesInput {
+  /** The ui-state answer is known (a missing entry counts as known). */
+  stateLoaded: boolean;
+  state: OnboardingUiState | null | undefined;
+  /** The known steps, or undefined while the progress has never answered. */
+  steps: OnboardingStep[] | undefined;
+  /** Members with the `viewer` role can do none of the steps. */
+  viewer: boolean;
+  /** The card was on screen when the last step got done: it stays until the
+   *  user leaves the dashboard, showing "You're all set". */
+  keptForThisVisit: boolean;
+}
+
+const NO_SURFACE: GuideSurfaces = { card: false, sidebarEntry: false };
+
 /**
- * Whether the getting-started checklist renders. Shared with the GitHub star
- * prompt so the two cards are never on screen together.
+ * The guide's whole state table, shared by the card and the sidebar entry so
+ * the two never disagree:
+ *
+ * | stored value           | complete | card              | sidebar |
+ * |------------------------|----------|-------------------|---------|
+ * | nothing                | no       | shown             | shown   |
+ * | minimizedAt            | no       | hidden            | shown   |
+ * | dismissedAt (any)      | either   | hidden (*)        | hidden  |
+ * | nothing / minimizedAt  | yes      | shown if expanded | hidden  |
+ *
+ * (*) unless the card was on screen when the guide completed this visit.
+ * Nothing shows before the ui-state answer and the progress are known (no
+ * flash), nor before the organization has a check: the empty-state hero owns
+ * that moment.
  */
-export function isChecklistVisible(input: ChecklistVisibilityInput): boolean {
-  const {
-    totalChecks,
-    progressLoaded,
-    dismissalLoaded,
-    dismissed,
-    manuallyDismissed,
-    allSet,
-  } = input;
-  if (totalChecks < 1 || !dismissalLoaded || manuallyDismissed) return false;
-  if (!progressLoaded) return false;
-  if (dismissed && !allSet) return false;
-  return true;
+export function guideSurfaces(input: GuideSurfacesInput): GuideSurfaces {
+  const { stateLoaded, state, steps, viewer, keptForThisVisit } = input;
+  if (viewer || !stateLoaded || steps === undefined) return NO_SURFACE;
+  const hasCheck = steps.some((step) => step.id === "check" && step.done);
+  if (!hasCheck) return NO_SURFACE;
+  const complete = allStepsComplete(steps);
+  if (state?.dismissedAt) {
+    return { card: keptForThisVisit && complete, sidebarEntry: false };
+  }
+  const minimized = Boolean(state?.minimizedAt);
+  if (complete) return { card: !minimized || keptForThisVisit, sidebarEntry: false };
+  return { card: !minimized, sidebarEntry: true };
 }

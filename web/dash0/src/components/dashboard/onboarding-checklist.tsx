@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -15,26 +15,22 @@ import {
   Users,
   X,
 } from "lucide-react";
-import {
-  onboardingUiStateKey,
-  useIntegrations,
-  useOnboardingProgress,
-  useSetUiState,
-  useTestIntegration,
-  useUiState,
-  type OnboardingUiState,
-} from "@/api/hooks";
+import { useIntegrations, useTestIntegration } from "@/api/hooks";
 import { ApiError } from "@/api/client";
 import {
-  allStepsComplete,
   completedStepCount,
-  isChecklistVisible,
-  knownOnboardingSteps,
   ONBOARDING_STALE_MS,
   pickTestAlertIntegration,
   type OnboardingStep,
   type OnboardingStepId,
 } from "@/lib/onboarding-checklist";
+import {
+  focusSetupGuideCard,
+  SETUP_GUIDE_FOCUS_EVENT,
+  SETUP_GUIDE_HASH,
+  useSetupGuide,
+  useSetupGuideActions,
+} from "@/lib/setup-guide";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -55,8 +51,6 @@ const STEP_ICONS: Record<OnboardingStepId, typeof ListChecks> = {
 
 interface OnboardingChecklistProps {
   org: string;
-  /** Org-wide check count from the stats endpoint. */
-  totalChecks: number;
   /** Told whenever the card's visibility is (re)decided. */
   onVisibleChange?: (visible: boolean) => void;
 }
@@ -64,93 +58,50 @@ interface OnboardingChecklistProps {
 /**
  * Getting-started checklist (spec 2026-08-28-17).
  *
- * Replaces the old one-shot `FirstResultCelebration` banner, whose dismissal
- * lived in localStorage and therefore came back on every other device while
- * pointing at nothing but the check page. This card:
+ * Every step is derived from real resources on the server (spec
+ * 2026-12-16-10), so it is correct for a user who joins an already-configured
+ * org. Since spec 2026-12-16-11 the "X" minimizes the card to the sidebar
+ * entry, and "Don't show this again" hides both for good; the state lives
+ * server-side per user per org and is read through `useSetupGuide`, the same
+ * hook the sidebar entry uses.
  *
- *   - derives every step from real resources (no stored per-step flags), so
- *     it is correct for a user who joins an already-configured org, and
- *   - stores its dismissal server-side per user per org, so hiding it here
- *     hides it everywhere and the account page can bring it back.
- *
- * It only renders once the org has at least one check — the empty-state hero
+ * It only renders once the org has at least one check: the empty-state hero
  * owns the moment before that.
  */
-export function OnboardingChecklist({
-  org,
-  totalChecks,
-  onVisibleChange,
-}: OnboardingChecklistProps) {
+export function OnboardingChecklist({ org, onVisibleChange }: OnboardingChecklistProps) {
   const { t } = useTranslation("dashboard");
-  const stateKey = onboardingUiStateKey(org);
-  const dismissalQuery = useUiState<OnboardingUiState>(stateKey, {
-    staleTime: ONBOARDING_STALE_MS,
-  });
-  const setDismissal = useSetUiState<OnboardingUiState>(stateKey);
-
-  const dismissalLoaded = !dismissalQuery.isPending;
-  const dismissed = Boolean(dismissalQuery.data?.dismissedAt);
-
-  // Once dismissed, the card costs zero requests: the progress query (and the
-  // integrations list the test-alert button needs) is switched off rather
-  // than merely ignored.
-  const derivationEnabled = dismissalLoaded && !dismissed && totalChecks >= 1;
-
-  // The steps are derived on the server (spec 2026-12-16-10). A disabled
-  // react-query query keeps returning its cached data, which is what keeps
-  // the finished card on screen after the self-dismissal below switches the
-  // query off: the last steps stay until the user leaves or reloads.
-  const progressQuery = useOnboardingProgress(org, {
-    enabled: derivationEnabled,
-  });
-  const integrationsQuery = useIntegrations(org, {
-    enabled: derivationEnabled,
-    staleTime: ONBOARDING_STALE_MS,
-  });
-
-  // Only the steps this build can render (icon, texts, link) are shown and
-  // counted: the server's list of ids is open.
-  const steps = useMemo(
-    () => knownOnboardingSteps(progressQuery.data?.steps),
-    [progressQuery.data],
-  );
-
-  const allSet = allStepsComplete(steps);
-
-  // A fully configured org must not carry this card forever: the moment every
-  // step is done we write the same dismissal the "X" writes. The write is
-  // fire-and-forget and guarded by a ref rather than state, so it never
-  // cascades a render; the card stays on screen for the rest of the visit
-  // (react-query keeps the progress cached even once the query is switched
-  // off) so the user actually sees the finish line instead of a card
-  // that vanishes mid-blink. A reload then finds the dismissal and skips it.
-  const selfDismissWritten = useRef(false);
-  const shouldSelfDismiss = derivationEnabled && allSet;
+  // Set once the card was on screen with every step done: the guide writes
+  // `dismissedAt` by itself, and the card stays with "You're all set" until
+  // the user leaves the dashboard.
+  const [kept, setKept] = useState(false);
+  // The "X" of a finished card: nothing left to minimize, it just goes.
+  const [closed, setClosed] = useState(false);
+  const guide = useSetupGuide(org, { keptForThisVisit: kept });
+  const actions = useSetupGuideActions(org);
+  const { steps, allSet, done, total } = guide;
+  const visible = guide.surfaces.card && !closed;
 
   useEffect(() => {
-    if (!shouldSelfDismiss || selfDismissWritten.current) return;
-    selfDismissWritten.current = true;
-    setDismissal.mutate({ dismissedAt: new Date().toISOString() });
-    // setDismissal is a stable react-query mutation object; listing it would
-    // re-run this effect on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shouldSelfDismiss]);
+    if (visible && allSet && !kept) setKept(true);
+  }, [visible, allSet, kept]);
 
-  // Hiding by hand must take effect immediately, without waiting for the PUT
-  // to land — and without being undone by the `allSet` escape hatch above.
-  const [manuallyDismissed, setManuallyDismissed] = useState(false);
-
-  const visible = isChecklistVisible({
-    totalChecks,
-    progressLoaded: progressQuery.data !== undefined,
-    dismissalLoaded,
-    dismissed,
-    manuallyDismissed,
-    allSet,
-  });
   useEffect(() => {
     onVisibleChange?.(visible);
   }, [visible, onVisibleChange]);
+
+  // Opened from the sidebar entry or the command menu: land on the card.
+  useEffect(() => {
+    if (!visible) return;
+    if (window.location.hash === `#${SETUP_GUIDE_HASH}`) focusSetupGuideCard();
+    const onFocus = () => focusSetupGuideCard();
+    window.addEventListener(SETUP_GUIDE_FOCUS_EVENT, onFocus);
+    return () => window.removeEventListener(SETUP_GUIDE_FOCUS_EVENT, onFocus);
+  }, [visible]);
+
+  const integrationsQuery = useIntegrations(org, {
+    enabled: visible,
+    staleTime: ONBOARDING_STALE_MS,
+  });
 
   const testAlertIntegration = pickTestAlertIntegration(integrationsQuery.data);
   const testIntegration = useTestIntegration(org);
@@ -186,13 +137,20 @@ export function OnboardingChecklist({
   };
 
   const handleDismiss = () => {
-    setManuallyDismissed(true);
-    setDismissal.mutate({ dismissedAt: new Date().toISOString() });
+    if (allSet) {
+      setClosed(true);
+      return;
+    }
+    actions.minimize({ done, total });
   };
 
-  // Never before the first check (the empty-state hero owns that moment), and
-  // never while we still do not know whether the user hid it — rendering
-  // first and retracting would flash the card on every page load.
+  const handleHideForever = () => {
+    actions.hideForever("card", { done, total });
+  };
+
+  // Never before the first check, and never while we still do not know
+  // whether the user minimized or hid it: rendering first and retracting
+  // would flash the card on every page load.
   if (!visible) return null;
 
   return (
@@ -201,6 +159,7 @@ export function OnboardingChecklist({
       steps={steps}
       allSet={allSet}
       onDismiss={handleDismiss}
+      onHideForever={allSet ? undefined : handleHideForever}
       onTestAlert={testAlertIntegration ? handleTestAlert : undefined}
       testAlertPending={testIntegration.isPending}
     />
@@ -211,7 +170,11 @@ export interface OnboardingChecklistCardProps {
   org: string;
   steps: OnboardingStep[];
   allSet: boolean;
+  /** The "X": minimizes the card to the sidebar entry. */
   onDismiss?: () => void;
+  /** "Don't show this again": hides the card and the sidebar entry for good.
+   *  Omitted once every step is done (the guide hides itself). */
+  onHideForever?: () => void;
   /** Omitted when the org has no email channel to send a test alert through. */
   onTestAlert?: () => void;
   testAlertPending?: boolean;
@@ -232,6 +195,7 @@ export function OnboardingChecklistCard({
   steps,
   allSet,
   onDismiss,
+  onHideForever,
   onTestAlert,
   testAlertPending = false,
 }: OnboardingChecklistCardProps) {
@@ -244,7 +208,11 @@ export function OnboardingChecklistCard({
   const progressLabel = t("onboarding.progress", { done, total: steps.length });
 
   return (
-    <Card data-testid="onboarding-checklist" className="relative overflow-hidden">
+    <Card
+      id={SETUP_GUIDE_HASH}
+      data-testid="onboarding-checklist"
+      className="relative scroll-mt-4 overflow-hidden"
+    >
       {/* Decoration only: a 2px primary line along the top edge, fading out
           to the right. No blobs, no glow. */}
       <span
@@ -260,7 +228,14 @@ export function OnboardingChecklistCard({
             <Rocket className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <CardTitle className="text-base">{t("onboarding.title")}</CardTitle>
+            <CardTitle
+              className="text-base outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              tabIndex={-1}
+              data-setup-guide-title=""
+              data-testid="onboarding-title"
+            >
+              {t("onboarding.title")}
+            </CardTitle>
             <CardDescription data-testid="onboarding-progress">
               {progressLabel}
             </CardDescription>
@@ -283,7 +258,8 @@ export function OnboardingChecklistCard({
             size="icon"
             className="-mr-2 -mt-1 shrink-0"
             onClick={onDismiss}
-            aria-label={t("onboarding.dismiss")}
+            aria-label={t("onboarding.minimize")}
+            title={t("onboarding.minimize")}
             data-testid="onboarding-dismiss"
           >
             <X className="h-4 w-4" />
@@ -330,9 +306,19 @@ export function OnboardingChecklistCard({
           ))}
         </ul>
 
-        <p className="text-xs text-muted-foreground">
-          {t("onboarding.reenableHint")}
-        </p>
+        {onHideForever ? (
+          <div className="flex justify-end">
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0 py-0 text-xs font-normal text-muted-foreground hover:text-foreground"
+              onClick={onHideForever}
+              data-testid="onboarding-hide-forever"
+            >
+              {t("onboarding.hideForever")}
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

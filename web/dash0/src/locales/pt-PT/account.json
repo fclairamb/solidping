@@ -87,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Lista de verificação de primeiros passos",
-    "subtitle": "A lista de verificação do painel que o acompanha pelos alertas, relatórios e páginas de estado. Oculta por organização e segue-o entre dispositivos.",
-    "body": "Mostrar novamente a lista de verificação de primeiros passos no painel da {{org}}.",
+    "subtitle": "O guia do painel que o acompanha nos alertas, relatórios e páginas de estado. O \"X\" apenas o minimiza na barra lateral. Por organização, e acompanha-o em todos os dispositivos.",
+    "body": "Ocultou-o de vez com \"Não mostrar novamente\"? Mostre outra vez a lista de primeiros passos no painel de {{org}} e na barra lateral.",
     "cta": "Mostrar a lista de verificação",
     "restored": "A lista de verificação de primeiros passos voltou ao painel da {{org}}.",
     "failed": "Não foi possível restaurar a lista de verificação de primeiros passos."

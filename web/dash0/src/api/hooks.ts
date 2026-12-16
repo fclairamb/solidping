@@ -10525,13 +10525,19 @@ export function useTestReportSchedule(org: string) {
 // caps the value size, so this is deliberately not a general key-value store.
 // ---------------------------------------------------------------------------
 
-/** Value stored under `onboarding.<org>` once the checklist is dismissed. */
+/**
+ * Value stored under `onboarding.<org>` (spec 2026-12-16-11). No entry: the
+ * guide is expanded on the dashboard and listed in the sidebar.
+ */
 export interface OnboardingUiState {
+  /** The card's "X": the card is gone, the sidebar entry stays. */
+  minimizedAt?: string;
+  /** Hidden for good: by hand, or by the guide once every step is done. */
   dismissedAt?: string;
 }
 
 /** Query key for one ui-state entry, shared by the read and the mutations. */
-function uiStateQueryKey(key: string) {
+export function uiStateQueryKey(key: string) {
   return ["uiState", key] as const;
 }
 

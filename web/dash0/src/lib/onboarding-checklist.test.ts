@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Integration } from "@/api/hooks";
 import {
-  isChecklistVisible,
+  guideSurfaces,
   allStepsComplete,
   completedStepCount,
   knownOnboardingSteps,
@@ -101,31 +101,63 @@ describe("pickTestAlertIntegration", () => {
   });
 });
 
-describe("isChecklistVisible", () => {
+describe("guideSurfaces", () => {
+  const steps = (doneIds: string[]) =>
+    ONBOARDING_STEP_IDS.map((id) => ({ id, done: doneIds.includes(id) }));
+  const partial = steps(["check"]);
+  const complete = steps([...ONBOARDING_STEP_IDS]);
   const base = {
-    totalChecks: 1,
-    progressLoaded: true,
-    dismissalLoaded: true,
-    dismissed: false,
-    manuallyDismissed: false,
-    allSet: false,
+    stateLoaded: true,
+    state: null,
+    steps: partial,
+    viewer: false,
+    keptForThisVisit: false,
   };
+  const T = "2026-12-16T10:00:00Z";
 
-  it("is visible for a loaded, undismissed org with a check", () => {
-    expect(isChecklistVisible(base)).toBe(true);
+  // One row per line of the spec's state table.
+  it.each([
+    ["nothing stored, incomplete", {}, { card: true, sidebarEntry: true }],
+    ["minimized, incomplete", { state: { minimizedAt: T } }, { card: false, sidebarEntry: true }],
+    ["hidden, incomplete", { state: { dismissedAt: T } }, { card: false, sidebarEntry: false }],
+    [
+      "hidden after a minimize, incomplete",
+      { state: { minimizedAt: T, dismissedAt: T } },
+      { card: false, sidebarEntry: false },
+    ],
+    ["hidden, complete", { state: { dismissedAt: T }, steps: complete }, { card: false, sidebarEntry: false }],
+    [
+      "hidden, complete, card on screen when it completed",
+      { state: { dismissedAt: T }, steps: complete, keptForThisVisit: true },
+      { card: true, sidebarEntry: false },
+    ],
+    [
+      "hidden, incomplete again, card kept",
+      { state: { dismissedAt: T }, keptForThisVisit: true },
+      { card: false, sidebarEntry: false },
+    ],
+    ["nothing stored, complete", { steps: complete }, { card: true, sidebarEntry: false }],
+    ["minimized, complete", { state: { minimizedAt: T }, steps: complete }, { card: false, sidebarEntry: false }],
+    [
+      "minimized, complete, card kept",
+      { state: { minimizedAt: T }, steps: complete, keptForThisVisit: true },
+      { card: true, sidebarEntry: false },
+    ],
+  ])("%s", (_name, over, expected) => {
+    expect(guideSurfaces({ ...base, ...over })).toEqual(expected);
   });
 
   it.each([
-    ["no check yet", { totalChecks: 0 }],
-    ["dismissal not loaded", { dismissalLoaded: false }],
-    ["progress not loaded", { progressLoaded: false }],
-    ["manually dismissed", { manuallyDismissed: true }],
-    ["dismissed and incomplete", { dismissed: true }],
-  ])("is hidden: %s", (_name, over) => {
-    expect(isChecklistVisible({ ...base, ...over })).toBe(false);
-  });
-
-  it("stays visible once complete, even if dismissed", () => {
-    expect(isChecklistVisible({ ...base, dismissed: true, allSet: true })).toBe(true);
+    ["the ui-state answer is not known yet", { stateLoaded: false }],
+    ["the progress never answered", { steps: undefined }],
+    ["the organization has no check", { steps: steps([]) }],
+    ["no step at all", { steps: [] }],
+    ["the member is a viewer", { viewer: true }],
+    ["a legacy { dismissedAt } value", { state: { dismissedAt: T } }],
+  ])("shows nothing when %s", (_name, over) => {
+    expect(guideSurfaces({ ...base, ...over })).toEqual({
+      card: false,
+      sidebarEntry: false,
+    });
   });
 });

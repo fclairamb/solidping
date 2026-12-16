@@ -50,6 +50,7 @@ import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LiveStatusDot } from "@/components/layout/live-status-dot";
 import { GitHubStarLink } from "@/components/layout/github-star-link";
+import { SetupGuideLink } from "@/components/layout/setup-guide-link";
 import { ServerVersionIndicator } from "@/components/layout/server-version-indicator";
 
 // The sidebar is grouped into labelled sections (spec 2026-09-16-07): a flat
@@ -299,6 +300,7 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
+          <SetupGuideLink org={org} />
           <SidebarMenuItem>
             <div className="flex items-center justify-around gap-1 px-2 py-1">
               <LanguageSwitcher />

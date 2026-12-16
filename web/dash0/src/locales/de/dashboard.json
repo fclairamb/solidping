@@ -45,11 +45,18 @@
   "onboarding": {
     "title": "Erste Schritte",
     "progress": "{{done}} von {{total}} erledigt",
-    "dismiss": "Die Erste-Schritte-Liste ausblenden",
+    "minimize": "In die Seitenleiste minimieren",
     "doneLabel": "Erledigt",
     "todoLabel": "Noch offen",
     "nextUp": "Nächster",
-    "reenableHint": "Versehentlich ausgeblendet? Unter Konto → Profil wieder einblenden.",
+    "hideForever": "Nicht mehr anzeigen",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "„Erste Schritte“ finden Sie jetzt in der Seitenleiste.",
+    "minimizedToastMenu": "„Erste Schritte“ finden Sie jetzt im Menü.",
+    "minimizedToastAction": "Nicht mehr anzeigen",
+    "hiddenToast": "„Erste Schritte“ ist ausgeblendet. Unter Konto › Profil können Sie es wieder einblenden.",
+    "hiddenToastAction": "Mein Profil öffnen",
+    "saveFailed": "„Erste Schritte“ konnte nicht gespeichert werden.",
     "allSet": {
       "title": "Alles eingerichtet",
       "body": "Alles ist verbunden – diese Liste kommt von selbst nicht zurück."

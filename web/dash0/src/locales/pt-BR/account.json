@@ -87,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Checklist de primeiros passos",
-    "subtitle": "O checklist do painel que o guia por alertas, relatórios e páginas de status. Oculto por organização e acompanha você entre dispositivos.",
-    "body": "Mostrar o checklist de primeiros passos novamente no painel da {{org}}.",
+    "subtitle": "O guia do painel que acompanha você em alertas, relatórios e páginas de status. O \"X\" apenas o minimiza na barra lateral. Por organização, e acompanha você em todos os dispositivos.",
+    "body": "Ocultou de vez com \"Não mostrar novamente\"? Mostre de novo a lista de primeiros passos no painel de {{org}} e na barra lateral.",
     "cta": "Mostrar o checklist",
     "restored": "O checklist de primeiros passos voltou ao painel da {{org}}.",
     "failed": "Não foi possível restaurar o checklist de primeiros passos."

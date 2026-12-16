@@ -45,11 +45,18 @@
   "onboarding": {
     "title": "Primeros pasos",
     "progress": "{{done}} de {{total}} completado",
-    "dismiss": "Ocultar la lista de primeros pasos",
+    "minimize": "Minimizar en la barra lateral",
     "doneLabel": "Completado",
     "todoLabel": "Pendiente",
     "nextUp": "Siguiente",
-    "reenableHint": "¿La ocultaste sin querer? Vuelve a mostrarla desde Cuenta → Perfil.",
+    "hideForever": "No volver a mostrar",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "«Primeros pasos» está ahora en la barra lateral.",
+    "minimizedToastMenu": "«Primeros pasos» está ahora en el menú.",
+    "minimizedToastAction": "No volver a mostrarla",
+    "hiddenToast": "«Primeros pasos» está oculta. Vuelve a mostrarla desde Cuenta › Perfil.",
+    "hiddenToastAction": "Abrir mi perfil",
+    "saveFailed": "No se pudo guardar la guía de primeros pasos.",
     "allSet": {
       "title": "Todo listo",
       "body": "Todo está configurado: esta lista no volverá por sí sola."
