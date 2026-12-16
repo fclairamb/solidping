@@ -603,7 +603,7 @@ func testDisabled(t *testing.T, svc db.Service) {
 	must.NotNil(disabledOf(f.build(from, time.Now()), never.UID))
 
 	must.Equal(3, report.Summary.ChecksDisabledInPeriod)
-	must.Equal(int64((2*day+day+12*time.Hour+day).Seconds()), report.Summary.DisabledSecondsTotal)
+	must.Equal(int64((2*day + day + 12*time.Hour + day).Seconds()), report.Summary.DisabledSecondsTotal)
 }
 
 func testTruncated(t *testing.T, svc db.Service) {

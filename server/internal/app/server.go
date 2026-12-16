@@ -76,6 +76,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/checkscreenshots"
 	"github.com/fclairamb/solidping/server/internal/handlers/checktestrun"
 	"github.com/fclairamb/solidping/server/internal/handlers/checktypes"
+	"github.com/fclairamb/solidping/server/internal/handlers/coveragereport"
 	"github.com/fclairamb/solidping/server/internal/handlers/degradedeval"
 	"github.com/fclairamb/solidping/server/internal/handlers/discovery"
 	"github.com/fclairamb/solidping/server/internal/handlers/emailcheck"
@@ -1942,6 +1943,14 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		Use(orgSlugRedirect.Middleware,
 			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
 	orgEvidencePack.GET("", evidencepack.NewHandler(evidencePackService, s.config).Get)
+
+	// Monitoring coverage (spec 2026-12-16-30): which checks alert nobody,
+	// admin-only, same chain as the access review. Reading it records nothing.
+	orgMonitoringCoverage := api.NewGroup("/orgs/:org/monitoring-coverage").
+		Use(orgSlugRedirect.Middleware,
+			authMiddleware.RequireAuth, authMiddleware.RequireOrgAccess, authMiddleware.RequireOrgAdmin)
+	orgMonitoringCoverage.GET("",
+		coveragereport.NewHandler(coveragereport.NewService(s.dbService), s.config).Get)
 
 	orgMembersAdmin := api.NewGroup("/orgs/:org/members").
 		Use(orgSlugRedirect.Middleware,

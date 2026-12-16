@@ -6939,8 +6939,8 @@ paths:
         period (ISO 27001 A.5.18, A.5.24 to A.5.27, A.5.30, A.8.15, A.8.16,
         A.8.32): `README.html`, `availability.html`, `incidents.csv`,
         `incidents.html`, `postmortems/<incident-uid>.md`, `audit-log.csv` (the
-        audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`
-        and, last, `manifest.json` with the size and SHA-256 of every other
+        audit log export), `changes.csv`, `inventory.csv`, `access-review.csv`,
+        `coverage.csv` (the monitoring coverage report) and, last, `manifest.json` with the size and SHA-256 of every other
         file. `from` is inclusive and `to` exclusive (clamped to now), at most
         366 days apart. Check targets are sanitized (userinfo removed, query
         values replaced with `REDACTED`) and configs are never included. The
@@ -7224,6 +7224,72 @@ paths:
                 type: string
         "400":
           description: Unknown `format`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/monitoring-coverage:
+    get:
+      tags: [Members]
+      summary: Monitoring coverage report
+      description: >-
+        Which checks would alert nobody (SOC 2 CC7.2, ISO 27001 A.5.24, A.8.16).
+        Four sections. As of now (a snapshot): `checks`, the routing of every
+        enabled check (`paged` when its effective policy reaches a person,
+        `channel_only` when nobody is paged but a channel gets the alert,
+        `none` when nobody is alerted); `policies`, the gaps of every live
+        escalation policy; `members`, whether a policy reaches each member
+        (channel types only, never a contact value). Over the period:
+        `disabledChecks`, how long each check stayed disabled, read from its
+        versions (only the last 100 are kept per check: `historyTruncated`
+        marks a check whose time before its oldest kept version is not
+        counted; a check deleted during the period is not listed). `from`,
+        `to` and `timezone` follow the evidence pack (366 days at most, `to`
+        clamped to now) and default to the last 90 days. `section` returns
+        the period, the summary and that one list. Reading the report is not
+        an audit event. Admin only.
+      operationId: getMonitoringCoverage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - name: from
+          in: query
+          description: Start of the period (RFC 3339 timestamp or plain date), inclusive. Default 90 days before `to`
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: End of the period (RFC 3339 timestamp or plain date), exclusive, clamped to now. Default now
+          schema:
+            type: string
+        - name: timezone
+          in: query
+          description: IANA time zone that reads plain dates (default UTC)
+          schema:
+            type: string
+        - name: section
+          in: query
+          description: Return only this list (with the period and the summary)
+          schema:
+            type: string
+            enum: [checks, policies, members, disabledChecks]
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitoringCoverageReport"
+        "400":
+          description: Invalid `from`, `to`, `timezone` or `section`, `from` not before `to`, or a period over 366 days
           content:
             application/json:
               schema:
@@ -23313,6 +23379,224 @@ components:
         generatedAt:
           type: string
           format: date-time
+
+    MonitoringCoverageReport:
+      type: object
+      required: [period, generatedAt, summary]
+      description: >-
+        Without `section`, every list is present. `checks`, `policies` and
+        `members` are a snapshot taken at `generatedAt`; `disabledChecks`
+        covers `period`.
+      properties:
+        period:
+          $ref: "#/components/schemas/MonitoringCoveragePeriod"
+        generatedAt:
+          type: string
+          format: date-time
+        summary:
+          $ref: "#/components/schemas/MonitoringCoverageSummary"
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringCoverageCheck"
+        policies:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringCoveragePolicy"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringCoverageMember"
+        disabledChecks:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringCoverageDisabledCheck"
+
+    MonitoringCoveragePeriod:
+      type: object
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+
+    MonitoringCoverageSummary:
+      type: object
+      required: [checks, checksPaged, checksChannelOnly, checksUnrouted, policies, policiesWithGaps,
+        policiesReachingNobody, members, membersUnreached, checksDisabledInPeriod, disabledSecondsTotal]
+      properties:
+        checks:
+          type: integer
+        checksPaged:
+          type: integer
+        checksChannelOnly:
+          type: integer
+        checksUnrouted:
+          type: integer
+          description: Enabled checks whose incidents alert nobody (`routing` = `none`)
+        policies:
+          type: integer
+        policiesWithGaps:
+          type: integer
+        policiesReachingNobody:
+          type: integer
+        members:
+          type: integer
+        membersUnreached:
+          type: integer
+        checksDisabledInPeriod:
+          type: integer
+        disabledSecondsTotal:
+          type: integer
+          format: int64
+
+    MonitoringCoverageCheck:
+      type: object
+      required: [checkUid, name, type, routing, policySource, channels]
+      properties:
+        checkUid:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        routing:
+          type: string
+          enum: [paged, channel_only, none]
+        policyUid:
+          type: string
+        policyName:
+          type: string
+        policySource:
+          type: string
+          enum: [check, group, org_default, ""]
+          description: Where the effective policy comes from (same precedence as incidents); empty when none
+        channels:
+          type: array
+          description: Names of the check's channels
+          items:
+            type: string
+        reason:
+          type: string
+          enum: [no_policy, policy_reaches_nobody, policy_reaches_no_person]
+          description: Why the check is not paged
+
+    MonitoringCoveragePolicy:
+      type: object
+      required: [policyUid, name, reachesPerson, reachesAnyone, gaps, usedBy, unused]
+      properties:
+        policyUid:
+          type: string
+        name:
+          type: string
+        reachesPerson:
+          type: boolean
+          description: At least one step reaches a live member
+        reachesAnyone:
+          type: boolean
+          description: At least one step reaches a person or an enabled integration
+        gaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonitoringCoverageGap"
+        usedBy:
+          type: object
+          required: [checks, groups, orgDefault]
+          properties:
+            checks:
+              type: integer
+            groups:
+              type: integer
+            orgDefault:
+              type: boolean
+        unused:
+          type: boolean
+
+    MonitoringCoverageGap:
+      type: object
+      required: [step, kind, detail]
+      properties:
+        step:
+          type: integer
+          description: 1-based step number; 0 for a policy-wide gap
+        kind:
+          type: string
+          enum: [no_steps, empty_step, user_gone, schedule_gone, schedule_empty, schedule_not_started,
+            integration_off, severity_skips_people]
+        detail:
+          type: string
+
+    MonitoringCoverageMember:
+      type: object
+      required: [userUid, email, role, coveredBy, channels, emailFallbackOnly, unreached, hasUnusedMethods]
+      properties:
+        userUid:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        coveredBy:
+          type: string
+          enum: [org_default, some_checks, none]
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemberChannelCoverage"
+        emailFallbackOnly:
+          type: boolean
+        unreached:
+          type: boolean
+          description: No live escalation policy pages this member
+        hasUnusedMethods:
+          type: boolean
+          description: Unreached, with a working personal channel besides email
+
+    MonitoringCoverageDisabledCheck:
+      type: object
+      required: [checkUid, name, disabledSeconds, currentlyDisabled, historyTruncated, intervals]
+      properties:
+        checkUid:
+          type: string
+        name:
+          type: string
+        disabledSeconds:
+          type: integer
+          format: int64
+          description: Seconds disabled inside the period
+        currentlyDisabled:
+          type: boolean
+        historyTruncated:
+          type: boolean
+        notes:
+          type: string
+        intervals:
+          type: array
+          items:
+            type: object
+            required: [from, to, disabledBy, enabledBy]
+            properties:
+              from:
+                type: string
+                format: date-time
+                description: Clipped to the period start when the check was disabled earlier
+              to:
+                type: string
+                format: date-time
+                nullable: true
+                description: Null when still disabled at the end of the period
+              disabledBy:
+                type: string
+                description: Email of the author, or the change origin when there is no user
+              enabledBy:
+                type: string
+              startedBeforePeriod:
+                type: boolean
 
     # Invitation schemas
     CreateInvitationRequest:
