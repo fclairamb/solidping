@@ -105,6 +105,7 @@
     "org.access_review.completed": "Zugriffsprüfung abgeschlossen",
     "org.audit_log.exported": "Audit-Protokoll exportiert",
     "org.evidence_pack.generated": "Nachweispaket erstellt",
+    "org.audit_retention.changed": "Audit-Aufbewahrung geändert",
     "auth.token_misuse": "Missbrauchsversuch mit Token",
     "auth.impersonation_started": "Identitätsübernahme gestartet",
     "auth.email_changed": "E-Mail-Adresse geändert",
@@ -233,6 +234,12 @@
     "stream": {
       "link": "Diese Ereignisse in Echtzeit an Ihr SIEM senden",
       "docs": "Dokumentation lesen"
+    },
+    "retention": {
+      "kept_one": "Ereignisse werden {{count}} Tag aufbewahrt.",
+      "kept_other": "Ereignisse werden {{count}} Tage aufbewahrt.",
+      "forever": "Ereignisse werden auf diesem Server unbegrenzt aufbewahrt.",
+      "change": "Aufbewahrung ändern"
     }
   }
 }

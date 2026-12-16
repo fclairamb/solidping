@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Download, Loader2, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { useAuditEvents, useMembers, type Event } from "@/api/hooks";
+import { useAuditEvents, useMembers, useOrgSettings, type Event } from "@/api/hooks";
 import {
   EventTypeLabel,
   getEventRowStripe,
@@ -232,6 +232,7 @@ function AuditPage() {
   });
 
   const { user } = useAuth();
+  const { data: settings } = useOrgSettings(org, { enabled: !!user?.isAdmin });
   const { data: membersData } = useMembers(org);
   const members = membersData?.data ?? [];
 
@@ -507,6 +508,30 @@ function AuditPage() {
         </a>
         )
       </p>
+
+      {settings?.auditRetentionDays !== undefined && (
+        <p
+          className="text-xs text-muted-foreground sm:text-right"
+          data-testid="audit-retention-hint"
+        >
+          {settings.auditRetentionDays > 0
+            ? t("events:audit.retention.kept", { count: settings.auditRetentionDays })
+            : t("events:audit.retention.forever")}
+          {user?.isOwner && (
+            <>
+              {" "}
+              <Link
+                to="/orgs/$org/organization/settings"
+                params={{ org }}
+                className="underline underline-offset-2 hover:text-foreground"
+                data-testid="audit-retention-hint-link"
+              >
+                {t("events:audit.retention.change")}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       {error ? (
         <QueryErrorView error={error} org={org} onRetry={() => refetch()} />

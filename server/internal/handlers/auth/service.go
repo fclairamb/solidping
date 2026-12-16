@@ -654,6 +654,9 @@ type TokenInfo struct {
 	// row predates this metadata or carries none (e.g. PATs).
 	CreatedWith *TokenCreatedWith      `json:"createdWith,omitempty"`
 	Properties  map[string]interface{} `json:"properties,omitempty"`
+	// Scopes are the scopes of a PAT ("mcp", "mcp:read", "evidence:read").
+	// Absent on a full-access token.
+	Scopes []string `json:"scopes,omitempty"`
 }
 
 // TokenCreatedWith is the camelCase projection of a user_tokens row's
@@ -675,8 +678,8 @@ type CreateTokenRequest struct {
 	Name      string     `json:"name"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 	// Scopes restricts the capabilities of the token. Empty means the token
-	// inherits the user's full role (back-compat). See Claims.Scopes for the
-	// well-known values, e.g. "mcp" or "mcp:read".
+	// inherits the user's full role (back-compat). Accepted values: "mcp",
+	// "mcp:read", and "evidence:read" alone (spec 2026-12-16-33).
 	Scopes []string `json:"scopes,omitempty"`
 }
 
@@ -2027,6 +2030,7 @@ func tokenToInfo(tok *models.UserToken, orgSlug, callerRefreshUID string) TokenI
 		LastUsedAt:   tok.LastActiveAt,
 		LastActiveAt: tok.LastActiveAt,
 		ExpiresAt:    tok.ExpiresAt,
+		Scopes:       scopesFromProperties(tok.Properties),
 		// A refresh (session) or oauth_refresh (grant) row whose uid matches the
 		// caller's RefreshUID is the credential the caller is riding on. PATs
 		// never back a RefreshUID, so they can never be flagged current.
@@ -2157,15 +2161,25 @@ func (s *Service) CreatePAT(
 		return nil, err
 	}
 
+	if err = ValidatePATScopes(req.Scopes); err != nil {
+		return nil, err
+	}
+
 	// Check membership (super admins bypass)
 	if !user.SuperAdmin {
-		_, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID)
+		member, memberErr := s.db.GetMemberByUserAndOrg(ctx, userUID, org.UID)
 		if memberErr != nil {
 			if errors.Is(memberErr, sql.ErrNoRows) {
 				return nil, ErrUserNotFound
 			}
 
 			return nil, memberErr
+		}
+
+		// Every evidence route is admin-only (spec 2026-12-16-33): a token a
+		// member creates would answer 403 everywhere.
+		if IsEvidenceScopes(req.Scopes) && !member.Role.AtLeast(models.MemberRoleAdmin) {
+			return nil, ErrEvidenceTokenForbidden
 		}
 	}
 
@@ -2203,6 +2217,7 @@ func (s *Service) CreatePAT(
 			"token_name":   req.Name,
 			"token_prefix": tokenDisplayPrefix(tokenValue),
 			"scope_count":  len(req.Scopes),
+			"scopes":       auditScopes(req.Scopes),
 		})
 
 	return &CreateTokenResponse{
@@ -2212,6 +2227,17 @@ func (s *Service) CreatePAT(
 		ExpiresAt: token.ExpiresAt,
 		CreatedAt: token.CreatedAt,
 	}, nil
+}
+
+// auditScopes is the scope list of a new PAT as the audit payload stores it:
+// always a list, empty for a full-access token.
+func auditScopes(scopes []string) []any {
+	out := make([]any, 0, len(scopes))
+	for _, scope := range scopes {
+		out = append(out, scope)
+	}
+
+	return out
 }
 
 // tokenDisplayPrefix returns the leading, non-secret slice of a token value —
@@ -4671,6 +4697,9 @@ type OrgSettingsResponse struct {
 	// MembersWithoutTwoFactor counts the members who have no second factor:
 	// those the requirement blocks, or would block once turned on.
 	MembersWithoutTwoFactor int `json:"membersWithoutTwoFactor"`
+	// AuditRetentionSettings is the audit log retention (spec 2026-12-16-32),
+	// flattened into the response.
+	AuditRetentionSettings
 }
 
 // GetOrgSettings returns settings for an organization.
@@ -4740,6 +4769,7 @@ func (s *Service) GetOrgSettings(ctx context.Context, orgSlug string) (*OrgSetti
 	}
 
 	return &OrgSettingsResponse{
+		AuditRetentionSettings:           auditRetentionSettings(audit.EffectiveRetention(ctx, s.db, s.fullCfg, org.UID)),
 		RequireTwoFactor:                 twoFactor.required,
 		RequireTwoFactorEnforcedByServer: twoFactor.enforcedByServer,
 		MembersWithoutTwoFactor:          twoFactor.membersWithoutTwo,
@@ -4828,9 +4858,16 @@ type UpdateOrgSettingsRequest struct {
 	// caller's own account; turning it off is refused while the server
 	// switch enforces it. Omit to leave it unchanged.
 	RequireTwoFactor *bool `json:"requireTwoFactor"`
+	// AuditRetentionDays raises the org's audit retention (spec
+	// 2026-12-16-32): 0 removes the org value (back to the server window),
+	// otherwise above the server window and at most the server maximum.
+	// Owners only (checked by the handler). Omit to leave it unchanged.
+	AuditRetentionDays *int `json:"auditRetentionDays"`
 }
 
 // UpdateOrgSettings updates settings for an organization.
+//
+//nolint:gocritic // req by value: value semantics keep the many call sites simple.
 func (s *Service) UpdateOrgSettings(
 	ctx context.Context, orgSlug string, req UpdateOrgSettingsRequest,
 ) (*OrgSettingsResponse, error) {
@@ -4872,7 +4909,7 @@ func (s *Service) UpdateOrgSettings(
 		}
 	}
 
-	if updateErr := s.updateOrgParameters(ctx, org.UID, &req, embedOrigins); updateErr != nil {
+	if updateErr := s.updateOrgParameters(ctx, org, &req, embedOrigins); updateErr != nil {
 		return nil, updateErr
 	}
 
@@ -4895,6 +4932,10 @@ func (s *Service) UpdateOrgSettings(
 // range and enum fields, then the two-factor requirement.
 func (s *Service) validateOrgSettings(ctx context.Context, req *UpdateOrgSettingsRequest) error {
 	if err := validateOrgSettingsEnums(req); err != nil {
+		return err
+	}
+
+	if err := s.validateAuditRetention(ctx, req.AuditRetentionDays); err != nil {
 		return err
 	}
 
@@ -4921,6 +4962,8 @@ func validateOrgSettingsEnums(req *UpdateOrgSettingsRequest) error {
 // that decides who may auto-join the org, and session_max_duration is a
 // security control — knowing they were touched, by whom and when is the audit
 // fact; reconstructing them is what GetOrgSettings is for.
+//
+//nolint:gocritic // req by value, like UpdateOrgSettings.
 func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 	var changed []string
 
@@ -4963,8 +5006,10 @@ func orgSettingsChangedFields(req UpdateOrgSettingsRequest) []string {
 // traceroute default, the embed allowlist (already normalized) and the
 // reminder interval (already range-checked).
 func (s *Service) updateOrgParameters(
-	ctx context.Context, orgUID string, req *UpdateOrgSettingsRequest, embedOrigins []string,
+	ctx context.Context, org *models.Organization, req *UpdateOrgSettingsRequest, embedOrigins []string,
 ) error {
+	orgUID := org.UID
+
 	if req.TracerouteOnFailure != nil {
 		if err := s.db.SetOrgParameter(
 			ctx, orgUID, models.ParamKeyTracerouteEnabled, *req.TracerouteOnFailure, false,
@@ -4997,6 +5042,10 @@ func (s *Service) updateOrgParameters(
 		if err := sealing.SetBrowserSealingMode(ctx, s.db, orgUID, *req.BrowserSealingMode); err != nil {
 			return fmt.Errorf("set browser sealing mode: %w", err)
 		}
+	}
+
+	if req.AuditRetentionDays != nil {
+		return s.updateAuditRetention(ctx, org, *req.AuditRetentionDays)
 	}
 
 	return nil
@@ -5071,6 +5120,19 @@ func (s *Service) updateSessionMaxDuration(ctx context.Context, orgUID string, s
 	}
 
 	return s.db.SetOrgParameter(ctx, orgUID, string(systemconfig.KeySessionMaxDuration), seconds, false)
+}
+
+// PATScopes returns the scopes stored on a PAT row (empty for a full-access
+// token). The evidence API lists the organization's evidence tokens with it.
+func PATScopes(token *models.UserToken) []string {
+	return scopesFromProperties(token.Properties)
+}
+
+// PATName returns the name a PAT was created with.
+func PATName(token *models.UserToken) string {
+	name, _ := token.Properties[keyName].(string)
+
+	return name
 }
 
 // scopesFromProperties extracts the scopes list previously stored on a

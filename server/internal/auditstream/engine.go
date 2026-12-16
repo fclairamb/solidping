@@ -85,8 +85,13 @@ type Engine struct {
 	Guard    *egress.Guard
 	Config   *config.Config
 	Logger   *slog.Logger
-	// RetentionDays is the audit retention (0 keeps forever).
+	// RetentionDays is the server audit retention (0 keeps forever), the
+	// horizon of the server-wide streams.
 	RetentionDays int
+	// OrgRetentionDays resolves the retention of one organization (spec
+	// 2026-12-16-32), the horizon of that organization's streams. Nil uses
+	// RetentionDays.
+	OrgRetentionDays func(ctx context.Context, orgUID string) int
 	// UpdateChannel persists an integration a sink changed. May be nil.
 	UpdateChannel func(ctx context.Context, channel *models.Integration) error
 	// Now is the clock; time.Now when nil.
@@ -555,6 +560,16 @@ func (r *run) deleteStream(ctx context.Context) {
 	r.deleted = true
 }
 
+// streamRetentionDays is the retention that deleted the stream's events: its
+// organization's for an organization stream, the server's otherwise.
+func (e *Engine) streamRetentionDays(ctx context.Context, stream *models.AuditStream) int {
+	if e.OrgRetentionDays != nil && stream.OrganizationUID != nil {
+		return e.OrgRetentionDays(ctx, *stream.OrganizationUID)
+	}
+
+	return e.RetentionDays
+}
+
 // applyRetention moves a cursor that fell behind the audit retention horizon:
 // those events were deleted before they could be delivered. It records one
 // integration.audit_stream.skipped, which the stream then delivers.
@@ -562,12 +577,13 @@ func (r *run) applyRetention(ctx context.Context) {
 	eng := r.engine
 	stream := r.stream
 
-	if eng.RetentionDays <= 0 {
+	retentionDays := eng.streamRetentionDays(ctx, stream)
+	if retentionDays <= 0 {
 		return
 	}
 
 	now := eng.now()
-	horizon := now.Add(-time.Duration(eng.RetentionDays) * 24 * time.Hour)
+	horizon := now.Add(-time.Duration(retentionDays) * 24 * time.Hour)
 
 	if !stream.CursorAt.Before(horizon.Add(-retentionSlack)) {
 		return

@@ -105,6 +105,7 @@
     "org.access_review.completed": "访问审查已完成",
     "org.audit_log.exported": "审计日志已导出",
     "org.evidence_pack.generated": "证据包已生成",
+    "org.audit_retention.changed": "审计保留期已更改",
     "auth.token_misuse": "令牌滥用尝试",
     "auth.impersonation_started": "开始以其他用户身份查看",
     "auth.email_changed": "邮箱更改",
@@ -233,6 +234,12 @@
     "stream": {
       "link": "将这些事件实时发送到您的 SIEM",
       "docs": "查看文档"
+    },
+    "retention": {
+      "kept_one": "事件保留 {{count}} 天。",
+      "kept_other": "事件保留 {{count}} 天。",
+      "forever": "此服务器永久保留事件。",
+      "change": "更改保留期"
     }
   }
 }

@@ -296,6 +296,7 @@ func manualReaderAuditEnvVars() []string {
 		// cannot reach any of them (see AuditConfig).
 		"SP_AUDIT_CAPTURE_IP",
 		"SP_AUDIT_RETENTION_DAYS",
+		EnvAuditRetentionMaxDays,
 		"SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES",
 		"SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR",
 		// applyAuditSyslogEnv: the multi-word SP_AUDIT_SYSLOG_* keys.

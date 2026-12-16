@@ -281,6 +281,8 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "account:security.passkeys.title": ["de"], // "Passkeys"
   "account:security.totp.status": ["de", "pt-BR"], // "Status"
   "account:profile.name": ["de"], // "Name"
+  "account:tokens.typeColumn": ["fr"], // "Type"
+  "org:compliance.evidenceApi.name": ["de"], // "Name"
   "account:tokens.expiration": ["fr"], // "Expiration"
   "account:sessions.title": ["fr"], // "Sessions"
   "account:sessions.methodPasskey": ["de"], // "Passkey"

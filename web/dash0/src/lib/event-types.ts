@@ -104,6 +104,7 @@ export const ALL_EVENT_TYPES = [
   "org.access_review.completed",
   "org.audit_log.exported",
   "org.evidence_pack.generated",
+  "org.audit_retention.changed",
 
   "auth.login_succeeded",
   "auth.login_failed",

@@ -352,6 +352,11 @@ const (
 	EventTypeOrgTwoFactorRequirementEnabled EventType = "org.two_factor_requirement.enabled"
 	// EventTypeOrgTwoFactorRequirementDisabled records it being turned off.
 	EventTypeOrgTwoFactorRequirementDisabled EventType = "org.two_factor_requirement.disabled"
+	// EventTypeOrgAuditRetentionChanged records an owner changing the org's
+	// audit retention (spec 2026-12-16-32). Payload: from_days, to_days (the
+	// effective retention before and after) and source (organization or
+	// server, after the change).
+	EventTypeOrgAuditRetentionChanged EventType = "org.audit_retention.changed"
 	// EventTypeOrgAccessReviewCompleted records an admin marking the periodic
 	// access review done (spec 2026-12-13-11). Payload: reviewerUid,
 	// memberCount, membersWithoutTwoFactor, activeTokens and the optional note.

@@ -1870,6 +1870,14 @@ type AuditConfig struct {
 	// tier; only an absent or unparseable value falls through. Load defaults
 	// this field to 365, so a 0 here is always deliberate.
 	RetentionDays int `koanf:"retention_days"`
+	// RetentionMaxDays is the highest audit retention an organization owner may
+	// set for their organization (spec 2026-12-16-32). Default 1095 (3 years).
+	// A value below the server window reads as equal to it: nothing can be
+	// raised. SP_AUDIT_RETENTION_MAX_DAYS.
+	//
+	// Resolved at read time like RetentionDays: env → global DB parameter
+	// (audit.retention_max_days) → this koanf value → default.
+	RetentionMaxDays int `koanf:"retention_max_days"`
 	// FailedLoginFoldWindowMinutes is how long repeated failed logins from the
 	// same (org, email, IP) fold into a single event. Default 10.
 	FailedLoginFoldWindowMinutes int `koanf:"failed_login_fold_window_minutes"`
@@ -2826,6 +2834,7 @@ func Load() (*Config, error) {
 		Audit: AuditConfig{
 			CaptureIP:                    true,
 			RetentionDays:                DefaultAuditRetentionDays,
+			RetentionMaxDays:             DefaultAuditRetentionMaxDays,
 			FailedLoginFoldWindowMinutes: DefaultAuditFailedLoginFoldWindowMinutes,
 			FailedLoginMaxPerOrgPerHour:  DefaultAuditFailedLoginMaxPerOrgPerHour,
 		},
@@ -3826,6 +3835,9 @@ func applySchedulingEnv(cfg *SchedulingConfig) {
 const (
 	// DefaultAuditRetentionDays is one year of audit history.
 	DefaultAuditRetentionDays = 365
+	// DefaultAuditRetentionMaxDays is the highest retention an organization may
+	// set by default: three years (spec 2026-12-16-32).
+	DefaultAuditRetentionMaxDays = 1095
 	// DefaultDemoOrgSlug is the slug of the shared public-demo organization.
 	DefaultDemoOrgSlug = "demo"
 	// DefaultDemoEmail is the shared public-demo account.
@@ -3844,6 +3856,9 @@ const (
 	// newly created auth.login_failed events.
 	DefaultAuditFailedLoginMaxPerOrgPerHour = 60
 )
+
+// EnvAuditRetentionMaxDays overrides AuditConfig.RetentionMaxDays.
+const EnvAuditRetentionMaxDays = "SP_AUDIT_RETENTION_MAX_DAYS"
 
 // applyAuditEnv reads the multi-word SP_AUDIT_* knobs koanf's env loader cannot
 // bind (it would map SP_AUDIT_CAPTURE_IP to audit.capture.ip and miss the
@@ -3871,6 +3886,15 @@ func applyAuditEnv(cfg *AuditConfig) {
 		} else {
 			slog.Warn("Ignoring unparseable SP_AUDIT_RETENTION_DAYS; keeping current setting",
 				"value", v, "retentionDays", cfg.RetentionDays)
+		}
+	}
+
+	if v := strings.TrimSpace(os.Getenv(EnvAuditRetentionMaxDays)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			cfg.RetentionMaxDays = n
+		} else {
+			slog.Warn("Ignoring unparseable "+EnvAuditRetentionMaxDays+"; keeping current setting",
+				"value", v, "retentionMaxDays", cfg.RetentionMaxDays)
 		}
 	}
 

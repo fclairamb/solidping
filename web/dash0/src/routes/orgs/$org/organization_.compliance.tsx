@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, Download, FileArchive, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, FileArchive, Loader2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PermissionDenied } from "@/components/shared/error-views";
 import { useAuth } from "@/contexts/AuthContext";
-import { downloadEvidencePack } from "@/api/hooks";
+import { downloadEvidencePack, useOrgSettings } from "@/api/hooks";
+import { periodCovered, retentionHorizon } from "@/lib/audit-retention";
+import { MonitoringCoverageCard } from "@/components/compliance/monitoring-coverage";
+import { EvidenceApiCard } from "@/components/compliance/evidence-api";
 import {
   customRange,
   isValidRange,
@@ -48,6 +51,12 @@ function CompliancePage() {
     [preset, customFrom, customLast],
   );
   const valid = isValidRange(range);
+  const { data: settings } = useOrgSettings(org, { enabled: !!user?.isAdmin });
+  // Part of the period's audit log may already be deleted (spec 2026-12-16-32):
+  // the pack would say so in its README, the page says it before generating.
+  const retentionDays = settings?.auditRetentionDays ?? 0;
+  const auditLogComplete = !valid || periodCovered(range.from, retentionDays, new Date());
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   if (isLoading) {
     return null;
@@ -60,7 +69,6 @@ function CompliancePage() {
   const download = async () => {
     setDownloading(true);
     try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
       await downloadEvidencePack(org, range, timezone);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("compliance.downloadFailed"));
@@ -81,15 +89,8 @@ function CompliancePage() {
         {t("layout.title")}
       </Link>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileArchive className="h-5 w-5" />
-            {t("compliance.title")}
-          </CardTitle>
-          <CardDescription>{t("compliance.subtitle")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
+      <Card data-testid="compliance-period-card">
+        <CardContent className="pt-[var(--card-pad,1.5rem)]">
           <div className="space-y-2">
             <div className="text-sm font-medium">{t("compliance.period")}</div>
             <div className="flex flex-wrap gap-2" data-testid="compliance-presets">
@@ -139,7 +140,18 @@ function CompliancePage() {
               </p>
             )}
           </div>
+        </CardContent>
+      </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileArchive className="h-5 w-5" />
+            {t("compliance.title")}
+          </CardTitle>
+          <CardDescription>{t("compliance.subtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
           <Button
             onClick={() => void download()}
             disabled={!valid || downloading}
@@ -154,6 +166,18 @@ function CompliancePage() {
             {downloading ? t("compliance.downloading") : t("compliance.download")}
           </Button>
 
+          {!auditLogComplete && (
+            <p
+              className="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-400"
+              data-testid="compliance-retention-warning"
+            >
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              {t("compliance.retentionWarning", {
+                days: retentionDays,
+                date: retentionHorizon(retentionDays, new Date())?.toLocaleDateString() ?? "",
+              })}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">{t("compliance.snapshotNote")}</p>
 
           <div className="space-y-2">
@@ -175,6 +199,10 @@ function CompliancePage() {
           </div>
         </CardContent>
       </Card>
+
+      <MonitoringCoverageCard org={org} range={range} valid={valid} timezone={timezone} />
+
+      <EvidenceApiCard org={org} />
     </div>
   );
 }

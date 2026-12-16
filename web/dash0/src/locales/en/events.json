@@ -105,6 +105,7 @@
     "org.access_review.completed": "Access Review Completed",
     "org.audit_log.exported": "Audit Log Exported",
     "org.evidence_pack.generated": "Evidence Pack Generated",
+    "org.audit_retention.changed": "Audit Retention Changed",
     "auth.token_misuse": "Token Misuse Attempt",
     "auth.impersonation_started": "Impersonation Started",
     "auth.email_changed": "Email Changed",
@@ -233,6 +234,12 @@
     "stream": {
       "link": "Send these events to your SIEM as they happen",
       "docs": "read the docs"
+    },
+    "retention": {
+      "kept_one": "Events are kept {{count}} day.",
+      "kept_other": "Events are kept {{count}} days.",
+      "forever": "Events are kept for ever on this server.",
+      "change": "Change the retention"
     }
   }
 }

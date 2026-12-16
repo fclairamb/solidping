@@ -9,6 +9,8 @@ SolidPing enregistre qui a fait quoi, quand, et depuis où — connexions, chang
 tokens d'API et chaque modification de configuration — dans une seule piste append-only limitée à
 l'organisation. C'est la réponse aux questions qu'un évaluateur ISO 27001 ou SOC 2 pose, et aux
 plus urgentes que vous vous posez à 3 h du matin (« qui a modifié cette politique d'escalade ? »).
+[Utiliser SolidPing pour ISO 27001 et SOC 2](../guides/iso-27001-soc-2.md) liste les mesures
+pour lesquelles il apporte une preuve.
 
 Retrouvez-le dans le tableau de bord sous **Organization → Audit**. Il n'est visible que des
 **admins et propriétaires** de l'organisation.
@@ -26,7 +28,7 @@ Retrouvez-le dans le tableau de bord sous **Organization → Audit**. Il n'est v
 | Pages de statut | créées, mises à jour, supprimées |
 | Fenêtres de maintenance | créées, mises à jour, supprimées |
 | Config as code | apply, avec les compteurs créés/mis à jour/supprimés |
-| Organisation | paramètres mis à jour ; export du journal d'audit (`org.audit_log.exported`) |
+| Organisation | paramètres mis à jour ; export du journal d'audit (`org.audit_log.exported`) ; rétention du journal d'audit modifiée (`org.audit_retention.changed`, avec le nombre de jours avant et après) |
 | Agents de localisation privée | connectés, déconnectés (avec la raison : ping timeout, révoqué, arrêt du serveur, erreur) |
 | Contrôles & incidents | les événements de cycle de vie préexistants des contrôles et incidents, et les réinitialisations d'historique (`check.history_reset`, avec les dates demandée et effective) |
 
@@ -96,6 +98,7 @@ Une tentative de connexion qui ne peut être rattachée à aucune organisation n
 |---|---|---|
 | Capture des adresses IP des clients | `SP_AUDIT_CAPTURE_IP` | `true` |
 | Fenêtre de rétention, en jours | `SP_AUDIT_RETENTION_DAYS` | `365` |
+| Rétention la plus longue qu'une organisation peut choisir, en jours | `SP_AUDIT_RETENTION_MAX_DAYS` | `1095` |
 | Fenêtre de regroupement des connexions échouées, en minutes | `SP_AUDIT_FAILED_LOGIN_FOLD_WINDOW_MINUTES` | `10` |
 | Connexions échouées enregistrées par organisation et par heure | `SP_AUDIT_FAILED_LOGIN_MAX_PER_ORG_PER_HOUR` | `60` |
 
@@ -108,6 +111,39 @@ Définir `SP_AUDIT_RETENTION_DAYS=0` (ou toute valeur négative) conserve tout i
 est ce que vous voulez sous une mise sous séquestre juridique. Cela fonctionne de la même manière
 pour le paramètre système global `audit.retention_days`. Une valeur qui n'est pas un entier est
 ignorée avec un avertissement.
+
+### Conserver plus longtemps le journal d'audit de votre organisation {#keeping-your-organizations-audit-log-longer}
+
+*Depuis la v0.70.*
+
+Un propriétaire peut conserver les événements d'audit de son organisation plus longtemps que la
+fenêtre du serveur : **Organisation → Paramètres → Rétention du journal d'audit**, ou `PATCH
+/api/v1/orgs/:org/settings` avec `auditRetentionDays`. La valeur doit être supérieure à la fenêtre
+du serveur et au plus égale au maximum du serveur (`SP_AUDIT_RETENTION_MAX_DAYS`, ou le paramètre
+système `audit.retention_max_days`, 1095 jours par défaut ; un maximum inférieur à la fenêtre
+signifie que rien ne peut être allongé). `0` revient à la fenêtre du serveur. Les administrateurs
+voient la valeur mais ne peuvent pas la modifier, et l'API des paramètres d'organisation ne peut pas
+l'atteindre non plus.
+
+- La rétention peut seulement être **allongée** au-delà de la fenêtre du serveur, jamais raccourcie
+  en dessous.
+- L'allonger ne fait **pas** revenir les événements déjà supprimés : cela arrête seulement les
+  suppressions suivantes.
+- La raccourcir de nouveau rend les événements plus anciens supprimables au prochain nettoyage
+  quotidien, ce qui est irréversible. Le tableau de bord demande une confirmation et affiche la date
+  avant laquelle les événements seront supprimés.
+- Quand le serveur conserve tout (`SP_AUDIT_RETENTION_DAYS=0`), le réglage n'est pas proposé. Si
+  l'opérateur abaisse le maximum plus tard, une valeur enregistrée au-dessus est lue comme le
+  maximum.
+- Chaque modification est enregistrée comme `org.audit_retention.changed`.
+
+La page Audit indique combien de temps vos événements sont conservés.
+
+**Préparer un audit SOC 2 Type II ou ISO 27001 :** allongez la rétention au début de la fenêtre
+d'observation, pas à la fin. Une fenêtre d'observation de douze mois auditée quelques mois plus tard
+demande plus que les 365 jours par défaut ; allongée une fois la fenêtre close, les premiers mois
+ont déjà disparu. Le [dossier de preuves](./evidence-pack.md) indique la rétention dans son manifeste
+et prévient quand une partie de la période a déjà été supprimée.
 
 ## Le lire via l'API {#reading-it-through-the-api}
 
@@ -130,6 +166,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 Les événements d'authentification, les adresses IP et les user agents ne sont renvoyés qu'aux
 admins et propriétaires de l'organisation — la même règle que suit le tableau de bord, appliquée
 côté serveur.
+
+Un collecteur de conformité peut lire le journal d'audit et son export avec un
+[jeton de preuves](./evidence-api.md) en lecture seule, qui n'atteint rien d'autre.
 
 ## Exporter pour un audit {#exporting-for-an-audit}
 

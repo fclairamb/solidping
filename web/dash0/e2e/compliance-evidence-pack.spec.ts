@@ -76,7 +76,7 @@ test.describe("Organization > compliance evidence pack", () => {
     await page.waitForURL(new RegExp(`/orgs/${slug}/organization/compliance`));
 
     // Last quarter by default, one line per file, and the presets move the range.
-    await expect(page.getByTestId("compliance-file")).toHaveCount(10);
+    await expect(page.getByTestId("compliance-file")).toHaveCount(11);
     const quarterRange = await page.getByTestId("compliance-range").innerText();
     await page.getByTestId("compliance-preset-lastYear").click();
     await expect(page.getByTestId("compliance-range")).not.toHaveText(quarterRange);
@@ -118,6 +118,7 @@ test.describe("Organization > compliance evidence pack", () => {
       "changes.csv",
       "inventory.csv",
       "access-review.csv",
+      "coverage.csv",
       "manifest.json",
     ]) {
       expect(names).toContain(name);

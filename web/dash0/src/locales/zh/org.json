@@ -147,6 +147,24 @@
       "private": "私有",
       "offline": "离线",
       "existingChecks": "现有监控项保留其区域：请在各个监控项中修改。"
+    },
+    "auditRetention": {
+      "title": "审计日志保留期",
+      "description": "服务器保留审计事件 {{days}} 天。您可以将自己的事件保留更久，最多 {{max}} 天。",
+      "forever": "此服务器永久保留审计事件。",
+      "fixed": "此服务器不允许更长的保留期。审计事件保留 {{days}} 天。",
+      "current_one": "此组织的审计事件保留 {{count}} 天。",
+      "current_other": "此组织的审计事件保留 {{count}} 天。",
+      "ownerOnly": "只有所有者可以更改审计日志保留期。",
+      "label": "保留天数",
+      "years_one": "{{count}} 年",
+      "years_other": "{{count}} 年",
+      "range": "介于 {{min}} 和 {{max}} 天之间。延长保留期不会恢复已删除的事件。",
+      "save": "保存保留期",
+      "confirmTitle": "删除较早的审计事件？",
+      "confirmDescription": "缩短保留期后，{{date}} 之前的审计事件将在下一次每日清理时被删除。此操作无法撤销。",
+      "cancel": "取消",
+      "confirm": "缩短保留期"
     }
   },
   "usage": {
@@ -783,7 +801,79 @@
       "changes": "检查版本及其来源，以及维护窗口。",
       "inventory": "当前的检查：不含凭据的目标、间隔、区域、标签、告警路由。",
       "accessReview": "当前的访问审查，以及上次完成审查的日期和作者。",
+      "coverage": "监控覆盖：每个已启用检查的告警路由、每个升级策略的缺口、没有任何策略能触达的成员（当前状态），以及该期间内被停用的检查。",
       "manifest": "时间段、作者、产品版本以及每个文件的 SHA-256。"
+    },
+    "coverage": {
+      "title": "监控覆盖",
+      "subtitle": "哪些检查不会提醒任何人。路由、升级策略和成员为当前状态；已禁用的检查覆盖所选时段。",
+      "downloadCsv": "下载 CSV",
+      "loadFailed": "无法加载监控覆盖报告。",
+      "allClear": "每个已启用的检查都能联系到一个人，每个升级策略都有可呼叫的人。",
+      "tiles": {
+        "unrouted": "不提醒任何人的检查",
+        "unroutedSub": "共 {{total}} 个已启用检查",
+        "policies": "存在缺口的策略",
+        "policiesSub": "共 {{total}} 个升级策略",
+        "members": "没有策略能联系到的成员",
+        "membersSub": "共 {{total}} 名成员",
+        "disabled": "时段内被禁用的检查",
+        "disabledSub": "共停用 {{duration}}"
+      },
+      "noPolicy": {
+        "title": "该组织没有任何升级策略",
+        "body": "因此它的检查不会呼叫任何人。",
+        "link": "创建升级策略"
+      },
+      "lists": {
+        "unrouted": "不提醒任何人的检查",
+        "channelOnly": "只发到频道的检查",
+        "channelOnlyHelp": "频道会收到通知，但不会呼叫任何人。",
+        "policies": "升级策略的缺口",
+        "members": "没有策略能联系到的成员",
+        "disabled": "时段内被禁用的检查",
+        "empty": "没有需要关注的问题。"
+      },
+      "showAll": "显示全部（{{total}}）",
+      "channels": "频道：{{channels}}",
+      "unused": "未使用",
+      "timeOff": "停用 {{duration}}",
+      "stillDisabled": "仍处于禁用状态",
+      "untilEnd": "时段结束",
+      "disabledBy": "由 {{actor}} 禁用",
+      "enabledBy": "由 {{actor}} 启用",
+      "disabledBeforePeriod": "在时段开始前已禁用",
+      "historyTruncated": "{{date}} 之前的历史不可用",
+      "reason": {
+        "no_policy": "没有升级策略",
+        "policy_reaches_nobody": "其策略联系不到任何人：{{policy}}",
+        "policy_reaches_no_person": "其策略只能联系到频道，联系不到任何人：{{policy}}"
+      },
+      "gaps": {
+        "no_steps": "该策略没有任何步骤",
+        "empty_step": "第 {{step}} 步没有目标",
+        "user_gone": "第 {{step}} 步指向已删除或已离开组织的用户",
+        "schedule_gone": "第 {{step}} 步指向已删除的排班",
+        "schedule_empty": "第 {{step}} 步指向没有成员的排班",
+        "schedule_not_started": "第 {{step}} 步指向尚未开始的排班",
+        "integration_off": "第 {{step}} 步指向已删除或已禁用的连接",
+        "severity_skips_people": "第 {{step}} 步跳过了人员：其严重级别没有个人渠道"
+      }
+    },
+    "retentionWarning": "此期间的部分审计日志已被删除：审计事件保留 {{days}} 天，{{date}} 之前的内容已不存在。证据包中会注明这一点。",
+    "evidenceApi": {
+      "title": "自动收集证据",
+      "description": "只读证据令牌让脚本或合规平台以 JSON 读取本组织的证据：检查、事件、变更、可用性、访问审查和审计日志。它不读取其他任何内容，只要其创建者是本组织的管理员就有效。",
+      "createToken": "创建证据令牌",
+      "docs": "证据 API 文档",
+      "name": "名称",
+      "owner": "所有者",
+      "created": "创建时间",
+      "lastUsed": "最近使用",
+      "expires": "过期时间",
+      "never": "从未",
+      "noExpiry": "永不过期",
+      "none": "还没有证据令牌。"
     }
   }
 }

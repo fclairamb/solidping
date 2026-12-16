@@ -5186,6 +5186,68 @@ func (s *Service) DeleteEventsBefore(ctx context.Context, before time.Time, limi
 	return res.RowsAffected()
 }
 
+// DeleteOrgEventsBefore hard-deletes up to limit events of one organization
+// created before the cutoff (spec 2026-12-16-32: an organization that raised
+// its audit retention is swept at its own horizon).
+func (s *Service) DeleteOrgEventsBefore(
+	ctx context.Context, orgUID string, before time.Time, limit int,
+) (int64, error) {
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("organization_uid = ?", orgUID).
+				Where("created_at < ?", before).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// DeleteEventsBeforeExcludingOrgs is DeleteEventsBefore for every organization
+// but the excluded ones. With no exclusion it is exactly DeleteEventsBefore,
+// on the created_at index.
+func (s *Service) DeleteEventsBeforeExcludingOrgs(
+	ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+) (int64, error) {
+	if len(excludedOrgUIDs) == 0 {
+		return s.DeleteEventsBefore(ctx, before, limit)
+	}
+
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	res, err := s.db.NewDelete().
+		Model((*models.Event)(nil)).
+		Where("uid IN (?)",
+			s.db.NewSelect().
+				Model((*models.Event)(nil)).
+				Column("uid").
+				Where("created_at < ?", before).
+				Where("organization_uid NOT IN (?)", bun.List(excludedOrgUIDs)).
+				Order("created_at ASC").
+				Limit(limit),
+		).
+		Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
 // GetStateEntry retrieves a state entry by organization and key.
 func (s *Service) GetStateEntry(ctx context.Context, orgUID *string, key string) (*models.StateEntry, error) {
 	entry := new(models.StateEntry)
@@ -9480,6 +9542,17 @@ func (s *Service) GetCheckVersion(ctx context.Context, checkUID string, version 
 
 func (s *Service) GetLatestAppliedCheckVersion(ctx context.Context, checkUID string) (*models.CheckVersion, error) {
 	return db.LatestAppliedCheckVersion(ctx, s.db, checkUID)
+}
+
+func (s *Service) ListCheckVersionsForPeriod(
+	ctx context.Context, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	return db.ListCheckVersionsForPeriod(ctx, s.db, orgUID, from, until)
+}
+
+// ListCheckChannelLinks returns every check-channel link of the org.
+func (s *Service) ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error) {
+	return db.ListCheckChannelLinks(ctx, s.db, orgUID)
 }
 
 func (s *Service) CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error {

@@ -203,6 +203,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   "org.audit_log.exported": { emoji: "📤", tone: TONE_SLATE },
   // An admin downloaded the evidence pack of a period (spec 2026-12-13-12).
   "org.evidence_pack.generated": { emoji: "🗂️", tone: TONE_SLATE },
+  // An owner changed the audit log retention (spec 2026-12-16-32).
+  "org.audit_retention.changed": { emoji: "🗄️", tone: TONE_SLATE },
 };
 
 // CONFIG_EVENT_FAMILIES are the audit families that describe a configuration
@@ -461,6 +463,7 @@ export const EVENT_TYPE_MARKS: Record<string, EventMark> = {
   "org.access_review.completed": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.audit_log.exported": { icon: ShieldCheck, tone: MARK_QUIET },
   "org.evidence_pack.generated": { icon: ShieldCheck, tone: MARK_QUIET },
+  "org.audit_retention.changed": { icon: ShieldCheck, tone: MARK_QUIET },
 };
 
 export function getEventMark(eventType?: string): EventMark {

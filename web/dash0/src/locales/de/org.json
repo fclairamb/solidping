@@ -147,6 +147,24 @@
       "private": "Privat",
       "offline": "Offline",
       "existingChecks": "Bestehende Checks behalten ihre Regionen: ändern Sie diese am jeweiligen Check."
+    },
+    "auditRetention": {
+      "title": "Aufbewahrung des Audit-Logs",
+      "description": "Der Server bewahrt Audit-Ereignisse {{days}} Tage auf. Sie können Ihre länger aufbewahren, bis zu {{max}} Tage.",
+      "forever": "Audit-Ereignisse werden auf diesem Server unbegrenzt aufbewahrt.",
+      "fixed": "Dieser Server erlaubt keine längere Aufbewahrung. Audit-Ereignisse werden {{days}} Tage aufbewahrt.",
+      "current_one": "Audit-Ereignisse dieser Organisation werden {{count}} Tag aufbewahrt.",
+      "current_other": "Audit-Ereignisse dieser Organisation werden {{count}} Tage aufbewahrt.",
+      "ownerOnly": "Nur ein Eigentümer kann die Aufbewahrung des Audit-Logs ändern.",
+      "label": "Aufbewahrung in Tagen",
+      "years_one": "{{count}} Jahr",
+      "years_other": "{{count}} Jahre",
+      "range": "Zwischen {{min}} und {{max}} Tagen. Eine Erhöhung bringt bereits gelöschte Ereignisse nicht zurück.",
+      "save": "Aufbewahrung speichern",
+      "confirmTitle": "Ältere Audit-Ereignisse löschen?",
+      "confirmDescription": "Mit der kürzeren Aufbewahrung werden Audit-Ereignisse vor dem {{date}} bei der nächsten täglichen Bereinigung gelöscht. Das lässt sich nicht rückgängig machen.",
+      "cancel": "Abbrechen",
+      "confirm": "Aufbewahrung verkürzen"
     }
   },
   "usage": {
@@ -783,7 +801,79 @@
       "changes": "Check-Versionen mit Herkunft und Wartungsfenster.",
       "inventory": "Die Checks wie sie jetzt sind: Ziel ohne Zugangsdaten, Intervall, Regionen, Labels, Alarm-Routing.",
       "accessReview": "Die Zugriffsprüfung wie sie jetzt ist, mit Datum und Autor der letzten abgeschlossenen Prüfung.",
+      "coverage": "Überwachungsabdeckung: wie jeder aktive Check geroutet wird, die Lücken jeder Eskalationsrichtlinie und die Mitglieder, die keine Richtlinie erreicht (Stand jetzt), sowie die im Zeitraum deaktivierten Checks.",
       "manifest": "Zeitraum, Autor, Produktversion und SHA-256 jeder Datei."
+    },
+    "coverage": {
+      "title": "Überwachungsabdeckung",
+      "subtitle": "Welche Checks niemanden alarmieren würden. Routing, Eskalationsrichtlinien und Mitglieder zeigen den aktuellen Stand; deaktivierte Checks decken den Zeitraum ab.",
+      "downloadCsv": "CSV herunterladen",
+      "loadFailed": "Der Abdeckungsbericht konnte nicht geladen werden.",
+      "allClear": "Jeder aktive Check erreicht eine Person, und jede Eskalationsrichtlinie hat jemanden, den sie benachrichtigen kann.",
+      "tiles": {
+        "unrouted": "Checks, die niemanden alarmieren",
+        "unroutedSub": "von {{total}} aktiven Checks",
+        "policies": "Richtlinien mit Lücken",
+        "policiesSub": "von {{total}} Eskalationsrichtlinien",
+        "members": "Mitglieder, die keine Richtlinie erreicht",
+        "membersSub": "von {{total}} Mitgliedern",
+        "disabled": "Im Zeitraum deaktivierte Checks",
+        "disabledSub": "insgesamt {{duration}} aus"
+      },
+      "noPolicy": {
+        "title": "Diese Organisation hat keine Eskalationsrichtlinie",
+        "body": "Daher benachrichtigt keiner ihrer Checks jemanden.",
+        "link": "Eskalationsrichtlinie erstellen"
+      },
+      "lists": {
+        "unrouted": "Checks, die niemanden alarmieren",
+        "channelOnly": "Checks, die nur in einen Kanal posten",
+        "channelOnlyHelp": "Ein Kanal wird informiert, niemand wird benachrichtigt.",
+        "policies": "Lücken der Eskalationsrichtlinien",
+        "members": "Mitglieder, die keine Richtlinie erreicht",
+        "disabled": "Im Zeitraum deaktivierte Checks",
+        "empty": "Nichts zu melden."
+      },
+      "showAll": "Alle anzeigen ({{total}})",
+      "channels": "Kanäle: {{channels}}",
+      "unused": "Unbenutzt",
+      "timeOff": "{{duration}} aus",
+      "stillDisabled": "Noch deaktiviert",
+      "untilEnd": "Ende des Zeitraums",
+      "disabledBy": "deaktiviert von {{actor}}",
+      "enabledBy": "aktiviert von {{actor}}",
+      "disabledBeforePeriod": "vor dem Zeitraum deaktiviert",
+      "historyTruncated": "Der Verlauf vor dem {{date}} ist nicht verfügbar",
+      "reason": {
+        "no_policy": "Keine Eskalationsrichtlinie",
+        "policy_reaches_nobody": "Ihre Richtlinie erreicht niemanden: {{policy}}",
+        "policy_reaches_no_person": "Ihre Richtlinie erreicht nur einen Kanal, keine Person: {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "Die Richtlinie hat keinen Schritt",
+        "empty_step": "Schritt {{step}} hat kein Ziel",
+        "user_gone": "Schritt {{step}} zielt auf einen gelöschten oder ausgetretenen Benutzer",
+        "schedule_gone": "Schritt {{step}} zielt auf einen gelöschten Dienstplan",
+        "schedule_empty": "Schritt {{step}} zielt auf einen Dienstplan ohne Mitglieder",
+        "schedule_not_started": "Schritt {{step}} zielt auf einen Dienstplan, der noch nicht begonnen hat",
+        "integration_off": "Schritt {{step}} zielt auf eine gelöschte oder deaktivierte Verbindung",
+        "severity_skips_people": "Schritt {{step}} überspringt seine Personen: sein Schweregrad hat keinen persönlichen Kanal"
+      }
+    },
+    "retentionWarning": "Ein Teil des Audit-Logs dieses Zeitraums wurde bereits gelöscht: Audit-Ereignisse werden {{days}} Tage aufbewahrt, nichts vor dem {{date}} ist übrig. Das Paket weist darauf hin.",
+    "evidenceApi": {
+      "title": "Nachweise automatisch sammeln",
+      "description": "Ein Nachweis-Token mit Lesezugriff erlaubt einem Skript oder einer Compliance-Plattform, die Nachweise dieser Organisation als JSON zu lesen: Checks, Vorfälle, Änderungen, Verfügbarkeit, Zugriffsprüfung und Audit-Log. Er liest nichts anderes und funktioniert, solange sein Ersteller Administrator dieser Organisation ist.",
+      "createToken": "Nachweis-Token erstellen",
+      "docs": "Dokumentation der Nachweis-API",
+      "name": "Name",
+      "owner": "Inhaber",
+      "created": "Erstellt",
+      "lastUsed": "Zuletzt verwendet",
+      "expires": "Läuft ab",
+      "never": "Nie",
+      "noExpiry": "Kein Ablauf",
+      "none": "Noch kein Nachweis-Token."
     }
   }
 }

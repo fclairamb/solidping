@@ -105,6 +105,7 @@
     "org.access_review.completed": "Revue des accès terminée",
     "org.audit_log.exported": "Journal d'audit exporté",
     "org.evidence_pack.generated": "Dossier de preuves généré",
+    "org.audit_retention.changed": "Rétention du journal d'audit modifiée",
     "auth.token_misuse": "Tentative d'usage abusif de jeton",
     "auth.impersonation_started": "Session « voir en tant que » démarrée",
     "auth.email_changed": "Adresse e-mail modifiée",
@@ -233,6 +234,12 @@
     "stream": {
       "link": "Envoyer ces événements à votre SIEM en temps réel",
       "docs": "lire la documentation"
+    },
+    "retention": {
+      "kept_one": "Les événements sont conservés {{count}} jour.",
+      "kept_other": "Les événements sont conservés {{count}} jours.",
+      "forever": "Les événements sont conservés sans limite sur ce serveur.",
+      "change": "Modifier la rétention"
     }
   }
 }

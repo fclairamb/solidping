@@ -143,6 +143,10 @@ const (
 	// perf keys above 0 (or negative) is valid at every tier and keeps the
 	// trail forever. Default 365.
 	KeyAuditRetentionDays ParameterKey = "audit.retention_days"
+	// KeyAuditRetentionMaxDays is the highest audit retention an organization
+	// may set for itself (spec 2026-12-16-32), same precedence as
+	// KeyAuditRetentionDays. Default 1095.
+	KeyAuditRetentionMaxDays ParameterKey = "audit.retention_max_days"
 
 	// Generic OAuth2/OIDC provider keys (spec 2026-07-08-08, part 1). Global-only,
 	// single instance — see config.OIDCOAuthConfig.

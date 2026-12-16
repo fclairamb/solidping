@@ -593,6 +593,13 @@ type Service interface {
 	GetCheckVersion(ctx context.Context, checkUID string, version int) (*models.CheckVersion, error)
 	// GetLatestAppliedCheckVersion returns nil when the check has no version.
 	GetLatestAppliedCheckVersion(ctx context.Context, checkUID string) (*models.CheckVersion, error)
+	// ListCheckVersionsForPeriod returns, for every check of the org, its last
+	// applied version created before from and every applied version created in
+	// [from, to), ordered by check UID then version. One query for the whole
+	// org: the monitoring coverage report reads the enabled history from it.
+	ListCheckVersionsForPeriod(
+		ctx context.Context, orgUID string, from, to time.Time,
+	) ([]*models.CheckVersion, error)
 	CreateCheckVersionProposal(ctx context.Context, row *models.CheckVersion) error
 	// DecideCheckVersion returns ErrCheckVersionNotProposed when the row is
 	// not a pending proposal.
@@ -1068,6 +1075,14 @@ type Service interface {
 	// DeleteEventsBefore is the audit-retention sweep (default 365 days),
 	// batched; returns how many rows it removed.
 	DeleteEventsBefore(ctx context.Context, before time.Time, limit int) (int64, error)
+	// DeleteOrgEventsBefore is the sweep of one organization that raised its
+	// audit retention (spec 2026-12-16-32), batched like DeleteEventsBefore.
+	DeleteOrgEventsBefore(ctx context.Context, orgUID string, before time.Time, limit int) (int64, error)
+	// DeleteEventsBeforeExcludingOrgs is the server-window sweep of every other
+	// organization. No exclusion is exactly DeleteEventsBefore.
+	DeleteEventsBeforeExcludingOrgs(
+		ctx context.Context, before time.Time, excludedOrgUIDs []string, limit int,
+	) (int64, error)
 
 	// --- IncidentNotifications ---
 	CreateIncidentNotification(ctx context.Context, n *models.IncidentNotification) error
@@ -1314,6 +1329,9 @@ type Service interface {
 	CreateCheckConnection(ctx context.Context, conn *models.CheckConnection) error
 	DeleteCheckConnection(ctx context.Context, checkUID, connectionUID string) error
 	ListChannelsForCheck(ctx context.Context, checkUID string) ([]*models.Integration, error)
+	// ListCheckChannelLinks returns every check-channel link of the org (live
+	// channels only), so a caller can map all checks to their channels at once.
+	ListCheckChannelLinks(ctx context.Context, orgUID string) ([]*models.CheckConnection, error)
 	SetCheckConnections(ctx context.Context, checkUID string, connectionUIDs []string) error
 	ListDefaultChannels(ctx context.Context, orgUID string) ([]*models.Integration, error)
 	UpdateCheckConnection(ctx context.Context, checkUID, connectionUID string, update *models.CheckConnectionUpdate) error

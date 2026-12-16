@@ -105,6 +105,7 @@
     "org.access_review.completed": "Revisión de accesos completada",
     "org.audit_log.exported": "Registro de auditoría exportado",
     "org.evidence_pack.generated": "Paquete de evidencias generado",
+    "org.audit_retention.changed": "Retención de auditoría modificada",
     "auth.token_misuse": "Intento de uso indebido de token",
     "auth.impersonation_started": "Suplantación iniciada",
     "auth.email_changed": "Correo electrónico cambiado",
@@ -233,6 +234,12 @@
     "stream": {
       "link": "Envía estos eventos a tu SIEM en tiempo real",
       "docs": "leer la documentación"
+    },
+    "retention": {
+      "kept_one": "Los eventos se conservan {{count}} día.",
+      "kept_other": "Los eventos se conservan {{count}} días.",
+      "forever": "Los eventos se conservan para siempre en este servidor.",
+      "change": "Cambiar la retención"
     }
   }
 }

@@ -2171,6 +2171,26 @@ func TestApplyAuditEnvRetention(t *testing.T) {
 	}
 }
 
+func TestApplyAuditEnvRetentionMax(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		value  string
+		expect int
+	}{
+		{"unset", "", DefaultAuditRetentionMaxDays},
+		{"positive", "730", 730},
+		{"garbage", "abc", DefaultAuditRetentionMaxDays},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(EnvAuditRetentionMaxDays, tc.value)
+
+			cfg := AuditConfig{RetentionMaxDays: DefaultAuditRetentionMaxDays}
+			applyAuditEnv(&cfg)
+			require.Equal(t, tc.expect, cfg.RetentionMaxDays)
+		})
+	}
+}
+
 func TestAuditRetentionYAMLZeroSurvives(t *testing.T) {
 	t.Parallel()
 

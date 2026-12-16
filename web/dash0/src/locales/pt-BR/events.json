@@ -103,6 +103,7 @@
     "org.two_factor_requirement.enabled": "Exigência de dois fatores ativada",
     "org.two_factor_requirement.disabled": "Exigência de dois fatores desativada",
     "org.access_review.completed": "Revisão de acesso concluída",
+    "org.audit_retention.changed": "Retenção de auditoria alterada",
     "auth.token_misuse": "Tentativa de uso indevido de token",
     "auth.impersonation_started": "Acesso como outro usuário iniciado",
     "auth.email_changed": "E-mail alterado",
@@ -239,6 +240,12 @@
     "stream": {
       "link": "Envie estes eventos para o seu SIEM em tempo real",
       "docs": "ler a documentação"
+    },
+    "retention": {
+      "kept_one": "Os eventos são mantidos por {{count}} dia.",
+      "kept_other": "Os eventos são mantidos por {{count}} dias.",
+      "forever": "Os eventos são mantidos para sempre neste servidor.",
+      "change": "Alterar a retenção"
     }
   }
 }
