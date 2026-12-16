@@ -1013,6 +1013,18 @@ type Service interface {
 	// no longer match the row, so the state returned is the one this result
 	// must be decided against. Returns (nil, nil) when the check is gone.
 	TouchCheckLastResult(ctx context.Context, checkUID string, at time.Time) (*models.CheckLiveState, error)
+
+	// First-boot samples (spec 2026-12-16-21).
+	//
+	// PauseUnavailableSample disables a pending, enabled, live sample, marks it
+	// unavailable, clears both incident clocks and deletes its check_jobs, in
+	// one transaction. Returns false and writes nothing for any other row.
+	PauseUnavailableSample(ctx context.Context, checkUID string, now time.Time) (bool, error)
+	// MarkSampleOK turns a pending sample into an ok one (guarded on pending).
+	MarkSampleOK(ctx context.Context, checkUID string) (bool, error)
+	// ListNeverWorkedSampleUIDs returns the UIDs of the org's pending and
+	// unavailable samples, soft-deleted ones included.
+	ListNeverWorkedSampleUIDs(ctx context.Context, orgUID string) ([]string, error)
 	// ListStaleCandidates returns enabled, non-internal, live checks that are
 	// not already stale and whose coalesce(last_result_at, created_at) is older
 	// than `now - 5 min` — the floor of models.StaleThreshold, which is the
@@ -1404,6 +1416,11 @@ type Service interface {
 	// 2026-12-10-01), so this query stays the same for every policy.
 	GetOrgAvailability(
 		ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
+	) ([]models.AvailabilityCounts, error)
+	// GetChecksAvailability is GetOrgAvailability restricted to the given
+	// checks of the org (spec 2026-12-16-21). An empty list reads nothing.
+	GetChecksAvailability(
+		ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
 	) ([]models.AvailabilityCounts, error)
 	// ListCheckUIDsByGroup returns the UIDs of the group's enabled, non-deleted
 	// member checks — the same member set GetCheckGroupStatusCounts rolls up, so

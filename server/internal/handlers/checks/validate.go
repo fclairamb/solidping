@@ -435,7 +435,7 @@ func (s *Service) configValidationErrors(
 	}
 
 	// Uniform per-check address-family rule (spec 2026-08-09-02).
-	if err := validateIPVersionConfig(checkType, effective); err != nil {
+	if err := checkerdef.ValidateIPVersionConfig(checkType, effective); err != nil {
 		errs = append(errs, err)
 	}
 

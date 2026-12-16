@@ -162,6 +162,9 @@ type CheckStatsResponse struct {
 	// stats endpoint must report what the UI already reports, not a different
 	// (even if arguably better) truth.
 	HardDown int `json:"hardDown"`
+	// Samples counts the in-scope checks seeded as samples at first boot,
+	// whatever their sample state (spec 2026-12-16-21). Same scope as Total.
+	Samples int `json:"samples"`
 	// Availability24h is 100*success/total over the trailing 24h window,
 	// combining rollup and `raw` result rows (spec 2026-08-26-09) —
 	// db.Service.GetOrgAvailability does the actual fold, in SQL, mirroring
@@ -315,9 +318,7 @@ func (s *Service) availabilityStats(ctx context.Context, orgUID string) ([3]*flo
 		computeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), availabilityComputeTimeout)
 		defer cancel()
 
-		counts, countErr := s.db.GetOrgAvailability(computeCtx, orgUID, s.now(), []time.Duration{
-			availability24hWindow, availability7dWindow, availability30dWindow,
-		})
+		counts, countErr := s.orgAvailabilityCounts(computeCtx, orgUID)
 		if countErr != nil {
 			return [3]*float64{}, countErr
 		}
@@ -377,6 +378,7 @@ func foldCheckStatusCounts(rows []models.CheckStatusCount) CheckStatsResponse {
 		name := row.Status.String()
 		byStatus[name] += row.Count
 		stats.Total += row.Count
+		stats.Samples += row.Samples
 
 		if row.Enabled {
 			stats.Enabled += row.Count
@@ -498,4 +500,42 @@ func (c *availabilityStatsCache) put(orgUID string, avail [3]*float64) {
 	}
 
 	c.entries[orgUID] = availabilityEntry{avail: avail, computedAt: time.Now()}
+}
+
+// orgAvailabilityCounts is the org's availability tally over the 24h, 7d and
+// 30d windows, minus the results of its samples that never worked here
+// (pending or unavailable, deleted ones included; spec 2026-12-16-21). An org
+// without such a sample costs one indexed read of checks and no extra query on
+// results.
+func (s *Service) orgAvailabilityCounts(ctx context.Context, orgUID string) ([]models.AvailabilityCounts, error) {
+	now := s.now()
+	windows := []time.Duration{availability24hWindow, availability7dWindow, availability30dWindow}
+
+	counts, err := s.db.GetOrgAvailability(ctx, orgUID, now, windows)
+	if err != nil {
+		return nil, err
+	}
+
+	samples, err := s.db.ListNeverWorkedSampleUIDs(ctx, orgUID)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(samples) == 0 {
+		return counts, nil
+	}
+
+	excluded, err := s.db.GetChecksAvailability(ctx, orgUID, samples, now, windows)
+	if err != nil {
+		return nil, err
+	}
+
+	for idx := range counts {
+		counts[idx].Success -= excluded[idx].Success
+		counts[idx].Total -= excluded[idx].Total
+		counts[idx].MaintSuccess -= excluded[idx].MaintSuccess
+		counts[idx].MaintTotal -= excluded[idx].MaintTotal
+	}
+
+	return counts, nil
 }

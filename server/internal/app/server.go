@@ -2837,6 +2837,7 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		api.GET("/test/state-entries", testHandler.ListStateEntries)
 		api.POST("/test/users", testHandler.CreateUser)
 		api.POST("/test/checks/bulk", testHandler.BulkCreateChecks)
+		api.POST("/test/checks/samples", testHandler.CreateSampleChecks)
 		api.DELETE("/test/checks/bulk", testHandler.BulkDeleteChecks)
 		api.POST("/test/generate-data", testHandler.GenerateData)
 		api.DELETE("/test/checks/all", testHandler.DeleteAllChecks)

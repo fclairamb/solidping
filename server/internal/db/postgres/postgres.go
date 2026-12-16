@@ -2411,6 +2411,14 @@ func applyChecksFilter(
 		query = query.Where("status IN (?)", bun.List(filter.Statuses))
 	}
 
+	if filter.Sample != nil {
+		if *filter.Sample {
+			query = query.Where("sample_state IS NOT NULL")
+		} else {
+			query = query.Where("sample_state IS NULL")
+		}
+	}
+
 	return query
 }
 
@@ -2602,6 +2610,13 @@ func applyPlacementPg(query *bun.UpdateQuery, update *models.CheckUpdate) *bun.U
 	}
 
 	// Multi-region quorum (spec 2026-09-25-10).
+	switch {
+	case update.ClearSampleState:
+		query = query.Set("sample_state = NULL")
+	case update.SampleState != nil:
+		query = query.Set("sample_state = ?", *update.SampleState)
+	}
+
 	switch {
 	case update.ClearFailQuorum:
 		query = query.Set("fail_quorum = NULL")
@@ -7549,6 +7564,7 @@ func (s *Service) GetCheckStatusCounts(
 		ColumnExpr("status").
 		ColumnExpr("enabled").
 		ColumnExpr("COUNT(*) AS count").
+		ColumnExpr("COUNT(sample_state) AS samples").
 		ColumnExpr("MIN(created_at) AS oldest_created_at").
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
@@ -7595,6 +7611,26 @@ func (s *Service) GetCheckStatusCounts(
 func (s *Service) GetOrgAvailability(
 	ctx context.Context, orgUID string, now time.Time, windows []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
+	return s.availabilityCounts(ctx, orgUID, nil, now, windows)
+}
+
+// GetChecksAvailability is GetOrgAvailability restricted to the given checks
+// of the org (spec 2026-12-16-21). An empty list reads nothing.
+func (s *Service) GetChecksAvailability(
+	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	if len(checkUIDs) == 0 {
+		return make([]models.AvailabilityCounts, len(windows)), nil
+	}
+
+	return s.availabilityCounts(ctx, orgUID, checkUIDs, now, windows)
+}
+
+// availabilityCounts is GetOrgAvailability's body; a non-nil checkUIDs
+// restricts both tiers to those checks.
+func (s *Service) availabilityCounts(
+	ctx context.Context, orgUID string, checkUIDs []string, now time.Time, windows []time.Duration,
+) ([]models.AvailabilityCounts, error) {
 	out := make([]models.AvailabilityCounts, len(windows))
 	if len(windows) == 0 {
 		return out, nil
@@ -7605,7 +7641,7 @@ func (s *Service) GetOrgAvailability(
 		widest = max(widest, window)
 	}
 
-	tiers := orgAvailabilityTiers(s.db, orgUID, now.Add(-widest), now)
+	tiers := orgAvailabilityTiers(s.db, orgUID, checkUIDs, now.Add(-widest), now)
 
 	for _, window := range windows {
 		since := now.Add(-window)
@@ -7663,13 +7699,21 @@ type availabilityTier struct {
 // of the first two: those would need the maintenance columns, which the 048
 // indexes do not carry, and turn both index-only scans into heap scans. Whether
 // the subset counts is the caller's uptimebar.Policy (spec 2026-12-10-01).
-func orgAvailabilityTiers(db bun.IDB, orgUID string, start, end time.Time) []availabilityTier {
+func orgAvailabilityTiers(
+	db bun.IDB, orgUID string, checkUIDs []string, start, end time.Time,
+) []availabilityTier {
 	base := func(rawTier bool) *bun.SelectQuery {
 		query := db.NewSelect().
 			TableExpr("results").
 			Where("organization_uid = ?", orgUID).
 			Where("period_start >= ?", start).
 			Where("period_start < ?", end)
+
+		// A check subset (GetChecksAvailability) still rides the same
+		// indexes: they all start with (organization_uid, check_uid).
+		if checkUIDs != nil {
+			query = query.Where("check_uid IN (?)", bun.List(checkUIDs))
+		}
 
 		if rawTier {
 			// Same rows the CASE sums skip; stated so the partial index is eligible.

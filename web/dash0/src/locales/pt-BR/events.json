@@ -22,6 +22,7 @@
     "check.deleted": "Monitor excluído",
     "check.placement_changed": "Monitor movido para outra região",
     "check.baseline_captured": "Linha de base de DNS capturada",
+    "check.sample_unavailable": "Exemplo pausado: não foi possível executar aqui",
     "check.history_reset": "Histórico do monitor redefinido",
     "check.ai_repair_attempted": "Reparo por IA tentado",
     "check.ai_repair_proposed": "Reparo por IA proposto",

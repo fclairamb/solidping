@@ -9,6 +9,14 @@ Le tableau de bord est la première page d'une organisation : l'état général,
 chiffres de disponibilité, les incidents actifs, une carte « Contrôles en un
 coup d'œil » et l'activité récente.
 
+## Premiers pas {#first-steps}
+
+Sur une installation neuve, le tableau de bord montre déjà quelques
+[contrôles d'exemple](./sample-checks.md) sur des sites publics, avec une ligne
+sous les compteurs qui dit combien il y en a et combien n'ont pas pu s'exécuter
+depuis votre serveur. Suivez son lien vers la liste des contrôles pour les
+supprimer ou les garder en un clic, puis ajoutez vos propres contrôles.
+
 ## Fenêtre de disponibilité {#availability-window}
 
 Le sélecteur dans l'en-tête de la page bascule les chiffres de disponibilité

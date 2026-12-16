@@ -39,6 +39,8 @@ test.describe("Check clone — slug", () => {
     // Inline editor: one click selects the slug, typing replaces it.
     await page.getByTestId("check-slug-edit-button").click();
     const input = page.getByTestId("check-slug-inline-input");
+    // Focus and select happen after the render: wait for them, then type.
+    await expect(input).toBeFocused();
     await page.keyboard.type("fresh-slug");
     await expect(input).toHaveValue("fresh-slug");
   });

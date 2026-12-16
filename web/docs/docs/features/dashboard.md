@@ -9,6 +9,14 @@ The dashboard is the first page of an organization: the overall status, the
 availability figures, the active incidents, a "Checks at a glance" card and the
 recent activity.
 
+## First steps
+
+On a fresh install the dashboard already shows a few
+[sample checks](./sample-checks.md) against public sites, with one line under
+the counters saying how many there are and how many could not run from your
+server. Follow its link to the checks list to remove them or keep them in one
+click, then add your own checks.
+
 ## Availability window
 
 The selector in the page header switches the availability figures between the

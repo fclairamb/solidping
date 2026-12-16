@@ -142,6 +142,9 @@ export interface RegionalIssue {
  */
 export type CheckPlacement = "pinned" | "auto";
 
+/** States of a first-boot sample check (spec 2026-12-16-21). */
+export type SampleState = "pending" | "ok" | "unavailable";
+
 export interface Check {
   uid: string;
   /**
@@ -272,6 +275,17 @@ export interface Check {
   labels?: Record<string, string>;
   enabled?: boolean;
   internal?: boolean;
+  /**
+   * True for a check the server seeded at first boot so the dashboard is not
+   * empty; absent for an ordinary check (spec 2026-12-16-21).
+   */
+  sample?: boolean;
+  /**
+   * A sample's state: `pending` until its first success, `ok` once it worked,
+   * `unavailable` when it never worked here and was paused. Absent when
+   * `sample` is.
+   */
+  sampleState?: SampleState;
   period?: string;
   /**
    * Degraded detection (spec 2026-09-22-03): one rule primitive, "M of the last
@@ -528,6 +542,8 @@ export interface UpdateCheckRequest {
   regionSpread?: string;
   labels?: Record<string, string>;
   enabled?: boolean;
+  /** `false` turns a first-boot sample into a regular check; `true` is refused. */
+  sample?: boolean;
   /* No `internal` — read-only, same as on create (spec 2026-08-27-01). */
   period?: string;
   reopenCooldownMultiplier?: number | null;
@@ -876,6 +892,8 @@ function buildChecksUrl(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     status?: string;
     limit?: number;
     cursor?: string;
@@ -892,6 +910,7 @@ function buildChecksUrl(
   if (options?.checkGroupUid)
     params.set("checkGroupUid", options.checkGroupUid);
   if (options?.internal) params.set("internal", options.internal);
+  if (options?.sample) params.set("sample", options.sample);
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.cursor) params.set("cursor", options.cursor);
@@ -910,8 +929,11 @@ export function useChecks(
     /** Comma-separated check types, e.g. "ssh" or "http,tcp". */
     type?: string;
     checkGroupUid?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     limit?: number;
   },
+  queryOptions?: { enabled?: boolean },
 ) {
   return useQuery({
     queryKey: ["checks", org, options],
@@ -920,8 +942,17 @@ export function useChecks(
       const response = await apiFetch<ChecksListResponse>(path);
       return response.data || [];
     },
-    enabled: !!org,
+    enabled: !!org && (queryOptions?.enabled ?? true),
   });
+}
+
+/**
+ * The org's first-boot sample checks (spec 2026-12-16-22), at most 15 of
+ * them, so one page holds them all. Pass `enabled` from the `samples` stat so
+ * an org without samples never makes the request.
+ */
+export function useSampleChecks(org: string, enabled: boolean) {
+  return useChecks(org, { with: "last_result", sample: "true", limit: 100 }, { enabled });
 }
 
 /**
@@ -958,6 +989,8 @@ export interface CheckStats {
   availability30d: number | null;
   /** Creation time of the oldest enabled check; null when there is none. */
   oldestEnabledCheckCreatedAt: string | null;
+  /** Checks seeded as samples at first boot, whatever their state. */
+  samples: number;
 }
 
 /** The `counts` part of {@link CheckStats}: everything but availability. */
@@ -1029,6 +1062,8 @@ export function useInfiniteChecks(
     type?: string;
     checkGroupUid?: string;
     internal?: string;
+    /** "true": only the first-boot samples; "false": none of them. */
+    sample?: string;
     status?: string;
     limit?: number;
     /** Opt-in ordering; "group" loads in the page's display order. */
@@ -1287,6 +1322,7 @@ export interface BulkCheckFilters {
   status?: string;
   labels?: string;
   internal?: string;
+  sample?: string;
 }
 
 /** Every check matching the list's filters, all pages walked (spec
@@ -1376,6 +1412,29 @@ export function useBulkUpdateChecks(org: string) {
   });
 }
 
+/**
+ * Turns samples into regular checks (spec 2026-12-16-22): the bulk PATCH with
+ * `sample: false`, which only clears the marker. Nothing else changes, so a
+ * paused sample stays disabled.
+ */
+export function useKeepSampleChecks(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (checkUids: string[]) =>
+      apiFetch<BulkUpdateChecksResponse>(`/api/v1/orgs/${org}/checks`, {
+        method: "PATCH",
+        body: JSON.stringify({ checkUids, changes: { sample: false } }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checks", org] });
+      queryClient.invalidateQueries({ queryKey: ["checks", "infinite", org] });
+      queryClient.invalidateQueries({ queryKey: ["check", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
+    },
+  });
+}
+
 /** Response of DELETE /checks (spec 2026-11-21-03). */
 export interface DeleteSelectedChecksResponse {
   dryRun: boolean;
@@ -1412,7 +1471,7 @@ export function useDeleteSelectedChecks(org: string) {
       queryClient.invalidateQueries({ queryKey: ["check", org] });
       queryClient.invalidateQueries({ queryKey: ["checksMatching", org] });
       queryClient.invalidateQueries({ queryKey: ["bulkDeleteChecksPreview", org] });
-      queryClient.invalidateQueries({ queryKey: ["checkStats", org] });
+      queryClient.invalidateQueries({ queryKey: ["check-stats", org] });
     },
   });
 }
