@@ -301,3 +301,18 @@ func TestReuseConnectionsHTTP3(t *testing.T) {
 	r.InDelta(1.0, metricFloat(t, second, metricConnectionReused), 0)
 	r.Equal(int32(1), conns.Load())
 }
+
+// TestKeepAliveReusedNeedsAnExistingPool covers quic-go reporting a first HTTP/3
+// dial as reused when its handshake finishes before the request checks it.
+func TestKeepAliveReusedNeedsAnExistingPool(t *testing.T) {
+	t.Parallel()
+
+	fresh := &keepAliveProbe{pool: &checkerdef.KeepAlive{}, firstConnSeen: true, firstConnReused: true}
+	require.False(t, fresh.reused())
+
+	existing := &keepAliveProbe{pool: &checkerdef.KeepAlive{Existing: true}, firstConnSeen: true, firstConnReused: true}
+	require.True(t, existing.reused())
+
+	dialed := &keepAliveProbe{pool: &checkerdef.KeepAlive{Existing: true}, firstConnSeen: true}
+	require.False(t, dialed.reused())
+}
