@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   carryOverTarget,
   normalizeTarget,
+  planQuickCheck,
   targetAppliesTo,
   validateTarget,
   type QuickCheckType,
@@ -227,5 +228,50 @@ describe("validateTarget", () => {
     expect(validateTarget(type, ".")).toBe("invalid");
     expect(validateTarget(type, ".example.com")).toBe("invalid");
     expect(validateTarget(type, "example.com.")).toBe("invalid");
+  });
+});
+
+// Spec 2026-12-16-23: the one plan both quick-create surfaces send.
+describe("planQuickCheck", () => {
+  it("refuses an empty value", () => {
+    expect(planQuickCheck("http", "   ")).toEqual({ problem: "empty" });
+  });
+
+  it("refuses an unusable value", () => {
+    expect(planQuickCheck("http", "not a url")).toEqual({ problem: "invalid" });
+  });
+
+  it("promotes a bare hostname to https and names the check after it", () => {
+    expect(planQuickCheck("http", "acme.com")).toEqual({
+      request: { name: "HTTP — acme.com", type: "http", config: { url: "https://acme.com" } },
+    });
+  });
+
+  it("keeps a full URL as typed", () => {
+    expect(planQuickCheck("http", "http://acme.com:8080/health")).toEqual({
+      request: {
+        name: "HTTP — acme.com",
+        type: "http",
+        config: { url: "http://acme.com:8080/health" },
+      },
+    });
+  });
+
+  it("strips a pasted trailing slash from a host target", () => {
+    expect(planQuickCheck("ssl", "acme.com/")).toEqual({
+      request: { name: "SSL — acme.com", type: "ssl", config: { host: "acme.com" } },
+    });
+  });
+
+  it("accepts an http URL pasted with a trailing slash", () => {
+    expect(planQuickCheck("http", "https://acme.com/")).toEqual({
+      request: { name: "HTTP — acme.com", type: "http", config: { url: "https://acme.com/" } },
+    });
+  });
+
+  it("writes a ping target to host", () => {
+    expect(planQuickCheck("icmp", "acme.com")).toEqual({
+      request: { name: "Ping — acme.com", type: "icmp", config: { host: "acme.com" } },
+    });
   });
 });

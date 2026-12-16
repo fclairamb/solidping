@@ -63,8 +63,15 @@
     },
     "steps": {
       "check": {
-        "title": "Create your first check",
-        "description": "Pick something to monitor — a URL, a host, a certificate.",
+        "title": "Monitor something of your own",
+        "description": "Type an address and SolidPing starts checking it.",
+        "descriptionSamples_one": "The {{count}} check on this page is a sample. Type an address of yours and SolidPing starts checking it.",
+        "descriptionSamples_other": "The {{count}} checks on this page are samples. Type an address of yours and SolidPing starts checking it.",
+        "inputLabel": "Address to monitor",
+        "placeholder": "https://example.com",
+        "submit": "Start monitoring",
+        "submitting": "Starting…",
+        "otherTypes": "Other check types",
         "cta": "View checks"
       },
       "alerts": {

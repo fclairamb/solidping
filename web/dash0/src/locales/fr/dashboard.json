@@ -63,8 +63,15 @@
     },
     "steps": {
       "check": {
-        "title": "Créez votre première surveillance",
-        "description": "Choisissez ce que vous voulez surveiller : une URL, un hôte, un certificat.",
+        "title": "Surveillez quelque chose à vous",
+        "description": "Saisissez une adresse et SolidPing commence à la vérifier.",
+        "descriptionSamples_one": "La {{count}} surveillance de cette page est un exemple. Saisissez une de vos adresses et SolidPing commence à la vérifier.",
+        "descriptionSamples_other": "Les {{count}} surveillances de cette page sont des exemples. Saisissez une de vos adresses et SolidPing commence à la vérifier.",
+        "inputLabel": "Adresse à surveiller",
+        "placeholder": "https://example.com",
+        "submit": "Lancer la surveillance",
+        "submitting": "Lancement…",
+        "otherTypes": "Autres types de surveillance",
         "cta": "Voir les surveillances"
       },
       "alerts": {

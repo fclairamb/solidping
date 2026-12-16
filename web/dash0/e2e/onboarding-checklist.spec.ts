@@ -61,8 +61,9 @@ test.describe("Getting-started checklist", () => {
     );
   }
 
-  /** Creates a zero-org user, an org they own, and one (disabled) check. */
-  async function seedOrgWithCheck(page: Page) {
+  /** Creates a zero-org user, an org they own, and one (disabled) check
+   *  unless `withCheck` is false. */
+  async function seedOrgWithCheck(page: Page, { withCheck = true } = {}) {
     const stamp = uniqueStamp();
     const email = `onboard-${stamp}@unknown.example`;
     const password = "Strong-Pass-123!";
@@ -102,20 +103,22 @@ test.describe("Getting-started checklist", () => {
     // Disabled so the check never actually leaves the box — the checklist
     // only cares that the org HAS one, and an enabled HTTP check would make
     // this suite depend on outbound network.
-    const checkResp = await page.request.post(
-      `${API_BASE}/api/v1/orgs/${org.slug}/checks`,
-      {
-        headers: auth,
-        data: {
-          name: "Acme site",
-          slug: "acme-site",
-          type: "http",
-          enabled: false,
-          config: { url: "https://acme.com" },
+    if (withCheck) {
+      const checkResp = await page.request.post(
+        `${API_BASE}/api/v1/orgs/${org.slug}/checks`,
+        {
+          headers: auth,
+          data: {
+            name: "Acme site",
+            slug: "acme-site",
+            type: "http",
+            enabled: false,
+            config: { url: "https://acme.com" },
+          },
         },
-      },
-    );
-    expect(checkResp.status()).toBe(201);
+      );
+      expect(checkResp.status()).toBe(201);
+    }
 
     await seedBrowserSession(page, { ...org, slug: org.slug });
 
@@ -604,5 +607,159 @@ test.describe("Getting-started checklist", () => {
     expect(hideForever).not.toBeNull();
     expect(hideForever!.x + hideForever!.width).toBeLessThanOrEqual(390);
     expect(await overflows()).toBe(false);
+  });
+
+  // Spec 2026-12-16-23: a fresh self-hosted install holds only its first-boot
+  // samples. They are not the user's: the guide's first step stays open and
+  // its row is one field for an address of their own.
+  test("an org holding only samples: the first row is a field, an empty submit says so, acme.com opens its new check, and the guide moves to alerting", async ({
+    page,
+  }) => {
+    const { orgSlug, auth } = await seedOrgWithCheck(page, { withCheck: false });
+
+    // Marked samples, disabled ("unavailable") so nothing leaves the box.
+    const samplesResp = await page.request.post(`${API_BASE}/api/v1/test/checks/samples`, {
+      data: {
+        org: orgSlug,
+        samples: [1, 2, 3].map((n) => ({
+          slug: `sample-${n}`,
+          name: `Sample ${n}`,
+          type: "http",
+          config: { url: `https://sample-${n}.acme.example` },
+          sampleState: "unavailable",
+          error: "timeout",
+        })),
+      },
+    });
+    expect(samplesResp.status()).toBeLessThan(300);
+
+    // A self-created org is seeded with an email channel and a report
+    // schedule (spec 2026-08-28-15): remove both so the card starts at 0/5.
+    await deleteIntegrations(page, orgSlug, auth);
+    const schedulesResp = await page.request.get(
+      `${API_BASE}/api/v1/orgs/${orgSlug}/report-schedules`,
+      { headers: auth },
+    );
+    expect(schedulesResp.status()).toBe(200);
+    const schedules = ((await schedulesResp.json()) as { data?: { uid: string }[] }).data ?? [];
+    for (const schedule of schedules) {
+      const del = await page.request.delete(
+        `${API_BASE}/api/v1/orgs/${orgSlug}/report-schedules/${schedule.uid}`,
+        { headers: auth },
+      );
+      expect(del.status()).toBeLessThan(300);
+    }
+
+    const card = page.getByTestId("onboarding-checklist");
+    const checkRow = page.getByTestId("onboarding-step-check");
+    const input = page.getByTestId("onboarding-quick-input");
+    const submit = page.getByTestId("onboarding-quick-submit");
+
+    // 1. 0 of 5, the check row is next and holds the field; it is the card's
+    // only filled button (no other row's CTA is default-variant).
+    await openDashboard(page, orgSlug);
+    await expect(card).toBeVisible();
+    await expect(page.getByTestId("onboarding-progress")).toHaveText("0 of 5 done");
+    await expect(checkRow).toHaveAttribute("data-done", "false");
+    await expect(checkRow).toHaveAttribute("data-next", "true");
+    await expect(checkRow).toContainText("Monitor something of your own");
+    await expect(page.getByTestId("onboarding-step-check-description")).toHaveText(
+      "The 3 checks on this page are samples. Type an address of yours and SolidPing starts checking it.",
+    );
+    await expect(input).toBeVisible();
+    await expect(input).toHaveAttribute("placeholder", "https://example.com");
+    await expect(input).toHaveAttribute("inputmode", "url");
+    await expect(input).not.toBeFocused();
+    await expect(page.getByTestId("onboarding-step-check-cta")).toHaveCount(0);
+    await expect(page.getByTestId("onboarding-quick-other-types")).toHaveAttribute(
+      "href",
+      new RegExp(`/orgs/${orgSlug}/checks/new$`),
+    );
+    const filledBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+    for (const id of ["alerts", "report", "statusPage", "team"]) {
+      const cta = page.getByTestId(`onboarding-step-${id}-cta`);
+      const bg = await cta.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg, `${id} CTA must not be filled`).not.toBe(filledBg);
+    }
+
+    // 2. An empty submit: the message, announced, and the focus in the field.
+    await input.fill("");
+    await submit.click();
+    const error = page.getByTestId("onboarding-quick-error");
+    await expect(error).toHaveText("Enter the URL or hostname you want to monitor.");
+    await expect(error).toHaveAttribute("role", "alert");
+    await expect(input).toBeFocused();
+
+    // 3. acme.com + Enter: the new check's page, target https://acme.com.
+    await input.fill("acme.com");
+    await input.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/orgs/${orgSlug}/checks/[0-9a-f-]{36}$`));
+    const listResp = await page.request.get(
+      `${API_BASE}/api/v1/orgs/${orgSlug}/checks?sample=false`,
+      { headers: auth },
+    );
+    expect(listResp.status()).toBe(200);
+    const own = ((await listResp.json()) as {
+      data: { uid: string; name: string; config: { url?: string } }[];
+    }).data;
+    expect(own).toHaveLength(1);
+    expect(own[0].name).toBe("HTTP — acme.com");
+    expect(own[0].config.url).toBe("https://acme.com");
+    expect(page.url()).toContain(own[0].uid);
+
+    // 4. The sidebar entry reads 1/5 and leads back to the card, with the
+    // check row ticked and alerting next.
+    const entry = page.getByTestId("sidebar-setup-guide");
+    await expect(page.getByTestId("sidebar-setup-guide-progress")).toHaveText("1/5");
+    await entry.click();
+    await expect(card).toBeVisible();
+    await expect(checkRow).toHaveAttribute("data-done", "true");
+    await expect(checkRow).toContainText("Monitor something of your own");
+    await expect(page.getByTestId("onboarding-step-check-cta")).toBeVisible();
+    await expect(page.getByTestId("onboarding-step-alerts")).toHaveAttribute("data-next", "true");
+    await expect(input).toHaveCount(0);
+  });
+
+  test("an org holding only samples, on a phone: the field and the button fit on the row and are easy to tap", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { orgSlug } = await seedOrgWithCheck(page, { withCheck: false });
+    const samplesResp = await page.request.post(`${API_BASE}/api/v1/test/checks/samples`, {
+      data: {
+        org: orgSlug,
+        samples: [
+          {
+            slug: "sample-1",
+            name: "Sample 1",
+            type: "http",
+            config: { url: "https://sample-1.acme.example" },
+            sampleState: "unavailable",
+            error: "timeout",
+          },
+        ],
+      },
+    });
+    expect(samplesResp.status()).toBeLessThan(300);
+
+    await openDashboard(page, orgSlug);
+    const input = page.getByTestId("onboarding-quick-input");
+    const submit = page.getByTestId("onboarding-quick-submit");
+    await expect(input).toBeVisible();
+    await expect(submit).toBeVisible();
+
+    const inputBox = (await input.boundingBox())!;
+    const submitBox = (await submit.boundingBox())!;
+    // Same line, inside the viewport, at least 40px tall.
+    expect(Math.abs(inputBox.y - submitBox.y)).toBeLessThan(4);
+    expect(submitBox.x + submitBox.width).toBeLessThanOrEqual(390);
+    expect(inputBox.x).toBeGreaterThanOrEqual(0);
+    expect(inputBox.height).toBeGreaterThanOrEqual(40);
+    expect(submitBox.height).toBeGreaterThanOrEqual(40);
+    expect(inputBox.width).toBeGreaterThanOrEqual(120);
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflows).toBe(false);
   });
 });

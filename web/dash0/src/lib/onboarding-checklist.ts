@@ -105,6 +105,12 @@ export interface GuideSurfacesInput {
   /** The card was on screen when the last step got done: it stays until the
    *  user leaves the dashboard, showing "You're all set". */
   keptForThisVisit: boolean;
+  /** The organization holds at least one check, first-boot samples included
+   *  (the `total` of the check stats). Since spec 2026-12-16-23 the `check`
+   *  step only counts the organization's own checks, so an install holding
+   *  only its samples has the step open, and the guide still shows: its
+   *  first row is where the user types their own address. */
+  hasAnyCheck?: boolean;
 }
 
 const NO_SURFACE: GuideSurfaces = { card: false, sidebarEntry: false };
@@ -122,13 +128,13 @@ const NO_SURFACE: GuideSurfaces = { card: false, sidebarEntry: false };
  *
  * (*) unless the card was on screen when the guide completed this visit.
  * Nothing shows before the ui-state answer and the progress are known (no
- * flash), nor before the organization has a check: the empty-state hero owns
- * that moment.
+ * flash), nor before the organization has a check (its own, or a first-boot
+ * sample): the empty-state hero owns that moment.
  */
 export function guideSurfaces(input: GuideSurfacesInput): GuideSurfaces {
-  const { stateLoaded, state, steps, viewer, keptForThisVisit } = input;
+  const { stateLoaded, state, steps, viewer, keptForThisVisit, hasAnyCheck } = input;
   if (viewer || !stateLoaded || steps === undefined) return NO_SURFACE;
-  const hasCheck = steps.some((step) => step.id === "check" && step.done);
+  const hasCheck = hasAnyCheck || steps.some((step) => step.id === "check" && step.done);
   if (!hasCheck) return NO_SURFACE;
   const complete = allStepsComplete(steps);
   if (state?.dismissedAt) {

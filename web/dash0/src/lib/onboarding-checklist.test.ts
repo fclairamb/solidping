@@ -147,6 +147,15 @@ describe("guideSurfaces", () => {
     expect(guideSurfaces({ ...base, ...over })).toEqual(expected);
   });
 
+  // Spec 2026-12-16-23: an org holding only its first-boot samples has the
+  // check step open, and the guide shows: its first row asks for an address.
+  it("shows the card and the entry on an org holding only samples", () => {
+    expect(guideSurfaces({ ...base, steps: steps([]), hasAnyCheck: true })).toEqual({
+      card: true,
+      sidebarEntry: true,
+    });
+  });
+
   it.each([
     ["the ui-state answer is not known yet", { stateLoaded: false }],
     ["the progress never answered", { steps: undefined }],
@@ -154,6 +163,7 @@ describe("guideSurfaces", () => {
     ["no step at all", { steps: [] }],
     ["the member is a viewer", { viewer: true }],
     ["a legacy { dismissedAt } value", { state: { dismissedAt: T } }],
+    ["only samples and the stats not known", { steps: steps([]), hasAnyCheck: false }],
   ])("shows nothing when %s", (_name, over) => {
     expect(guideSurfaces({ ...base, ...over })).toEqual({
       card: false,

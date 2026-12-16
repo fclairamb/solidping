@@ -11360,7 +11360,9 @@ paths:
         step. Any member may read it, viewer included.
 
 
-        Steps, in display order: `check` (at least one check, not internal),
+        Steps, in display order: `check` (at least one check of the
+        organization's own: not deleted, not internal, and not a sample seeded
+        at first boot; a sample kept with `sample: false` or edited counts),
         `alerts` (an enabled integration that can notify; a data source such as
         Freebox or Kubernetes does not count), `report` (an enabled report
         schedule), `statusPage` (a status page) and `team` (more than one
