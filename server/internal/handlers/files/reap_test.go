@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,19 +17,19 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/filestorage/localfs"
 )
 
-func newReapTestDB(t *testing.T) (*sqlite.Service, *models.Organization) {
+func newReapTestDB(ctx context.Context, t *testing.T) (*sqlite.Service, *models.Organization) {
 	t.Helper()
 
 	localfs.Register()
 
 	r := require.New(t)
-	dbSvc, err := sqlite.New(t.Context(), sqlite.Config{InMemory: true})
+	dbSvc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
 	r.NoError(err)
-	r.NoError(dbSvc.Initialize(t.Context()))
+	r.NoError(dbSvc.Initialize(ctx))
 	t.Cleanup(func() { _ = dbSvc.Close() })
 
 	org := models.NewOrganization("acme-reap", "Acme")
-	r.NoError(dbSvc.CreateOrganization(t.Context(), org))
+	r.NoError(dbSvc.CreateOrganization(ctx, org))
 
 	return dbSvc, org
 }
@@ -48,7 +49,7 @@ func TestReapOrganization_Pages(t *testing.T) {
 
 	r := require.New(t)
 	ctx := t.Context()
-	dbSvc, org := newReapTestDB(t)
+	dbSvc, org := newReapTestDB(ctx, t)
 	root := t.TempDir()
 	cfg := localConfig(root)
 	orgUUID := uuid.MustParse(org.UID)
@@ -86,12 +87,11 @@ func TestReapOrganization_Pages(t *testing.T) {
 func TestReapOrganization_Errors(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
-
 	t.Run("no config", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		_, err := ReapOrganization(ctx, dbSvc, nil, org.UID)
 		require.ErrorIs(t, err, ErrNoStorageConfig)
 	})
@@ -99,7 +99,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("bad org uid", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, _ := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, _ := newReapTestDB(ctx, t)
 		_, err := ReapOrganization(ctx, dbSvc, localConfig(t.TempDir()), "not-a-uuid")
 		require.Error(t, err)
 	})
@@ -107,7 +108,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("list fails", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		require.NoError(t, dbSvc.Close())
 
 		_, err := ReapOrganization(ctx, dbSvc, localConfig(t.TempDir()), org.UID)
@@ -117,7 +119,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("unknown backend in a row", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		row := models.NewFile(org.UID, "x.png", "image/png", "nope-reap://x", 1, nil)
 		require.NoError(t, dbSvc.CreateFile(ctx, row))
 
@@ -128,7 +131,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("unparsable row uri", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		row := models.NewFile(org.UID, "x.png", "image/png", "file://garbage", 1, nil)
 		require.NoError(t, dbSvc.CreateFile(ctx, row))
 
@@ -139,7 +143,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("blob delete fails", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		root := filepath.Join(t.TempDir(), "not-a-dir")
 		require.NoError(t, os.WriteFile(root, []byte("x"), 0o600))
 
@@ -154,7 +159,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("unsupported current backend", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		cfg := localConfig(t.TempDir())
 		cfg.FileStorage.Type = "bogus"
 
@@ -165,7 +171,8 @@ func TestReapOrganization_Errors(t *testing.T) {
 	t.Run("prefix delete fails", func(t *testing.T) {
 		t.Parallel()
 
-		dbSvc, org := newReapTestDB(t)
+		ctx := t.Context()
+		dbSvc, org := newReapTestDB(ctx, t)
 		root := filepath.Join(t.TempDir(), "not-a-dir")
 		require.NoError(t, os.WriteFile(root, []byte("x"), 0o600))
 

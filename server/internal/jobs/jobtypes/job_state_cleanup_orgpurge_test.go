@@ -25,8 +25,8 @@ import (
 )
 
 type orgPurgeFixture struct {
+	t       *testing.T
 	r       *require.Assertions
-	ctx     context.Context
 	dbSvc   *sqlite.Service
 	cfg     *config.Config
 	files   *files.Service
@@ -54,7 +54,7 @@ func newOrgPurgeFixture(t *testing.T) *orgPurgeFixture {
 	cfg.FileStorage.LocalRoot = root
 
 	return &orgPurgeFixture{
-		r: r, ctx: ctx, dbSvc: dbSvc, cfg: cfg, root: root,
+		t: t, r: r, dbSvc: dbSvc, cfg: cfg, root: root,
 		files:   files.NewService(dbSvc, cfg),
 		backend: localfs.New(root),
 		jctx:    &jobdef.JobContext{DBService: dbSvc, AppConfig: cfg, Logger: slog.Default()},
@@ -63,7 +63,7 @@ func newOrgPurgeFixture(t *testing.T) *orgPurgeFixture {
 
 func (f *orgPurgeFixture) createOrg(slug string) *models.Organization {
 	org := models.NewOrganization(slug, "Acme")
-	f.r.NoError(f.dbSvc.CreateOrganization(f.ctx, org))
+	f.r.NoError(f.dbSvc.CreateOrganization(f.t.Context(), org))
 
 	return org
 }
@@ -73,14 +73,14 @@ func (f *orgPurgeFixture) softDeleteOrg(org *models.Organization) {
 	_, err := f.dbSvc.DB().NewUpdate().Model((*models.Organization)(nil)).
 		Set("deleted_at = ?", time.Now().Add(-deletedOrgGrace-24*time.Hour)).
 		Where("uid = ?", org.UID).
-		Exec(f.ctx)
+		Exec(f.t.Context())
 	f.r.NoError(err)
 }
 
 func (f *orgPurgeFixture) createFile(
 	org *models.Organization, group filestorage.GroupType, name string, opts ...files.CreateFileOption,
 ) *models.File {
-	file, err := f.files.CreateFile(f.ctx, uuid.MustParse(org.UID), group, name, "image/png", nil,
+	file, err := f.files.CreateFile(f.t.Context(), uuid.MustParse(org.UID), group, name, "image/png", nil,
 		strings.NewReader("png"), 3, opts...)
 	f.r.NoError(err)
 
@@ -88,7 +88,7 @@ func (f *orgPurgeFixture) createFile(
 }
 
 func (f *orgPurgeFixture) writeBlob(orgUID uuid.UUID, group filestorage.GroupType, fileID string) string {
-	_, err := f.backend.WriteFile(f.ctx, orgUID, group, fileID, strings.NewReader("blob"),
+	_, err := f.backend.WriteFile(f.t.Context(), orgUID, group, fileID, strings.NewReader("blob"),
 		filestorage.FileMetadata{Filename: fileID, Size: 4})
 	f.r.NoError(err)
 
@@ -105,7 +105,7 @@ func (f *orgPurgeFixture) blobPath(file *models.File) string {
 
 func (f *orgPurgeFixture) orgRowExists(orgUID string) bool {
 	count, err := f.dbSvc.DB().NewSelect().Model((*models.Organization)(nil)).
-		Where("uid = ?", orgUID).Count(f.ctx)
+		Where("uid = ?", orgUID).Count(f.t.Context())
 	f.r.NoError(err)
 
 	return count > 0
@@ -113,7 +113,7 @@ func (f *orgPurgeFixture) orgRowExists(orgUID string) bool {
 
 func (f *orgPurgeFixture) fileRowCount(orgUID string) int {
 	count, err := f.dbSvc.DB().NewSelect().Model((*models.File)(nil)).
-		Where("organization_uid = ?", orgUID).Count(f.ctx)
+		Where("organization_uid = ?", orgUID).Count(f.t.Context())
 	f.r.NoError(err)
 
 	return count
@@ -139,7 +139,7 @@ func TestSweepDeletedOrganizations_ReapsStoredFiles(t *testing.T) {
 	attachment := f.createFile(gone, filestorage.GroupTypeScreenshots, "incident.png",
 		files.WithTopic("incidents/"+uuid.NewString()+"/screenshot"))
 	softDeleted := f.createFile(gone, filestorage.GroupTypeScreenshots, "old.png")
-	r.NoError(f.dbSvc.DeleteFile(f.ctx, gone.UID, softDeleted.UID))
+	r.NoError(f.dbSvc.DeleteFile(f.t.Context(), gone.UID, softDeleted.UID))
 
 	goneBlobs := []string{
 		f.blobPath(screenshot), f.blobPath(report), f.blobPath(logo),
@@ -158,7 +158,7 @@ func TestSweepDeletedOrganizations_ReapsStoredFiles(t *testing.T) {
 	}
 
 	f.softDeleteOrg(gone)
-	sweepDeletedOrganizations(f.ctx, f.jctx)
+	sweepDeletedOrganizations(f.t.Context(), f.jctx)
 
 	for _, path := range goneBlobs {
 		_, err := os.Stat(path)
@@ -170,7 +170,7 @@ func TestSweepDeletedOrganizations_ReapsStoredFiles(t *testing.T) {
 
 	// Positive control: the live org and the agent images are untouched.
 	for _, file := range []*models.File{liveShot, liveReport} {
-		body, err := f.files.OpenContent(f.ctx, file)
+		body, err := f.files.OpenContent(f.t.Context(), file)
 		r.NoError(err, "the live org's file %s must still be readable", file.Name)
 
 		content, err := io.ReadAll(body)
@@ -247,17 +247,17 @@ func TestSweepDeletedOrganizations_StorageErrorKeepsRows(t *testing.T) {
 		Set("file_uri = ?", failingScheme+filestorage.BuildPath(
 			uuid.MustParse(org.UID), filestorage.GroupTypeScreenshots, "shot.png")).
 		Where("uid = ?", file.UID).
-		Exec(f.ctx)
+		Exec(f.t.Context())
 	r.NoError(err)
 
 	f.softDeleteOrg(org)
-	sweepDeletedOrganizations(f.ctx, f.jctx)
+	sweepDeletedOrganizations(f.t.Context(), f.jctx)
 
 	r.True(f.orgRowExists(org.UID), "a failed reap must not purge the org")
 	r.Equal(1, f.fileRowCount(org.UID), "its file rows must stay for the retry")
 
 	fail.Store(false)
-	sweepDeletedOrganizations(f.ctx, f.jctx)
+	sweepDeletedOrganizations(f.t.Context(), f.jctx)
 
 	r.False(f.orgRowExists(org.UID), "the next run retries and purges the org")
 	r.Zero(f.fileRowCount(org.UID))
@@ -273,7 +273,7 @@ func TestSweepDeletedOrganizations_NoConfigKeepsRows(t *testing.T) {
 	f.softDeleteOrg(org)
 
 	f.jctx.AppConfig = nil
-	sweepDeletedOrganizations(f.ctx, f.jctx)
+	sweepDeletedOrganizations(f.t.Context(), f.jctx)
 
 	f.r.True(f.orgRowExists(org.UID))
 }
