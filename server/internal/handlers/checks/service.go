@@ -1325,8 +1325,8 @@ type ListChecksOptions struct {
 	// Sample filters on the first-boot sample marker (`?sample=true|false`,
 	// spec 2026-12-16-21); nil lists both.
 	Sample *bool
-	Cursor   string
-	Limit    int
+	Cursor string
+	Limit  int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
 	// "targetHost" = targetHost ascending, none-of-host/url/target last, then
