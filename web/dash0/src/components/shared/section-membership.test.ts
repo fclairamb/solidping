@@ -116,19 +116,30 @@ describe("section membership locales", () => {
 
     const claimedElsewhere = en.claimedElsewhere as Record<string, string>;
     expect(
-      RENDERED_CLAIMED_ELSEWHERE_KEYS.filter(
-        (key) => !claimedElsewhere?.[key],
-      ),
+      RENDERED_CLAIMED_ELSEWHERE_KEYS.filter((key) => !claimedElsewhere?.[key]),
     ).toEqual([]);
   });
 
   const flatEn = flatten(en);
 
+  // A plural leaf whose CLDR category the language never produces (zh has only
+  // `other`, so Crowdin drops `_one`) is not rendered and need not exist.
+  const usesLeaf = (name: string, key: string): boolean => {
+    const suffix = /_(zero|one|two|few|many|other)$/.exec(key)?.[1];
+    if (!suffix) return true;
+    const rules = new Intl.PluralRules(name);
+    const categories = new Set<string>([rules.select(0.5)]);
+    for (let n = 0; n <= 201; n++) categories.add(rules.select(n));
+    return categories.has(suffix as Intl.LDMLPluralRule);
+  };
+
   for (const [name, bundle] of Object.entries(LOCALES)) {
     const flat = flatten(bundle);
 
     it(`${name} defines every key English does, and no extras`, () => {
-      expect(Object.keys(flatEn).filter((key) => !flat[key])).toEqual([]);
+      expect(
+        Object.keys(flatEn).filter((key) => usesLeaf(name, key) && !flat[key]),
+      ).toEqual([]);
       expect(Object.keys(flat).filter((key) => !flatEn[key])).toEqual([]);
     });
 
@@ -145,10 +156,12 @@ describe("section membership locales", () => {
       expect(flat.truncated).toContain("{{shown}}");
       expect(flat.truncated).toContain("{{total}}");
 
-      expect(flat["claimedElsewhere.full_one"]).toContain("{{section}}");
+      if (usesLeaf(name, "claimedElsewhere.full_one"))
+        expect(flat["claimedElsewhere.full_one"]).toContain("{{section}}");
       expect(flat["claimedElsewhere.full_other"]).toContain("{{count}}");
       expect(flat["claimedElsewhere.full_other"]).toContain("{{section}}");
-      expect(flat["claimedElsewhere.partial_one"]).toContain("{{count}}");
+      if (usesLeaf(name, "claimedElsewhere.partial_one"))
+        expect(flat["claimedElsewhere.partial_one"]).toContain("{{count}}");
       expect(flat["claimedElsewhere.partial_other"]).toContain("{{count}}");
     });
   }

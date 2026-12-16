@@ -179,10 +179,10 @@
     "failedRevoke": "Não foi possível revogar a sessão",
     "signOutOthers": "Terminar as outras sessões",
     "signOutOthersTitle": "Terminar as outras sessões?",
-    "signOutOthersDescription": "Isto terminará {{count}} outra sessão, mas manterá a sua sessão neste dispositivo ativa.",
+    "signOutOthersDescription_one": "Isto terminará {{count}} outra sessão, mas manterá a sua sessão neste dispositivo ativa.",
     "signOutOthersDescription_other": "Isto terminará {{count}} outras sessões, mas manterá a sua sessão neste dispositivo ativa.",
     "signOutOthersConfirm": "Terminar as outras",
-    "signOutOthersSuccess": "Terminada {{count}} outra sessão",
+    "signOutOthersSuccess_one": "Terminada {{count}} outra sessão",
     "signOutOthersSuccess_other": "Terminadas {{count}} outras sessões",
     "failedSignOutOthers": "Não foi possível terminar as outras sessões"
   },
