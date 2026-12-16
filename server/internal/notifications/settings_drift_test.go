@@ -48,7 +48,9 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeTwilio:       jsonTagNames(models.TwilioSettings{}),
 		models.ConnectionTypeSMSFactor:    jsonTagNames(models.SMSFactorSettings{}),
 		models.ConnectionTypeEmail:        {"to", "subject_prefix"},
-		models.ConnectionTypeWebhook:      {"url", "headers"},
+		models.ConnectionTypeWebhook:      {"url", "headers", SettingsKeySecretHeaders},
+		models.ConnectionTypeOTLPLogs:     jsonTagNames(otlpLogsSettings{}),
+		models.ConnectionTypeSyslog:       jsonTagNames(syslogSettings{}),
 	}
 }
 
@@ -73,6 +75,7 @@ var mustCover = []models.ConnectionType{
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
 	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
 	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A, models.ConnectionTypeMQTT,
+	models.ConnectionTypeOTLPLogs, models.ConnectionTypeSyslog,
 }
 
 func jsonTagNames(v any) []string {
@@ -232,6 +235,12 @@ func TestSettingsDrift_FormParserCoversEveryEditablePanel(t *testing.T) {
 	// The panel that caused spec 2026-10-08-03.
 	r.Equal([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].all)
 	r.ElementsMatch([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].secrets)
+
+	// The webhook header editor (spec 2026-12-16-03 §3) writes both maps.
+	r.Subset(form[models.ConnectionTypeWebhook].all, []string{"headers", SettingsKeySecretHeaders, "url"})
+
+	// The syslog client key is a sealed secret (spec 2026-12-16-06 §1).
+	r.Equal([]string{SyslogKeyClientKey}, form[models.ConnectionTypeSyslog].secrets)
 }
 
 func TestSettingsDrift_FormKeysAreReadBySender(t *testing.T) {

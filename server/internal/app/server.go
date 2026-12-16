@@ -24,6 +24,7 @@ import (
 	"github.com/getsentry/sentry-go"
 	"github.com/klauspost/compress/gzhttp"
 	"github.com/prometheus/client_golang/prometheus"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	k8sclient "k8s.io/client-go/kubernetes"
 
 	agentcrypto "github.com/fclairamb/solidping/server/internal/agents"
@@ -120,6 +121,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/handlers/supportinbox"
 	"github.com/fclairamb/solidping/server/internal/handlers/system"
+	"github.com/fclairamb/solidping/server/internal/handlers/systemauditstreams"
 	"github.com/fclairamb/solidping/server/internal/handlers/teams"
 	"github.com/fclairamb/solidping/server/internal/handlers/telegramcb"
 	"github.com/fclairamb/solidping/server/internal/handlers/testapi"
@@ -1188,6 +1190,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	systemJobsGroup.GET("/check-jobs", checkJobsHandler.ListSystemCheckJobs)
 	systemJobsGroup.GET("/check-jobs/:uid", checkJobsHandler.GetSystemCheckJob)
 
+	// Server-wide audit streams (spec 2026-12-16-07): read-only status and a
+	// retry, super admin only. Configured by the environment.
+	systemAuditStreams := systemauditstreams.NewHandler(systemauditstreams.NewService(s.dbService), s.config)
+	systemJobsGroup.GET("/audit-streams", systemAuditStreams.List)
+	systemJobsGroup.POST("/audit-streams/:sink/retry", systemAuditStreams.Retry)
+
 	// Public check tools (spec 2026-10-14-02): anonymous "run a check once"
 	// for www.solidping.io/tools. 404 unless tools.enabled. Its own strict
 	// per-IP limiter (10/min) on top of the global one; the handler adds the
@@ -2128,6 +2136,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 		// Standard Webhooks: rotate the per-integration signing secret
 		// (webhook-only, 400 otherwise).
 		admin.POST("/:uid/rotate-secret", integrationsHandler.RotateWebhookSecret)
+		// Audit stream (spec 2026-12-16-02): send a synthetic event, retry
+		// now, or skip the backlog (recorded in the trail).
+		admin.POST("/:uid/audit-stream/test", integrationsHandler.TestAuditStream)
+		admin.POST("/:uid/audit-stream/retry", integrationsHandler.RetryAuditStream)
+		admin.POST("/:uid/audit-stream/skip", integrationsHandler.SkipAuditStream)
 	}
 
 	// Per-integration member identity mapping (spec 2026-08-12-03) — "who is
@@ -3976,6 +3989,9 @@ func (s *Server) serveHTTP(ctx context.Context) error {
 		}
 	}
 
+	// The audit stream's kept syslog connections (spec 2026-12-16-06 §3).
+	notifications.CloseSyslogConnections()
+
 	return nil
 }
 
@@ -4195,6 +4211,17 @@ func (s *Server) serveAPIOrWait(ctx, runnerCtx context.Context) error {
 // supervisors are built there.
 func (s *Server) SetHeadless() {
 	s.headless = true
+}
+
+// SetAuditLogProvider wires the logger provider of the server-wide OTLP audit
+// stream (spec 2026-12-16-07). A nil provider leaves the field nil, never a
+// typed nil in the interface.
+func (s *Server) SetAuditLogProvider(provider *sdklog.LoggerProvider) {
+	if provider == nil {
+		return
+	}
+
+	s.services.AuditLogs = provider
 }
 
 // reportDanglingProviderLinks runs the startup dangling-link report only on

@@ -3621,3 +3621,83 @@ func (m *mockDBService) ListUserPasskeysByUsers(_ context.Context, _ []string) (
 func (m *mockDBService) ListUserProvidersByUsers(_ context.Context, _ []string) ([]*models.UserProvider, error) {
 	panic("not implemented")
 }
+
+func (m *mockDBService) GetChannelIncludingDeleted(_ context.Context, _ string) (*models.Integration, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) CreateAuditStream(_ context.Context, _ *models.AuditStream) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetAuditStream(_ context.Context, _ string) (*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetAuditStreamByIntegration(_ context.Context, _ string) (*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListAuditStreamsByOrganization(_ context.Context, _ string) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) UpdateAuditStreamConfig(
+	_ context.Context, _ string, _ *models.AuditStreamConfigUpdate,
+) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteAuditStream(_ context.Context, _ string) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListDueAuditStreams(_ context.Context, _ time.Time, _ int) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) CountFailingAuditStreams(_ context.Context) (int, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListFailingAuditStreams(_ context.Context, _ int) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClaimAuditStreamNotice(_ context.Context, _ string, _ int, _ time.Time) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClearAuditStreamNotice(_ context.Context, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClaimAuditStreamLease(_ context.Context, _, _ string, _, _ time.Time) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SaveAuditStreamProgress(_ context.Context, _ *models.AuditStreamProgress) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) SaveAuditStreamFailure(_ context.Context, _ *models.AuditStreamFailure) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ReleaseAuditStreamLease(_ context.Context, _, _ string, _ time.Time) error {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListEventsAcrossOrganizations(
+	_ context.Context, _ *models.ListEventsFilter,
+) ([]*models.Event, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetAuditStreamBySystemSink(_ context.Context, _ string) (*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListSystemAuditStreams(_ context.Context) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}

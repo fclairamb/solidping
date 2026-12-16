@@ -40,6 +40,11 @@ function ServerLayout() {
     { label: t("tabs.agents"), path: "/orgs/$org/server/agents", group: runtime },
     { label: t("tabs.aggregation"), path: "/orgs/$org/server/aggregation", group: runtime },
     {
+      label: t("tabs.auditStreams"),
+      path: "/orgs/$org/server/audit-streams",
+      group: runtime,
+    },
+    {
       label: t("tabs.activation", "Activation"),
       path: "/orgs/$org/server/activation",
       group: business,

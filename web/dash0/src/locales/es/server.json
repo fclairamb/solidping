@@ -21,7 +21,8 @@
     "notifications": "Notificaciones",
     "activation": "Activación",
     "usage": "Uso",
-    "regions": "Regiones"
+    "regions": "Regiones",
+    "auditStreams": "Flujos de auditoría"
   },
   "tabGroups": {
     "general": "General",
@@ -531,7 +532,8 @@
     "events": {
       "supportMessage": "Mensaje de soporte",
       "userRegistered": "Nuevo registro",
-      "smsDestinationProbing": "Sondeo de destinos SMS"
+      "smsDestinationProbing": "Sondeo de destinos SMS",
+      "auditStreamFailing": "Flujo de auditoría del servidor con fallos"
     },
     "noRoutes": "Sin rutas de notificación — este administrador debe añadir una para recibir algo",
     "noRoutesSelf": "Sin rutas de notificación — configura una en tu página de notificaciones",
@@ -703,5 +705,18 @@
         "duplicateSlug": "Dos regiones tienen el mismo slug."
       }
     }
+  },
+  "auditStreams": {
+    "description": "Los flujos de auditoría del servidor envían los eventos de auditoría de todas las organizaciones al colector del operador. Se configuran con variables de entorno; esta página muestra su estado.",
+    "emptyTitle": "No hay ningún flujo de auditoría del servidor configurado.",
+    "emptyHelp": "Defina SP_OTEL_AUDIT_ENABLED o SP_AUDIT_SYSLOG_HOST para enviar los eventos de auditoría de todas las organizaciones a un mismo colector.",
+    "docsLink": "Cómo configurarlo",
+    "sinks": {
+      "otlp": "OpenTelemetry (registros OTLP)",
+      "syslog": "Syslog"
+    },
+    "retry": "Reintentar ahora",
+    "retryQueued": "La entrega se volverá a intentar en unos segundos.",
+    "actionFailed": "La acción ha fallado."
   }
 }

@@ -72,7 +72,8 @@ underlying record, aimed at different audiences:
 
 Any event you see on either page ultimately comes from the same
 `GET /api/v1/orgs/:org/events` endpoint — see the [audit log](audit-log.md)
-page for the full filtering reference.
+page for the full filtering reference. Admins can also export them as a file, or
+[stream them to a SIEM](audit-log.md#streaming-to-a-siem) as they are recorded.
 
 ## Incident events
 
