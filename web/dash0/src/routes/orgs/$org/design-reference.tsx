@@ -7999,10 +7999,11 @@ import { SetupGuideLink, SetupGuideLinkItem } from "@/components/layout/setup-gu
         }
       />
       <p className="text-xs text-muted-foreground">
-        The sidebar entry, expanded and collapsed to icons. Collapsed, the
-        badge is hidden and the tooltip (shown statically here, it appears on
-        hover) carries the progress. Same label as the card&apos;s title, in
-        every locale.
+        The sidebar entry, expanded and collapsed to icons. dash0&apos;s
+        sidebar collapses off-canvas today, but on an icon rail the badge is
+        hidden and the tooltip (shown statically here, it appears on hover)
+        carries the progress. Same label as the card&apos;s title, in every
+        locale.
       </p>
       <ExampleRow
         preview={
