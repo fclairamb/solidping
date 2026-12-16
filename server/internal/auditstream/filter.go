@@ -4,6 +4,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
@@ -12,7 +14,16 @@ import (
 // integration, minus the never-streamed types (spec 2026-12-16-02 §5).
 func EventFilter(stream *models.AuditStream, limit int) *models.ListEventsFilter {
 	cursorAt := stream.CursorAt
+
+	// A stream that has delivered nothing yet has no event uid in its cursor:
+	// it reads every event from its enable time on. The store compares the
+	// cursor with events.uid, a uuid column on PostgreSQL, where an empty
+	// string is not a value ("invalid input syntax for type uuid"). The nil
+	// UUID sorts before every event uid on both stores.
 	cursorUID := stream.CursorUID
+	if cursorUID == "" {
+		cursorUID = uuid.Nil.String()
+	}
 
 	filter := &models.ListEventsFilter{
 		Ascending:                true,
