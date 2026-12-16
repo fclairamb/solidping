@@ -1893,7 +1893,9 @@
     "replace": "替换",
     "replaceToEdit": "已加密的密钥会一起替换：点击“替换”重新输入全部密钥。",
     "targetChanged": "这个监控项的目标已更改：它的加密密钥绑定到旧目标，请重新输入。",
-    "sharedRegionDisabled": "共享位置已禁用：这个组织要求监控项密钥在浏览器中加密。"
+    "sharedRegionDisabled": "共享位置已禁用：这个组织要求监控项密钥在浏览器中加密。",
+    "infoLabel": "什么是密钥加密？",
+    "info": "默认情况下，SolidPing 会加密此检查的密钥。打开锁即可改为在浏览器中用你的私有代理的密钥封存：只有这些代理能读取，SolidPing 永远无法读取。"
   },
   "groupFilterUnknown": "没有分组匹配“{{slug}}”。",
   "clearGroupFilter": "清除筛选",

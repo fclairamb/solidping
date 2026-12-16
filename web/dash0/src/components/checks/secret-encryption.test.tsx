@@ -4,9 +4,17 @@
  * The secret encryption choice of the check form (spec 2026-11-08-01).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import "@/i18n";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { SecretEncryptionPanel } from "./secret-encryption";
+
+// The info tooltip needs the app's TooltipProvider (set in main.tsx).
+const render = (ui: ReactElement) => {
+  const result = rtlRender(<TooltipProvider>{ui}</TooltipProvider>);
+  return { ...result, rerender: (next: ReactElement) => result.rerender(<TooltipProvider>{next}</TooltipProvider>) };
+};
 
 afterEach(cleanup);
 
@@ -54,12 +62,33 @@ describe("SecretEncryptionPanel", () => {
     expect(screen.getByTestId("sealed-secret-no-recipient").textContent).toContain("@dc1");
   });
 
-  it("disables the browser choice with its reason on a shared region", () => {
+  it("is a compact signature-and-lock toggle with an info icon, not a two-button choice", () => {
+    const modes: string[] = [];
+    const { rerender } = render(
+      <SecretEncryptionPanel {...base} mode="server" onModeChange={(m) => modes.push(m)} />,
+    );
+    // The old full-width choice and its label are gone.
+    expect(screen.queryByTestId("secret-encryption-mode-server")).toBeNull();
+    expect(screen.queryByTestId("secret-encryption-mode-browser")).toBeNull();
+    expect(screen.queryByText("Secret encryption")).toBeNull();
+    expect(screen.getByTestId("secret-encryption-info").getAttribute("aria-label")).toBe(
+      "What is secret encryption?",
+    );
+    const toggle = screen.getByTestId("secret-encryption-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.querySelectorAll("svg")).toHaveLength(2);
+    toggle.click();
+    rerender(<SecretEncryptionPanel {...base} mode="browser" onModeChange={(m) => modes.push(m)} />);
+    expect(screen.getByTestId("secret-encryption-toggle").getAttribute("aria-pressed")).toBe("true");
+    screen.getByTestId("secret-encryption-toggle").click();
+    expect(modes).toEqual(["browser", "server"]);
+  });
+
+  it("disables turning browser encryption on, with its reason, on a shared region", () => {
     render(<SecretEncryptionPanel {...base} mode="server" blocker="sharedRegion" />);
-    expect((screen.getByTestId("secret-encryption-mode-browser") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId("secret-encryption-blocker")).toBeTruthy();
-    // Positive control: the server choice is there.
-    expect(screen.getByTestId("secret-encryption-mode-server")).toBeTruthy();
+    const toggle = screen.getByTestId("secret-encryption-toggle") as HTMLButtonElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.title).toContain("private locations");
   });
 
   it("offers Replace on a stored blob, and hides it while replacing", () => {
@@ -80,9 +109,10 @@ describe("SecretEncryptionPanel", () => {
     expect(screen.queryByTestId("sealed-secret-replace-button")).toBeNull();
   });
 
-  it("drops the server choice in a required org", () => {
+  it("locks the toggle on in a required org", () => {
     render(<SecretEncryptionPanel {...base} mode="browser" required />);
-    expect(screen.queryByTestId("secret-encryption-mode-server")).toBeNull();
-    expect(screen.getByTestId("secret-encryption-mode-browser")).toBeTruthy();
+    const toggle = screen.getByTestId("secret-encryption-toggle") as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.disabled).toBe(true);
   });
 });
