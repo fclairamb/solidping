@@ -311,7 +311,7 @@ the context (`audit.Record`):
 | `integration.audit_stream.enabled` | a stream is enabled | `integration_type`, `categories` |
 | `integration.audit_stream.updated` | its categories change | `categories_added`, `categories_removed` |
 | `integration.audit_stream.disabled` | it is disabled | `integration_type` |
-| `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000) |
+| `integration.audit_stream.skipped` | events were not delivered | `reason` (`admin`, `retention`), `from`, `to`, `skipped_count` (capped at 10000; absent when `reason` is `retention`: those rows are already deleted and cannot be counted) |
 
 Add them to `wiki/api-specification/events-catalogue.md`, to the event labels of dash0
 (every locale) and to the docs list of part 2. `integration.created` / `updated` /

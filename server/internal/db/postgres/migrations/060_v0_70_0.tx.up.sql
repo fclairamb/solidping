@@ -51,6 +51,7 @@ comment on table audit_streams is 'Delivery of the audit trail of one integratio
 
 --bun:split
 
+comment on column audit_streams.uid is 'Primary key of the stream.';
 comment on column audit_streams.organization_uid is 'Owner organization. NULL only for a server-wide stream.';
 comment on column audit_streams.integration_uid is 'Integration that receives the events. NULL only for a server-wide stream.';
 comment on column audit_streams.system_sink is 'Server-wide sink (otlp, syslog). Always NULL for an integration stream.';
@@ -72,3 +73,5 @@ comment on column audit_streams.last_success_at is 'Last attempt that delivered 
 comment on column audit_streams.next_attempt_at is 'Earliest next delivery attempt.';
 comment on column audit_streams.lease_owner is 'Delivery job holding the stream. NULL when free.';
 comment on column audit_streams.lease_until is 'Expiry of the delivery lease. NULL when free.';
+comment on column audit_streams.created_at is 'When the stream was created.';
+comment on column audit_streams.updated_at is 'When the stream was last modified.';
