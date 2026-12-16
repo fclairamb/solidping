@@ -20,7 +20,10 @@
   "new": "Neu",
   "edit": "Bearbeiten",
   "register": "Registrierung",
+  "promote": "Befördern",
   "profile": "Profil",
+  "security": "Sicherheit",
+  "sessions": "Sitzungen",
   "tokens": "Token",
   "account": "Konto",
   "organizations": "Organisationen",
@@ -164,12 +167,9 @@
     "aiDescription": "KI-Assistenten über MCP verbinden",
     "organizationSettings": "Organisationseinstellungen"
   },
-  "security": "Sicherheit",
   "slos": "SLOs",
   "reportSchedules": "Verfügbarkeitsberichte",
   "audit": "Audit",
-  "promote": "Befördern",
-  "sessions": "Sitzungen",
   "parameters": "Variablen",
   "groups": {
     "monitoring": "Überwachung",
