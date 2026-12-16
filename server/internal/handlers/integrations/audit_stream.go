@@ -149,7 +149,7 @@ func (s *Service) applyAuditStream(ctx context.Context, conn *models.Integration
 		return s.enableAuditStream(ctx, conn, stream, categories)
 	case req.Enabled != nil && !*req.Enabled:
 		if !active {
-			return nil
+			return s.keepAuditStreamCategories(ctx, stream, categories)
 		}
 
 		at := auditStreamEvent(ctx, s, conn, models.EventTypeIntegrationAuditStreamDisabled,
@@ -242,6 +242,18 @@ func (s *Service) updateAuditStreamCategories(
 	})
 
 	return nil
+}
+
+// keepAuditStreamCategories stores the selection of a stream that stays off,
+// so a manifest naming it applies once. No event: nothing is streamed.
+func (s *Service) keepAuditStreamCategories(
+	ctx context.Context, stream *models.AuditStream, categories []string,
+) error {
+	if stream == nil || categories == nil || slices.Equal(auditstream.NormalizeCategories(stream.Categories), categories) {
+		return nil
+	}
+
+	return s.db.UpdateAuditStreamConfig(ctx, stream.UID, &models.AuditStreamConfigUpdate{Categories: categories})
 }
 
 func stoppingFor(stream *models.AuditStream, reason string) bool {

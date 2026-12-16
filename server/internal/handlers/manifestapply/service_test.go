@@ -962,3 +962,68 @@ func TestApplyRefreshInterval(t *testing.T) {
 	r.NoError(err)
 	r.Nil(exported.StatusPages[0].RefreshIntervalSeconds)
 }
+
+// TestApplyChannelAuditStream covers channels[].auditStream (spec
+// 2026-12-16-02): a manifest enabling a stream, a second apply is a no-op, a
+// change of categories is planned like any field, the export round-trips,
+// and secretHeaders take a reference.
+func TestApplyChannelAuditStream(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	t.Setenv("ACME_NTFY_TOKEN", "Splunk tk_collector")
+
+	doc := manifest("siem")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "siem", Name: "SIEM", Type: "webhook",
+		Settings: map[string]any{
+			"url":           "https://siem.acme.example/hook",
+			"secretHeaders": map[string]any{"Authorization": "${env:ACME_NTFY_TOKEN}"},
+		},
+		AuditStream: &checks.ExportAuditStream{Enabled: true, Categories: []string{"member", "auth"}},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+	r.Equal([]string{"auth", "member"}, stream.Categories)
+	r.NotContains(rows[0].Settings, "secretHeaders")
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	doc.Channels[0].AuditStream.Categories = []string{"auth"}
+	res = e.mustApply(t, doc, checks.ApplyOptions{DryRun: true})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUpdate}, actions(res, checks.KindChannel))
+
+	var fields []string
+	for _, entry := range res.Plan {
+		for _, change := range entry.Changes {
+			fields = append(fields, change.Field)
+		}
+	}
+
+	r.Equal([]string{"auditStream.categories"}, fields)
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal(&checks.ExportAuditStream{Enabled: true, Categories: []string{"auth", "member"}},
+		exported.Channels[0].AuditStream)
+	r.NotContains(exported.Channels[0].Settings, "secretHeaders")
+
+	// Disabling through the manifest, then the same manifest again.
+	doc.Channels[0].AuditStream = &checks.ExportAuditStream{Enabled: false}
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Updated)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+}

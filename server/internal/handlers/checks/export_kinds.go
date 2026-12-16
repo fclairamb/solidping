@@ -27,6 +27,16 @@ type ExportChannel struct {
 	Enabled   *bool          `json:"enabled,omitempty"`
 	IsDefault *bool          `json:"isDefault,omitempty"`
 	Settings  map[string]any `json:"settings,omitempty"`
+	// AuditStream is the audit stream of the channel (spec 2026-12-16-02).
+	// Absent: untouched by apply.
+	AuditStream *ExportAuditStream `json:"auditStream,omitempty"`
+}
+
+// ExportAuditStream is the audit stream of a channel in a manifest.
+// Categories omitted on enable means the default set.
+type ExportAuditStream struct {
+	Enabled    bool     `json:"enabled"`
+	Categories []string `json:"categories,omitempty"`
 }
 
 // ExportMaintenanceWindow is a maintenance window in a manifest, matched on
