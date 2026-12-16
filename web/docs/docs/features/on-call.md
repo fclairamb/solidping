@@ -50,6 +50,10 @@ Each step waits a configurable delay, then notifies one or more **targets** in p
 
 A policy can **repeat** its whole sequence a configurable number of times, with a delay between repeats — useful for "keep paging until someone acknowledges" behavior.
 
+### Check that your policies reach someone
+
+A policy can look complete and still page nobody: a step that targets a schedule with nobody in it, a user who left, a disabled integration. The [monitoring coverage](./monitoring-coverage.md) report, on **Organization > Compliance**, lists the checks that alert nobody, the gaps of every policy and the members no policy reaches.
+
 ## How It Fits Together
 
 ```mermaid

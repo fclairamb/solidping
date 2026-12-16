@@ -155,8 +155,8 @@
       "translatedHash": "sha256:653df9a876c6ee86f04dcd4827d9e01d0809f1863989c5053c24b421db744c4c"
     },
     "features/evidence-pack.md": {
-      "sourceHash": "sha256:12fd844be74023bb695e87d8c265598bbc26f4c3f8eeead9a188d5f590a102c3",
-      "translatedHash": "sha256:11b1cc1563fe64c0e5154ecbec370bb3ce19ff823f2844f808048c81ce1e855f"
+      "sourceHash": "sha256:afcb44a95e1a8ed42e7374c5c731971c62d1192ae2e22a1cc26e83d821d1f336",
+      "translatedHash": "sha256:68259655adb46febfe05f8d846a036f4cc75ece29f639194ebd8f6620b36eb2a"
     },
     "features/home-assistant-mqtt.md": {
       "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",
@@ -218,13 +218,17 @@
       "sourceHash": "sha256:d9b9df4c23393187a32b812111581bc9fc65bd34cc5ba55b27a157122c25e67f",
       "translatedHash": "sha256:5ddbe77b23d9acacc126a230b3a44f62771ab44affe2c5394c63e9b82eeefffb"
     },
+    "features/monitoring-coverage.md": {
+      "sourceHash": "sha256:dd87c2cc1c2741579aed9c9e38fe43122376024f94097e3fcba0faf72592f5c9",
+      "translatedHash": "sha256:ad8f6eae64996ea19a375cfa0cf793c17785cfa139cc080e0a42b88f66ce7e3b"
+    },
     "features/observability.md": {
       "sourceHash": "sha256:cf58ad8c1194ac983589728671fef1d121785a4904c5a5a0abfdd1bcbd8d6a14",
       "translatedHash": "sha256:35aeec40e9690d706bb97dac4376e1654c1ad4dfb89df040d3267e20f6cf0b63"
     },
     "features/on-call.md": {
-      "sourceHash": "sha256:de53eddc40df8fd4d41e0fbfa09f457583a5f9e136502dc48ae614d04d04e636",
-      "translatedHash": "sha256:8f0ff278384d0598063ae3ab74cbeab22edd9e3ceb9a5821153a75c9bae4fa36"
+      "sourceHash": "sha256:35e485068e3caf138fd1ad4ace20aa6444b5a72e4f1d435ed96929cae93fef3a",
+      "translatedHash": "sha256:a71aa4d1e9837661155ee3973fda0bc0e2f286479a7f7461caac5bb5edecabc2"
     },
     "features/plugins.md": {
       "sourceHash": "sha256:fa2972069cd137ea0806188331485e8091339b9dc0e89aa01db8cf2e1555c76a",
