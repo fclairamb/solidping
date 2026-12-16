@@ -215,7 +215,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		row.FirstIncidentAt = &occurredAt
 	case models.EventTypeCheckCreated, models.EventTypeCheckUpdated,
 		models.EventTypeCheckDeleted, models.EventTypeCheckPlacementChanged,
-		models.EventTypeCheckBaselineCaptured,
+		models.EventTypeCheckBaselineCaptured, models.EventTypeCheckSampleUnavailable,
 		models.EventTypeCheckHistoryReset,
 		models.EventTypeCheckAIRepairAttempted, models.EventTypeCheckAIRepairProposed,
 		models.EventTypeCheckAIRepairApplied, models.EventTypeCheckAIRepairRevoked, models.EventTypeAIUsage,

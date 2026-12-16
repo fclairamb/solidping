@@ -22,6 +22,7 @@
     "check.deleted": "Monitor excluído",
     "check.placement_changed": "Monitor movido para outra região",
     "check.baseline_captured": "Linha de base de DNS capturada",
+    "check.sample_unavailable": "Exemplo pausado: não foi possível executar aqui",
     "check.history_reset": "Histórico do monitor redefinido",
     "check.ai_repair_attempted": "Reparo por IA tentado",
     "check.ai_repair_proposed": "Reparo por IA proposto",
@@ -102,6 +103,8 @@
     "org.two_factor_requirement.enabled": "Exigência de dois fatores ativada",
     "org.two_factor_requirement.disabled": "Exigência de dois fatores desativada",
     "org.access_review.completed": "Revisão de acesso concluída",
+    "org.audit_log.exported": "Registro de auditoria exportado",
+    "org.evidence_pack.generated": "Pacote de evidências gerado",
     "org.audit_retention.changed": "Retenção de auditoria alterada",
     "auth.token_misuse": "Tentativa de uso indevido de token",
     "auth.impersonation_started": "Acesso como outro usuário iniciado",
@@ -115,15 +118,7 @@
     "private_region.sealing_switched": "Selagem da região privada alterada",
     "discovery.scan_started": "Varredura de descoberta iniciada",
     "discovery.scan_canceled": "Varredura de descoberta cancelada",
-    "discovery.chunk_refused": "Bloco de descoberta recusado",
-    "org": {
-      "audit_log": {
-        "exported": "Registro de auditoria exportado"
-      },
-      "evidence_pack": {
-        "generated": "Pacote de evidências gerado"
-      }
-    }
+    "discovery.chunk_refused": "Bloco de descoberta recusado"
   },
   "descriptions": {
     "org.activation.signup_completed": "Sua organização está configurada e pronta para uso.",

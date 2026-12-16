@@ -390,8 +390,8 @@ func resolveTargetFailure(target string, err error, start time.Time) *checkerdef
 // unimplemented feature. So the family filter goes through the shared
 // checkerdef predicate — there is no local preference loop — and the check
 // accepts `ipVersion: auto` and `ipVersion: ipv4` as the same thing. An
-// `ipVersion: ipv6` dnsbl check is rejected at write time (by the checks
-// service's validateIPVersionConfig); the guard below only exists for a
+// `ipVersion: ipv6` dnsbl check is rejected at write time (by
+// checkerdef.ValidateIPVersionConfig); the guard below only exists for a
 // hand-edited row that predates that gate.
 func resolveTargetIPs(
 	ctx context.Context, lookuper hostLookuper, target string, version checkerdef.IPVersion,

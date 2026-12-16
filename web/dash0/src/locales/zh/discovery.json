@@ -106,7 +106,6 @@
   "regionRequiredHelp": "这台服务器无法扫描 LAN，请选择私有位置。",
   "workerNoteRegion": "这次扫描从 {{region}} 运行，使用该代理的网络。只能扫描其操作员允许的范围。",
   "runsFrom": "从 {{region}} 运行",
-  "failedChunks_one": "{{count}} 个分块失败",
   "failedChunks_other": "{{count}} 个分块失败",
   "promoteRegionNote": "从这次扫描创建的监控项将从 {{region}} 运行。",
   "chunkError": {

@@ -125,3 +125,29 @@ describe("EventLogTable member detail", () => {
     expect(screen.queryByTestId("event-detail-member")).toBeNull();
   });
 });
+
+// Spec 2026-12-16-22: a paused sample reads its own label, with the error it
+// failed with as the detail line.
+describe("EventLogTable paused sample", () => {
+  it("renders the label and the error", () => {
+    render(
+      <EventLogTable
+        org="acme"
+        t={t}
+        events={[
+          {
+            uid: "evt-s",
+            eventType: "check.sample_unavailable",
+            actorType: "system" as const,
+            createdAt: new Date().toISOString(),
+            payload: { check_name: "Ping", error: "ping: socket: operation not permitted" },
+          },
+        ]}
+      />,
+    );
+    expect(document.body.textContent).toContain("Sample paused: could not run here");
+    expect(screen.getByTestId("event-detail-sample-error").textContent).toBe(
+      "ping: socket: operation not permitted",
+    );
+  });
+});

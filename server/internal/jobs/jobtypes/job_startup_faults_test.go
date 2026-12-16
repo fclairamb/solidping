@@ -202,7 +202,7 @@ func TestStartup_UnknownCheckerHasNoSamples(t *testing.T) {
 	dbSvc, jctx := startupWorld(t)
 
 	count, err := (&StartupJobRun{}).loadSamplesForChecker(t.Context(), jctx, "org",
-		checkerdef.CheckType("no-such-checker"), &checkerdef.ListSampleOptions{Type: checkerdef.Default})
+		checkerdef.CheckType("no-such-checker"), &checkerdef.ListSampleOptions{Type: checkerdef.Default}, nil)
 	r.NoError(err)
 	r.Zero(count)
 	r.Zero(countRows(t, dbSvc, "checks"))

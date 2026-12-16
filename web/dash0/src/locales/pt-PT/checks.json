@@ -2090,5 +2090,36 @@
     "openFull": "Abrir",
     "close": "Fechar a pré-visualização",
     "notFound": "Não foi possível carregar este monitor."
+  },
+  "samples": {
+    "badge": "Exemplo",
+    "badgeTooltip": "Criado na instalação para que o painel não fique vazio. Edite-o para o tornar seu, ou remova-o.",
+    "couldNotRun": "Não foi possível executar aqui",
+    "tryAgain": "Tentar novamente",
+    "tryAgainToast": "O exemplo será executado novamente",
+    "tryAgainFailed": "Não foi possível reiniciar o exemplo",
+    "editHint": "Alterar o destino torna este monitor seu: deixa de ser um exemplo.",
+    "notice": {
+      "intro_one": "{{count}} destes monitores é um exemplo, criado na instalação para que o painel não fique vazio. Monitoriza um site público (Google, GitHub, Cloudflare, solidping.io).",
+      "intro_other": "{{count}} destes monitores são exemplos, criados na instalação para que o painel não fique vazio. Monitorizam sites públicos (Google, GitHub, Cloudflare, solidping.io).",
+      "paused_one": "{{count}} não pôde ser executado a partir deste servidor e foi pausado, por isso nenhum incidente foi aberto.",
+      "paused_other": "{{count}} não puderam ser executados a partir deste servidor e foram pausados, por isso nenhum incidente foi aberto.",
+      "show": "Mostrar os exemplos",
+      "showAll": "Mostrar todos os monitores",
+      "remove": "Remover os exemplos",
+      "keep": "Mantê-los",
+      "kept": "Os exemplos são agora monitores normais",
+      "keptDisabled_one": "{{count}} mantém-se desativado.",
+      "keptDisabled_other": "{{count}} mantêm-se desativados.",
+      "keepFailed": "Não foi possível manter os exemplos",
+      "loadFailed": "Não foi possível carregar os exemplos"
+    },
+    "alert": {
+      "pending": "Este exemplo ainda não teve sucesso a partir deste servidor. Se ainda falhar 10 minutos após a primeira falha, será pausado. Um exemplo que nunca funcionou não abre incidente.",
+      "unavailable": "Este exemplo nunca teve sucesso a partir deste servidor, por isso foi pausado em vez de abrir um incidente.",
+      "lastError": "Último erro:",
+      "icmpDocs": "Porque é que os monitores ICMP podem não ser executados aqui",
+      "delete": "Eliminar"
+    }
   }
 }

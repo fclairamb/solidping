@@ -22,6 +22,7 @@
     "check.deleted": "Проверка удалена",
     "check.placement_changed": "Проверка перенесена в другой регион",
     "check.baseline_captured": "Записана DNS-базовая линия",
+    "check.sample_unavailable": "Пример приостановлен: не удалось запустить здесь",
     "check.history_reset": "История проверки сброшена",
     "check.ai_repair_attempted": "Выполнена попытка ИИ-исправления",
     "check.ai_repair_proposed": "ИИ-исправление предложено",

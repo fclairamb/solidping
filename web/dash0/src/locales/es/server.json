@@ -324,7 +324,7 @@
       "connection": "Estado:",
       "connected": "Conectado",
       "disconnected": "Desconectado",
-      "teams": "{{count}} espacio de trabajo conectado",
+      "teams_one": "{{count}} espacio de trabajo conectado",
       "teams_other": "{{count}} espacios de trabajo conectados",
       "lastConnected": "Última conexión:",
       "lastError": "Último error:",

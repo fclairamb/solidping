@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { CheckStatusBadge } from "@/components/checks/sample";
 import {
   CheckTypeBadge,
   CheckTypeIcon,
@@ -108,7 +108,8 @@ export function CheckConfigurationCard({
             {t("checks:detail.statusLabel")}
           </div>
           <div className="flex items-center gap-2">
-            <StatusBadge
+            <CheckStatusBadge
+              check={check}
               status={
                 headerStatus || t("checks:detail.unknown").toLowerCase()
               }

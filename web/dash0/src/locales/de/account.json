@@ -179,10 +179,10 @@
     "failedRevoke": "Widerrufen der Sitzung fehlgeschlagen",
     "signOutOthers": "Andere Sitzungen abmelden",
     "signOutOthersTitle": "Andere Sitzungen abmelden?",
-    "signOutOthersDescription": "Dies meldet {{count}} andere Sitzung ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
+    "signOutOthersDescription_one": "Dies meldet {{count}} andere Sitzung ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
     "signOutOthersDescription_other": "Dies meldet {{count}} andere Sitzungen ab und hält Ihre Sitzung auf diesem Gerät aktiv.",
     "signOutOthersConfirm": "Andere abmelden",
-    "signOutOthersSuccess": "{{count}} andere Sitzung abgemeldet",
+    "signOutOthersSuccess_one": "{{count}} andere Sitzung abgemeldet",
     "signOutOthersSuccess_other": "{{count}} andere Sitzungen abgemeldet",
     "failedSignOutOthers": "Abmelden der anderen Sitzungen fehlgeschlagen"
   },

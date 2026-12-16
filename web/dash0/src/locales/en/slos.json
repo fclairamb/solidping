@@ -142,7 +142,7 @@
     "failed": "Failed to delete the objective"
   },
   "chip": {
-    "covered": "Covered by {{count}} objective",
+    "covered_one": "Covered by {{count}} objective",
     "covered_other": "Covered by {{count}} objectives"
   },
   "reports": {
@@ -166,7 +166,7 @@
     "scopeOrgWide": "All checks",
     "scopeCounts": "{{checks}} checks, {{groups}} groups",
     "never": "Never",
-    "recipientCount": "{{count}} recipient",
+    "recipientCount_one": "{{count}} recipient",
     "recipientCount_other": "{{count}} recipients",
     "test": "Send me a test",
     "testSent": "Test report queued, it will arrive in your inbox shortly",

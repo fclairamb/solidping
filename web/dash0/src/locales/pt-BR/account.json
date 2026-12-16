@@ -179,10 +179,10 @@
     "failedRevoke": "Falha ao revogar sessão",
     "signOutOthers": "Encerrar outras sessões",
     "signOutOthersTitle": "Encerrar outras sessões?",
-    "signOutOthersDescription": "Isso encerrará {{count}} outra sessão, mas manterá sua sessão neste dispositivo ativa.",
+    "signOutOthersDescription_one": "Isso encerrará {{count}} outra sessão, mas manterá sua sessão neste dispositivo ativa.",
     "signOutOthersDescription_other": "Isso encerrará {{count}} outras sessões, mas manterá sua sessão neste dispositivo ativa.",
     "signOutOthersConfirm": "Encerrar outras",
-    "signOutOthersSuccess": "Encerrada {{count}} outra sessão",
+    "signOutOthersSuccess_one": "Encerrada {{count}} outra sessão",
     "signOutOthersSuccess_other": "Encerradas {{count}} outras sessões",
     "failedSignOutOthers": "Falha ao encerrar outras sessões"
   },
