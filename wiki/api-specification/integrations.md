@@ -38,10 +38,30 @@ secret stops working immediately. Auth: required
 ### POST /api/v1/orgs/:org/integrations/:uid/test
 Send a test notification through the integration. Auth: required
 
+## OTLP logs integrations (spec 2026-12-16-05)
+
+`type: "otlp-logs"` ("OpenTelemetry (OTLP logs)") is an audit log destination:
+it streams the audit trail as OTLP/HTTP logs and cannot notify
+(`CanStreamAudit` only). Settings: `url` (required, the full logs URL, used as
+is, through the sender URL and egress checks), `headers`, `secretHeaders`
+(sealed, returned as `secretHeaderNames`, an empty value keeps the stored one),
+`compression` (`gzip` default, or `none`) and `serviceName` (default
+`solidping-audit`). `Content-Type`, `Content-Encoding`, `Content-Length` and
+`User-Agent` in either header set are a `400`.
+
+- Created without `auditStream`, the stream is enabled with the default
+  categories; `auditStream.enabled: false` creates it off.
+- `isDefault: true` on a create or a PATCH is a `400`: the type cannot notify.
+- `POST /:uid/test` answers `400` (not notifiable): use
+  `POST /:uid/audit-stream/test`. Checks, severities and escalation steps never
+  take it.
+- Record mapping: `docs/features/audit-log.md` § OpenTelemetry (OTLP logs),
+  built by `auditstream/otlp`.
+
 ## Audit stream (spec 2026-12-16-02)
 
-A webhook integration can stream the organization's audit trail to a SIEM, in
-order and at least once. Writes are admin-only.
+A webhook or an `otlp-logs` integration can stream the organization's audit
+trail to a SIEM, in order and at least once. Writes are admin-only.
 
 `POST` / `PATCH /orgs/:org/integrations[/:uid]` accept:
 
@@ -49,7 +69,7 @@ order and at least once. Writes are admin-only.
 "auditStream": { "enabled": true, "categories": ["auth", "member"] }
 ```
 
-- `400 VALIDATION_ERROR` when the type cannot stream (webhook only), a category
+- `400 VALIDATION_ERROR` when the type cannot stream (webhook and otlp-logs only), a category
   is unknown, or `enabled` is true with an explicitly empty `categories`.
 - `categories` omitted on enable: the default set (`auth`, `member`,
   `integration`, `escalation_policy`, `oncall_schedule`, `status_page`,

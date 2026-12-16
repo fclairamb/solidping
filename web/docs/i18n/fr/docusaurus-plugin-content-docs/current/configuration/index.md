@@ -277,7 +277,7 @@ et toutes les variables `SP_AGENT_*` sont dans
 
 Les identifiants de types sont `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
 `msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
-`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush` et `kubernetes`. Créer, mettre à jour ou tester une connexion
+`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes` et `otlp-logs`. Créer, mettre à jour ou tester une connexion
 d'un type interdit renvoie `VALIDATION_ERROR` ; les connexions existantes restent listées (marquées
 `disabledReason: "server"`, affichées comme « Disabled on this server » dans le tableau de bord) et peuvent être supprimées, mais
 elles cessent d'envoyer : leurs tâches de notification se terminent par une erreur permanente et une ligne de log, sans nouvelle tentative.

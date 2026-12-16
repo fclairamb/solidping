@@ -17936,7 +17936,7 @@ components:
           format: uuid
         type:
           type: string
-          description: Channel type (slack, discord, webhook, email, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, ...)
         name:
           type: string
         slug:
@@ -17996,7 +17996,7 @@ components:
           items:
             type: string
           description: >-
-            Names of the webhook headers sealed at rest (`settings.secretHeaders`),
+            Names of the webhook or otlp-logs headers sealed at rest (`settings.secretHeaders`),
             sorted. Their values are never returned.
 
     AuditStreamRequest:
@@ -18094,7 +18094,7 @@ components:
       properties:
         type:
           type: string
-          description: Channel type (slack, discord, webhook, email, ...)
+          description: Integration type (slack, discord, webhook, email, otlp-logs, ...)
         name:
           type: string
         enabled:
