@@ -369,13 +369,18 @@ func (h *Handler) handleError(writer http.ResponseWriter, request *http.Request,
 			"That Microsoft Teams channel is not one this bot has been added to")
 	case errors.Is(err, ErrFreeboxPairingFailed):
 		return h.WriteError(writer, http.StatusBadGateway, base.ErrorCodeInternalError, err.Error())
-	case errors.Is(err, ErrInvalidAuditStream):
-		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
-	case errors.Is(err, ErrAuditStreamNotFound):
-		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "This integration has no audit stream")
-	case errors.Is(err, ErrInvalidSettings):
+	case errors.Is(err, ErrInvalidAuditStream), errors.Is(err, ErrInvalidSettings):
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error())
 	default:
-		return h.WriteInternalError(writer, request, err)
+		return h.handleAuditStreamError(writer, request, err)
 	}
+}
+
+// handleAuditStreamError maps the errors of the audit stream endpoints.
+func (h *Handler) handleAuditStreamError(writer http.ResponseWriter, request *http.Request, err error) error {
+	if errors.Is(err, ErrAuditStreamNotFound) {
+		return h.WriteError(writer, http.StatusNotFound, base.ErrorCodeNotFound, "This integration has no audit stream")
+	}
+
+	return h.WriteInternalError(writer, request, err)
 }

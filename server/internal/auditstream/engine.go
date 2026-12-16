@@ -30,9 +30,10 @@ const (
 	LeaseDuration = 2 * time.Minute
 	// PageSize is how many events one read takes.
 	PageSize = 100
-	// MaxEventsPerRun and MaxRunDuration bound one delivery job.
+	// MaxEventsPerRun bounds the events of one delivery job.
 	MaxEventsPerRun = 500
-	MaxRunDuration  = 45 * time.Second
+	// MaxRunDuration bounds the duration of one delivery job.
+	MaxRunDuration = 45 * time.Second
 	// LastWordLimit is how long a stopping stream keeps trying to deliver its
 	// last word before the change is applied anyway (§7).
 	LastWordLimit = time.Hour
@@ -146,17 +147,17 @@ func (e *Engine) Run(ctx context.Context, streamUID string) error {
 		return err
 	}
 
-	r := &run{engine: e, stream: stream, owner: owner, started: now}
+	job := &run{engine: e, stream: stream, owner: owner, started: now}
 
-	if failed := r.execute(ctx); failed {
+	if failed := job.execute(ctx); failed {
 		return nil // the failure write released the lease
 	}
 
-	if r.deleted {
+	if job.deleted {
 		return nil
 	}
 
-	return e.DB.ReleaseAuditStreamLease(ctx, stream.UID, owner, r.nextAttempt)
+	return e.DB.ReleaseAuditStreamLease(ctx, stream.UID, owner, job.nextAttempt)
 }
 
 // run is the state of one delivery job.
@@ -179,8 +180,8 @@ type run struct {
 
 // execute runs the stream once; it reports whether an attempt failed.
 func (r *run) execute(ctx context.Context) bool {
-	e := r.engine
-	r.nextAttempt = e.now()
+	eng := r.engine
+	r.nextAttempt = eng.now()
 
 	if !r.load(ctx) {
 		return r.failed
@@ -196,7 +197,7 @@ func (r *run) execute(ctx context.Context) bool {
 	}
 
 	stop := r.stream.StopAfterAt
-	if stop != nil && drained && e.now().Add(-base.SettleWindow).After(*stop) {
+	if stop != nil && drained && eng.now().Add(-base.SettleWindow).After(*stop) {
 		r.applyStop(ctx)
 	}
 
@@ -207,10 +208,10 @@ func (r *run) execute(ctx context.Context) bool {
 // stop a run before anything is sent: a stopping stream past its last-word
 // limit, a paused stream, a type that cannot stream. False ends the run.
 func (r *run) load(ctx context.Context) bool {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
 
-	integration, err := e.DB.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
+	integration, err := eng.DB.GetChannelIncludingDeleted(ctx, *stream.IntegrationUID)
 	if errors.Is(err, sql.ErrNoRows) {
 		r.deleteStream(ctx)
 
@@ -218,7 +219,7 @@ func (r *run) load(ctx context.Context) bool {
 	}
 
 	if err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: loading the integration failed", "streamUid", stream.UID, "error", err)
+		eng.logger().WarnContext(ctx, "Audit stream: loading the integration failed", "streamUid", stream.UID, "error", err)
 
 		return false
 	}
@@ -226,12 +227,12 @@ func (r *run) load(ctx context.Context) bool {
 	r.integration = integration
 
 	if stream.StopAfterAt != nil {
-		if e.now().After(stream.StopAfterAt.Add(LastWordLimit)) {
+		if eng.now().After(stream.StopAfterAt.Add(LastWordLimit)) {
 			r.applyStop(ctx)
 
 			return false
 		}
-	} else if !Usable(integration, e.Config) {
+	} else if !Usable(integration, eng.Config) {
 		if integration.DeletedAt != nil {
 			r.deleteStream(ctx)
 		}
@@ -239,14 +240,14 @@ func (r *run) load(ctx context.Context) bool {
 		return false // paused: cursor kept, resumes with the backlog
 	}
 
-	sink, ok := e.Sinks(integration.Type)
+	sink, ok := eng.Sinks(integration.Type)
 	if !ok {
 		return false
 	}
 
-	org, err := e.DB.GetOrganization(ctx, integration.OrganizationUID)
+	org, err := eng.DB.GetOrganization(ctx, integration.OrganizationUID)
 	if err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: loading the organization failed", "streamUid", stream.UID, "error", err)
+		eng.logger().WarnContext(ctx, "Audit stream: loading the organization failed", "streamUid", stream.UID, "error", err)
 
 		return false
 	}
@@ -255,7 +256,7 @@ func (r *run) load(ctx context.Context) bool {
 	r.sink = sink
 	r.sinkName = string(integration.Type)
 
-	settings, err := credentials.OpenConnectionSettings(ctx, e.Creds, integration)
+	settings, err := credentials.OpenConnectionSettings(ctx, eng.Creds, integration)
 	if err != nil {
 		r.fail(ctx, nil, err)
 
@@ -264,7 +265,7 @@ func (r *run) load(ctx context.Context) bool {
 
 	opened := *integration
 	opened.Settings = models.JSONMap(settings)
-	r.target = &Target{Integration: &opened, Guard: e.Guard, Logger: e.logger(), UpdateChannel: e.UpdateChannel}
+	r.target = &Target{Integration: &opened, Guard: eng.Guard, Logger: eng.logger(), UpdateChannel: eng.UpdateChannel}
 
 	r.applyRetention(ctx)
 
@@ -280,19 +281,19 @@ func Usable(integration *models.Integration, cfg *config.Config) bool {
 // deliverBacklog sends the settled events after the cursor, page by page,
 // within the run budgets. drained is true when nothing settled is left.
 func (r *run) deliverBacklog(ctx context.Context) (bool, bool) {
-	e := r.engine
-	pageSize := orDefault(e.PageSize, PageSize)
-	maxEvents := orDefault(e.MaxEvents, MaxEventsPerRun)
-	maxDuration := orDefault(e.MaxDuration, MaxRunDuration)
+	eng := r.engine
+	pageSize := orDefault(eng.PageSize, PageSize)
+	maxEvents := orDefault(eng.MaxEvents, MaxEventsPerRun)
+	maxDuration := orDefault(eng.MaxDuration, MaxRunDuration)
 
-	for r.delivered < maxEvents && e.now().Sub(r.started) < maxDuration {
+	for r.delivered < maxEvents && eng.now().Sub(r.started) < maxDuration {
 		filter := EventFilter(r.stream, min(pageSize, maxEvents-r.delivered))
-		settled := e.now().Add(-base.SettleWindow)
+		settled := eng.now().Add(-base.SettleWindow)
 		filter.SettledBefore = &settled
 
-		rows, err := e.DB.ListEvents(ctx, filter)
+		rows, err := eng.DB.ListEvents(ctx, filter)
 		if err != nil {
-			e.logger().WarnContext(ctx, "Audit stream: reading the trail failed", "streamUid", r.stream.UID, "error", err)
+			eng.logger().WarnContext(ctx, "Audit stream: reading the trail failed", "streamUid", r.stream.UID, "error", err)
 
 			return false, false
 		}
@@ -354,9 +355,9 @@ func (r *run) deliverRows(ctx context.Context, rows []*models.Event, advance boo
 // accept persists what the receiver took: the cursor (when advancing), the
 // fold state, the success fields and a renewed lease.
 func (r *run) accept(ctx context.Context, rows []*models.Event, advance bool) {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
-	now := e.now()
+	now := eng.now()
 
 	for _, row := range rows {
 		if row.EventType == models.EventTypeAuthLoginFailed {
@@ -374,21 +375,21 @@ func (r *run) accept(ctx context.Context, rows []*models.Event, advance bool) {
 	r.delivered += len(rows)
 	prommetrics.AuditStreamEventsDelivered.WithLabelValues(r.sinkName).Add(float64(len(rows)))
 
-	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+	err := eng.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
 		UID: stream.UID, LeaseOwner: r.owner, CursorAt: stream.CursorAt, CursorUID: stream.CursorUID,
 		FoldState: stream.FoldState, LeaseUntil: now.Add(LeaseDuration), Delivered: true, At: now,
 	})
 	if err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: saving the cursor failed", "streamUid", stream.UID, "error", err)
+		eng.logger().WarnContext(ctx, "Audit stream: saving the cursor failed", "streamUid", stream.UID, "error", err)
 	}
 }
 
 // fail records a failed attempt on row (nil when nothing was sent), schedules
 // the next one by the backoff and releases the lease. Always true.
 func (r *run) fail(ctx context.Context, row *models.Event, cause error) bool {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
-	now := e.now()
+	now := eng.now()
 	failures := stream.ConsecutiveFailures + 1
 
 	failingSince := now
@@ -396,7 +397,7 @@ func (r *run) fail(ctx context.Context, row *models.Event, cause error) bool {
 		failingSince = *stream.FailingSince
 	}
 
-	jitter := e.Jitter
+	jitter := eng.Jitter
 	if jitter == nil {
 		jitter = jobsvc.Jitter
 	}
@@ -426,13 +427,13 @@ func (r *run) fail(ctx context.Context, row *models.Event, cause error) bool {
 	// One line per failure would flood the log during a long outage: log the
 	// 1st, 2nd, 4th, 8th... like the job worker collapses repeats.
 	if bits.OnesCount(uint(failures)) == 1 {
-		e.logger().InfoContext(ctx, "Audit stream delivery failed",
+		eng.logger().InfoContext(ctx, "Audit stream delivery failed",
 			"streamUid", stream.UID, "integrationUid", *stream.IntegrationUID,
 			"consecutiveFailures", failures, "error", failure.Error)
 	}
 
-	if err := e.DB.SaveAuditStreamFailure(ctx, failure); err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: saving the failure failed", "streamUid", stream.UID, "error", err)
+	if err := eng.DB.SaveAuditStreamFailure(ctx, failure); err != nil {
+		eng.logger().WarnContext(ctx, "Audit stream: saving the failure failed", "streamUid", stream.UID, "error", err)
 	}
 
 	r.failed = true
@@ -451,7 +452,7 @@ func CapError(message string) string {
 
 // applyStop applies the change a stopping stream was waiting for (§7).
 func (r *run) applyStop(ctx context.Context) {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
 
 	reason := ""
@@ -471,8 +472,8 @@ func (r *run) applyStop(ctx context.Context) {
 		update.Enabled = &disabled
 	}
 
-	if err := e.DB.UpdateAuditStreamConfig(ctx, stream.UID, update); err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: applying the stop failed", "streamUid", stream.UID, "error", err)
+	if err := eng.DB.UpdateAuditStreamConfig(ctx, stream.UID, update); err != nil {
+		eng.logger().WarnContext(ctx, "Audit stream: applying the stop failed", "streamUid", stream.UID, "error", err)
 	}
 }
 
@@ -491,15 +492,15 @@ func (r *run) deleteStream(ctx context.Context) {
 // those events were deleted before they could be delivered. It records one
 // integration.audit_stream.skipped, which the stream then delivers.
 func (r *run) applyRetention(ctx context.Context) {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
 
-	if e.RetentionDays <= 0 {
+	if eng.RetentionDays <= 0 {
 		return
 	}
 
-	now := e.now()
-	horizon := now.Add(-time.Duration(e.RetentionDays) * 24 * time.Hour)
+	now := eng.now()
+	horizon := now.Add(-time.Duration(eng.RetentionDays) * 24 * time.Hour)
 
 	if !stream.CursorAt.Before(horizon.Add(-retentionSlack)) {
 		return
@@ -509,25 +510,25 @@ func (r *run) applyRetention(ctx context.Context) {
 	stream.CursorAt = horizon
 	stream.CursorUID = ""
 
-	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+	err := eng.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
 		UID: stream.UID, LeaseOwner: r.owner, CursorAt: horizon, FoldState: stream.FoldState,
 		LeaseUntil: now.Add(LeaseDuration), At: now,
 	})
 	if err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: moving the cursor to the horizon failed",
+		eng.logger().WarnContext(ctx, "Audit stream: moving the cursor to the horizon failed",
 			"streamUid", stream.UID, "error", err)
 
 		return
 	}
 
-	RecordSkipped(ctx, e.DB, r.integration, SkipReasonRetention, from, horizon, -1)
+	RecordSkipped(ctx, eng.DB, r.integration, SkipReasonRetention, from, horizon, -1)
 }
 
 // deliverFoldFollowUps re-reads the failed sign-ins the stream delivered and
 // re-delivers those whose count grew (§6), before any new event. Entries past
 // their fold window are dropped once checked.
 func (r *run) deliverFoldFollowUps(ctx context.Context) bool {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
 
 	if len(stream.FoldState) == 0 {
@@ -539,7 +540,7 @@ func (r *run) deliverFoldFollowUps(ctx context.Context) bool {
 		uids = append(uids, uid)
 	}
 
-	rows, err := e.DB.ListEvents(ctx, &models.ListEventsFilter{
+	rows, err := eng.DB.ListEvents(ctx, &models.ListEventsFilter{
 		OrganizationUID: *stream.OrganizationUID, UIDs: uids, Ascending: true,
 	})
 	if err != nil {
@@ -570,19 +571,19 @@ func (r *run) deliverFoldFollowUps(ctx context.Context) bool {
 // expireFoldEntries drops the entries whose row is gone or whose fold window
 // closed, and persists the state when it changed.
 func (r *run) expireFoldEntries(ctx context.Context, present map[string]bool) {
-	e := r.engine
+	eng := r.engine
 	stream := r.stream
-	now := e.now()
+	now := eng.now()
 	window := defaultFoldWindow
 
-	if e.Config != nil && e.Config.Audit.FailedLoginFoldWindowMinutes > 0 {
-		window = time.Duration(e.Config.Audit.FailedLoginFoldWindowMinutes) * time.Minute
+	if eng.Config != nil && eng.Config.Audit.FailedLoginFoldWindowMinutes > 0 {
+		window = time.Duration(eng.Config.Audit.FailedLoginFoldWindowMinutes) * time.Minute
 	}
 
 	changed := false
 
-	for uid, entry := range stream.FoldState {
-		if !present[uid] || now.After(entry.CreatedAt.Add(window+foldGrace)) {
+	for uid := range stream.FoldState {
+		if !present[uid] || now.After(stream.FoldState[uid].CreatedAt.Add(window+foldGrace)) {
 			delete(stream.FoldState, uid)
 
 			changed = true
@@ -593,12 +594,12 @@ func (r *run) expireFoldEntries(ctx context.Context, present map[string]bool) {
 		return
 	}
 
-	err := e.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
+	err := eng.DB.SaveAuditStreamProgress(ctx, &models.AuditStreamProgress{
 		UID: stream.UID, LeaseOwner: r.owner, CursorAt: stream.CursorAt, CursorUID: stream.CursorUID,
 		FoldState: stream.FoldState, LeaseUntil: now.Add(LeaseDuration), At: now,
 	})
 	if err != nil {
-		e.logger().WarnContext(ctx, "Audit stream: saving the fold state failed", "streamUid", stream.UID, "error", err)
+		eng.logger().WarnContext(ctx, "Audit stream: saving the fold state failed", "streamUid", stream.UID, "error", err)
 	}
 }
 

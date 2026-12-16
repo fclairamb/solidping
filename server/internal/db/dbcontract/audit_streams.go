@@ -9,6 +9,9 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 )
 
+// categoryMember is the event category the contract streams.
+const categoryMember = "member"
+
 // runAuditStreams covers the audit stream rows (spec 2026-12-16-02): create and
 // lookups, the admin config update, the due listing, the guarded lease, the
 // progress / failure / release writes, and the event-filter predicates the
@@ -26,14 +29,14 @@ func runAuditStreams(t *testing.T, fix *fixture) {
 	must.NoError(svc.CreateChannel(ctx, conn))
 
 	start := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
-	stream := models.NewAuditStream(fix.org.UID, conn.UID, []string{"auth", "member"}, start)
+	stream := models.NewAuditStream(fix.org.UID, conn.UID, []string{"auth", categoryMember}, start)
 	stream.NextAttemptAt = start
 	must.NoError(svc.CreateAuditStream(ctx, stream))
 
 	got, err := svc.GetAuditStreamByIntegration(ctx, conn.UID)
 	must.NoError(err)
 	must.Equal(stream.UID, got.UID)
-	must.Equal([]string{"auth", "member"}, got.Categories)
+	must.Equal([]string{"auth", categoryMember}, got.Categories)
 	must.True(got.CursorAt.Equal(start))
 	must.Empty(got.FoldState)
 
@@ -192,7 +195,7 @@ func runAuditStreamEventFilters(t *testing.T, fix *fixture, integrationUID strin
 	}
 
 	events, err := svc.ListEvents(ctx, &models.ListEventsFilter{
-		OrganizationUID: org.UID, EventTypePrefixes: []string{"member", "check"},
+		OrganizationUID: org.UID, EventTypePrefixes: []string{categoryMember, "check"},
 		ExcludeEventTypes: []models.EventType{models.EventTypeAIUsage},
 		AlsoTargetUID:     integrationUID, AlsoTargetEventTypes: models.AuditStreamSelfTypes(),
 	})

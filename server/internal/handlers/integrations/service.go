@@ -556,6 +556,8 @@ func (s *Service) injectSigningSecrets(
 }
 
 // CreateIntegration creates a new connection.
+//
+//nolint:gocritic // the request is taken by value by every caller
 func (s *Service) CreateIntegration(
 	ctx context.Context, orgSlug string, req CreateIntegrationRequest,
 ) (*IntegrationResponse, error) {
@@ -568,21 +570,8 @@ func (s *Service) CreateIntegration(
 		return nil, err
 	}
 
-	// Validate connection type + per-type settings.
 	connType := models.ConnectionType(req.Type)
-	if err := validateConnectionType(connType, req.Settings); err != nil {
-		return nil, err
-	}
-
-	if err := s.checkTypePolicy(connType); err != nil {
-		return nil, err
-	}
-
-	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
-		return nil, err
-	}
-
-	if err := validateAuditStreamRequest(connType, req.AuditStream); err != nil {
+	if err := s.validateCreate(ctx, connType, &req); err != nil {
 		return nil, err
 	}
 
@@ -601,21 +590,8 @@ func (s *Service) CreateIntegration(
 	// Webhook channels always get a signing secret on creation so the first
 	// delivery is signed without an auto-generation round-trip.
 	if connType == models.ConnectionTypeWebhook {
-		settings, secErr := ensureWebhookCreateSecret(req.Settings)
+		settings, secErr := prepareWebhookCreateSettings(req.Settings)
 		if secErr != nil {
-			return nil, secErr
-		}
-
-		settings, secErr = prepareSecretHeaders(settings, nil)
-		if secErr != nil {
-			return nil, secErr
-		}
-
-		if settings[notifications.SettingsKeySecretHeaders] == nil {
-			delete(settings, notifications.SettingsKeySecretHeaders)
-		}
-
-		if secErr = validateSecretHeaders(settings); secErr != nil {
 			return nil, secErr
 		}
 
@@ -656,8 +632,8 @@ func (s *Service) CreateIntegration(
 
 	resp := toResponse(conn, true)
 
-	if stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID); err == nil && stream != nil {
-		resp.AuditStream = s.auditStreamResponse(ctx, conn, stream, false)
+	if err := s.attachAuditStream(ctx, conn, resp); err != nil {
+		return nil, err
 	}
 
 	if conn.Type == models.ConnectionTypeWebhook {
@@ -667,6 +643,65 @@ func (s *Service) CreateIntegration(
 	}
 
 	return resp, nil
+}
+
+// validateCreate checks the connection type, its per-type settings, the
+// operator policy and the audit stream of a new integration.
+func (s *Service) validateCreate(
+	ctx context.Context, connType models.ConnectionType, req *CreateIntegrationRequest,
+) error {
+	if err := validateConnectionType(connType, req.Settings); err != nil {
+		return err
+	}
+
+	if err := s.checkTypePolicy(connType); err != nil {
+		return err
+	}
+
+	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
+		return err
+	}
+
+	return validateAuditStreamRequest(connType, req.AuditStream)
+}
+
+// prepareWebhookCreateSettings gives a new webhook its signing secret and
+// seals its secret headers, rejecting a header named twice.
+func prepareWebhookCreateSettings(settings models.JSONMap) (models.JSONMap, error) {
+	settings, err := ensureWebhookCreateSecret(settings)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err = prepareSecretHeaders(settings, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if settings[notifications.SettingsKeySecretHeaders] == nil {
+		delete(settings, notifications.SettingsKeySecretHeaders)
+	}
+
+	if err := validateSecretHeaders(settings); err != nil {
+		return nil, err
+	}
+
+	return settings, nil
+}
+
+// attachAuditStream adds the audit stream of a written integration to its
+// response, when it has one.
+func (s *Service) attachAuditStream(ctx context.Context, conn *models.Integration, resp *IntegrationResponse) error {
+	stream, err := s.db.GetAuditStreamByIntegration(ctx, conn.UID)
+	if err != nil {
+		return err
+	}
+
+	if stream != nil {
+		resp.AuditStream = s.auditStreamResponse(ctx, conn, stream, false)
+	}
+
+	return nil
 }
 
 // checkTypePolicy refuses a connection type the operator's integration policy
@@ -1465,7 +1500,15 @@ func (s *Service) UpdateIntegration(
 		return nil, err
 	}
 
-	changed, safe := audit.Changes(auditSnapshot(conn), auditSnapshot(updated))
+	return s.afterUpdate(ctx, org.UID, conn, updated, &req)
+}
+
+// afterUpdate records an integration edit, follows it with the audit stream
+// and builds the response.
+func (s *Service) afterUpdate(
+	ctx context.Context, orgUID string, before, updated *models.Integration, req *UpdateIntegrationRequest,
+) (*IntegrationResponse, error) {
+	changed, safe := audit.Changes(auditSnapshot(before), auditSnapshot(updated))
 
 	var extraFields []string
 	if req.Settings != nil {
@@ -1478,7 +1521,7 @@ func (s *Service) UpdateIntegration(
 	var eventAt time.Time
 
 	if len(changed) > 0 || len(extraFields) > 0 {
-		evt := audit.Record(ctx, s.db, org.UID, models.EventTypeIntegrationUpdated,
+		evt := audit.Record(ctx, s.db, orgUID, models.EventTypeIntegrationUpdated,
 			auditTarget(updated), audit.ChangePayload(changed, safe, extraFields, models.JSONMap{
 				auditKeyIntegrationType: string(updated.Type),
 				"settings_keys_touched": settingsKeyNames(req.Settings),
@@ -1488,7 +1531,7 @@ func (s *Service) UpdateIntegration(
 		}
 	}
 
-	if err := s.onIntegrationUpdated(ctx, conn, updated, eventAt); err != nil {
+	if err := s.onIntegrationUpdated(ctx, before, updated, eventAt); err != nil {
 		return nil, err
 	}
 
@@ -1498,13 +1541,8 @@ func (s *Service) UpdateIntegration(
 
 	resp := toResponse(updated, true)
 
-	stream, err := s.db.GetAuditStreamByIntegration(ctx, updated.UID)
-	if err != nil {
+	if err := s.attachAuditStream(ctx, updated, resp); err != nil {
 		return nil, err
-	}
-
-	if stream != nil {
-		resp.AuditStream = s.auditStreamResponse(ctx, updated, stream, false)
 	}
 
 	if updated.Type == models.ConnectionTypeWebhook {
@@ -1572,6 +1610,32 @@ func (s *Service) verifyPhoneOnUpdate(
 	}
 }
 
+// prepareWebhookPatch canonicalizes the signing secrets a webhook PATCH
+// carries and seals its secret headers.
+func prepareWebhookPatch(
+	connType models.ConnectionType, reqSettings, existing models.JSONMap,
+) (models.JSONMap, error) {
+	if connType != models.ConnectionTypeWebhook {
+		return reqSettings, nil
+	}
+
+	reqSettings = maps.Clone(reqSettings)
+	if err := canonicalizeSuppliedWebhookSecrets(reqSettings, existing); err != nil {
+		return nil, err
+	}
+
+	return prepareSecretHeaders(reqSettings, existing)
+}
+
+// validateWebhookMerged checks the merged secret headers of a webhook.
+func validateWebhookMerged(connType models.ConnectionType, merged map[string]any) error {
+	if connType != models.ConnectionTypeWebhook {
+		return nil
+	}
+
+	return validateSecretHeaders(merged)
+}
+
 // applyUpdateSettings PATCH-merges the incoming settings over the existing
 // (decrypted) settings, validates per-type invariants, re-encrypts, and writes
 // the resulting public/private split onto update. Secret keys absent from the
@@ -1587,18 +1651,9 @@ func (s *Service) applyUpdateSettings(
 	// A webhook signing secret carried by the PATCH is validated and stored
 	// canonical. Only the request's own values are checked: a stored legacy
 	// value the request did not touch is never re-validated here.
-	if conn.Type == models.ConnectionTypeWebhook {
-		reqSettings = maps.Clone(reqSettings)
-		if vErr := canonicalizeSuppliedWebhookSecrets(reqSettings, existing); vErr != nil {
-			return vErr
-		}
-
-		prepared, vErr := prepareSecretHeaders(reqSettings, existing)
-		if vErr != nil {
-			return vErr
-		}
-
-		reqSettings = prepared
+	reqSettings, err = prepareWebhookPatch(conn.Type, reqSettings, existing)
+	if err != nil {
+		return err
 	}
 
 	// A legacy ntfy accessToken carried by the PATCH is stored under the
@@ -1608,10 +1663,8 @@ func (s *Service) applyUpdateSettings(
 	secrets := credentials.ConnectionSecretFields(conn.Type)
 	merged := credentials.MergePatch(existing, reqSettings, secrets)
 
-	if conn.Type == models.ConnectionTypeWebhook {
-		if vErr := validateSecretHeaders(merged); vErr != nil {
-			return vErr
-		}
+	if vErr := validateWebhookMerged(conn.Type, merged); vErr != nil {
+		return vErr
 	}
 
 	if vErr := restoreServerOwnedSettings(conn.Type, existing, merged); vErr != nil {

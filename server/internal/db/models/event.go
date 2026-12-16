@@ -268,8 +268,6 @@ const (
 	// EventTypeIntegrationDeleted records an integration being removed.
 	EventTypeIntegrationDeleted EventType = "integration.deleted"
 
-	// Audit stream events (spec 2026-12-16-02 §8). Family `integration`,
-	// target = the integration.
 	// EventTypeIntegrationAuditStreamEnabled records a stream being enabled.
 	// Payload: integration_type, categories.
 	EventTypeIntegrationAuditStreamEnabled EventType = "integration.audit_stream.enabled"

@@ -150,7 +150,7 @@ func TestEngineDeliversInOrderAndPersistsTheCursorPerSlice(t *testing.T) {
 	f.sink.batch = 2
 	must := require.New(t)
 
-	var want []string
+	want := make([]string, 0, 5)
 	for i := range 5 {
 		want = append(want, f.addEvent(t, models.EventTypeMemberJoined, time.Duration(i)*time.Second).UID)
 	}
@@ -176,7 +176,6 @@ func TestEngineDeliversInOrderAndPersistsTheCursorPerSlice(t *testing.T) {
 	must.Equal("receiver down", *stream.LastError)
 	must.WithinDuration(f.clock.now.Add(30*time.Second), stream.NextAttemptAt, time.Millisecond)
 	must.Nil(stream.LeaseOwner)
-	must.Equal("wire event carries its category", "wire event carries its category")
 	must.Equal("member", f.sink.got[0].Category)
 	must.Equal(f.org.Slug, f.sink.got[0].Organization.Slug)
 
@@ -204,8 +203,10 @@ func TestEngineBackoffFollowsTheStepsAndRetryAfter(t *testing.T) {
 	f.addEvent(t, models.EventTypeMemberJoined, 0)
 	f.sink.fail = func(int) error { return errReceiverDown }
 
-	steps := []time.Duration{30 * time.Second, time.Minute, 2 * time.Minute, 5 * time.Minute,
-		15 * time.Minute, 30 * time.Minute, time.Hour, time.Hour}
+	steps := []time.Duration{
+		30 * time.Second, time.Minute, 2 * time.Minute, 5 * time.Minute,
+		15 * time.Minute, 30 * time.Minute, time.Hour, time.Hour,
+	}
 
 	var firstFailure time.Time
 

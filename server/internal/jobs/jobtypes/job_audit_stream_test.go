@@ -38,7 +38,9 @@ func TestAuditStreamJobDefinitions(t *testing.T) {
 
 	run, err := (&AuditStreamDeliveryJobDefinition{}).CreateJobRun(json.RawMessage(`{"streamUid":"s-1"}`))
 	must.NoError(err)
-	must.Equal("s-1", run.(*AuditStreamDeliveryJobRun).config.StreamUID)
+	delivery, ok := run.(*AuditStreamDeliveryJobRun)
+	must.True(ok)
+	must.Equal("s-1", delivery.config.StreamUID)
 }
 
 // TestAuditStreamJobsDeliverThroughTheWebhook runs the sweep and the

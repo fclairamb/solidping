@@ -198,7 +198,6 @@ func TestAuditStreamValidation(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, env.do(t, "admin", http.MethodPost, "/"+uid+"/audit-stream/skip", nil).Code)
 }
 
-//nolint:funlen // one lifecycle, read top to bottom
 func TestAuditStreamLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -287,7 +286,9 @@ func TestAuditStreamLifecycle(t *testing.T) {
 		Enabled: &off, ClearStop: true,
 	}))
 	rec = env.do(t, "admin", http.MethodGet, "/"+uid, nil)
-	must.Nil(decode(t, rec)["auditStream"].(map[string]any)["status"], "no status while disabled")
+	offBlock, ok := decode(t, rec)["auditStream"].(map[string]any)
+	must.True(ok)
+	must.Nil(offBlock["status"], "no status while disabled")
 
 	// A stream that stays off keeps a new selection, silently.
 	rec = env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{
@@ -334,7 +335,8 @@ func TestAuditStreamFollowsTheIntegration(t *testing.T) {
 	off := false
 	must.NoError(env.db.UpdateChannel(t.Context(), uid, &models.IntegrationUpdate{Enabled: &off}))
 
-	status, ok := decode(t, env.do(t, "admin", http.MethodGet, "/"+uid, nil))["auditStream"].(map[string]any)["status"].(map[string]any)
+	detail := decode(t, env.do(t, "admin", http.MethodGet, "/"+uid, nil))
+	status, ok := detail["auditStream"].(map[string]any)["status"].(map[string]any)
 	must.True(ok)
 	must.Equal("paused", status["state"])
 	must.Equal("integration_disabled", status["pausedReason"])
@@ -391,7 +393,9 @@ func TestAuditStreamFailureIsTheLastDeliveryError(t *testing.T) {
 	status, ok := detail["auditStream"].(map[string]any)["status"].(map[string]any)
 	must.True(ok)
 	must.Equal("failing", status["state"])
-	must.Equal("evt-1", status["lastError"].(map[string]any)["eventUid"])
+	lastError, ok := status["lastError"].(map[string]any)
+	must.True(ok)
+	must.Equal("evt-1", lastError["eventUid"])
 
 	// Retry makes it due now.
 	must.Equal(http.StatusNoContent, env.do(t, "admin", http.MethodPost, "/"+uid+"/audit-stream/retry", nil).Code)
@@ -493,18 +497,21 @@ func TestWebhookSecretHeaders(t *testing.T) {
 	must.Contains(string((*env.hits)[len(*env.hits)-1]), "\nSplunk s3cret")
 
 	refused := map[string]map[string]any{
-		"also in headers": {"headers": map[string]any{"authorization": "x"}, "secretHeaders": map[string]any{"Authorization": "y"}},
-		"signing header":  {"secretHeaders": map[string]any{"Webhook-Signature": "y"}},
-		"not an object":   {"secretHeaders": "nope"},
-		"not a string":    {"secretHeaders": map[string]any{"A": 1}},
-		"bad name":        {"secretHeaders": map[string]any{"Bad Name": "y"}},
-		"line break":      {"secretHeaders": map[string]any{"A": "x\r\ny"}},
+		"also in headers": {
+			"headers":       map[string]any{"authorization": "x"},
+			"secretHeaders": map[string]any{"Authorization": "y"},
+		},
+		"signing header": {"secretHeaders": map[string]any{"Webhook-Signature": "y"}},
+		"not an object":  {"secretHeaders": "nope"},
+		"not a string":   {"secretHeaders": map[string]any{"A": 1}},
+		"bad name":       {"secretHeaders": map[string]any{"Bad Name": "y"}},
+		"line break":     {"secretHeaders": map[string]any{"A": "x\r\ny"}},
 	}
 
 	for name, settings := range refused {
 		settings["url"] = env.url
-		rec := env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{"settings": settings})
-		must.Equal(http.StatusBadRequest, rec.Code, name)
+		refusal := env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{"settings": settings})
+		must.Equal(http.StatusBadRequest, refusal.Code, name)
 	}
 
 	// An emptied set removes the secret headers.

@@ -324,7 +324,9 @@ func renderValue(value any) string {
 }
 
 // auditStreamsByIntegration maps the org's audit streams by integration uid.
-func (s *Service) auditStreamsByIntegration(ctx context.Context, orgUID string) (map[string]*models.AuditStream, error) {
+func (s *Service) auditStreamsByIntegration(
+	ctx context.Context, orgUID string,
+) (map[string]*models.AuditStream, error) {
 	streams, err := s.db.ListAuditStreamsByOrganization(ctx, orgUID)
 	if err != nil {
 		return nil, fmt.Errorf("list audit streams: %w", err)

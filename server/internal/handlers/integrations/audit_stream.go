@@ -178,14 +178,14 @@ func (s *Service) enableAuditStream(
 		}
 	}
 
-	at := auditStreamEvent(ctx, s, conn, models.EventTypeIntegrationAuditStreamEnabled, models.JSONMap{
+	enabledAt := auditStreamEvent(ctx, s, conn, models.EventTypeIntegrationAuditStreamEnabled, models.JSONMap{
 		auditKeyIntegrationType: string(conn.Type),
 		payloadKeyCategories:    categories,
 	})
 
 	if stream == nil {
 		return s.db.CreateAuditStream(ctx,
-			models.NewAuditStream(conn.OrganizationUID, conn.UID, categories, at))
+			models.NewAuditStream(conn.OrganizationUID, conn.UID, categories, enabledAt))
 	}
 
 	enabled := true
@@ -198,7 +198,7 @@ func (s *Service) enableAuditStream(
 	// from its cursor; a stopped one starts afresh from now.
 	if !stream.Enabled {
 		update.Restart = true
-		update.CursorAt = at
+		update.CursorAt = enabledAt
 	}
 
 	return s.db.UpdateAuditStreamConfig(ctx, stream.UID, update)
@@ -484,7 +484,9 @@ func (s *Service) TestAuditStream(
 	event := auditstream.NewTestEvent(ctx, events.NewService(s.db), org, conn.UID,
 		audit.ActorFromContext(ctx).UserUID, time.Now())
 	target := &auditstream.Target{
-		Integration: conn, Guard: s.egressGuard(), UpdateChannel: func(ctx context.Context, channel *models.Integration) error {
+		Integration: conn,
+		Guard:       s.egressGuard(),
+		UpdateChannel: func(ctx context.Context, channel *models.Integration) error {
 			return s.persistChannelSettings(ctx, channel, channel.Settings)
 		},
 	}
@@ -557,15 +559,15 @@ func (s *Service) SkipAuditStream(ctx context.Context, orgSlug, connectionUID st
 	}
 
 	now := time.Now()
-	at := now
+	skippedAt := now
 
 	if evt := auditstream.RecordSkipped(ctx, s.db, conn, auditstream.SkipReasonAdmin,
 		stream.CursorAt, now, len(skipped)); evt != nil {
-		at = evt.CreatedAt
+		skippedAt = evt.CreatedAt
 	}
 
 	return s.db.UpdateAuditStreamConfig(ctx, stream.UID, &models.AuditStreamConfigUpdate{
-		Restart: true, CursorAt: at, NextAttemptAt: &now,
+		Restart: true, CursorAt: skippedAt, NextAttemptAt: &now,
 	})
 }
 
