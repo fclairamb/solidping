@@ -14,7 +14,6 @@ import { useSetupGuide, useSetupGuideActions } from "@/lib/setup-guide";
  * not, until it is complete or hidden for good.
  */
 export function SetupGuideLink({ org }: { org: string }) {
-  const { t } = useTranslation("dashboard");
   const guide = useSetupGuide(org);
   const { reopen } = useSetupGuideActions(org);
   const { setOpenMobile } = useSidebar();
@@ -22,6 +21,31 @@ export function SetupGuideLink({ org }: { org: string }) {
   if (!guide.surfaces.sidebarEntry) return null;
 
   const { done, total } = guide;
+  return (
+    <SetupGuideLinkItem
+      done={done}
+      total={total}
+      onClick={() => {
+        setOpenMobile(false);
+        reopen("sidebar", { done, total });
+      }}
+    />
+  );
+}
+
+export interface SetupGuideLinkItemProps {
+  done: number;
+  total: number;
+  onClick?: () => void;
+}
+
+/**
+ * The entry's presentation, free of data fetching so the design reference can
+ * render it. Collapsed to icons, the badge is hidden and the tooltip carries
+ * the progress.
+ */
+export function SetupGuideLinkItem({ done, total, onClick }: SetupGuideLinkItemProps) {
+  const { t } = useTranslation("dashboard");
   const label = t("onboarding.title");
   const accessibleName = t("onboarding.sidebarLabel", {
     title: label,
@@ -35,10 +59,7 @@ export function SetupGuideLink({ org }: { org: string }) {
         tooltip={accessibleName}
         aria-label={accessibleName}
         data-testid="sidebar-setup-guide"
-        onClick={() => {
-          setOpenMobile(false);
-          reopen("sidebar", { done, total });
-        }}
+        onClick={onClick}
       >
         <Rocket />
         <span>{label}</span>
