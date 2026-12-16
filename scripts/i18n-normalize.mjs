@@ -13,6 +13,9 @@
 //   first leaf of that base is, in CLDR order (a language may have more
 //   categories than en: ru adds _few and _many);
 // - keys en does not have keep their relative order, at the end;
+// - in the i18next catalogs (dash0, status0), a plural leaf whose category the
+//   language never uses is dropped (zh has only `other`, so x_one goes):
+//   i18next never reads it, and Crowdin drops it on export anyway;
 // - 2-space indent, trailing newline.
 //
 // Usage: node scripts/i18n-normalize.mjs          rewrite the files
@@ -30,19 +33,31 @@ export const CATALOG_DIRS = [
   "server/internal/i18n/locales",
 ];
 
+/** Catalogs read by i18next, which picks plural leaves with Intl.PluralRules.
+ * The server's Go catalogs pair _one/_other themselves: leave them alone. */
+const I18NEXT_DIRS = new Set(["web/dash0/src/locales", "web/status0/src/locales"]);
+
+/** Every plural category `lang` can ever select (zh: other; ru: one, few, many, other). */
+export function pluralCategories(lang) {
+  return new Set(new Intl.PluralRules(lang).resolvedOptions().pluralCategories);
+}
+
 const PLURAL_ORDER = ["zero", "one", "two", "few", "many", "other"];
 const PLURAL_RE = /^(.+)_(zero|one|two|few|many|other)$/;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** Returns `obj` with its keys in `en`'s order (see the rules above). */
-export function normalize(obj, en) {
+/** Returns `obj` with its keys in `en`'s order (see the rules above). When
+ * `categories` is given, plural leaves of any other category are dropped. */
+export function normalize(obj, en, categories) {
   if (!isObject(obj)) return obj;
   const enObj = isObject(en) ? en : {};
   const out = {};
   const emit = (key) => {
     if (key in out || !(key in obj)) return;
-    out[key] = normalize(obj[key], enObj[key]);
+    const m = PLURAL_RE.exec(key);
+    if (categories && m && !isObject(obj[key]) && !categories.has(m[2])) return;
+    out[key] = normalize(obj[key], enObj[key], categories);
   };
   const pluralGroup = (base) =>
     Object.keys(obj)
@@ -67,7 +82,7 @@ export function format(obj) {
   return `${JSON.stringify(obj, null, 2)}\n`;
 }
 
-/** Every [translation file, its en source] pair under the catalog dirs. */
+/** Every [translation file, its en source, plural categories or null] under the catalog dirs. */
 export function catalogFiles(root = ROOT) {
   const pairs = [];
   for (const dir of CATALOG_DIRS) {
@@ -80,7 +95,11 @@ export function catalogFiles(root = ROOT) {
       for (const file of fs.readdirSync(langDir)) {
         const enFile = path.join(enDir, file);
         if (file.endsWith(".json") && fs.existsSync(enFile)) {
-          pairs.push([path.join(langDir, file), enFile]);
+          pairs.push([
+            path.join(langDir, file),
+            enFile,
+            I18NEXT_DIRS.has(dir) ? pluralCategories(lang) : null,
+          ]);
         }
       }
     }
@@ -89,10 +108,10 @@ export function catalogFiles(root = ROOT) {
 }
 
 /** Normalized content of `file`, or null when it already is. */
-export function normalizedContent(file, enFile) {
+export function normalizedContent(file, enFile, categories) {
   const current = fs.readFileSync(file, "utf-8");
   const wanted = format(
-    normalize(JSON.parse(current), JSON.parse(fs.readFileSync(enFile, "utf-8"))),
+    normalize(JSON.parse(current), JSON.parse(fs.readFileSync(enFile, "utf-8")), categories),
   );
   return current === wanted ? null : wanted;
 }
@@ -100,15 +119,15 @@ export function normalizedContent(file, enFile) {
 function main() {
   const check = process.argv.includes("--check");
   const changed = [];
-  for (const [file, enFile] of catalogFiles()) {
-    const wanted = normalizedContent(file, enFile);
+  for (const [file, enFile, categories] of catalogFiles()) {
+    const wanted = normalizedContent(file, enFile, categories);
     if (wanted === null) continue;
     changed.push(path.relative(ROOT, file));
     if (!check) fs.writeFileSync(file, wanted);
   }
   if (check && changed.length > 0) {
     console.error(
-      `${changed.length} translation file(s) not in en key order; run node scripts/i18n-normalize.mjs:\n  ${changed.join("\n  ")}`,
+      `${changed.length} translation file(s) not normalized (key order, or a plural form the language never uses); run node scripts/i18n-normalize.mjs:\n  ${changed.join("\n  ")}`,
     );
     process.exit(1);
   }

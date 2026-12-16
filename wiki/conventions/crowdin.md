@@ -90,7 +90,9 @@ It reaches the repository only when the code loads it:
 
 Plural forms: dash0 and status0 files are `i18next_json`, so Crowdin asks
 each language for its own plural categories (ru one/few/many/other, zh other
-only) and the parity test checks them against `Intl.PluralRules`. The server
+only) and the parity test checks them against `Intl.PluralRules`, both ways:
+a missing category fails, and so does an extra one (a zh `_one`), which
+`scripts/i18n-normalize.mjs` removes. The server
 catalogs stay plain `json` (en's `_one` / `_other` in every language), because
 the Go `Tn` pairs those two only.
 

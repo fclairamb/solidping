@@ -9,7 +9,7 @@ Translators can also work on Crowdin, synced to these files by a daily PR
 (`conventions/crowdin.md`). Three unit
 tests and one lint rule guard this (spec 2026-09-26-01 for the last two):
 
-- `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other` (and `zh` keeps its redundant `_one`).
+- `locale-parity.test.ts`: every locale has `en`'s keys. Plural leaves are compared by base key: a language must provide every category its `Intl.PluralRules` produces for realistic counts, so `ru` carries `_one`/`_few`/`_many`/`_other`. A leaf in a category the language never uses fails too: `zh` has `_other` only, never `_one` (Crowdin drops it on export, so it would reappear as a removal in every download PR).
 - `translated-defaults.test.ts`: every `t("key", "default")` resolves to a real
   `en` key.
 - `untranslated-values.test.ts`: a fr/de/es/zh/ru/pt-BR/pt-PT value identical to
