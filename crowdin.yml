@@ -5,8 +5,8 @@
 # Maintainer guide: wiki/conventions/crowdin.md. Translator guide: CONTRIBUTING.md.
 #
 # Crowdin language ids are mapped to the codes the code uses (fr, de, es, zh,
-# pt-BR, pt-PT): `%two_letters_code%` already gives fr, de, es (es-ES) and zh
-# (zh-CN); the two Portuguese catalogs keep their region.
+# ru, pt-BR, pt-PT): `%two_letters_code%` already gives fr, de, es (es-ES), zh
+# (zh-CN) and ru; the two Portuguese catalogs keep their region.
 
 project_id_env: CROWDIN_PROJECT_ID
 api_token_env: CROWDIN_PERSONAL_TOKEN
@@ -21,17 +21,19 @@ export_languages:
   - de
   - es-ES
   - zh-CN
+  - ru
   - pt-BR
   - pt-PT
 
-# Plain `json`, not `i18next_json`: the parity test requires every locale to
-# carry exactly en's keys (x_one / x_other), and i18next_json would rewrite the
-# plural keys per language (zh only _other, fr adding _many).
+# dash0 and status0 use `i18next_json`: Crowdin writes each language's own
+# plural keys (ru _one/_few/_many/_other, zh only _other), which is what the
+# parity test checks (CLDR categories per language, compared by base key).
+# The server catalogs stay plain `json`: the Go side pairs _one/_other only.
 files:
   # Dashboard (dash0), one file per namespace.
   - source: /web/dash0/src/locales/en/*.json
     translation: /web/dash0/src/locales/%two_letters_code%/%original_file_name%
-    type: json
+    type: i18next_json
     languages_mapping: &languages
       two_letters_code:
         pt-BR: pt-BR
@@ -42,7 +44,7 @@ files:
   # Public status pages (status0).
   - source: /web/status0/src/locales/en/*.json
     translation: /web/status0/src/locales/%two_letters_code%/%original_file_name%
-    type: json
+    type: i18next_json
     languages_mapping: *languages
 
   # Emails and other server-rendered text. Placeholders are `{name}`, not
