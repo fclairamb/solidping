@@ -1251,6 +1251,18 @@ func (m *mockDBService) TouchCheckLastResult(
 	panic("not implemented")
 }
 
+func (m *mockDBService) PauseUnavailableSample(_ context.Context, _ string, _ time.Time) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) MarkSampleOK(_ context.Context, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListNeverWorkedSampleUIDs(_ context.Context, _ string) ([]string, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ListStaleCandidates(_ context.Context, _ time.Time, _ int) ([]*models.Check, error) {
 	panic("not implemented")
 }
@@ -1622,6 +1634,12 @@ func (m *mockDBService) GetCheckStatusCounts(
 
 func (m *mockDBService) GetOrgAvailability(
 	_ context.Context, _ string, _ time.Time, _ []time.Duration,
+) ([]models.AvailabilityCounts, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) GetChecksAvailability(
+	_ context.Context, _ string, _ []string, _ time.Time, _ []time.Duration,
 ) ([]models.AvailabilityCounts, error) {
 	panic("not implemented")
 }
