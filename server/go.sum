@@ -61,8 +61,8 @@ github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd
 github.com/andybalholm/brotli v1.3.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/andybalholm/cascadia v1.3.5 h1:RLjq12WJy58dN6eCIQrz0bAGZkztHWsEPFxP53Y7Ms8=
 github.com/andybalholm/cascadia v1.3.5/go.mod h1:BLRmbRjpEtNKieZOCCvYj4RqN+KRA41GBe/5O+G93kM=
-github.com/anthropics/anthropic-sdk-go/v2 v2.23.0 h1:+a8bnnl+cWvm7xS6qhVHKgi2zp7kz7qlrx0Gq18HB1I=
-github.com/anthropics/anthropic-sdk-go/v2 v2.23.0/go.mod h1:BNnpwTpGVAmxFvpLmI8K61rZqFbzhJIYzg19qiMIN7g=
+github.com/anthropics/anthropic-sdk-go/v2 v2.24.0 h1:7sU3WnJmVD5PtbLnWBHhubbY9f5HSg+mQKmN9BVqXgs=
+github.com/anthropics/anthropic-sdk-go/v2 v2.24.0/go.mod h1:BNnpwTpGVAmxFvpLmI8K61rZqFbzhJIYzg19qiMIN7g=
 github.com/apapsch/go-jsonmerge/v2 v2.0.0 h1:axGnT1gRIfimI7gJifB699GoE/oq+F2MU7Dml6nw9rQ=
 github.com/apapsch/go-jsonmerge/v2 v2.0.0/go.mod h1:lvDnEdqiQrp0O42VQGgmlKpxL1AP2+08jFMw88y4klk=
 github.com/arran4/golang-ical v0.4.0 h1:Zd59MV3MO5ebHZHNqDwmkT+632vH8lq/S/FzcXGn3kY=
