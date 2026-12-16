@@ -476,18 +476,48 @@ signé par l'autorité à laquelle rsyslog fait confiance.
 
 #### Exemple : Wazuh {#example-wazuh}
 
-Wazuh lit nativement les fichiers JSON d'une ligne par objet. Gardez le récepteur
-rsyslog ci-dessus sur l'hôte Wazuh (ou sur un hôte doté d'un agent Wazuh), et
-ajoutez le fichier au `ossec.conf` de l'agent :
+Le manager Wazuh reçoit le syslog en TCP sur sa propre entrée : SolidPing peut donc
+lui envoyer le flux directement, sans rsyslog entre les deux. Dans
+`/var/ossec/etc/ossec.conf` du manager, ouvrez un `remote` syslog et listez les
+adresses autorisées à émettre :
 
 ```xml
-<localfile>
-  <location>/var/log/solidping-audit.jsonl</location>
-  <log_format>json</log_format>
-  <label key="@source">solidping</label>
-</localfile>
+<remote>
+  <connection>syslog</connection>
+  <port>514</port>
+  <protocol>tcp</protocol>
+  <allowed-ips>203.0.113.10</allowed-ips>
+</remote>
 ```
 
+Créez ensuite une destination SolidPing de type **Syslog** avec le manager comme
+hôte, le même port, le transport `tcp` et le cadrage `newline` (l'entrée syslog de
+Wazuh lit un message par ligne).
+
+**Pas de TLS.** L'entrée syslog de Wazuh n'a pas de TLS : les événements circulent
+en clair. N'utilisez le transport `tcp` qu'au sein d'un réseau privé, ou placez
+devant le manager un relais qui termine le TLS (stunnel, HAProxy, ou le récepteur
+rsyslog ci-dessus, qui retransmet en clair sur la machine locale) et pointez
+SolidPing vers ce relais avec le transport `tls`.
+
+Le manager reçoit chaque ligne telle qu'elle est écrite
+(`... solidping - member.role_changed - {...}`). Un décodeur dans
+`/var/ossec/etc/decoders/local_decoder.xml` reconnaît le nom d'application et le
+MSGID, puis confie le corps JSON au décodeur JSON de Wazuh :
+
+```xml
+<decoder name="solidping-audit">
+  <prematch>solidping - \S+ - \{</prematch>
+</decoder>
+
+<decoder name="solidping-audit-json">
+  <parent>solidping-audit</parent>
+  <prematch offset="after_parent">solidping - \S+ - </prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>
+```
+
+Si vous avez changé le **Nom d'application**, mettez-le dans les deux `prematch`.
 Chaque champ de l'événement (`eventType`, `actorEmail`, `sourceIp`, `payload.*`…)
 devient alors un champ de l'alerte. Des règles dans
 `/var/ossec/etc/rules/local_rules.xml` enregistrent chaque événement d'audit et
@@ -496,8 +526,7 @@ font ressortir les connexions échouées et les jetons mal utilisés :
 ```xml
 <group name="solidping,audit,">
   <rule id="100200" level="3">
-    <decoded_as>json</decoded_as>
-    <field name="@source">^solidping$</field>
+    <decoded_as>solidping-audit</decoded_as>
     <description>SolidPing audit: $(eventType)</description>
   </rule>
   <rule id="100201" level="8">
@@ -507,3 +536,6 @@ font ressortir les connexions échouées et les jetons mal utilisés :
   </rule>
 </group>
 ```
+
+Redémarrez le manager (`systemctl restart wazuh-manager`) et vérifiez une ligne avec
+`/var/ossec/bin/wazuh-logtest`.

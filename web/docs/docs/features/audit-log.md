@@ -469,27 +469,55 @@ SolidPing a client certificate signed by the CA rsyslog trusts.
 
 #### Example: Wazuh
 
-Wazuh reads single-line JSON files natively. Keep the rsyslog receiver above on the
-Wazuh host (or on a host with a Wazuh agent), and add the file to the agent's
-`ossec.conf`:
+The Wazuh manager takes syslog over TCP on its own input, so SolidPing can send
+the stream straight to it, without rsyslog in between. In the manager's
+`/var/ossec/etc/ossec.conf`, open a syslog `remote` and list the addresses that
+may send to it:
 
 ```xml
-<localfile>
-  <location>/var/log/solidping-audit.jsonl</location>
-  <log_format>json</log_format>
-  <label key="@source">solidping</label>
-</localfile>
+<remote>
+  <connection>syslog</connection>
+  <port>514</port>
+  <protocol>tcp</protocol>
+  <allowed-ips>203.0.113.10</allowed-ips>
+</remote>
 ```
 
-Each field of the event (`eventType`, `actorEmail`, `sourceIp`, `payload.*`…) is
-then a field of the alert. Rules in `/var/ossec/etc/rules/local_rules.xml` record
-every audit event and raise the failed sign-ins and misused tokens:
+Then create a SolidPing destination of type **Syslog** with the manager as host,
+the same port, transport `tcp` and framing `newline` (Wazuh's syslog input reads
+one message per line).
+
+**No TLS.** Wazuh's syslog input has no TLS: the events travel in clear. Use
+transport `tcp` only inside a private network, or put a TLS-terminating relay in
+front of the manager (stunnel, HAProxy, or the rsyslog receiver above, which
+forwards in clear on the local host) and point SolidPing at the relay with
+transport `tls`.
+
+The manager receives each line as it is written (`... solidping - member.role_changed - {...}`).
+A decoder in `/var/ossec/etc/decoders/local_decoder.xml` recognises the app name
+and the MSGID, then hands the JSON body to Wazuh's JSON decoder:
+
+```xml
+<decoder name="solidping-audit">
+  <prematch>solidping - \S+ - \{</prematch>
+</decoder>
+
+<decoder name="solidping-audit-json">
+  <parent>solidping-audit</parent>
+  <prematch offset="after_parent">solidping - \S+ - </prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>
+```
+
+If you changed the **App name**, put it in both prematches. Each field of the
+event (`eventType`, `actorEmail`, `sourceIp`, `payload.*`…) is then a field of the
+alert. Rules in `/var/ossec/etc/rules/local_rules.xml` record every audit event
+and raise the failed sign-ins and misused tokens:
 
 ```xml
 <group name="solidping,audit,">
   <rule id="100200" level="3">
-    <decoded_as>json</decoded_as>
-    <field name="@source">^solidping$</field>
+    <decoded_as>solidping-audit</decoded_as>
     <description>SolidPing audit: $(eventType)</description>
   </rule>
   <rule id="100201" level="8">
@@ -499,3 +527,6 @@ every audit event and raise the failed sign-ins and misused tokens:
   </rule>
 </group>
 ```
+
+Restart the manager (`systemctl restart wazuh-manager`) and check a line with
+`/var/ossec/bin/wazuh-logtest`.
