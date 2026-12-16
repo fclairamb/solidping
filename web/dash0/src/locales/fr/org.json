@@ -147,6 +147,24 @@
       "private": "Privée",
       "offline": "Hors ligne",
       "existingChecks": "Les contrôles existants gardent leurs régions : modifiez-les sur chaque contrôle."
+    },
+    "auditRetention": {
+      "title": "Rétention du journal d'audit",
+      "description": "Le serveur conserve les événements d'audit {{days}} jours. Vous pouvez conserver les vôtres plus longtemps, jusqu'à {{max}} jours.",
+      "forever": "Les événements d'audit sont conservés sans limite sur ce serveur.",
+      "fixed": "Ce serveur ne permet pas une rétention plus longue. Les événements d'audit sont conservés {{days}} jours.",
+      "current_one": "Les événements d'audit de cette organisation sont conservés {{count}} jour.",
+      "current_other": "Les événements d'audit de cette organisation sont conservés {{count}} jours.",
+      "ownerOnly": "Seul un propriétaire peut modifier la rétention du journal d'audit.",
+      "label": "Rétention en jours",
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans",
+      "range": "Entre {{min}} et {{max}} jours. L'augmenter ne fait pas revenir les événements déjà supprimés.",
+      "save": "Enregistrer la rétention",
+      "confirmTitle": "Supprimer les événements d'audit plus anciens ?",
+      "confirmDescription": "Avec cette rétention plus courte, les événements d'audit antérieurs au {{date}} seront supprimés au prochain nettoyage quotidien. C'est irréversible.",
+      "cancel": "Annuler",
+      "confirm": "Raccourcir la rétention"
     }
   },
   "usage": {
@@ -783,7 +801,79 @@
       "changes": "Les versions des checks avec leur origine, et les fenêtres de maintenance.",
       "inventory": "Les checks tels qu'ils sont : cible sans identifiants, intervalle, régions, labels, routage des alertes.",
       "accessReview": "La revue des accès telle qu'elle est, avec la date et l'auteur de la dernière revue terminée.",
+      "coverage": "Couverture de la supervision : le routage de chaque check actif, les failles de chaque politique d'escalade et les membres qu'aucune politique n'atteint (à ce jour), puis les checks désactivés pendant la période.",
       "manifest": "Période, auteur, version du produit et SHA-256 de chaque fichier."
+    },
+    "coverage": {
+      "title": "Couverture de la surveillance",
+      "subtitle": "Les checks qui n'alertent personne. Le routage, les politiques d'escalade et les membres sont tels qu'aujourd'hui ; les checks désactivés couvrent la période.",
+      "downloadCsv": "Télécharger le CSV",
+      "loadFailed": "Impossible de charger le rapport de couverture.",
+      "allClear": "Chaque check actif atteint une personne, et chaque politique d'escalade a quelqu'un à appeler.",
+      "tiles": {
+        "unrouted": "Checks qui n'alertent personne",
+        "unroutedSub": "sur {{total}} checks actifs",
+        "policies": "Politiques avec des trous",
+        "policiesSub": "sur {{total}} politiques d'escalade",
+        "members": "Membres qu'aucune politique n'atteint",
+        "membersSub": "sur {{total}} membres",
+        "disabled": "Checks désactivés sur la période",
+        "disabledSub": "{{duration}} d'arrêt au total"
+      },
+      "noPolicy": {
+        "title": "Cette organisation n'a aucune politique d'escalade",
+        "body": "Aucun de ses checks n'appelle donc personne.",
+        "link": "Créer une politique d'escalade"
+      },
+      "lists": {
+        "unrouted": "Checks qui n'alertent personne",
+        "channelOnly": "Checks qui ne postent que dans un canal",
+        "channelOnlyHelp": "Un canal est prévenu, personne n'est appelé.",
+        "policies": "Trous des politiques d'escalade",
+        "members": "Membres qu'aucune politique n'atteint",
+        "disabled": "Checks désactivés sur la période",
+        "empty": "Rien à signaler."
+      },
+      "showAll": "Tout afficher ({{total}})",
+      "channels": "Canaux : {{channels}}",
+      "unused": "Inutilisée",
+      "timeOff": "{{duration}} d'arrêt",
+      "stillDisabled": "Toujours désactivé",
+      "untilEnd": "fin de la période",
+      "disabledBy": "désactivé par {{actor}}",
+      "enabledBy": "réactivé par {{actor}}",
+      "disabledBeforePeriod": "désactivé avant la période",
+      "historyTruncated": "L'historique avant le {{date}} n'est pas disponible",
+      "reason": {
+        "no_policy": "Aucune politique d'escalade",
+        "policy_reaches_nobody": "Sa politique n'atteint personne : {{policy}}",
+        "policy_reaches_no_person": "Sa politique n'atteint qu'un canal, aucune personne : {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "La politique n'a aucune étape",
+        "empty_step": "L'étape {{step}} n'a aucune cible",
+        "user_gone": "L'étape {{step}} cible un utilisateur supprimé ou parti de l'organisation",
+        "schedule_gone": "L'étape {{step}} cible un planning supprimé",
+        "schedule_empty": "L'étape {{step}} cible un planning où il n'y a personne",
+        "schedule_not_started": "L'étape {{step}} cible un planning qui n'a pas encore commencé",
+        "integration_off": "L'étape {{step}} cible une connexion supprimée ou désactivée",
+        "severity_skips_people": "L'étape {{step}} saute ses personnes : sa sévérité n'a aucun canal personnel"
+      }
+    },
+    "retentionWarning": "Une partie du journal d'audit de cette période a déjà été supprimée : les événements d'audit sont conservés {{days}} jours, il ne reste rien d'antérieur au {{date}}. Le pack le signalera.",
+    "evidenceApi": {
+      "title": "Collecter les preuves automatiquement",
+      "description": "Un jeton de preuves en lecture seule permet à un script ou à une plateforme de conformité de lire en JSON les preuves de cette organisation : sondes, incidents, changements, disponibilité, revue des accès et journal d'audit. Il ne lit rien d'autre, et fonctionne tant que son créateur est administrateur de cette organisation.",
+      "createToken": "Créer un jeton de preuves",
+      "docs": "Documentation de l'API de preuves",
+      "name": "Nom",
+      "owner": "Propriétaire",
+      "created": "Créé",
+      "lastUsed": "Dernière utilisation",
+      "expires": "Expire",
+      "never": "Jamais",
+      "noExpiry": "Sans expiration",
+      "none": "Aucun jeton de preuves pour l'instant."
     }
   }
 }

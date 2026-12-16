@@ -75,6 +75,11 @@ func setupConsentFixture(t *testing.T) *consentFixture {
 	pat, err := authSvc.CreatePAT(ctx, "acme", user.UID, auth.CreateTokenRequest{Name: "pat"})
 	r.NoError(err)
 
+	// An evidence token (spec 2026-12-16-33) reads the evidence API only.
+	evidence, err := authSvc.CreatePAT(ctx, "acme", user.UID,
+		auth.CreateTokenRequest{Name: "evidence", Scopes: []string{auth.ScopeEvidenceRead}})
+	r.NoError(err)
+
 	imper, err := authSvc.Impersonate(ctx, admin.UID, user.UID, "acme", auth.Context{})
 	r.NoError(err)
 
@@ -85,6 +90,7 @@ func setupConsentFixture(t *testing.T) *consentFixture {
 			"session":       session,
 			"mcp-read":      mcpRead,
 			"pat":           pat.Token,
+			"evidence":      evidence.Token,
 			"impersonation": imper.AccessToken,
 		},
 	}
@@ -112,6 +118,7 @@ func TestApproveAuthorizeAcceptsDashboardSessionsOnly(t *testing.T) {
 		wantCode int
 	}{
 		{"pat", http.StatusUnauthorized},
+		{"evidence", http.StatusUnauthorized},
 		{"mcp-read", http.StatusUnauthorized},
 		{"impersonation", http.StatusUnauthorized},
 		// Positive control.
@@ -149,7 +156,7 @@ func TestAuthorizeBouncesNonSessionCredentialsToLogin(t *testing.T) {
 
 	f := setupConsentFixture(t)
 
-	for _, tok := range []string{"pat", "mcp-read"} {
+	for _, tok := range []string{"pat", "evidence", "mcp-read"} {
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet,
 			PathAuthorize+"?"+f.params().Encode(), http.NoBody)
 		req.Header.Set("Authorization", "Bearer "+f.tokens[tok])

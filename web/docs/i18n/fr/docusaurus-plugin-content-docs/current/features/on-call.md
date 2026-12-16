@@ -50,6 +50,10 @@ Chaque étape attend un délai configurable, puis notifie une ou plusieurs **cib
 
 Une politique peut **répéter** l'ensemble de sa séquence un nombre configurable de fois, avec un délai entre les répétitions — utile pour un comportement du type « continuer à paguer jusqu'à ce que quelqu'un prenne en charge ».
 
+### Vérifier que vos politiques atteignent quelqu'un {#check-that-your-policies-reach-someone}
+
+Une politique peut sembler complète et n'appeler personne : une étape qui cible un planning où il n'y a personne, un utilisateur parti, une intégration désactivée. Le rapport de [couverture de la supervision](./monitoring-coverage.md), dans **Organisation > Conformité**, liste les checks qui n'alertent personne, les trous de chaque politique et les membres qu'aucune politique n'atteint.
+
 ## Comment tout s'articule {#how-it-fits-together}
 
 ```mermaid

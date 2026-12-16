@@ -15,6 +15,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/email"
 	"github.com/fclairamb/solidping/server/internal/entitlements"
+	"github.com/fclairamb/solidping/server/internal/escalationcoverage"
 	"github.com/fclairamb/solidping/server/internal/i18n"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
 	"github.com/fclairamb/solidping/server/internal/incidentlinks"
@@ -420,21 +421,7 @@ const (
 // severity) allows everything; otherwise any person-deliverable token opens the
 // gate, and per-route filtering below narrows to specific contact types.
 func severityAllowsPersonTargets(filter map[string]bool) bool {
-	if filter == nil {
-		return true
-	}
-
-	for _, tok := range []string{
-		channelTokenEmail, channelTokenSMS, channelTokenVoice,
-		channelTokenPush, channelTokenCriticalPush, channelTokenWhatsApp,
-		channelTokenTelegram, channelTokenDiscord,
-	} {
-		if filter[tok] {
-			return true
-		}
-	}
-
-	return false
+	return escalationcoverage.SeverityAllowsPersonTargets(filter)
 }
 
 // severityAllowsEmail reports whether an email (or Slack DM, which historically

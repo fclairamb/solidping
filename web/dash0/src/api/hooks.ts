@@ -3613,6 +3613,9 @@ export interface TokenInfo {
   lastUsedAt?: string;
   lastActiveAt?: string;
   expiresAt?: string;
+  // Scopes of a PAT ("mcp", "mcp:read", "evidence:read"); absent on a
+  // full-access token.
+  scopes?: string[];
   // The following are populated for `refresh`-type rows (sessions) only —
   // always undefined/false for PATs.
   isCurrent?: boolean;
@@ -3633,6 +3636,37 @@ export type SessionInfo = TokenInfo;
 export interface CreateTokenRequest {
   name: string;
   expiresAt?: string;
+  // Empty: full access (the owner's role). ["evidence:read"]: a read-only
+  // evidence token, admins and owners only (spec 2026-12-16-33).
+  scopes?: string[];
+}
+
+// The scope of a read-only evidence token (spec 2026-12-16-33).
+export const EVIDENCE_SCOPE = "evidence:read";
+
+// One evidence token of the organization, metadata only.
+export interface EvidenceToken {
+  uid: string;
+  name: string;
+  ownerUid: string;
+  ownerEmail: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+// The organization's evidence tokens, every member's (admin only).
+export function useEvidenceTokens(org: string, enabled = true) {
+  return useQuery({
+    queryKey: ["evidence-tokens", org],
+    queryFn: async () => {
+      const response = await apiFetch<{ data?: EvidenceToken[] }>(
+        `/api/v1/orgs/${org}/evidence/tokens`,
+      );
+      return response.data || [];
+    },
+    enabled: !!org && enabled,
+  });
 }
 
 export interface CreateTokenResponse {
@@ -3670,6 +3704,7 @@ export function useCreateToken(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens", org] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens", org] });
     },
   });
 }
@@ -3740,6 +3775,7 @@ export function useRevokeToken() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens"] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens"] });
     },
   });
 }
@@ -5333,9 +5369,18 @@ export async function downloadEvidencePack(
   range: { from: string; to: string },
   timezone: string,
 ): Promise<void> {
-  const token = getToken();
   const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
-  const response = await fetch(`/api/v1/orgs/${org}/evidence-pack?${query.toString()}`, {
+  await downloadFile(
+    `/api/v1/orgs/${org}/evidence-pack?${query.toString()}`,
+    `solidping-evidence-${org}.zip`,
+  );
+}
+
+// Fetches an authenticated file and hands it to the browser as a download.
+// A failure throws the API's message, or the generic "download failed".
+async function downloadFile(url: string, fallbackName: string): Promise<void> {
+  const token = getToken();
+  const response = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
@@ -5351,20 +5396,152 @@ export async function downloadEvidencePack(
   }
 
   const disposition = response.headers.get("Content-Disposition") ?? "";
-  const filename =
-    /filename="([^"]+)"/.exec(disposition)?.[1] ?? `solidping-evidence-${org}.zip`;
-  const url = URL.createObjectURL(await response.blob());
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+  const objectUrl = URL.createObjectURL(await response.blob());
 
   try {
     const anchor = document.createElement("a");
-    anchor.href = url;
+    anchor.href = objectUrl;
     anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
   } finally {
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(objectUrl);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Monitoring coverage report (spec 2026-12-16-30, screen: 2026-12-16-31).
+// The routing, policy and member sections are a snapshot of now; the disabled
+// checks cover the period.
+
+export type CoverageRouting = "paged" | "channel_only" | "none";
+
+export type CoverageReason = "no_policy" | "policy_reaches_nobody" | "policy_reaches_no_person";
+
+export type CoverageGapKind =
+  | "no_steps"
+  | "empty_step"
+  | "user_gone"
+  | "schedule_gone"
+  | "schedule_empty"
+  | "schedule_not_started"
+  | "integration_off"
+  | "severity_skips_people";
+
+export interface CoverageSummary {
+  checks: number;
+  checksPaged: number;
+  checksChannelOnly: number;
+  checksUnrouted: number;
+  policies: number;
+  policiesWithGaps: number;
+  policiesReachingNobody: number;
+  members: number;
+  membersUnreached: number;
+  checksDisabledInPeriod: number;
+  disabledSecondsTotal: number;
+}
+
+export interface CoverageCheckRouting {
+  checkUid: string;
+  name: string;
+  type: string;
+  routing: CoverageRouting;
+  policyUid?: string;
+  policyName?: string;
+  policySource: string;
+  channels: string[];
+  reason?: CoverageReason;
+}
+
+export interface CoverageGap {
+  /** 1-based; 0 for a gap of the whole policy. */
+  step: number;
+  kind: CoverageGapKind;
+  detail: string;
+}
+
+export interface CoveragePolicy {
+  policyUid: string;
+  name: string;
+  reachesPerson: boolean;
+  reachesAnyone: boolean;
+  gaps: CoverageGap[];
+  usedBy: { checks: number; groups: number; orgDefault: boolean };
+  unused: boolean;
+}
+
+export interface CoverageMember extends MemberCoverage {
+  coveredBy: string;
+  unreached: boolean;
+  hasUnusedMethods: boolean;
+}
+
+export interface CoverageDisabledInterval {
+  from: string;
+  to: string | null;
+  disabledBy: string;
+  enabledBy: string;
+  startedBeforePeriod?: boolean;
+}
+
+export interface CoverageDisabledCheck {
+  checkUid: string;
+  name: string;
+  disabledSeconds: number;
+  currentlyDisabled: boolean;
+  historyTruncated: boolean;
+  /** The oldest kept version when historyTruncated. */
+  historyStartsAt?: string;
+  notes?: string;
+  intervals: CoverageDisabledInterval[];
+}
+
+export interface MonitoringCoverageReport {
+  period: { from: string; to: string };
+  generatedAt: string;
+  summary: CoverageSummary;
+  checks: CoverageCheckRouting[];
+  policies: CoveragePolicy[];
+  members: CoverageMember[];
+  disabledChecks: CoverageDisabledCheck[];
+}
+
+function coverageQuery(range: { from: string; to: string }, timezone: string, format?: string) {
+  const query = new URLSearchParams({ from: range.from, to: range.to, timezone });
+  if (format) query.set("format", format);
+  return query.toString();
+}
+
+export function useMonitoringCoverage(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["monitoring-coverage", org, range.from, range.to, timezone],
+    queryFn: () =>
+      apiFetch<MonitoringCoverageReport>(
+        `/api/v1/orgs/${org}/monitoring-coverage?${coverageQuery(range, timezone)}`,
+      ),
+    enabled: enabled && Boolean(org),
+    retry: false,
+  });
+}
+
+/** Downloads the report as the coverage.csv of the evidence pack. */
+export async function downloadMonitoringCoverageCsv(
+  org: string,
+  range: { from: string; to: string },
+  timezone: string,
+): Promise<void> {
+  await downloadFile(
+    `/api/v1/orgs/${org}/monitoring-coverage?${coverageQuery(range, timezone, "csv")}`,
+    `solidping-coverage-${org}.csv`,
+  );
 }
 
 export function useUpdateMember(org: string) {
@@ -5604,6 +5781,13 @@ export interface OrgSettings {
   requireTwoFactorEnforcedByServer?: boolean;
   // Members with no second factor: blocked, or blocked once it is turned on.
   membersWithoutTwoFactor?: number;
+  // Audit log retention (spec 2026-12-16-32): the effective number of days
+  // (0 = kept for ever), whether the org raised it, the server window and the
+  // highest value an owner may set.
+  auditRetentionDays?: number;
+  auditRetentionSource?: "organization" | "server";
+  auditRetentionDefaultDays?: number;
+  auditRetentionMaxDays?: number;
 }
 
 export function useOrgSettings(org: string, options: { enabled?: boolean } = {}) {
@@ -5666,6 +5850,9 @@ export interface UpdateOrgSettingsRequest {
   // Turns the org-wide two-factor requirement on or off; 409 when the caller
   // has no second factor (on) or the server enforces it (off).
   requireTwoFactor?: boolean;
+  // Owners only: 0 goes back to the server window, otherwise above the window
+  // and at most the maximum.
+  auditRetentionDays?: number;
 }
 
 export function useUpdateOrgSettings(org: string) {

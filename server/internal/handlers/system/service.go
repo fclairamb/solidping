@@ -253,7 +253,7 @@ func applyActivationEvent(row *ActivationFunnelRow, event *models.Event) {
 		models.EventTypeIntegrationAuditStreamDisabled, models.EventTypeIntegrationAuditStreamSkipped,
 		models.EventTypeIntegrationAuditStreamFailing, models.EventTypeIntegrationAuditStreamRecovered,
 		models.EventTypeEscalationPolicyCreated, models.EventTypeEscalationPolicyUpdated,
-		models.EventTypeEscalationPolicyDeleted,
+		models.EventTypeEscalationPolicyDeleted, models.EventTypeOrgAuditRetentionChanged,
 		models.EventTypeOnCallScheduleCreated, models.EventTypeOnCallScheduleUpdated,
 		models.EventTypeOnCallScheduleDeleted,
 		models.EventTypeStatusPageCreated, models.EventTypeStatusPageUpdated,

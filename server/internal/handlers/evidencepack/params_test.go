@@ -57,3 +57,27 @@ func TestParseParams(t *testing.T) {
 	_, err := ParseParams("2025-12-13", "2026-12-13", "", now)
 	require.NoError(t, err, "exactly 365 days is accepted")
 }
+
+func TestParseParamsWithDefault(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 13, 10, 30, 45, 500, time.UTC)
+	period := 90 * 24 * time.Hour
+
+	params, err := ParseParamsWithDefault("", "", "", now, period)
+	require.NoError(t, err)
+	require.Equal(t, now.Truncate(time.Second), params.To)
+	require.Equal(t, params.To.Add(-period), params.From)
+
+	params, err = ParseParamsWithDefault("", "2026-02-01", "", now, period)
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), params.To)
+	require.Equal(t, params.To.Add(-period), params.From)
+
+	params, err = ParseParamsWithDefault("2026-12-01", "", "", now, period)
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), params.From)
+
+	_, err = ParseParamsWithDefault("", "tomorrow", "", now, period)
+	require.Error(t, err)
+}

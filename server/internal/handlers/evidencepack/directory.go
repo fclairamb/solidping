@@ -2,7 +2,6 @@ package evidencepack
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"time"
 
@@ -145,14 +144,6 @@ func utc(value *time.Time) string {
 	}
 
 	return value.UTC().Format(time.RFC3339)
-}
-
-func seconds(from time.Time, to *time.Time) string {
-	if to == nil {
-		return ""
-	}
-
-	return strconv.FormatInt(int64(to.Sub(from).Seconds()), 10)
 }
 
 // safeRecord neutralizes every cell against spreadsheet formula injection.

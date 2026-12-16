@@ -765,6 +765,16 @@ func (m *mockDBService) DeleteEventsBefore(_ context.Context, _ time.Time, _ int
 	panic("not implemented")
 }
 
+func (m *mockDBService) DeleteOrgEventsBefore(_ context.Context, _ string, _ time.Time, _ int) (int64, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) DeleteEventsBeforeExcludingOrgs(
+	_ context.Context, _ time.Time, _ []string, _ int,
+) (int64, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) GetEvent(_ context.Context, _ string) (*models.Event, error) {
 	panic("not implemented")
 }
@@ -3118,6 +3128,16 @@ func (m *mockDBService) DeleteEmailSuppression(_ context.Context, _ string) erro
 }
 
 func (m *mockDBService) IsEmailSuppressed(_ context.Context, _, _, _ string) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListCheckVersionsForPeriod(
+	_ context.Context, _ string, _, _ time.Time,
+) ([]*models.CheckVersion, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ListCheckChannelLinks(_ context.Context, _ string) ([]*models.CheckConnection, error) {
 	panic("not implemented")
 }
 

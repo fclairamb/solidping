@@ -10,6 +10,7 @@ import (
 	"github.com/yuin/goldmark/v2/parser"
 	"github.com/yuin/goldmark/v2/renderer/html"
 
+	"github.com/fclairamb/solidping/server/internal/audit"
 	"github.com/fclairamb/solidping/server/internal/db/models"
 	"github.com/fclairamb/solidping/server/internal/incidentinsights"
 )
@@ -27,68 +28,88 @@ th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:6px 8px;vertical-a
 th{color:#64748b;font-weight:600}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:12px}
 .incident{page-break-inside:avoid;margin-bottom:24px}
 .postmortem{background:#f8fafc;border-left:3px solid #cbd5e1;padding:4px 16px}
+.warning{background:#fef3c7;border-left:3px solid #d97706;padding:8px 12px}
 @media print{body{background:#fff;padding:0}main{border:0;padding:0}}`
 
-// fileDescription is a README line: what a file holds and the Annex A controls
-// it supports.
+// fileDescription is a README line: what a file holds, the ISO 27001:2022
+// Annex A controls and the SOC 2 Trust Services Criteria it gives evidence for.
 type fileDescription struct {
 	Name     string
 	Content  string
 	Controls string
+	Criteria string
 }
 
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const slices.
 var packFiles = []fileDescription{
-	{fileREADME, "This page.", ""},
+	{fileREADME, "This page.", "", ""},
 	{
 		fileAvailability,
 		"Availability of every check over the period: per-check availability, SLO attainment and error budgets, " +
 			"incident summary.",
 		"5.30 ICT readiness, 8.16 Monitoring",
+		"CC7.2, A1.1, A1.2",
 	},
 	{
 		fileIncidentsCSV,
 		"One row per incident overlapping the period: who acknowledged and resolved it, time to acknowledge, " +
 			"time to resolve.",
 		"5.24 to 5.27 Incident management",
+		"CC7.3, CC7.4, CC7.5",
 	},
 	{
 		fileIncidentsHTM,
 		"Period insights (count, median time to acknowledge and to resolve), then each incident with its timeline " +
 			"and its post-mortem.",
 		"5.24 to 5.27 Incident management",
+		"CC7.3, CC7.4, CC7.5",
 	},
 	{
 		filePostmortems,
 		"Each post-mortem as stored, in markdown, with a short header.",
 		"5.27 Learning from information security incidents",
+		"CC7.5",
 	},
 	{
 		fileAuditLog,
 		"The audit log of the period, the same CSV as the audit log export.",
 		"8.15 Logging",
+		"CC7.2",
 	},
 	{
 		fileChanges,
 		"Check versions created during the period (with their origin) and the maintenance windows overlapping it.",
 		"8.32 Change management",
+		"CC8.1",
 	},
 	{
 		fileInventory,
 		"The checks as they are at generation time: type, target (credentials removed), interval, regions, labels, " +
 			"alert routing. Never the configuration.",
 		"5.30 ICT readiness, 8.16 Monitoring",
+		"CC7.2, A1.1",
 	},
 	{
 		fileAccessReview,
 		"The access review as it is at generation time (members, sign-in methods, two-factor status, tokens), with the " +
 			"date and author of the last completed review.",
 		"5.18 Access rights",
+		"CC6.1, CC6.2, CC6.3",
+	},
+	{
+		fileCoverage,
+		"Monitoring coverage: how every enabled check is routed (paged, channel only, or nobody), the gaps of every " +
+			"escalation policy and the members no policy reaches, as at generation time; and each interval a check " +
+			"stayed disabled during the period.",
+		"5.24 Incident management planning, 8.16 Monitoring",
+		"CC7.2, CC7.3",
 	},
 	{
 		fileManifest,
-		"Period, generation time and author, product version, and the size and SHA-256 of every other file.",
+		"Period, generation time and author, product version, the audit log retention, and the size and SHA-256 of " +
+			"every other file.",
 		"Integrity of this pack",
+		"",
 	},
 }
 
@@ -101,12 +122,31 @@ var readmeTemplate = template.Must(template.New("readme").Parse(`<!doctype html>
 <p>This archive gathers, for one period, the evidence an auditor usually asks for: availability, incident
 handling, changes, logs and access. Generated {{.GeneratedAt}} by {{.GeneratedBy}}. Every file is listed in
 <code>manifest.json</code> with its size and its SHA-256.</p>
-<p><strong>The inventory and the access review are a snapshot taken at generation time</strong>, not at the end of the
-period. Everything else covers the period: from {{.From}} (included) to {{.To}} (excluded). CSV timestamps are UTC,
-RFC 3339.</p>
+<p><strong>The inventory, the access review and the coverage routing are a snapshot taken at generation
+time</strong>, not at the end of the period. Everything else covers the period: from {{.From}} (included) to
+{{.To}} (excluded). CSV timestamps are UTC, RFC 3339.</p>
+<h2>Audit log retention</h2>
+{{if .Retention.KeptForever}}<p>This server keeps audit events for ever: <code>audit-log.csv</code> covers the whole
+period.</p>{{else}}{{if .Retention.CoversPeriod}}<p>Audit events are kept {{.Retention.Days}} days
+({{.RetentionSource}}): <code>audit-log.csv</code> covers the whole period.</p>{{else}}<p class="warning"
+data-testid="audit-retention-warning"><strong>Part of the period's audit log has already been deleted.</strong>
+Audit events are kept {{.Retention.Days}} days ({{.RetentionSource}}), so nothing older than {{.Horizon}} is
+left: <code>audit-log.csv</code> starts at that date,
+not at the start of the period.</p>{{end}}{{end}}
+<p>This is the retention at generation time. A change of retention during the period is in
+<code>audit-log.csv</code> as an <code>org.audit_retention.changed</code> row, with the number of days before and
+after.</p>
+<h2>Monitoring coverage</h2>
+<p>{{.Coverage.Checks}} enabled checks: {{.Coverage.ChecksPaged}} page a person, {{.Coverage.ChecksChannelOnly}} only
+reach a shared channel, {{.Coverage.ChecksUnrouted}} alert nobody. {{.Coverage.Policies}} escalation policies,
+{{.Coverage.PoliciesWithGaps}} with gaps, {{.Coverage.PoliciesReachingNobody}} reaching nobody.
+{{.Coverage.Members}} members, {{.Coverage.MembersUnreached}} reached by no policy. {{.Coverage.ChecksDisabledInPeriod}}
+checks were disabled during the period, {{.DisabledTime}} in total. The routing, the policies and the members in
+<code>coverage.csv</code> are a snapshot taken when the pack was generated; the disabled intervals cover the period.</p>
 <h2>Files</h2>
-<table><thead><tr><th>File</th><th>Content</th><th>Annex A controls</th></tr></thead><tbody>
-{{range .Files}}<tr><td><code>{{.Name}}</code></td><td>{{.Content}}</td><td>{{.Controls}}</td></tr>
+<table><thead><tr><th>File</th><th>Content</th><th>ISO 27001 Annex A</th><th>SOC 2 criteria</th></tr></thead><tbody>
+{{range .Files}}<tr><td><code>{{.Name}}</code></td><td>{{.Content}}</td><td>{{.Controls}}</td>
+<td>{{.Criteria}}</td></tr>
 {{end}}</tbody></table>
 </main></body></html>
 `))
@@ -119,11 +159,19 @@ func (s *Service) writeREADME(archive *packWriter, pack *Pack) error {
 
 	err := readmeTemplate.Execute(&buf, map[string]any{
 		"OrgName": pack.Org.Name, "OrgSlug": pack.Org.Slug, "Files": packFiles,
-		"Period":      stamp(pack.Params.From) + " to " + stamp(pack.Params.To) + " (" + pack.Params.Timezone + ")",
-		"From":        stamp(pack.Params.From),
-		"To":          stamp(pack.Params.To),
-		"GeneratedAt": stamp(pack.GeneratedAt),
-		"GeneratedBy": pack.User.Email,
+		"Period":       stamp(pack.Params.From) + " to " + stamp(pack.Params.To) + " (" + pack.Params.Timezone + ")",
+		"From":         stamp(pack.Params.From),
+		"To":           stamp(pack.Params.To),
+		"GeneratedAt":  stamp(pack.GeneratedAt),
+		"GeneratedBy":  pack.User.Email,
+		"Coverage":     pack.coverage.Summary,
+		"DisabledTime": (time.Duration(pack.coverage.Summary.DisabledSecondsTotal) * time.Second).String(),
+		"Retention":    pack.retention,
+		"Horizon":      stamp(pack.retention.horizon),
+		"RetentionSource": map[string]string{
+			audit.RetentionSourceOrganization: "set by the organization",
+			audit.RetentionSourceServer:       "the server's retention",
+		}[pack.retention.Source],
 	})
 	if err != nil {
 		return fmt.Errorf("render readme: %w", err)

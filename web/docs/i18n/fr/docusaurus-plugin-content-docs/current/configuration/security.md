@@ -5,6 +5,8 @@ title: Sécurité et chiffrement
 
 # Sécurité et chiffrement
 
+Pour les mesures ISO 27001 et les critères SOC 2 pour lesquels SolidPing apporte une preuve (accès, authentification, journalisation, supervision), voir [Utiliser SolidPing pour ISO 27001 et SOC 2](../guides/iso-27001-soc-2.md).
+
 Les secrets des contrôles pour les localisations privées peuvent être scellés
 dans le navigateur, de sorte que le serveur ne les reçoive jamais : voir
 [secrets scellés dans le navigateur](../features/browser-sealed-secrets.md).

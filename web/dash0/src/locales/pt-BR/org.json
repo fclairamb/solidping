@@ -147,6 +147,24 @@
       "private": "Privada",
       "offline": "Offline",
       "existingChecks": "Os monitores existentes mantêm suas regiões: altere-as em cada monitor."
+    },
+    "auditRetention": {
+      "title": "Retenção do log de auditoria",
+      "description": "O servidor mantém os eventos de auditoria por {{days}} dias. Você pode manter os seus por mais tempo, até {{max}} dias.",
+      "forever": "Os eventos de auditoria são mantidos para sempre neste servidor.",
+      "fixed": "Este servidor não permite uma retenção mais longa. Os eventos de auditoria são mantidos por {{days}} dias.",
+      "current_one": "Os eventos de auditoria desta organização são mantidos por {{count}} dia.",
+      "current_other": "Os eventos de auditoria desta organização são mantidos por {{count}} dias.",
+      "ownerOnly": "Somente um proprietário pode alterar a retenção do log de auditoria.",
+      "label": "Retenção em dias",
+      "years_one": "{{count}} ano",
+      "years_other": "{{count}} anos",
+      "range": "Entre {{min}} e {{max}} dias. Aumentá-la não traz de volta os eventos já excluídos.",
+      "save": "Salvar retenção",
+      "confirmTitle": "Excluir eventos de auditoria mais antigos?",
+      "confirmDescription": "Com a retenção mais curta, os eventos de auditoria anteriores a {{date}} serão excluídos na próxima limpeza diária. Não é possível desfazer.",
+      "cancel": "Cancelar",
+      "confirm": "Encurtar a retenção"
     }
   },
   "usage": {
@@ -783,7 +801,79 @@
       "changes": "As versões dos monitores com sua origem, e as janelas de manutenção.",
       "inventory": "Os monitores como estão agora: alvo sem credenciais, intervalo, regiões, rótulos, roteamento de alertas.",
       "accessReview": "A revisão de acessos como está agora, com a data e o autor da última revisão concluída.",
+      "coverage": "Cobertura do monitoramento: como cada check ativo é roteado, as lacunas de cada política de escalonamento e os membros que nenhuma política alcança (como está agora), e os checks desativados durante o período.",
       "manifest": "Período, autor, versão do produto e o SHA-256 de cada arquivo."
+    },
+    "coverage": {
+      "title": "Cobertura do monitoramento",
+      "subtitle": "Quais checks não alertariam ninguém. Roteamento, políticas de escalonamento e membros são os de agora; os checks desativados cobrem o período.",
+      "downloadCsv": "Baixar CSV",
+      "loadFailed": "Não foi possível carregar o relatório de cobertura.",
+      "allClear": "Todo check ativo chega a uma pessoa, e toda política de escalonamento tem alguém para acionar.",
+      "tiles": {
+        "unrouted": "Checks que não alertam ninguém",
+        "unroutedSub": "de {{total}} checks ativos",
+        "policies": "Políticas com lacunas",
+        "policiesSub": "de {{total}} políticas de escalonamento",
+        "members": "Membros que nenhuma política alcança",
+        "membersSub": "de {{total}} membros",
+        "disabled": "Checks desativados no período",
+        "disabledSub": "{{duration}} desativados no total"
+      },
+      "noPolicy": {
+        "title": "Esta organização não tem nenhuma política de escalonamento",
+        "body": "Então nenhum dos seus checks aciona alguém.",
+        "link": "Criar uma política de escalonamento"
+      },
+      "lists": {
+        "unrouted": "Checks que não alertam ninguém",
+        "channelOnly": "Checks que só publicam em um canal",
+        "channelOnlyHelp": "Um canal é avisado, ninguém é acionado.",
+        "policies": "Lacunas das políticas de escalonamento",
+        "members": "Membros que nenhuma política alcança",
+        "disabled": "Checks desativados no período",
+        "empty": "Nada a relatar."
+      },
+      "showAll": "Mostrar tudo ({{total}})",
+      "channels": "Canais: {{channels}}",
+      "unused": "Sem uso",
+      "timeOff": "{{duration}} desativado",
+      "stillDisabled": "Ainda desativado",
+      "untilEnd": "fim do período",
+      "disabledBy": "desativado por {{actor}}",
+      "enabledBy": "ativado por {{actor}}",
+      "disabledBeforePeriod": "desativado antes do período",
+      "historyTruncated": "O histórico anterior a {{date}} não está disponível",
+      "reason": {
+        "no_policy": "Nenhuma política de escalonamento",
+        "policy_reaches_nobody": "A política dele não alcança ninguém: {{policy}}",
+        "policy_reaches_no_person": "A política dele só alcança um canal, nenhuma pessoa: {{policy}}"
+      },
+      "gaps": {
+        "no_steps": "A política não tem nenhuma etapa",
+        "empty_step": "A etapa {{step}} não tem alvo",
+        "user_gone": "A etapa {{step}} aponta para um usuário excluído ou que saiu da organização",
+        "schedule_gone": "A etapa {{step}} aponta para uma escala excluída",
+        "schedule_empty": "A etapa {{step}} aponta para uma escala sem ninguém",
+        "schedule_not_started": "A etapa {{step}} aponta para uma escala que ainda não começou",
+        "integration_off": "A etapa {{step}} aponta para uma conexão excluída ou desativada",
+        "severity_skips_people": "A etapa {{step}} pula as pessoas: a severidade dela não tem canal pessoal"
+      }
+    },
+    "retentionWarning": "Parte do log de auditoria deste período já foi excluída: os eventos de auditoria são mantidos por {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicar isso.",
+    "evidenceApi": {
+      "title": "Coletar evidências automaticamente",
+      "description": "Um token de evidências somente leitura permite que um script ou uma plataforma de conformidade leia em JSON as evidências desta organização: checks, incidentes, mudanças, disponibilidade, revisão de acessos e log de auditoria. Ele não lê mais nada e funciona enquanto seu criador for administrador desta organização.",
+      "createToken": "Criar um token de evidências",
+      "docs": "Documentação da API de evidências",
+      "name": "Nome",
+      "owner": "Dono",
+      "created": "Criado",
+      "lastUsed": "Último uso",
+      "expires": "Expira",
+      "never": "Nunca",
+      "noExpiry": "Sem expiração",
+      "none": "Nenhum token de evidências ainda."
     }
   }
 }

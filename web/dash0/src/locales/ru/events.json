@@ -104,6 +104,7 @@
     "org.access_review.completed": "Проверка доступа завершена",
     "org.audit_log.exported": "Журнал аудита экспортирован",
     "org.evidence_pack.generated": "Сформирован пакет доказательств",
+    "org.audit_retention.changed": "Срок хранения аудита изменён",
     "auth.token_misuse": "Попытка неправомерного использования токена",
     "auth.impersonation_started": "Начат вход от имени другого пользователя",
     "auth.email_changed": "Email изменён",
@@ -232,6 +233,14 @@
     "stream": {
       "link": "Отправлять эти события в ваш SIEM в реальном времени",
       "docs": "читать документацию"
+    },
+    "retention": {
+      "kept_one": "События хранятся {{count}} день.",
+      "kept_few": "События хранятся {{count}} дня.",
+      "kept_many": "События хранятся {{count}} дней.",
+      "kept_other": "События хранятся {{count}} дня.",
+      "forever": "На этом сервере события хранятся бессрочно.",
+      "change": "Изменить срок хранения"
     }
   }
 }

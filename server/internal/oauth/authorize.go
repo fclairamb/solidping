@@ -140,7 +140,8 @@ func (h *Handler) session(req *http.Request) (*auth.Claims, bool) {
 
 	// An impersonation token may never consent to an OAuth grant: that would
 	// mint a long-lived credential in the target's name (spec 2026-09-29-03).
-	if claims.IsImpersonation() || claims.IsMCPCredential() {
+	// Neither may an MCP credential or an evidence token (spec 2026-12-16-33).
+	if claims.IsImpersonation() || claims.IsNarrowCredential() {
 		return nil, false
 	}
 

@@ -158,12 +158,15 @@ func (r *AuditStreamDeliveryJobRun) Run(ctx context.Context, jctx *jobdef.JobCon
 // NewAuditStreamEngine wires the delivery engine from a job context.
 func NewAuditStreamEngine(ctx context.Context, jctx *jobdef.JobContext) *auditstream.Engine {
 	engine := &auditstream.Engine{
-		DB:             jctx.DBService,
-		Renderer:       events.NewService(jctx.DBService),
-		Sinks:          notifications.AuditSinkFor,
-		Config:         jctx.AppConfig,
-		Logger:         jctx.Logger,
-		RetentionDays:  resolveAuditRetentionDays(ctx, jctx, os.LookupEnv),
+		DB:            jctx.DBService,
+		Renderer:      events.NewService(jctx.DBService),
+		Sinks:         notifications.AuditSinkFor,
+		Config:        jctx.AppConfig,
+		Logger:        jctx.Logger,
+		RetentionDays: resolveAuditRetentionDays(ctx, jctx, os.LookupEnv),
+		OrgRetentionDays: func(ctx context.Context, orgUID string) int {
+			return orgAuditRetentionDays(ctx, jctx, orgUID)
+		},
 		UpdateChannel:  webhookChannelUpdater(jctx),
 		Now:            jctx.ClockNow,
 		Notifier:       newAuditStreamNotifier(jctx),
@@ -229,8 +232,8 @@ func newAuditStreamNotifier(jctx *jobdef.JobContext) *auditstream.Notifier {
 		DB:     jctx.DBService,
 		Config: jctx.AppConfig,
 		Logger: jctx.Logger,
-		RetentionDays: func(ctx context.Context) int {
-			return resolveAuditRetentionDays(ctx, jctx, os.LookupEnv)
+		RetentionDays: func(ctx context.Context, orgUID string) int {
+			return orgAuditRetentionDays(ctx, jctx, orgUID)
 		},
 	}
 
