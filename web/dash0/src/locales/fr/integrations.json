@@ -6,6 +6,8 @@
   "newSubtitle": "Choisissez le type d'intégration à configurer.",
   "groupNotify": "Canaux de notification",
   "groupSource": "Sources de données",
+  "groupAudit": "Destinations du journal d'audit",
+  "groupAuditHelp": "Là où le journal d'audit de l'organisation est diffusé. Un webhook peut aussi recevoir les événements d'audit : activez « Événements d'audit » dans son formulaire.",
   "newFormSubtitle": "Configurez le canal puis enregistrez.",
   "editTitle": "Modifier le canal",
   "editSubtitle": "Les valeurs secrètes sont chiffrées au stockage ; les modifier remplace la valeur enregistrée.",
@@ -271,7 +273,18 @@
       "remove": "Supprimer l'en-tête {{name}}",
       "add": "Ajouter un en-tête",
       "signingRefused": "{{name}} est posé par la signature et ne peut pas être remplacé.",
-      "duplicate": "{{name}} figure déjà dans la liste."
+      "duplicate": "{{name}} figure déjà dans la liste.",
+      "reservedRefused": "{{name}} est défini par SolidPing et ne peut pas être remplacé."
+    },
+    "otlp": {
+      "url": "URL de l'endpoint",
+      "urlHint": "Se termine en général par /v1/logs. Utilisée telle quelle : aucun chemin n'est ajouté.",
+      "advanced": "Avancé",
+      "compression": "Compression des requêtes",
+      "compressionGzip": "gzip (recommandé)",
+      "compressionNone": "Aucune",
+      "serviceName": "Nom du service",
+      "serviceNameHint": "Le service.name des enregistrements. Par défaut : solidping-audit."
     }
   },
   "freebox": {
@@ -337,7 +350,8 @@
     "webpush": "Recevoir des alertes sous forme de notifications navigateur sur vos appareils abonnés",
     "kubernetes": "Surveiller la santé des réplicas Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot Teams bidirectionnel : alertes, commandes @mention et suivi d'incident groupé",
-    "a2a": "Confier les incidents à un agent IA qui enquête"
+    "a2a": "Confier les incidents à un agent IA qui enquête",
+    "otlp-logs": "Diffuser le journal d'audit en logs OpenTelemetry (Grafana, Datadog, Elastic, tout Collector)"
   },
   "sms": {
     "title": "SMS et appels",

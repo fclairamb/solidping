@@ -6968,7 +6968,8 @@ export type ConnectionType =
   | "kubernetes"
   | "twilio"
   | "smsfactor"
-  | "a2a";
+  | "a2a"
+  | "otlp-logs";
 
 // Capabilities mirror the backend capability registry
 // (server/internal/db/models/integration.go `CapabilitiesFor`). The two flags
@@ -6982,6 +6983,8 @@ export interface IntegrationCapabilities {
 
 const NOTIFY: IntegrationCapabilities = { canNotify: true, canSource: false };
 const SOURCE: IntegrationCapabilities = { canNotify: false, canSource: true };
+/** An audit log destination: it only streams the audit trail (lib/audit-stream.ts). */
+const AUDIT_ONLY: IntegrationCapabilities = { canNotify: false, canSource: false };
 
 export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   slack: NOTIFY,
@@ -7007,6 +7010,7 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   twilio: NOTIFY,
   smsfactor: NOTIFY,
   a2a: NOTIFY,
+  "otlp-logs": AUDIT_ONLY,
 };
 
 /** Whether an integration type can receive notifications (act as a channel). */

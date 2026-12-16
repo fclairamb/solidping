@@ -6,6 +6,8 @@
   "newSubtitle": "Escolha o tipo de integração para configurar.",
   "groupNotify": "Canais de notificação",
   "groupSource": "Fontes de dados",
+  "groupAudit": "Destinos do log de auditoria",
+  "groupAuditHelp": "Para onde o log de auditoria da organização é transmitido. Um webhook também pode receber eventos de auditoria: ative “Eventos de auditoria” no formulário dele.",
   "newFormSubtitle": "Configure a integração e salve.",
   "editTitle": "Editar integração",
   "editSubtitle": "Valores de segredos são armazenados criptografados; atualizá-los substitui o valor armazenado.",
@@ -271,7 +273,18 @@
       "remove": "Remover o cabeçalho {{name}}",
       "add": "Adicionar cabeçalho",
       "signingRefused": "{{name}} é definido pela assinatura e não pode ser sobrescrito.",
-      "duplicate": "{{name}} já está na lista."
+      "duplicate": "{{name}} já está na lista.",
+      "reservedRefused": "{{name}} é definido pelo SolidPing e não pode ser substituído."
+    },
+    "otlp": {
+      "url": "URL do endpoint",
+      "urlHint": "Geralmente termina com /v1/logs. Usada como está: nenhum caminho é adicionado.",
+      "advanced": "Avançado",
+      "compression": "Compressão",
+      "compressionGzip": "gzip (recomendado)",
+      "compressionNone": "Nenhuma",
+      "serviceName": "Nome do serviço",
+      "serviceNameHint": "O service.name dos registros. Padrão: solidping-audit."
     }
   },
   "freebox": {
@@ -337,7 +350,8 @@
     "webpush": "Receba alertas como notificações do navegador nos seus dispositivos inscritos",
     "kubernetes": "Monitore a saúde de réplicas de workloads do Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot do Teams bidirecional: alertas, comandos por @menção e atualizações de incidentes em tópicos",
-    "a2a": "Entregue incidentes a um agente de IA que os investigue"
+    "a2a": "Entregue incidentes a um agente de IA que os investigue",
+    "otlp-logs": "Transmitir o log de auditoria como logs OpenTelemetry (Grafana, Datadog, Elastic, qualquer Collector)"
   },
   "sms": {
     "title": "SMS e voz",

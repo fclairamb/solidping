@@ -32,7 +32,10 @@ var connectionSecretFields = map[models.ConnectionType][]string{
 	// SIEM collector's Authorization, spec 2026-12-16-02); the plain
 	// `headers` map stays public.
 	models.ConnectionTypeWebhook: {secretKeyAuthToken, "signingSecret", "signingSecretPrevious", "secretHeaders"},
-	models.ConnectionTypeEmail:   {"smtp_password"},
+	// OTLP logs: the sealed request headers (the vendor API key). The URL,
+	// plain headers, compression and service name stay public.
+	models.ConnectionTypeOTLPLogs: {"secretHeaders"},
+	models.ConnectionTypeEmail:    {"smtp_password"},
 	// ntfy: auth_token is the canonical key. accessToken is the legacy name
 	// the sender read from 2026-03-29 to 2026-10-09 and still reads as a
 	// fallback, so it is a live bearer credential too.

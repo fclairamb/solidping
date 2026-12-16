@@ -177,7 +177,9 @@ A **stream** sends every new audit event of the organization to a receiver as it
 happens: a SIEM, a log pipeline, or any HTTPS endpoint. It is set up on a
 [webhook integration](../configuration/notifications.md#audit-events): open
 **Integrations**, create or edit a webhook, and turn on **Send audit events**. Only
-admins and owners see that option. **Organization → Audit** links to it.
+admins and owners see that option. **Organization → Audit** links to it. A log
+platform that takes OpenTelemetry gets the same stream through an
+[OpenTelemetry (OTLP logs)](#opentelemetry-otlp-logs) integration instead.
 
 - **At least once, in order.** Events are sent oldest first, and an event is never
   sent before every earlier one was accepted. After a crash an event can be sent
@@ -253,3 +255,112 @@ The body of a delivery, its headers and a receiver example are in the
 
 Due streams are looked for every 30 seconds. `SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL`
 (a Go duration such as `5s`) changes that cadence; it is mostly useful in tests.
+
+### OpenTelemetry (OTLP logs)
+
+*Since v0.70.*
+
+Grafana (Loki), Datadog, Elastic, Splunk, Honeycomb and every OpenTelemetry
+Collector accept OTLP logs. An **OpenTelemetry (OTLP logs)** integration sends the
+audit stream there as OpenTelemetry log records, with the same categories,
+ordering, retries, notices and **Skip** as a webhook stream. Open **Integrations →
+New**, pick it in the **Audit log destinations** group, enter the endpoint and
+save: its stream is on from creation, with the default categories. It is not a
+notification channel: it is never offered for a check, a severity or an escalation
+step, and it cannot be a default for new checks.
+
+| Setting | Meaning |
+|---|---|
+| Endpoint URL (`url`) | The logs endpoint, used as is (`http` or `https`). It usually ends with `/v1/logs`; no path is appended |
+| Headers (`headers`, `secretHeaders`) | Sent with every request. Put the vendor API key in a **secret** header: it is stored encrypted and never shown again. `Content-Type`, `Content-Encoding`, `Content-Length` and `User-Agent` are set by SolidPing and refused |
+| Compression (`compression`) | `gzip` (default) or `none`, under **Advanced** |
+| Service name (`serviceName`) | The `service.name` of the records, under **Advanced**. Default `solidping-audit`, so the audit records do not mix with the server's own logs |
+
+Requests are OTLP/HTTP with the binary protobuf encoding
+(`Content-Type: application/x-protobuf`), up to 100 records each. gRPC and the JSON
+encoding are not offered. A `2xx` answer accepts the batch. When its
+`partial_success` reports rejected records, nothing is taken as delivered: OTLP does
+not say which record was refused, so the stream sends the batch again one record at
+a time and stops on the refused one until the receiver is fixed or you use
+**Skip**. Records sent twice carry the same `solidping.event.uid`: deduplicate on it.
+
+**Resource and scope.** `service.name` is the service name above and
+`service.version` the SolidPing version. The scope is `solidping.audit`, with the
+same version.
+
+**One log record per event:**
+
+| Field | Value |
+|---|---|
+| `time_unix_nano` | when the event was recorded (`createdAt`) |
+| `observed_time_unix_nano` | when it was sent |
+| `event_name` | `solidping.audit.` + the event type, for example `solidping.audit.member.role_changed` |
+| `severity_number` / `severity_text` | `WARN` (13) for `auth.login_failed`, `auth.token_misuse`, `integration.audit_stream.disabled`, `integration.audit_stream.skipped` and `integration.audit_stream.failing`; `INFO` (9) for every other event |
+| `body` | a string: the event as compact JSON, exactly the `data` object of a [webhook delivery](../configuration/notifications.md#audit-events) |
+
+**Attributes**, omitted when the event has no value for them:
+
+| Attribute | From |
+|---|---|
+| `solidping.event.uid`, `solidping.event.type`, `solidping.event.category` | `uid`, `eventType`, `category` |
+| `solidping.organization.uid`, `solidping.organization.slug` | `organization` |
+| `solidping.actor.type` | `actorType` |
+| `user.id`, `user.full_name`, `user.email` | `actorUid`, `actorName`, `actorEmail` |
+| `client.address`, `user_agent.original` | `sourceIp`, `userAgent` (absent when the organization does not capture IPs) |
+| `solidping.target.type`, `solidping.target.uid`, `solidping.target.name` | `payload.target_type`, `payload.target_uid`, `payload.target_name` |
+| `solidping.changed_fields` | `payload.changed_fields` (a string array) |
+| `solidping.incident.uid`, `solidping.check.uid` | `incidentUid`, `checkUid` |
+| `solidping.login_failed.count` | `payload.count` of an `auth.login_failed` (an integer) |
+
+A [failed sign-in](#failed-sign-ins) whose counter grows is sent again as a second
+record with the same `solidping.event.uid` and a higher
+`solidping.login_failed.count`: keep the highest.
+
+#### Example: an OpenTelemetry Collector
+
+The Collector's `otlp` receiver takes OTLP/HTTP on port 4318, at `/v1/logs`. This
+configuration prints each record (`debug`) and appends them to a file (`file`, in
+the contrib distribution):
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  debug:
+    verbosity: detailed
+  file:
+    path: /var/log/otel/solidping-audit.jsonl
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [debug, file]
+```
+
+Enter `https://otel-collector.acme.com:4318/v1/logs` as the endpoint (the
+Collector's public name). The Collector must be reachable from SolidPing over a
+public address: the same [outbound rules](../configuration/notifications.md) apply
+as for a webhook.
+
+#### Example: Grafana Cloud
+
+Grafana Cloud's OTLP gateway takes logs at
+`https://otlp-gateway-<region>.grafana.net/otlp/v1/logs`: take the exact host from
+the **OpenTelemetry** tile of your stack. The same tile generates a token and the
+value of the `Authorization` header (`Basic …`): add it as a **secret** header named
+`Authorization`. Loki indexes `service.name` as the `service_name` label and keeps
+the other attributes as structured metadata, with dots turned into underscores.
+To list the audit events, then only the warnings:
+
+```logql
+{service_name="solidping-audit"}
+{service_name="solidping-audit"} | severity_text="WARN"
+```
+
+and one type: `{service_name="solidping-audit"} | solidping_event_type="member.role_changed"`.
+

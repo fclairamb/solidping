@@ -6,6 +6,8 @@
   "newSubtitle": "Pick the integration type to configure.",
   "groupNotify": "Notification channels",
   "groupSource": "Data sources",
+  "groupAudit": "Audit log destinations",
+  "groupAuditHelp": "Where the organization's audit trail is streamed. A webhook can receive audit events too: turn on “Audit events” in its form.",
   "newFormSubtitle": "Configure the integration and save.",
   "editTitle": "Edit integration",
   "editSubtitle": "Secret values are stored encrypted; updating them replaces the stored value.",
@@ -271,7 +273,18 @@
       "remove": "Remove header {{name}}",
       "add": "Add header",
       "signingRefused": "{{name}} is set by the signature and cannot be overridden.",
-      "duplicate": "{{name}} is already listed."
+      "duplicate": "{{name}} is already listed.",
+      "reservedRefused": "{{name}} is set by SolidPing and cannot be overridden."
+    },
+    "otlp": {
+      "url": "Endpoint URL",
+      "urlHint": "Usually ends with /v1/logs. Used as is: no path is appended.",
+      "advanced": "Advanced",
+      "compression": "Compression",
+      "compressionGzip": "gzip (recommended)",
+      "compressionNone": "None",
+      "serviceName": "Service name",
+      "serviceNameHint": "The service.name of the records. Default: solidping-audit."
     }
   },
   "freebox": {
@@ -337,7 +350,8 @@
     "webpush": "Receive alerts as browser notifications on your subscribed devices",
     "kubernetes": "Monitor Kubernetes workload replica health (Deployments, ReplicaSets)",
     "msteams-bot": "Two-way Teams bot: alerts, @mention commands and threaded incident updates",
-    "a2a": "Hand incidents to an AI agent that investigates them"
+    "a2a": "Hand incidents to an AI agent that investigates them",
+    "otlp-logs": "Stream the audit trail as OpenTelemetry logs (Grafana, Datadog, Elastic, any Collector)"
   },
   "sms": {
     "title": "SMS & voice",

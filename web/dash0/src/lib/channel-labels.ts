@@ -41,6 +41,7 @@ const TRANSLATED_CHANNELS = new Set([
   "slack-webhook",
   "discord",
   "webhook",
+  "otlp-logs",
 ]);
 
 /** Skip/failure reason codes that have a translated explanation. */

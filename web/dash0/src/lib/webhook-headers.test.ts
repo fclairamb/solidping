@@ -103,3 +103,16 @@ describe("splitHeaderRows", () => {
     ).toEqual({ headers: {}, secretHeaders: {} });
   });
 });
+
+describe("headerRowErrors with the OTLP policy", () => {
+  it("refuses the headers the OTLP sink sets, not the signing ones", () => {
+    const row = (name: string) => ({ name, value: "x", secret: false, stored: false });
+    expect(
+      headerRowErrors(
+        [row("Content-Type"), row("user-agent"), row("webhook-id"), row("Authorization")],
+        "otlp-logs",
+      ),
+    ).toEqual(["reserved", "reserved", undefined, undefined]);
+    expect(headerRowErrors([row("Content-Type")])).toEqual([undefined]);
+  });
+});

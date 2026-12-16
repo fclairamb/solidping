@@ -6,6 +6,8 @@
   "newSubtitle": "Wählen Sie den zu konfigurierenden Integrationstyp.",
   "groupNotify": "Benachrichtigungskanäle",
   "groupSource": "Datenquellen",
+  "groupAudit": "Ziele für das Audit-Protokoll",
+  "groupAuditHelp": "Wohin das Audit-Protokoll der Organisation gestreamt wird. Auch ein Webhook kann Audit-Ereignisse empfangen: Aktivieren Sie „Audit-Ereignisse“ in seinem Formular.",
   "newFormSubtitle": "Konfigurieren Sie den Kanal und speichern Sie.",
   "editTitle": "Kanal bearbeiten",
   "editSubtitle": "Geheime Werte werden verschlüsselt gespeichert; Aktualisierungen ersetzen den gespeicherten Wert.",
@@ -271,7 +273,18 @@
       "remove": "Header {{name}} entfernen",
       "add": "Header hinzufügen",
       "signingRefused": "{{name}} wird von der Signatur gesetzt und kann nicht überschrieben werden.",
-      "duplicate": "{{name}} ist bereits aufgeführt."
+      "duplicate": "{{name}} ist bereits aufgeführt.",
+      "reservedRefused": "{{name}} wird von SolidPing gesetzt und kann nicht überschrieben werden."
+    },
+    "otlp": {
+      "url": "Endpunkt-URL",
+      "urlHint": "Endet meist auf /v1/logs. Wird unverändert verwendet: Es wird kein Pfad angehängt.",
+      "advanced": "Erweitert",
+      "compression": "Komprimierung",
+      "compressionGzip": "gzip (empfohlen)",
+      "compressionNone": "Keine",
+      "serviceName": "Dienstname",
+      "serviceNameHint": "Der service.name der Einträge. Standard: solidping-audit."
     }
   },
   "kubernetes": {
@@ -318,7 +331,8 @@
     "kubernetes": "Replikat-Gesundheit von Kubernetes-Workloads überwachen (Deployments, ReplicaSets)",
     "msteams-bot": "Bidirektionaler Teams-Bot: Alarme, @Mention-Befehle und gebündelte Vorfall-Updates",
     "freebox": "Eine Free-Freebox überwachen (Leitungsqualität, Sync-Rate, Netzwerkstatus)",
-    "a2a": "Vorfälle an einen KI-Agenten übergeben, der sie untersucht"
+    "a2a": "Vorfälle an einen KI-Agenten übergeben, der sie untersucht",
+    "otlp-logs": "Das Audit-Protokoll als OpenTelemetry-Logs streamen (Grafana, Datadog, Elastic, jeder Collector)"
   },
   "sms": {
     "title": "SMS & Anrufe",

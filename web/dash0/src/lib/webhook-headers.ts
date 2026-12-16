@@ -32,6 +32,19 @@ export function isSigningHeader(name: string): boolean {
   return SIGNING_HEADERS.includes(name.trim().toLowerCase());
 }
 
+/** The headers the OTLP logs sink sets itself (notifications.IsReservedOTLPHeader). */
+const OTLP_RESERVED_HEADERS = ["content-type", "content-encoding", "content-length", "user-agent"];
+
+export function isReservedOTLPHeader(name: string): boolean {
+  return OTLP_RESERVED_HEADERS.includes(name.trim().toLowerCase());
+}
+
+/**
+ * Which headers a type's sender owns: the webhook's signing headers, or the
+ * OTLP sink's content headers.
+ */
+export type HeaderPolicy = "webhook" | "otlp-logs";
+
 function stringMap(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, string> = {};
@@ -58,15 +71,19 @@ export function headerRowsFromSettings(
   return [...plain, ...secret];
 }
 
-export type HeaderRowError = "signing" | "duplicate";
+export type HeaderRowError = "signing" | "reserved" | "duplicate";
 
 /** The error of each row (undefined when valid), in row order. */
-export function headerRowErrors(rows: readonly WebhookHeaderRow[]): (HeaderRowError | undefined)[] {
+export function headerRowErrors(
+  rows: readonly WebhookHeaderRow[],
+  policy: HeaderPolicy = "webhook",
+): (HeaderRowError | undefined)[] {
   const seen = new Set<string>();
   return rows.map((row) => {
     const lower = row.name.trim().toLowerCase();
     if (!lower) return undefined;
-    if (isSigningHeader(lower)) return "signing";
+    if (policy === "webhook" && isSigningHeader(lower)) return "signing";
+    if (policy === "otlp-logs" && isReservedOTLPHeader(lower)) return "reserved";
     if (seen.has(lower)) return "duplicate";
     seen.add(lower);
     return undefined;

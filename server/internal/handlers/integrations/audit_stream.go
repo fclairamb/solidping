@@ -574,7 +574,7 @@ func (s *Service) SkipAuditStream(ctx context.Context, orgSlug, connectionUID st
 // headerNamePattern is an RFC 9110 token.
 var headerNamePattern = regexp.MustCompile("^[A-Za-z0-9!#$%&'*+.^_`|~-]+$")
 
-// prepareSecretHeaders validates the secretHeaders of webhook settings and
+// prepareSecretHeaders validates the secretHeaders of webhook or otlp-logs settings and
 // resolves the empty values of a PATCH to the stored ones. stored is nil on
 // create. An emptied set is removed. Returns the settings to write.
 func prepareSecretHeaders(settings, stored map[string]any) (map[string]any, error) {
@@ -621,18 +621,20 @@ func prepareSecretHeaders(settings, stored map[string]any) (map[string]any, erro
 }
 
 // validateSecretHeaders checks the effective secretHeaders: valid names, no
-// signing header, no name also in the plain headers, no line break.
-func validateSecretHeaders(effective map[string]any) error {
+// header the sender sets itself (the webhook's signing headers, the OTLP
+// sink's content headers), no name also in the plain headers, no line break.
+func validateSecretHeaders(connType models.ConnectionType, effective map[string]any) error {
 	secret, _ := effective[notifications.SettingsKeySecretHeaders].(map[string]any)
 	plain, _ := effective["headers"].(map[string]any)
+	reserved, reservedName := reservedHeader(connType)
 
 	for name, value := range secret {
 		if !headerNamePattern.MatchString(name) {
 			return fmt.Errorf("%w: secretHeaders: %q is not a valid header name", ErrInvalidSettings, name)
 		}
 
-		if notifications.IsStandardWebhookHeader(name) {
-			return fmt.Errorf("%w: secretHeaders cannot set the signing header %s", ErrInvalidSettings, name)
+		if reserved(name) {
+			return fmt.Errorf("%w: secretHeaders cannot set %s %s", ErrInvalidSettings, reservedName, name)
 		}
 
 		for plainName := range plain {

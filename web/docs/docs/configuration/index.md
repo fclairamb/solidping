@@ -278,7 +278,7 @@ examples) and every `SP_AGENT_*` variable are in
 
 The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
 `msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
-`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush` and `kubernetes`. Creating, updating or testing a connection
+`pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes` and `otlp-logs`. Creating, updating or testing a connection
 of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
 `disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but
 they stop sending: their notification jobs end with a permanent error and a log line, with no retry.

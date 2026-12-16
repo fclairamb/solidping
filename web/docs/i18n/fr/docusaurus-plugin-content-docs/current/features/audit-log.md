@@ -176,7 +176,8 @@ destinataire, au fil de l'eau : un SIEM, une chaîne de logs ou n'importe quel
 endpoint HTTPS. Il se configure sur une [intégration webhook](../configuration/notifications.md#audit-events) :
 ouvrez **Intégrations**, créez ou modifiez un webhook, et activez **Envoyer les
 événements d'audit**. Seuls les admins et les propriétaires voient cette option.
-**Organisation → Audit** y mène.
+**Organisation → Audit** y mène. Une plateforme de logs qui accepte OpenTelemetry reçoit le
+même flux par une intégration [OpenTelemetry (logs OTLP)](#opentelemetry-otlp-logs).
 
 - **Au moins une fois, dans l'ordre.** Les événements partent du plus ancien au
   plus récent, et un événement n'est jamais envoyé avant que tous les précédents
@@ -257,3 +258,115 @@ catégories choisies : le SIEM garde la trace de sa propre période aveugle.
 
 Le corps d'une livraison, ses en-têtes et un exemple de destinataire sont dans la
 [documentation des webhooks](../configuration/notifications.md#audit-events).
+
+### OpenTelemetry (logs OTLP) {#opentelemetry-otlp-logs}
+
+*Depuis la v0.70.*
+
+Grafana (Loki), Datadog, Elastic, Splunk, Honeycomb et tout OpenTelemetry Collector
+acceptent les logs OTLP. Une intégration **OpenTelemetry (logs OTLP)** y envoie le
+flux d'audit sous forme d'enregistrements de logs OpenTelemetry, avec les mêmes
+catégories, le même ordre, les mêmes nouvelles tentatives, avis et **Ignorer** qu'un
+flux webhook. Ouvrez **Intégrations → Nouvelle**, choisissez-la dans le groupe
+**Destinations du journal d'audit**, saisissez l'endpoint et enregistrez : son flux
+est actif dès la création, avec les catégories par défaut. Ce n'est pas un canal de
+notification : elle n'est jamais proposée pour une vérification, une sévérité ou une
+étape d'escalade, et ne peut pas être une intégration par défaut des nouvelles
+vérifications.
+
+| Réglage | Rôle |
+|---|---|
+| URL de l'endpoint (`url`) | L'endpoint des logs, utilisé tel quel (`http` ou `https`). Il se termine en général par `/v1/logs` ; aucun chemin n'est ajouté |
+| En-têtes (`headers`, `secretHeaders`) | Envoyés avec chaque requête. Mettez la clé d'API du fournisseur dans un en-tête **secret** : il est stocké chiffré et n'est plus jamais affiché. `Content-Type`, `Content-Encoding`, `Content-Length` et `User-Agent` sont définis par SolidPing et refusés |
+| Compression (`compression`) | `gzip` (par défaut) ou `none`, sous **Avancé** |
+| Nom du service (`serviceName`) | Le `service.name` des enregistrements, sous **Avancé**. Par défaut `solidping-audit`, pour que les enregistrements d'audit ne se mêlent pas aux logs du serveur |
+
+Les requêtes sont en OTLP/HTTP, encodage protobuf binaire
+(`Content-Type: application/x-protobuf`), jusqu'à 100 enregistrements chacune. Ni
+gRPC ni l'encodage JSON ne sont proposés. Une réponse `2xx` accepte le lot. Si son
+`partial_success` signale des enregistrements rejetés, rien n'est considéré comme
+livré : OTLP ne dit pas lequel a été refusé, donc le flux renvoie le lot un
+enregistrement à la fois et s'arrête sur celui qui est refusé, jusqu'à ce que le
+destinataire soit corrigé ou que vous utilisiez **Ignorer**. Un enregistrement
+envoyé deux fois garde le même `solidping.event.uid` : dédupliquez dessus.
+
+**Ressource et scope.** `service.name` est le nom du service ci-dessus et
+`service.version` la version de SolidPing. Le scope est `solidping.audit`, avec la
+même version.
+
+**Un enregistrement de log par événement :**
+
+| Champ | Valeur |
+|---|---|
+| `time_unix_nano` | le moment où l'événement a été enregistré (`createdAt`) |
+| `observed_time_unix_nano` | le moment de l'envoi |
+| `event_name` | `solidping.audit.` + le type d'événement, par exemple `solidping.audit.member.role_changed` |
+| `severity_number` / `severity_text` | `WARN` (13) pour `auth.login_failed`, `auth.token_misuse`, `integration.audit_stream.disabled`, `integration.audit_stream.skipped` et `integration.audit_stream.failing` ; `INFO` (9) pour tous les autres |
+| `body` | une chaîne : l'événement en JSON compact, exactement l'objet `data` d'une [livraison webhook](../configuration/notifications.md#audit-events) |
+
+**Attributs**, omis quand l'événement n'a pas de valeur pour eux :
+
+| Attribut | Source |
+|---|---|
+| `solidping.event.uid`, `solidping.event.type`, `solidping.event.category` | `uid`, `eventType`, `category` |
+| `solidping.organization.uid`, `solidping.organization.slug` | `organization` |
+| `solidping.actor.type` | `actorType` |
+| `user.id`, `user.full_name`, `user.email` | `actorUid`, `actorName`, `actorEmail` |
+| `client.address`, `user_agent.original` | `sourceIp`, `userAgent` (absents quand l'organisation ne capture pas les IP) |
+| `solidping.target.type`, `solidping.target.uid`, `solidping.target.name` | `payload.target_type`, `payload.target_uid`, `payload.target_name` |
+| `solidping.changed_fields` | `payload.changed_fields` (un tableau de chaînes) |
+| `solidping.incident.uid`, `solidping.check.uid` | `incidentUid`, `checkUid` |
+| `solidping.login_failed.count` | `payload.count` d'un `auth.login_failed` (un entier) |
+
+Une [connexion échouée](#failed-sign-ins) dont le compteur augmente est renvoyée en
+second enregistrement, avec le même `solidping.event.uid` et un
+`solidping.login_failed.count` plus élevé : gardez le plus haut.
+
+#### Exemple : un OpenTelemetry Collector {#example-an-opentelemetry-collector}
+
+Le récepteur `otlp` du Collector accepte l'OTLP/HTTP sur le port 4318, à
+`/v1/logs`. Cette configuration affiche chaque enregistrement (`debug`) et les
+ajoute à un fichier (`file`, dans la distribution contrib) :
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  debug:
+    verbosity: detailed
+  file:
+    path: /var/log/otel/solidping-audit.jsonl
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      exporters: [debug, file]
+```
+
+Saisissez `https://otel-collector.acme.com:4318/v1/logs` comme endpoint (le nom
+public du Collector). Il doit être joignable depuis SolidPing à une adresse
+publique : les mêmes [règles sortantes](../configuration/notifications.md) que pour
+un webhook s'appliquent.
+
+#### Exemple : Grafana Cloud {#example-grafana-cloud}
+
+La passerelle OTLP de Grafana Cloud reçoit les logs à
+`https://otlp-gateway-<region>.grafana.net/otlp/v1/logs` : prenez l'hôte exact dans
+la tuile **OpenTelemetry** de votre stack. Cette tuile génère un jeton et la valeur
+de l'en-tête `Authorization` (`Basic …`) : ajoutez-la comme en-tête **secret**
+nommé `Authorization`. Loki indexe `service.name` comme label `service_name` et
+garde les autres attributs en métadonnées structurées, les points devenant des
+tirets bas. Pour lister les événements d'audit, puis seulement les avertissements :
+
+```logql
+{service_name="solidping-audit"}
+{service_name="solidping-audit"} | severity_text="WARN"
+```
+
+et un seul type : `{service_name="solidping-audit"} | solidping_event_type="member.role_changed"`.
+

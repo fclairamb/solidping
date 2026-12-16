@@ -12,6 +12,7 @@ import {
   useIntegrations,
   useMembers,
   useOnCallSchedules,
+  canNotify,
 } from "@/api/hooks";
 import {
   IntegrationIcon,
@@ -208,7 +209,11 @@ function ConnectionSelect({
     return <SelectShell placeholder={t("escalation:editor.loadingTargets")} />;
   }
 
-  const list = (connections ?? []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  // Only a notification channel can be paged: a data source (Freebox,
+  // Kubernetes) or an audit log destination (OTLP logs) is never a target.
+  const list = (connections ?? [])
+    .filter((c) => canNotify(c.type))
+    .sort((a, b) => a.name.localeCompare(b.name));
   if (list.length === 0) {
     return (
       <span className="text-xs text-muted-foreground">

@@ -10,8 +10,10 @@ import {
   canStreamAudit,
   enableAuditStream,
   formatPendingCount,
+  isAuditDestination,
   isAuditStreamValid,
 } from "./audit-stream";
+import { canNotify } from "@/api/hooks";
 
 // The server's lists (spec 2026-12-16-02 §5). A family added there must reach
 // the panel's checkboxes.
@@ -34,9 +36,16 @@ describe("audit stream categories", () => {
     expect([...OPT_IN_AUDIT_STREAM_CATEGORIES]).toEqual(serverList("OptInAuditStreamCategories"));
   });
 
-  it("are offered for webhooks only", () => {
+  it("are offered for webhooks and OTLP logs only", () => {
     expect(canStreamAudit("webhook")).toBe(true);
+    expect(canStreamAudit("otlp-logs")).toBe(true);
     expect(canStreamAudit("slack")).toBe(false);
+  });
+
+  it("an OTLP logs integration is an audit log destination, never a channel", () => {
+    expect(isAuditDestination("otlp-logs")).toBe(true);
+    expect(isAuditDestination("webhook")).toBe(false);
+    expect(canNotify("otlp-logs")).toBe(false);
   });
 });
 

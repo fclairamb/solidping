@@ -49,6 +49,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeSMSFactor:    jsonTagNames(models.SMSFactorSettings{}),
 		models.ConnectionTypeEmail:        {"to", "subject_prefix"},
 		models.ConnectionTypeWebhook:      {"url", "headers", SettingsKeySecretHeaders},
+		models.ConnectionTypeOTLPLogs:     jsonTagNames(otlpLogsSettings{}),
 	}
 }
 
@@ -73,6 +74,7 @@ var mustCover = []models.ConnectionType{
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
 	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
 	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A, models.ConnectionTypeMQTT,
+	models.ConnectionTypeOTLPLogs,
 }
 
 func jsonTagNames(v any) []string {
