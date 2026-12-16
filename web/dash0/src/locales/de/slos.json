@@ -142,7 +142,7 @@
     "failed": "Ziel konnte nicht gelöscht werden"
   },
   "chip": {
-    "covered": "Von {{count}} Ziel abgedeckt",
+    "covered_one": "Von {{count}} Ziel abgedeckt",
     "covered_other": "Von {{count}} Zielen abgedeckt"
   },
   "reports": {
@@ -166,7 +166,7 @@
     "scopeOrgWide": "Alle Checks",
     "scopeCounts": "{{checks}} Checks, {{groups}} Gruppen",
     "never": "Nie",
-    "recipientCount": "{{count}} Empfänger",
+    "recipientCount_one": "{{count}} Empfänger",
     "recipientCount_other": "{{count}} Empfänger",
     "test": "Test an mich senden",
     "testSent": "Testbericht eingereiht, er landet in Kürze in Ihrem Posteingang",

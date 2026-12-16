@@ -80,7 +80,6 @@
       "placeholder": "https://intranet.acme.com\nhttps://*.acme.com",
       "help": "每行一个来源：一个协议和主机，可选带端口或开头的 * 通配符标签。不要带路径。会作为页面的 Content-Security-Policy frame-ancestors 发送；一分钟内生效。留空则阻止其他所有站点。"
     },
-    "defaultEscalationBlastRadius_one": "{{count}} 个监控项当前继承该设置，将开始使用这个策略。",
     "defaultEscalationBlastRadius_other": "{{count}} 个监控项当前继承该设置，将开始使用这个策略。",
     "defaultEscalationSilent": "静默",
     "browserSealing": {
@@ -92,7 +91,6 @@
       "insecure": "仅浏览器模式要求此页面使用 HTTPS。",
       "saved": "加密模式已保存",
       "failed": "无法保存加密模式",
-      "toFix_one": "{{count}} 个监控项待修复",
       "toFix_other": "{{count}} 个监控项待修复",
       "reasonSharedRegion": "密钥位于共享区域",
       "reasonServer": "密钥由 SolidPing 加密"
@@ -131,9 +129,7 @@
       "title": "双重验证",
       "description": "要求每位成员设置身份验证器应用或通行密钥后才能使用该组织。",
       "label": "要求开启双重验证",
-      "wouldBlock_one": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
       "wouldBlock_other": "{{count}} 位成员没有第二因素，开启后将被阻止，直到其完成设置。",
-      "blocked_one": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
       "blocked_other": "{{count}} 位成员没有第二因素，在完成设置前将被阻止。",
       "enforced": "服务器配置要求所有组织开启。",
       "actorHasNoFactor": "请先在你自己的账户上设置身份验证器应用或通行密钥，否则你会把自己锁在外面。"
@@ -153,11 +149,9 @@
       "description": "服务器保留审计事件 {{days}} 天。您可以将自己的事件保留更久，最多 {{max}} 天。",
       "forever": "此服务器永久保留审计事件。",
       "fixed": "此服务器不允许更长的保留期。审计事件保留 {{days}} 天。",
-      "current_one": "此组织的审计事件保留 {{count}} 天。",
       "current_other": "此组织的审计事件保留 {{count}} 天。",
       "ownerOnly": "只有所有者可以更改审计日志保留期。",
       "label": "保留天数",
-      "years_one": "{{count}} 年",
       "years_other": "{{count}} 年",
       "range": "介于 {{min}} 和 {{max}} 天之间。延长保留期不会恢复已删除的事件。",
       "save": "保存保留期",
@@ -367,7 +361,6 @@
   "checkRateLimit": {
     "title": "部分监控执行被跳过",
     "overLimit": "你的组织每分钟安排约 {{demand}} 次监控执行，但套餐允许 {{limit}} 次/分钟，部分执行被跳过。",
-    "skippedToday_one": "今天有 {{count}} 次监控执行被跳过，因为你的组织超出了执行速率限制。",
     "skippedToday_other": "今天有 {{count}} 次监控执行被跳过，因为你的组织超出了执行速率限制。",
     "reviewScheduling": "查看调度",
     "upgrade": "升级"
@@ -533,7 +526,6 @@
       "perAgent": "每个代理一个密钥",
       "shared": "共享区域密钥",
       "noAgent": "没有活跃代理持有此密钥：它的监控项无法运行。",
-      "stale_one": "{{count}} 个监控项仍使用旧密钥加密",
       "stale_other": "{{count}} 个监控项仍使用旧密钥加密",
       "generate": "使用共享区域密钥",
       "rotate": "轮换区域密钥",
@@ -567,11 +559,8 @@
     },
     "rewrap": {
       "button": "为当前代理重新加密",
-      "running_one": "正在代理上重新加密 {{count}} 个监控项…",
       "running_other": "正在代理上重新加密 {{count}} 个监控项…",
-      "done_one": "已重新加密 {{count}} 个监控项。",
       "done_other": "已重新加密 {{count}} 个监控项。",
-      "unconfirmed_one": "已重新加密 {{count}} 个监控项，但在线没有第二个代理可确认：它仍会被标记。",
       "unconfirmed_other": "已重新加密 {{count}} 个监控项，但在线没有第二个代理可确认：它们仍会被标记。",
       "empty": "没有需要重新加密的监控项。",
       "error": "无法启动重新加密。",

@@ -142,7 +142,7 @@
     "failed": "Échec de la suppression de l'objectif"
   },
   "chip": {
-    "covered": "Couvert par {{count}} objectif",
+    "covered_one": "Couvert par {{count}} objectif",
     "covered_other": "Couvert par {{count}} objectifs"
   },
   "reports": {
@@ -166,7 +166,7 @@
     "scopeOrgWide": "Tous les tests",
     "scopeCounts": "{{checks}} tests, {{groups}} groupes",
     "never": "Jamais",
-    "recipientCount": "{{count}} destinataire",
+    "recipientCount_one": "{{count}} destinataire",
     "recipientCount_other": "{{count}} destinataires",
     "test": "M'envoyer un test",
     "testSent": "Rapport de test mis en file, il arrivera bientôt dans votre boîte de réception",

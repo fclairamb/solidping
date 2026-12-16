@@ -179,10 +179,10 @@
     "failedRevoke": "Échec de la révocation de la session",
     "signOutOthers": "Déconnecter les autres sessions",
     "signOutOthersTitle": "Déconnecter les autres sessions ?",
-    "signOutOthersDescription": "Cela déconnectera {{count}} autre session, en conservant votre session sur cet appareil active.",
+    "signOutOthersDescription_one": "Cela déconnectera {{count}} autre session, en conservant votre session sur cet appareil active.",
     "signOutOthersDescription_other": "Cela déconnectera {{count}} autres sessions, en conservant votre session sur cet appareil active.",
     "signOutOthersConfirm": "Déconnecter les autres",
-    "signOutOthersSuccess": "{{count}} autre session déconnectée",
+    "signOutOthersSuccess_one": "{{count}} autre session déconnectée",
     "signOutOthersSuccess_other": "{{count}} autres sessions déconnectées",
     "failedSignOutOthers": "Échec de la déconnexion des autres sessions"
   },

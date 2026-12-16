@@ -15,7 +15,6 @@
     "type": "类型",
     "labels": "标签",
     "scope": "范围",
-    "selected_one": "已选择 {{count}} 个",
     "selected_other": "已选择 {{count}} 个",
     "group": "分组",
     "ungrouped": "未分组",
@@ -23,9 +22,7 @@
     "groupSearchPlaceholder": "按分组筛选…"
   },
   "resetFilters": "重置",
-  "resultCount_one": "{{count}} 个监控项",
   "resultCount_other": "{{count}} 个监控项",
-  "resultCountFiltered_one": "{{count}} 个监控项中的 {{shown}} 个",
   "resultCountFiltered_other": "{{count}} 个监控项中的 {{shown}} 个",
   "edit": "编辑",
   "userChecks": "用户监控项",
@@ -90,7 +87,6 @@
     "deleteDescription": "确定要删除这个监控项吗？此操作无法撤销。",
     "deleteGroupTitle": "删除分组",
     "deleteGroupDescription": "确定要删除这个分组吗？直接属于该分组的监控项将被移出并变为未分组。子分组将上移到父分组。",
-    "deleteGroupCheckCount_one": "{{count}} 个监控项直接位于此分组中，将变为未分组。",
     "deleteGroupCheckCount_other": "{{count}} 个监控项直接位于此分组中，将变为未分组。",
     "newGroupTitle": "新建分组",
     "groupName": "分组名称",
@@ -250,7 +246,6 @@
     "regionSpreadAutomatic": "自动：{{spread}}（周期 / {{count}} 个区域）",
     "regionSpreadRangeError": "区域错开必须不小于 0 且小于监控周期（{{period}}）。",
     "periodEstimate": "= {{duration}}",
-    "periodEstimateChecks_one": "· ≈ 以 {{interval}} 为间隔进行 {{count}} 次监控",
     "periodEstimateChecks_other": "· ≈ 以 {{interval}} 为间隔进行 {{count}} 次监控",
     "periodImmediateOpen": "首次失败时立即开启故障。",
     "periodImmediateResolve": "首次成功时立即解决故障。",
@@ -383,11 +378,8 @@
     "unitDays": "天",
     "unitWeeks": "周",
     "unitSeconds": "秒",
-    "summaryLabelCount_one": "{{count}} 个标签",
     "summaryLabelCount_other": "{{count}} 个标签",
-    "summaryHardDeps_one": "{{count}} 个硬依赖",
     "summaryHardDeps_other": "{{count}} 个硬依赖",
-    "summarySoftDeps_one": "{{count}} 个软依赖",
     "summarySoftDeps_other": "{{count}} 个软依赖",
     "regionsIpv6Hint": "此监控项已固定为 IPv6。来自在线工作节点、报告具有 IPv6 出口的区域会排在最前；其他区域仍可选择，标记为“IPv6 未知”的区域只是尚未上报。",
     "groupEmptyHint": "你还没有分组。分组是相关监控项的专属集合：它决定告警升级、故障关联和状态页汇总。创建一个即可开始。",
@@ -416,7 +408,6 @@
     },
     "privateLocationIntervalHint": "SolidPing 检查该位置的代理是否已连接的频率。代理超过 5 分钟无联系即视为离线。",
     "placement": {
-      "autoSummary_one": "自动（{{count}} 个区域）",
       "autoSummary_other": "自动（{{count}} 个区域）",
       "chooseRegions": "选择区域",
       "useAuto": "使用自动放置",
@@ -433,7 +424,6 @@
     "failQuorumCount": "指定区域数",
     "failQuorumCountLabel": "区域数量",
     "failQuorumResolved": "{{count}} 个区域中有 {{quorum}} 个失败时判定为故障。少于该数量属于区域性问题。",
-    "failQuorumResolvedAll_one": "该区域失败时判定为故障。",
     "failQuorumResolvedAll_other": "所有 {{count}} 个区域都失败时判定为故障。任何一个区域通过都会重新开始确认计时。",
     "failQuorumCountError": "输入 1 到 100 之间的整数。",
     "recordType": "记录类型",
@@ -715,9 +705,7 @@
       "title": "区域新鲜度",
       "noDataSince": "自 {{time}} 起无数据",
       "noDataEver": "尚无数据",
-      "silentRegion_one": "自 {{time}} 起未收到 {{region}} 的结果，另有 {{count}} 个区域在上报",
       "silentRegion_other": "自 {{time}} 起未收到 {{region}} 的结果，另有 {{count}} 个区域在上报",
-      "silentRegionNever_one": "{{region}} 最近没有结果，另有 {{count}} 个区域在上报",
       "silentRegionNever_other": "{{region}} 最近没有结果，另有 {{count}} 个区域在上报",
       "defaultRegion": "默认区域",
       "noResultRecently": "24 小时内无结果"
@@ -819,7 +807,6 @@
         "trendFlat": "与上一窗口持平",
         "samples": "样本数",
         "window": "{{period}}",
-        "scopeAll_one": "覆盖 {{count}} 个区域",
         "scopeAll_other": "覆盖 {{count}} 个区域",
         "scopeRegion": "区域 {{region}}",
         "windowPeriod": {
@@ -855,7 +842,6 @@
     "linkCopied": "监控项链接已复制",
     "typeDocs": "{{type}} 监控项文档",
     "every": "每 {{period}}",
-    "regionCount_one": "{{count}} 个区域",
     "regionCount_other": "{{count}} 个区域",
     "allRegions": "所有区域",
     "checkedAgo": "上次检查 <time/>",
@@ -868,9 +854,7 @@
     "disableToast": "监控项已禁用",
     "disableDialog": {
       "title": "禁用此监控项？",
-      "description_one": "此监控项有 {{count}} 个未解决的故障。",
       "description_other": "此监控项有 {{count}} 个未解决的故障。",
-      "resolve_one": "同时解决未解决的故障",
       "resolve_other": "同时解决未解决的故障"
     },
     "toggleFailed": "更新监控项失败",
@@ -932,7 +916,6 @@
     },
     "placement": {
       "title": "放置",
-      "auto_one": "自动，{{count}} 个区域：{{regions}}",
       "auto_other": "自动，{{count}} 个区域：{{regions}}",
       "pinned": "已固定：{{regions}}",
       "pool": "候选：{{regions}}",
@@ -1083,14 +1066,11 @@
     "autoRebalance": "自动重新平衡",
     "apply": "应用更改",
     "reset": "重置",
-    "pending_one": "{{count}} 项待应用的更改",
     "pending_other": "{{count}} 项待应用的更改",
     "proposed": "建议值",
     "customPeriod": "{{period}}（自定义）",
-    "proposalSummary_one": "建议为 {{count}} 个监控项调整周期：{{before}} → {{after}} 次执行/分钟，上限为 {{limit}}。",
     "proposalSummary_other": "建议为 {{count}} 个监控项调整周期：{{before}} → {{after}} 次执行/分钟，上限为 {{limit}}。",
     "rebalanceExhausted": "所有监控项都已达到允许的最长周期，需求仍超过上限。请禁用一些监控项，或升级套餐。",
-    "passiveNote_one": "未列出 {{count}} 个被动监控项（心跳或邮件）：它们由传入信号触发，因此从不消耗执行预算。",
     "passiveNote_other": "未列出 {{count}} 个被动监控项（心跳或邮件）：它们由传入信号触发，因此从不消耗执行预算。",
     "meter": {
       "label": "每分钟执行次数",
@@ -1107,20 +1087,14 @@
       "enabled": "已启用",
       "periodFor": "{{name}} 的周期",
       "enabledFor": "{{name}} 的启用状态",
-      "regionCount_one": "{{count}} 个区域",
       "regionCount_other": "{{count}} 个区域",
       "perMinuteShort": "{{rate}}/分钟"
     },
     "periodUnit": {
-      "seconds_one": "{{count}} 秒",
       "seconds_other": "{{count}} 秒",
-      "minutes_one": "{{count}} 分钟",
       "minutes_other": "{{count}} 分钟",
-      "hours_one": "{{count}} 小时",
       "hours_other": "{{count}} 小时",
-      "days_one": "{{count}} 天",
       "days_other": "{{count}} 天",
-      "weeks_one": "{{count}} 周",
       "weeks_other": "{{count}} 周"
     },
     "empty": {
@@ -1128,7 +1102,6 @@
       "hint": "只有活跃监控项会消耗执行预算，创建一个后就能在这里看到。"
     },
     "toast": {
-      "applied_one": "已更新 {{count}} 个监控项。",
       "applied_other": "已更新 {{count}} 个监控项。",
       "partial": "已更新 {{applied}} 个，但 {{failed}} 个失败：{{names}}",
       "failed": "无法应用调度更改。"
@@ -1253,7 +1226,6 @@
     "viewSendingSmtpCheck": "查看发送方 SMTP 监控项",
     "deliveryViaTitle": "投递监控",
     "deliveryViaHelp": "探测邮件会发送到这个邮件监控项的带令牌收件箱。",
-    "deliverySources_one": "由 {{count}} 个 SMTP 监控项投递",
     "deliverySources_other": "由 {{count}} 个 SMTP 监控项投递"
   },
   "messaging": {
@@ -1299,7 +1271,6 @@
     "connectedSince": "连接建立于",
     "notConnected": "未连接",
     "usedBy": "使用方",
-    "usedByCount_one": "{{count}} 个监听监控项",
     "usedByCount_other": "{{count}} 个监听监控项",
     "sourceTitle": "监听",
     "sourceDescription": "每次 Broker 监控项运行时记录消息。"
@@ -1504,7 +1475,6 @@
     "help": "通过某个 ssh 或 socks5 监控项接入这个监控项的目标，以访问堡垒机或代理后面的服务。隧道监控项本身也可以经过另一个隧道（最多 4 跳）。主机名在远端解析，因此私有名称也能用。隧道建立时间单独以 tunnel_setup_ms 报告，不计入该监控项的响应时间。",
     "viaTitle": "隧道",
     "viaHelp": "探测通过这个隧道监控项的连接接入。",
-    "dependentsTitle_one": "被 {{count}} 个监控项用作隧道",
     "dependentsTitle_other": "被 {{count}} 个监控项用作隧道",
     "dependentsHelp": "这些监控项通过这个隧道建立连接。删除这个监控项前先解除它们。",
     "viaTooltip": "经由 {{name}}"
@@ -1565,9 +1535,7 @@
     "reducedTitle": "区域 {{regions}} 自 {{time}} 起离线：正从 {{total}} 个区域中的 {{live}} 个运行",
     "detail": "SolidPing 失去了这个区域的所有工作节点。团队已收到告警，该区域恢复后结果会自动继续。",
     "listTitle": "区域 {{regions}} 自 {{time}} 起离线",
-    "listBlind_one": "{{count}} 个监控项仅从该区域运行，当前未运行：{{names}}",
     "listBlind_other": "{{count}} 个监控项仅从该区域运行，当前未运行：{{names}}",
-    "listReduced_one": "{{count}} 个监控项继续从其其他区域运行。",
     "listReduced_other": "{{count}} 个监控项继续从其其他区域运行。",
     "andMore": "{{names}} 以及另外 {{count}} 个",
     "formWarning": "{{regions}} 当前离线。仅从该区域运行的监控项在它恢复前不会运行。",
@@ -1579,24 +1547,17 @@
   "autoPlacement": {
     "button": "自动放置",
     "title": "切换到自动放置",
-    "description_one": "{{count}} 个固定到特定区域的监控项将切换到自动放置。它会保留当前区域和区域数量，因此费用不变：只有当它的某个区域离线时才会迁移。",
     "description_other": "{{count}} 个固定到特定区域的监控项将切换到自动放置。每个监控项都会保留当前区域和区域数量，因此费用不变：只有当它的某个区域离线时才会迁移。",
     "none": "所有能自动放置的监控项都已自动放置。固定到私有位置的监控项会保持固定。",
     "confirm": "切换",
-    "switched_one": "{{count}} 个监控项已切换到自动放置",
     "switched_other": "{{count}} 个监控项已切换到自动放置",
     "failed": "无法将监控项切换到自动放置"
   },
   "intervalUnits": {
-    "second_one": "{{count}} 秒",
     "second_other": "{{count}} 秒",
-    "minute_one": "{{count}} 分钟",
     "minute_other": "{{count}} 分钟",
-    "hour_one": "{{count}} 小时",
     "hour_other": "{{count}} 小时",
-    "day_one": "{{count}} 天",
     "day_other": "{{count}} 天",
-    "week_one": "{{count}} 周",
     "week_other": "{{count}} 周"
   },
   "validation": {
@@ -1628,11 +1589,8 @@
     "ttlWholeNumber": "TTL 必须为整数",
     "maxPacketLossNumber": "最大丢包率必须为数字",
     "maxAvgRttNumber": "最大平均往返时间必须为数字",
-    "invalidStatusCodes_one": "无效的状态码模式：{{codes}}（使用像 200 这样的精确状态码，或像 4XX 这样的通配符）",
     "invalidStatusCodes_other": "无效的状态码模式：{{codes}}（使用像 200 这样的精确状态码，或像 4XX 这样的通配符）",
-    "invalidIp_one": "不是 {{family}} 地址：{{values}}",
     "invalidIp_other": "不是 {{family}} 地址：{{values}}",
-    "invalidMetadataKeys_one": "无效的元数据键：{{keys}}（小写字母、数字、'-'、'.' 或 '_'；'grpc-' 和 '-bin' 为保留）",
     "invalidMetadataKeys_other": "无效的元数据键：{{keys}}（小写字母、数字、'-'、'.' 或 '_'；'grpc-' 和 '-bin' 为保留）",
     "usernameRequiresPassword": "用户名需要密码。",
     "vncUsernameTooLong": "用户名最多 {{max}} 字节。",
@@ -1724,7 +1682,6 @@
     },
     "detail": {
       "title": "网站爬取",
-      "pagesCrawled_one": "上次运行爬取了 {{count}} 个页面",
       "pagesCrawled_other": "上次运行爬取了 {{count}} 个页面",
       "incomplete": "运行不完整",
       "running": "爬取进行中：{{max}} 个页面中的 {{done}} 个",
@@ -1904,16 +1861,12 @@
   "setRegions": {
     "button": "设置区域",
     "title": "为列出的监控项设置区域",
-    "scope_one": "应用于匹配当前筛选条件的 {{count}} 个监控项。",
     "scope_other": "应用于匹配当前筛选条件的 {{count}} 个监控项。",
     "scopeNone": "没有监控项匹配当前筛选条件。",
     "pick": "选择这些监控项要固定到的区域。",
-    "preview_one": "{{count}} 个监控项将固定到这些区域。",
     "preview_other": "{{count}} 个监控项将固定到这些区域。",
-    "previewSkipped_one": "{{count}} 个监控项将保持不变。",
     "previewSkipped_other": "{{count}} 个监控项将保持不变。",
     "confirm": "设置区域",
-    "updated_one": "已为 {{count}} 个监控项设置区域",
     "updated_other": "已为 {{count}} 个监控项设置区域",
     "failed": "无法设置区域"
   },
@@ -1927,7 +1880,6 @@
     },
     "switchedToServer": "已选择共享区域：密钥将由 SolidPing 加密。如果你已为代理输入过密钥，请重新输入。",
     "noRecipient": "先在 {{regions}} 中注册一个代理。",
-    "badgeAgents_one": "已在你的浏览器中为 {{regions}} 加密（{{count}} 个代理）",
     "badgeAgents_other": "已在你的浏览器中为 {{regions}} 加密（{{count}} 个代理）",
     "badgeRegionKey": "已在你的浏览器中为 {{regions}} 加密（区域密钥）",
     "recipientRegion": "{{region}} 的区域密钥",
@@ -1980,25 +1932,19 @@
     "selectRow": "选择监控项",
     "selectGroup": "选择此表格中的监控项",
     "move": {
-      "title_one": "将 {{count}} 个监控项移动到分组",
       "title_other": "将 {{count}} 个监控项移动到分组",
       "pick": "选择这些监控项将加入的分组。",
       "none": "无分组（未分组）",
       "confirm": "移动",
-      "moved_one": "已移动 {{count}} 个监控项",
       "moved_other": "已移动 {{count}} 个监控项",
       "failed": "无法移动监控项"
     },
     "period": {
-      "title_one": "设置 {{count}} 个监控项的周期",
       "title_other": "设置 {{count}} 个监控项的周期",
       "pick": "这些监控项将按以下周期运行：",
-      "willUpdate_one": "{{count}} 个监控项将被更新。",
       "willUpdate_other": "{{count}} 个监控项将被更新。",
-      "willSkip_one": "{{count}} 个监控项将保持不变。",
       "willSkip_other": "{{count}} 个监控项将保持不变。",
       "confirm": "设置周期",
-      "updated_one": "已为 {{count}} 个监控项设置周期",
       "updated_other": "已为 {{count}} 个监控项设置周期",
       "failed": "无法设置周期"
     },
@@ -2006,16 +1952,12 @@
       "moveToGroup": "移动到分组",
       "setPeriod": "设置周期",
       "chooseRegions": "选择区域",
-      "selected_one": "已选择 {{count}} 个",
       "selected_other": "已选择 {{count}} 个",
       "delete": "删除",
       "clear": "清除",
-      "deleteTitle_one": "删除 {{count}} 个监控项",
       "deleteTitle_other": "删除 {{count}} 个监控项",
       "deleteDescription": "选中的监控项及其历史将被删除。此操作无法撤销。",
-      "willDelete_one": "{{count}} 个监控项将被删除。",
       "willDelete_other": "{{count}} 个监控项将被删除。",
-      "skippedIntro_one": "{{count}} 个监控项将保留原位：",
       "skippedIntro_other": "{{count}} 个监控项将保留原位：",
       "skip": {
         "not_found": "未找到",
@@ -2028,10 +1970,8 @@
       },
       "typeCount": "输入 {{count}} 以确认",
       "confirm": "删除",
-      "deleted_one": "已删除 {{count}} 个监控项",
       "deleted_other": "已删除 {{count}} 个监控项",
       "failed": "无法删除监控项",
-      "partial_one": "{{count}} 个监控项无法删除",
       "partial_other": "{{count}} 个监控项无法删除"
     }
   },
@@ -2070,9 +2010,7 @@
   "groupRail": {
     "title": "分组",
     "all": "全部监控项",
-    "failing_one": "{{count}} 个监控项宕机",
     "failing_other": "{{count}} 个监控项宕机",
-    "total_one": "{{count}} 个监控项",
     "total_other": "{{count}} 个监控项",
     "resize": "调整分组面板宽度",
     "hide": "隐藏分组",
