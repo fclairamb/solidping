@@ -56,6 +56,8 @@ import {
 } from "@/components/integrations/admin-only-note";
 import { integrationDeleteErrorMessage } from "@/components/integrations/delete-error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AuditStreamStatusCard } from "@/components/integrations/audit-stream-status-card";
+import { auditStreamRequest, canStreamAudit } from "@/lib/audit-stream";
 
 export const Route = createFileRoute(
   "/orgs/$org/integrations/$integrationUid",
@@ -319,6 +321,7 @@ function IntegrationDetailPage() {
         enabled: form.enabled,
         isDefault: form.isDefault,
         settings: form.settings,
+        auditStream: auditStreamRequest(form.auditStream, integration.auditStream),
       });
       toast.success(t("saved", "Integration updated"));
     } catch (err) {
@@ -352,7 +355,9 @@ function IntegrationDetailPage() {
       form.enabled !== integration.enabled ||
       form.isDefault !== integration.isDefault ||
       JSON.stringify(form.settings) !==
-        JSON.stringify(integration.settings ?? {}));
+        JSON.stringify(integration.settings ?? {}) ||
+      auditStreamRequest(form.auditStream, integration.auditStream) !==
+        undefined);
 
   const saveLabel = t("save", "Save changes");
   const deleteLabel = t("delete", "Delete integration");
@@ -391,7 +396,11 @@ function IntegrationDetailPage() {
 
       {integration.lastDeliveryError && (
         <Alert variant="destructive" data-testid="integration-last-error">
-          <AlertTitle>{t("lastError.title", "The last notification could not be delivered")}</AlertTitle>
+          <AlertTitle>
+            {integration.lastDeliveryError.source === "audit_stream"
+              ? t("lastError.titleAuditStream")
+              : t("lastError.title", "The last notification could not be delivered")}
+          </AlertTitle>
           <AlertDescription>
             {new Date(integration.lastDeliveryError.at).toLocaleString()} (
             {integration.lastDeliveryError.eventType}
@@ -430,6 +439,7 @@ function IntegrationDetailPage() {
             org={org}
             channelUid={integrationUid}
             canTest={!isDirty && !integration.disabledReason}
+            canManage={canManage}
           />
           {canManage && (
           <div className="flex justify-end">
@@ -458,6 +468,14 @@ function IntegrationDetailPage() {
           )}
         </form>
       </div>
+
+      {canStreamAudit(integration.type) && (integration.auditStream || canManage) && (
+        <AuditStreamStatusCard
+          org={org}
+          integration={integration}
+          canManage={canManage}
+        />
+      )}
 
       <RecentNotificationsSection org={org} integrationUid={integrationUid} />
 

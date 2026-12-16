@@ -127,6 +127,8 @@ SolidPing prend en charge OpenTelemetry pour le traçage distribué, les métriq
 | `SP_OTEL_TRACES` | - | Exporter les traces |
 | `SP_OTEL_METRICS` | - | Exporter les métriques |
 | `SP_OTEL_LOGS` | - | Exporter les logs |
+| `SP_OTEL_AUDIT_ENABLED` | `false` | Envoyer aussi les événements d'audit de toutes les organisations comme logs OTLP (depuis la v0.70 ; exige `SP_OTEL_ENABLED`, pas `SP_OTEL_LOGS`). Voir [le journal d'audit](./audit-log.md#for-the-whole-server-self-hosted) |
+| `SP_OTEL_AUDIT_CATEGORIES` | l'ensemble par défaut | Catégories d'audit de ce flux, séparées par des virgules |
 
 ```yaml
 otel:

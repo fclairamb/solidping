@@ -92,6 +92,30 @@ func TestCreateRejectsBadChannel(t *testing.T) {
 		"unknown channel type must be rejected")
 }
 
+// TestCreateRejectsOTLPLogsChannel: an OTLP logs integration cannot notify,
+// so it is never a severity channel (spec 2026-12-16-05).
+func TestCreateRejectsOTLPLogsChannel(t *testing.T) {
+	t.Parallel()
+	s := newSetup(t)
+
+	_, err := s.svc.CreateSeverity(t.Context(), s.org.Slug, severities.CreateSeverityRequest{
+		Slug: "audit-only", Name: "Audit only", Channels: []string{"otlp-logs"},
+	})
+	require.ErrorIs(t, err, severities.ErrInvalidChannel)
+}
+
+// TestCreateRejectsSyslogChannel: a syslog integration cannot notify, so it
+// is never a severity channel (spec 2026-12-16-06).
+func TestCreateRejectsSyslogChannel(t *testing.T) {
+	t.Parallel()
+	s := newSetup(t)
+
+	_, err := s.svc.CreateSeverity(t.Context(), s.org.Slug, severities.CreateSeverityRequest{
+		Slug: "siem-only", Name: "SIEM only", Channels: []string{"syslog"},
+	})
+	require.ErrorIs(t, err, severities.ErrInvalidChannel)
+}
+
 // TestCreateRejectsBadSlug pins slug formatting.
 func TestCreateRejectsBadSlug(t *testing.T) {
 	t.Parallel()

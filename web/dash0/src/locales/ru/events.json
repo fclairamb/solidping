@@ -74,6 +74,12 @@
     "integration.created": "Интеграция создана",
     "integration.updated": "Интеграция обновлена",
     "integration.deleted": "Интеграция удалена",
+    "integration.audit_stream.enabled": "Поток аудита включён",
+    "integration.audit_stream.updated": "Поток аудита изменён",
+    "integration.audit_stream.disabled": "Поток аудита отключён",
+    "integration.audit_stream.skipped": "События аудита пропущены",
+    "integration.audit_stream.failing": "Сбой потока аудита",
+    "integration.audit_stream.recovered": "Поток аудита восстановлен",
     "escalation_policy.created": "Создана политика эскалации",
     "escalation_policy.updated": "Политика эскалации обновлена",
     "escalation_policy.deleted": "Политика эскалации удалена",
@@ -222,6 +228,10 @@
       "csv": "Файл CSV",
       "ndjson": "Файл NDJSON",
       "error": "Экспорт не удался"
+    },
+    "stream": {
+      "link": "Отправлять эти события в ваш SIEM в реальном времени",
+      "docs": "читать документацию"
     }
   }
 }

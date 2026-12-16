@@ -6,6 +6,8 @@
   "newSubtitle": "Elige el tipo de integración a configurar.",
   "groupNotify": "Canales de notificación",
   "groupSource": "Fuentes de datos",
+  "groupAudit": "Destinos del registro de auditoría",
+  "groupAuditHelp": "Adónde se transmite el registro de auditoría de la organización. Un webhook también puede recibir eventos de auditoría: active «Eventos de auditoría» en su formulario.",
   "newFormSubtitle": "Configura el canal y guarda.",
   "editTitle": "Editar canal",
   "editSubtitle": "Los valores secretos se almacenan cifrados; modificarlos reemplaza el valor guardado.",
@@ -257,6 +259,55 @@
       "title": "Esta es una URL de webhook de {{label}}",
       "body": "Un webhook genérico no puede entregar a este destino: rechaza el formato de SolidPing. Use la integración de {{label}}.",
       "link": "Abrir el formulario de {{label}}"
+    },
+    "headers": {
+      "title": "Cabeceras de la solicitud",
+      "help": "Se envían con cada entrega. Una cabecera secreta se guarda cifrada y no se vuelve a mostrar.",
+      "name": "Nombre de la cabecera",
+      "namePlaceholder": "Nombre de la cabecera",
+      "value": "Valor de la cabecera",
+      "valuePlaceholder": "Valor",
+      "storedPlaceholder": "Guardado, escribe para reemplazar",
+      "storedTitle": "Hay un valor guardado. Déjalo vacío para conservarlo.",
+      "secret": "Secreto",
+      "remove": "Eliminar la cabecera {{name}}",
+      "add": "Añadir cabecera",
+      "signingRefused": "{{name}} lo fija la firma y no se puede sobrescribir.",
+      "duplicate": "{{name}} ya está en la lista.",
+      "reservedRefused": "SolidPing define {{name}} y no se puede sobrescribir."
+    },
+    "otlp": {
+      "url": "URL del endpoint",
+      "urlHint": "Suele terminar en /v1/logs. Se usa tal cual: no se añade ninguna ruta.",
+      "advanced": "Avanzado",
+      "compression": "Compresión",
+      "compressionGzip": "gzip (recomendado)",
+      "compressionNone": "Ninguna",
+      "serviceName": "Nombre del servicio",
+      "serviceNameHint": "El service.name de los registros. Por defecto: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Puerto",
+      "transport": "Transporte",
+      "transportTLS": "TLS (recomendado)",
+      "transportTCP": "TCP sin cifrado",
+      "cleartextWarning": "Sin TLS, los eventos de auditoría viajan en claro por la red. Úsalo solo dentro de una red privada.",
+      "caCertificate": "Certificado de la CA (PEM)",
+      "caCertificateHint": "Déjalo vacío para confiar en las CA del sistema. Si se indica, las sustituye para este destino.",
+      "clientCertificate": "Certificado de cliente (PEM, para TLS mutuo)",
+      "clientKey": "Clave privada del cliente (PEM)",
+      "clientKeyStored": "Guardada, déjalo vacío para conservarla",
+      "advanced": "Avanzado",
+      "serverName": "Nombre del servidor",
+      "serverNameHint": "El nombre verificado en el certificado del receptor. Por defecto: el host.",
+      "framing": "Delimitación",
+      "framingOctet": "Conteo de octetos (RFC 6587, recomendado)",
+      "framingNewline": "Un mensaje por línea",
+      "facility": "Facility",
+      "appName": "Nombre de la aplicación",
+      "hostname": "Nombre de host",
+      "preview": "El receptor recibe líneas como esta"
     }
   },
   "freebox": {
@@ -322,7 +373,9 @@
     "webpush": "Recibir alertas como notificaciones del navegador en tus dispositivos suscritos",
     "kubernetes": "Monitorizar la salud de réplicas de cargas Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot de Teams bidireccional: alertas, comandos con @mención y actualizaciones agrupadas",
-    "a2a": "Pasar los incidentes a un agente de IA que los investiga"
+    "a2a": "Pasar los incidentes a un agente de IA que los investiga",
+    "otlp-logs": "Transmitir el registro de auditoría como logs de OpenTelemetry (Grafana, Datadog, Elastic, cualquier Collector)",
+    "syslog": "Enviar el registro de auditoría por syslog a un SIEM local (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS y llamadas",
@@ -479,8 +532,61 @@
   "lastError": {
     "badge": "Falló el último envío",
     "title": "No se pudo entregar la última notificación",
-    "status": ", estado HTTP {{code}}"
+    "status": ", estado HTTP {{code}}",
+    "titleAuditStream": "Los eventos de auditoría no se están entregando"
   },
   "adminOnlyNote": "Solo los administradores de la organización pueden añadir, modificar o eliminar integraciones.",
-  "disabledOnServer": "Desactivado en este servidor"
+  "disabledOnServer": "Desactivado en este servidor",
+  "auditStream": {
+    "panel": {
+      "title": "Enviar eventos de auditoría",
+      "help": "Cada inicio de sesión, cambio de miembros, de tokens y de configuración de esta organización se envía a este endpoint. Tras una caída, la entrega se reanuda donde se detuvo.",
+      "helpWebhook": "Cada inicio de sesión, cambio de miembros, de tokens y de configuración de esta organización se envía a este endpoint, firmado como las demás entregas. Tras una caída, la entrega se reanuda donde se detuvo.",
+      "disableConfirm": "Los eventos registrados a partir de ahora no se enviarán. Volver a activarlo más tarde no los envía.",
+      "disableYes": "Desactivar",
+      "disableNo": "Mantener activado",
+      "groups": {
+        "security": "Seguridad y configuración",
+        "operations": "Operaciones"
+      },
+      "selectAll": "Seleccionar todo",
+      "selectNone": "No seleccionar nada",
+      "noneSelected": "Selecciona al menos una categoría o desactiva los eventos de auditoría.",
+      "bothNote": "Esta integración también recibe notificaciones de incidentes. Las entregas de auditoría tienen un tipo que empieza por audit."
+    },
+    "status": {
+      "title": "Entrega de eventos de auditoría",
+      "states": {
+        "active": "Entregando",
+        "failing": "Con fallos",
+        "paused": "En pausa",
+        "stopping": "Deteniéndose",
+        "off": "Desactivado"
+      },
+      "pausedIntegrationDisabled": "En pausa: esta integración está desactivada.",
+      "pausedTypeDisabled": "En pausa: este tipo de integración está desactivado en este servidor.",
+      "pausedResume": "Los eventos en espera se enviarán cuando vuelva a activarse.",
+      "stoppingHelp": "Los eventos de auditoría se están desactivando: los eventos anteriores a ese cambio aún se están entregando.",
+      "offHelp": "Los eventos de auditoría están desactivados. Envía un evento de prueba para ver cómo es una entrega.",
+      "lastEvent": "Último evento entregado",
+      "never": "Nunca",
+      "waiting": "En espera",
+      "oldest": "el más antiguo",
+      "httpStatus": "Estado HTTP",
+      "stoppedOn": "Detenido en",
+      "failingSince": "Con fallos desde",
+      "attempts": "Intentos",
+      "nextAttempt": "Próximo intento",
+      "test": "Enviar un evento de prueba",
+      "retry": "Reintentar ahora",
+      "skip": "Omitir los eventos en espera",
+      "retryQueued": "La entrega se reintentará en unos segundos.",
+      "skipped": "Eventos en espera omitidos.",
+      "actionFailed": "La acción ha fallado.",
+      "skipTitle": "¿Omitir los eventos en espera?",
+      "skipBody": "Eventos que nunca se entregarán: {{countLabel}}. La omisión queda registrada en el registro de auditoría y se envía al receptor."
+    },
+    "badge": "Auditoría",
+    "badgeTitle": "Los eventos de auditoría se envían a esta integración"
+  }
 }

@@ -483,6 +483,31 @@ function AuditPage() {
         </Button>
       </div>
 
+      <p
+        className="text-xs text-muted-foreground sm:text-right"
+        data-testid="audit-stream-hint"
+      >
+        <Link
+          to="/orgs/$org/integrations"
+          params={{ org }}
+          className="underline underline-offset-2 hover:text-foreground"
+          data-testid="audit-stream-hint-link"
+        >
+          {t("events:audit.stream.link")}
+        </Link>{" "}
+        (
+        <a
+          href="/docs/features/audit-log#streaming-to-a-siem"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+          data-testid="audit-stream-hint-docs"
+        >
+          {t("events:audit.stream.docs")}
+        </a>
+        )
+      </p>
+
       {error ? (
         <QueryErrorView error={error} org={org} onRetry={() => refetch()} />
       ) : isLoading ? (
