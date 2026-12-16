@@ -14,7 +14,7 @@ import (
 
 type fixture struct {
 	t   *testing.T
-	ctx context.Context
+	ctx context.Context //nolint:containedctx // test fixture: one background context per test
 	db  *sqlite.Service
 	org *models.Organization
 }
