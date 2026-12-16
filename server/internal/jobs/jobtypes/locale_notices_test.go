@@ -85,13 +85,11 @@ func digestFixtures() map[string]*digestCopy {
 func TestDigestCopyMirrorsTheEnglishDigest(t *testing.T) {
 	t.Parallel()
 
-	rfc3339 := func(instant time.Time) string { return instant.UTC().Format(time.RFC3339) }
-
 	for name, fixture := range digestFixtures() {
 		r := require.New(t)
 
 		want := watchdog.BuildDigest(fixture.transitions, fixture.report, fixture.generatedAt)
-		subject, body := fixture.write(i18n.English, rfc3339)
+		subject, body := fixture.write(i18n.English, watchdog.FormatDigestTime)
 
 		r.Equal(want.Subject, subject, name)
 		r.Equal(want.Text, body, name)
@@ -110,12 +108,14 @@ func TestDigestCopyIsWrittenInEveryLanguage(t *testing.T) {
 				"[SolidPing watchdog] 3 anomalies de la plateforme, dont 1 critique (+1 résolue)\n",
 				"Généré le 5 juil., 12:00 CEST\n",
 				"\nANOMALIES\n",
-				"\n[CRITIQUE] dark-region:eu2 (NOUVELLE)\n",
-				"\n[AVERTISSEMENT] stale-incidents:active (TOUJOURS EN COURS depuis le 5 juil., 11:30 CEST)\n",
+				"\n[CRITIQUE] Région qui n'exécute plus ses checks (NOUVELLE)\n",
+				"\n[AVERTISSEMENT] Incidents bloqués ouverts (TOUJOURS EN COURS depuis le 5 juil., 11:30 CEST)\n",
 				"\n[INFO] info:x (NOUVELLE)\n",
+				"  id : dark-region:eu2\n",
 				`  correctif : POST /api/v1/system/regions/migrate {"from":"eu2","to":"<live-region>"}`,
 				"  61 active incident(s) are frozen\n",
-				"\nRÉSOLUES\n  fleet-collapse:instance : résolue (détectée pour la première fois le 5 juil., 11:00 CEST)\n",
+				"\nRÉSOLUES\n  Beaucoup moins de checks exécutés que la veille : résolue " +
+					"(détectée pour la première fois le 5 juil., 11:00 CEST, id : fleet-collapse:instance)\n",
 				"\nÉCHECS DES DÉTECTEURS (ces anomalies n'ont PAS pu être évaluées lors de cette exécution)\n",
 				"  fleet-collapse: db timeout\n",
 			},
@@ -125,8 +125,8 @@ func TestDigestCopyIsWrittenInEveryLanguage(t *testing.T) {
 			"anomalies": {
 				"[SolidPing watchdog] 3 Plattform-Anomalien, davon 1 kritisch (+1 behoben)\n",
 				"Erstellt am 5. Juli, 12:00 CEST\n",
-				"[KRITISCH] dark-region:eu2 (NEU)",
-				"[WARNUNG] stale-incidents:active (BESTEHT WEITERHIN seit dem 5. Juli, 11:30 CEST)",
+				"[KRITISCH] Region führt ihre Checks nicht aus (NEU)",
+				"[WARNUNG] Vorfälle hängen offen (BESTEHT WEITERHIN seit dem 5. Juli, 11:30 CEST)",
 				"\nBEHOBEN\n",
 			},
 			"allClear": {"[SolidPing watchdog] Alles in Ordnung: 2 Anomalien behoben\n"},
@@ -135,8 +135,8 @@ func TestDigestCopyIsWrittenInEveryLanguage(t *testing.T) {
 			"anomalies": {
 				"[SolidPing watchdog] 3 anomalías de la plataforma, 1 crítica (+1 resuelta)\n",
 				"Generado el 5 jul, 12:00 CEST\n",
-				"[CRÍTICA] dark-region:eu2 (NUEVA)",
-				"[ADVERTENCIA] stale-incidents:active (SIGUE ACTIVA desde el 5 jul, 11:30 CEST)",
+				"[CRÍTICA] Región que no ejecuta sus checks (NUEVA)",
+				"bloqueados abiertos (SIGUE ACTIVA desde el 5 jul, 11:30 CEST)",
 				"\nRESUELTAS\n",
 			},
 			"allClear": {"[SolidPing watchdog] Todo en orden: 2 anomalías resueltas\n"},
@@ -175,8 +175,9 @@ func TestDigestCopySingularForms(t *testing.T) {
 	}
 
 	subject, _ := fixture.Localize(i18n.New("fr", ""))
-	r.Equal("[SolidPing watchdog] 1 anomalie de la plateforme, dont 1 critique", subject)
+	r.Equal("[SolidPing watchdog] 1 anomalie de la plateforme : "+
+		"Région qui n'exécute plus ses checks, dont 1 critique", subject)
 
 	subject, _ = fixture.Localize(i18n.New("es", ""))
-	r.Equal("[SolidPing watchdog] 1 anomalía de la plataforma, 1 crítica", subject)
+	r.Equal("[SolidPing watchdog] 1 anomalía de la plataforma: Región que no ejecuta sus checks, 1 crítica", subject)
 }

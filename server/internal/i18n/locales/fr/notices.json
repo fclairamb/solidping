@@ -59,6 +59,7 @@
     "allClear_other": "Tout est rentré dans l'ordre : {count} anomalies résolues",
     "anomalies_one": "{count} anomalie de la plateforme",
     "anomalies_other": "{count} anomalies de la plateforme",
+    "subjectTitle": " : {title}",
     "critical_one": ", dont {count} critique",
     "critical_other": ", dont {count} critiques",
     "recovered_one": " (+{count} résolue)",
@@ -73,9 +74,16 @@
     "new": "NOUVELLE",
     "stillBroken": "TOUJOURS EN COURS depuis le {date}",
     "fix": "correctif : {remediation}",
+    "id": "id : {fingerprint}",
     "recoveredTitle": "RÉSOLUES",
-    "clearAgain": "{fingerprint} : résolue (détectée pour la première fois le {date})",
-    "failuresTitle": "ÉCHECS DES DÉTECTEURS (ces anomalies n'ont PAS pu être évaluées lors de cette exécution)"
+    "clearAgain": "{title} : résolue (détectée pour la première fois le {date}, id : {fingerprint})",
+    "failuresTitle": "ÉCHECS DES DÉTECTEURS (ces anomalies n'ont PAS pu être évaluées lors de cette exécution)",
+    "title": {
+      "dark-region": "Région qui n'exécute plus ses checks",
+      "fleet-collapse": "Beaucoup moins de checks exécutés que la veille",
+      "stale-incidents": "Incidents bloqués ouverts",
+      "stale-checks": "Checks qui ne s'exécutent plus"
+    }
   },
   "aiRepair": {
     "subject": "Contrôle réparé : {check}",
