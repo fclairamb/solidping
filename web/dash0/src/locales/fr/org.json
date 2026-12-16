@@ -147,6 +147,24 @@
       "private": "Privée",
       "offline": "Hors ligne",
       "existingChecks": "Les contrôles existants gardent leurs régions : modifiez-les sur chaque contrôle."
+    },
+    "auditRetention": {
+      "title": "Rétention du journal d'audit",
+      "description": "Le serveur conserve les événements d'audit {{days}} jours. Vous pouvez conserver les vôtres plus longtemps, jusqu'à {{max}} jours.",
+      "forever": "Les événements d'audit sont conservés sans limite sur ce serveur.",
+      "fixed": "Ce serveur ne permet pas une rétention plus longue. Les événements d'audit sont conservés {{days}} jours.",
+      "current_one": "Les événements d'audit de cette organisation sont conservés {{count}} jour.",
+      "current_other": "Les événements d'audit de cette organisation sont conservés {{count}} jours.",
+      "ownerOnly": "Seul un propriétaire peut modifier la rétention du journal d'audit.",
+      "label": "Rétention en jours",
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans",
+      "range": "Entre {{min}} et {{max}} jours. L'augmenter ne fait pas revenir les événements déjà supprimés.",
+      "save": "Enregistrer la rétention",
+      "confirmTitle": "Supprimer les événements d'audit plus anciens ?",
+      "confirmDescription": "Avec cette rétention plus courte, les événements d'audit antérieurs au {{date}} seront supprimés au prochain nettoyage quotidien. C'est irréversible.",
+      "cancel": "Annuler",
+      "confirm": "Raccourcir la rétention"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "L'étape {{step}} cible une connexion supprimée ou désactivée",
         "severity_skips_people": "L'étape {{step}} saute ses personnes : sa sévérité n'a aucun canal personnel"
       }
-    }
+    },
+    "retentionWarning": "Une partie du journal d'audit de cette période a déjà été supprimée : les événements d'audit sont conservés {{days}} jours, il ne reste rien d'antérieur au {{date}}. Le pack le signalera."
   }
 }

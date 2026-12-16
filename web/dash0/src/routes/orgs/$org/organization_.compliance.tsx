@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, Download, FileArchive, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Download, FileArchive, Loader2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PermissionDenied } from "@/components/shared/error-views";
 import { useAuth } from "@/contexts/AuthContext";
-import { downloadEvidencePack } from "@/api/hooks";
+import { downloadEvidencePack, useOrgSettings } from "@/api/hooks";
+import { periodCovered, retentionHorizon } from "@/lib/audit-retention";
 import { MonitoringCoverageCard } from "@/components/compliance/monitoring-coverage";
 import {
   customRange,
@@ -49,6 +50,11 @@ function CompliancePage() {
     [preset, customFrom, customLast],
   );
   const valid = isValidRange(range);
+  const { data: settings } = useOrgSettings(org, { enabled: !!user?.isAdmin });
+  // Part of the period's audit log may already be deleted (spec 2026-12-16-32):
+  // the pack would say so in its README, the page says it before generating.
+  const retentionDays = settings?.auditRetentionDays ?? 0;
+  const auditLogComplete = !valid || periodCovered(range.from, retentionDays, new Date());
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   if (isLoading) {
@@ -159,6 +165,18 @@ function CompliancePage() {
             {downloading ? t("compliance.downloading") : t("compliance.download")}
           </Button>
 
+          {!auditLogComplete && (
+            <p
+              className="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-400"
+              data-testid="compliance-retention-warning"
+            >
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              {t("compliance.retentionWarning", {
+                days: retentionDays,
+                date: retentionHorizon(retentionDays, new Date())?.toLocaleDateString() ?? "",
+              })}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">{t("compliance.snapshotNote")}</p>
 
           <div className="space-y-2">

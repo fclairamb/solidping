@@ -147,6 +147,24 @@
       "private": "Privada",
       "offline": "Sin conexión",
       "existingChecks": "Las comprobaciones existentes conservan sus regiones: cámbialas en cada comprobación."
+    },
+    "auditRetention": {
+      "title": "Retención del registro de auditoría",
+      "description": "El servidor conserva los eventos de auditoría {{days}} días. Puede conservar los suyos más tiempo, hasta {{max}} días.",
+      "forever": "Los eventos de auditoría se conservan para siempre en este servidor.",
+      "fixed": "Este servidor no permite una retención más larga. Los eventos de auditoría se conservan {{days}} días.",
+      "current_one": "Los eventos de auditoría de esta organización se conservan {{count}} día.",
+      "current_other": "Los eventos de auditoría de esta organización se conservan {{count}} días.",
+      "ownerOnly": "Solo un propietario puede cambiar la retención del registro de auditoría.",
+      "label": "Retención en días",
+      "years_one": "{{count}} año",
+      "years_other": "{{count}} años",
+      "range": "Entre {{min}} y {{max}} días. Aumentarla no recupera los eventos ya eliminados.",
+      "save": "Guardar la retención",
+      "confirmTitle": "¿Eliminar los eventos de auditoría más antiguos?",
+      "confirmDescription": "Con la retención más corta, los eventos de auditoría anteriores al {{date}} se eliminarán en la próxima limpieza diaria. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Acortar la retención"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "El paso {{step}} apunta a una conexión eliminada o desactivada",
         "severity_skips_people": "El paso {{step}} omite a sus personas: su severidad no tiene canal personal"
       }
-    }
+    },
+    "retentionWarning": "Parte del registro de auditoría de este periodo ya se ha eliminado: los eventos de auditoría se conservan {{days}} días, no queda nada anterior al {{date}}. El paquete lo indicará."
   }
 }

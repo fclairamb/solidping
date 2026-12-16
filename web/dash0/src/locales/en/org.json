@@ -147,6 +147,24 @@
       "private": "Private",
       "offline": "Offline",
       "existingChecks": "Existing checks keep their regions: change those on each check."
+    },
+    "auditRetention": {
+      "title": "Audit log retention",
+      "description": "The server keeps audit events {{days}} days. You can keep yours longer, up to {{max}} days.",
+      "forever": "Audit events are kept for ever on this server.",
+      "fixed": "This server does not allow a longer retention. Audit events are kept {{days}} days.",
+      "current_one": "Audit events of this organization are kept {{count}} day.",
+      "current_other": "Audit events of this organization are kept {{count}} days.",
+      "ownerOnly": "Only an owner can change the audit log retention.",
+      "label": "Retention in days",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "range": "Between {{min}} and {{max}} days. Raising it does not bring back events already deleted.",
+      "save": "Save retention",
+      "confirmTitle": "Delete older audit events?",
+      "confirmDescription": "With the shorter retention, audit events older than {{date}} will be deleted at the next daily cleanup. This cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Shorten the retention"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "Step {{step}} targets a connection that is deleted or disabled",
         "severity_skips_people": "Step {{step}} skips its people: its severity has no personal channel"
       }
-    }
+    },
+    "retentionWarning": "Part of this period's audit log has already been deleted: audit events are kept {{days}} days, so nothing older than {{date}} is left. The pack will say so."
   }
 }

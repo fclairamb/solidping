@@ -147,6 +147,24 @@
       "private": "Privada",
       "offline": "Offline",
       "existingChecks": "Os monitores existentes mantêm suas regiões: altere-as em cada monitor."
+    },
+    "auditRetention": {
+      "title": "Retenção do log de auditoria",
+      "description": "O servidor mantém os eventos de auditoria por {{days}} dias. Você pode manter os seus por mais tempo, até {{max}} dias.",
+      "forever": "Os eventos de auditoria são mantidos para sempre neste servidor.",
+      "fixed": "Este servidor não permite uma retenção mais longa. Os eventos de auditoria são mantidos por {{days}} dias.",
+      "current_one": "Os eventos de auditoria desta organização são mantidos por {{count}} dia.",
+      "current_other": "Os eventos de auditoria desta organização são mantidos por {{count}} dias.",
+      "ownerOnly": "Somente um proprietário pode alterar a retenção do log de auditoria.",
+      "label": "Retenção em dias",
+      "years_one": "{{count}} ano",
+      "years_other": "{{count}} anos",
+      "range": "Entre {{min}} e {{max}} dias. Aumentá-la não traz de volta os eventos já excluídos.",
+      "save": "Salvar retenção",
+      "confirmTitle": "Excluir eventos de auditoria mais antigos?",
+      "confirmDescription": "Com a retenção mais curta, os eventos de auditoria anteriores a {{date}} serão excluídos na próxima limpeza diária. Não é possível desfazer.",
+      "cancel": "Cancelar",
+      "confirm": "Encurtar a retenção"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "A etapa {{step}} aponta para uma conexão excluída ou desativada",
         "severity_skips_people": "A etapa {{step}} pula as pessoas: a severidade dela não tem canal pessoal"
       }
-    }
+    },
+    "retentionWarning": "Parte do log de auditoria deste período já foi excluída: os eventos de auditoria são mantidos por {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicar isso."
   }
 }

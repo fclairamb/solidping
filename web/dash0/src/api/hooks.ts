@@ -5745,6 +5745,13 @@ export interface OrgSettings {
   requireTwoFactorEnforcedByServer?: boolean;
   // Members with no second factor: blocked, or blocked once it is turned on.
   membersWithoutTwoFactor?: number;
+  // Audit log retention (spec 2026-12-16-32): the effective number of days
+  // (0 = kept for ever), whether the org raised it, the server window and the
+  // highest value an owner may set.
+  auditRetentionDays?: number;
+  auditRetentionSource?: "organization" | "server";
+  auditRetentionDefaultDays?: number;
+  auditRetentionMaxDays?: number;
 }
 
 export function useOrgSettings(org: string, options: { enabled?: boolean } = {}) {
@@ -5807,6 +5814,9 @@ export interface UpdateOrgSettingsRequest {
   // Turns the org-wide two-factor requirement on or off; 409 when the caller
   // has no second factor (on) or the server enforces it (off).
   requireTwoFactor?: boolean;
+  // Owners only: 0 goes back to the server window, otherwise above the window
+  // and at most the maximum.
+  auditRetentionDays?: number;
 }
 
 export function useUpdateOrgSettings(org: string) {

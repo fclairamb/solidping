@@ -147,6 +147,24 @@
       "private": "私有",
       "offline": "离线",
       "existingChecks": "现有监控项保留其区域：请在各个监控项中修改。"
+    },
+    "auditRetention": {
+      "title": "审计日志保留期",
+      "description": "服务器保留审计事件 {{days}} 天。您可以将自己的事件保留更久，最多 {{max}} 天。",
+      "forever": "此服务器永久保留审计事件。",
+      "fixed": "此服务器不允许更长的保留期。审计事件保留 {{days}} 天。",
+      "current_one": "此组织的审计事件保留 {{count}} 天。",
+      "current_other": "此组织的审计事件保留 {{count}} 天。",
+      "ownerOnly": "只有所有者可以更改审计日志保留期。",
+      "label": "保留天数",
+      "years_one": "{{count}} 年",
+      "years_other": "{{count}} 年",
+      "range": "介于 {{min}} 和 {{max}} 天之间。延长保留期不会恢复已删除的事件。",
+      "save": "保存保留期",
+      "confirmTitle": "删除较早的审计事件？",
+      "confirmDescription": "缩短保留期后，{{date}} 之前的审计事件将在下一次每日清理时被删除。此操作无法撤销。",
+      "cancel": "取消",
+      "confirm": "缩短保留期"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "第 {{step}} 步指向已删除或已禁用的连接",
         "severity_skips_people": "第 {{step}} 步跳过了人员：其严重级别没有个人渠道"
       }
-    }
+    },
+    "retentionWarning": "此期间的部分审计日志已被删除：审计事件保留 {{days}} 天，{{date}} 之前的内容已不存在。证据包中会注明这一点。"
   }
 }

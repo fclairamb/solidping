@@ -147,6 +147,24 @@
       "private": "Privat",
       "offline": "Offline",
       "existingChecks": "Bestehende Checks behalten ihre Regionen: ändern Sie diese am jeweiligen Check."
+    },
+    "auditRetention": {
+      "title": "Aufbewahrung des Audit-Logs",
+      "description": "Der Server bewahrt Audit-Ereignisse {{days}} Tage auf. Sie können Ihre länger aufbewahren, bis zu {{max}} Tage.",
+      "forever": "Audit-Ereignisse werden auf diesem Server unbegrenzt aufbewahrt.",
+      "fixed": "Dieser Server erlaubt keine längere Aufbewahrung. Audit-Ereignisse werden {{days}} Tage aufbewahrt.",
+      "current_one": "Audit-Ereignisse dieser Organisation werden {{count}} Tag aufbewahrt.",
+      "current_other": "Audit-Ereignisse dieser Organisation werden {{count}} Tage aufbewahrt.",
+      "ownerOnly": "Nur ein Eigentümer kann die Aufbewahrung des Audit-Logs ändern.",
+      "label": "Aufbewahrung in Tagen",
+      "years_one": "{{count}} Jahr",
+      "years_other": "{{count}} Jahre",
+      "range": "Zwischen {{min}} und {{max}} Tagen. Eine Erhöhung bringt bereits gelöschte Ereignisse nicht zurück.",
+      "save": "Aufbewahrung speichern",
+      "confirmTitle": "Ältere Audit-Ereignisse löschen?",
+      "confirmDescription": "Mit der kürzeren Aufbewahrung werden Audit-Ereignisse vor dem {{date}} bei der nächsten täglichen Bereinigung gelöscht. Das lässt sich nicht rückgängig machen.",
+      "cancel": "Abbrechen",
+      "confirm": "Aufbewahrung verkürzen"
     }
   },
   "usage": {
@@ -841,6 +859,7 @@
         "integration_off": "Schritt {{step}} zielt auf eine gelöschte oder deaktivierte Verbindung",
         "severity_skips_people": "Schritt {{step}} überspringt seine Personen: sein Schweregrad hat keinen persönlichen Kanal"
       }
-    }
+    },
+    "retentionWarning": "Ein Teil des Audit-Logs dieses Zeitraums wurde bereits gelöscht: Audit-Ereignisse werden {{days}} Tage aufbewahrt, nichts vor dem {{date}} ist übrig. Das Paket weist darauf hin."
   }
 }
