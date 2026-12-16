@@ -586,6 +586,14 @@ func (r *StartupJobRun) loadSamplesForChecker(
 
 	count := 0
 
+	// Only a normal-mode first boot marks its seeds as samples (spec
+	// 2026-12-16-21): the test and demo seeds keep their ordinary behaviour.
+	var sampleState *string
+	if opts != nil && opts.Type == checkerdef.Default {
+		pending := models.SampleStatePending
+		sampleState = &pending
+	}
+
 	seeds := checkerdef.SamplesToSeed(opts, samples)
 	for i := range seeds {
 		if missing := missingSeedCapability(checkType, &seeds[i], available); missing != "" {
@@ -594,7 +602,7 @@ func (r *StartupJobRun) loadSamplesForChecker(
 			continue
 		}
 
-		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i]); err != nil {
+		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i], sampleState); err != nil {
 			return count, err
 		}
 
@@ -612,6 +620,7 @@ func (r *StartupJobRun) createSampleCheck(
 	checkType checkerdef.CheckType,
 	checker checkerdef.Checker,
 	sample checkerdef.CheckSpec,
+	sampleState *string,
 ) error {
 	log := jctx.Logger
 
@@ -626,6 +635,7 @@ func (r *StartupJobRun) createSampleCheck(
 	// each run starts a Chrome, against a placeholder site that cannot pass.
 	check.Enabled = !sample.NeedsBrowser
 	check.Period = timeutils.Duration(sample.Period)
+	check.SampleState = sampleState
 
 	// Validate the sample config
 	if validationErr := checker.Validate(&sample); validationErr != nil {
