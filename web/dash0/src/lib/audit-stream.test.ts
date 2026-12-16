@@ -47,6 +47,12 @@ describe("audit stream categories", () => {
     expect(isAuditDestination("webhook")).toBe(false);
     expect(canNotify("otlp-logs")).toBe(false);
   });
+
+  it("a syslog integration is an audit log destination, never a channel", () => {
+    expect(canStreamAudit("syslog")).toBe(true);
+    expect(isAuditDestination("syslog")).toBe(true);
+    expect(canNotify("syslog")).toBe(false);
+  });
 });
 
 describe("audit stream form value", () => {

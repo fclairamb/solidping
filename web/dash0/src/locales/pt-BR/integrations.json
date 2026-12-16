@@ -285,6 +285,29 @@
       "compressionNone": "Nenhuma",
       "serviceName": "Nome do serviço",
       "serviceNameHint": "O service.name dos registros. Padrão: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Porta",
+      "transport": "Transporte",
+      "transportTLS": "TLS (recomendado)",
+      "transportTCP": "TCP sem criptografia",
+      "cleartextWarning": "Sem TLS, os eventos de auditoria trafegam sem criptografia na rede. Use apenas em uma rede privada.",
+      "caCertificate": "Certificado da CA (PEM)",
+      "caCertificateHint": "Deixe vazio para confiar nas CAs do sistema. Quando preenchido, substitui-as para este destino.",
+      "clientCertificate": "Certificado do cliente (PEM, para TLS mútuo)",
+      "clientKey": "Chave privada do cliente (PEM)",
+      "clientKeyStored": "Armazenada, deixe vazio para manter",
+      "advanced": "Avançado",
+      "serverName": "Nome do servidor",
+      "serverNameHint": "O nome verificado no certificado do receptor. Padrão: o host.",
+      "framing": "Enquadramento",
+      "framingOctet": "Contagem de octetos (RFC 6587, recomendado)",
+      "framingNewline": "Uma mensagem por linha",
+      "facility": "Facility",
+      "appName": "Nome do aplicativo",
+      "hostname": "Nome do host",
+      "preview": "O receptor recebe linhas como esta"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "Monitore a saúde de réplicas de workloads do Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot do Teams bidirecional: alertas, comandos por @menção e atualizações de incidentes em tópicos",
     "a2a": "Entregue incidentes a um agente de IA que os investigue",
-    "otlp-logs": "Transmitir o log de auditoria como logs OpenTelemetry (Grafana, Datadog, Elastic, qualquer Collector)"
+    "otlp-logs": "Transmitir o log de auditoria como logs OpenTelemetry (Grafana, Datadog, Elastic, qualquer Collector)",
+    "syslog": "Enviar a trilha de auditoria via syslog para um SIEM local (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS e voz",

@@ -89,7 +89,8 @@
     "telegram": "Telegram",
     "telegram-bot": "Telegram (bot)",
     "a2a": "Agente de IA (A2A)",
-    "otlp-logs": "OpenTelemetry (logs OTLP)"
+    "otlp-logs": "OpenTelemetry (logs OTLP)",
+    "syslog": "Syslog (TCP / TLS)"
   },
   "myNotifications": {
     "empty": {

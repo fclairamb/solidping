@@ -285,6 +285,29 @@
       "compressionNone": "不压缩",
       "serviceName": "服务名称",
       "serviceNameHint": "记录的 service.name。默认：solidping-audit。"
+    },
+    "syslog": {
+      "host": "主机",
+      "port": "端口",
+      "transport": "传输方式",
+      "transportTLS": "TLS（推荐）",
+      "transportTCP": "未加密的 TCP",
+      "cleartextWarning": "不使用 TLS 时，审计事件以明文在网络中传输。仅在私有网络中使用。",
+      "caCertificate": "CA 证书（PEM）",
+      "caCertificateHint": "留空则信任系统根证书。填写后，将替代该目标的系统根证书。",
+      "clientCertificate": "客户端证书（PEM，用于双向 TLS）",
+      "clientKey": "客户端私钥（PEM）",
+      "clientKeyStored": "已保存，留空则保留",
+      "advanced": "高级",
+      "serverName": "服务器名称",
+      "serverNameHint": "在接收方证书中校验的名称。默认：主机。",
+      "framing": "分帧",
+      "framingOctet": "八位字节计数（RFC 6587，推荐）",
+      "framingNewline": "每行一条消息",
+      "facility": "Facility",
+      "appName": "应用名称",
+      "hostname": "主机名",
+      "preview": "接收方收到的行如下所示"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "监控 Kubernetes 工作负载副本健康（Deployment、ReplicaSet）",
     "msteams-bot": "双向 Teams 机器人：告警、@ 提及命令和按故障分线程的更新",
     "a2a": "把故障交给 AI 智能体调查",
-    "otlp-logs": "将审计日志作为 OpenTelemetry 日志推送（Grafana、Datadog、Elastic、任意 Collector）"
+    "otlp-logs": "将审计日志作为 OpenTelemetry 日志推送（Grafana、Datadog、Elastic、任意 Collector）",
+    "syslog": "以 syslog 将审计日志发送到本地 SIEM（Wazuh、Graylog、rsyslog、QRadar）"
   },
   "sms": {
     "title": "SMS 与语音",

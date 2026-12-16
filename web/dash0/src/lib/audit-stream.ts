@@ -35,11 +35,13 @@ export const OPT_IN_AUDIT_STREAM_CATEGORIES = [
 const AUDIT_STREAM_TYPES: ReadonlySet<ConnectionType> = new Set<ConnectionType>([
   "webhook",
   "otlp-logs",
+  "syslog",
 ]);
 
 /** Types that exist only to stream the audit trail: never a notification channel. */
 const AUDIT_DESTINATION_TYPES: ReadonlySet<ConnectionType> = new Set<ConnectionType>([
   "otlp-logs",
+  "syslog",
 ]);
 
 export function canStreamAudit(type: ConnectionType): boolean {

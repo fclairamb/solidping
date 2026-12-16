@@ -285,6 +285,29 @@
       "compressionNone": "Nenhuma",
       "serviceName": "Nome do serviço",
       "serviceNameHint": "O service.name dos registos. Predefinição: solidping-audit."
+    },
+    "syslog": {
+      "host": "Anfitrião",
+      "port": "Porta",
+      "transport": "Transporte",
+      "transportTLS": "TLS (recomendado)",
+      "transportTCP": "TCP sem cifragem",
+      "cleartextWarning": "Sem TLS, os eventos de auditoria circulam em claro na rede. Utilize apenas numa rede privada.",
+      "caCertificate": "Certificado da CA (PEM)",
+      "caCertificateHint": "Deixe vazio para confiar nas CAs do sistema. Quando preenchido, substitui-as para este destino.",
+      "clientCertificate": "Certificado de cliente (PEM, para TLS mútuo)",
+      "clientKey": "Chave privada do cliente (PEM)",
+      "clientKeyStored": "Guardada, deixe vazio para manter",
+      "advanced": "Avançado",
+      "serverName": "Nome do servidor",
+      "serverNameHint": "O nome verificado no certificado do recetor. Predefinição: o anfitrião.",
+      "framing": "Delimitação",
+      "framingOctet": "Contagem de octetos (RFC 6587, recomendado)",
+      "framingNewline": "Uma mensagem por linha",
+      "facility": "Facility",
+      "appName": "Nome da aplicação",
+      "hostname": "Nome do anfitrião",
+      "preview": "O recetor recebe linhas como esta"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "Monitore a saúde das réplicas de workloads do Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot do Teams bidirecional: alertas, comandos por @menção e atualizações de incidentes em tópicos",
     "a2a": "Entregue incidentes a um agente de IA que os investigue",
-    "otlp-logs": "Transmitir o registo de auditoria como logs OpenTelemetry (Grafana, Datadog, Elastic, qualquer Collector)"
+    "otlp-logs": "Transmitir o registo de auditoria como logs OpenTelemetry (Grafana, Datadog, Elastic, qualquer Collector)",
+    "syslog": "Enviar o registo de auditoria por syslog para um SIEM local (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS e voz",

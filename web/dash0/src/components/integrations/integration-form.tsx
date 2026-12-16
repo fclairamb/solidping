@@ -92,6 +92,16 @@ import {
   type AuditStreamFormValue,
 } from "@/lib/audit-stream";
 import {
+  SYSLOG_DEFAULT_APP_NAME,
+  SYSLOG_DEFAULT_FACILITY,
+  SYSLOG_FACILITIES,
+  syslogDefaultPort,
+  syslogPreview,
+  syslogTransport,
+  withSyslogTransport,
+  type SyslogTransport,
+} from "@/lib/syslog";
+import {
   headerRowErrors,
   headerRowsFromSettings,
   splitHeaderRows,
@@ -195,7 +205,10 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
       ? (Array.isArray(settings.to) ? (settings.to as unknown[]) : []).every(
           (v) => typeof v === "string" && isValidEmail(v),
         )
-      : headersValid && (!streams || isAuditStreamValid(auditStream));
+      : headersValid &&
+        (!streams || isAuditStreamValid(auditStream)) &&
+        // A syslog destination needs its receiver.
+        (type !== "syslog" || (typeof settings.host === "string" && settings.host.trim() !== ""));
   const streamState = streams ? auditStream : undefined;
 
   useEffect(() => {
@@ -464,6 +477,8 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
           />
         </div>
       );
+    case "syslog":
+      return <SyslogPanel settings={settings} onChange={onChange} privateKeys={privateKeys} />;
     case "otlp-logs":
       return (
         <OTLPLogsPanel
@@ -1674,6 +1689,211 @@ function OTLPLogsPanel({ settings, onChange, savedSettings, secretHeaderNames, o
           </div>
         </div>
       </details>
+    </div>
+  );
+}
+
+// ---- Syslog (TCP / TLS) panel ----
+
+interface SyslogPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  privateKeys?: string[];
+}
+
+// SyslogPanel configures an audit log destination that receives the audit
+// trail as RFC 5424 syslog over TLS or plain TCP (spec 2026-12-16-06): the
+// receiver, the transport, the certificates of TLS (the client key is sealed
+// and never shown back), the message header fields under "Advanced", and a
+// preview of the line the receiver gets.
+function SyslogPanel({ settings, onChange, privateKeys }: SyslogPanelProps) {
+  const { t } = useTranslation("integrations");
+  const update = (key: string, value: unknown) => {
+    const next: Record<string, unknown> = { ...settings, [key]: value };
+    if (value === undefined) delete next[key];
+    onChange(next);
+  };
+  const transport = syslogTransport(settings);
+  const keyStored = privateKeys?.includes("clientKey") ?? false;
+  const str = (key: string) => (typeof settings[key] === "string" ? (settings[key] as string) : "");
+  const port = settings.port;
+  const facility =
+    typeof settings.facility === "string" && settings.facility !== "" ? settings.facility : SYSLOG_DEFAULT_FACILITY;
+  const preview = syslogPreview(settings, typeof window === "undefined" ? "" : window.location.hostname);
+
+  return (
+    <div className="space-y-3" data-testid="syslog-panel">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_8rem]">
+        <div className="space-y-2">
+          <Label htmlFor="ch-syslog-host">{t("form.syslog.host")}</Label>
+          <Input
+            id="ch-syslog-host"
+            data-testid="ch-syslog-host"
+            value={str("host")}
+            placeholder="siem.acme.com"
+            onChange={(e) => update("host", e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ch-syslog-port">{t("form.syslog.port")}</Label>
+          <Input
+            id="ch-syslog-port"
+            data-testid="ch-syslog-port"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            value={typeof port === "number" || typeof port === "string" ? String(port) : ""}
+            placeholder={String(syslogDefaultPort(transport))}
+            onChange={(e) => update("port", e.target.value === "" ? undefined : Number(e.target.value))}
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="ch-syslog-transport">{t("form.syslog.transport")}</Label>
+        <Select
+          value={transport}
+          onValueChange={(v) => onChange(withSyslogTransport(settings, v as SyslogTransport, keyStored))}
+        >
+          <SelectTrigger id="ch-syslog-transport" data-testid="ch-syslog-transport">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="tls" data-testid="ch-syslog-transport-tls">
+              {t("form.syslog.transportTLS")}
+            </SelectItem>
+            <SelectItem value="tcp" data-testid="ch-syslog-transport-tcp">
+              {t("form.syslog.transportTCP")}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {transport === "tcp" && (
+          <p className="flex items-start gap-1 text-xs text-amber-600" data-testid="syslog-cleartext-warning">
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+            {t("form.syslog.cleartextWarning")}
+          </p>
+        )}
+      </div>
+      {transport === "tls" && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-ca">{t("form.syslog.caCertificate")}</Label>
+            <Textarea
+              id="ch-syslog-ca"
+              data-testid="ch-syslog-ca"
+              rows={4}
+              className="font-mono text-xs"
+              value={str("caCertificate")}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              onChange={(e) => update("caCertificate", e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">{t("form.syslog.caCertificateHint")}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-client-cert">{t("form.syslog.clientCertificate")}</Label>
+            <Textarea
+              id="ch-syslog-client-cert"
+              data-testid="ch-syslog-client-cert"
+              rows={4}
+              className="font-mono text-xs"
+              value={str("clientCertificate")}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              onChange={(e) => update("clientCertificate", e.target.value)}
+            />
+          </div>
+          <SecretPanel
+            id="ch-syslog-client-key"
+            label={t("form.syslog.clientKey")}
+            value={str("clientKey")}
+            multiline
+            stored={keyStored}
+            storedLabel={t("form.syslog.clientKeyStored")}
+            onChange={(v) => update("clientKey", v === "" ? undefined : v)}
+          />
+        </>
+      )}
+      <details className="rounded border p-3" data-testid="syslog-advanced">
+        <summary className="cursor-pointer text-sm font-medium" data-testid="syslog-advanced-toggle">
+          {t("form.syslog.advanced")}
+        </summary>
+        <div className="mt-3 space-y-3">
+          {transport === "tls" && (
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-server-name">{t("form.syslog.serverName")}</Label>
+              <Input
+                id="ch-syslog-server-name"
+                data-testid="ch-syslog-server-name"
+                value={str("serverName")}
+                placeholder={str("host") || "siem.acme.com"}
+                onChange={(e) => update("serverName", e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t("form.syslog.serverNameHint")}</p>
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-framing">{t("form.syslog.framing")}</Label>
+            <Select
+              value={str("framing") || "octet-counting"}
+              onValueChange={(v) => update("framing", v)}
+            >
+              <SelectTrigger id="ch-syslog-framing" data-testid="ch-syslog-framing">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="octet-counting">{t("form.syslog.framingOctet")}</SelectItem>
+                <SelectItem value="newline" data-testid="ch-syslog-framing-newline">
+                  {t("form.syslog.framingNewline")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ch-syslog-facility">{t("form.syslog.facility")}</Label>
+            <Select value={facility} onValueChange={(v) => update("facility", v)}>
+              <SelectTrigger id="ch-syslog-facility" data-testid="ch-syslog-facility">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SYSLOG_FACILITIES.map(([name, code]) => (
+                  <SelectItem key={name} value={name}>
+                    {name} ({code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-app-name">{t("form.syslog.appName")}</Label>
+              <Input
+                id="ch-syslog-app-name"
+                data-testid="ch-syslog-app-name"
+                value={str("appName")}
+                placeholder={SYSLOG_DEFAULT_APP_NAME}
+                onChange={(e) => update("appName", e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ch-syslog-hostname">{t("form.syslog.hostname")}</Label>
+              <Input
+                id="ch-syslog-hostname"
+                data-testid="ch-syslog-hostname"
+                value={str("hostname")}
+                onChange={(e) => update("hostname", e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+      </details>
+      <div className="space-y-1">
+        <p className="text-xs font-medium text-muted-foreground">{t("form.syslog.preview")}</p>
+        <pre
+          className="overflow-x-auto whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[11px]"
+          data-testid="syslog-preview"
+        >
+          {preview}
+        </pre>
+      </div>
     </div>
   );
 }
@@ -3287,24 +3507,52 @@ function SecretPanel({
   value,
   onChange,
   testId,
+  multiline,
+  stored,
+  storedLabel,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   testId?: string;
+  /** A textarea (a PEM key) instead of a single-line password input. */
+  multiline?: boolean;
+  /** A value is sealed on the server: show a pill, leave blank to keep it. */
+  stored?: boolean;
+  storedLabel?: string;
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        data-testid={testId ?? id}
-        type="password"
-        autoComplete="new-password"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <div className="flex items-center gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {stored && (
+          <Badge variant="secondary" data-testid={`${testId ?? id}-stored`}>
+            {storedLabel}
+          </Badge>
+        )}
+      </div>
+      {multiline ? (
+        <Textarea
+          id={id}
+          data-testid={testId ?? id}
+          data-secret-input
+          rows={4}
+          className="font-mono text-xs"
+          value={value}
+          placeholder={stored ? "••••••••" : "-----BEGIN PRIVATE KEY-----"}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      ) : (
+        <Input
+          id={id}
+          data-testid={testId ?? id}
+          type="password"
+          autoComplete="new-password"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
     </div>
   );
 }

@@ -50,6 +50,7 @@ func senderSettingKeys() map[models.ConnectionType][]string {
 		models.ConnectionTypeEmail:        {"to", "subject_prefix"},
 		models.ConnectionTypeWebhook:      {"url", "headers", SettingsKeySecretHeaders},
 		models.ConnectionTypeOTLPLogs:     jsonTagNames(otlpLogsSettings{}),
+		models.ConnectionTypeSyslog:       jsonTagNames(syslogSettings{}),
 	}
 }
 
@@ -74,7 +75,7 @@ var mustCover = []models.ConnectionType{
 	models.ConnectionTypeZulip, models.ConnectionTypePushover, models.ConnectionTypePagerduty,
 	models.ConnectionTypeTelegramBot, models.ConnectionTypeTwilio,
 	models.ConnectionTypeKubernetes, models.ConnectionTypeA2A, models.ConnectionTypeMQTT,
-	models.ConnectionTypeOTLPLogs,
+	models.ConnectionTypeOTLPLogs, models.ConnectionTypeSyslog,
 }
 
 func jsonTagNames(v any) []string {
@@ -237,6 +238,9 @@ func TestSettingsDrift_FormParserCoversEveryEditablePanel(t *testing.T) {
 
 	// The webhook header editor (spec 2026-12-16-03 §3) writes both maps.
 	r.Subset(form[models.ConnectionTypeWebhook].all, []string{"headers", SettingsKeySecretHeaders, "url"})
+
+	// The syslog client key is a sealed secret (spec 2026-12-16-06 §1).
+	r.Equal([]string{SyslogKeyClientKey}, form[models.ConnectionTypeSyslog].secrets)
 }
 
 func TestSettingsDrift_FormKeysAreReadBySender(t *testing.T) {

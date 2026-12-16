@@ -285,6 +285,29 @@
       "compressionNone": "Ninguna",
       "serviceName": "Nombre del servicio",
       "serviceNameHint": "El service.name de los registros. Por defecto: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Puerto",
+      "transport": "Transporte",
+      "transportTLS": "TLS (recomendado)",
+      "transportTCP": "TCP sin cifrado",
+      "cleartextWarning": "Sin TLS, los eventos de auditoría viajan en claro por la red. Úsalo solo dentro de una red privada.",
+      "caCertificate": "Certificado de la CA (PEM)",
+      "caCertificateHint": "Déjalo vacío para confiar en las CA del sistema. Si se indica, las sustituye para este destino.",
+      "clientCertificate": "Certificado de cliente (PEM, para TLS mutuo)",
+      "clientKey": "Clave privada del cliente (PEM)",
+      "clientKeyStored": "Guardada, déjalo vacío para conservarla",
+      "advanced": "Avanzado",
+      "serverName": "Nombre del servidor",
+      "serverNameHint": "El nombre verificado en el certificado del receptor. Por defecto: el host.",
+      "framing": "Delimitación",
+      "framingOctet": "Conteo de octetos (RFC 6587, recomendado)",
+      "framingNewline": "Un mensaje por línea",
+      "facility": "Facility",
+      "appName": "Nombre de la aplicación",
+      "hostname": "Nombre de host",
+      "preview": "El receptor recibe líneas como esta"
     }
   },
   "kubernetes": {
@@ -332,7 +355,8 @@
     "msteams-bot": "Bot de Teams bidireccional: alertas, comandos con @mención y actualizaciones agrupadas",
     "freebox": "Supervisar una Freebox de Free (calidad de línea, velocidad de sincronización, estado de red)",
     "a2a": "Pasar los incidentes a un agente de IA que los investiga",
-    "otlp-logs": "Transmitir el registro de auditoría como logs de OpenTelemetry (Grafana, Datadog, Elastic, cualquier Collector)"
+    "otlp-logs": "Transmitir el registro de auditoría como logs de OpenTelemetry (Grafana, Datadog, Elastic, cualquier Collector)",
+    "syslog": "Enviar el registro de auditoría por syslog a un SIEM local (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS y llamadas",

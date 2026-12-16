@@ -23,10 +23,11 @@ vi.mock("@/api/hooks", () => ({
     data: [
       { uid: "conn-1", name: "Acme Slack", type: "slack", enabled: true },
       { uid: "conn-otlp", name: "Acme Collector", type: "otlp-logs", enabled: true },
+      { uid: "conn-syslog", name: "Acme SIEM", type: "syslog", enabled: true },
     ],
     isLoading: false,
   }),
-  canNotify: (type: string) => !["freebox", "kubernetes", "otlp-logs"].includes(type),
+  canNotify: (type: string) => !["freebox", "kubernetes", "otlp-logs", "syslog"].includes(type),
 }));
 
 vi.mock("@/components/notifications/member-coverage", () => ({
@@ -78,5 +79,6 @@ describe("StepTargetRow connection picker", () => {
     );
 
     expect(screen.queryByText("Acme Collector", { exact: false })).toBeNull();
+    expect(screen.queryByText("Acme SIEM", { exact: false })).toBeNull();
   });
 });

@@ -77,6 +77,7 @@ const ALL_TYPES: ConnectionType[] = [
   "webpush",
   "kubernetes",
   "otlp-logs",
+  "syslog",
 ];
 
 function NewIntegrationPage() {

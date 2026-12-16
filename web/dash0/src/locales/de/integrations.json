@@ -285,6 +285,29 @@
       "compressionNone": "Keine",
       "serviceName": "Dienstname",
       "serviceNameHint": "Der service.name der Einträge. Standard: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Port",
+      "transport": "Transport",
+      "transportTLS": "TLS (empfohlen)",
+      "transportTCP": "TCP ohne Verschlüsselung",
+      "cleartextWarning": "Ohne TLS werden Audit-Ereignisse unverschlüsselt übertragen. Nur in einem privaten Netzwerk verwenden.",
+      "caCertificate": "CA-Zertifikat (PEM)",
+      "caCertificateHint": "Leer lassen, um den System-Zertifizierungsstellen zu vertrauen. Wenn gesetzt, ersetzt es diese für dieses Ziel.",
+      "clientCertificate": "Client-Zertifikat (PEM, für mutual TLS)",
+      "clientKey": "Privater Client-Schlüssel (PEM)",
+      "clientKeyStored": "Gespeichert, leer lassen zum Beibehalten",
+      "advanced": "Erweitert",
+      "serverName": "Servername",
+      "serverNameHint": "Der im Zertifikat des Empfängers geprüfte Name. Standard: der Host.",
+      "framing": "Framing",
+      "framingOctet": "Octet Counting (RFC 6587, empfohlen)",
+      "framingNewline": "Eine Nachricht pro Zeile",
+      "facility": "Facility",
+      "appName": "App-Name",
+      "hostname": "Hostname",
+      "preview": "Der Empfänger erhält Zeilen wie diese"
     }
   },
   "kubernetes": {
@@ -332,7 +355,8 @@
     "msteams-bot": "Bidirektionaler Teams-Bot: Alarme, @Mention-Befehle und gebündelte Vorfall-Updates",
     "freebox": "Eine Free-Freebox überwachen (Leitungsqualität, Sync-Rate, Netzwerkstatus)",
     "a2a": "Vorfälle an einen KI-Agenten übergeben, der sie untersucht",
-    "otlp-logs": "Das Audit-Protokoll als OpenTelemetry-Logs streamen (Grafana, Datadog, Elastic, jeder Collector)"
+    "otlp-logs": "Das Audit-Protokoll als OpenTelemetry-Logs streamen (Grafana, Datadog, Elastic, jeder Collector)",
+    "syslog": "Das Audit-Protokoll als Syslog an ein lokales SIEM senden (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS & Anrufe",

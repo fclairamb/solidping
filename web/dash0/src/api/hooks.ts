@@ -6969,7 +6969,8 @@ export type ConnectionType =
   | "twilio"
   | "smsfactor"
   | "a2a"
-  | "otlp-logs";
+  | "otlp-logs"
+  | "syslog";
 
 // Capabilities mirror the backend capability registry
 // (server/internal/db/models/integration.go `CapabilitiesFor`). The two flags
@@ -7011,6 +7012,7 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   smsfactor: NOTIFY,
   a2a: NOTIFY,
   "otlp-logs": AUDIT_ONLY,
+  syslog: AUDIT_ONLY,
 };
 
 /** Whether an integration type can receive notifications (act as a channel). */

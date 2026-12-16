@@ -285,6 +285,29 @@
       "compressionNone": "Без сжатия",
       "serviceName": "Имя сервиса",
       "serviceNameHint": "service.name записей. По умолчанию: solidping-audit."
+    },
+    "syslog": {
+      "host": "Хост",
+      "port": "Порт",
+      "transport": "Транспорт",
+      "transportTLS": "TLS (рекомендуется)",
+      "transportTCP": "TCP без шифрования",
+      "cleartextWarning": "Без TLS события аудита передаются по сети открытым текстом. Используйте только в частной сети.",
+      "caCertificate": "Сертификат CA (PEM)",
+      "caCertificateHint": "Оставьте пустым, чтобы доверять системным корневым сертификатам. Если указан, заменяет их для этого получателя.",
+      "clientCertificate": "Клиентский сертификат (PEM, для взаимного TLS)",
+      "clientKey": "Закрытый ключ клиента (PEM)",
+      "clientKeyStored": "Сохранён, оставьте пустым, чтобы не менять",
+      "advanced": "Дополнительно",
+      "serverName": "Имя сервера",
+      "serverNameHint": "Имя, проверяемое в сертификате получателя. По умолчанию: хост.",
+      "framing": "Разделение сообщений",
+      "framingOctet": "Подсчёт октетов (RFC 6587, рекомендуется)",
+      "framingNewline": "Одно сообщение на строку",
+      "facility": "Facility",
+      "appName": "Имя приложения",
+      "hostname": "Имя хоста",
+      "preview": "Получатель получает строки такого вида"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "Следите за здоровьем реплик нагрузок Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Двусторонний бот Teams: оповещения, команды @упоминания и ветки обновлений инцидентов",
     "a2a": "Передавайте инциденты ИИ-агенту, который их расследует",
-    "otlp-logs": "Передавать журнал аудита как логи OpenTelemetry (Grafana, Datadog, Elastic, любой Collector)"
+    "otlp-logs": "Передавать журнал аудита как логи OpenTelemetry (Grafana, Datadog, Elastic, любой Collector)",
+    "syslog": "Отправлять журнал аудита по syslog в локальную SIEM (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS и голос",

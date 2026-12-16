@@ -21,6 +21,7 @@ import {
   Bot,
   Sparkles,
   ScrollText,
+  ServerCog,
 } from "lucide-react";
 import type { ConnectionType } from "@/api/hooks";
 
@@ -54,6 +55,7 @@ const ICONS: Record<ConnectionType, typeof Webhook> = {
   smsfactor: Smartphone,
   a2a: Sparkles,
   "otlp-logs": ScrollText,
+  syslog: ServerCog,
 };
 
 export function IntegrationIcon({ type, className }: IntegrationIconProps) {
@@ -120,6 +122,8 @@ export function integrationLabel(type: ConnectionType): string {
       return "AI agent (A2A)";
     case "otlp-logs":
       return "OpenTelemetry (OTLP logs)";
+    case "syslog":
+      return "Syslog (TCP / TLS)";
     default:
       return type;
   }

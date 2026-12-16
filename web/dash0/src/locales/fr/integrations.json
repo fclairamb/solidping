@@ -285,6 +285,29 @@
       "compressionNone": "Aucune",
       "serviceName": "Nom du service",
       "serviceNameHint": "Le service.name des enregistrements. Par défaut : solidping-audit."
+    },
+    "syslog": {
+      "host": "Hôte",
+      "port": "Port",
+      "transport": "Transport",
+      "transportTLS": "TLS (recommandé)",
+      "transportTCP": "TCP sans chiffrement",
+      "cleartextWarning": "Sans TLS, les événements d'audit circulent en clair sur le réseau. À réserver à un réseau privé.",
+      "caCertificate": "Certificat de l'autorité (PEM)",
+      "caCertificateHint": "Laisser vide pour faire confiance aux autorités du système. S'il est renseigné, il les remplace pour cette destination.",
+      "clientCertificate": "Certificat client (PEM, pour le TLS mutuel)",
+      "clientKey": "Clé privée du client (PEM)",
+      "clientKeyStored": "Enregistrée, laisser vide pour la garder",
+      "advanced": "Avancé",
+      "serverName": "Nom du serveur",
+      "serverNameHint": "Le nom vérifié dans le certificat du récepteur. Par défaut : l'hôte.",
+      "framing": "Délimitation",
+      "framingOctet": "Comptage d'octets (RFC 6587, recommandé)",
+      "framingNewline": "Un message par ligne",
+      "facility": "Facility",
+      "appName": "Nom de l'application",
+      "hostname": "Nom d'hôte",
+      "preview": "Le récepteur reçoit des lignes comme celle-ci"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "Surveiller la santé des réplicas Kubernetes (Deployments, ReplicaSets)",
     "msteams-bot": "Bot Teams bidirectionnel : alertes, commandes @mention et suivi d'incident groupé",
     "a2a": "Confier les incidents à un agent IA qui enquête",
-    "otlp-logs": "Diffuser le journal d'audit en logs OpenTelemetry (Grafana, Datadog, Elastic, tout Collector)"
+    "otlp-logs": "Diffuser le journal d'audit en logs OpenTelemetry (Grafana, Datadog, Elastic, tout Collector)",
+    "syslog": "Envoyer le journal d'audit en syslog vers un SIEM sur site (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS et appels",

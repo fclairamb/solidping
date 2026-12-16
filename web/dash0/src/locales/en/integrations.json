@@ -285,6 +285,29 @@
       "compressionNone": "None",
       "serviceName": "Service name",
       "serviceNameHint": "The service.name of the records. Default: solidping-audit."
+    },
+    "syslog": {
+      "host": "Host",
+      "port": "Port",
+      "transport": "Transport",
+      "transportTLS": "TLS (recommended)",
+      "transportTCP": "TCP without encryption",
+      "cleartextWarning": "Without TLS, audit events cross the network in clear. Use it only inside a private network.",
+      "caCertificate": "CA certificate (PEM)",
+      "caCertificateHint": "Leave empty to trust the system roots. When set, it replaces them for this destination.",
+      "clientCertificate": "Client certificate (PEM, for mutual TLS)",
+      "clientKey": "Client private key (PEM)",
+      "clientKeyStored": "Stored, leave blank to keep",
+      "advanced": "Advanced",
+      "serverName": "Server name",
+      "serverNameHint": "The name verified in the receiver's certificate. Default: the host.",
+      "framing": "Framing",
+      "framingOctet": "Octet counting (RFC 6587, recommended)",
+      "framingNewline": "One message per line",
+      "facility": "Facility",
+      "appName": "App name",
+      "hostname": "Hostname",
+      "preview": "The receiver gets lines like this one"
     }
   },
   "freebox": {
@@ -351,7 +374,8 @@
     "kubernetes": "Monitor Kubernetes workload replica health (Deployments, ReplicaSets)",
     "msteams-bot": "Two-way Teams bot: alerts, @mention commands and threaded incident updates",
     "a2a": "Hand incidents to an AI agent that investigates them",
-    "otlp-logs": "Stream the audit trail as OpenTelemetry logs (Grafana, Datadog, Elastic, any Collector)"
+    "otlp-logs": "Stream the audit trail as OpenTelemetry logs (Grafana, Datadog, Elastic, any Collector)",
+    "syslog": "Stream the audit trail as syslog to an on-prem SIEM (Wazuh, Graylog, rsyslog, QRadar)"
   },
   "sms": {
     "title": "SMS & voice",
