@@ -58,7 +58,7 @@ func startSyslogListener(t *testing.T, opts listenerOptions) *syslogListener {
 	if opts.tls != nil {
 		ln, err = tls.Listen("tcp", addr, opts.tls)
 	} else {
-		ln, err = net.Listen("tcp", addr)
+		ln, err = (&net.ListenConfig{}).Listen(t.Context(), "tcp", addr)
 	}
 
 	require.NoError(t, err)
@@ -88,7 +88,12 @@ func (l *syslogListener) dropConnections() {
 	}
 }
 
-func (l *syslogListener) port() int { return l.ln.Addr().(*net.TCPAddr).Port }
+func (l *syslogListener) port() int {
+	addr, ok := l.ln.Addr().(*net.TCPAddr)
+	require.True(l.t, ok)
+
+	return addr.Port
+}
 
 func (l *syslogListener) serve() {
 	for {
@@ -127,7 +132,6 @@ func (l *syslogListener) read(conn net.Conn) {
 		if count == 1 && l.reply != "" {
 			_, _ = conn.Write([]byte(l.reply))
 		}
-
 	}
 }
 
@@ -159,7 +163,7 @@ func (l *syslogListener) readFrame(reader *bufio.Reader) (string, error) {
 	return string(buf), nil
 }
 
-func (l *syslogListener) snapshot() (messages []string, accepts int) {
+func (l *syslogListener) snapshot() ([]string, int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -220,7 +224,10 @@ func messageUID(t *testing.T, msg string) string {
 	var decoded map[string]any
 	require.NoError(t, json.Unmarshal([]byte(msg[strings.Index(msg, "{"):]), &decoded))
 
-	return decoded["uid"].(string)
+	uid, ok := decoded["uid"].(string)
+	require.True(t, ok)
+
+	return uid
 }
 
 func messageUIDs(t *testing.T, msgs []string) []string {
@@ -364,7 +371,7 @@ func TestSyslogSinkMutualTLS(t *testing.T) {
 		ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: ca.Pool(),
 	}})
 
-	clientCert, clientKey := ca.Issue(t, testsupport.CertOptions{CommonName: "solidping", Client: true})
+	clientCert, clientKey := ca.Issue(t, &testsupport.CertOptions{CommonName: "solidping", Client: true})
 	settings := models.JSONMap{
 		"host": "127.0.0.1", "port": float64(l.port()), "caCertificate": ca.PEM(),
 		"clientCertificate": clientCert, "clientKey": clientKey,
@@ -552,9 +559,9 @@ func TestValidateSyslogSettings(t *testing.T) {
 	t.Parallel()
 
 	ca := testsupport.NewTestCA(t)
-	cert, key := ca.Issue(t, testsupport.CertOptions{CommonName: "solidping", Client: true})
-	_, otherKey := ca.Issue(t, testsupport.CertOptions{CommonName: "other", Client: true})
-	expired, expiredKey := ca.Issue(t, testsupport.CertOptions{
+	cert, key := ca.Issue(t, &testsupport.CertOptions{CommonName: "solidping", Client: true})
+	_, otherKey := ca.Issue(t, &testsupport.CertOptions{CommonName: "other", Client: true})
+	expired, expiredKey := ca.Issue(t, &testsupport.CertOptions{
 		CommonName: "old", Client: true, NotAfter: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC),
 	})
 	now := time.Now()
@@ -574,25 +581,46 @@ func TestValidateSyslogSettings(t *testing.T) {
 		settings models.JSONMap
 		want     string
 	}{
-		"no host":             {models.JSONMap{}, "host is required"},
-		"host not a string":   {models.JSONMap{"host": 3}, "host must be a string"},
-		"udp":                 {models.JSONMap{"host": "h", "transport": "udp"}, "transport must be tls or tcp"},
-		"port zero":           {models.JSONMap{"host": "h", "port": float64(0)}, "port must be"},
-		"port too big":        {models.JSONMap{"host": "h", "port": float64(65536)}, "port must be"},
-		"port fraction":       {models.JSONMap{"host": "h", "port": 1.5}, "port must be"},
-		"port text":           {models.JSONMap{"host": "h", "port": "abc"}, "port must be"},
-		"port bool":           {models.JSONMap{"host": "h", "port": true}, "port must be"},
-		"tcp with CA":         {models.JSONMap{"host": "h", "transport": "tcp", "caCertificate": ca.PEM()}, "caCertificate is a TLS setting"},
-		"tcp with serverName": {models.JSONMap{"host": "h", "transport": "tcp", "serverName": "x"}, "serverName is a TLS setting"},
-		"bad CA":              {models.JSONMap{"host": "h", "caCertificate": "nope"}, "caCertificate must be a PEM certificate"},
+		"no host":           {models.JSONMap{}, "host is required"},
+		"host not a string": {models.JSONMap{"host": 3}, "host must be a string"},
+		"udp":               {models.JSONMap{"host": "h", "transport": "udp"}, "transport must be tls or tcp"},
+		"port zero":         {models.JSONMap{"host": "h", "port": float64(0)}, "port must be"},
+		"port too big":      {models.JSONMap{"host": "h", "port": float64(65536)}, "port must be"},
+		"port fraction":     {models.JSONMap{"host": "h", "port": 1.5}, "port must be"},
+		"port text":         {models.JSONMap{"host": "h", "port": "abc"}, "port must be"},
+		"port bool":         {models.JSONMap{"host": "h", "port": true}, "port must be"},
+		"tcp with CA": {
+			models.JSONMap{"host": "h", "transport": "tcp", "caCertificate": ca.PEM()},
+			"caCertificate is a TLS setting",
+		},
+		"tcp with serverName": {
+			models.JSONMap{"host": "h", "transport": "tcp", "serverName": "x"},
+			"serverName is a TLS setting",
+		},
+		"bad CA": {
+			models.JSONMap{"host": "h", "caCertificate": "nope"},
+			"caCertificate must be a PEM certificate",
+		},
 		"corrupt CA": {
 			models.JSONMap{"host": "h", "caCertificate": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"},
 			"caCertificate is not a valid certificate",
 		},
-		"key without cert": {models.JSONMap{"host": "h", "clientKey": key}, "clientCertificate is required with clientKey"},
-		"cert without key": {models.JSONMap{"host": "h", "clientCertificate": cert}, "clientKey is required with clientCertificate"},
-		"mismatched key":   {models.JSONMap{"host": "h", "clientCertificate": cert, "clientKey": otherKey}, "clientKey does not match"},
-		"bad client cert":  {models.JSONMap{"host": "h", "clientCertificate": "x", "clientKey": key}, "clientCertificate must be a PEM"},
+		"key without cert": {
+			models.JSONMap{"host": "h", "clientKey": key},
+			"clientCertificate is required with clientKey",
+		},
+		"cert without key": {
+			models.JSONMap{"host": "h", "clientCertificate": cert},
+			"clientKey is required with clientCertificate",
+		},
+		"mismatched key": {
+			models.JSONMap{"host": "h", "clientCertificate": cert, "clientKey": otherKey},
+			"clientKey does not match",
+		},
+		"bad client cert": {
+			models.JSONMap{"host": "h", "clientCertificate": "x", "clientKey": key},
+			"clientCertificate must be a PEM",
+		},
 		"expired cert": {
 			models.JSONMap{"host": "h", "clientCertificate": expired, "clientKey": expiredKey},
 			"clientCertificate expired on 2026-01-02",
@@ -616,7 +644,7 @@ func TestValidateSyslogSettings(t *testing.T) {
 		require.NotContains(t, err.Error(), "PRIVATE KEY", name)
 	}
 
-	require.Equal(t, "", defaultSyslogHostname("::bad"))
+	require.Empty(t, defaultSyslogHostname("::bad"))
 	require.Equal(t, "solidping.acme.test", defaultSyslogHostname("https://solidping.acme.test:4000/x"))
 }
 

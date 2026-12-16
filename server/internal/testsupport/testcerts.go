@@ -85,8 +85,8 @@ func (ca *TestCA) Pool() *x509.CertPool {
 	return pool
 }
 
-// Issue signs a certificate and returns it with its private key, PEM encoded.
-func (ca *TestCA) Issue(t *testing.T, opts CertOptions) (certPEM, keyPEM string) {
+// Issue signs a certificate and returns it, then its private key, PEM encoded.
+func (ca *TestCA) Issue(t *testing.T, opts *CertOptions) (string, string) {
 	t.Helper()
 
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -127,7 +127,7 @@ func (ca *TestCA) Issue(t *testing.T, opts CertOptions) (certPEM, keyPEM string)
 func (ca *TestCA) ServerTLS(t *testing.T) tls.Certificate {
 	t.Helper()
 
-	certPEM, keyPEM := ca.Issue(t, CertOptions{
+	certPEM, keyPEM := ca.Issue(t, &CertOptions{
 		CommonName: "localhost", DNSNames: []string{"localhost"}, IPs: []net.IP{net.IPv4(127, 0, 0, 1)},
 	})
 

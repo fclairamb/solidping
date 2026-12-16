@@ -46,7 +46,7 @@ func syslogLines(t *testing.T, cfg *tls.Config) (int, <-chan string) {
 	if cfg != nil {
 		ln, err = tls.Listen("tcp", "127.0.0.1:0", cfg)
 	} else {
-		ln, err = net.Listen("tcp", "127.0.0.1:0")
+		ln, err = (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	}
 
 	require.NoError(t, err)
@@ -72,7 +72,10 @@ func syslogLines(t *testing.T, cfg *tls.Config) (int, <-chan string) {
 		}
 	}()
 
-	return ln.Addr().(*net.TCPAddr).Port, lines
+	addr, ok := ln.Addr().(*net.TCPAddr)
+	require.True(t, ok)
+
+	return addr.Port, lines
 }
 
 func TestSyslogCreateStreamsByDefaultAndIsNeverADefault(t *testing.T) {
@@ -115,9 +118,9 @@ func TestSyslogSettingsValidation(t *testing.T) {
 
 	env := newStreamEnv(t)
 	ca := testsupport.NewTestCA(t)
-	cert, key := ca.Issue(t, testsupport.CertOptions{CommonName: "solidping", Client: true})
-	_, otherKey := ca.Issue(t, testsupport.CertOptions{CommonName: "other", Client: true})
-	expired, expiredKey := ca.Issue(t, testsupport.CertOptions{
+	cert, key := ca.Issue(t, &testsupport.CertOptions{CommonName: "solidping", Client: true})
+	_, otherKey := ca.Issue(t, &testsupport.CertOptions{CommonName: "other", Client: true})
+	expired, expiredKey := ca.Issue(t, &testsupport.CertOptions{
 		CommonName: "old", Client: true, NotAfter: time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC),
 	})
 
@@ -125,20 +128,32 @@ func TestSyslogSettingsValidation(t *testing.T) {
 		settings map[string]any
 		field    string
 	}{
-		"no host":            {map[string]any{}, "host"},
-		"udp":                {map[string]any{"host": "h.acme.test", "transport": "udp"}, "transport"},
-		"bad port":           {map[string]any{"host": "h.acme.test", "port": 70000}, "port"},
-		"tcp with TLS field": {map[string]any{"host": "h.acme.test", "transport": "tcp", "caCertificate": ca.PEM()}, "caCertificate"},
-		"bad CA":             {map[string]any{"host": "h.acme.test", "caCertificate": "nope"}, "caCertificate"},
-		"key without cert":   {map[string]any{"host": "h.acme.test", "clientKey": key}, "clientCertificate"},
-		"cert without key":   {map[string]any{"host": "h.acme.test", "clientCertificate": cert}, "clientKey"},
-		"mismatched key":     {map[string]any{"host": "h.acme.test", "clientCertificate": cert, "clientKey": otherKey}, "clientKey"},
-		"expired":            {map[string]any{"host": "h.acme.test", "clientCertificate": expired, "clientKey": expiredKey}, "expired on 2026-03-04"},
-		"framing":            {map[string]any{"host": "h.acme.test", "framing": "cr"}, "framing"},
-		"facility":           {map[string]any{"host": "h.acme.test", "facility": 24}, "facility"},
-		"app name":           {map[string]any{"host": "h.acme.test", "appName": strings.Repeat("a", 49)}, "appName"},
-		"hostname":           {map[string]any{"host": "h.acme.test", "hostname": "a b"}, "hostname"},
-		"skip verify":        {map[string]any{"host": "h.acme.test", "transport": "tcp", "serverName": "x"}, "serverName"},
+		"no host":  {map[string]any{}, "host"},
+		"udp":      {map[string]any{"host": "h.acme.test", "transport": "udp"}, "transport"},
+		"bad port": {map[string]any{"host": "h.acme.test", "port": 70000}, "port"},
+		"tcp with TLS field": {
+			map[string]any{"host": "h.acme.test", "transport": "tcp", "caCertificate": ca.PEM()},
+			"caCertificate",
+		},
+		"bad CA":           {map[string]any{"host": "h.acme.test", "caCertificate": "nope"}, "caCertificate"},
+		"key without cert": {map[string]any{"host": "h.acme.test", "clientKey": key}, "clientCertificate"},
+		"cert without key": {map[string]any{"host": "h.acme.test", "clientCertificate": cert}, "clientKey"},
+		"mismatched key": {
+			map[string]any{"host": "h.acme.test", "clientCertificate": cert, "clientKey": otherKey},
+			"clientKey",
+		},
+		"expired": {
+			map[string]any{"host": "h.acme.test", "clientCertificate": expired, "clientKey": expiredKey},
+			"expired on 2026-03-04",
+		},
+		"framing":  {map[string]any{"host": "h.acme.test", "framing": "cr"}, "framing"},
+		"facility": {map[string]any{"host": "h.acme.test", "facility": 24}, "facility"},
+		"app name": {map[string]any{"host": "h.acme.test", "appName": strings.Repeat("a", 49)}, "appName"},
+		"hostname": {map[string]any{"host": "h.acme.test", "hostname": "a b"}, "hostname"},
+		"skip verify": {
+			map[string]any{"host": "h.acme.test", "transport": "tcp", "serverName": "x"},
+			"serverName",
+		},
 	}
 
 	for name, tc := range refused {
@@ -175,7 +190,7 @@ func TestSyslogClientKeyIsSealedAndTheTestEventUsesIt(t *testing.T) {
 	ctx := t.Context()
 
 	ca := testsupport.NewTestCA(t)
-	cert, key := ca.Issue(t, testsupport.CertOptions{CommonName: "solidping", Client: true})
+	cert, key := ca.Issue(t, &testsupport.CertOptions{CommonName: "solidping", Client: true})
 	port, lines := syslogLines(t, &tls.Config{
 		Certificates: []tls.Certificate{ca.ServerTLS(t)}, MinVersion: tls.VersionTLS12,
 		ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: ca.Pool(),

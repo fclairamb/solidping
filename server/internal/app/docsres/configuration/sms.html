@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="docs-wrapper plugin-docs plugin-id-default docs-version-current docs-doc-page docs-doc-id-configuration/sms" data-has-hydrated="false">
+<head>
+<meta charset="UTF-8">
+<meta name="generator" content="Docusaurus v3.10.2">
+<title data-rh="true">SMS &amp; Voice | SolidPing Docs</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://solidping.io/docs/img/social-card.jpg"><meta data-rh="true" name="twitter:image" content="https://solidping.io/docs/img/social-card.jpg"><meta data-rh="true" property="og:url" content="https://solidping.io/docs/configuration/sms"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" property="og:site_name" content="SolidPing"><meta data-rh="true" property="og:image:width" content="1200"><meta data-rh="true" property="og:image:height" content="630"><meta data-rh="true" name="theme-color" content="#0a1731"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="SMS &amp; Voice | SolidPing Docs"><meta data-rh="true" name="description" content="SolidPing pages on-call engineers over SMS and voice calls. These are"><meta data-rh="true" property="og:description" content="SolidPing pages on-call engineers over SMS and voice calls. These are"><link data-rh="true" rel="icon" href="/docs/img/favicon.ico"><link data-rh="true" rel="canonical" href="https://solidping.io/docs/configuration/sms"><link data-rh="true" rel="alternate" href="https://solidping.io/docs/configuration/sms" hreflang="en"><link data-rh="true" rel="alternate" href="https://solidping.io/docs/configuration/sms" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Configuration","item":"https://solidping.io/docs/configuration/"},{"@type":"ListItem","position":2,"name":"SMS & Voice","item":"https://solidping.io/docs/configuration/sms"}]}</script><link rel="stylesheet" href="/docs/assets/css/styles.1662a57b.css">
+<script src="/docs/assets/js/runtime~main.54845956.js" defer="defer"></script>
+<script src="/docs/assets/js/main.5993ecb3.js" defer="defer"></script>
+</head>
+<body>
+<svg style="display: none;"><defs>
+<symbol id="theme-svg-external-link" viewBox="0 0 24 24"><path fill="currentColor" d="M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z"/></symbol>
+</defs></svg>
+<script>!function(){var t=function(){try{return new URLSearchParams(window.location.search).get("docusaurus-theme")}catch(t){}}()||function(){try{return window.localStorage.getItem("theme")}catch(t){}}();document.documentElement.setAttribute("data-theme",t||(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")),document.documentElement.setAttribute("data-theme-choice",t||"system")}(),function(){try{const c=new URLSearchParams(window.location.search).entries();for(var[t,e]of c)if(t.startsWith("docusaurus-data-")){var a=t.replace("docusaurus-data-","data-");document.documentElement.setAttribute(a,e)}}catch(t){}}()</script><div id="__docusaurus"><link rel="preload" as="image" href="/docs/img/logo.png"><div role="region" aria-label="Skip to main content"><a class="skipToContent_fXgn" href="#__docusaurus_skipToContent_fallback">Skip to main content</a></div><nav aria-label="Main" class="theme-layout-navbar navbar navbar--fixed-top"><div class="navbar__inner"><div class="theme-layout-navbar-left navbar__items"><button aria-label="Toggle navigation bar" aria-expanded="false" class="navbar__toggle clean-btn" type="button"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"></path></svg></button><a class="navbar__brand" href="/docs/"><div class="navbar__logo"><img src="/docs/img/logo.png" alt="SolidPing" class="themedComponent_mlkZ themedComponent--light_NVdE" height="26" width="26"><img src="/docs/img/logo.png" alt="SolidPing" class="themedComponent_mlkZ themedComponent--dark_xIcU" height="26" width="26"></div><b class="navbar__title text--truncate">SolidPing</b></a><a aria-current="page" class="navbar__item navbar__link navbar__link--active" href="/docs/intro">Guides</a><a class="navbar__item navbar__link" href="/docs/api">API</a><a class="navbar__item navbar__link" href="/docs/changelog">Changelog</a></div><div class="theme-layout-navbar-right navbar__items navbar__items--right"><div class="navbarSearchContainer_Bca1"><div class="navbar__search searchBarContainer_NW3z" dir="ltr"><svg aria-hidden="true" class="searchIcon_T3tP" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" d="M6.02945 10.20327a4.17382 4.17382 0 1 1 4.17382-4.17382 4.15609 4.15609 0 0 1-4.17382 4.17382Zm9.69195 4.2199-4.8225-4.82338A5.88021 5.88021 0 0 0 12.058 6.02856 6.00467 6.00467 0 1 0 9.59979 10.8989l4.82338 4.82338a.89729.89729 0 0 0 1.29912 0 .89749.89749 0 0 0-.00087-1.29909Z"></path></svg><input placeholder="Search" aria-label="Search" class="navbar__search-input searchInput_YFbd" value=""><div class="loadingRing_RJI3 searchBarLoadingRing_YnHq"><div></div><div></div><div></div><div></div></div></div></div><a href="https://www.solidping.io" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-site-link">solidping.io<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><a href="https://github.com/fclairamb/solidping" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-github-link" aria-label="SolidPing on GitHub">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><a href="https://solidping.io/" target="_blank" rel="noopener noreferrer" class="navbar__item navbar__link navbar-cta">Start free<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a><div class="toggle_vylO colorModeToggle_DEke"><button class="clean-btn toggleButton_gllP toggleButtonDisabled_aARS" type="button" disabled="" title="system mode" aria-label="Switch between dark and light mode (currently system mode)"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP lightToggleIcon_pyhR"><path fill="currentColor" d="M12,9c1.65,0,3,1.35,3,3s-1.35,3-3,3s-3-1.35-3-3S10.35,9,12,9 M12,7c-2.76,0-5,2.24-5,5s2.24,5,5,5s5-2.24,5-5 S14.76,7,12,7L12,7z M2,13l2,0c0.55,0,1-0.45,1-1s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S1.45,13,2,13z M20,13l2,0c0.55,0,1-0.45,1-1 s-0.45-1-1-1l-2,0c-0.55,0-1,0.45-1,1S19.45,13,20,13z M11,2v2c0,0.55,0.45,1,1,1s1-0.45,1-1V2c0-0.55-0.45-1-1-1S11,1.45,11,2z M11,20v2c0,0.55,0.45,1,1,1s1-0.45,1-1v-2c0-0.55-0.45-1-1-1C11.45,19,11,19.45,11,20z M5.99,4.58c-0.39-0.39-1.03-0.39-1.41,0 c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0s0.39-1.03,0-1.41L5.99,4.58z M18.36,16.95 c-0.39-0.39-1.03-0.39-1.41,0c-0.39,0.39-0.39,1.03,0,1.41l1.06,1.06c0.39,0.39,1.03,0.39,1.41,0c0.39-0.39,0.39-1.03,0-1.41 L18.36,16.95z M19.42,5.99c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06c-0.39,0.39-0.39,1.03,0,1.41 s1.03,0.39,1.41,0L19.42,5.99z M7.05,18.36c0.39-0.39,0.39-1.03,0-1.41c-0.39-0.39-1.03-0.39-1.41,0l-1.06,1.06 c-0.39,0.39-0.39,1.03,0,1.41s1.03,0.39,1.41,0L7.05,18.36z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP darkToggleIcon_wfgR"><path fill="currentColor" d="M9.37,5.51C9.19,6.15,9.1,6.82,9.1,7.5c0,4.08,3.32,7.4,7.4,7.4c0.68,0,1.35-0.09,1.99-0.27C17.45,17.19,14.93,19,12,19 c-3.86,0-7-3.14-7-7C5,9.07,6.81,6.55,9.37,5.51z M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9s9-4.03,9-9c0-0.46-0.04-0.92-0.1-1.36 c-0.98,1.37-2.58,2.26-4.4,2.26c-2.98,0-5.4-2.42-5.4-5.4c0-1.81,0.89-3.42,2.26-4.4C12.92,3.04,12.46,3,12,3L12,3z"></path></svg><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" class="toggleIcon_g3eP systemToggleIcon_QzmC"><path fill="currentColor" d="m12 21c4.971 0 9-4.029 9-9s-4.029-9-9-9-9 4.029-9 9 4.029 9 9 9zm4.95-13.95c1.313 1.313 2.05 3.093 2.05 4.95s-0.738 3.637-2.05 4.95c-1.313 1.313-3.093 2.05-4.95 2.05v-14c1.857 0 3.637 0.737 4.95 2.05z"></path></svg></button></div></div></div><div role="presentation" class="navbar-sidebar__backdrop"></div></nav><div id="__docusaurus_skipToContent_fallback" class="theme-layout-main main-wrapper mainWrapper_z2l0"><div class="docsWrapper_hBAB"><button aria-label="Scroll back to top" class="clean-btn theme-back-to-top-button backToTopButton_sjWU" type="button"></button><div class="docRoot_UBD9"><aside class="theme-doc-sidebar-container docSidebarContainer_YfHR"><div class="sidebarViewport_aRkj"><div class="sidebar_njMd"><nav aria-label="Docs sidebar" class="menu thin-scrollbar menu_SIkG"><ul class="theme-doc-sidebar-menu menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/intro"><span class="linkLabel_WmDU">Introduction</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/category/installation"><span class="categoryLinkLabel_W154">Installation</span></a><button aria-label="Expand sidebar category &#x27;Installation&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/tour"><span class="linkLabel_WmDU">Tour</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist menu__link--active" href="/docs/configuration"><span class="categoryLinkLabel_W154">Configuration</span></a><button aria-label="Collapse sidebar category &#x27;Configuration&#x27;" aria-expanded="true" type="button" class="clean-btn menu__caret"></button></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/database"><span class="linkLabel_WmDU">Database</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/notifications"><span class="linkLabel_WmDU">Notifications</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/authentication"><span class="linkLabel_WmDU">Authentication</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/security"><span class="linkLabel_WmDU">Security &amp; Encryption</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/security-headers"><span class="linkLabel_WmDU">Security Headers</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/egress-policy"><span class="linkLabel_WmDU">Egress Policy</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/outbound-proxy"><span class="linkLabel_WmDU">Outbound HTTP Proxy</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/analytics"><span class="linkLabel_WmDU">Product Analytics</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/usage-ping"><span class="linkLabel_WmDU">Usage Ping</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/data-retention"><span class="linkLabel_WmDU">Data Retention</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/worker-sizing"><span class="linkLabel_WmDU">Worker Sizing</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/whatsapp"><span class="linkLabel_WmDU">WhatsApp</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link menu__link--active" aria-current="page" tabindex="0" href="/docs/configuration/sms"><span class="linkLabel_WmDU">SMS &amp; Voice</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/telegram"><span class="linkLabel_WmDU">Telegram</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/file-storage"><span class="linkLabel_WmDU">File Storage</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/result-archive"><span class="linkLabel_WmDU">Result Archive</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/configuration/operator-notifications"><span class="linkLabel_WmDU">Operator Notifications</span></a></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/category/features"><span class="categoryLinkLabel_W154">Features</span></a><button aria-label="Expand sidebar category &#x27;Features&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/category/guides"><span class="categoryLinkLabel_W154">Guides</span></a><button aria-label="Expand sidebar category &#x27;Guides&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/cli"><span class="linkLabel_WmDU">CLI Client</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/terraform"><span class="linkLabel_WmDU">Terraform / OpenTofu</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/ansible"><span class="linkLabel_WmDU">Ansible</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/pricing"><span class="linkLabel_WmDU">Pricing Philosophy</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/sdks"><span class="categoryLinkLabel_W154">SDKs</span></a><button aria-label="Collapse sidebar category &#x27;SDKs&#x27;" aria-expanded="true" type="button" class="clean-btn menu__caret"></button></div><ul class="menu__list"><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/python"><span class="linkLabel_WmDU">Python</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/typescript"><span class="linkLabel_WmDU">TypeScript</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/php"><span class="linkLabel_WmDU">PHP</span></a></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-2 menu__list-item"><a class="menu__link" tabindex="0" href="/docs/go"><span class="linkLabel_WmDU">Go</span></a></li></ul></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/category/internal"><span class="categoryLinkLabel_W154">Internal</span></a><button aria-label="Expand sidebar category &#x27;Internal&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li><li class="theme-doc-sidebar-item-link theme-doc-sidebar-item-link-level-1 menu__list-item"><a class="menu__link" href="/docs/changelog"><span class="linkLabel_WmDU">Changelog</span></a></li><li class="theme-doc-sidebar-item-category theme-doc-sidebar-item-category-level-1 menu__list-item menu__list-item--collapsed"><div class="menu__list-item-collapsible"><a class="categoryLink_byQd menu__link menu__link--sublist" href="/docs/api"><span class="categoryLinkLabel_W154">API Reference</span></a><button aria-label="Expand sidebar category &#x27;API Reference&#x27;" aria-expanded="false" type="button" class="clean-btn menu__caret"></button></div></li></ul></nav></div></div></aside><main class="docMainContainer_TBSr"><div class="container padding-top--md padding-bottom--lg"><div class="row"><div class="col docItemCol_xLCN"><div class="docItemContainer_jfFK"><article><nav class="theme-doc-breadcrumbs breadcrumbsContainer_Z_bl" aria-label="Breadcrumbs"><ul class="breadcrumbs"><li class="breadcrumbs__item"><a aria-label="Home page" class="breadcrumbs__link" href="/docs/"><svg viewBox="0 0 24 24" class="breadcrumbHomeIcon_YNFT"><path d="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z" fill="currentColor"></path></svg></a></li><li class="breadcrumbs__item"><a class="breadcrumbs__link" href="/docs/configuration"><span>Configuration</span></a></li><li class="breadcrumbs__item breadcrumbs__item--active"><span class="breadcrumbs__link">SMS &amp; Voice</span></li></ul></nav><div class="tocCollapsible_ETCw theme-doc-toc-mobile tocMobile_ITEo"><button type="button" class="clean-btn tocCollapsibleButton_TO0P">On this page</button></div><div class="theme-doc-markdown markdown"><div class="row"><div class="col col--12 markdown"><header><h1>SMS &amp; Voice Alerts</h1></header>
+<p>SolidPing pages on-call engineers over <strong>SMS</strong> and <strong>voice calls</strong>. These are
+the two channels that reliably wake someone at 3 a.m., and a voice call can be
+<strong>acknowledged from the phone keypad</strong> without unlocking the screen.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-two-modes">The two modes<a href="#the-two-modes" class="hash-link" aria-label="Direct link to The two modes" title="Direct link to The two modes" translate="no">​</a></h2>
+<p>An organization gets SMS in one of two ways, and it does <strong>not</strong> have to choose
+— the first is the default and needs no setup at all.</p>
+<div class="sp-table"><table><thead><tr><th>Mode</th><th>Who configures it</th><th>Who pays</th><th>Sender</th></tr></thead><tbody><tr><td><strong>Server-provided</strong> (default)</td><td>The operator, once, with <code>SP_SMS_*</code> environment variables</td><td>The instance</td><td>One instance-wide sender</td></tr><tr><td><strong>Bring your own</strong> (override)</td><td>The organization, as a Twilio or SMS Factor integration</td><td>The organization, directly to its provider</td><td>The organization&#x27;s own number or sender</td></tr></tbody></table></div>
+<p>Resolution is <strong>per organization and per capability</strong>:</p>
+<ul>
+<li class="">An organization with its own Twilio integration sends through it — SMS <em>and</em>
+voice, since one Twilio account covers both. It never touches the instance
+credentials.</li>
+<li class="">An organization with no Twilio integration but an enabled <strong>SMS Factor</strong>
+integration sends its SMS through it. SMS Factor has no voice, so calls
+still use the instance-level voice provider (or are unavailable).</li>
+<li class="">An organization without one falls back to the instance-level provider.</li>
+<li class="">Deleting the organization&#x27;s integration drops it back to the server-provided
+mode on the next send — or to &quot;SMS unavailable&quot; if the instance has no SMS
+configured. <strong>No organization is ever left resolving to nothing.</strong></li>
+</ul>
+<p>SMS and voice are resolved <strong>independently</strong>, because the providers differ:
+OVHcloud and SMS Factor sell SMS but have no voice API. An instance can therefore run OVH for
+SMS and Twilio for voice at the same time, which is the configuration we expect
+most deployments to want.</p>
+<p>The organization&#x27;s <strong>effective</strong> mode is shown on its <strong>Integrations</strong> page.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="how-an-alert-reaches-a-phone">How an alert reaches a phone<a href="#how-an-alert-reaches-a-phone" class="hash-link" aria-label="Direct link to How an alert reaches a phone" title="Direct link to How an alert reaches a phone" translate="no">​</a></h2>
+<p>There are two independent ways an alert reaches a phone:</p>
+<ul>
+<li class=""><strong>Per-user phone contacts.</strong> A user adds their own number under
+<strong>Account → Notifications</strong> and completes a 6-digit code round-trip. Severity
+channel tokens <code>sms</code> and <code>voice</code> then route escalation steps to that verified
+number. This is the paging path.</li>
+<li class=""><strong>A shared destination channel.</strong> The connection&#x27;s <code>to_numbers</code> list receives
+the same broadcast notifications as any other channel (per-check
+subscriptions, escalation <code>connection</code> targets, the <strong>Test</strong> button). Useful
+for a team phone or a NOC handset, and it needs no per-user verification.</li>
+</ul>
+<p>Delivery status flows back in both modes for Twilio and OVH, so the
+notification history shows the provider&#x27;s own delivered / pending / failed
+state — see <a href="#delivery-receipts" class="">Delivery receipts</a>. SMS Factor sends report
+no delivery receipts.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="server-provided-mode">Server-provided mode<a href="#server-provided-mode" class="hash-link" aria-label="Direct link to Server-provided mode" title="Direct link to Server-provided mode" translate="no">​</a></h2>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="choosing-a-provider">Choosing a provider<a href="#choosing-a-provider" class="hash-link" aria-label="Direct link to Choosing a provider" title="Direct link to Choosing a provider" translate="no">​</a></h3>
+<div class="sp-table"><table><thead><tr><th></th><th>Twilio</th><th>OVHcloud</th><th>SMS Factor</th></tr></thead><tbody><tr><td>SMS</td><td>yes</td><td>yes</td><td>yes</td></tr><tr><td>Voice</td><td>yes</td><td><strong>no</strong></td><td><strong>no</strong></td></tr><tr><td>Indicative price to France</td><td>~$0.0798 / SMS</td><td>~0,054–0,060 € HT / SMS</td><td>see SMS Factor&#x27;s price list</td></tr><tr><td>Delivery receipts</td><td>per-message callback</td><td>one service-level callback</td><td><strong>none</strong></td></tr><tr><td>Acknowledge by SMS reply</td><td>yes</td><td>no</td><td>no</td></tr><tr><td>Bring-your-own per organization</td><td>yes</td><td>no</td><td>yes</td></tr></tbody></table></div>
+<p>OVH and SMS Factor are cheaper for European traffic; Twilio is the only option
+for voice and for ack-by-SMS-reply. Running one of them for SMS and Twilio for
+voice is normal.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="common-settings">Common settings<a href="#common-settings" class="hash-link" aria-label="Direct link to Common settings" title="Direct link to Common settings" translate="no">​</a></h3>
+<div class="sp-table"><table><thead><tr><th>Variable</th><th>Default</th><th>Notes</th></tr></thead><tbody><tr><td><code>SP_SMS_ENABLED</code></td><td><code>false</code></td><td>Kill switch. It only ever turns the feature <strong>off</strong> — credentials are still required to turn it on.</td></tr><tr><td><code>SP_SMS_PROVIDER</code></td><td><code>twilio</code></td><td><code>twilio</code>, <code>ovh</code> or <code>smsfactor</code>.</td></tr><tr><td><code>SP_SMS_SENDER</code></td><td>—</td><td>The instance-wide sender: an E.164 number for Twilio, a registered alphanumeric sender or short number for OVH, a registered alphanumeric sender for SMS Factor (optional there).</td></tr><tr><td><code>SP_SMS_GLOBAL_RUNAWAY_PER_HOUR</code></td><td><code>500</code></td><td>Instance-wide hourly cap — see <a href="#spend-protection" class="">Spend protection</a>. Negative disables it.</td></tr><tr><td><code>SP_SMS_ALLOWED_COUNTRIES</code></td><td><em>(empty = all)</em></td><td>Comma-separated E.164 country calling codes, e.g. <code>33,1,44</code>. Repeated refusals flag the organization, see <a href="#verification-code-probing" class="">Verification-code probing</a>.</td></tr></tbody></table></div>
+<p>There is deliberately <strong>no per-organization sender</strong> on this path: the shared
+credentials send under one sender for every organization. An organization that
+needs its own branding uses the bring-your-own integration instead.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="twilio-as-the-instance-provider">Twilio as the instance provider<a href="#twilio-as-the-instance-provider" class="hash-link" aria-label="Direct link to Twilio as the instance provider" title="Direct link to Twilio as the instance provider" translate="no">​</a></h3>
+<div class="sp-table"><table><thead><tr><th>Variable</th><th>Notes</th></tr></thead><tbody><tr><td><code>SP_SMS_TWILIO_ACCOUNT_SID</code></td><td>The <code>AC…</code> account identifier.</td></tr><tr><td><code>SP_SMS_TWILIO_AUTH_TOKEN</code></td><td><strong>Secret.</strong> Environment/SSM only — never logged, never returned by any API.</td></tr><tr><td><code>SP_SMS_TWILIO_REGION</code></td><td><code>us1</code> (default), <code>ie1</code>, <code>au1</code>… See <a href="#region" class="">Region</a>.</td></tr><tr><td><code>SP_SMS_TWILIO_MESSAGING_SERVICE_SID</code></td><td>Send through a Messaging Service (<code>MG…</code>) instead of <code>SP_SMS_SENDER</code>.</td></tr><tr><td><code>SP_SMS_TWILIO_BASE_URL</code></td><td>Overrides the API base. For an egress proxy, and for pointing tests at a fake API with no code path differing.</td></tr></tbody></table></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="ovhcloud-as-the-instance-provider">OVHcloud as the instance provider<a href="#ovhcloud-as-the-instance-provider" class="hash-link" aria-label="Direct link to OVHcloud as the instance provider" title="Direct link to OVHcloud as the instance provider" translate="no">​</a></h3>
+<p>Create an application at <a href="https://eu.api.ovh.com/createToken" target="_blank" rel="noopener noreferrer" class="">eu.api.ovh.com/createToken</a>
+with <code>GET</code>/<code>POST</code>/<code>PUT</code> rights on <code>/sms/*</code>.</p>
+<div class="sp-table"><table><thead><tr><th>Variable</th><th>Notes</th></tr></thead><tbody><tr><td><code>SP_SMS_OVH_ENDPOINT</code></td><td><code>ovh-eu</code> (default), <code>ovh-ca</code> or <code>ovh-us</code>.</td></tr><tr><td><code>SP_SMS_OVH_APPLICATION_KEY</code></td><td>The application key.</td></tr><tr><td><code>SP_SMS_OVH_APPLICATION_SECRET</code></td><td><strong>Secret.</strong></td></tr><tr><td><code>SP_SMS_OVH_CONSUMER_KEY</code></td><td><strong>Secret.</strong></td></tr><tr><td><code>SP_SMS_OVH_SERVICE_NAME</code></td><td>The SMS account, <code>sms-xxxxx-1</code>.</td></tr><tr><td><code>SP_SMS_OVH_BASE_URL</code></td><td>Overrides the endpoint-derived API base (proxy / tests).</td></tr><tr><td><code>SP_SMS_OVH_DLR_TOKEN</code></td><td>The delivery-receipt path secret. Optional — one is derived from the JWT secret when unset, with no configuration needed. At each boot SolidPing registers <code>{SP_BASE_URL}/api/v1/integrations/ovhsms/dlr/{token}</code> as the account&#x27;s <code>callBack</code>, which needs a public <code>SP_BASE_URL</code> (nothing is registered while it is the <code>localhost</code> default). To set <code>callBack</code> by hand in the OVH panel instead, set this variable so you know the token.</td></tr></tbody></table></div>
+<p>Two OVH specifics worth knowing before you debug the wrong thing:</p>
+<ul>
+<li class=""><strong>Clock skew is an auth failure.</strong> OVH signs requests against <em>its own</em>
+clock. SolidPing fetches <code>/auth/time</code> once at startup and keeps the delta, so
+a pod a few seconds off still authenticates. If you see hard <code>403</code>s with
+credentials you are sure of, check that <code>/auth/time</code> is reachable.</li>
+<li class=""><strong><code>noStopClause</code> is always sent.</strong> Without it OVH appends a &quot;STOP&quot; clause
+that consumes characters — possibly pushing the message into a second billed
+segment — and is legally reserved for marketing, which transactional alerting
+is not.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="sms-factor-as-the-instance-provider">SMS Factor as the instance provider<a href="#sms-factor-as-the-instance-provider" class="hash-link" aria-label="Direct link to SMS Factor as the instance provider" title="Direct link to SMS Factor as the instance provider" translate="no">​</a></h3>
+<p>Create an API token at
+<a href="https://my.smsfactor.com/developers/api-tokens" target="_blank" rel="noopener noreferrer" class="">my.smsfactor.com/developers/api-tokens</a>.</p>
+<div class="sp-table"><table><thead><tr><th>Variable</th><th>Notes</th></tr></thead><tbody><tr><td><code>SP_SMS_SMSFACTOR_TOKEN</code></td><td><strong>Secret.</strong> The API token. Required.</td></tr><tr><td><code>SP_SMS_SMSFACTOR_BASE_URL</code></td><td>Overrides <code>https://api.smsfactor.com</code> (proxy / tests).</td></tr></tbody></table></div>
+<p><code>SP_SMS_SENDER</code> is the SMS Factor sender name. It is optional: when empty, SMS
+Factor sends under its default sender. When set, it must be 1 to 11 letters,
+digits or spaces (SolidPing refuses to start otherwise), and the sender must
+first be registered and approved on your SMS Factor account.</p>
+<p>SMS Factor specifics:</p>
+<ul>
+<li class="">Messages go out with <code>pushtype: alert</code> (transactional), never as marketing.</li>
+<li class=""><strong>No delivery receipts.</strong> The send request carries no per-message callback
+and SolidPing has no SMS Factor receipt endpoint, so the notification history
+shows the send as accepted and nothing more.</li>
+<li class=""><strong>Duplicate filter.</strong> SMS Factor drops an identical message sent to the same
+number within an hour. A send where every number was filtered (invalid,
+blacklisted, duplicate, flood, country limit) is reported as a failure with
+the counters SMS Factor returned.</li>
+<li class="">A campaign held <strong>under moderation</strong> still goes out: SolidPing treats it as
+accepted and never retries it.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="voice-twilio-only">Voice (Twilio only)<a href="#voice-twilio-only" class="hash-link" aria-label="Direct link to Voice (Twilio only)" title="Direct link to Voice (Twilio only)" translate="no">​</a></h3>
+<p>Voice has its own independent block, so turning off SMS never silences the
+calls:</p>
+<div class="sp-table"><table><thead><tr><th>Variable</th><th>Notes</th></tr></thead><tbody><tr><td><code>SP_VOICE_ENABLED</code></td><td>Kill switch.</td></tr><tr><td><code>SP_VOICE_FROM_NUMBER</code></td><td>E.164 caller ID.</td></tr><tr><td><code>SP_VOICE_TWILIO_ACCOUNT_SID</code> / <code>SP_VOICE_TWILIO_AUTH_TOKEN</code></td><td>Credentials. The token is a <strong>secret</strong>.</td></tr><tr><td><code>SP_VOICE_TWILIO_REGION</code></td><td>See <a href="#region" class="">Region</a>.</td></tr><tr><td><code>SP_VOICE_TWILIO_BASE_URL</code></td><td>Proxy / test override.</td></tr></tbody></table></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="sender-id-rules">Sender ID rules<a href="#sender-id-rules" class="hash-link" aria-label="Direct link to Sender ID rules" title="Direct link to Sender ID rules" translate="no">​</a></h3>
+<p>A sender is not free text. Since the <strong>AF2M charter of March 2026</strong>, an
+alphanumeric sender ID used for French traffic must:</p>
+<ul>
+<li class="">use the <strong>Latin alphabet and digits only</strong> — no accents, punctuation,
+emoji or other special characters;</li>
+<li class=""><strong>not resemble a phone number</strong> (no all-digit or number-like sender);</li>
+<li class=""><strong>correspond to a registered brand</strong> — the sender must identify the actual
+sending organization, and operators reject senders that impersonate one.</li>
+</ul>
+<p>Other countries have their own rules (some forbid alphanumeric senders
+outright, some require pre-registration). Your provider&#x27;s country guidelines
+are the authority.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="delivery-receipts">Delivery receipts<a href="#delivery-receipts" class="hash-link" aria-label="Direct link to Delivery receipts" title="Direct link to Delivery receipts" translate="no">​</a></h3>
+<ul>
+<li class="">
+<p><strong>Twilio</strong> receives a per-message <code>StatusCallback</code>, signed and validated with
+the account auth token.</p>
+</li>
+<li class="">
+<p><strong>SMS Factor</strong>: none. The send request carries no callback, so an SMS Factor
+send stays at &quot;sent&quot; in the timeline.</p>
+</li>
+<li class="">
+<p><strong>OVH</strong> has <strong>no per-job callback field</strong> — the callback URL is a
+service-level setting on the SMS account, and OVH does not sign it. SolidPing
+therefore registers
+<code>/api/v1/integrations/ovhsms/dlr/&lt;token&gt;</code> at startup and authenticates the
+endpoint <strong>by construction</strong>: the token is compared in constant time, an
+unknown token gets a bare <code>404</code>, and every payload field is treated as
+untrusted input. The handler is idempotent, because OVH retries.</p>
+<p>If startup registration fails (read-only credentials, for instance), set the
+same URL as the account&#x27;s callback in the OVH control panel.</p>
+</li>
+</ul>
+<p>For Twilio and OVH, the notification timeline renders the same delivered /
+pending / failed states.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="bring-your-own-mode-per-organization-twilio-or-sms-factor">Bring-your-own mode (per-organization Twilio or SMS Factor)<a href="#bring-your-own-mode-per-organization-twilio-or-sms-factor" class="hash-link" aria-label="Direct link to Bring-your-own mode (per-organization Twilio or SMS Factor)" title="Direct link to Bring-your-own mode (per-organization Twilio or SMS Factor)" translate="no">​</a></h2>
+<p>An organization that wants its own account, sender identity or billing
+relationship adds a <strong>Twilio integration</strong> — this is unchanged and fully
+supported. It overrides the instance provider for that organization&#x27;s SMS <em>and</em>
+voice.</p>
+<p>An organization can instead add an <strong>SMS Factor integration</strong> (settings
+<code>token</code>, <code>sender</code>, <code>to_numbers</code>, see
+<a class="" href="/docs/configuration/notifications#sms-factor">Notifications</a>). It overrides the instance
+provider for SMS only; calls keep using the instance voice provider. When an
+organization has both, Twilio wins. The token is checked against SMS Factor
+(<code>GET /credits</code>) on every create and on any update that changes it.</p>
+<p>OVH is offered as an instance-level provider only.</p>
+<p>The rest of this section is about Twilio.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="prerequisites">Prerequisites<a href="#prerequisites" class="hash-link" aria-label="Direct link to Prerequisites" title="Direct link to Prerequisites" translate="no">​</a></h3>
+<p>On Twilio&#x27;s side you need:</p>
+<ol>
+<li class="">A <strong>Twilio account</strong> (trial works for testing — see <a href="#trial-accounts" class="">Trial
+accounts</a> for the caveats).</li>
+<li class="">A <strong>phone number</strong> with the capabilities you want: <strong>SMS</strong> for text alerts,
+<strong>Voice</strong> for calls. One number can do both.</li>
+<li class="">Your <strong>Account SID</strong> and <strong>Auth Token</strong>.</li>
+</ol>
+<p>On SolidPing&#x27;s side:</p>
+<ol start="4">
+<li class=""><code>SP_BASE_URL</code> set to a URL <strong>Twilio can reach from the public internet</strong>.
+Voice calls and delivery statuses are callbacks — Twilio fetches them from
+your server. It defaults to <code>http://localhost:4000</code>, which Twilio cannot
+reach: the call is placed and then fails on the unreachable TwiML, and
+delivery statuses never arrive. SMS sending itself still works.</li>
+</ol>
+<div class="theme-admonition theme-admonition-caution admonition_xJq3 alert alert--warning"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.893 1.5c-.183-.31-.52-.5-.887-.5s-.703.19-.886.5L.138 13.499a.98.98 0 0 0 0 1.001c.193.31.53.501.886.501h13.964c.367 0 .704-.19.877-.5a1.03 1.03 0 0 0 .01-1.002L8.893 1.5zm.133 11.497H6.987v-2.003h2.039v2.003zm0-3.004H6.987V5.987h2.039v4.006z"></path></svg></span>Use the Auth Token, not an API Key</div><div class="admonitionContent_BuS1"><p>SolidPing authenticates with the <strong>Account SID (<code>AC…</code>) + primary Auth Token</strong>.
+A Twilio <strong>API Key / Secret</strong> (<code>SK…</code>) is rejected at validation, and it could
+not work anyway: inbound callbacks are authenticated by validating
+<code>X-Twilio-Signature</code>, which Twilio computes with the <strong>account auth token</strong>.</p></div></div>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-1--get-a-phone-number">Step 1 — Get a phone number<a href="#step-1--get-a-phone-number" class="hash-link" aria-label="Direct link to Step 1 — Get a phone number" title="Direct link to Step 1 — Get a phone number" translate="no">​</a></h3>
+<p>In the <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer" class="">Twilio Console</a>: <strong>Phone Numbers → Manage →
+Buy a number</strong>.</p>
+<ul>
+<li class="">Filter on the capabilities you need — tick <strong>SMS</strong> and <strong>Voice</strong>.</li>
+<li class="">Pick a number in (or close to) the country you are paging into. Domestic
+routes are cheaper, deliver better, and avoid a lot of filtering.</li>
+<li class="">Some countries require an approved <strong>regulatory bundle</strong> (address / identity
+documents) before the number can be issued or used. Twilio prompts for it
+during purchase; approval is asynchronous.</li>
+</ul>
+<p>You do <strong>not</strong> need to configure anything else on the number — see
+<a href="#step-4--no-webhook-configuration-needed" class="">Step 4</a>.</p>
+<div class="theme-admonition theme-admonition-tip admonition_xJq3 alert alert--success"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 12 16"><path fill-rule="evenodd" d="M6.5 0C3.48 0 1 2.19 1 5c0 .92.55 2.25 1 3 1.34 2.25 1.78 2.78 2 4v1h5v-1c.22-1.22.66-1.75 2-4 .45-.75 1-2.08 1-3 0-2.81-2.48-5-5.5-5zm3.64 7.48c-.25.44-.47.8-.67 1.11-.86 1.41-1.25 2.06-1.45 3.23-.02.05-.02.11-.02.17H5c0-.06 0-.13-.02-.17-.2-1.17-.59-1.83-1.45-3.23-.2-.31-.42-.67-.67-1.11C2.44 6.78 2 5.65 2 5c0-2.2 2.02-4 4.5-4 1.22 0 2.36.42 3.22 1.19C10.55 2.94 11 3.94 11 5c0 .66-.44 1.78-.86 2.48zM4 14h5c-.23 1.14-1.3 2-2.5 2s-2.27-.86-2.5-2z"></path></svg></span>One number or two</div><div class="admonitionContent_BuS1"><p>A single number can send SMS <em>and</em> place calls. Configure it as both
+<code>from_number</code> and <code>voice_from_number</code>. Use two numbers only if you want alerts
+to come from a distinct caller ID, or if your SMS sender is a Messaging Service
+and your voice number is separate.</p></div></div>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="alternative-a-messaging-service">Alternative: a Messaging Service<a href="#alternative-a-messaging-service" class="hash-link" aria-label="Direct link to Alternative: a Messaging Service" title="Direct link to Alternative: a Messaging Service" translate="no">​</a></h4>
+<p>Instead of a from-number you can send SMS through a <strong>Messaging Service</strong>
+(<strong>Messaging → Services</strong>), which adds sender pools, sticky sender and
+country-based routing. Configure its SID (<code>MG…</code>) as <code>messaging_service_sid</code> and
+leave <code>from_number</code> empty — SolidPing accepts exactly one of the two.</p>
+<p>A Messaging Service covers SMS only. Voice calls always need
+<code>voice_from_number</code>.</p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="regional-and-regulatory-setup">Regional and regulatory setup<a href="#regional-and-regulatory-setup" class="hash-link" aria-label="Direct link to Regional and regulatory setup" title="Direct link to Regional and regulatory setup" translate="no">​</a></h4>
+<p>Two settings silently drop messages if they are wrong. Check both before
+concluding SolidPing is broken:</p>
+<ul>
+<li class=""><strong>Geo permissions.</strong> Twilio blocks destinations that are not explicitly
+enabled: <strong>Messaging → Settings → Geo permissions</strong> and <strong>Voice → Settings →
+Geo permissions</strong>. Enable every country your on-call engineers are in.</li>
+<li class=""><strong>Sender registration.</strong> US long codes require <strong>A2P 10DLC</strong> brand and
+campaign registration (<strong>Messaging → Regulatory Compliance</strong>) — unregistered
+traffic is heavily filtered. Other countries have their own rules
+(alphanumeric sender IDs, pre-registration); Twilio&#x27;s country guidelines are
+the authority.</li>
+</ul>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-2--copy-the-credentials">Step 2 — Copy the credentials<a href="#step-2--copy-the-credentials" class="hash-link" aria-label="Direct link to Step 2 — Copy the credentials" title="Direct link to Step 2 — Copy the credentials" translate="no">​</a></h3>
+<p>The <strong>Account SID</strong> and <strong>Auth Token</strong> are on the Twilio Console home page.</p>
+<p>Consider creating a <strong>subaccount</strong> (<strong>Account → Subaccounts</strong>) dedicated to
+SolidPing: it has its own SID/token pair, so rotating or revoking it does not
+affect anything else you run on Twilio, and usage shows up on its own line in
+the bill.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-3--create-the-connection-in-solidping">Step 3 — Create the connection in SolidPing<a href="#step-3--create-the-connection-in-solidping" class="hash-link" aria-label="Direct link to Step 3 — Create the connection in SolidPing" title="Direct link to Step 3 — Create the connection in SolidPing" translate="no">​</a></h3>
+<p><strong>Integrations → New integration → Twilio</strong>, then fill in:</p>
+<div class="sp-table"><table><thead><tr><th>Field</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>account_sid</code></td><td>yes</td><td>Must start with <code>AC</code> and be 34 characters.</td></tr><tr><td><code>auth_token</code></td><td>yes</td><td><strong>Secret</strong> — encrypted at rest when <code>SP_ENCRYPTION_MASTER_KEY</code> is set (see <a class="" href="/docs/configuration/security">Security</a>). Never returned by the API.</td></tr><tr><td><code>region</code></td><td>no</td><td>Which Twilio regional edition to talk to. Empty = US1 (default). See <a href="#region" class="">Region</a> below.</td></tr><tr><td><code>from_number</code></td><td>one of</td><td>SMS sender, E.164 (<code>+15551234567</code>).</td></tr><tr><td><code>messaging_service_sid</code></td><td>one of</td><td>SMS sender as a Messaging Service (<code>MG…</code>). Exactly one of these two.</td></tr><tr><td><code>voice_from_number</code></td><td>no</td><td>Caller ID for voice calls, E.164. <strong>Voice is disabled when empty.</strong></td></tr><tr><td><code>to_numbers</code></td><td>no</td><td>Shared recipients for broadcast sends, E.164. Leave empty if you only page per-user contacts.</td></tr></tbody></table></div>
+<p>Validation rejects a malformed SID and any number that is not
+<a href="https://en.wikipedia.org/wiki/E.164" target="_blank" rel="noopener noreferrer" class="">E.164</a> (<code>^\+[1-9]\d{6,14}$</code>) — a leading
+<code>+</code>, country code, no spaces or dashes. This is deliberate: a bad number would
+otherwise fail silently at 3 a.m. rather than at configuration time.</p>
+<p>Mark the connection <strong>default</strong> if the organization has more than one Twilio
+connection — the phone-verification flow and escalation paging always use the
+default (or the only enabled one).</p>
+<p>On every <strong>Create</strong> and on any <strong>Update</strong> that changes the account SID, auth
+token, or region, SolidPing makes one live call to Twilio
+(<code>GET /2010-04-01/Accounts/{AccountSid}.json</code>) to confirm the credentials
+actually work before saving. A save is refused — nothing is persisted — if
+Twilio rejects the credentials, or if Twilio could not be reached to check
+them. This is deliberate: it turns a bad paste into an error on the
+configuration form, not a silent failure the next time an incident fires. A
+save that only changes something else (the name, <code>from_number</code>,
+<code>voice_from_number</code>, <code>to_numbers</code>) never makes this call.</p>
+<h4 class="anchor anchorTargetStickyNavbar_Vzrq" id="region">Region<a href="#region" class="hash-link" aria-label="Direct link to Region" title="Direct link to Region" translate="no">​</a></h4>
+<p>Twilio&#x27;s <a href="https://www.twilio.com/docs/global-infrastructure" target="_blank" rel="noopener noreferrer" class="">regional editions</a>
+give each region its own API host and its own account, credentials, and data
+residency. <code>region</code> picks which host SolidPing talks to for this connection —
+it does not change anything on Twilio&#x27;s side.</p>
+<ul>
+<li class=""><strong>Empty (default) or <code>us1</code></strong> — the global/US1 edge, <code>api.twilio.com</code>. This
+is what every connection used before this field existed, and stays the
+behavior if you never set it.</li>
+<li class=""><strong><code>ie1</code></strong> — Ireland, for EU data residency.</li>
+<li class=""><strong><code>au1</code></strong> — Australia.</li>
+<li class="">Any other well-formed token (two lowercase letters + digits, matching what
+Twilio itself uses in the console) is accepted too — SolidPing does not
+hard-code the list of regions Twilio supports.</li>
+</ul>
+<p>Two things that trip people up:</p>
+<ul>
+<li class=""><strong>Credentials are per-region, not portable.</strong> An <code>ie1</code> account has its own
+Account SID and Auth Token — a <code>us1</code> token pasted into an <code>ie1</code> connection
+(or vice versa) will not work, and the live credential check above will
+refuse to save it.</li>
+<li class=""><strong>The region is chosen when the Twilio account is created, not switched
+later.</strong> If you picked the wrong region in Twilio&#x27;s console, the fix is a
+new Twilio account (or subaccount) in the right region, not changing
+<code>region</code> on the existing SolidPing connection — the SID/token you already
+have are scoped to the old region regardless of what <code>region</code> says here.</li>
+</ul>
+<p>Use <strong>Test</strong> to send to <code>to_numbers</code> and confirm credentials end to end.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="step-4--no-webhook-configuration-needed">Step 4 — No webhook configuration needed<a href="#step-4--no-webhook-configuration-needed" class="hash-link" aria-label="Direct link to Step 4 — No webhook configuration needed" title="Direct link to Step 4 — No webhook configuration needed" translate="no">​</a></h3>
+<p><strong>Do not configure webhooks on the number in the Twilio Console.</strong> SolidPing
+passes every callback URL per request, signed and scoped to one incident:</p>
+<div class="sp-table"><table><thead><tr><th>Endpoint</th><th>Purpose</th></tr></thead><tbody><tr><td><code>POST /api/v1/integrations/twilio/voice</code></td><td>Returns the TwiML spoken during an alert call.</td></tr><tr><td><code>POST /api/v1/integrations/twilio/voice/gather</code></td><td>Receives the DTMF digit that acknowledges the incident.</td></tr><tr><td><code>POST /api/v1/integrations/twilio/status</code></td><td>Delivery status for messages and calls.</td></tr></tbody></table></div>
+<p>Each request is authenticated by validating <code>X-Twilio-Signature</code> against the
+connection&#x27;s auth token; anything that fails returns <code>403</code> with no detail.</p>
+<p>Two consequences worth knowing:</p>
+<ul>
+<li class=""><strong><code>SP_BASE_URL</code> must be publicly reachable.</strong> On its <code>http://localhost:4000</code>
+default, Twilio cannot fetch the TwiML, so alert calls connect and then fail,
+and delivery statuses never arrive.</li>
+<li class=""><strong>Rotating the Twilio auth token breaks callbacks</strong> until the connection is
+updated — Twilio signs with the new token while SolidPing still validates
+with the old one. Update the connection first, then rotate.</li>
+</ul>
+<p>The number&#x27;s own &quot;A call comes in&quot; / &quot;A message comes in&quot; webhooks are
+irrelevant: SolidPing never handles inbound calls or texts on it.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="verify-a-phone-number">Verify a phone number<a href="#verify-a-phone-number" class="hash-link" aria-label="Direct link to Verify a phone number" title="Direct link to Verify a phone number" translate="no">​</a></h2>
+<p>Each user adds their own number under <strong>Account → Notifications → add contact →
+Phone (SMS)</strong>, then requests a code:</p>
+<ul>
+<li class="">A 6-digit code arrives by SMS: <em>&quot;[SolidPing] Your verification code is 123456
+(valid 10 minutes). Msg&amp;data rates may apply. Reply STOP to unsubscribe, HELP
+for help.&quot;</em></li>
+<li class="">The code is valid <strong>10 minutes</strong>, allows <strong>5 attempts</strong>, and can be re-sent at
+most <strong>3 times per hour</strong> per contact.</li>
+<li class=""><strong>An unverified phone contact is never paged.</strong> This is what keeps a typo
+from sending alerts to a stranger.</li>
+</ul>
+<p>The code rides whichever provider the organization resolves to. If neither mode
+is available — no organization integration <em>and</em> no instance-level SMS —
+requesting a code returns a validation error naming the missing provider.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="route-severities-to-phone">Route severities to phone<a href="#route-severities-to-phone" class="hash-link" aria-label="Direct link to Route severities to phone" title="Direct link to Route severities to phone" translate="no">​</a></h2>
+<p>Add the channel tokens to the severities that should page:</p>
+<div class="sp-table"><table><thead><tr><th>Token</th><th>Effect</th></tr></thead><tbody><tr><td><code>sms</code></td><td>Sends an SMS to every verified phone contact on the target.</td></tr><tr><td><code>voice</code></td><td>Additionally places a voice call — requires a caller ID (<code>SP_VOICE_FROM_NUMBER</code>, or <code>voice_from_number</code> on the organization&#x27;s own integration).</td></tr></tbody></table></div>
+<p>A severity with <strong>no</strong> channel filter keeps meaning &quot;every channel&quot;, as before.
+A severity listing only <code>email</code>/<code>slack</code> is unaffected by this feature.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-an-alert-looks-like">What an alert looks like<a href="#what-an-alert-looks-like" class="hash-link" aria-label="Direct link to What an alert looks like" title="Direct link to What an alert looks like" translate="no">​</a></h3>
+<p>An escalation SMS is deliberately short:</p>
+<div class="language-text codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-text codeBlock_bY9V thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#393A34"><span class="token plain">[SolidPing] acme: Payments API needs attention (escalated). Ack: https://…/ack?token=… Reply STOP to unsubscribe.</span><br></div></code></pre></div></div>
+<p>The <code>Ack:</code> link is a signed one-click acknowledgement — no login needed.</p>
+<p>Every alert body carries the <code>Reply STOP to unsubscribe.</code> footer. US A2P 10DLC
+registration declares that recurring traffic carries opt-out language, so the
+footer is not optional decoration — see <a href="#opt-out-handling" class="">Opt-out handling</a>.</p>
+<p>A voice call reads the organization and check name aloud, then:</p>
+<blockquote>
+<p><em>Press 4 to acknowledge.</em></p>
+</blockquote>
+<p>Pressing <strong>4</strong> acknowledges the incident from the phone. Anything else re-prompts
+once, then hangs up. Acknowledging — by keypad, by link, or in the dashboard —
+cancels every pending escalation step, so no further SMS or call goes out.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="opt-out-handling">Opt-out handling<a href="#opt-out-handling" class="hash-link" aria-label="Direct link to Opt-out handling" title="Direct link to Opt-out handling" translate="no">​</a></h2>
+<p>Every alert body carries the terse <code>Reply STOP to unsubscribe.</code> footer, and the
+first message a number ever receives — the verification code — carries the
+fuller <code>Msg&amp;data rates may apply. Reply STOP to unsubscribe, HELP for help.</code>
+disclosure. US A2P 10DLC registration declares that recurring traffic carries
+opt-out language, so these are compliance text, not decoration.</p>
+<p><code>STOP</code> itself is handled at the platform level:</p>
+<ul>
+<li class=""><strong>Twilio</strong> maintains the opt-out list through its Advanced Opt-Out feature.
+A send to an opted-out number fails with error <strong>21610</strong>; the recipient must
+text <code>START</code> to resubscribe. SolidPing has no inbound-SMS webhook of its own.</li>
+<li class=""><strong>OVH</strong> would normally append its own STOP clause, which is why SolidPing
+always sends <code>noStopClause: true</code>: that clause is legally reserved for
+marketing, and it costs characters (possibly a whole extra billed segment) on
+every alert. Our own footer carries the opt-out language instead.</li>
+</ul>
+<p>The SMS Factor channel (shared <code>to_numbers</code>) sends no footer: its bodies are
+the same alerts without the Twilio opt-out line. Per-user paging keeps the
+footer whatever the provider.</p>
+<p>Acknowledging an incident <strong>by SMS reply</strong> is a Twilio-only capability and is
+not offered on the OVH or SMS Factor paths.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="spend-protection">Spend protection<a href="#spend-protection" class="hash-link" aria-label="Direct link to Spend protection" title="Direct link to Spend protection" translate="no">​</a></h2>
+<p>Four independent limits guard against a runaway escalation loop billing you for
+thousands of messages. The first two apply to <strong>every</strong> send, whoever pays:</p>
+<div class="sp-table"><table><thead><tr><th>Guard</th><th>Default</th><th>Override</th></tr></thead><tbody><tr><td>SMS per hour, per organization</td><td>30</td><td><code>SP_ENTITLEMENTS_SMS_RUNAWAY_PER_HOUR</code></td></tr><tr><td>Voice calls per hour, per organization</td><td>10</td><td><code>SP_ENTITLEMENTS_CALL_RUNAWAY_PER_HOUR</code></td></tr></tbody></table></div>
+<p>The other two guard <strong>instance spend</strong>, so they apply <strong>only</strong> to
+server-provided sends. A bring-your-own send bills the organization&#x27;s own
+Twilio account, so it neither consumes the instance-wide cap nor is gated by
+the allow-list:</p>
+<div class="sp-table"><table><thead><tr><th>Guard</th><th>Default</th><th>Override</th></tr></thead><tbody><tr><td>SMS per hour, instance-wide</td><td>500</td><td><code>SP_SMS_GLOBAL_RUNAWAY_PER_HOUR</code> (negative disables)</td></tr><tr><td>Destination country allow-list</td><td>all countries</td><td><code>SP_SMS_ALLOWED_COUNTRIES</code></td></tr></tbody></table></div>
+<p>The instance-wide cap closes a real hole: 200 organizations each respecting a
+30/hour per-organization guard still add up to 6 000 SMS/hour of <em>your</em> money.
+The allow-list closes another: a count quota under-prices expensive
+destinations — France is around 0,05 € while some destinations exceed 0,30 €, a
+six-fold spread on an identical quota.</p>
+<p>Both instance guards <strong>log</strong> and surface on the organization&#x27;s <strong>Usage</strong> page
+when they refuse a send. They never fail silently: what they drop is an alert.
+An allow-list refusal is a <code>WARN</code> line carrying the destination&#x27;s leading
+digits (<code>destinationPrefix</code>), never the full number.</p>
+<p>On top of all four, monthly quotas come from the organization&#x27;s entitlements. A
+self-hosted deployment is <strong>unlimited</strong> by default — the operator&#x27;s own
+credentials pay, so SolidPing does not meter them. Managed plans set explicit
+monthly caps, visible on the organization&#x27;s <strong>Usage</strong> page.</p>
+<p>The monthly caps count only sends made on the <strong>server-provided</strong> credentials.
+A bring-your-own send is billed to the organization&#x27;s own Twilio account, so it
+neither consumes nor is refused by the monthly SMS or call cap: only the
+per-organization hourly guard applies to it. Modes are decided per channel: an
+integration without a voice number places calls on the server&#x27;s credentials,
+and those calls do count. WhatsApp always counts (it has no bring-your-own
+mode).</p>
+<p>The first time a channel&#x27;s monthly cap refuses a send in a month, the
+organization&#x27;s owners and admins get one email about it. Hourly-guard refusals
+do not send it.</p>
+<h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="verification-code-probing">Verification-code probing<a href="#verification-code-probing" class="hash-link" aria-label="Direct link to Verification-code probing" title="Direct link to Verification-code probing" translate="no">​</a></h3>
+<p>Phone and WhatsApp verification codes are the cheapest way to make an instance
+send an SMS, so they have limits of their own, on top of the per-contact one
+(3 codes per contact per hour):</p>
+<div class="sp-table"><table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody><tr><td>Distinct destinations receiving a code, per organization per hour</td><td>5</td></tr><tr><td>Same, when the requesting account is younger than 24 hours</td><td>2</td></tr><tr><td>Allow-list refusals that flag an organization</td><td>3 within 10 minutes</td></tr><tr><td>Verification block of a flagged organization</td><td>1 hour</td></tr></tbody></table></div>
+<p>Re-sending a code to a destination already counted does not use a slot. When an
+organization&#x27;s sends hit <code>SP_SMS_ALLOWED_COUNTRIES</code> 3 times within 10 minutes,
+the usual signature of SMS pumping, SolidPing logs one <code>ERROR</code> (&quot;SMS
+destination probing&quot;), sends the <strong>SMS destination probing</strong> operator
+notification (subscribe to it under <strong>Server → Notifications</strong>) at most once
+per organization per hour, and refuses every verification code of that
+organization for the next hour. Users see the usual &quot;requested too recently&quot;
+message. These limits are fixed and process-local: a restart resets them.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="trial-accounts">Trial accounts<a href="#trial-accounts" class="hash-link" aria-label="Direct link to Trial accounts" title="Direct link to Trial accounts" translate="no">​</a></h2>
+<p>A Twilio trial account is fine for a first end-to-end test, with three caveats:</p>
+<ul>
+<li class="">You can only send to <strong>verified caller IDs</strong> — add each destination number
+under <strong>Phone Numbers → Verified Caller IDs</strong> first, or every send fails with
+error <strong>21608</strong>.</li>
+<li class="">Messages carry a <strong>&quot;Sent from your Twilio trial account&quot;</strong> prefix, which eats
+into the SMS segment.</li>
+<li class="">Trial credit is small; voice calls burn it fastest.</li>
+</ul>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="troubleshooting">Troubleshooting<a href="#troubleshooting" class="hash-link" aria-label="Direct link to Troubleshooting" title="Direct link to Troubleshooting" translate="no">​</a></h2>
+<div class="sp-table"><table><thead><tr><th>Symptom</th><th>Likely cause</th></tr></thead><tbody><tr><td><code>account_sid must be a Twilio Account SID (AC…)</code></td><td>An API Key SID (<code>SK…</code>) was pasted instead of the Account SID.</td></tr><tr><td><code>exactly one of from_number or messaging_service_sid is required</code></td><td>Both are set, or neither is.</td></tr><tr><td><code>Twilio rejected these credentials for region &lt;region&gt;</code></td><td>The SID/token belong to a different region&#x27;s account than <code>region</code> says — see <a href="#region" class="">Region</a>.</td></tr><tr><td><code>could not verify Twilio credentials for region &lt;region&gt;</code></td><td>Twilio was unreachable, timed out, or errored while SolidPing tried to confirm the credentials on save. Try again.</td></tr><tr><td>Twilio error <strong>21608</strong></td><td>Trial account sending to an unverified number.</td></tr><tr><td>Twilio error <strong>21606</strong> / <strong>21212</strong></td><td>The from-number is not owned by this account, or is not SMS-capable.</td></tr><tr><td>Twilio error <strong>21610</strong></td><td>The recipient replied <code>STOP</code> and is on the opt-out list. They must text <code>START</code> to resubscribe.</td></tr><tr><td>Twilio error <strong>21408</strong></td><td>Geo permissions block that destination country.</td></tr><tr><td>SMS arrives, no voice call</td><td><code>voice_from_number</code> is empty, <code>SP_BASE_URL</code> is unset, or the severity lacks the <code>voice</code> token.</td></tr><tr><td>Voice call connects but says nothing useful, or callbacks return 403</td><td>The auth token in the connection no longer matches Twilio&#x27;s — signature validation fails.</td></tr><tr><td>Nothing sent, log says paging skipped</td><td>The contact is unverified, or neither mode is available: no organization integration <strong>and</strong> no instance-level SMS (<code>SP_SMS_ENABLED</code> plus credentials).</td></tr><tr><td>Instance SMS refused, &quot;country not in allow-list&quot; in the logs</td><td>The destination (its leading digits are in <code>destinationPrefix</code>) is outside <code>SP_SMS_ALLOWED_COUNTRIES</code>. Bring-your-own sends are never gated by it.</td></tr><tr><td>&quot;verification code was requested too recently&quot; on a new contact</td><td>The organization reached its distinct-destination limit for the hour, or is blocked after an SMS destination probing alert. See <a href="#verification-code-probing" class="">Verification-code probing</a>.</td></tr><tr><td>Instance SMS refused, &quot;instance-wide hourly cap exhausted&quot;</td><td><code>SP_SMS_GLOBAL_RUNAWAY_PER_HOUR</code> tripped — alerts are being dropped instance-wide. Check the Usage page.</td></tr><tr><td><code>smsfactor rejected the request: status -1</code></td><td>The SMS Factor API token is wrong or revoked.</td></tr><tr><td><code>smsfactor rejected the request: status -3</code></td><td>The SMS Factor account is out of credits.</td></tr><tr><td><code>smsfactor: no recipient reached</code></td><td>SMS Factor filtered every number (invalid, blacklisted, duplicate within the hour, flood or country limit); the error lists the counters.</td></tr><tr><td>OVH returns <code>403</code> with credentials you are sure of</td><td>Clock skew, or <code>/auth/time</code> unreachable — OVH signs against its own clock.</td></tr><tr><td>OVH delivery receipts never arrive</td><td>The SMS account&#x27;s service-level <code>callBack</code> is not set. SolidPing registers it at startup; set it manually in the OVH control panel if that failed.</td></tr><tr><td>Notification history stuck on <code>queued</code></td><td>Twilio cannot reach <code>SP_BASE_URL</code> to post delivery status.</td></tr><tr><td>Sends stop mid-incident</td><td>An hourly runaway guard tripped — see <a href="#spend-protection" class="">Spend protection</a>.</td></tr></tbody></table></div></div></div></div><div class="row"><div class="col col--12"><footer class="theme-doc-footer docusaurus-mt-lg"><div class="row margin-top--sm theme-doc-footer-edit-meta-row"><div class="col noPrint_WFHX"><a href="https://github.com/fclairamb/solidping/tree/main/web/docs/docs/configuration/sms.md" target="_blank" rel="noopener noreferrer" class="theme-edit-this-page"><svg fill="currentColor" height="20" width="20" viewBox="0 0 40 40" class="iconEdit_Z9Sw" aria-hidden="true"><g><path d="m34.5 11.7l-3 3.1-6.3-6.3 3.1-3q0.5-0.5 1.2-0.5t1.1 0.5l3.9 3.9q0.5 0.4 0.5 1.1t-0.5 1.2z m-29.5 17.1l18.4-18.5 6.3 6.3-18.4 18.4h-6.3v-6.2z"></path></g></svg>Edit this page</a></div><div class="col lastUpdated_JAkA"></div></div></footer></div></div></article><div class="row"><div class="col col--12"><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/configuration/whatsapp"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">WhatsApp</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/docs/configuration/telegram"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">Telegram</div></a></nav></div></div></div></div><div class="col col--3"><div class="tableOfContents_bqdL thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#the-two-modes" class="table-of-contents__link toc-highlight">The two modes</a></li><li><a href="#how-an-alert-reaches-a-phone" class="table-of-contents__link toc-highlight">How an alert reaches a phone</a></li><li><a href="#server-provided-mode" class="table-of-contents__link toc-highlight">Server-provided mode</a><ul><li><a href="#choosing-a-provider" class="table-of-contents__link toc-highlight">Choosing a provider</a></li><li><a href="#common-settings" class="table-of-contents__link toc-highlight">Common settings</a></li><li><a href="#twilio-as-the-instance-provider" class="table-of-contents__link toc-highlight">Twilio as the instance provider</a></li><li><a href="#ovhcloud-as-the-instance-provider" class="table-of-contents__link toc-highlight">OVHcloud as the instance provider</a></li><li><a href="#sms-factor-as-the-instance-provider" class="table-of-contents__link toc-highlight">SMS Factor as the instance provider</a></li><li><a href="#voice-twilio-only" class="table-of-contents__link toc-highlight">Voice (Twilio only)</a></li><li><a href="#sender-id-rules" class="table-of-contents__link toc-highlight">Sender ID rules</a></li><li><a href="#delivery-receipts" class="table-of-contents__link toc-highlight">Delivery receipts</a></li></ul></li><li><a href="#bring-your-own-mode-per-organization-twilio-or-sms-factor" class="table-of-contents__link toc-highlight">Bring-your-own mode (per-organization Twilio or SMS Factor)</a><ul><li><a href="#prerequisites" class="table-of-contents__link toc-highlight">Prerequisites</a></li><li><a href="#step-1--get-a-phone-number" class="table-of-contents__link toc-highlight">Step 1 — Get a phone number</a></li><li><a href="#step-2--copy-the-credentials" class="table-of-contents__link toc-highlight">Step 2 — Copy the credentials</a></li><li><a href="#step-3--create-the-connection-in-solidping" class="table-of-contents__link toc-highlight">Step 3 — Create the connection in SolidPing</a></li><li><a href="#step-4--no-webhook-configuration-needed" class="table-of-contents__link toc-highlight">Step 4 — No webhook configuration needed</a></li></ul></li><li><a href="#verify-a-phone-number" class="table-of-contents__link toc-highlight">Verify a phone number</a></li><li><a href="#route-severities-to-phone" class="table-of-contents__link toc-highlight">Route severities to phone</a><ul><li><a href="#what-an-alert-looks-like" class="table-of-contents__link toc-highlight">What an alert looks like</a></li></ul></li><li><a href="#opt-out-handling" class="table-of-contents__link toc-highlight">Opt-out handling</a></li><li><a href="#spend-protection" class="table-of-contents__link toc-highlight">Spend protection</a><ul><li><a href="#verification-code-probing" class="table-of-contents__link toc-highlight">Verification-code probing</a></li></ul></li><li><a href="#trial-accounts" class="table-of-contents__link toc-highlight">Trial accounts</a></li><li><a href="#troubleshooting" class="table-of-contents__link toc-highlight">Troubleshooting</a></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer_jryj footer--dark"><div class="container"><div class="top_bdwE"><div><div class="brandLogo_tgF3"><a href="https://www.solidping.io" rel="noopener noreferrer" class="footerLogoLink_BH7S"><img src="/docs/img/logo.png" alt="SolidPing" class="footer__logo themedComponent_mlkZ themedComponent--light_NVdE" width="28" height="28"><img src="/docs/img/logo.png" alt="SolidPing" class="footer__logo themedComponent_mlkZ themedComponent--dark_xIcU" width="28" height="28"></a><span class="brandName_Q3fN">SolidPing</span></div><p class="tagline_AtlP">Uptime monitoring, alerting, on-call and status pages. Open source, hosted in the EU.</p></div><div class="links_AXCu"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Documentation</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/intro">Introduction</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/category/installation">Installation</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/configuration">Configuration</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/category/features">Features</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/api">API reference</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/changelog">Changelog</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Community</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://github.com/fclairamb/solidping/discussions" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub Discussions<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/fclairamb/solidping/issues" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub Issues<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/fclairamb/solidping" target="_blank" rel="noopener noreferrer" class="footer__link-item">Source code<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">SolidPing</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://www.solidping.io" target="_blank" rel="noopener noreferrer" class="footer__link-item">Website<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://www.solidping.io/pricing" target="_blank" rel="noopener noreferrer" class="footer__link-item">Pricing<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://solidping.io/demo" target="_blank" rel="noopener noreferrer" class="footer__link-item">Live demo<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://status.solidping.io/" target="_blank" rel="noopener noreferrer" class="footer__link-item">System status<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://www.solidping.io/terms" target="_blank" rel="noopener noreferrer" class="footer__link-item">Terms of service<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_nPIU"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div></div></div><div class="bottom_Vxi5"><div class="footer__copyright">© 2026 SolidPing.</div></div></div></footer></div>
+</body>
+</html>

@@ -1075,6 +1075,7 @@ func TestApplyChannelOTLPLogs(t *testing.T) {
 // §1), it streams with the default categories and the export round-trips
 // without the sealed client key.
 func TestApplyChannelSyslog(t *testing.T) {
+	t.Parallel()
 	r := require.New(t)
 	e := setup(t)
 	ctx := t.Context()

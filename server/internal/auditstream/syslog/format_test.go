@@ -19,7 +19,7 @@ func wireEvent(eventType string) *auditstream.WireEvent {
 	return &auditstream.WireEvent{
 		EventResponse: events.EventResponse{
 			UID: "0b0c6f8e-1", EventType: eventType, ActorType: "user", ActorUID: ptr("user-1"),
-			ActorName: ptr("Élodie Müller 李"),
+			ActorName: ptr("Élodie Müller Ünal"),
 			Payload:   map[string]any{"target_type": "member", "role": "admin"},
 			CreatedAt: time.Date(2026, 12, 16, 9, 12, 44, 512000000, time.FixedZone("CET", 3600)),
 		},
@@ -116,7 +116,7 @@ func TestFormat(t *testing.T) {
 		"<109>1 2026-12-16T08:12:44.512000Z solidping.acme.com solidping - member.role_changed - "+string(body),
 		string(msg))
 	require.NotContains(t, string(msg), "\n")
-	require.Contains(t, string(msg), "Élodie Müller 李", "non-ASCII names survive as UTF-8")
+	require.Contains(t, string(msg), "Élodie Müller Ünal", "non-ASCII names survive as UTF-8")
 
 	msg, err = syslog.Format(event, syslog.Options{Facility: 4, AppName: "audit"})
 	require.NoError(t, err)

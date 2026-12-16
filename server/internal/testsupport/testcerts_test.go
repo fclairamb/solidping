@@ -22,7 +22,7 @@ func TestTestCAIssuesVerifiableCertificates(t *testing.T) {
 	require.NoError(t, err)
 
 	expiry := time.Now().Add(-time.Hour)
-	certPEM, _ := ca.Issue(t, testsupport.CertOptions{CommonName: "old", Client: true, NotAfter: expiry})
+	certPEM, _ := ca.Issue(t, &testsupport.CertOptions{CommonName: "old", Client: true, NotAfter: expiry})
 	block, _ := pem.Decode([]byte(certPEM))
 	cert, err := x509.ParseCertificate(block.Bytes)
 	require.NoError(t, err)
