@@ -242,3 +242,27 @@ func TestEveryWireFieldHasAMappingDecision(t *testing.T) {
 		require.True(t, slices.Contains(fields, field), "mapping decision for a removed wire field %q", field)
 	}
 }
+
+func TestInvalidUTF8StaysEncodable(t *testing.T) {
+	t.Parallel()
+
+	event := goldenEvents()["member_role_changed"]
+	event.UserAgent = ptr("bad\xffagent")
+	event.Payload = map[string]any{"changed_fields": []any{"na\xffme"}}
+
+	req, err := BuildRequest([]auditstream.WireEvent{event}, Options{Observed: observed})
+	require.NoError(t, err)
+
+	_, err = proto.Marshal(req)
+	require.NoError(t, err)
+}
+
+func TestBuildRequestRefusesAnUnencodablePayload(t *testing.T) {
+	t.Parallel()
+
+	event := goldenEvents()["member_role_changed"]
+	event.Payload = map[string]any{"bad": func() {}}
+
+	_, err := BuildRequest([]auditstream.WireEvent{event}, Options{Observed: observed})
+	require.Error(t, err)
+}

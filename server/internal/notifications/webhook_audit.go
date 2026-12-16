@@ -131,7 +131,7 @@ func sendAuditRequest(client *http.Client, req *http.Request, url string) error 
 }
 
 // AuditSinkFor is the audit sink registry, by connection type. Only the
-// webhook streams in this release; parts 4 and 5 add otlp-logs and syslog.
+// webhook and otlp-logs stream in this release; part 5 adds syslog.
 func AuditSinkFor(connType models.ConnectionType) (auditstream.Sink, bool) {
 	if !models.CapabilitiesFor(connType).CanStreamAudit {
 		return nil, false
@@ -140,6 +140,8 @@ func AuditSinkFor(connType models.ConnectionType) (auditstream.Sink, bool) {
 	switch connType { //nolint:exhaustive // only the streaming types have a sink.
 	case models.ConnectionTypeWebhook:
 		return WebhookAuditSink{}, true
+	case models.ConnectionTypeOTLPLogs:
+		return OTLPLogsAuditSink{}, true
 	default:
 		return nil, false
 	}

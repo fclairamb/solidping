@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	collogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
@@ -161,7 +162,9 @@ func attributes(event *auditstream.WireEvent) []*commonpb.KeyValue {
 	if fields := payloadStrings(event.Payload, payloadKeyChanged); len(fields) > 0 {
 		values := make([]*commonpb.AnyValue, 0, len(fields))
 		for _, field := range fields {
-			values = append(values, &commonpb.AnyValue{Value: &commonpb.AnyValue_StringValue{StringValue: field}})
+			values = append(values, &commonpb.AnyValue{
+				Value: &commonpb.AnyValue_StringValue{StringValue: strings.ToValidUTF8(field, "\uFFFD")},
+			})
 		}
 
 		out = append(out, &commonpb.KeyValue{Key: AttrChangedFields, Value: &commonpb.AnyValue{
@@ -183,9 +186,12 @@ func attributes(event *auditstream.WireEvent) []*commonpb.KeyValue {
 	return out
 }
 
+// stringAttr builds a string attribute. Protobuf strings must be valid
+// UTF-8: a user agent that is not would make the whole request unencodable
+// and stop the stream, so invalid bytes become U+FFFD, as in the JSON body.
 func stringAttr(key, value string) *commonpb.KeyValue {
 	return &commonpb.KeyValue{Key: key, Value: &commonpb.AnyValue{
-		Value: &commonpb.AnyValue_StringValue{StringValue: value},
+		Value: &commonpb.AnyValue_StringValue{StringValue: strings.ToValidUTF8(value, "\uFFFD")},
 	}}
 }
 
