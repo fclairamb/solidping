@@ -19,6 +19,11 @@ import { Input } from "@/components/ui/input";
 /** Above this many checks, the count has to be typed to confirm. */
 export const TYPED_CONFIRMATION_THRESHOLD = 10;
 
+/** Whether deleting `count` checks asks for the count to be typed. */
+export function needsTypedConfirmation(count: number, skipTypedConfirmation = false): boolean {
+  return !skipTypedConfirmation && count > TYPED_CONFIRMATION_THRESHOLD;
+}
+
 /**
  * Deletes the explicitly selected checks (spec 2026-11-21-03). Opening it
  * dry-runs the delete so the counts, and the checks that will be left in place
@@ -30,12 +35,19 @@ export function DeleteBulkDialog({
   open,
   onOpenChange,
   onDeleted,
+  skipTypedConfirmation = false,
 }: {
   org: string;
   checkUids: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted: (deleted: string[]) => void;
+  /**
+   * No typed count, whatever the number of checks: for "Remove the samples"
+   * (spec 2026-12-16-22), whose checks are ours and recreated in two clicks.
+   * The dry run is still listed and the destructive button still clicked.
+   */
+  skipTypedConfirmation?: boolean;
 }) {
   const { t } = useTranslation("checks");
   const { t: tc } = useTranslation("common");
@@ -46,7 +58,7 @@ export function DeleteBulkDialog({
 
   const deletable = preview.data?.deleted ?? [];
   const skipped = preview.data?.skipped ?? [];
-  const needsTyping = deletable.length > TYPED_CONFIRMATION_THRESHOLD;
+  const needsTyping = needsTypedConfirmation(deletable.length, skipTypedConfirmation);
   const typedOk = !needsTyping || typed.trim() === String(deletable.length);
 
   const handleOpenChange = (next: boolean) => {

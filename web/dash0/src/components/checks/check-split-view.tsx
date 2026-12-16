@@ -8,7 +8,7 @@ import { useCheck, useIncidents } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { CheckStatusBadge, SampleBadge, checkDotTitle } from "@/components/checks/sample";
 import { StatusDot } from "@/components/shared/status-dot";
 import { CheckSummaryCards } from "@/components/checks/check-summary-cards";
 import { ResponseTimeChart } from "@/components/checks/response-time-chart";
@@ -170,11 +170,16 @@ function CheckPreview({ org, checkUid, onClose }: { org: string; checkUid: strin
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <StatusDot status={check.status ?? check.lastResult?.status} enabled={check.enabled} />
+            <StatusDot
+              status={check.status ?? check.lastResult?.status}
+              enabled={check.enabled}
+              title={checkDotTitle(check, t)}
+            />
             <h2 className="min-w-0 truncate text-base font-semibold" data-testid="check-preview-name">
               {name}
             </h2>
-            <StatusBadge status={check.status ?? check.lastResult?.status} />
+            <CheckStatusBadge check={check} />
+            {check.sample && <SampleBadge />}
           </div>
           {check.slug && <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{check.slug}</p>}
         </div>

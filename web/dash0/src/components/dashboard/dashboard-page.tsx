@@ -85,6 +85,7 @@ import { MyOnCallWidget } from "@/components/dashboard/my-on-call";
 import { EmptyStateOnboarding } from "@/components/dashboard/empty-state-onboarding";
 import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 import { GitHubStarPrompt } from "@/components/dashboard/github-star-prompt";
+import { DashboardSamplesLine } from "@/components/dashboard/samples-line";
 import { AcquisitionPrompt } from "@/components/dashboard/acquisition-prompt";
 import { KpiTile } from "@/components/shared/kpi-tile";
 import { PageHeader } from "@/components/shared/page-header";
@@ -554,6 +555,9 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               />
             </Link>
           </div>
+
+          {/* First-boot samples (spec 2026-12-16-22): one line, no button. */}
+          <DashboardSamplesLine org={org} count={stats.samples ?? 0} />
 
           {/* Below the live status: the checklist is a one-time setup aid and
               must not push what is broken right now off the first screen. */}
