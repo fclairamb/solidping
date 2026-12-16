@@ -463,8 +463,30 @@ démarrage et une ligne CLI après `sp auth login`. Rien n'est récompensé.
 | `SP_SENTRY_DSN` | - | DSN Sentry pour le suivi des erreurs |
 | `SP_OTEL_ENABLED` | `false` | Activer l'export OpenTelemetry |
 | `SP_OTEL_ENDPOINT` | - | Endpoint du collecteur OTLP |
+| `SP_OTEL_AUDIT_ENABLED` | `false` | Depuis la v0.70. Envoyer les événements d'audit de toutes les organisations comme logs OTLP ; exige `SP_OTEL_ENABLED` |
+| `SP_OTEL_AUDIT_CATEGORIES` | l'ensemble par défaut | Depuis la v0.70. Catégories d'audit de ce flux, séparées par des virgules |
 
 Voir [Observabilité](/features/observability) pour les détails Sentry et OpenTelemetry.
+
+### Flux d'audit du serveur {#server-wide-audit-streams}
+
+*Depuis la v0.70.* Les événements d'audit de toutes les organisations vers un collecteur de l'opérateur.
+Détails, garanties et confidentialité : [Journal d'audit](/features/audit-log#for-the-whole-server-self-hosted).
+
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `SP_AUDIT_SYSLOG_HOST` | - | Récepteur syslog. Le renseigner active le flux syslog du serveur |
+| `SP_AUDIT_SYSLOG_PORT` | 6514 en TLS, 514 sinon | Port du récepteur |
+| `SP_AUDIT_SYSLOG_TRANSPORT` | tls | `tls` ou `tcp` |
+| `SP_AUDIT_SYSLOG_CA_FILE` | racines du système | Fichier PEM des certificats d'autorité |
+| `SP_AUDIT_SYSLOG_CLIENT_CERT_FILE` | - | Certificat client PEM, pour le TLS mutuel |
+| `SP_AUDIT_SYSLOG_CLIENT_KEY_FILE` | - | Clé client PEM, pour le TLS mutuel |
+| `SP_AUDIT_SYSLOG_SERVER_NAME` | l'hôte | Nom vérifié dans le certificat du récepteur |
+| `SP_AUDIT_SYSLOG_FRAMING` | octet-counting | ou `newline` |
+| `SP_AUDIT_SYSLOG_FACILITY` | logaudit | Nom ou numéro de facility (0 à 23) |
+| `SP_AUDIT_SYSLOG_APP_NAME` | solidping | APP-NAME RFC 5424 |
+| `SP_AUDIT_SYSLOG_HOSTNAME` | hôte de l'URL de base | HOSTNAME RFC 5424 |
+| `SP_AUDIT_SYSLOG_CATEGORIES` | l'ensemble par défaut | Catégories d'audit séparées par des virgules |
 
 ### Mémoire à l'exécution {#runtime-memory}
 

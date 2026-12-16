@@ -530,3 +530,85 @@ and raise the failed sign-ins and misused tokens:
 
 Restart the manager (`systemctl restart wazuh-manager`) and check a line with
 `/var/ossec/bin/wazuh-logtest`.
+
+### For the whole server (self-hosted)
+
+*Since v0.70.*
+
+The streams above belong to one organization, and its admins set them up. An
+operator who runs SolidPing for many organizations can instead send **every
+organization's** audit events to one collector, set up by environment variables.
+It covers every organization, including the ones created later, and needs no
+setting in any of them. It is off by default.
+
+Two sinks, which can run together and next to the organizations' own streams (an
+event can then reach both an organization's SIEM and your collector):
+
+- **OpenTelemetry**, through the server's own [OpenTelemetry
+  configuration](./observability.md#opentelemetry): same collector, protocol
+  (`http` or `grpc`) and `SP_OTEL_INSECURE` setting.
+
+  | Variable | Default | Effect |
+  |---|---|---|
+  | `SP_OTEL_AUDIT_ENABLED` | `false` | Sends audit events as OTLP log records. Needs `SP_OTEL_ENABLED=true`: the server refuses to start without it |
+  | `SP_OTEL_AUDIT_CATEGORIES` | the default set | Comma-separated [categories](#streaming-to-a-siem) |
+
+  It does not need `SP_OTEL_LOGS`: you can export the audit events without the
+  application logs, and the reverse. The records carry the
+  [OTLP mapping](#opentelemetry-otlp-logs) of the integration, under the
+  instrumentation scope `solidping.audit`, with an `event_name` starting with
+  `solidping.audit.`, and the server's resource (`service.name = solidping`).
+  Filter on either to tell them apart from the application logs.
+
+- **Syslog over TCP or TLS**, with the message, framing and guarantee of the
+  [Syslog integration](#syslog-tcp--tls). Setting the host turns it on.
+
+  | Variable | Default | Effect |
+  |---|---|---|
+  | `SP_AUDIT_SYSLOG_HOST` | - | The receiver. Setting it turns the stream on |
+  | `SP_AUDIT_SYSLOG_PORT` | 6514 with TLS, 514 without | |
+  | `SP_AUDIT_SYSLOG_TRANSPORT` | tls | `tls` or `tcp` |
+  | `SP_AUDIT_SYSLOG_CA_FILE` | system roots | PEM file of the CA certificates |
+  | `SP_AUDIT_SYSLOG_CLIENT_CERT_FILE`, `SP_AUDIT_SYSLOG_CLIENT_KEY_FILE` | - | PEM files, for mutual TLS |
+  | `SP_AUDIT_SYSLOG_SERVER_NAME` | the host | Name verified in the receiver's certificate |
+  | `SP_AUDIT_SYSLOG_FRAMING` | octet-counting | or `newline` |
+  | `SP_AUDIT_SYSLOG_FACILITY` | logaudit | A facility name or a number from 0 to 23 |
+  | `SP_AUDIT_SYSLOG_APP_NAME` | solidping | |
+  | `SP_AUDIT_SYSLOG_HOSTNAME` | host of the base URL | |
+  | `SP_AUDIT_SYSLOG_CATEGORIES` | the default set | Comma-separated [categories](#streaming-to-a-siem) |
+
+  The certificates are files, mounted from a secret: their content never appears
+  in the environment. They are read again at each connection, so a renewed
+  certificate needs no restart. The JSON of each message carries `organization`
+  (`uid`, `slug`): that is how the collector tells the organizations apart. The
+  collector is your own configuration, like the SMTP server: it is reached
+  directly, without the [egress policy](../configuration/egress-policy.md), so a
+  collector on a private network works.
+
+A wrong value (an unknown category, `SP_OTEL_AUDIT_ENABLED` without
+`SP_OTEL_ENABLED`, a transport other than `tls` or `tcp`, a certificate file that
+cannot be read) stops the server at startup with a message naming the variable.
+
+**Delivery.** It is the same engine as the organizations' streams: at least once,
+in order, with the same retries. The OTLP sink flushes each batch to the collector
+and moves on only once the export succeeded, so a collector outage loses nothing.
+A stream starts when it is first turned on, with no backfill, and resumes where it
+stopped after a restart or an upgrade. Turned off, it stops; turned on again
+later, it starts from that moment. Turning it on or off is logged at `WARN`.
+
+**Status.** The **Audit streams** tab of the server settings (super admins) shows
+each configured stream: its state, the last delivered event, how many events
+wait, the last error, and **Retry now** while it fails. The same is served by
+`GET /api/v1/system/audit-streams`.
+
+**When it fails.** After one hour of failures, then 24 hours later, then weekly,
+and once when it delivers again, the operators subscribed to **Server-wide audit
+stream failing** on the server's [operator notifications](../configuration/operator-notifications.md)
+page are told, through their own notification routes. They are also told when
+events were deleted by the [retention window](#privacy-and-retention) before they
+could be delivered. With nobody subscribed, each notice is a `WARN` line in the
+server's logs.
+
+**Privacy.** This sends the member names, email addresses and, unless
+`SP_AUDIT_CAPTURE_IP=false`, the IP addresses of every organization of the server
+to your collector.

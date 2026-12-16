@@ -539,3 +539,90 @@ font ressortir les connexions échouées et les jetons mal utilisés :
 
 Redémarrez le manager (`systemctl restart wazuh-manager`) et vérifiez une ligne avec
 `/var/ossec/bin/wazuh-logtest`.
+
+### Pour tout le serveur (auto-hébergé) {#for-the-whole-server-self-hosted}
+
+*Depuis la v0.70.*
+
+Les flux ci-dessus appartiennent à une organisation, et ses administrateurs les
+configurent. Un opérateur qui fait tourner SolidPing pour de nombreuses
+organisations peut aussi envoyer les événements d'audit de **toutes** les
+organisations vers un seul collecteur, configuré par variables d'environnement.
+Cela couvre toutes les organisations, y compris celles créées plus tard, sans
+aucun réglage dans chacune. C'est désactivé par défaut.
+
+Deux destinations, utilisables ensemble et en plus des flux propres aux
+organisations (un événement peut alors arriver à la fois dans le SIEM d'une
+organisation et dans votre collecteur) :
+
+- **OpenTelemetry**, via la [configuration OpenTelemetry](./observability.md#opentelemetry)
+  du serveur : même collecteur, même protocole (`http` ou `grpc`) et même
+  réglage `SP_OTEL_INSECURE`.
+
+  | Variable | Défaut | Effet |
+  |---|---|---|
+  | `SP_OTEL_AUDIT_ENABLED` | `false` | Envoie les événements d'audit comme enregistrements de logs OTLP. Exige `SP_OTEL_ENABLED=true` : sans lui, le serveur refuse de démarrer |
+  | `SP_OTEL_AUDIT_CATEGORIES` | l'ensemble par défaut | [Catégories](#streaming-to-a-siem) séparées par des virgules |
+
+  Il n'a pas besoin de `SP_OTEL_LOGS` : on peut exporter les événements d'audit
+  sans les logs applicatifs, et inversement. Les enregistrements suivent le
+  [format OTLP](#opentelemetry-otlp-logs) de l'intégration, sous le scope
+  d'instrumentation `solidping.audit`, avec un `event_name` qui commence par
+  `solidping.audit.`, et la ressource du serveur (`service.name = solidping`).
+  Filtrez sur l'un ou l'autre pour les distinguer des logs applicatifs.
+
+- **Syslog en TCP ou TLS**, avec le message, le cadrage et la garantie de
+  l'[intégration Syslog](#syslog-tcp--tls). Renseigner l'hôte l'active.
+
+  | Variable | Défaut | Effet |
+  |---|---|---|
+  | `SP_AUDIT_SYSLOG_HOST` | - | Le récepteur. Le renseigner active le flux |
+  | `SP_AUDIT_SYSLOG_PORT` | 6514 en TLS, 514 sinon | |
+  | `SP_AUDIT_SYSLOG_TRANSPORT` | tls | `tls` ou `tcp` |
+  | `SP_AUDIT_SYSLOG_CA_FILE` | racines du système | Fichier PEM des certificats d'autorité |
+  | `SP_AUDIT_SYSLOG_CLIENT_CERT_FILE`, `SP_AUDIT_SYSLOG_CLIENT_KEY_FILE` | - | Fichiers PEM, pour le TLS mutuel |
+  | `SP_AUDIT_SYSLOG_SERVER_NAME` | l'hôte | Nom vérifié dans le certificat du récepteur |
+  | `SP_AUDIT_SYSLOG_FRAMING` | octet-counting | ou `newline` |
+  | `SP_AUDIT_SYSLOG_FACILITY` | logaudit | Un nom de facility ou un nombre de 0 à 23 |
+  | `SP_AUDIT_SYSLOG_APP_NAME` | solidping | |
+  | `SP_AUDIT_SYSLOG_HOSTNAME` | hôte de l'URL de base | |
+  | `SP_AUDIT_SYSLOG_CATEGORIES` | l'ensemble par défaut | [Catégories](#streaming-to-a-siem) séparées par des virgules |
+
+  Les certificats sont des fichiers, montés depuis un secret : leur contenu
+  n'apparaît jamais dans l'environnement. Ils sont relus à chaque connexion : un
+  certificat renouvelé ne demande pas de redémarrage. Le JSON de chaque message
+  porte `organization` (`uid`, `slug`) : c'est ainsi que le collecteur distingue
+  les organisations. Le collecteur relève de votre configuration, comme le
+  serveur SMTP : il est joint directement, sans la
+  [politique de sortie](../configuration/egress-policy.md), donc un collecteur sur
+  un réseau privé fonctionne.
+
+Une valeur erronée (catégorie inconnue, `SP_OTEL_AUDIT_ENABLED` sans
+`SP_OTEL_ENABLED`, transport autre que `tls` ou `tcp`, fichier de certificat
+illisible) arrête le serveur au démarrage, avec un message qui nomme la variable.
+
+**Livraison.** C'est le même moteur que pour les flux des organisations : au moins
+une fois, dans l'ordre, avec les mêmes reprises. La destination OTLP envoie chaque
+lot au collecteur et n'avance qu'une fois l'export réussi : une panne du
+collecteur ne fait rien perdre. Un flux démarre à sa première activation, sans
+rattrapage, et reprend où il s'était arrêté après un redémarrage ou une mise à
+jour. Désactivé, il s'arrête ; réactivé plus tard, il repart de ce moment.
+L'activation et la désactivation sont journalisées en `WARN`.
+
+**État.** L'onglet **Flux d'audit** des réglages du serveur (super-admins) montre
+chaque flux configuré : son état, le dernier événement livré, le nombre
+d'événements en attente, la dernière erreur, et **Réessayer maintenant** tant
+qu'il échoue. `GET /api/v1/system/audit-streams` renvoie la même chose.
+
+**En cas d'échec.** Après une heure d'échecs, puis 24 heures plus tard, puis
+chaque semaine, et une fois quand il livre de nouveau, les opérateurs abonnés à
+**Flux d'audit du serveur en échec** sur la page des
+[notifications opérateur](../configuration/operator-notifications.md) du serveur
+sont prévenus, par leurs propres canaux. Ils le sont aussi quand des événements
+ont été supprimés par la [durée de conservation](#privacy-and-retention) avant
+d'avoir pu être livrés. Sans abonné, chaque avis est une ligne `WARN` dans les
+logs du serveur.
+
+**Confidentialité.** Cela envoie à votre collecteur les noms des membres, leurs
+adresses e-mail et, sauf si `SP_AUDIT_CAPTURE_IP=false`, les adresses IP de toutes
+les organisations du serveur.
