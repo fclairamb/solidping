@@ -3,7 +3,7 @@ sidebar_position: 22
 title: Couverture de la supervision
 ---
 
-# Couverture de la supervision {#monitoring-coverage}
+# Couverture de la supervision
 
 *Depuis la v0.70.*
 
