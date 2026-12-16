@@ -226,6 +226,10 @@
       "csv": "CSV-Datei",
       "ndjson": "NDJSON-Datei",
       "error": "Der Export ist fehlgeschlagen"
+    },
+    "stream": {
+      "link": "Diese Ereignisse in Echtzeit an Ihr SIEM senden",
+      "docs": "Dokumentation lesen"
     }
   }
 }

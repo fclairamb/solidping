@@ -257,6 +257,21 @@
       "title": "这是一个 {{label}} Webhook 地址",
       "body": "通用 Webhook 无法投递到此端点：它会拒绝 SolidPing 的数据格式。请改用 {{label}} 集成。",
       "link": "打开 {{label}} 表单"
+    },
+    "headers": {
+      "title": "请求头",
+      "help": "随每次投递一起发送。机密请求头会加密存储，且不再显示。",
+      "name": "请求头名称",
+      "namePlaceholder": "请求头名称",
+      "value": "请求头值",
+      "valuePlaceholder": "值",
+      "storedPlaceholder": "已存储，输入以替换",
+      "storedTitle": "已存储一个值。留空则保留。",
+      "secret": "机密",
+      "remove": "删除请求头 {{name}}",
+      "add": "添加请求头",
+      "signingRefused": "{{name}} 由签名设置，不能覆盖。",
+      "duplicate": "{{name}} 已在列表中。"
     }
   },
   "freebox": {
@@ -479,8 +494,61 @@
   "lastError": {
     "badge": "上次投递失败",
     "title": "上一条通知无法送达",
-    "status": "，HTTP 状态 {{code}}"
+    "status": "，HTTP 状态 {{code}}",
+    "titleAuditStream": "审计事件未能投递"
   },
   "adminOnlyNote": "只有组织管理员可以添加、修改或删除集成。",
-  "disabledOnServer": "已在此服务器上禁用"
+  "disabledOnServer": "已在此服务器上禁用",
+  "auditStream": {
+    "panel": {
+      "title": "发送审计事件",
+      "help": "此组织的每次登录、成员、令牌和配置变更都会发送到此端点。中断恢复后，投递会从停止处继续。",
+      "helpWebhook": "此组织的每次登录、成员、令牌和配置变更都会发送到此端点，并像其他投递一样签名。中断恢复后，投递会从停止处继续。",
+      "disableConfirm": "从现在起记录的事件将不会发送。之后重新开启也不会补发这些事件。",
+      "disableYes": "关闭",
+      "disableNo": "保持开启",
+      "groups": {
+        "security": "安全与配置",
+        "operations": "运维"
+      },
+      "selectAll": "全选",
+      "selectNone": "全不选",
+      "noneSelected": "请至少选择一个类别，或关闭审计事件。",
+      "bothNote": "此集成也接收事件通知。审计投递的 type 以 audit. 开头。"
+    },
+    "status": {
+      "title": "审计事件投递",
+      "states": {
+        "active": "投递中",
+        "failing": "失败",
+        "paused": "已暂停",
+        "stopping": "正在停止",
+        "off": "已关闭"
+      },
+      "pausedIntegrationDisabled": "已暂停：此集成已停用。",
+      "pausedTypeDisabled": "已暂停：此服务器已停用该集成类型。",
+      "pausedResume": "重新启用后，等待中的事件会被发送。",
+      "stoppingHelp": "审计事件正在关闭：此变更之前的事件仍在投递。",
+      "offHelp": "审计事件已关闭。发送一个测试事件，查看投递的内容。",
+      "lastEvent": "最后投递的事件",
+      "never": "从未",
+      "waiting": "等待中",
+      "oldest": "最早",
+      "httpStatus": "HTTP 状态",
+      "stoppedOn": "停在",
+      "failingSince": "失败开始于",
+      "attempts": "尝试次数",
+      "nextAttempt": "下次尝试",
+      "test": "发送测试事件",
+      "retry": "立即重试",
+      "skip": "跳过等待中的事件",
+      "retryQueued": "几秒钟后将重新尝试投递。",
+      "skipped": "已跳过等待中的事件。",
+      "actionFailed": "操作失败。",
+      "skipTitle": "跳过等待中的事件？",
+      "skipBody": "将永远不会投递的事件：{{countLabel}}。此跳过操作会记录在审计日志中，并发送给接收方。"
+    },
+    "badge": "审计",
+    "badgeTitle": "审计事件会发送到此集成"
+  }
 }

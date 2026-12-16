@@ -257,6 +257,21 @@
       "title": "Ceci est une URL de webhook {{label}}",
       "body": "Un webhook générique ne peut pas livrer sur ce point d'accès : il refuse le format SolidPing. Utilisez plutôt l'intégration {{label}}.",
       "link": "Ouvrir le formulaire {{label}}"
+    },
+    "headers": {
+      "title": "En-têtes de requête",
+      "help": "Envoyés avec chaque livraison. Un en-tête secret est chiffré et n'est plus jamais affiché.",
+      "name": "Nom de l'en-tête",
+      "namePlaceholder": "Nom de l'en-tête",
+      "value": "Valeur de l'en-tête",
+      "valuePlaceholder": "Valeur",
+      "storedPlaceholder": "Enregistrée, saisir pour remplacer",
+      "storedTitle": "Une valeur est enregistrée. Laissez vide pour la conserver.",
+      "secret": "Confidentiel",
+      "remove": "Supprimer l'en-tête {{name}}",
+      "add": "Ajouter un en-tête",
+      "signingRefused": "{{name}} est posé par la signature et ne peut pas être remplacé.",
+      "duplicate": "{{name}} figure déjà dans la liste."
     }
   },
   "freebox": {
@@ -479,8 +494,61 @@
   "lastError": {
     "badge": "Dernier envoi en échec",
     "title": "La dernière notification n'a pas pu être livrée",
-    "status": ", code HTTP {{code}}"
+    "status": ", code HTTP {{code}}",
+    "titleAuditStream": "Les événements d'audit ne sont pas livrés"
   },
   "adminOnlyNote": "Seuls les administrateurs de l'organisation peuvent ajouter, modifier ou supprimer des intégrations.",
-  "disabledOnServer": "Désactivé sur ce serveur"
+  "disabledOnServer": "Désactivé sur ce serveur",
+  "auditStream": {
+    "panel": {
+      "title": "Envoyer les événements d'audit",
+      "help": "Chaque connexion, changement de membre, jeton et modification de configuration de cette organisation est envoyé à ce point de terminaison. Après une panne, la livraison reprend là où elle s'est arrêtée.",
+      "helpWebhook": "Chaque connexion, changement de membre, jeton et modification de configuration de cette organisation est envoyé à ce point de terminaison, signé comme les autres livraisons. Après une panne, la livraison reprend là où elle s'est arrêtée.",
+      "disableConfirm": "Les événements enregistrés à partir de maintenant ne seront pas envoyés. Les réactiver plus tard ne les enverra pas.",
+      "disableYes": "Désactiver",
+      "disableNo": "Garder activé",
+      "groups": {
+        "security": "Sécurité et configuration",
+        "operations": "Exploitation"
+      },
+      "selectAll": "Tout sélectionner",
+      "selectNone": "Ne rien sélectionner",
+      "noneSelected": "Sélectionnez au moins une catégorie, ou désactivez les événements d'audit.",
+      "bothNote": "Cette intégration reçoit aussi les notifications d'incident. Les livraisons d'audit ont un type qui commence par audit."
+    },
+    "status": {
+      "title": "Livraison des événements d'audit",
+      "states": {
+        "active": "En livraison",
+        "failing": "En échec",
+        "paused": "En pause",
+        "stopping": "En arrêt",
+        "off": "Désactivé"
+      },
+      "pausedIntegrationDisabled": "En pause : cette intégration est désactivée.",
+      "pausedTypeDisabled": "En pause : ce type d'intégration est désactivé sur ce serveur.",
+      "pausedResume": "Les événements en attente seront envoyés quand elle sera réactivée.",
+      "stoppingHelp": "Les événements d'audit sont en cours de désactivation : les événements antérieurs à ce changement sont encore livrés.",
+      "offHelp": "Les événements d'audit sont désactivés. Envoyez un événement de test pour voir à quoi ressemble une livraison.",
+      "lastEvent": "Dernier événement livré",
+      "never": "Jamais",
+      "waiting": "En attente",
+      "oldest": "le plus ancien",
+      "httpStatus": "Statut HTTP",
+      "stoppedOn": "Bloqué sur",
+      "failingSince": "En échec depuis",
+      "attempts": "Tentatives",
+      "nextAttempt": "Prochaine tentative",
+      "test": "Envoyer un événement de test",
+      "retry": "Réessayer maintenant",
+      "skip": "Ignorer les événements en attente",
+      "retryQueued": "La livraison sera retentée dans quelques secondes.",
+      "skipped": "Événements en attente ignorés.",
+      "actionFailed": "L'action a échoué.",
+      "skipTitle": "Ignorer les événements en attente ?",
+      "skipBody": "Événements qui ne seront jamais livrés : {{countLabel}}. L'abandon est inscrit au journal d'audit et envoyé au destinataire."
+    },
+    "badge": "Flux d'audit",
+    "badgeTitle": "Les événements d'audit sont envoyés à cette intégration"
+  }
 }

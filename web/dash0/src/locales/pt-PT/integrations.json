@@ -257,6 +257,21 @@
       "title": "Este é um URL de webhook do {{label}}",
       "body": "Um webhook genérico não consegue entregar neste endpoint: este rejeita o payload do SolidPing. Utilize antes a integração do {{label}}.",
       "link": "Abrir o formulário do {{label}}"
+    },
+    "headers": {
+      "title": "Cabeçalhos do pedido",
+      "help": "Enviados com cada entrega. Um cabeçalho secreto é guardado encriptado e nunca mais é mostrado.",
+      "name": "Nome do cabeçalho",
+      "namePlaceholder": "Nome do cabeçalho",
+      "value": "Valor do cabeçalho",
+      "valuePlaceholder": "Valor",
+      "storedPlaceholder": "Guardado, escreva para substituir",
+      "storedTitle": "Há um valor guardado. Deixe vazio para o manter.",
+      "secret": "Secreto",
+      "remove": "Remover o cabeçalho {{name}}",
+      "add": "Adicionar cabeçalho",
+      "signingRefused": "{{name}} é definido pela assinatura e não pode ser sobrescrito.",
+      "duplicate": "{{name}} já está na lista."
     }
   },
   "freebox": {
@@ -479,8 +494,61 @@
   "lastError": {
     "badge": "A última entrega falhou",
     "title": "A última notificação não pôde ser entregue",
-    "status": ", estado HTTP {{code}}"
+    "status": ", estado HTTP {{code}}",
+    "titleAuditStream": "Os eventos de auditoria não estão a ser entregues"
   },
   "adminOnlyNote": "Apenas os administradores da organização podem adicionar, alterar ou eliminar integrações.",
-  "disabledOnServer": "Desativada neste servidor"
+  "disabledOnServer": "Desativada neste servidor",
+  "auditStream": {
+    "panel": {
+      "title": "Enviar eventos de auditoria",
+      "help": "Cada início de sessão, alteração de membros, de tokens e de configuração desta organização é enviado para este endpoint. Após uma falha, a entrega retoma onde parou.",
+      "helpWebhook": "Cada início de sessão, alteração de membros, de tokens e de configuração desta organização é enviado para este endpoint, assinado como as outras entregas. Após uma falha, a entrega retoma onde parou.",
+      "disableConfirm": "Os eventos registados a partir de agora não serão enviados. Voltar a ativar mais tarde não os envia.",
+      "disableYes": "Desativar",
+      "disableNo": "Manter ativado",
+      "groups": {
+        "security": "Segurança e configuração",
+        "operations": "Operações"
+      },
+      "selectAll": "Selecionar tudo",
+      "selectNone": "Desmarcar tudo",
+      "noneSelected": "Selecione pelo menos uma categoria ou desative os eventos de auditoria.",
+      "bothNote": "Esta integração também recebe notificações de incidentes. As entregas de auditoria têm um type que começa por audit."
+    },
+    "status": {
+      "title": "Entrega de eventos de auditoria",
+      "states": {
+        "active": "A entregar",
+        "failing": "Com falha",
+        "paused": "Pausado",
+        "stopping": "A parar",
+        "off": "Desativado"
+      },
+      "pausedIntegrationDisabled": "Pausado: esta integração está desativada.",
+      "pausedTypeDisabled": "Pausado: este tipo de integração está desativado neste servidor.",
+      "pausedResume": "Os eventos em espera serão enviados quando for novamente ativada.",
+      "stoppingHelp": "Os eventos de auditoria estão a ser desativados: os eventos até essa alteração ainda estão a ser entregues.",
+      "offHelp": "Os eventos de auditoria estão desativados. Envie um evento de teste para ver como é uma entrega.",
+      "lastEvent": "Último evento entregue",
+      "never": "Nunca",
+      "waiting": "Em espera",
+      "oldest": "o mais antigo",
+      "httpStatus": "Status HTTP",
+      "stoppedOn": "Parado em",
+      "failingSince": "Com falha desde",
+      "attempts": "Tentativas",
+      "nextAttempt": "Próxima tentativa",
+      "test": "Enviar um evento de teste",
+      "retry": "Tentar novamente agora",
+      "skip": "Ignorar os eventos em espera",
+      "retryQueued": "A entrega será tentada novamente dentro de alguns segundos.",
+      "skipped": "Eventos em espera ignorados.",
+      "actionFailed": "A ação falhou.",
+      "skipTitle": "Ignorar os eventos em espera?",
+      "skipBody": "Eventos que nunca serão entregues: {{countLabel}}. A omissão fica registada no registo de auditoria e é enviada ao recetor."
+    },
+    "badge": "Auditoria",
+    "badgeTitle": "Os eventos de auditoria são enviados para esta integração"
+  }
 }

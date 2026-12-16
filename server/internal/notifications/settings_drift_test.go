@@ -232,6 +232,9 @@ func TestSettingsDrift_FormParserCoversEveryEditablePanel(t *testing.T) {
 	// The panel that caused spec 2026-10-08-03.
 	r.Equal([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].all)
 	r.ElementsMatch([]string{"api_token", "user_key"}, form[models.ConnectionTypePushover].secrets)
+
+	// The webhook header editor (spec 2026-12-16-03 §3) writes both maps.
+	r.Subset(form[models.ConnectionTypeWebhook].all, []string{"headers", SettingsKeySecretHeaders, "url"})
 }
 
 func TestSettingsDrift_FormKeysAreReadBySender(t *testing.T) {

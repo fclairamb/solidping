@@ -226,6 +226,10 @@
       "csv": "CSV 文件",
       "ndjson": "NDJSON 文件",
       "error": "导出失败"
+    },
+    "stream": {
+      "link": "将这些事件实时发送到您的 SIEM",
+      "docs": "查看文档"
     }
   }
 }

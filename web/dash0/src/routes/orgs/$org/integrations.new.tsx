@@ -35,6 +35,7 @@ import {
   isPermissionDenied,
 } from "@/components/integrations/admin-only-note";
 import { useAuth } from "@/contexts/AuthContext";
+import { auditStreamRequest } from "@/lib/audit-stream";
 
 interface NewIntegrationSearch {
   type?: ConnectionType;
@@ -111,6 +112,7 @@ function NewIntegrationPage() {
         enabled: form.enabled,
         isDefault: form.isDefault,
         settings: form.settings,
+        auditStream: auditStreamRequest(form.auditStream, undefined),
       });
       toast.success(t("created", "Integration created"));
       navigate({
@@ -348,6 +350,7 @@ function NewIntegrationPage() {
             initialName={integrationLabel(type)}
             initialSettings={prefilledSettings(type, search.url)}
             onChange={setForm}
+            canManage
           />
           <div className="flex justify-end gap-2">
             <Button

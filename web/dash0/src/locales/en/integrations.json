@@ -257,6 +257,21 @@
       "title": "This is a {{label}} webhook URL",
       "body": "A generic webhook cannot deliver to this endpoint: it rejects the SolidPing payload. Use the {{label}} integration instead.",
       "link": "Open the {{label}} form"
+    },
+    "headers": {
+      "title": "Request headers",
+      "help": "Sent with every delivery. A secret header is stored encrypted and never shown again.",
+      "name": "Header name",
+      "namePlaceholder": "Header name",
+      "value": "Header value",
+      "valuePlaceholder": "Value",
+      "storedPlaceholder": "Stored, type to replace",
+      "storedTitle": "A value is stored. Leave it empty to keep it.",
+      "secret": "Secret",
+      "remove": "Remove header {{name}}",
+      "add": "Add header",
+      "signingRefused": "{{name}} is set by the signature and cannot be overridden.",
+      "duplicate": "{{name}} is already listed."
     }
   },
   "freebox": {
@@ -479,8 +494,61 @@
   "lastError": {
     "badge": "Last delivery failed",
     "title": "The last notification could not be delivered",
-    "status": ", HTTP status {{code}}"
+    "status": ", HTTP status {{code}}",
+    "titleAuditStream": "Audit events are not being delivered"
   },
   "adminOnlyNote": "Only organization administrators can add, change or delete integrations.",
-  "disabledOnServer": "Disabled on this server"
+  "disabledOnServer": "Disabled on this server",
+  "auditStream": {
+    "panel": {
+      "title": "Send audit events",
+      "help": "Every sign-in, membership, token and configuration change of this organization is sent to this endpoint. Delivery resumes where it stopped after an outage.",
+      "helpWebhook": "Every sign-in, membership, token and configuration change of this organization is sent to this endpoint, signed like the other deliveries. Delivery resumes where it stopped after an outage.",
+      "disableConfirm": "Events recorded from now on will not be sent. Turning it on again later does not send them.",
+      "disableYes": "Turn off",
+      "disableNo": "Keep it on",
+      "groups": {
+        "security": "Security and configuration",
+        "operations": "Operations"
+      },
+      "selectAll": "Select all",
+      "selectNone": "Select none",
+      "noneSelected": "Select at least one category, or turn audit events off.",
+      "bothNote": "This integration also receives incident notifications. Audit deliveries have a type starting with audit."
+    },
+    "status": {
+      "title": "Audit event delivery",
+      "states": {
+        "active": "Delivering",
+        "failing": "Failing",
+        "paused": "Paused",
+        "stopping": "Stopping",
+        "off": "Off"
+      },
+      "pausedIntegrationDisabled": "Paused: this integration is disabled.",
+      "pausedTypeDisabled": "Paused: this integration type is disabled on this server.",
+      "pausedResume": "Waiting events are sent when it is enabled again.",
+      "stoppingHelp": "Audit events are being turned off: the events up to that change are still being delivered.",
+      "offHelp": "Audit events are off. Send a test event to see what a delivery looks like.",
+      "lastEvent": "Last event delivered",
+      "never": "Never",
+      "waiting": "Waiting",
+      "oldest": "oldest",
+      "httpStatus": "HTTP status",
+      "stoppedOn": "Stopped on",
+      "failingSince": "Failing since",
+      "attempts": "Attempts",
+      "nextAttempt": "Next attempt",
+      "test": "Send a test event",
+      "retry": "Retry now",
+      "skip": "Skip waiting events",
+      "retryQueued": "Delivery will be tried again in a few seconds.",
+      "skipped": "Waiting events skipped.",
+      "actionFailed": "The action failed.",
+      "skipTitle": "Skip the waiting events?",
+      "skipBody": "Events that will never be delivered: {{countLabel}}. The skip is recorded in the audit log and sent to the receiver."
+    },
+    "badge": "Audit",
+    "badgeTitle": "Audit events are sent to this integration"
+  }
 }

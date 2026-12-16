@@ -226,6 +226,10 @@
       "csv": "CSV file",
       "ndjson": "NDJSON file",
       "error": "The export failed"
+    },
+    "stream": {
+      "link": "Send these events to your SIEM as they happen",
+      "docs": "read the docs"
     }
   }
 }

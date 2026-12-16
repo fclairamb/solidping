@@ -80,6 +80,20 @@ import { WebPushEnableButton } from "@/components/notifications/WebPushEnableBut
 import { deriveDeviceLabel } from "@/lib/browser-detection";
 import { SecretText } from "@/components/ui/secret-text";
 import { NO_CAPTURE_CLASS } from "@/lib/no-capture";
+import { AuditStreamPanel } from "@/components/integrations/audit-stream-panel";
+import { WebhookHeadersEditor } from "@/components/integrations/webhook-headers-editor";
+import {
+  auditStreamFormValue,
+  canStreamAudit,
+  isAuditStreamValid,
+  type AuditStreamFormValue,
+} from "@/lib/audit-stream";
+import {
+  headerRowErrors,
+  headerRowsFromSettings,
+  splitHeaderRows,
+  type WebhookHeaderRow,
+} from "@/lib/webhook-headers";
 
 export interface IntegrationFormState {
   name: string;
@@ -93,6 +107,12 @@ export interface IntegrationFormState {
    * caller can block Save/Create until every address is fixed.
    */
   isValid?: boolean;
+  /**
+   * The "Audit events" panel (spec 2026-12-16-03): the top-level
+   * `auditStream` field of the request, not a settings key. Undefined for a
+   * type that cannot stream.
+   */
+  auditStream?: AuditStreamFormValue;
 }
 
 interface IntegrationFormProps {
@@ -112,13 +132,18 @@ interface IntegrationFormProps {
    * there are unsaved edits. Defaults to true (e.g. the create flow).
    */
   canTest?: boolean;
+  /**
+   * Whether the viewer may change the integration (org admin or owner). The
+   * "Audit events" panel is shown to them only.
+   */
+  canManage?: boolean;
 }
 
 // IntegrationForm is the type-dispatched edit surface. Common fields render
 // once; a per-type panel slots in below for the channel-specific
 // settings. Each panel keeps its own narrow shape — no anything-goes
 // JSON editor.
-export function IntegrationForm({ type, initial, initialName, initialSettings, onChange, org, channelUid, canTest = true }: IntegrationFormProps) {
+export function IntegrationForm({ type, initial, initialName, initialSettings, onChange, org, channelUid, canTest = true, canManage = false }: IntegrationFormProps) {
   const { t } = useTranslation("integrations");
   const [name, setName] = useState(initial?.name || initialName || "");
   const [enabled, setEnabled] = useState(initial?.enabled ?? true);
@@ -136,6 +161,20 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
     setSettings(initial?.settings ?? {});
   }, [initial]);
 
+  const streams = canStreamAudit(type);
+  const [auditStream, setAuditStream] = useState<AuditStreamFormValue>(() =>
+    auditStreamFormValue(initial?.auditStream),
+  );
+  // A save refetches the integration: start again from the stored stream.
+  const [streamSource, setStreamSource] = useState(initial);
+  if (streamSource !== initial) {
+    setStreamSource(initial);
+    setAuditStream(auditStreamFormValue(initial?.auditStream));
+  }
+  // The webhook header editor reports a refused row (a signing header, a
+  // duplicate name) here so Save stays blocked until it is fixed.
+  const [headersValid, setHeadersValid] = useState(true);
+
   // Per-type client-side validity. Only the email panel has any today: every
   // stored recipient must pass isValidEmail. Other types have nothing to
   // validate client-side, so they're always valid.
@@ -144,11 +183,12 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
       ? (Array.isArray(settings.to) ? (settings.to as unknown[]) : []).every(
           (v) => typeof v === "string" && isValidEmail(v),
         )
-      : true;
+      : headersValid && (!streams || isAuditStreamValid(auditStream));
+  const streamState = streams ? auditStream : undefined;
 
   useEffect(() => {
-    onChange({ name, enabled, isDefault, settings, isValid });
-  }, [name, enabled, isDefault, settings, isValid, onChange]);
+    onChange({ name, enabled, isDefault, settings, isValid, auditStream: streamState });
+  }, [name, enabled, isDefault, settings, isValid, streamState, onChange]);
 
   return (
     <div className="space-y-4">
@@ -173,7 +213,18 @@ export function IntegrationForm({ type, initial, initialName, initialSettings, o
         privateKeys={initial?.settingsPrivateKeys}
         canTest={canTest}
         savedSettings={initial?.settings}
+        secretHeaderNames={initial?.secretHeaderNames}
+        onHeadersValidChange={setHeadersValid}
       />
+
+      {streams && canManage && (
+        <AuditStreamPanel
+          type={type}
+          value={auditStream}
+          onChange={setAuditStream}
+          savedEnabled={initial?.auditStream?.enabled ?? false}
+        />
+      )}
 
       <div className="flex items-center justify-between rounded border p-3">
         <div>
@@ -352,9 +403,13 @@ interface PerTypePanelProps {
   canTest?: boolean;
   /** Settings as stored on the server (undefined on create). */
   savedSettings?: Record<string, unknown>;
+  /** Names of the sealed webhook headers (secretHeaderNames). */
+  secretHeaderNames?: string[];
+  /** The webhook header editor reports whether its rows can be saved. */
+  onHeadersValidChange?: (valid: boolean) => void;
 }
 
-function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, canTest, savedSettings }: PerTypePanelProps) {
+function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, canTest, savedSettings, secretHeaderNames, onHeadersValidChange }: PerTypePanelProps) {
   const { t } = useTranslation("integrations");
 
   const update = (key: string, value: unknown) =>
@@ -377,6 +432,13 @@ function PerTypePanel({ type, settings, onChange, org, channelUid, privateKeys, 
               channelUid={channelUid}
             />
           )}
+          <WebhookHeadersPanel
+            settings={settings}
+            onChange={onChange}
+            savedSettings={savedSettings}
+            secretHeaderNames={secretHeaderNames}
+            onValidChange={onHeadersValidChange}
+          />
         </div>
       );
     case "discord":
@@ -1455,6 +1517,53 @@ function WebPushChannelPanel({ settings, onChange, org, isEdit: _isEdit }: WebPu
       )}
     </div>
   );
+}
+
+// ---- Webhook request headers panel ----
+
+interface WebhookHeadersPanelProps {
+  settings: Record<string, unknown>;
+  onChange: (next: Record<string, unknown>) => void;
+  savedSettings?: Record<string, unknown>;
+  secretHeaderNames?: string[];
+  onValidChange?: (valid: boolean) => void;
+}
+
+// WebhookHeadersPanel writes the header rows to settings.headers and, for the
+// rows marked "Secret", to settings.secretHeaders (sealed at rest, returned by
+// name only). The settings_drift_test.go guard reads the update() calls below.
+function WebhookHeadersPanel({ settings, onChange, savedSettings, secretHeaderNames, onValidChange }: WebhookHeadersPanelProps) {
+  const [rows, setRows] = useState<WebhookHeaderRow[]>(() =>
+    headerRowsFromSettings(savedSettings, secretHeaderNames),
+  );
+  // A save refetches the integration: start again from what is stored.
+  const [source, setSource] = useState({ savedSettings, secretHeaderNames });
+  if (source.savedSettings !== savedSettings || source.secretHeaderNames !== secretHeaderNames) {
+    setSource({ savedSettings, secretHeaderNames });
+    setRows(headerRowsFromSettings(savedSettings, secretHeaderNames));
+  }
+
+  const valid = headerRowErrors(rows).every((e) => e === undefined);
+  useEffect(() => {
+    onValidChange?.(valid);
+  }, [valid, onValidChange]);
+
+  const apply = (next: WebhookHeaderRow[]) => {
+    setRows(next);
+    const split = splitHeaderRows(next, {
+      headers: savedSettings?.headers,
+      secretHeaderNames,
+    });
+    let out = { ...settings };
+    const update = (key: string, value: unknown) => {
+      out = { ...out, [key]: value };
+    };
+    update("headers", split.headers);
+    update("secretHeaders", split.secretHeaders);
+    onChange(out);
+  };
+
+  return <WebhookHeadersEditor rows={rows} onChange={apply} />;
 }
 
 // ---- Webhook signing-secret panel ----
