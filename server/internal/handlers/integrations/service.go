@@ -494,13 +494,24 @@ func (s *Service) GetIntegration(
 	// Webhook signing secrets are intentionally retrievable (not one-time
 	// reveals) so the dashboard can show them. Decrypt and surface them on the
 	// response settings for webhook channels.
-	if conn.Type == models.ConnectionTypeWebhook {
-		if err := s.injectSigningSecrets(ctx, conn, resp); err != nil {
-			return nil, err
-		}
+	if err := s.decorateSecrets(ctx, conn, resp); err != nil {
+		return nil, err
 	}
 
 	return resp, nil
+}
+
+// decorateSecrets surfaces the webhook signing secrets, and the sealed header
+// names of the types that have some, on a response.
+func (s *Service) decorateSecrets(ctx context.Context, conn *models.Integration, resp *IntegrationResponse) error {
+	switch {
+	case conn.Type == models.ConnectionTypeWebhook:
+		return s.injectSigningSecrets(ctx, conn, resp)
+	case hasSecretHeaders(conn.Type):
+		return s.attachSecretHeaderNames(ctx, conn, resp)
+	default:
+		return nil
+	}
 }
 
 // injectSigningSecrets decrypts a webhook channel's signing secrets and adds
@@ -598,6 +609,17 @@ func (s *Service) CreateIntegration(
 		req.Settings = settings
 	}
 
+	if connType == models.ConnectionTypeOTLPLogs {
+		settings, secErr := prepareOTLPCreateSettings(req.Settings)
+		if secErr != nil {
+			return nil, secErr
+		}
+
+		req.Settings = settings
+	}
+
+	req.AuditStream = defaultAuditStream(connType, req.AuditStream)
+
 	// A legacy ntfy accessToken is stored under the canonical auth_token key.
 	req.Settings = canonicalizeNtfyToken(connType, req.Settings)
 
@@ -636,10 +658,8 @@ func (s *Service) CreateIntegration(
 		return nil, err
 	}
 
-	if conn.Type == models.ConnectionTypeWebhook {
-		if err := s.injectSigningSecrets(ctx, conn, resp); err != nil {
-			return nil, err
-		}
+	if err := s.decorateSecrets(ctx, conn, resp); err != nil {
+		return nil, err
 	}
 
 	return resp, nil
@@ -659,6 +679,10 @@ func (s *Service) validateCreate(
 	}
 
 	if err := s.checkCreateTypeConstraints(ctx, connType, req.Settings); err != nil {
+		return err
+	}
+
+	if err := checkDefaultAllowed(connType, req.IsDefault); err != nil {
 		return err
 	}
 
@@ -682,7 +706,7 @@ func prepareWebhookCreateSettings(settings models.JSONMap) (models.JSONMap, erro
 		delete(settings, notifications.SettingsKeySecretHeaders)
 	}
 
-	if err := validateSecretHeaders(settings); err != nil {
+	if err := validateSecretHeaders(models.ConnectionTypeWebhook, settings); err != nil {
 		return nil, err
 	}
 
@@ -741,6 +765,7 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeSMSFactor:    true,
 	models.ConnectionTypeA2A:          true,
 	models.ConnectionTypeTelegramBot:  true,
+	models.ConnectionTypeOTLPLogs:     true,
 }
 
 // validateConnectionType checks the type is known and, for types with per-type
@@ -770,6 +795,10 @@ func validateConnectionType(connType models.ConnectionType, settings models.JSON
 
 	if connType == models.ConnectionTypeTelegramBot {
 		return validateTelegramBotSettings(settings)
+	}
+
+	if connType == models.ConnectionTypeOTLPLogs {
+		return validateOTLPLogsSettings(settings)
 	}
 
 	return nil
@@ -887,6 +916,7 @@ const senderKeyWebhookURL = "webhook_url"
 //nolint:gochecknoglobals // constant lookup table
 var senderURLSettingsKey = map[models.ConnectionType]string{
 	models.ConnectionTypeWebhook:      "url",
+	models.ConnectionTypeOTLPLogs:     "url",
 	models.ConnectionTypeGotify:       "server_url",
 	models.ConnectionTypeNtfy:         notifications.NtfySettingServerURL,
 	models.ConnectionTypeMatrix:       "homeserverUrl",
@@ -1476,6 +1506,10 @@ func (s *Service) UpdateIntegration(
 		return nil, streamErr
 	}
 
+	if defaultErr := checkDefaultAllowed(conn.Type, req.IsDefault); defaultErr != nil {
+		return nil, defaultErr
+	}
+
 	update := &models.IntegrationUpdate{
 		Name:      req.Name,
 		Enabled:   req.Enabled,
@@ -1545,7 +1579,7 @@ func (s *Service) afterUpdate(
 		return nil, err
 	}
 
-	if updated.Type == models.ConnectionTypeWebhook {
+	if hasSecretHeaders(updated.Type) {
 		if effective, decErr := s.loadDecryptedSettings(ctx, updated); decErr == nil {
 			resp.SecretHeaderNames = secretHeaderNames(effective)
 		}
@@ -1611,10 +1645,14 @@ func (s *Service) verifyPhoneOnUpdate(
 }
 
 // prepareWebhookPatch canonicalizes the signing secrets a webhook PATCH
-// carries and seals its secret headers.
+// carries and seals its secret headers (and those of an otlp-logs PATCH).
 func prepareWebhookPatch(
 	connType models.ConnectionType, reqSettings, existing models.JSONMap,
 ) (models.JSONMap, error) {
+	if connType == models.ConnectionTypeOTLPLogs {
+		return prepareSecretHeaders(reqSettings, existing)
+	}
+
 	if connType != models.ConnectionTypeWebhook {
 		return reqSettings, nil
 	}
@@ -1627,13 +1665,18 @@ func prepareWebhookPatch(
 	return prepareSecretHeaders(reqSettings, existing)
 }
 
-// validateWebhookMerged checks the merged secret headers of a webhook.
+// validateWebhookMerged checks the merged secret headers of a webhook, and
+// the merged settings of an otlp-logs integration.
 func validateWebhookMerged(connType models.ConnectionType, merged map[string]any) error {
-	if connType != models.ConnectionTypeWebhook {
+	if connType == models.ConnectionTypeOTLPLogs {
+		if err := validateOTLPLogsSettings(merged); err != nil {
+			return err
+		}
+	} else if connType != models.ConnectionTypeWebhook {
 		return nil
 	}
 
-	return validateSecretHeaders(merged)
+	return validateSecretHeaders(connType, merged)
 }
 
 // applyUpdateSettings PATCH-merges the incoming settings over the existing

@@ -1027,3 +1027,46 @@ func TestApplyChannelAuditStream(t *testing.T) {
 	res = e.mustApply(t, doc, checks.ApplyOptions{})
 	r.Equal(map[string]string{"siem": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
 }
+
+// TestApplyChannelOTLPLogs: sp apply accepts an otlp-logs channel (spec
+// 2026-12-16-05 §1), it streams with the default categories, a second apply
+// is a no-op and the export round-trips without the sealed header.
+func TestApplyChannelOTLPLogs(t *testing.T) {
+	r := require.New(t)
+	e := setup(t)
+	ctx := t.Context()
+
+	t.Setenv("ACME_NTFY_TOKEN", "Api-Token tk_collector")
+
+	doc := manifest("collector")
+	doc.Channels = []checks.ExportChannel{{
+		Slug: "collector", Name: "Collector", Type: "otlp-logs",
+		Settings: map[string]any{
+			"url":           "https://otel.acme.example/v1/logs",
+			"secretHeaders": map[string]any{"Authorization": "${env:ACME_NTFY_TOKEN}"},
+		},
+	}}
+
+	res := e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(1, res.Created)
+
+	rows := e.channels(t)
+	r.Len(rows, 1)
+	r.Equal(models.ConnectionTypeOTLPLogs, rows[0].Type)
+	r.NotContains(rows[0].Settings, "secretHeaders")
+
+	stream, err := e.db.GetAuditStreamByIntegration(ctx, rows[0].UID)
+	r.NoError(err)
+	r.True(stream.Enabled)
+
+	res = e.mustApply(t, doc, checks.ApplyOptions{})
+	r.Equal(map[string]string{"collector": checks.ApplyActionUnchanged}, actions(res, checks.KindChannel))
+
+	exported, err := e.svc.Export(ctx, orgSlug)
+	r.NoError(err)
+	r.Len(exported.Channels, 1)
+	r.Equal("otlp-logs", exported.Channels[0].Type)
+	r.NotContains(exported.Channels[0].Settings, "secretHeaders")
+	r.NotNil(exported.Channels[0].AuditStream)
+	r.True(exported.Channels[0].AuditStream.Enabled)
+}
