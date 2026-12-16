@@ -174,6 +174,11 @@ not seed a sample whose capability this server reports missing.
 2. **Keep a JSONPath sample in the seed?** Recommended: no, until we serve a small JSON
    document ourselves. Trade-off: the first dashboard no longer shows an assertion example.
 
+## Resolved open questions
+
+1. Replace the resolver targets with the table above: our own host for the ping and for one HTTP check; `SP_SAMPLE_CHECKS=false` turns every sample off, and the docs say so. (autopilot: recommended answer)
+2. Do not keep a JSONPath sample in the seed until we serve a small JSON document ourselves. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1513 on its own. The implementing PR delivers the three

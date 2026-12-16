@@ -213,6 +213,13 @@ actions" below has no entry there, add it in the same change.
    "Unavailable", reads as a statement about the target, which is exactly the false alarm the
    issue is about.
 
+## Resolved open questions
+
+1. "Remove the samples" lives on the checks list only, with a one-line pointer on the dashboard. (autopilot: recommended answer)
+2. Skip the typed count when removing samples; the dialog still lists what goes. (autopilot: recommended answer)
+3. Provide "Keep them", recorded for the whole org in one click. (autopilot: recommended answer)
+4. Word the paused state "Could not run here". (autopilot: recommended answer)
+
 ## Closing the issue
 
 This is the last of the three `pr: sample-checks` specs for #1513. The implementing PR body

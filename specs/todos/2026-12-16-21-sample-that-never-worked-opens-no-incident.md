@@ -289,6 +289,13 @@ positive control in the same test file: the same sequence on an ordinary check o
 4. **Does renaming a sample make it the user's?** Recommended: no, only a config change or
    "keep" does. A renamed sample still watches a target we chose.
 
+## Resolved open questions
+
+1. Pause the sample (do not keep it running without incidents). (autopilot: recommended answer)
+2. Use a 10-minute grace period. (autopilot: recommended answer)
+3. Do not backfill the marker on existing installs. (autopilot: recommended answer)
+4. Renaming a sample does not make it the user's; only a config change or "keep" does. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1513 on its own. The implementing PR delivers the three
