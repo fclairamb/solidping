@@ -54,6 +54,7 @@ async function createCheck(
   token: string,
   name: string,
   url: string,
+  checkGroupUid?: string,
 ): Promise<string> {
   const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/checks`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -61,6 +62,7 @@ async function createCheck(
       name,
       type: "http",
       config: { url },
+      checkGroupUid,
       regions: ["default"],
       // No confirmation margin: a failing run flips the status immediately,
       // so the live-overlay test's down flip lands within seconds.
@@ -90,6 +92,29 @@ async function addDependency(
   );
   expect(resp.status()).toBe(201);
   return (await resp.json() as { uid: string }).uid;
+}
+
+async function createGroup(
+  page: Page,
+  token: string,
+  name: string,
+  parentUid?: string,
+): Promise<{ uid: string; slug: string }> {
+  const resp = await page.request.post(`${API_BASE}/api/v1/orgs/test/check-groups`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { name, ...(parentUid ? { parentUid } : {}) },
+  });
+  expect(resp.ok()).toBeTruthy();
+  return (await resp.json()) as { uid: string; slug: string };
+}
+
+async function deleteGroups(page: Page, token: string, uids: string[]) {
+  // Sub-groups first: deleting a parent would move them up a level.
+  for (const uid of [...uids].reverse()) {
+    await page.request.delete(`${API_BASE}/api/v1/orgs/test/check-groups/${uid}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
 }
 
 async function deleteChecks(page: Page, token: string, uids: string[]) {
@@ -556,6 +581,53 @@ test.describe("Dependency tree", () => {
       await expect(page.getByTestId("dt-node")).toHaveCount(5);
     } finally {
       await deleteChecks(page, token, uids);
+    }
+  });
+
+  test("the group filter lists every group, like the checks page, and keeps sub-group checks", async ({
+    authenticatedPage,
+  }) => {
+    const page = authenticatedPage;
+    const token = await getAuthToken(page);
+    const MARKER = uniqueMarker("grp");
+
+    // A parent group with a sub-group holding the dependency's parent check,
+    // and a group with no dependency at all: the filter used to offer only
+    // the groups the graph referenced.
+    const parent = await createGroup(page, token, `${MARKER} parent`);
+    const sub = await createGroup(page, token, `${MARKER} sub`, parent.uid);
+    const empty = await createGroup(page, token, `${MARKER} empty`);
+    const groupUids = [parent.uid, sub.uid, empty.uid];
+    const uids: string[] = [];
+    try {
+      uids.push(await createCheck(page, token, `${MARKER} grp A`, UP_URL, sub.uid));
+      uids.push(await createCheck(page, token, `${MARKER} grp B`, UP_URL));
+      await addDependency(page, token, uids[1], uids[0]);
+
+      await openDependencyTree(page, MARKER);
+      await expect(page.getByTestId("dt-node")).toHaveCount(2, { timeout: 15000 });
+
+      await page.getByTestId("dependency-tree-group-filter").click();
+      await expect(
+        page.getByTestId(`dependency-tree-group-filter-option-${empty.slug}`),
+      ).toBeVisible();
+      await page.getByTestId(`dependency-tree-group-filter-option-${parent.slug}`).click();
+      await page.keyboard.press("Escape");
+
+      // The parent group selects its sub-group's check; the ungrouped one goes.
+      await expect(page).toHaveURL(new RegExp(`group=${parent.slug}`));
+      await expect(page.getByTestId("dt-node")).toHaveCount(1);
+      await expect(page.locator(nodeLocator(uids[0]))).toBeVisible();
+
+      // "Ungrouped" is offered too, as on the checks page.
+      await page.goto(
+        `orgs/test/dependency-tree?q=${encodeURIComponent(MARKER)}&group=none`,
+      );
+      await expect(page.getByTestId("dt-node")).toHaveCount(1, { timeout: 15000 });
+      await expect(page.locator(nodeLocator(uids[1]))).toBeVisible();
+    } finally {
+      await deleteChecks(page, token, uids);
+      await deleteGroups(page, token, groupUids);
     }
   });
 
