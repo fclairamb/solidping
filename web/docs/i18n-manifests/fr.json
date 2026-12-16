@@ -155,8 +155,8 @@
       "translatedHash": "sha256:653df9a876c6ee86f04dcd4827d9e01d0809f1863989c5053c24b421db744c4c"
     },
     "features/evidence-pack.md": {
-      "sourceHash": "sha256:12fd844be74023bb695e87d8c265598bbc26f4c3f8eeead9a188d5f590a102c3",
-      "translatedHash": "sha256:11b1cc1563fe64c0e5154ecbec370bb3ce19ff823f2844f808048c81ce1e855f"
+      "sourceHash": "sha256:5f0f0949fa28b989a488cd48d2df2d22abf4c421b9c4cc5b807e84fb286f0565",
+      "translatedHash": "sha256:d89820e722e1b27d15acb1dba8e52a347119839846cd1617f02b3200b68ca7f2"
     },
     "features/home-assistant-mqtt.md": {
       "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",
