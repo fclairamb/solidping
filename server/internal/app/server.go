@@ -121,6 +121,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/statusupdates"
 	"github.com/fclairamb/solidping/server/internal/handlers/supportinbox"
 	"github.com/fclairamb/solidping/server/internal/handlers/system"
+	"github.com/fclairamb/solidping/server/internal/handlers/systemauditstreams"
 	"github.com/fclairamb/solidping/server/internal/handlers/teams"
 	"github.com/fclairamb/solidping/server/internal/handlers/telegramcb"
 	"github.com/fclairamb/solidping/server/internal/handlers/testapi"
@@ -1188,6 +1189,12 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	systemJobsGroup.GET("/jobs/:uid/chain", jobsAdminHandler.GetSystemJobChain)
 	systemJobsGroup.GET("/check-jobs", checkJobsHandler.ListSystemCheckJobs)
 	systemJobsGroup.GET("/check-jobs/:uid", checkJobsHandler.GetSystemCheckJob)
+
+	// Server-wide audit streams (spec 2026-12-16-07): read-only status and a
+	// retry, super admin only. Configured by the environment.
+	systemAuditStreams := systemauditstreams.NewHandler(systemauditstreams.NewService(s.dbService), s.config)
+	systemJobsGroup.GET("/audit-streams", systemAuditStreams.List)
+	systemJobsGroup.POST("/audit-streams/:sink/retry", systemAuditStreams.Retry)
 
 	// Public check tools (spec 2026-10-14-02): anonymous "run a check once"
 	// for www.solidping.io/tools. 404 unless tools.enabled. Its own strict
