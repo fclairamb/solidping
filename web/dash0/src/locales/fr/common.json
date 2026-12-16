@@ -30,6 +30,7 @@
   "cancel": "Annuler",
   "delete": "Supprimer",
   "edit": "Modifier",
+  "rename": "Renommer",
   "create": "Créer",
   "search": "Rechercher",
   "refresh": "Actualiser",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Documentation"
   },
-  "rename": "Renommer",
   "liveStatus": {
     "live": "Mises à jour en direct actives",
     "connecting": "Connexion…",
