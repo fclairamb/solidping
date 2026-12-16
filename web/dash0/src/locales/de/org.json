@@ -860,6 +860,20 @@
         "severity_skips_people": "Schritt {{step}} überspringt seine Personen: sein Schweregrad hat keinen persönlichen Kanal"
       }
     },
-    "retentionWarning": "Ein Teil des Audit-Logs dieses Zeitraums wurde bereits gelöscht: Audit-Ereignisse werden {{days}} Tage aufbewahrt, nichts vor dem {{date}} ist übrig. Das Paket weist darauf hin."
+    "retentionWarning": "Ein Teil des Audit-Logs dieses Zeitraums wurde bereits gelöscht: Audit-Ereignisse werden {{days}} Tage aufbewahrt, nichts vor dem {{date}} ist übrig. Das Paket weist darauf hin.",
+    "evidenceApi": {
+      "title": "Nachweise automatisch sammeln",
+      "description": "Ein Nachweis-Token mit Lesezugriff erlaubt einem Skript oder einer Compliance-Plattform, die Nachweise dieser Organisation als JSON zu lesen: Checks, Vorfälle, Änderungen, Verfügbarkeit, Zugriffsprüfung und Audit-Log. Er liest nichts anderes und funktioniert, solange sein Ersteller Administrator dieser Organisation ist.",
+      "createToken": "Nachweis-Token erstellen",
+      "docs": "Dokumentation der Nachweis-API",
+      "name": "Name",
+      "owner": "Inhaber",
+      "created": "Erstellt",
+      "lastUsed": "Zuletzt verwendet",
+      "expires": "Läuft ab",
+      "never": "Nie",
+      "noExpiry": "Kein Ablauf",
+      "none": "Noch kein Nachweis-Token."
+    }
   }
 }

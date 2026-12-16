@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { downloadEvidencePack, useOrgSettings } from "@/api/hooks";
 import { periodCovered, retentionHorizon } from "@/lib/audit-retention";
 import { MonitoringCoverageCard } from "@/components/compliance/monitoring-coverage";
+import { EvidenceApiCard } from "@/components/compliance/evidence-api";
 import {
   customRange,
   isValidRange,
@@ -200,6 +201,8 @@ function CompliancePage() {
       </Card>
 
       <MonitoringCoverageCard org={org} range={range} valid={valid} timezone={timezone} />
+
+      <EvidenceApiCard org={org} />
     </div>
   );
 }

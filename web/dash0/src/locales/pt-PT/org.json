@@ -860,6 +860,20 @@
         "severity_skips_people": "O passo {{step}} salta as pessoas: a sua severidade não tem canal pessoal"
       }
     },
-    "retentionWarning": "Parte do registo de auditoria deste período já foi eliminada: os eventos de auditoria são mantidos durante {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicá-lo."
+    "retentionWarning": "Parte do registo de auditoria deste período já foi eliminada: os eventos de auditoria são mantidos durante {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicá-lo.",
+    "evidenceApi": {
+      "title": "Recolher evidências automaticamente",
+      "description": "Um token de evidências apenas de leitura permite que um script ou uma plataforma de conformidade leia em JSON as evidências desta organização: verificações, incidentes, alterações, disponibilidade, revisão de acessos e registo de auditoria. Não lê mais nada e funciona enquanto o seu criador for administrador desta organização.",
+      "createToken": "Criar um token de evidências",
+      "docs": "Documentação da API de evidências",
+      "name": "Nome",
+      "owner": "Proprietário",
+      "created": "Criado",
+      "lastUsed": "Última utilização",
+      "expires": "Expira",
+      "never": "Nunca",
+      "noExpiry": "Sem expiração",
+      "none": "Ainda não há tokens de evidências."
+    }
   }
 }

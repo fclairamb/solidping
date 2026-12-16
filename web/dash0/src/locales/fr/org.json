@@ -860,6 +860,20 @@
         "severity_skips_people": "L'étape {{step}} saute ses personnes : sa sévérité n'a aucun canal personnel"
       }
     },
-    "retentionWarning": "Une partie du journal d'audit de cette période a déjà été supprimée : les événements d'audit sont conservés {{days}} jours, il ne reste rien d'antérieur au {{date}}. Le pack le signalera."
+    "retentionWarning": "Une partie du journal d'audit de cette période a déjà été supprimée : les événements d'audit sont conservés {{days}} jours, il ne reste rien d'antérieur au {{date}}. Le pack le signalera.",
+    "evidenceApi": {
+      "title": "Collecter les preuves automatiquement",
+      "description": "Un jeton de preuves en lecture seule permet à un script ou à une plateforme de conformité de lire en JSON les preuves de cette organisation : sondes, incidents, changements, disponibilité, revue des accès et journal d'audit. Il ne lit rien d'autre, et fonctionne tant que son créateur est administrateur de cette organisation.",
+      "createToken": "Créer un jeton de preuves",
+      "docs": "Documentation de l'API de preuves",
+      "name": "Nom",
+      "owner": "Propriétaire",
+      "created": "Créé",
+      "lastUsed": "Dernière utilisation",
+      "expires": "Expire",
+      "never": "Jamais",
+      "noExpiry": "Sans expiration",
+      "none": "Aucun jeton de preuves pour l'instant."
+    }
   }
 }

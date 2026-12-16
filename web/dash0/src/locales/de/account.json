@@ -132,7 +132,12 @@
     "expiry30days": "30 Tage",
     "expiry90days": "90 Tage",
     "expiry1year": "1 Jahr",
-    "expiryNone": "Kein Ablauf"
+    "expiryNone": "Kein Ablauf",
+    "type": "Token-Typ",
+    "typeColumn": "Typ",
+    "typeFull": "Vollzugriff (Ihre Rolle)",
+    "typeEvidence": "Nachweise, nur lesen",
+    "typeEvidenceHint": "Liest die Nachweis-API dieser Organisation und sonst nichts. Er funktioniert, solange Sie Administrator dieser Organisation sind."
   },
   "sessions": {
     "title": "Sitzungen",

@@ -16,9 +16,13 @@ import {
   useTokens,
   useCreateToken,
   useRevokeToken,
+  EVIDENCE_SCOPE,
+  type CreateTokenRequest,
   type TokenInfo,
   type CreateTokenResponse,
 } from "@/api/hooks";
+import { useAuth } from "@/contexts/AuthContext";
+import { Badge } from "@/components/ui/badge";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,6 +78,26 @@ function formatExpiry(dateStr: string | undefined, never: string, expired: strin
   return date.toLocaleDateString();
 }
 
+// The scope a token was created with, as the list shows it.
+function TokenScope({ scopes }: { scopes?: string[] }) {
+  const { t } = useTranslation("account");
+  if (!scopes || scopes.length === 0) {
+    return <span data-testid="token-scope" data-scope="full">{t("tokens.typeFull")}</span>;
+  }
+  if (scopes.length === 1 && scopes[0] === EVIDENCE_SCOPE) {
+    return (
+      <Badge variant="secondary" data-testid="token-scope" data-scope="evidence">
+        {t("tokens.typeEvidence")}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" data-testid="token-scope" data-scope={scopes.join(" ")}>
+      {scopes.join(", ")}
+    </Badge>
+  );
+}
+
 function TokenRow({
   token,
   onRevoke,
@@ -86,6 +110,9 @@ function TokenRow({
   return (
     <TableRow data-testid="token-row" data-token-name={token.name}>
       <TableCell className="font-medium">{token.name || t("tokens.unnamed")}</TableCell>
+      <TableCell>
+        <TokenScope scopes={token.scopes} />
+      </TableCell>
       <TableCell className="text-muted-foreground">
         {formatRelativeTime(new Date(token.createdAt), tCommon)}
       </TableCell>
@@ -127,6 +154,8 @@ function TokensPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [tokenName, setTokenName] = useState("");
   const [expiryDays, setExpiryDays] = useState("90");
+  const [tokenType, setTokenType] = useState<"full" | "evidence">("full");
+  const { user } = useAuth();
   const [createdToken, setCreatedToken] = useState<CreateTokenResponse | null>(
     null
   );
@@ -164,9 +193,13 @@ function TokensPage() {
   const handleCreate = async () => {
     if (!tokenName.trim()) return;
 
-    const request: { name: string; expiresAt?: string } = {
+    const request: CreateTokenRequest = {
       name: tokenName.trim(),
     };
+
+    if (tokenType === "evidence") {
+      request.scopes = [EVIDENCE_SCOPE];
+    }
 
     if (expiryDays !== "none") {
       const date = new Date();
@@ -194,6 +227,7 @@ function TokensPage() {
     setCreateOpen(false);
     setTokenName("");
     setExpiryDays("90");
+    setTokenType("full");
     setCreatedToken(null);
     setCopied(false);
   };
@@ -242,6 +276,7 @@ function TokensPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>{tc("name")}</TableHead>
+                <TableHead>{t("tokens.typeColumn")}</TableHead>
                 <TableHead>{t("tokens.createdColumn")}</TableHead>
                 <TableHead>{t("tokens.lastUsed")}</TableHead>
                 <TableHead>{t("tokens.expiresAt")}</TableHead>
@@ -351,6 +386,38 @@ function TokensPage() {
                     onChange={(e) => setTokenName(e.target.value)}
                   />
                 </div>
+                {user?.isAdmin && (
+                  <div className="space-y-2">
+                    <Label>{t("tokens.type")}</Label>
+                    <Select
+                      value={tokenType}
+                      onValueChange={(value) => {
+                        const next = value === "evidence" ? "evidence" : "full";
+                        setTokenType(next);
+                        // A collector runs for a whole observation window: one
+                        // year preselected, never forced (spec 2026-12-16-33).
+                        setExpiryDays(next === "evidence" ? "365" : "90");
+                      }}
+                    >
+                      <SelectTrigger data-testid="token-type-select">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="full" data-testid="token-type-full">
+                          {t("tokens.typeFull")}
+                        </SelectItem>
+                        <SelectItem value="evidence" data-testid="token-type-evidence">
+                          {t("tokens.typeEvidence")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {tokenType === "evidence" && (
+                      <p className="text-sm text-muted-foreground" data-testid="token-type-evidence-hint">
+                        {t("tokens.typeEvidenceHint")}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label>{t("tokens.expiration")}</Label>
                   <Select value={expiryDays} onValueChange={setExpiryDays}>

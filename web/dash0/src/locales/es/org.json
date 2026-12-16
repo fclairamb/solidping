@@ -860,6 +860,20 @@
         "severity_skips_people": "El paso {{step}} omite a sus personas: su severidad no tiene canal personal"
       }
     },
-    "retentionWarning": "Parte del registro de auditoría de este periodo ya se ha eliminado: los eventos de auditoría se conservan {{days}} días, no queda nada anterior al {{date}}. El paquete lo indicará."
+    "retentionWarning": "Parte del registro de auditoría de este periodo ya se ha eliminado: los eventos de auditoría se conservan {{days}} días, no queda nada anterior al {{date}}. El paquete lo indicará.",
+    "evidenceApi": {
+      "title": "Recopilar evidencias automáticamente",
+      "description": "Un token de evidencias de solo lectura permite a un script o a una plataforma de cumplimiento leer en JSON las evidencias de esta organización: checks, incidentes, cambios, disponibilidad, revisión de accesos y registro de auditoría. No lee nada más y funciona mientras su creador sea administrador de esta organización.",
+      "createToken": "Crear un token de evidencias",
+      "docs": "Documentación de la API de evidencias",
+      "name": "Nombre",
+      "owner": "Propietario",
+      "created": "Creado",
+      "lastUsed": "Último uso",
+      "expires": "Caduca",
+      "never": "Nunca",
+      "noExpiry": "Sin caducidad",
+      "none": "Aún no hay tokens de evidencias."
+    }
   }
 }

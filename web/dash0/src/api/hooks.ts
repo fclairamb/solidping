@@ -3613,6 +3613,9 @@ export interface TokenInfo {
   lastUsedAt?: string;
   lastActiveAt?: string;
   expiresAt?: string;
+  // Scopes of a PAT ("mcp", "mcp:read", "evidence:read"); absent on a
+  // full-access token.
+  scopes?: string[];
   // The following are populated for `refresh`-type rows (sessions) only —
   // always undefined/false for PATs.
   isCurrent?: boolean;
@@ -3633,6 +3636,37 @@ export type SessionInfo = TokenInfo;
 export interface CreateTokenRequest {
   name: string;
   expiresAt?: string;
+  // Empty: full access (the owner's role). ["evidence:read"]: a read-only
+  // evidence token, admins and owners only (spec 2026-12-16-33).
+  scopes?: string[];
+}
+
+// The scope of a read-only evidence token (spec 2026-12-16-33).
+export const EVIDENCE_SCOPE = "evidence:read";
+
+// One evidence token of the organization, metadata only.
+export interface EvidenceToken {
+  uid: string;
+  name: string;
+  ownerUid: string;
+  ownerEmail: string;
+  createdAt: string;
+  lastUsedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+// The organization's evidence tokens, every member's (admin only).
+export function useEvidenceTokens(org: string, enabled = true) {
+  return useQuery({
+    queryKey: ["evidence-tokens", org],
+    queryFn: async () => {
+      const response = await apiFetch<{ data?: EvidenceToken[] }>(
+        `/api/v1/orgs/${org}/evidence/tokens`,
+      );
+      return response.data || [];
+    },
+    enabled: !!org && enabled,
+  });
 }
 
 export interface CreateTokenResponse {
@@ -3670,6 +3704,7 @@ export function useCreateToken(org: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens", org] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens", org] });
     },
   });
 }
@@ -3740,6 +3775,7 @@ export function useRevokeToken() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tokens"] });
+      queryClient.invalidateQueries({ queryKey: ["evidence-tokens"] });
     },
   });
 }

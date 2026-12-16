@@ -860,6 +860,20 @@
         "severity_skips_people": "第 {{step}} 步跳过了人员：其严重级别没有个人渠道"
       }
     },
-    "retentionWarning": "此期间的部分审计日志已被删除：审计事件保留 {{days}} 天，{{date}} 之前的内容已不存在。证据包中会注明这一点。"
+    "retentionWarning": "此期间的部分审计日志已被删除：审计事件保留 {{days}} 天，{{date}} 之前的内容已不存在。证据包中会注明这一点。",
+    "evidenceApi": {
+      "title": "自动收集证据",
+      "description": "只读证据令牌让脚本或合规平台以 JSON 读取本组织的证据：检查、事件、变更、可用性、访问审查和审计日志。它不读取其他任何内容，只要其创建者是本组织的管理员就有效。",
+      "createToken": "创建证据令牌",
+      "docs": "证据 API 文档",
+      "name": "名称",
+      "owner": "所有者",
+      "created": "创建时间",
+      "lastUsed": "最近使用",
+      "expires": "过期时间",
+      "never": "从未",
+      "noExpiry": "永不过期",
+      "none": "还没有证据令牌。"
+    }
   }
 }

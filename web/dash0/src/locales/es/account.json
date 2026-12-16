@@ -132,7 +132,12 @@
     "expiry30days": "30 días",
     "expiry90days": "90 días",
     "expiry1year": "1 año",
-    "expiryNone": "Sin caducidad"
+    "expiryNone": "Sin caducidad",
+    "type": "Tipo de token",
+    "typeColumn": "Tipo",
+    "typeFull": "Acceso completo (tu rol)",
+    "typeEvidence": "Evidencias, solo lectura",
+    "typeEvidenceHint": "Lee la API de evidencias de esta organización y nada más. Funciona mientras seas administrador de esta organización."
   },
   "sessions": {
     "title": "Sesiones",

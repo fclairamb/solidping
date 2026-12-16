@@ -860,6 +860,20 @@
         "severity_skips_people": "Step {{step}} skips its people: its severity has no personal channel"
       }
     },
-    "retentionWarning": "Part of this period's audit log has already been deleted: audit events are kept {{days}} days, so nothing older than {{date}} is left. The pack will say so."
+    "retentionWarning": "Part of this period's audit log has already been deleted: audit events are kept {{days}} days, so nothing older than {{date}} is left. The pack will say so.",
+    "evidenceApi": {
+      "title": "Collect evidence automatically",
+      "description": "A read-only evidence token lets a script or a compliance platform read this organization's evidence as JSON: checks, incidents, changes, availability, access review and audit log. It reads nothing else, and works while its creator is an admin of this organization.",
+      "createToken": "Create an evidence token",
+      "docs": "Evidence API documentation",
+      "name": "Name",
+      "owner": "Owner",
+      "created": "Created",
+      "lastUsed": "Last used",
+      "expires": "Expires",
+      "never": "Never",
+      "noExpiry": "No expiration",
+      "none": "No evidence token yet."
+    }
   }
 }

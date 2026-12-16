@@ -860,6 +860,20 @@
         "severity_skips_people": "A etapa {{step}} pula as pessoas: a severidade dela não tem canal pessoal"
       }
     },
-    "retentionWarning": "Parte do log de auditoria deste período já foi excluída: os eventos de auditoria são mantidos por {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicar isso."
+    "retentionWarning": "Parte do log de auditoria deste período já foi excluída: os eventos de auditoria são mantidos por {{days}} dias, não resta nada anterior a {{date}}. O pacote vai indicar isso.",
+    "evidenceApi": {
+      "title": "Coletar evidências automaticamente",
+      "description": "Um token de evidências somente leitura permite que um script ou uma plataforma de conformidade leia em JSON as evidências desta organização: checks, incidentes, mudanças, disponibilidade, revisão de acessos e log de auditoria. Ele não lê mais nada e funciona enquanto seu criador for administrador desta organização.",
+      "createToken": "Criar um token de evidências",
+      "docs": "Documentação da API de evidências",
+      "name": "Nome",
+      "owner": "Dono",
+      "created": "Criado",
+      "lastUsed": "Último uso",
+      "expires": "Expira",
+      "never": "Nunca",
+      "noExpiry": "Sem expiração",
+      "none": "Nenhum token de evidências ainda."
+    }
   }
 }
