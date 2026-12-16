@@ -341,7 +341,7 @@ Users can also enable TOTP two-factor authentication on their accounts. See [Aut
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SP_RUN_MODE` | - | Runtime mode: `test` (seed test data), `demo` |
-| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks (they reach Google, Cloudflare, GitHub and solidping.io). Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. |
+| `SP_SAMPLE_CHECKS` | `true` | `false` starts a fresh install with an empty default organization, without the sample checks. They contact `google.com`, `github.com`, `solidping.io` (ping, website and port 443) and the DNS record of `cloudflare.com`, never a public DNS resolver. A sample this server cannot run (the ping without an ICMP socket) is not created, and the log says how to fix it. Read on the first boot only: changing it later neither removes nor adds checks. The `test` and `demo` run modes always seed their data. |
 
 ### Public Live Demo
 
