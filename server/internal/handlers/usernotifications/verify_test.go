@@ -166,6 +166,77 @@ func TestVerifyContact_ResendRateLimited(t *testing.T) {
 	r.ErrorIs(svc.VerifyContact(ctx, org.Slug, user, contact.UID), ErrResendTooSoon)
 }
 
+// fakeTwilioRefusing answers every send with a Twilio error: status and body
+// as given.
+func fakeTwilioRefusing(t *testing.T, status int, body string) *httptest.Server {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv
+}
+
+// A destination Twilio's account cannot reach (geo permission 21408) is the
+// user's to fix with another channel: a clean, typed error (422), no code left
+// pending, no resend slot burnt.
+func TestVerifyContact_DestinationRefused(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+
+	svc, org, user, contact, dbSvc := setupVerifyEnv(t, true)
+	withFakeVerifyTwilio(svc, dbSvc, fakeTwilioRefusing(t, http.StatusBadRequest,
+		`{"code":21408,"message":"Permission to send an SMS has not been enabled for the region"}`))
+
+	// More attempts than the resend allowance: each refused send gives its
+	// slot back, so none of them is throttled.
+	for i := 0; i <= verifyResendMax; i++ {
+		err := svc.VerifyContact(ctx, org.Slug, user, contact.UID)
+		r.ErrorIs(err, ErrSMSDestinationRefused)
+	}
+
+	reloaded, err := svc.db.GetUserContact(ctx, contact.UID)
+	r.NoError(err)
+	r.True(reloaded.VerifyCodeHash == nil || *reloaded.VerifyCodeHash == "",
+		"a code that was never sent must not stay pending")
+	r.Nil(reloaded.VerifyExpiresAt)
+
+	// Positive control: once the destination is reachable, the same contact
+	// still gets a code.
+	withFakeVerifyTwilio(svc, dbSvc, fakeTwilioSMS(t))
+	r.NoError(svc.VerifyContact(ctx, org.Slug, user, contact.UID))
+}
+
+// Any other Twilio refusal is still a server-side failure (500), but the code
+// that never left is cleared and the resend slot given back too.
+func TestVerifyContact_ProviderErrorReleasesSlot(t *testing.T) {
+	t.Parallel()
+
+	r := require.New(t)
+	ctx := context.Background()
+
+	svc, org, user, contact, dbSvc := setupVerifyEnv(t, true)
+	withFakeVerifyTwilio(svc, dbSvc, fakeTwilioRefusing(t, http.StatusUnauthorized,
+		`{"code":20003,"message":"Authenticate"}`))
+
+	for i := 0; i <= verifyResendMax; i++ {
+		err := svc.VerifyContact(ctx, org.Slug, user, contact.UID)
+		r.Error(err)
+		r.NotErrorIs(err, ErrSMSDestinationRefused)
+		r.NotErrorIs(err, ErrResendTooSoon)
+	}
+
+	reloaded, err := svc.db.GetUserContact(ctx, contact.UID)
+	r.NoError(err)
+	r.Nil(reloaded.VerifyExpiresAt)
+}
+
 // testVerifyCode is the fixed code stampCode writes so confirm can be driven
 // deterministically.
 const testVerifyCode = "123456"

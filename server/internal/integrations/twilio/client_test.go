@@ -143,7 +143,52 @@ func TestSendSMS_APIError(t *testing.T) {
 		To: "+1", From: "+15559990000", Body: "x",
 	})
 	r.ErrorIs(err, ErrRequestFailed)
+	r.ErrorIs(err, ErrDestinationRefused)
 	r.Contains(err.Error(), "Invalid 'To'")
+}
+
+func TestSendSMS_APIErrorClassification(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		status      int
+		body        string
+		destination bool
+	}{
+		{
+			"geo permission", http.StatusBadRequest,
+			`{"code":21408,"message":"Permission to send an SMS has not been enabled for the region"}`, true,
+		},
+		{"not a mobile number", http.StatusBadRequest, `{"code":21614,"message":"not a mobile number"}`, true},
+		{"unsubscribed recipient", http.StatusBadRequest, `{"code":21610,"message":"unsubscribed"}`, true},
+		{"authentication", http.StatusUnauthorized, `{"code":20003,"message":"Authenticate"}`, false},
+		{"server error, no body", http.StatusInternalServerError, ``, false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := require.New(t)
+
+			_, client := newCapturingServer(t, tc.status, tc.body)
+
+			_, err := client.SendSMS(context.Background(), &SendSMSParams{
+				To: "+15551230000", From: "+15559990000", Body: "x",
+			})
+			r.ErrorIs(err, ErrRequestFailed)
+
+			var apiErr *APIError
+			r.ErrorAs(err, &apiErr)
+			r.Equal(tc.status, apiErr.Status)
+
+			if tc.destination {
+				r.ErrorIs(err, ErrDestinationRefused)
+			} else {
+				r.NotErrorIs(err, ErrDestinationRefused)
+			}
+		})
+	}
 }
 
 func TestCreateCall_PostsFormFields(t *testing.T) {

@@ -43,6 +43,22 @@ func (l *resendLimiter) allow(key string, now time.Time) bool {
 	return true
 }
 
+// release gives back the issuance recorded at now for key, for a send that
+// never left: the provider refused it, so it must not cost a resend.
+func (l *resendLimiter) release(key string, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	sends := l.sends[key]
+	for i := len(sends) - 1; i >= 0; i-- {
+		if sends[i].Equal(now) {
+			l.sends[key] = append(sends[:i], sends[i+1:]...)
+
+			return
+		}
+	}
+}
+
 // destinationLimiter caps how many DISTINCT destinations one organization may
 // send verification codes to within verifyDestinationWindow (spec
 // 2026-11-15-01). The per-contact resendLimiter alone lets an account probe an
