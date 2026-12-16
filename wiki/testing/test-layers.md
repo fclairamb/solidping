@@ -185,6 +185,7 @@ per-PR job:
 | `internal/tlsedge/acme_e2e_test.go` | Docker (Pebble ACME CA) |
 | `internal/tlsedge/pebble_test.go` | Docker (plumbing for the above) |
 | `internal/notifications/otlp_audit_live_test.go` | Docker (OpenTelemetry Collector receiving an audit batch over OTLP/HTTP) |
+| `internal/notifications/syslog_audit_live_test.go` | Docker (syslog-ng receiving an audit batch as RFC 5424 over TCP, octet-counted) |
 
 ```bash
 make test-slow
