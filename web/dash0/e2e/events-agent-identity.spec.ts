@@ -94,6 +94,41 @@ test.describe("Events page names the agent", () => {
     );
   });
 
+  test("connection IDs tell which connection closed when an agent reconnects", async ({
+    authenticatedPage,
+  }) => {
+    // The agent reconnected before the server noticed the old connection
+    // was gone: the new connect lands before the old disconnect, and only the
+    // connection ID says the disconnect is about the previous connection.
+    const page = authenticatedPage;
+    await mockEvents(page, [
+      agentEvent(
+        "agent.disconnected",
+        {
+          target_name: AGENT_NAME,
+          region: AGENT_REGION,
+          connection_id: "aaaa1111",
+          reason: "ping_timeout",
+        },
+        "evt-agent-old-disconnected",
+      ),
+      agentEvent(
+        "agent.connected",
+        { target_name: AGENT_NAME, region: AGENT_REGION, connection_id: "bbbb2222" },
+        "evt-agent-new-connected",
+      ),
+    ]);
+
+    await page.goto("orgs/test/events");
+
+    await expect(
+      page.getByRole("row", { name: /Agent Disconnected/ }).getByTestId("event-detail"),
+    ).toHaveText(`${AGENT_NAME} · ${AGENT_REGION} · #aaaa1111 · ping timeout`);
+    await expect(
+      page.getByRole("row", { name: /Agent Connected/ }).getByTestId("event-detail"),
+    ).toHaveText(`${AGENT_NAME} · ${AGENT_REGION} · #bbbb2222`);
+  });
+
   test("a region-only disconnect falls back to the region in the Related chip", async ({
     authenticatedPage,
   }) => {
