@@ -130,6 +130,7 @@ import {
 } from "@/components/shared/section-membership";
 import { FacetedFilter } from "@/components/shared/faceted-filter";
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
+import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
 import { GitHubStarPromptCard } from "@/components/dashboard/github-star-prompt";
 import { AcquisitionPromptCard } from "@/components/dashboard/acquisition-prompt";
 import { PageHeader } from "@/components/shared/page-header";
@@ -8008,13 +8009,25 @@ function OnboardingChecklistSection() {
   const { org } = Route.useParams();
   const snippet = `import { OnboardingChecklist } from "@/components/dashboard/onboarding-checklist";
 
-// Container: derives every step from real resources and reads/writes the
-// per-user dismissal (\`onboarding.<org>\` ui-state) itself.
-<OnboardingChecklist org={org} totalChecks={stats.total} />
+// Container: reads the server's progress and the per-user state
+// (\`onboarding.<org>\` ui-state: minimizedAt / dismissedAt) through
+// useSetupGuide, the hook the sidebar entry shares.
+<OnboardingChecklist org={org} />
 
 // Presentation only, for a surface that already has the data:
 import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";
-<OnboardingChecklistCard org={org} steps={steps} allSet={false} onDismiss={hide} />
+<OnboardingChecklistCard
+  org={org}
+  steps={steps}
+  allSet={false}
+  onDismiss={minimize}        // the "X": minimizes to the sidebar entry
+  onHideForever={hideForever} // "Don't show this again"
+/>
+
+// The sidebar footer entry (container, then presentation):
+import { SetupGuideLink, SetupGuideLinkItem } from "@/components/layout/setup-guide-link";
+<SetupGuideLink org={org} />
+<SetupGuideLinkItem done={2} total={5} onClick={reopen} />
 
 // Reduced-motion convention (set by this card, reuse it everywhere):
 // put EVERY animation class behind motion-safe: so prefers-reduced-motion
@@ -8025,7 +8038,7 @@ import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-check
     <Section
       id="onboarding-checklist"
       title="Onboarding checklist"
-      description="The dashboard's getting-started card. Every row's tick is DERIVED from a real resource — never a stored per-step flag — so it stays honest for a user who joins an already-configured org. The only persisted bit is the dismissal, held server-side per user per org so hiding it here hides it on every device; the account profile page brings it back. Reuse this pattern for any 'guide the user through setup' surface: derived state, one dismissal, an explicit way back. PRESENTATION: a Card whose only decoration is a 2px primary line along its top edge, fading out to the right (no blobs, no glow). The header icon sits on the primary gradient, like the page-header tile, and the progress bar is the gradient Progress fill. Each row is one stretched click target (the CTA link's after:absolute after:inset-0 over the row's relative box), so nothing may sit on top of it. Rows come in THREE tones, not two: the first still-open step is the focal 'next up' row (a primary border, a primary wash fading from its left edge, a tinted Next pill, and the card's only default-variant CTA), later pending rows are quiet, and done rows recede onto the muted surface with a filled status-ok tick. Never a strikethrough, which reads as deletion rather than achievement. Hover only changes the row's surface or border. The header progress bar passes destructiveWhenFull={false}: Progress defaults to TRUE and would paint a finished checklist red, the colour that means 'down' everywhere else here. Once all steps are done its fill turns bg-status-ok. MOTION: this is the surface that sets dash0's reduced-motion convention — every animation class is behind Tailwind's motion-safe: variant (staggered row reveal, the tick's zoom-in, the all-set strip), so prefers-reduced-motion simply drops them. Two fixtures below: a mixed in-progress state and the 5/5 all-set reward strip."
+      description="The dashboard's getting-started card. Every row's tick is DERIVED from a real resource — never a stored per-step flag — so it stays honest for a user who joins an already-configured org. The only persisted bits are whether the user minimized it (the X) or hid it for good ('Don’t show this again', or every step done), held server-side per user per org so it follows them to every device. A minimized guide lives on as a 'Getting started 2/5' entry at the top of the sidebar footer, on every page, until it is complete or hidden; the account profile page and the command menu bring a hidden one back. Reuse this pattern for any 'guide the user through setup' surface: derived state, one dismissal, an explicit way back. PRESENTATION: a Card whose only decoration is a 2px primary line along its top edge, fading out to the right (no blobs, no glow). The header icon sits on the primary gradient, like the page-header tile, and the progress bar is the gradient Progress fill. Each row is one stretched click target (the CTA link's after:absolute after:inset-0 over the row's relative box), so nothing may sit on top of it. Rows come in THREE tones, not two: the first still-open step is the focal 'next up' row (a primary border, a primary wash fading from its left edge, a tinted Next pill, and the card's only default-variant CTA), later pending rows are quiet, and done rows recede onto the muted surface with a filled status-ok tick. Never a strikethrough, which reads as deletion rather than achievement. Hover only changes the row's surface or border. The header progress bar passes destructiveWhenFull={false}: Progress defaults to TRUE and would paint a finished checklist red, the colour that means 'down' everywhere else here. Once all steps are done its fill turns bg-status-ok. MOTION: this is the surface that sets dash0's reduced-motion convention — every animation class is behind Tailwind's motion-safe: variant (staggered row reveal, the tick's zoom-in, the all-set strip), so prefers-reduced-motion simply drops them. Two fixtures below: a mixed in-progress state and the 5/5 all-set reward strip."
     >
       <ExampleRow
         preview={
@@ -8048,11 +8061,51 @@ import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-check
               ]}
               allSet={false}
               onDismiss={() => {}}
+              onHideForever={() => {}}
             />
           </div>
         }
         importLine={
           'import { OnboardingChecklistCard } from "@/components/dashboard/onboarding-checklist";'
+        }
+      />
+      <p className="text-xs text-muted-foreground">
+        The sidebar entry, expanded and collapsed to icons. dash0&apos;s
+        sidebar collapses off-canvas today, but on an icon rail the badge is
+        hidden and the tooltip (shown statically here, it appears on hover)
+        carries the progress. Same label as the card&apos;s title, in every
+        locale.
+      </p>
+      <ExampleRow
+        preview={
+          <div className="flex flex-wrap items-start gap-6" data-testid="setup-guide-link-reference">
+            <div
+              inert
+              className="dark w-64 rounded-lg border border-sidebar-border bg-sidebar bg-sidebar-gradient p-2 text-sidebar-foreground"
+            >
+              <SidebarMenu>
+                <SetupGuideLinkItem done={2} total={5} />
+              </SidebarMenu>
+            </div>
+            <div className="flex items-center gap-2">
+              <div
+                inert
+                className="group dark w-12 rounded-lg border border-sidebar-border bg-sidebar bg-sidebar-gradient p-2 text-sidebar-foreground"
+                data-collapsible="icon"
+                data-state="collapsed"
+              >
+                <SidebarMenu>
+                  <SetupGuideLinkItem done={2} total={5} />
+                </SidebarMenu>
+              </div>
+              <span className="rounded-md bg-foreground px-3 py-1.5 text-xs text-background">
+                Getting started: 2 of 5 done
+              </span>
+            </div>
+          </div>
+        }
+        importLine={
+          'import { SetupGuideLinkItem } from "@/components/layout/setup-guide-link";\n\n<SetupGuideLinkItem done={2} total={5} onClick={reopen} />'
         }
       />
       <p className="text-xs text-muted-foreground">

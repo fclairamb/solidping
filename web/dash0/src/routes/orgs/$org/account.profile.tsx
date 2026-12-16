@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,13 +25,14 @@ import { toast } from "sonner";
 import { ApiError, apiFetch } from "@/api/client";
 import {
   onboardingUiStateKey,
+  type OnboardingProgress,
   useChangeEmail,
   useDeleteUiState,
   useUpdateProfile,
 } from "@/api/hooks";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePublicConfig } from "@/api/public-config";
-import { isAnalyticsEnabled, shutdownAnalytics } from "@/lib/analytics";
+import { captureEvent, isAnalyticsEnabled, shutdownAnalytics } from "@/lib/analytics";
 import {
   ANALYTICS_CONSENT_EVENT,
   browserRefusesTracking,
@@ -441,10 +442,21 @@ function OnboardingChecklistPreference() {
   const { t } = useTranslation("account");
   const { org } = Route.useParams();
   const resetChecklist = useDeleteUiState(onboardingUiStateKey(org));
+  const queryClient = useQueryClient();
 
   const handleRestore = async () => {
     try {
       await resetChecklist.mutateAsync();
+      // The last progress this session saw, if any: no request just for this.
+      const progress = queryClient.getQueryData<OnboardingProgress>([
+        "onboarding-progress",
+        org,
+      ]);
+      captureEvent("onboarding_reopened", {
+        done: progress?.doneCount ?? 0,
+        total: progress?.totalCount ?? 0,
+        source: "account",
+      });
       toast.success(t("onboardingChecklist.restored", { org }));
     } catch (err) {
       toast.error(

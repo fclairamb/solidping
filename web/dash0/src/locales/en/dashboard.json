@@ -45,11 +45,18 @@
   "onboarding": {
     "title": "Getting started",
     "progress": "{{done}} of {{total}} done",
-    "dismiss": "Hide the getting-started checklist",
+    "minimize": "Minimize to the sidebar",
     "doneLabel": "Done",
     "todoLabel": "Not done yet",
     "nextUp": "Next",
-    "reenableHint": "Hidden it by mistake? Bring it back from Account → Profile.",
+    "hideForever": "Don't show this again",
+    "sidebarLabel": "{{title}}: {{progress}}",
+    "minimizedToast": "Getting started is now in the sidebar.",
+    "minimizedToastMenu": "Getting started is now in the menu.",
+    "minimizedToastAction": "Don't show it again",
+    "hiddenToast": "Getting started is hidden. Bring it back from Account › Profile.",
+    "hiddenToastAction": "Open my profile",
+    "saveFailed": "Could not save the getting-started guide.",
     "allSet": {
       "title": "You're all set",
       "body": "Everything is wired up, so this checklist won't come back on its own."

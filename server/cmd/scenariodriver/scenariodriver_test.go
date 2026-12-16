@@ -337,6 +337,18 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// boundListener returns a listener that stays bound for the whole test, so that
+// parallel tests cannot be handed the same port between lookup and use.
+func boundListener(t *testing.T) net.Listener {
+	t.Helper()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	return ln
+}
+
 func freeAddr(t *testing.T) string {
 	t.Helper()
 
@@ -414,7 +426,7 @@ func TestRunScenarioEndToEnd(t *testing.T) {
 	srv := httptest.NewServer(api)
 	t.Cleanup(srv.Close)
 
-	listen := freeAddr(t)
+	ln := boundListener(t)
 	junit := filepath.Join(t.TempDir(), "junit.xml")
 
 	err := RunScenario(t.Context(), RunConfig{
@@ -422,8 +434,8 @@ func TestRunScenarioEndToEnd(t *testing.T) {
 		Org:          "acme",
 		Token:        "t",
 		ScenarioFile: writeScenario(t, fullScenario),
-		Listen:       listen,
-		PublicURL:    "http://" + listen,
+		Listener:     ln,
+		PublicURL:    "http://" + ln.Addr().String(),
 		JUnitPath:    junit,
 	})
 	require.NoError(t, err)
@@ -480,13 +492,13 @@ func TestRunScenarioFailures(t *testing.T) {
 			srv := httptest.NewServer(api)
 			t.Cleanup(srv.Close)
 
-			listen := freeAddr(t)
+			ln := boundListener(t)
 			err := RunScenario(t.Context(), RunConfig{
 				ServerURL:     srv.URL,
 				Org:           "acme",
 				ScenarioFile:  writeScenario(t, tt.yaml),
-				Listen:        listen,
-				PublicURL:     "http://" + listen,
+				Listener:      ln,
+				PublicURL:     "http://" + ln.Addr().String(),
 				GlobalTimeout: 20 * time.Second,
 			})
 			require.ErrorContains(t, err, tt.wantErr)
@@ -524,7 +536,7 @@ func TestRunScenarioSetupErrors(t *testing.T) {
 	t.Run("scenario file missing", func(t *testing.T) {
 		t.Parallel()
 
-		err := RunScenario(t.Context(), RunConfig{Listen: freeAddr(t), ScenarioFile: "/nonexistent.yaml"})
+		err := RunScenario(t.Context(), RunConfig{Listener: boundListener(t), ScenarioFile: "/nonexistent.yaml"})
 		require.ErrorContains(t, err, "load scenario")
 	})
 }

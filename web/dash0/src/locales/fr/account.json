@@ -87,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Liste de démarrage",
-    "subtitle": "La liste du tableau de bord qui vous guide vers les alertes, les rapports et les pages de statut. Masquée par organisation, et elle vous suit d'un appareil à l'autre.",
-    "body": "Réafficher la liste de démarrage sur le tableau de bord de {{org}}.",
+    "subtitle": "Le guide du tableau de bord pour configurer alertes, rapports et pages de statut. Sa croix le réduit simplement dans la barre latérale. Propre à chaque organisation, il vous suit sur tous vos appareils.",
+    "body": "Masqué pour de bon avec « Ne plus afficher » ? Réaffichez la liste de démarrage sur le tableau de bord de {{org}} et dans la barre latérale.",
     "cta": "Réafficher la liste",
     "restored": "La liste de démarrage est de retour sur le tableau de bord de {{org}}.",
     "failed": "Impossible de réafficher la liste de démarrage."

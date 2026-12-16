@@ -45,11 +45,18 @@
   "onboarding": {
     "title": "Pour bien démarrer",
     "progress": "{{done}} sur {{total}} terminé",
-    "dismiss": "Masquer la liste de démarrage",
+    "minimize": "Réduire dans la barre latérale",
     "doneLabel": "Terminé",
     "todoLabel": "Pas encore fait",
     "nextUp": "Suivant",
-    "reenableHint": "Masquée par erreur ? Réaffichez-la depuis Compte → Profil.",
+    "hideForever": "Ne plus afficher",
+    "sidebarLabel": "{{title}} : {{progress}}",
+    "minimizedToast": "« Pour bien démarrer » est maintenant dans la barre latérale.",
+    "minimizedToastMenu": "« Pour bien démarrer » est maintenant dans le menu.",
+    "minimizedToastAction": "Ne plus l'afficher",
+    "hiddenToast": "« Pour bien démarrer » est masqué. Réaffichez-le depuis Compte › Profil.",
+    "hiddenToastAction": "Ouvrir mon profil",
+    "saveFailed": "Impossible d'enregistrer le guide de démarrage.",
     "allSet": {
       "title": "Tout est prêt",
       "body": "Tout est en place : cette liste ne reviendra pas d'elle-même."

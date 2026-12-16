@@ -569,7 +569,6 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
           />
           <OnboardingChecklist
             org={org}
-            totalChecks={totalChecksCount}
             onVisibleChange={setOnboardingVisible}
           />
           <GitHubStarPrompt

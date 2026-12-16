@@ -6,9 +6,9 @@ import { test, expect, API_BASE, type Page, uniqueStamp } from "./fixtures";
 //
 //   - completion is DERIVED from real resources — creating an integration
 //     flips the row with nothing stored anywhere, and
-//   - the dismissal is SERVER-SIDE per user per org — it survives a full
-//     reload (which a localStorage flag would too) *and* is undone from the
-//     account page, which is what proves it is not localStorage.
+//   - minimizing and hiding are SERVER-SIDE per user per org: they survive a
+//     full reload (which a localStorage flag would too), follow the user to
+//     another browser context, and are undone from the account page.
 //
 // Every test works from a throwaway org created through the real POST
 // /api/v1/orgs by a freshly seeded zero-org user, so nothing here can disturb
@@ -20,8 +20,8 @@ import { test, expect, API_BASE, type Page, uniqueStamp } from "./fixtures";
 //
 // Seeding a user + org + check is the expensive part, so each test seeds once
 // and asserts everything that seed can show: the read-only properties of a
-// fresh card together, the in-card interactions together, and the dismissal
-// (which hides the card for good) on its own.
+// fresh card together, the in-card interactions together, and the sidebar
+// entry with its minimize / hide flows (spec 2026-12-16-11) on their own.
 test.describe("Getting-started checklist", () => {
   async function seedBrowserSession(
     page: Page,
@@ -375,55 +375,234 @@ test.describe("Getting-started checklist", () => {
     await expect(page).toHaveURL(/\/organization\/members$/);
   });
 
-  test("dismissing survives a full reload, follows the user to another browser session, and is undone from the account page", async ({
+  // Spec 2026-12-16-11: the card's "X" minimizes the guide to a sidebar
+  // entry, "Don't show this again" hides both for good.
+
+  /** Deletes every channel, so the alerts step is open (the org then reads
+   *  2/5: the check and the seeded report schedule). */
+  async function deleteIntegrations(
+    page: Page,
+    orgSlug: string,
+    auth: Record<string, string>,
+  ) {
+    for (const integration of await listIntegrations(page, orgSlug, auth)) {
+      const del = await page.request.delete(
+        `${API_BASE}/api/v1/orgs/${orgSlug}/integrations/${integration.uid}`,
+        { headers: auth },
+      );
+      expect(del.status()).toBeLessThan(300);
+    }
+  }
+
+  function uiStateWrite(page: Page, method: "PUT" | "DELETE") {
+    return page.waitForResponse(
+      (r) =>
+        r.url().includes("/api/v1/me/ui-state/onboarding.") &&
+        r.request().method() === method &&
+        r.ok(),
+    );
+  }
+
+  test("minimizing keeps the guide in the sidebar on every page and device, the entry reopens it and tracks progress, and 'Don't show this again' hides both until the account page brings them back", async ({
     page,
     browser,
   }) => {
-    const { orgSlug, session } = await seedOrgWithCheck(page);
+    const { orgSlug, auth, session } = await seedOrgWithCheck(page);
+    await deleteIntegrations(page, orgSlug, auth);
 
+    const card = page.getByTestId("onboarding-checklist");
+    const entry = page.getByTestId("sidebar-setup-guide");
+    const badge = page.getByTestId("sidebar-setup-guide-progress");
+
+    // 1. Both the card and the entry, with the same progress.
     await openDashboard(page, orgSlug);
-    await expect(page.getByTestId("onboarding-checklist")).toBeVisible();
+    await expect(card).toBeVisible();
+    await expect(entry).toBeVisible();
+    await expect(badge).toHaveText("2/5");
+    await expect(entry).toHaveAccessibleName("Getting started: 2 of 5 done");
 
-    // The card hides from local state, so its absence does not prove the
-    // write landed. Wait for the PUT before any reload can abort it.
-    const dismissSaved = page.waitForResponse(
-      (r) =>
-        r.url().includes("/api/v1/me/ui-state/") &&
-        r.request().method() === "PUT" &&
-        r.ok(),
-    );
+    // 2. Another page: the entry is still there.
+    await page.goto(`orgs/${orgSlug}/checks`);
+    await expect(entry).toBeVisible();
+    await expect(card).toHaveCount(0);
+
+    // 3. The "X" minimizes: the card goes, the toast names the sidebar, the
+    // entry stays.
+    await openDashboard(page, orgSlug);
+    const minimized = uiStateWrite(page, "PUT");
     await page.getByTestId("onboarding-dismiss").click();
-    await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
-    await dismissSaved;
+    await expect(card).toHaveCount(0);
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      "Getting started is now in the sidebar.",
+    );
+    await expect(entry).toBeVisible();
+    await minimized;
 
-    // A full reload rebuilds the page from the server's answer. The old
-    // localStorage banner would also have survived this, which is why the
-    // other-session and account round trips below are the parts that
-    // actually prove the storage moved server-side.
     await openDashboard(page, orgSlug);
-    await expect(page.getByTestId("onboarding-checklist")).toHaveCount(0);
+    await expect(entry).toBeVisible();
+    await expect(card).toHaveCount(0);
 
-    // A brand-new browser context: no localStorage carried over, only the
-    // same user's session. The card must still be hidden — that is the whole
-    // point of moving the dismissal off the device.
     const other = await browser.newContext();
     try {
       const otherPage = await other.newPage();
       await seedBrowserSession(otherPage, { ...session, slug: orgSlug });
       await otherPage.goto(`orgs/${orgSlug}`);
-
       // Positive control: the dashboard really did render for this context.
       await expect(otherPage.getByTestId("kpi-tile-monitored")).toBeVisible();
+      await expect(otherPage.getByTestId("sidebar-setup-guide")).toBeVisible();
       await expect(otherPage.getByTestId("onboarding-checklist")).toHaveCount(0);
     } finally {
       await other.close();
     }
 
+    // 4. The entry, clicked from another page, lands on the card.
+    await page.goto(`orgs/${orgSlug}/checks`);
+    const reopened = uiStateWrite(page, "DELETE");
+    await entry.click();
+    await expect(page).toHaveURL(new RegExp(`/orgs/${orgSlug}#getting-started$`));
+    await expect(card).toBeVisible();
+    await expect(page.getByTestId("onboarding-title")).toBeFocused();
+    await reopened;
+
+    // 5. A channel created through the API ticks the step: the entry follows
+    // without a reload, as soon as the user comes back to the tab (the API
+    // write publishes no live event; the progress refetches on focus).
+    const progressRefetch = page.waitForResponse(
+      (r) =>
+        r.url().endsWith(`/api/v1/orgs/${orgSlug}/onboarding`) &&
+        r.request().method() === "GET",
+    );
+    const created = await page.request.post(
+      `${API_BASE}/api/v1/orgs/${orgSlug}/integrations`,
+      {
+        headers: auth,
+        data: {
+          type: "email",
+          name: `E2E setup guide channel ${Date.now()}`,
+          settings: { to: ["ops@acme.com"] },
+        },
+      },
+    );
+    expect(created.status()).toBeLessThan(300);
+    await expect(badge).toHaveText("2/5");
+    // The user switches back to this tab.
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await progressRefetch;
+    await expect(badge).toHaveText("3/5");
+    await expect(page).toHaveURL(new RegExp(`/orgs/${orgSlug}#getting-started$`));
+
+    // 6. "Don't show this again" hides both, for good.
+    await entry.click();
+    await expect(card).toBeVisible();
+    const hidden = uiStateWrite(page, "PUT");
+    await page.getByTestId("onboarding-hide-forever").click();
+    await expect(card).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      "Getting started is hidden.",
+    );
+    await hidden;
+    await openDashboard(page, orgSlug);
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
+
+    // 7. The account page brings both back.
     await page.goto(`orgs/${orgSlug}/account/profile`);
     await page.getByTestId("restore-onboarding-checklist").click();
-    await expect(page.locator("[data-sonner-toaster]")).toContainText(/getting-started checklist is back/i);
+    await expect(page.locator("[data-sonner-toaster]")).toContainText(
+      /getting-started checklist is back/i,
+    );
+    await openDashboard(page, orgSlug);
+    await expect(card).toBeVisible();
+    await expect(entry).toBeVisible();
+  });
+
+  test("the toast hides the guide for good, the command menu reopens a hidden guide, and a legacy dismissal shows neither", async ({
+    page,
+  }) => {
+    const { orgSlug, session } = await seedOrgWithCheck(page);
+    const card = page.getByTestId("onboarding-checklist");
+    const entry = page.getByTestId("sidebar-setup-guide");
+
+    // A value stored before this release: { dismissedAt } only.
+    const legacy = await page.request.put(
+      `${API_BASE}/api/v1/me/ui-state/onboarding.${orgSlug}`,
+      {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+        data: { dismissedAt: "2026-01-01T00:00:00Z" },
+      },
+    );
+    expect(legacy.ok()).toBe(true);
+    await openDashboard(page, orgSlug);
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
+
+    // The command menu offers the guide even once hidden, and brings it back.
+    await page.getByTestId("command-menu-trigger").click();
+    await page.keyboard.type("setup guide");
+    const reopened = uiStateWrite(page, "DELETE");
+    await page.getByTestId("command-menu-getting-started").click();
+    await expect(card).toBeVisible();
+    await expect(entry).toBeVisible();
+    await reopened;
+
+    // The minimize toast's action hides both for good.
+    await page.getByTestId("onboarding-dismiss").click();
+    await expect(entry).toBeVisible();
+    const hidden = uiStateWrite(page, "PUT");
+    await page
+      .locator("[data-sonner-toaster]")
+      .getByRole("button", { name: "Don't show it again" })
+      .click();
+    await expect(entry).toHaveCount(0);
+    await hidden;
+    await openDashboard(page, orgSlug);
+    await expect(page.getByTestId("kpi-tile-monitored")).toBeVisible();
+    await expect(card).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
+  });
+
+  test("on a phone, the entry is in the sidebar sheet, tapping it closes the sheet and shows the card, and nothing overflows", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { orgSlug } = await seedOrgWithCheck(page);
+    const card = page.getByTestId("onboarding-checklist");
 
     await openDashboard(page, orgSlug);
-    await expect(page.getByTestId("onboarding-checklist")).toBeVisible();
+    await expect(card).toBeVisible();
+    await expect(page.getByTestId("onboarding-hide-forever")).toBeVisible();
+
+    await page.getByTestId("onboarding-dismiss").click();
+    await expect(card).toHaveCount(0);
+    const toaster = page.locator("[data-sonner-toaster]");
+    await expect(toaster).toContainText("Getting started is now in the menu.");
+
+    const overflows = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+    expect(await overflows()).toBe(false);
+    const toastBox = await toaster.locator("[data-sonner-toast]").first().boundingBox();
+    expect(toastBox).not.toBeNull();
+    expect(toastBox!.x).toBeGreaterThanOrEqual(0);
+    expect(toastBox!.x + toastBox!.width).toBeLessThanOrEqual(390);
+
+    await page.getByTestId("sidebar-trigger").click();
+    const entry = page.getByTestId("sidebar-setup-guide");
+    await expect(entry).toBeVisible();
+    await entry.click();
+    await expect(entry).toBeHidden();
+    await expect(card).toBeVisible();
+
+    const hideForever = await page.getByTestId("onboarding-hide-forever").boundingBox();
+    expect(hideForever).not.toBeNull();
+    expect(hideForever!.x + hideForever!.width).toBeLessThanOrEqual(390);
+    expect(await overflows()).toBe(false);
   });
 });

@@ -2675,7 +2675,7 @@ type RegisterResponse struct {
 const (
 	registrationKeyPrefix = "email_registration:"
 	registrationTTL       = 3 * 24 * time.Hour
-	inviteKeyPrefix       = "invite:"
+	inviteKeyPrefix       = models.InviteStateKeyPrefix
 	// inviteEmailKeyPrefix keys the global per-invitee index:
 	// invite_email:<sha256(lower(email))>:<orgUID>, value {orgUID, inviteKey}.
 	inviteEmailKeyPrefix = "invite_email:"

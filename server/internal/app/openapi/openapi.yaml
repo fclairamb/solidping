@@ -11350,6 +11350,44 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
 
+  /api/v1/orgs/{org}/onboarding:
+    get:
+      tags: [Organizations]
+      summary: Get the getting-started guide progress
+      description: >-
+        How far the organization is through the getting-started guide. Every
+        step is derived from the resources that exist; nothing is stored per
+        step. Any member may read it, viewer included.
+
+
+        Steps, in display order: `check` (at least one check, not internal),
+        `alerts` (an enabled integration that can notify; a data source such as
+        Freebox or Kubernetes does not count), `report` (an enabled report
+        schedule), `statusPage` (a status page) and `team` (more than one
+        member, or a pending invitation). Pending invitations only count when
+        the caller is admin or above, the role that may list them.
+
+
+        The list of step ids is open: a client must ignore an id it does not
+        know.
+      operationId: getOnboardingProgress
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+      responses:
+        "200":
+          description: The steps of the guide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingProgress"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/orgs/{org}:
     patch:
       tags: [Organizations]
@@ -13393,6 +13431,32 @@ components:
             $ref: "#/components/schemas/Error"
 
   schemas:
+    OnboardingProgress:
+      type: object
+      required: [steps, doneCount, totalCount]
+      properties:
+        steps:
+          type: array
+          description: The steps, in display order.
+          items:
+            $ref: "#/components/schemas/OnboardingStep"
+        doneCount:
+          type: integer
+          description: How many steps are done.
+        totalCount:
+          type: integer
+          description: How many steps there are.
+    OnboardingStep:
+      type: object
+      required: [id, done]
+      properties:
+        id:
+          type: string
+          description: >-
+            Step id (`check`, `alerts`, `report`, `statusPage`, `team`). An open
+            list: ignore an id you do not know.
+        done:
+          type: boolean
     UsageResponse:
       type: object
       required: [enabled, disabledReason, endpoint, optOutEnvVar, lastStatus, payload]

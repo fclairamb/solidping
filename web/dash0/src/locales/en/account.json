@@ -87,8 +87,8 @@
   },
   "onboardingChecklist": {
     "title": "Getting started checklist",
-    "subtitle": "The dashboard checklist that walks you through alerting, reports and status pages. Hidden per organization, and it follows you across devices.",
-    "body": "Show the getting-started checklist again on the {{org}} dashboard.",
+    "subtitle": "The dashboard guide that walks you through alerting, reports and status pages. Its \"X\" only minimizes it to the sidebar. Per organization, and it follows you across devices.",
+    "body": "Hidden it for good with \"Don't show this again\"? Show the getting-started checklist again on the {{org}} dashboard and in the sidebar.",
     "cta": "Show the checklist",
     "restored": "The getting-started checklist is back on the {{org}} dashboard.",
     "failed": "Could not restore the getting-started checklist."

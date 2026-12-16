@@ -19,8 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TimeAgo } from "@/components/ui/time-ago";
 import { useAuth } from "@/contexts/AuthContext";
-import { hasEnabledReportSchedule } from "@/lib/onboarding-checklist";
-import { buildWeeklyReportWandPayload } from "@/lib/onboarding-wand";
+import {
+  buildWeeklyReportWandPayload,
+  hasEnabledReportSchedule,
+} from "@/lib/onboarding-wand";
 import {
   AlertDialog,
   AlertDialogAction,
