@@ -30,6 +30,7 @@
   "cancel": "Abbrechen",
   "delete": "Löschen",
   "edit": "Bearbeiten",
+  "rename": "Umbenennen",
   "create": "Erstellen",
   "search": "Suchen",
   "refresh": "Aktualisieren",
@@ -58,7 +59,6 @@
   "docsLink": {
     "label": "Dokumentation"
   },
-  "rename": "Umbenennen",
   "liveStatus": {
     "live": "Live-Updates aktiv",
     "connecting": "Verbindung wird hergestellt…",
