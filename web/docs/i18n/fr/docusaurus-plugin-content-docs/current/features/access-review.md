@@ -66,3 +66,6 @@ qui rassemble les preuves d'une période pour les auditeurs.
 - `GET /api/v1/orgs/{org}/access-review` (ajoutez `?format=csv` pour l'export)
 - `POST /api/v1/orgs/{org}/access-review/complete` avec un objet
   `{ "note": "..." }` facultatif, répondant `201` avec le nouveau `lastReview`.
+
+Un collecteur de conformité peut lire la revue des accès avec un
+[jeton de preuves](./evidence-api.md) en lecture seule, qui n'atteint rien d'autre.

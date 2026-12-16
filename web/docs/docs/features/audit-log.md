@@ -168,6 +168,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 Authentication events, IP addresses and user agents are returned to org admins
 and owners only — the same rule the dashboard follows, enforced server-side.
 
+A compliance collector can read the audit log and its export with a read-only
+[evidence token](./evidence-api.md), which reaches nothing else.
+
 ## Exporting for an audit
 
 Auditors usually want a file, not an API. On **Organization → Audit**, the

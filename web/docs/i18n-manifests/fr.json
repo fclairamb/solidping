@@ -83,8 +83,8 @@
       "translatedHash": "sha256:6312d6450074ebdb8f830ea562965a3fbbc5c02549743f3d1525f37ba328c894"
     },
     "features/access-review.md": {
-      "sourceHash": "sha256:a3f9e43c332f5e17caa2ebce184931e964d2d34efd3d35df608af7bfd7a72fd8",
-      "translatedHash": "sha256:7b33b4d0e729bb55e9956e7076aed12afa8de3843ded3aeb4a1860944cd26b93"
+      "sourceHash": "sha256:c007a6bbcf956a940c1e783cabde2962b663e9fe65c3edf8b12dc67297b297c6",
+      "translatedHash": "sha256:3046b17cb005eb72143d254a66d47d41c8c2a70957f21fa3e4d9c672a35d7f1f"
     },
     "features/account-data.md": {
       "sourceHash": "sha256:15c59ce243fa31018ee032c2d2b5a93a1aa63eec0fad36a9ee7bc53c075842a1",
@@ -103,8 +103,8 @@
       "translatedHash": "sha256:1c79a2b285cf1234bbd5895398089df16e499d708d3464602ff573c50ebd6768"
     },
     "features/audit-log.md": {
-      "sourceHash": "sha256:80c7be65fdbff10c41b45600221dbe9454010bcc82081a8556256826cd6bd8b7",
-      "translatedHash": "sha256:829c17cb95d1663c28525a0206f84b01b2f338ca185fc18cdbcfb86ffa7f7879"
+      "sourceHash": "sha256:3f5ad02bb0bb2bb62e57b274d6c333aa83b2a59f6f53458418a32fcc14e5196f",
+      "translatedHash": "sha256:0ab4f95c965f124b8e11bede96066ef90946b6f5810f4abca4827873018ac0fc"
     },
     "features/browser-sealed-secrets.md": {
       "sourceHash": "sha256:5be81fdaae03b7c102bd3bc26ed12deff0148facd3c28616f0798eaba6524fbe",
@@ -154,9 +154,13 @@
       "sourceHash": "sha256:855d074c990537af122b67c7dbbdf7fe9f854de520707edafa0c943aa16ca946",
       "translatedHash": "sha256:653df9a876c6ee86f04dcd4827d9e01d0809f1863989c5053c24b421db744c4c"
     },
+    "features/evidence-api.md": {
+      "sourceHash": "sha256:ae5e9bdcb9b5489fdf36f0f281446bb88c24e8af1061134a5d34f5d5979fff2c",
+      "translatedHash": "sha256:0af8c44be7f78a0aa16e23bc9358ccf267f26a65d215cce839baf4a164dc4c39"
+    },
     "features/evidence-pack.md": {
-      "sourceHash": "sha256:3da4a1f836c60a7c4d8f07e8b1b8423929151a4e360406674b7e63024b79d33b",
-      "translatedHash": "sha256:f11783b8949ec4f5e2d0af62c15f646cc5848ffd71f13d7d7b328cc8e3e3c5fb"
+      "sourceHash": "sha256:26217afd2337817504c62f4baa1260277ad97599015501809818e3b87250762e",
+      "translatedHash": "sha256:a789454f15b6424979d056c133f60bfafd26f29c4187164af9da8ff9eff434d8"
     },
     "features/home-assistant-mqtt.md": {
       "sourceHash": "sha256:d63de851a1e0d87a1ec76f94c640fb17c93a89c839a7add78b5d50b2ccb52dc5",

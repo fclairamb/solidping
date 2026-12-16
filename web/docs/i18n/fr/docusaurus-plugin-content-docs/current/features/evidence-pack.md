@@ -115,6 +115,9 @@ GET /api/v1/orgs/{org}/evidence-pack?from=2026-07-01&to=2026-10-01&timezone=Euro
   `403`.
 - La requête est exemptée du délai d'expiration des requêtes.
 
+Pour lire ces fichiers en JSON, de façon planifiée, avec un jeton en lecture
+seule qui n'atteint rien d'autre, voyez l'[API de preuves](./evidence-api.md).
+
 ## Non inclus {#not-included}
 
 La sortie PDF, la restriction d'un dossier à un libellé ou à un groupe,

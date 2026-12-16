@@ -108,6 +108,9 @@ GET /api/v1/orgs/{org}/evidence-pack?from=2026-07-01&to=2026-10-01&timezone=Euro
   `solidping-evidence-<org>-<from>-<to>.zip`. Non-admins get `403`.
 - The request is exempt from the request timeout.
 
+To read these files as JSON on a schedule, with a read-only token that
+reaches nothing else, see the [evidence API](./evidence-api.md).
+
 ## Not included
 
 PDF output, scoping a pack to a label or a group, mailing packs from a report

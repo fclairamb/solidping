@@ -65,3 +65,6 @@ which gathers the evidence of a period for auditors.
 - `GET /api/v1/orgs/{org}/access-review` (add `?format=csv` for the export)
 - `POST /api/v1/orgs/{org}/access-review/complete` with an optional
   `{ "note": "..." }`, answering `201` with the new `lastReview`.
+
+A compliance collector can read the access review with a read-only
+[evidence token](./evidence-api.md), which reaches nothing else.

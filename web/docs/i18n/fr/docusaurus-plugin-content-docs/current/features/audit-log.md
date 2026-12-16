@@ -165,6 +165,9 @@ Les événements d'authentification, les adresses IP et les user agents ne sont 
 admins et propriétaires de l'organisation — la même règle que suit le tableau de bord, appliquée
 côté serveur.
 
+Un collecteur de conformité peut lire le journal d'audit et son export avec un
+[jeton de preuves](./evidence-api.md) en lecture seule, qui n'atteint rien d'autre.
+
 ## Exporter pour un audit {#exporting-for-an-audit}
 
 Les auditeurs veulent habituellement un fichier, pas une API. Sur **Organization → Audit**, le
