@@ -42,6 +42,12 @@ func TestRequiredCapabilities(t *testing.T) {
 			want:      []string{regions.CapabilityIPv4},
 		},
 		{
+			name:      "an icmp check needs an ICMP socket",
+			checkType: string(checkerdef.CheckTypeICMP),
+			config:    map[string]any{"host": "solidping.io"},
+			want:      []string{regions.CapabilityICMP},
+		},
+		{
 			name:      "an unpinned check needs nothing",
 			checkType: string(checkerdef.CheckTypeTCP),
 			config:    map[string]any{"host": "example.com"},

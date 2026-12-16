@@ -47,6 +47,9 @@ func (d *StartupJobDefinition) CreateJobRun(config json.RawMessage) (jobdef.JobR
 // StartupJobRun is an executable startup job instance.
 type StartupJobRun struct {
 	config StartupJobConfig
+
+	// capabilityReport replaces egressreport.Current in tests.
+	capabilityReport func(ctx context.Context) []string
 }
 
 // Run executes the startup job.
@@ -526,12 +529,19 @@ func (r *StartupJobRun) loadSampleChecks(ctx context.Context, jctx *jobdef.JobCo
 
 	opts := &checkerdef.ListSampleOptions{Type: sampleType, BaseURL: baseURL}
 
+	// A Default seed this server cannot run is not created (#1513). Test and
+	// Demo seed everything they are given.
+	var available []string
+	if sampleType == checkerdef.Default {
+		available = r.seedCapabilities(ctx, jctx)
+	}
+
 	// Load samples from all checkers
 	checkTypes := checkerdef.ListCheckTypes(opts)
 	sampleCount := 0
 
 	for _, checkType := range checkTypes {
-		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts)
+		count, loadErr := r.loadSamplesForChecker(ctx, jctx, orgUID, checkType, opts, available)
 		if loadErr != nil {
 			return loadErr
 		}
@@ -556,6 +566,7 @@ func (r *StartupJobRun) loadSamplesForChecker(
 	orgUID string,
 	checkType checkerdef.CheckType,
 	opts *checkerdef.ListSampleOptions,
+	available []string,
 ) (int, error) {
 	log := jctx.Logger
 
@@ -581,6 +592,12 @@ func (r *StartupJobRun) loadSamplesForChecker(
 
 	seeds := checkerdef.SamplesToSeed(opts, samples)
 	for i := range seeds {
+		if missing := missingSeedCapability(checkType, &seeds[i], available); missing != "" {
+			logSkippedSeed(ctx, jctx, &seeds[i], missing)
+
+			continue
+		}
+
 		if err := r.createSampleCheck(ctx, jctx, orgUID, checkType, checker, seeds[i]); err != nil {
 			return count, err
 		}
