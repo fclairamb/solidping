@@ -1257,6 +1257,7 @@ jobs:
           SP_DB_URL: postgres://solidping:solidping@localhost:25432/solidping_w1?sslmode=disable
           SP_SERVER_RATE_LIMITING_REQUESTS_PER_MINUTE: "0"
           SP_SERVER_RATE_LIMITING_MAX_CONCURRENT: "0"
+          SP_JOBS_AUDIT_STREAM_SWEEP_INTERVAL: "2s"
           SP_AUTH_REGISTRATION_EMAIL_PATTERN: ".*"
           SP_AUTH_AUTO_PERSONAL_ORG: "true"
           SP_PLUGINS_DIR: ${{ github.workspace }}/plugins
