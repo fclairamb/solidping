@@ -619,10 +619,15 @@
     "fastLaneHint_other": "{{count}} reservados para monitores rápidos",
     "avgBusy": "Média de runners ocupados",
     "peakBusy": "Pico de runners ocupados",
+    "ofRunners": "{{percent}} % dos runners",
     "delayP95": "Atraso de início (p95)",
     "ms": "{{value}} ms",
     "recommended": "Runners recomendados",
     "utilization": "Uso de pico dos runners",
+    "slowUtilization_one": "Uso de pico do {{count}} runner que os monitores lentos podem usar",
+    "slowUtilization_other": "Uso de pico dos {{count}} runners que os monitores lentos podem usar",
+    "warnAt": "Aviso acima de {{percent}} %",
+    "runnersValue": "{{value}} runners",
     "overHour": "Carga ao longo da hora",
     "overHourHelp": "Segundo mais movimentado de cada minuto, em runners ocupados. A linha tracejada são os runners: uma barra acima dela significa que monitores esperam para iniciar. Uma barra acima de 70 % dos runners é desenhada como aviso.",
     "minuteLoad": "Minuto {{minute}}: {{load}} runners",
@@ -652,12 +657,7 @@
       "regionRemove": "{{region}}: um worker pode sair",
       "open": "Abrir capacidade de workers",
       "dismiss": "Ocultar até a próxima revisão diária"
-    },
-    "ofRunners": "{{percent}} % dos runners",
-    "slowUtilization_one": "Uso de pico do {{count}} runner que os monitores lentos podem usar",
-    "slowUtilization_other": "Uso de pico dos {{count}} runners que os monitores lentos podem usar",
-    "warnAt": "Aviso acima de {{percent}} %",
-    "runnersValue": "{{value}} runners"
+    }
   },
   "regions": {
     "title": "Regiões",

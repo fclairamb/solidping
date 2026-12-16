@@ -232,8 +232,8 @@
     "export": {
       "button": "Exportar",
       "csv": "Arquivo CSV",
-      "error": "Falha na exportação",
-      "ndjson": "Arquivo NDJSON"
+      "ndjson": "Arquivo NDJSON",
+      "error": "Falha na exportação"
     },
     "stream": {
       "link": "Envie estes eventos para o seu SIEM em tempo real",
