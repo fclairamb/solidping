@@ -216,7 +216,9 @@ audit log page: it is not a notification channel.
   picker (positive control: a webhook integration is present there).
 - Locale parity tests, `make lint`, `make test`.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Full URL or base URL?** Recommended: the full logs URL, used as is, like
    `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`. Hosted backends use paths such as `/otlp/v1/logs`, and

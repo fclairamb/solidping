@@ -130,7 +130,9 @@ with the schedule above and the two events. Refresh the French translation.
 - The `failing` and `recovered` events are delivered by the stream once it works again,
   whatever its categories.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Threshold.** Recommended: one hour of consecutive failures. Trade-off: shorter pages
    admins for a collector restart; longer leaves a real outage unseen for half a day.

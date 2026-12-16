@@ -235,7 +235,9 @@ notice), for system streams the recipient is the operator, through `opsnotify`:
 - `make lint`, `make test`, and the env-var startup check (`envcheck`) does not flag the new
   names as typos.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Run the server-wide OTLP stream through the engine, or emit at write time?**
    Recommended: through the engine. Emitting where the row is inserted would be best

@@ -179,7 +179,9 @@ PR).
   through the job's interval override rather than waiting in the test.
 - Docs build (`make build-docs`) and `make lint-docs-media` if a screenshot is added.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Where does the option live?** Recommended: on the integration form, as the issue says.
    A second entry point on the Audit page is a link, not a second form.

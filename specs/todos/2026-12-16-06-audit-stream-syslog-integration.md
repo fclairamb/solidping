@@ -224,7 +224,9 @@ is written:
   arrive.
 - Locale parity tests, `make lint`, `make test`.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Default transport.** Recommended: TLS. Plain TCP stays available because many
    collectors inside a private network have no certificate, but it is a choice the admin

@@ -456,7 +456,9 @@ methods (`make test-postgres` in CI):
   recorded with their payloads.
 - `sp apply`: a manifest enabling a stream, a second apply is a no-op, export round-trips.
 
-## Open questions
+## Resolved open questions
+
+Every question below is settled by its recommended answer, which the implementation follows (autopilot: recommended answer).
 
 1. **Outbox table or cursor on `events`?** Recommended: cursor. The `events` table is
    already the ordered, redacted, retained record, and the forward read with a settle window
