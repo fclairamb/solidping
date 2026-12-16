@@ -174,6 +174,12 @@ private locations, and keeps the record of how incidents were handled.
    security page word for word and link it, so that there is one source to update when it
    changes.
 
+## Resolved open questions
+
+1. **One page or two?** one page with both names in its title. Two pages would repeat the table, and a team often prepares both frameworks. (autopilot: recommended answer)
+2. **Guides or Features?** Guides, as #1432 proposed. It combines features for a job; it is not a feature. (autopilot: recommended answer)
+3. **The statement about SolidPing's own reports.** mirror the website's security page word for word and link it, so that there is one source to update when it changes. (autopilot: recommended answer)
+
 ## Closing the issues
 
 The implementing PR body carries `Closes #1432` and `Part of #1444`. It does not close

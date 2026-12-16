@@ -252,6 +252,12 @@ lists the file like the others. Add the file to `PACK_FILES`
 3. **Viewers in the members section?** Recommended: every member, with the role shown. A
    viewer can be on a schedule.
 
+## Resolved open questions
+
+1. **Is `channel_only` a finding?** reported, not counted as unrouted. A team that works from a shared chat channel is covered for many auditors, but nobody is paged, so it must be visible. (autopilot: recommended answer)
+2. **Snapshot or history for 2.1 to 2.3?** snapshot, stated in the pack. A history of routing needs policy versions, which do not exist. (autopilot: recommended answer)
+3. **Viewers in the members section?** every member, with the role shown. A viewer can be on a schedule. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1444, and neither do the five parts together: the connectors of

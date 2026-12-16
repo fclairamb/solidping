@@ -145,6 +145,11 @@ period (compare with a fixed clock).
 2. **A badge on the Organization menu when findings exist?** Recommended: no. A team that
    posts to a shared channel by choice would carry a permanent warning.
 
+## Resolved open questions
+
+1. **Own page or a section of Compliance?** a section. The page is short today and the period picker is shared. Split it if the page gets a third card. (autopilot: recommended answer)
+2. **A badge on the Organization menu when findings exist?** no. A team that posts to a shared channel by choice would carry a permanent warning. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1444, and neither do the five parts together: the connectors of

@@ -223,6 +223,13 @@ where to look.
 4. **Who may change it?** Recommended: owners only, as the issue says. Admins already manage
    members and tokens; the length of the trail that records them should sit one level up.
 
+## Resolved open questions
+
+1. **May an organization shorten its retention below the server window?** no. Data minimisation is a real request, but a member with the owner role could then erase the trail of their own actions sooner. If it is wanted later, add a floor (90 days). (autopilot: recommended answer)
+2. **Default maximum.** 1095 days. Three years covers a 12-month window, late fieldwork and the previous report an auditor may ask to compare with. (autopilot: recommended answer)
+3. **SaaS plans.** no entitlement in this spec. The hosted service sets the maximum with the environment variable. Making retention a plan lever needs a new field in the entitlements payload and a change in `solidping-billing`, which rejects unknown fields: a separate decision. (autopilot: recommended answer)
+4. **Who may change it?** owners only, as the issue says. Admins already manage members and tokens; the length of the trail that records them should sit one level up. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1444, and neither do the five parts together: the connectors of

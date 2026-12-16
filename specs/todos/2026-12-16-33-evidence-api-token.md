@@ -218,6 +218,13 @@ Link it from `features/evidence-pack.md`, `features/audit-log.md` and
 4. **Should each read be an audit event?** Recommended: no. A collector polling hourly would
    bury the trail. `lastActiveAt` and the generation event of the zip are enough.
 
+## Resolved open questions
+
+1. **Dedicated JSON endpoints, or allowlist the existing ones?** dedicated, as described. `GET /checks` returns configuration with some credentials in clear, so it cannot be on the list, and one redaction rule shared with the pack is easier to defend to an auditor than a list of exceptions. (autopilot: recommended answer)
+2. **A token that belongs to the organization.** not now. Today every token belongs to a member, and the access review is built on that. A collector that must survive its creator leaving is a real need: revisit with "service accounts" as its own feature, and until then document "create it from a shared admin account or re-create it when the admin leaves". (autopilot: recommended answer)
+3. **Mandatory expiry.** optional, with one year preselected in the dashboard. A forced short expiry breaks a collector in the middle of an observation window, which is the worse failure for this use. (autopilot: recommended answer)
+4. **Should each read be an audit event?** no. A collector polling hourly would bury the trail. `lastActiveAt` and the generation event of the zip are enough. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec does not close #1444, and neither do the five parts together: the connectors of
