@@ -1,6 +1,7 @@
 // Package i18n localizes the text SolidPing renders on the server: emails
 // first (spec 2026-10-21-01), in English, French, German, Spanish, Simplified
-// Chinese and Portuguese (Brazil and Portugal), the same set as the dashboard.
+// Chinese, Russian and Portuguese (Brazil and Portugal), the same set as the
+// dashboard.
 //
 // A Locale is a language plus a timezone. Its zero value is English in UTC,
 // which is also what every unknown or unset preference falls back to. Strings
@@ -27,6 +28,7 @@ const (
 	LangGerman       = "de"
 	LangSpanish      = "es"
 	LangChinese      = "zh"
+	LangRussian      = "ru"
 	LangPortugueseBR = "pt-BR"
 	LangPortuguesePT = "pt-PT"
 )
@@ -51,6 +53,7 @@ var normalizeTable = []normalizeEntry{
 	{LangGerman, "de", false},
 	{LangSpanish, "es", false},
 	{LangChinese, "zh", false},
+	{LangRussian, "ru", false},
 	{LangPortugueseBR, "pt", false},
 	{LangPortuguesePT, "pt", true},
 }
@@ -58,7 +61,10 @@ var normalizeTable = []normalizeEntry{
 // Supported lists every language a catalog exists for, English first. Same
 // set as dash0 and status0.
 func Supported() []string {
-	return []string{LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese, LangPortugueseBR, LangPortuguesePT}
+	return []string{
+		LangEnglish, LangFrench, LangGerman, LangSpanish, LangChinese,
+		LangRussian, LangPortugueseBR, LangPortuguesePT,
+	}
 }
 
 // Normalize maps a BCP 47 tag ("fr-FR", "pt_BR", " de ") to a supported

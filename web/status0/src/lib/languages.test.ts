@@ -11,6 +11,8 @@ describe("supportedLanguage", () => {
     ["de", "de"],
     ["es", "es"],
     ["zh", "zh"],
+    ["ru", "ru"],
+    ["ru-BY", "ru"],
     ["zh-Hans", "zh"],
     ["zh-Hant-TW", "zh"],
     ["fr-CA", "fr"],
@@ -55,13 +57,14 @@ describe("resolveLang", () => {
 });
 
 describe("LANGUAGES", () => {
-  it("ships the seven codes the server knows, Portuguese as two variants", () => {
+  it("ships the server's codes, Portuguese as two variants", () => {
     expect(LANGUAGES.map((l) => l.code)).toEqual([
       "en",
       "fr",
       "de",
       "es",
       "zh",
+      "ru",
       "pt-BR",
       "pt-PT",
     ]);

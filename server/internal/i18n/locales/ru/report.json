@@ -1,0 +1,103 @@
+{
+  "subject": "{org}, {period}: аптайм {pct}",
+  "heading": "Отчёт об аптайме {org}, {period}",
+  "preheader": {
+    "withData": "Доступность {pct} · {incidents} · {period}.",
+    "noData": "Нет данных о доступности · {incidents} · {period}."
+  },
+  "incidents_one": "Инцидентов: {count}",
+  "incidents_other": "Инцидентов: {count}",
+  "title": "Отчёт об аптайме",
+  "noData": "Нет данных",
+  "metricLabel": "Доступность · {period}",
+  "versus": "по сравнению с {period} ({previous})",
+  "period": {
+    "range": "{start} – {end}",
+    "versusWeek": "{start} – {end}"
+  },
+  "scope": {
+    "all": "Все проверки ({count})",
+    "named_one": "{name} (проверок: {count})",
+    "named_other": "{name} (проверок: {count})"
+  },
+  "downAll": {
+    "check": "Проверка {check} была недоступна весь период.",
+    "every": "Все отслеживаемые проверки были недоступны весь период."
+  },
+  "labels": {
+    "checksMonitored": "Отслеживаемые проверки",
+    "incidents": "Инциденты",
+    "totalDowntime": "Общий простой"
+  },
+  "incidentStats": {
+    "longest": "максимальная {duration}",
+    "average": "средняя {duration}"
+  },
+  "delta": {
+    "points": "{value} п.п.",
+    "percent": "{value}%",
+    "noChange": "без изменений"
+  },
+  "latency": {
+    "title": "Время отклика",
+    "average": "Среднее",
+    "range": "Самый быстрый / самый медленный",
+    "slowProbes": "Медленные зонды"
+  },
+  "units": {
+    "ms": "{value} мс",
+    "s": "{value} с"
+  },
+  "slow": {
+    "samples_one": "Замеров: {count}",
+    "samples_other": "Замеров: {count}",
+    "peaks_one": "Пиков: {count}",
+    "peaks_other": "Пиков: {count}",
+    "both": "{samples} и {peaks} выше {threshold}",
+    "some": "{counted} выше {threshold}",
+    "none": "ни одного выше {threshold}",
+    "peakNote": "Пик: свёрнутый период, у которого самый медленный замер превысил {threshold}; старые данные хранятся в виде свёрток, поэтому точное количество замеров по ним недоступно.",
+    "includesFailures": "Время отклика включает неудачные замеры."
+  },
+  "checks": {
+    "title": "По проверкам · сначала худшие",
+    "truncated": "Показаны {shown} из {total} проверок с наименьшим аптаймом.",
+    "downAllPeriod": "недоступна весь период"
+  },
+  "strip": {
+    "label": "Дневная доступность, {start} – {end} (UTC)",
+    "legend": "{label}: зелёный ≥ {good}, янтарный ≥ {warn}, оранжевый ≥ {poor}, ниже красный. Серый означает, что в этот день ничего не записано, поэтому проверка, созданная в середине периода, отображается серым, а не красным.",
+    "maintenance": "Синий означает плановое обслуживание: замеры, выполненные в окне обслуживания, исключаются из процентов.",
+    "budgetNote_one": "Дневные полосы показаны только для {count} проверки с наименьшим аптаймом; остальные опущены, чтобы письмо не превышало размер, при котором почтовые клиенты его обрезают.",
+    "budgetNote_other": "Дневные полосы показаны для проверок с наименьшим аптаймом: {count}; остальные опущены, чтобы письмо не превышало размер, при котором почтовые клиенты его обрезают."
+  },
+  "slo": {
+    "title": "Цели",
+    "vsTarget": "{value} / цель {target}",
+    "budgetRemaining": "Остаток бюджета: {budget}",
+    "state": {
+      "healthy": "В норме",
+      "atRisk": "Под угрозой",
+      "breached": "Нарушена"
+    }
+  },
+  "cta": "Открыть панель управления",
+  "text": {
+    "overall": "Общая доступность",
+    "versus": "по сравнению с {period}: {previous}",
+    "latencyHeading": "Время отклика:",
+    "perCheck": "По проверкам, сначала худшие:",
+    "perCheckTruncated": "По проверкам, сначала худшие (показаны {shown} из {total} проверок с наименьшим аптаймом):",
+    "objectivesHeading": "Цели:",
+    "budgetRemaining": "остаток бюджета: {budget}"
+  },
+  "insights": {
+    "title": "Больше всего инцидентов",
+    "resolve": "Медианное время устранения: {duration}",
+    "acknowledge": "Медианное время подтверждения: {duration}",
+    "acknowledged": "Подтверждено: {count} из {total}",
+    "rowDetail": "{incidents}, {relapses}",
+    "relapses_one": "Повторных сбоев: {count}",
+    "relapses_other": "Повторных сбоев: {count}"
+  }
+}

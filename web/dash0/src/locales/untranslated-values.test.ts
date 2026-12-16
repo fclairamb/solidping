@@ -24,7 +24,7 @@ import {
 // It covers dash0 and status0. status0 has no unit-test runner of its own, so
 // its locale tree is checked from here.
 
-const LANGS: readonly AllowlistLang[] = ["fr", "de", "es", "zh", "pt-BR", "pt-PT"];
+const LANGS: readonly AllowlistLang[] = ["fr", "de", "es", "zh", "ru", "pt-BR", "pt-PT"];
 
 type Json = { [k: string]: string | Json };
 
@@ -79,6 +79,35 @@ function findUntranslated(
     found.push(id);
   }
   return found;
+}
+
+const PLURAL_SUFFIX_RE = /_(zero|one|two|few|many|other)$/;
+
+/**
+ * Extra plural-category leaves a language adds (_few/_many for ru) are not in
+ * `en`, so findUntranslated skips them. They must still not be a verbatim copy
+ * of the English plural reference (`en`'s `_other`). */
+function findUntranslatedExtraPluralLeaves(
+  ns: string,
+  en: Json,
+  other: Json,
+  lang: AllowlistLang,
+  allowlist: IdenticalAllowlist,
+): string[] {
+  const enLeaves = new Map(flattenLeaves(en));
+  const out: string[] = [];
+  for (const [key, value] of flattenLeaves(other)) {
+    if (enLeaves.has(key)) continue;
+    if (!PLURAL_SUFFIX_RE.test(key)) continue;
+    if (typeof value !== "string" || !hasTranslatableText(value)) continue;
+    const base = key.replace(PLURAL_SUFFIX_RE, "");
+    const enRef = enLeaves.get(`${base}_other`) ?? enLeaves.get(`${base}_one`) ?? enLeaves.get(base);
+    if (value !== enRef) continue;
+    const id = `${ns}:${key}`;
+    if (allowlist[id]?.includes(lang)) continue;
+    out.push(id);
+  }
+  return out;
 }
 
 /** Allowlist entries for `lang` that no longer describe an identical value. */
@@ -139,6 +168,7 @@ function loadTree(dir: string) {
         de: readJson(path.join(dir, "de", file)),
         es: readJson(path.join(dir, "es", file)),
         zh: readJson(path.join(dir, "zh", file)),
+        ru: readJson(path.join(dir, "ru", file)),
         "pt-BR": readJson(path.join(dir, "pt-BR", file)),
         "pt-PT": readJson(path.join(dir, "pt-PT", file)),
       },
@@ -163,6 +193,15 @@ for (const tree of TREES) {
           `${tree.app} ${lang}/${ns}.json still carries the English text for: ${untranslated.join(", ")}. ` +
             `Translate them. Only a value that is correct as-is (brand, protocol, sample value, same word) ` +
             `goes in identical-allowlist.ts.`,
+        ).toEqual([]);
+      });
+
+      it.each(LANGS)(`${ns}.json: %s extra plural leaves are not copied from English`, (lang) => {
+        const extra = findUntranslatedExtraPluralLeaves(ns, bundle.en, bundle.langs[lang], lang, tree.allowlist);
+        expect(
+          extra,
+          `${tree.app} ${lang}/${ns}.json extra plural leaves copied verbatim from English: ${extra.join(", ")}. ` +
+            `Translate them (or allowlist a genuinely identical one).`,
         ).toEqual([]);
       });
 
@@ -232,6 +271,14 @@ describe("untranslated-values guard — positive controls", () => {
     expect(
       findStaleAllowlistEntries(bundles, "fr", { "auth:brand": ["fr"], "auth:gone": ["fr"] }),
     ).toEqual(["auth:brand", "auth:gone"]);
+  });
+
+  it("flags an extra plural leaf copied verbatim from the English plural", () => {
+    const en: Json = { count: { x_one: "{{count}} check", x_other: "{{count}} checks" } };
+    const bad: Json = { count: { x_one: "{{count}} проверка", x_few: "{{count}} проверки", x_many: "{{count}} checks" } };
+    const good: Json = { count: { x_one: "{{count}} проверка", x_few: "{{count}} проверки", x_many: "{{count}} проверок" } };
+    expect(findUntranslatedExtraPluralLeaves("checks", en, bad, "ru", {})).toEqual(["checks:count.x_many"]);
+    expect(findUntranslatedExtraPluralLeaves("checks", en, good, "ru", {})).toEqual([]);
   });
 
   it("flags a translation that dropped or renamed a placeholder or tag", () => {
