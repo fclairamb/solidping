@@ -12,6 +12,8 @@ import (
 // runCoverageQueries covers the two org-wide reads of the monitoring coverage
 // report (spec 2026-12-16-30): the enabled history of the period and the
 // check-channel links.
+//
+//nolint:funlen // linear contract scenario
 func runCoverageQueries(t *testing.T, fix *fixture) {
 	t.Helper()
 

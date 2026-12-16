@@ -86,6 +86,13 @@ var packFiles = []fileDescription{
 		"5.18 Access rights",
 	},
 	{
+		fileCoverage,
+		"Monitoring coverage: how every enabled check is routed (paged, channel only, or nobody), the gaps of every " +
+			"escalation policy and the members no policy reaches, as at generation time; and each interval a check " +
+			"stayed disabled during the period.",
+		"5.24 Incident management planning, 8.16 Monitoring",
+	},
+	{
 		fileManifest,
 		"Period, generation time and author, product version, and the size and SHA-256 of every other file.",
 		"Integrity of this pack",
@@ -101,9 +108,16 @@ var readmeTemplate = template.Must(template.New("readme").Parse(`<!doctype html>
 <p>This archive gathers, for one period, the evidence an auditor usually asks for: availability, incident
 handling, changes, logs and access. Generated {{.GeneratedAt}} by {{.GeneratedBy}}. Every file is listed in
 <code>manifest.json</code> with its size and its SHA-256.</p>
-<p><strong>The inventory and the access review are a snapshot taken at generation time</strong>, not at the end of the
-period. Everything else covers the period: from {{.From}} (included) to {{.To}} (excluded). CSV timestamps are UTC,
-RFC 3339.</p>
+<p><strong>The inventory, the access review and the coverage routing are a snapshot taken at generation
+time</strong>, not at the end of the period. Everything else covers the period: from {{.From}} (included) to
+{{.To}} (excluded). CSV timestamps are UTC, RFC 3339.</p>
+<h2>Monitoring coverage</h2>
+<p>{{.Coverage.Checks}} enabled checks: {{.Coverage.ChecksPaged}} page a person, {{.Coverage.ChecksChannelOnly}} only
+reach a shared channel, {{.Coverage.ChecksUnrouted}} alert nobody. {{.Coverage.Policies}} escalation policies,
+{{.Coverage.PoliciesWithGaps}} with gaps, {{.Coverage.PoliciesReachingNobody}} reaching nobody.
+{{.Coverage.Members}} members, {{.Coverage.MembersUnreached}} reached by no policy. {{.Coverage.ChecksDisabledInPeriod}}
+checks were disabled during the period, {{.DisabledTime}} in total. The routing, the policies and the members in
+<code>coverage.csv</code> are a snapshot taken when the pack was generated; the disabled intervals cover the period.</p>
 <h2>Files</h2>
 <table><thead><tr><th>File</th><th>Content</th><th>Annex A controls</th></tr></thead><tbody>
 {{range .Files}}<tr><td><code>{{.Name}}</code></td><td>{{.Content}}</td><td>{{.Controls}}</td></tr>
@@ -119,11 +133,13 @@ func (s *Service) writeREADME(archive *packWriter, pack *Pack) error {
 
 	err := readmeTemplate.Execute(&buf, map[string]any{
 		"OrgName": pack.Org.Name, "OrgSlug": pack.Org.Slug, "Files": packFiles,
-		"Period":      stamp(pack.Params.From) + " to " + stamp(pack.Params.To) + " (" + pack.Params.Timezone + ")",
-		"From":        stamp(pack.Params.From),
-		"To":          stamp(pack.Params.To),
-		"GeneratedAt": stamp(pack.GeneratedAt),
-		"GeneratedBy": pack.User.Email,
+		"Period":       stamp(pack.Params.From) + " to " + stamp(pack.Params.To) + " (" + pack.Params.Timezone + ")",
+		"From":         stamp(pack.Params.From),
+		"To":           stamp(pack.Params.To),
+		"GeneratedAt":  stamp(pack.GeneratedAt),
+		"GeneratedBy":  pack.User.Email,
+		"Coverage":     pack.coverage.Summary,
+		"DisabledTime": (time.Duration(pack.coverage.Summary.DisabledSecondsTotal) * time.Second).String(),
 	})
 	if err != nil {
 		return fmt.Errorf("render readme: %w", err)

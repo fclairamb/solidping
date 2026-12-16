@@ -40,6 +40,17 @@ var scenarios = map[string]func(*testing.T, db.Service){
 func TestReport_SQLite(t *testing.T) {
 	t.Parallel()
 
+	for name, run := range scenarios {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			run(t, newSQLite(t))
+		})
+	}
+}
+
+func newSQLite(t *testing.T) db.Service {
+	t.Helper()
+
 	ctx := context.Background()
 
 	svc, err := sqlite.New(ctx, sqlite.Config{InMemory: true})
@@ -47,9 +58,7 @@ func TestReport_SQLite(t *testing.T) {
 	require.NoError(t, svc.Initialize(ctx))
 	t.Cleanup(func() { _ = svc.Close() })
 
-	for name, run := range scenarios {
-		t.Run(name, func(t *testing.T) { run(t, svc) })
-	}
+	return svc
 }
 
 func TestReport_Postgres(t *testing.T) {
@@ -73,7 +82,10 @@ func TestReport_Postgres(t *testing.T) {
 	}
 
 	for name, run := range scenarios {
-		t.Run(name, func(t *testing.T) { run(t, svc) })
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			run(t, svc)
+		})
 	}
 }
 
@@ -229,8 +241,9 @@ func userTarget(user *models.User) []target {
 	return []target{{kind: models.EscalationTargetUser, uid: &user.UID}}
 }
 
-//nolint:funlen // one fixture org, every routing case
 func testRouting(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 
@@ -278,13 +291,15 @@ func testRouting(t *testing.T, svc db.Service) {
 		source  escalationcoverage.PolicySource
 		reason  string
 	}{
-		"own":       {monitoringcoverage.RoutingPaged, own.UID, escalationcoverage.PolicySourceCheck, ""},
-		"group":     {monitoringcoverage.RoutingPaged, groupPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
-		"two_up":    {monitoringcoverage.RoutingPaged, parentPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
-		"fallthru":  {monitoringcoverage.RoutingPaged, groupPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
-		"channel":   {monitoringcoverage.RoutingChannelOnly, "", escalationcoverage.PolicySourceNone, "no_policy"},
-		"nothing":   {monitoringcoverage.RoutingNone, "", escalationcoverage.PolicySourceNone, "no_policy"},
-		"unreached": {monitoringcoverage.RoutingNone, nobody.UID, escalationcoverage.PolicySourceCheck, "policy_reaches_nobody"},
+		"own":      {monitoringcoverage.RoutingPaged, own.UID, escalationcoverage.PolicySourceCheck, ""},
+		"group":    {monitoringcoverage.RoutingPaged, groupPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
+		"two_up":   {monitoringcoverage.RoutingPaged, parentPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
+		"fallthru": {monitoringcoverage.RoutingPaged, groupPolicy.UID, escalationcoverage.PolicySourceGroup, ""},
+		"channel":  {monitoringcoverage.RoutingChannelOnly, "", escalationcoverage.PolicySourceNone, "no_policy"},
+		"nothing":  {monitoringcoverage.RoutingNone, "", escalationcoverage.PolicySourceNone, "no_policy"},
+		"unreached": {
+			monitoringcoverage.RoutingNone, nobody.UID, escalationcoverage.PolicySourceCheck, "policy_reaches_nobody",
+		},
 	}
 
 	assertRouting := func(report *monitoringcoverage.Report) {
@@ -328,8 +343,9 @@ func testRouting(t *testing.T, svc db.Service) {
 	must.True(policyOf(f.buildNow(), defaultPolicy.UID).UsedBy.OrgDefault)
 }
 
-//nolint:funlen // one policy per gap kind
 func testGaps(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 
@@ -418,6 +434,8 @@ func testGaps(t *testing.T, svc db.Service) {
 }
 
 func testTwoStepPolicy(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 
@@ -434,6 +452,8 @@ func testTwoStepPolicy(t *testing.T, svc db.Service) {
 // testSeverityConnections covers connection targets under a severity: a phone
 // integration passes on sms, a webhook passes on its own type only.
 func testSeverityConnections(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 
@@ -460,6 +480,8 @@ func testSeverityConnections(t *testing.T, svc db.Service) {
 }
 
 func testMembers(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 
@@ -537,8 +559,9 @@ func disabledOf(report *monitoringcoverage.Report, checkUID string) *monitoringc
 	return nil
 }
 
-//nolint:funlen // one check per history shape
 func testDisabled(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 	now := time.Now().UTC().Truncate(time.Second)
@@ -607,6 +630,8 @@ func testDisabled(t *testing.T, svc db.Service) {
 }
 
 func testTruncated(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 	now := time.Now().UTC().Truncate(time.Second)
@@ -633,6 +658,8 @@ func testTruncated(t *testing.T, svc db.Service) {
 }
 
 func testNoVersion(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 	now := time.Now().UTC().Truncate(time.Second)
@@ -653,6 +680,8 @@ func testNoVersion(t *testing.T, svc db.Service) {
 }
 
 func testFormerAuthor(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 	now := time.Now().UTC().Truncate(time.Second)
@@ -679,6 +708,8 @@ func testFormerAuthor(t *testing.T, svc db.Service) {
 }
 
 func testEmptyOrg(t *testing.T, svc db.Service) {
+	t.Helper()
+
 	f := newFixture(t, svc)
 	must := require.New(t)
 

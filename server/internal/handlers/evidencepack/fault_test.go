@@ -113,6 +113,16 @@ func (f *faultyDB) ListMembersByOrg(ctx context.Context, orgUID string) ([]*mode
 	return f.Service.ListMembersByOrg(ctx, orgUID)
 }
 
+func (f *faultyDB) ListCheckVersionsForPeriod(
+	ctx context.Context, orgUID string, from, until time.Time,
+) ([]*models.CheckVersion, error) {
+	if err := f.check("ListCheckVersionsForPeriod"); err != nil {
+		return nil, err
+	}
+
+	return f.Service.ListCheckVersionsForPeriod(ctx, orgUID, from, until)
+}
+
 // TestEveryStepReportsItsDatabaseFailure: a failing read ends the pack with an
 // error (the handler then aborts the response), whichever file it belonged to.
 func TestEveryStepReportsItsDatabaseFailure(t *testing.T) {
@@ -154,6 +164,14 @@ func TestEveryStepReportsItsDatabaseFailure(t *testing.T) {
 	// The availability report itself fails before the first byte.
 	faulty := &faultyDB{Service: base.db, fail: map[string]bool{"ListChecks": true}}
 	svc := evidencepack.NewService(faulty, events.NewService(faulty), accessreview.NewService(faulty),
+		uptimereport.NewBuilder(faulty, &config.Config{}, nil))
+
+	_, err = svc.Prepare(ctx, base.org.Slug, params, base.admin)
+	require.ErrorIs(t, err, errInjected)
+
+	// So does the monitoring coverage, which the README sums up.
+	faulty = &faultyDB{Service: base.db, fail: map[string]bool{"ListCheckVersionsForPeriod": true}}
+	svc = evidencepack.NewService(faulty, events.NewService(faulty), accessreview.NewService(faulty),
 		uptimereport.NewBuilder(faulty, &config.Config{}, nil))
 
 	_, err = svc.Prepare(ctx, base.org.Slug, params, base.admin)

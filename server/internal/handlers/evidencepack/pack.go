@@ -19,6 +19,7 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/accessreview"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
 	"github.com/fclairamb/solidping/server/internal/i18n/recipient"
+	"github.com/fclairamb/solidping/server/internal/monitoringcoverage"
 	"github.com/fclairamb/solidping/server/internal/slo"
 	"github.com/fclairamb/solidping/server/internal/uptimereport"
 	"github.com/fclairamb/solidping/server/internal/version"
@@ -35,6 +36,7 @@ const (
 	fileChanges      = "changes.csv"
 	fileInventory    = "inventory.csv"
 	fileAccessReview = "access-review.csv"
+	fileCoverage     = "coverage.csv"
 	fileManifest     = "manifest.json"
 )
 
@@ -78,6 +80,7 @@ type Pack struct {
 	GeneratedAt time.Time
 
 	availability []byte
+	coverage     *monitoringcoverage.Report
 }
 
 // Prepare resolves the organization and builds the availability report, so
@@ -105,8 +108,14 @@ func (s *Service) Prepare(
 		return nil, fmt.Errorf("render availability report: %w", err)
 	}
 
+	coverage, err := monitoringcoverage.Build(ctx, s.db, org.UID,
+		monitoringcoverage.Period{From: params.From, To: params.To}, now)
+	if err != nil {
+		return nil, fmt.Errorf("build monitoring coverage: %w", err)
+	}
+
 	return &Pack{
-		Org: org, Params: params, User: user, GeneratedAt: now, availability: []byte(html),
+		Org: org, Params: params, User: user, GeneratedAt: now, availability: []byte(html), coverage: coverage,
 	}, nil
 }
 
@@ -220,6 +229,7 @@ func (s *Service) Write(ctx context.Context, out io.Writer, pack *Pack) error {
 		func() error { return s.writeChanges(ctx, archive, dir, pack) },
 		func() error { return s.writeInventory(ctx, archive, dir) },
 		func() error { return s.writeAccessReview(ctx, archive, pack) },
+		func() error { return s.writeCoverage(archive, pack) },
 	}
 
 	for _, step := range steps {

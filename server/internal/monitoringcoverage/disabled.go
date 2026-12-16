@@ -111,16 +111,16 @@ func (d *orgData) disabledCheck(
 		}
 
 		actor := actors.name(ctx, version)
-		at := version.CreatedAt
+		changedAt := version.CreatedAt
 
 		if next {
 			if open != nil {
-				open.To, open.EnabledBy = &at, actor
+				open.To, open.EnabledBy = &changedAt, actor
 				row.Intervals = append(row.Intervals, *open)
 				open = nil
 			}
 		} else {
-			open = &DisabledInterval{From: at, DisabledBy: actor}
+			open = &DisabledInterval{From: changedAt, DisabledBy: actor}
 		}
 
 		enabled = next

@@ -44,6 +44,18 @@ func ParseParams(fromRaw, toRaw, timezoneRaw string, now time.Time) (*Params, er
 		return nil, errToRequired
 	}
 
+	return parseParams(fromRaw, toRaw, timezoneRaw, now, 0)
+}
+
+// ParseParamsWithDefault is ParseParams where both bounds are optional: an
+// empty to is now, an empty from is period before to.
+func ParseParamsWithDefault(
+	fromRaw, toRaw, timezoneRaw string, now time.Time, period time.Duration,
+) (*Params, error) {
+	return parseParams(fromRaw, toRaw, timezoneRaw, now, period)
+}
+
+func parseParams(fromRaw, toRaw, timezoneRaw string, now time.Time, period time.Duration) (*Params, error) {
 	timezone := timezoneRaw
 	if timezone == "" {
 		timezone = "UTC"
@@ -54,20 +66,24 @@ func ParseParams(fromRaw, toRaw, timezoneRaw string, now time.Time) (*Params, er
 		return nil, errBadTimezone
 	}
 
-	from, err := parseInstant(fromRaw, loc)
-	if err != nil {
-		return nil, fmt.Errorf("from: %w", err)
+	until := now
+	if toRaw != "" {
+		if until, err = parseInstant(toRaw, loc); err != nil {
+			return nil, fmt.Errorf("to: %w", err)
+		}
 	}
 
-	until, err := parseInstant(toRaw, loc)
-	if err != nil {
-		return nil, fmt.Errorf("to: %w", err)
-	}
-
-	if until.After(now) {
+	if !until.Before(now) {
 		// Whole seconds: the manifest and the filenames carry RFC 3339 seconds,
 		// and the data must be filtered on exactly what they say.
 		until = now.Truncate(time.Second)
+	}
+
+	from := until.Add(-period)
+	if fromRaw != "" {
+		if from, err = parseInstant(fromRaw, loc); err != nil {
+			return nil, fmt.Errorf("from: %w", err)
+		}
 	}
 
 	if !from.Before(until) {

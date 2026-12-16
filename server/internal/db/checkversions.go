@@ -575,7 +575,7 @@ func DecideCheckVersion(
 func ListCheckVersionsForPeriod(
 	ctx context.Context, idb bun.IDB, orgUID string, from, until time.Time,
 ) ([]*models.CheckVersion, error) {
-	var before []*models.CheckVersion
+	before := []*models.CheckVersion{}
 
 	latest := idb.NewSelect().
 		Table("check_versions").
@@ -609,7 +609,9 @@ func ListCheckVersionsForPeriod(
 		return nil, fmt.Errorf("listing check versions of the period: %w", err)
 	}
 
-	all := append(before, during...)
+	all := make([]*models.CheckVersion, 0, len(before)+len(during))
+	all = append(all, before...)
+	all = append(all, during...)
 	sort.SliceStable(all, func(i, j int) bool {
 		if all[i].CheckUID != all[j].CheckUID {
 			return all[i].CheckUID < all[j].CheckUID

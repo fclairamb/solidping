@@ -2,6 +2,7 @@ package escalationcoverage_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -209,4 +210,32 @@ func TestResolvePolicy_NilCheck(t *testing.T) {
 	uid, source := escalationcoverage.ResolvePolicy(nil, nil)
 	require.Empty(t, uid)
 	require.Equal(t, escalationcoverage.PolicySourceNone, source)
+}
+
+type failingMembers struct {
+	db.Service
+}
+
+func (f *failingMembers) ListMembersByOrg(context.Context, string) ([]*models.OrganizationMember, error) {
+	return nil, errMembers
+}
+
+var errMembers = errors.New("members unavailable")
+
+func TestComputeAll_Failures(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	ctx := context.Background()
+
+	_, err := escalationcoverage.ComputeAll(ctx, &failingMembers{Service: f.db}, f.org.UID)
+	require.ErrorIs(t, err, errMembers)
+
+	require.NoError(t, f.db.Close())
+
+	_, err = escalationcoverage.ComputeAll(ctx, f.db, f.org.UID)
+	require.Error(t, err)
+
+	_, err = escalationcoverage.Compute(ctx, f.db, f.org.UID, f.admin.UID)
+	require.Error(t, err)
 }

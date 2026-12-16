@@ -14,8 +14,6 @@ import (
 
 // TestMonitoringCoverageRoutes covers the access rules, the parameters and the
 // section filter of GET /orgs/:org/monitoring-coverage (spec 2026-12-16-30).
-//
-//nolint:funlen // one scenario per rule of the endpoint
 func TestMonitoringCoverageRoutes(t *testing.T) {
 	t.Parallel()
 

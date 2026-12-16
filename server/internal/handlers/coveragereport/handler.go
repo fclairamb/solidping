@@ -82,23 +82,8 @@ func (h *Handler) Get(writer http.ResponseWriter, req *http.Request) error {
 			"section must be checks, policies, members or disabledChecks")
 	}
 
-	now := h.svc.now()
-	from, until := query.Get("from"), query.Get("to")
-
-	if until == "" {
-		until = now.UTC().Format(time.RFC3339)
-	}
-
-	if from == "" {
-		end, err := time.Parse(time.RFC3339, until)
-		if err != nil {
-			end = now
-		}
-
-		from = end.Add(-DefaultPeriod).UTC().Format(time.RFC3339)
-	}
-
-	params, err := evidencepack.ParseParams(from, until, query.Get("timezone"), now)
+	params, err := evidencepack.ParseParamsWithDefault(
+		query.Get("from"), query.Get("to"), query.Get("timezone"), h.svc.now(), DefaultPeriod)
 	if err != nil {
 		return h.WriteErrorErr(writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, err.Error(), err)
 	}
