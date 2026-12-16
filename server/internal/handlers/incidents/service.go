@@ -2086,8 +2086,7 @@ func (s *Service) queueLifecycleNotifications(
 		models.EventTypeAgentOutdated, models.EventTypeAgentSealingKeyRotated,
 		models.EventTypeAgentOutOfSync, models.EventTypePrivateRegionSealingSwitched,
 		models.EventTypeOrgActivationSignupCompleted, models.EventTypeOrgActivationFirstCheckCreated,
-		models.EventTypeOrgActivationFirstResultReceived,
-		models.EventTypeOrgActivationFirstNotificationConfigured,
+		models.EventTypeOrgActivationFirstResultReceived, models.EventTypeOrgActivationFirstNotificationConfigured,
 		models.EventTypeOrgActivationFirstIncidentPaged,
 		// The security/configuration audit trail (spec 2026-08-21-09) is
 		// recorded, never paged. An escalation policy edit is a fact for the

@@ -165,7 +165,8 @@ func TestAuditStreamJobsTellTheAdmins(t *testing.T) {
 
 	admin := models.NewUser("admin@acme.com")
 	must.NoError(dbSvc.CreateUser(ctx, admin))
-	must.NoError(dbSvc.CreateOrganizationMember(ctx, models.NewOrganizationMember(org.UID, admin.UID, models.MemberRoleAdmin)))
+	must.NoError(dbSvc.CreateOrganizationMember(ctx,
+		models.NewOrganizationMember(org.UID, admin.UID, models.MemberRoleAdmin)))
 
 	conn := models.NewIntegration(org.UID, models.ConnectionTypeWebhook, "siem")
 	conn.Settings = models.JSONMap{"url": srv.URL}

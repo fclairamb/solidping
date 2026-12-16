@@ -132,7 +132,6 @@ var alertsExpectations = map[string]map[string][2]string{
 		"pt-BR": {"🟠 Os eventos de auditoria não estão chegando a Acme SIEM", "O SolidPing continua tentando"},
 		"pt-PT": {"🟠 Os eventos de auditoria não estão a chegar a Acme SIEM", "O SolidPing continua a tentar"},
 		"ru":    {"🟠 События аудита не доходят до Acme SIEM", "SolidPing продолжает попытки"},
-		"zh":    {"🟠 审计事件无法送达 Acme SIEM", "SolidPing 会持续重试"},
 	},
 	"audit-stream-recovered.html": {
 		"en":    {"🟢 Audit events are reaching Acme SIEM again", "No event was lost."},
@@ -142,7 +141,6 @@ var alertsExpectations = map[string]map[string][2]string{
 		"pt-BR": {"🟢 Os eventos de auditoria voltaram a chegar a Acme SIEM", "Nenhum evento foi perdido."},
 		"pt-PT": {"🟢 Os eventos de auditoria voltaram a chegar a Acme SIEM", "Nenhum evento se perdeu."},
 		"ru":    {"🟢 События аудита снова доходят до Acme SIEM", "Ни одно событие не потеряно."},
-		"zh":    {"🟢 审计事件已恢复送达 Acme SIEM", "没有丢失任何事件。"},
 	},
 }
 
@@ -151,9 +149,11 @@ var alertsExpectations = map[string]map[string][2]string{
 //
 //nolint:gochecknoglobals // read-only test table.
 var alertsDates = map[string][]time.Time{
-	"escalation.html":           {fixtureAlertTime(time.July, 5, 10, 0), fixtureAckExpiresAt()},
-	"region-offline.html":       {fixtureAlertTime(time.September, 24, 13, 41)},
-	"region-recovered.html":     {fixtureAlertTime(time.September, 24, 13, 41), fixtureAlertTime(time.September, 24, 21, 33)},
+	"escalation.html":     {fixtureAlertTime(time.July, 5, 10, 0), fixtureAckExpiresAt()},
+	"region-offline.html": {fixtureAlertTime(time.September, 24, 13, 41)},
+	"region-recovered.html": {
+		fixtureAlertTime(time.September, 24, 13, 41), fixtureAlertTime(time.September, 24, 21, 33),
+	},
 	"usage-cap-reached.html":    {fixtureAlertTime(time.November, 1, 0, 0)},
 	"audit-stream-failing.html": {fixtureAlertTime(time.December, 3, 9, 12)},
 	"audit-stream-recovered.html": {

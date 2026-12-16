@@ -243,7 +243,7 @@ func recordStreamEvent(
 	eventType models.EventType, payload models.JSONMap,
 ) {
 	audit.Record(ctx, store, integration.OrganizationUID, eventType,
-		audit.Target{Type: "integration", UID: integration.UID, Name: integration.Name}, payload)
+		audit.Target{Type: targetTypeIntegration, UID: integration.UID, Name: integration.Name}, payload)
 }
 
 // noticeEmailJob is the subset of jobtypes.EmailJobConfig this package
@@ -301,7 +301,8 @@ func (n *Notifier) mail(ctx context.Context, integration *models.Integration, te
 			continue
 		}
 
-		if _, jobErr := n.Jobs.CreateJob(ctx, integration.OrganizationUID, string(jobdef.JobTypeEmail), raw, nil); jobErr != nil {
+		_, jobErr := n.Jobs.CreateJob(ctx, integration.OrganizationUID, string(jobdef.JobTypeEmail), raw, nil)
+		if jobErr != nil {
 			n.logger().ErrorContext(ctx, "Failed to enqueue the audit stream notice email", "error", jobErr)
 		}
 	}

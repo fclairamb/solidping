@@ -3660,6 +3660,18 @@ func (m *mockDBService) CountFailingAuditStreams(_ context.Context) (int, error)
 	panic("not implemented")
 }
 
+func (m *mockDBService) ListFailingAuditStreams(_ context.Context, _ int) ([]*models.AuditStream, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClaimAuditStreamNotice(_ context.Context, _ string, _ int, _ time.Time) (bool, error) {
+	panic("not implemented")
+}
+
+func (m *mockDBService) ClearAuditStreamNotice(_ context.Context, _ string) (bool, error) {
+	panic("not implemented")
+}
+
 func (m *mockDBService) ClaimAuditStreamLease(_ context.Context, _, _ string, _, _ time.Time) (bool, error) {
 	panic("not implemented")
 }

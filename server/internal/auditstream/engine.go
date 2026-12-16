@@ -48,6 +48,8 @@ const (
 	foldGrace = time.Minute
 	// defaultFoldWindow mirrors the default of audit.failed_login_fold_window_minutes.
 	defaultFoldWindow = 10 * time.Minute
+	// targetTypeIntegration is the audit target type of the stream events.
+	targetTypeIntegration = "integration"
 	// payloadKeyCount is the fold counter of an auth.login_failed payload.
 	payloadKeyCount = "count"
 )
@@ -675,5 +677,5 @@ func RecordSkipped(
 	}
 
 	return audit.Record(ctx, store, integration.OrganizationUID, models.EventTypeIntegrationAuditStreamSkipped,
-		audit.Target{Type: "integration", UID: integration.UID, Name: integration.Name}, payload)
+		audit.Target{Type: targetTypeIntegration, UID: integration.UID, Name: integration.Name}, payload)
 }

@@ -23,7 +23,7 @@ var auditStreamErrorLine = map[string]string{
 	"pt-BR": "A última tentativa retornou:",
 	"pt-PT": "A última tentativa devolveu:",
 	"ru":    "Последняя попытка вернула:",
-	"zh":    "最后一次尝试返回：",
+	// zh: read from the catalog (no Han literal in Go), checked against English below.
 }
 
 // TestAlerts_AuditStreamFailingInEveryLanguage: the failing notice shows the
@@ -50,7 +50,13 @@ func TestAlerts_AuditStreamFailingInEveryLanguage(t *testing.T) {
 			subject, html, text, err := formatter.Format(email.TemplateAuditStreamFailing, loc, data)
 			r.NoError(err)
 			r.Contains(subject, "Acme SIEM")
-			r.Contains(text, auditStreamErrorLine[lang]+"\n\n  webhook request failed: status 503: busy")
+			errorLine, ok := auditStreamErrorLine[lang]
+			if !ok {
+				errorLine = loc.T("alerts.auditStreamFailing.lastError")
+				r.NotEqual(i18n.English.T("alerts.auditStreamFailing.lastError"), errorLine)
+			}
+
+			r.Contains(text, errorLine+"\n\n  webhook request failed: status 503: busy")
 			r.Contains(text, "HTTP 503")
 			r.Contains(text, auditStreamFixtureURL)
 			r.Contains(html, auditStreamFixtureURL)

@@ -1,0 +1,44 @@
+# Status Pages
+
+Public status pages, their sections, resources, incidents and subscribers
+
+- [Add a check as a resource to a section](/docs/api/create-status-page-resource.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources`
+- [Add several checks to a section at once](/docs/api/bulk-create-status-page-resources.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/bulk`
+- [Append a narrative update to a published incident](/docs/api/create-status-page-incident-update.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/incidents/{uid}/updates`
+- [Atom feed of a status page's status-update timeline](/docs/api/status-page-feed.md): `GET /api/v1/status-pages/{org}/{slug}/feed.xml`
+- [Create a section](/docs/api/create-status-page-section.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections`
+- [Create a status page](/docs/api/create-status-page.md): `POST /api/v1/orgs/{org}/status-pages`
+- [Delete a section](/docs/api/delete-status-page-section.md): `DELETE /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}`
+- [Delete a status page](/docs/api/delete-status-page.md): `DELETE /api/v1/orgs/{org}/status-pages/{statusPageUid}`
+- [Edge-TLS custom-domain check (public)](/docs/api/custom-domain-allowed.md): `GET /api/v1/public/custom-domains/allowed`
+- [Edit a publication's title, severity or state](/docs/api/update-status-page-incident.md): `PATCH /api/v1/orgs/{org}/status-pages/{statusPageUid}/incidents/{uid}`
+- [Embeddable live status widget script](/docs/api/get-embed-widget-v-1.md): `GET /embed/v1/widget.js`
+- [Get a section](/docs/api/get-status-page-section.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}`
+- [Get a status page](/docs/api/get-status-page.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}`
+- [Get one incident publication with its narrative](/docs/api/get-status-page-incident.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/incidents/{uid}`
+- [Lightweight status summary for a status page](/docs/api/view-status-page-summary.md): `GET /api/v1/status-pages/{org}/{slug}/summary`
+- [List resources of a section](/docs/api/list-status-page-resources.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources`
+- [List sections of a status page](/docs/api/list-status-page-sections.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections`
+- [List status pages](/docs/api/list-status-pages.md): `GET /api/v1/orgs/{org}/status-pages`
+- [List subscribers of a status page](/docs/api/list-status-page-subscribers.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/subscribers`
+- [List the incident publications on a status page](/docs/api/list-status-page-incidents.md): `GET /api/v1/orgs/{org}/status-pages/{statusPageUid}/incidents`
+- [Mint or regenerate a status page's kiosk (TV mode) token](/docs/api/generate-status-page-kiosk-token.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/kiosk-token`
+- [Public incident history for a status page](/docs/api/view-public-status-page-incidents.md): `GET /api/v1/status-pages/{org}/{slug}/incidents`
+- [Publish a hand-written incident on a status page](/docs/api/create-status-page-incident.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/incidents`
+- [Register a webhook or Slack delivery for a status page](/docs/api/create-status-page-endpoint-subscriber.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/subscribers/endpoints`
+- [Remove a resource from a section](/docs/api/delete-status-page-resource.md): `DELETE /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/{resourceUid}`
+- [Remove a subscriber from a status page](/docs/api/remove-status-page-subscriber.md): `DELETE /api/v1/orgs/{org}/status-pages/{statusPageUid}/subscribers/{uid}`
+- [Reorder the resources of a section](/docs/api/reorder-status-page-resources.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/reorder`
+- [Reorder the sections of a status page](/docs/api/reorder-status-page-sections.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/reorder`
+- [Revoke a status page's kiosk token](/docs/api/revoke-status-page-kiosk-token.md): `DELETE /api/v1/orgs/{org}/status-pages/{statusPageUid}/kiosk-token`
+- [Subscribe an email address to a status page](/docs/api/subscribe-to-status-page.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/subscribers`
+- [SVG badge for a status page's overall status](/docs/api/get-status-page-badge.md): `GET /api/v1/status-pages/{org}/{slug}/badge`
+- [Unlock a password-protected status page](/docs/api/unlock-status-page.md): `POST /api/v1/status-pages/{org}/{slug}/unlock`
+- [Unlock an organization's password-protected default status page](/docs/api/unlock-default-status-page.md): `POST /api/v1/status-pages/{org}/unlock`
+- [Update a resource](/docs/api/update-status-page-resource.md): `PATCH /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}/resources/{resourceUid}`
+- [Update a section](/docs/api/update-status-page-section.md): `PATCH /api/v1/orgs/{org}/status-pages/{statusPageUid}/sections/{sectionUid}`
+- [Update a status page](/docs/api/update-status-page.md): `PATCH /api/v1/orgs/{org}/status-pages/{statusPageUid}`
+- [Verify a status page's custom domain](/docs/api/verify-status-page-custom-domain.md): `POST /api/v1/orgs/{org}/status-pages/{statusPageUid}/custom-domain/verify`
+- [View a public status page](/docs/api/view-status-page.md): `GET /api/v1/status-pages/{org}/{slug}`
+- [View an organization's default public status page](/docs/api/view-default-status-page.md): `GET /api/v1/status-pages/{org}`
+- [Web app manifest of a status page](/docs/api/status-page-manifest.md): `GET /api/v1/status-pages/{org}/{slug}/manifest.webmanifest`
