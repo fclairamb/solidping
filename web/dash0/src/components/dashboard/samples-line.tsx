@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
 
 import { useSampleChecks } from "@/api/hooks";
-import { isPausedSample } from "@/components/checks/sample";
+import { isPausedSample, liveSampleCount } from "@/components/checks/sample";
 
 /**
  * One line under the dashboard KPIs while the org has first-boot samples
@@ -25,7 +25,7 @@ export function SamplesLine({ org, count, paused }: { org: string; count: number
       <Link
         to="/orgs/$org/checks"
         params={{ org }}
-        search={{ sample: "true" }}
+        search={{ sample: true }}
         className={linkClass}
         data-testid="dashboard-samples-link"
       >
@@ -37,7 +37,7 @@ export function SamplesLine({ org, count, paused }: { org: string; count: number
           <Link
             to="/orgs/$org/checks"
             params={{ org }}
-            search={{ sample: "true" }}
+            search={{ sample: true }}
             className={linkClass}
             data-testid="dashboard-samples-paused-link"
           >
@@ -53,5 +53,5 @@ export function SamplesLine({ org, count, paused }: { org: string; count: number
 export function DashboardSamplesLine({ org, count }: { org: string; count: number }) {
   const samples = useSampleChecks(org, count > 0);
   const paused = (samples.data ?? []).filter(isPausedSample).length;
-  return <SamplesLine org={org} count={count} paused={paused} />;
+  return <SamplesLine org={org} count={liveSampleCount(count, samples.data)} paused={paused} />;
 }

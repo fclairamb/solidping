@@ -17,6 +17,7 @@ import {
   SamplesNotice,
   checkDotTitle,
   isPausedSample,
+  liveSampleCount,
 } from "./sample";
 import type { TranslateFn } from "@/lib/i18n-types";
 
@@ -167,5 +168,13 @@ describe("SampleCheckAlert", () => {
       </>,
     );
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("liveSampleCount", () => {
+  it("trusts the stat until the list has loaded, then the list", () => {
+    expect(liveSampleCount(3, undefined)).toBe(3);
+    expect(liveSampleCount(3, [])).toBe(0);
+    expect(liveSampleCount(0, [paused])).toBe(1);
   });
 });

@@ -200,8 +200,9 @@ interface ChecksIndexSearch {
   view?: "split";
   /** Uid of the check previewed in split view. */
   preview?: string;
-  /** "true": only the first-boot sample checks (spec 2026-12-16-22). */
-  sample?: "true";
+  /** Only the first-boot sample checks (spec 2026-12-16-22). A boolean, so
+   * the URL reads `?sample=true` (a "true" string is JSON-quoted). */
+  sample?: true;
 }
 
 // Status tokens the faceted filter offers, in display order. `degraded` is
@@ -273,7 +274,7 @@ export const Route = createFileRoute("/orgs/$org/checks/")({
     view: search.view === "split" ? "split" : undefined,
     preview:
       typeof search.preview === "string" && previewParamRegex.test(search.preview) ? search.preview : undefined,
-    sample: search.sample === "true" || search.sample === true ? "true" : undefined,
+    sample: search.sample === true || search.sample === "true" ? true : undefined,
   }),
 });
 
@@ -1625,7 +1626,7 @@ function ChecksIndexPage() {
     with: "last_result",
     q: debouncedSearch || undefined,
     internal: internalFilter,
-    sample: sampleParam,
+    sample: sampleParam ? "true" : undefined,
     labels: labelsParam,
     checkGroupUid: groupFilterUid,
     // Pass the raw URL params through untouched, not the leniently-parsed
@@ -2242,7 +2243,7 @@ function ChecksIndexPage() {
         filters={{
           q: debouncedSearch || undefined,
           internal: internalFilter,
-          sample: sampleParam,
+          sample: sampleParam ? "true" : undefined,
           labels: labelsParam,
           status: statusParam,
           type: typeParam,
@@ -2300,10 +2301,10 @@ function ChecksIndexPage() {
       <ChecksSamplesSection
         org={org}
         samplesCount={checkStats?.samples ?? 0}
-        filterActive={sampleParam === "true"}
+        filterActive={!!sampleParam}
         onToggleFilter={() =>
           void navigate({
-            search: (prev) => ({ ...prev, sample: sampleParam === "true" ? undefined : "true" }),
+            search: (prev) => ({ ...prev, sample: sampleParam ? undefined : true }),
             replace: true,
           })
         }

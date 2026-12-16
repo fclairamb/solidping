@@ -39,6 +39,15 @@ export function lastResultError(check: Check | undefined | null): string {
   return typeof error === "string" ? error : "";
 }
 
+/**
+ * How many samples the org has: the `samples` stat until the sample list has
+ * loaded, then the list's length. The stats are cached server-side for about a
+ * minute, so after "Keep them" or a delete only the list is current.
+ */
+export function liveSampleCount(statCount: number, samples: Check[] | undefined): number {
+  return samples ? samples.length : statCount;
+}
+
 /** The "Sample" label, with what a sample is in its tooltip. */
 export function SampleBadge({ className }: { className?: string }) {
   const { t } = useTranslation("checks");
@@ -58,7 +67,11 @@ export function SampleBadge({ className }: { className?: string }) {
 export function CouldNotRunBadge({ className }: { className?: string }) {
   const { t } = useTranslation("checks");
   return (
-    <Badge variant="outline" className={cn("shrink-0 text-muted-foreground", className)} data-testid="sample-could-not-run">
+    <Badge
+      variant="outline"
+      className={cn("shrink-0 whitespace-nowrap text-muted-foreground", className)}
+      data-testid="sample-could-not-run"
+    >
       {t("samples.couldNotRun")}
     </Badge>
   );

@@ -30,7 +30,7 @@ describe("SamplesLine", () => {
     render(<SamplesLine org="acme" count={11} paused={0} />);
     const link = screen.getByTestId("dashboard-samples-link");
     expect(link.textContent).toBe("11 sample checks");
-    expect(link.getAttribute("data-search")).toBe('{"sample":"true"}');
+    expect(link.getAttribute("data-search")).toBe('{"sample":true}');
     expect(screen.queryByTestId("dashboard-samples-paused-link")).toBeNull();
     expect(screen.getByTestId("dashboard-samples-line").querySelector("button")).toBeNull();
   });

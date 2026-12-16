@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { useKeepSampleChecks, useSampleChecks } from "@/api/hooks";
 import { DeleteBulkDialog } from "@/components/checks/delete-bulk";
-import { SamplesNotice, isPausedSample } from "@/components/checks/sample";
+import { SamplesNotice, isPausedSample, liveSampleCount } from "@/components/checks/sample";
 import { useAuth } from "@/contexts/AuthContext";
 
 /**
@@ -49,12 +49,13 @@ export function ChecksSamplesSection({
     });
   };
 
-  if (samplesCount <= 0) return null;
+  const count = liveSampleCount(samplesCount, samples.data);
+  if (count <= 0) return null;
 
   return (
     <>
       <SamplesNotice
-        count={samplesCount}
+        count={count}
         paused={paused}
         filterActive={filterActive}
         canManage={canManage}
