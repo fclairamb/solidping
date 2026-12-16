@@ -4,6 +4,7 @@ import { Loader2, RotateCw, Send, SkipForward } from "lucide-react";
 import { toast } from "sonner";
 
 import {
+  type AuditStreamStatus,
   useRetryAuditStream,
   useSkipAuditStream,
   useTestAuditStream,
@@ -28,7 +29,10 @@ import { formatRelativeTime } from "@/lib/time-ago";
 
 type DisplayState = "active" | "failing" | "paused" | "stopping" | "off";
 
-const STATE_VARIANT: Record<DisplayState, "success" | "destructive" | "warning" | "secondary"> = {
+const STATE_VARIANT: Record<
+  DisplayState,
+  "success" | "destructive" | "warning" | "secondary"
+> = {
   active: "success",
   failing: "destructive",
   paused: "warning",
@@ -47,12 +51,126 @@ function When({ date, testId }: { date: string; testId?: string }) {
   );
 }
 
-function Row({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
+function Row({
+  label,
+  children,
+  testId,
+}: {
+  label: string;
+  children: React.ReactNode;
+  testId?: string;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-3" data-testid={testId}>
+    <div
+      className="flex flex-col gap-0.5 sm:flex-row sm:gap-3"
+      data-testid={testId}
+    >
       <dt className="shrink-0 text-muted-foreground sm:w-44">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
+  );
+}
+
+/** The state badge of a stream status ("off" without one). */
+export function AuditStreamStateBadge({
+  status,
+}: {
+  status?: AuditStreamStatus;
+}) {
+  const { t } = useTranslation("integrations");
+  const state: DisplayState = status?.state ?? "off";
+  return (
+    <Badge
+      variant={STATE_VARIANT[state]}
+      data-testid="audit-stream-state"
+      data-state={state}
+    >
+      {t(`auditStream.status.states.${state}`)}
+    </Badge>
+  );
+}
+
+// AuditStreamStatusDetails is the read-only part of the status card: the
+// backlog, and the last failure when failing. The server-wide streams of the
+// server section show it too (spec 2026-12-16-07 §4).
+export function AuditStreamStatusDetails({
+  status,
+}: {
+  status: AuditStreamStatus;
+}) {
+  const { t } = useTranslation("integrations");
+  const { t: tEvents } = useTranslation("events");
+  const failing = status.state === "failing";
+  const pending = status.pendingCount;
+
+  const eventLabel = (type?: string) =>
+    type ? tEvents(`types.${type}`, { defaultValue: type }) : "—";
+
+  return (
+    <>
+      <dl className="space-y-2">
+        <Row
+          label={t("auditStream.status.lastEvent")}
+          testId="audit-stream-last-event"
+        >
+          {status.lastEventAt ? (
+            <When date={status.lastEventAt} />
+          ) : (
+            t("auditStream.status.never")
+          )}
+        </Row>
+        <Row
+          label={t("auditStream.status.waiting")}
+          testId="audit-stream-pending"
+        >
+          <span data-testid="audit-stream-pending-count">
+            {formatPendingCount(pending ?? 0)}
+          </span>
+          {status.oldestPendingAt && (pending ?? 0) > 0 && (
+            <span className="text-muted-foreground">
+              {" "}
+              {t("auditStream.status.oldest")}{" "}
+              <When date={status.oldestPendingAt} />
+            </span>
+          )}
+        </Row>
+      </dl>
+
+      {failing && status.lastError && (
+        <div
+          className="space-y-2 rounded-md border border-status-error/25 bg-status-error/10 p-3"
+          data-testid="audit-stream-error"
+        >
+          <p
+            className="break-words font-medium"
+            data-testid="audit-stream-error-message"
+          >
+            {status.lastError.error}
+          </p>
+          <dl className="space-y-1">
+            {status.lastError.httpStatusCode ? (
+              <Row label={t("auditStream.status.httpStatus")}>
+                {status.lastError.httpStatusCode}
+              </Row>
+            ) : null}
+            <Row label={t("auditStream.status.stoppedOn")}>
+              {eventLabel(status.lastError.eventType)}
+            </Row>
+            {status.failingSince && (
+              <Row label={t("auditStream.status.failingSince")}>
+                <When date={status.failingSince} />
+              </Row>
+            )}
+            <Row label={t("auditStream.status.attempts")}>
+              {status.consecutiveFailures}
+            </Row>
+            <Row label={t("auditStream.status.nextAttempt")}>
+              <When date={status.nextAttemptAt} />
+            </Row>
+          </dl>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -66,15 +184,20 @@ export interface AuditStreamStatusCardProps {
 // AuditStreamStatusCard is the "Audit event delivery" card of the integration
 // page (spec 2026-12-16-03 §4): the stream state, the backlog, the last
 // failure, and the admin actions (test, retry, skip).
-export function AuditStreamStatusCard({ org, integration, canManage }: AuditStreamStatusCardProps) {
+export function AuditStreamStatusCard({
+  org,
+  integration,
+  canManage,
+}: AuditStreamStatusCardProps) {
   const { t } = useTranslation("integrations");
-  const { t: tEvents } = useTranslation("events");
   const stream = integration.auditStream;
   const status = stream?.status;
   const test = useTestAuditStream(org, integration.uid);
   const retry = useRetryAuditStream(org, integration.uid);
   const skip = useSkipAuditStream(org, integration.uid);
-  const [testResult, setTestResult] = useState<IntegrationTestResult | null>(null);
+  const [testResult, setTestResult] = useState<IntegrationTestResult | null>(
+    null,
+  );
   const [skipOpen, setSkipOpen] = useState(false);
 
   const state: DisplayState = status?.state ?? "off";
@@ -105,20 +228,13 @@ export function AuditStreamStatusCard({ org, integration, canManage }: AuditStre
       onError: () => toast.error(t("auditStream.status.actionFailed")),
     });
 
-  const eventLabel = (type?: string) =>
-    type ? tEvents(`types.${type}`, { defaultValue: type }) : "—";
-
   return (
     <Card data-testid="audit-stream-status">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-base">{t("auditStream.status.title")}</CardTitle>
-        <Badge
-          variant={STATE_VARIANT[state]}
-          data-testid="audit-stream-state"
-          data-state={state}
-        >
-          {t(`auditStream.status.states.${state}`)}
-        </Badge>
+        <CardTitle className="text-base">
+          {t("auditStream.status.title")}
+        </CardTitle>
+        <AuditStreamStateBadge status={status} />
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {state === "paused" && (
@@ -128,66 +244,23 @@ export function AuditStreamStatusCard({ org, integration, canManage }: AuditStre
                 ? t("auditStream.status.pausedTypeDisabled")
                 : t("auditStream.status.pausedIntegrationDisabled")}
             </p>
-            <p className="text-muted-foreground">{t("auditStream.status.pausedResume")}</p>
+            <p className="text-muted-foreground">
+              {t("auditStream.status.pausedResume")}
+            </p>
           </div>
         )}
         {state === "stopping" && (
-          <p className="text-muted-foreground">{t("auditStream.status.stoppingHelp")}</p>
+          <p className="text-muted-foreground">
+            {t("auditStream.status.stoppingHelp")}
+          </p>
         )}
         {state === "off" && (
-          <p className="text-muted-foreground">{t("auditStream.status.offHelp")}</p>
+          <p className="text-muted-foreground">
+            {t("auditStream.status.offHelp")}
+          </p>
         )}
 
-        {status && (
-          <dl className="space-y-2">
-            <Row label={t("auditStream.status.lastEvent")} testId="audit-stream-last-event">
-              {status.lastEventAt ? <When date={status.lastEventAt} /> : t("auditStream.status.never")}
-            </Row>
-            <Row label={t("auditStream.status.waiting")} testId="audit-stream-pending">
-              <span data-testid="audit-stream-pending-count">
-                {formatPendingCount(pending ?? 0)}
-              </span>
-              {status.oldestPendingAt && (pending ?? 0) > 0 && (
-                <span className="text-muted-foreground">
-                  {" "}
-                  {t("auditStream.status.oldest")} <When date={status.oldestPendingAt} />
-                </span>
-              )}
-            </Row>
-          </dl>
-        )}
-
-        {failing && status?.lastError && (
-          <div
-            className="space-y-2 rounded-md border border-status-error/25 bg-status-error/10 p-3"
-            data-testid="audit-stream-error"
-          >
-            <p className="break-words font-medium" data-testid="audit-stream-error-message">
-              {status.lastError.error}
-            </p>
-            <dl className="space-y-1">
-              {status.lastError.httpStatusCode ? (
-                <Row label={t("auditStream.status.httpStatus")}>
-                  {status.lastError.httpStatusCode}
-                </Row>
-              ) : null}
-              <Row label={t("auditStream.status.stoppedOn")}>
-                {eventLabel(status.lastError.eventType)}
-              </Row>
-              {status.failingSince && (
-                <Row label={t("auditStream.status.failingSince")}>
-                  <When date={status.failingSince} />
-                </Row>
-              )}
-              <Row label={t("auditStream.status.attempts")}>
-                {status.consecutiveFailures}
-              </Row>
-              <Row label={t("auditStream.status.nextAttempt")}>
-                <When date={status.nextAttemptAt} />
-              </Row>
-            </dl>
-          </div>
-        )}
+        {status && <AuditStreamStatusDetails status={status} />}
 
         {canManage && (
           <div className="flex flex-wrap gap-2">
@@ -256,7 +329,9 @@ export function AuditStreamStatusCard({ org, integration, canManage }: AuditStre
       <AlertDialog open={skipOpen} onOpenChange={setSkipOpen}>
         <AlertDialogContent data-testid="audit-stream-skip-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("auditStream.status.skipTitle")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("auditStream.status.skipTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {t("auditStream.status.skipBody", {
                 count: pending ?? 0,

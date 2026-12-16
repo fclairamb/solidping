@@ -47,6 +47,7 @@ const EVENT_LABEL_KEY: Record<string, string> = {
   "support.message": "supportMessage",
   "user.registered": "userRegistered",
   "sms.destination_probing": "smsDestinationProbing",
+  "audit_stream.failing": "auditStreamFailing",
 };
 
 /** Subscription state as the table edits it: userUid -> set of events. */
@@ -117,7 +118,9 @@ function OperatorNotificationsPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("server:unexpectedError"));
+      setError(
+        err instanceof ApiError ? err.message : t("server:unexpectedError"),
+      );
     }
   };
 
@@ -257,7 +260,9 @@ function OperatorNotificationsPage() {
                               routes={recipient.routes}
                               org={org}
                               warning={t("server:notifications.noRoutes")}
-                              selfWarning={t("server:notifications.noRoutesSelf")}
+                              selfWarning={t(
+                                "server:notifications.noRoutesSelf",
+                              )}
                               isSelf={recipient.userUid === user?.uid}
                             />
                           </div>
@@ -268,9 +273,9 @@ function OperatorNotificationsPage() {
                           <Checkbox
                             aria-label={`${recipient.email} ${event}`}
                             data-testid={`operator-event-${recipient.email}-${event}`}
-                            checked={(selection[recipient.userUid] ?? []).includes(
-                              event,
-                            )}
+                            checked={(
+                              selection[recipient.userUid] ?? []
+                            ).includes(event)}
                             onCheckedChange={(value) =>
                               toggleEvent(
                                 recipient.userUid,

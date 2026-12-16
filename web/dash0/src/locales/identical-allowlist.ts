@@ -148,6 +148,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "integrations:form.mqttQos": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "QoS"
   "common:channels.matrix": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Matrix"
   "common:channels.syslog": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Syslog (TCP / TLS)": protocol names
+  "server:auditStreams.sinks.syslog": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Syslog": protocol name
   "common:channels.zulip": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Zulip"
   "common:channels.pagerduty": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "PagerDuty"
   "integrations:a2a.protocolVersion": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "A2A {{version}}"
