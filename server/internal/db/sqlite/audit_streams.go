@@ -230,8 +230,8 @@ func (s *Service) SaveAuditStreamFailure(ctx context.Context, failure *models.Au
 		Set("last_error = ?", failure.Error).
 		Set("last_error_at = ?", failure.At).
 		Set("last_error_status = ?", failure.Status).
-		Set("last_error_event_uid = ?", failure.EventUID).
-		Set("last_error_event_type = ?", failure.EventType).
+		Set("last_error_event_uid = NULLIF(?, '')", failure.EventUID).
+		Set("last_error_event_type = NULLIF(?, '')", failure.EventType).
 		Set("next_attempt_at = ?", failure.NextAttemptAt).
 		Set("lease_owner = NULL").
 		Set("lease_until = NULL").

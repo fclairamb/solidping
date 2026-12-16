@@ -630,3 +630,68 @@ func TestCapError(t *testing.T) {
 	require.Len(t, auditstream.CapError(long), auditstream.MaxErrorLength)
 	require.Equal(t, "short", auditstream.CapError("short"))
 }
+
+func TestEngineEdgeCases(t *testing.T) {
+	t.Parallel()
+
+	t.Run("sealed settings without a key fail the attempt", func(t *testing.T) {
+		t.Parallel()
+
+		f := newFixture(t, []string{"member"})
+		f.addEvent(t, models.EventTypeMemberJoined, 0)
+
+		sealed := `{"v":1,"alg":"aes-256-gcm","ct":"x"}`
+		require.NoError(t, f.db.UpdateChannel(t.Context(), f.conn.UID, &models.IntegrationUpdate{SettingsPrivate: &sealed}))
+		require.NoError(t, f.engine.Run(t.Context(), f.stream.UID))
+
+		stream := f.reload(t)
+		require.Equal(t, 1, stream.ConsecutiveFailures)
+		require.Nil(t, stream.LastErrorEventUID, "nothing was sent")
+		require.Empty(t, f.sink.got)
+	})
+
+	t.Run("a type without a sink sends nothing", func(t *testing.T) {
+		t.Parallel()
+
+		f := newFixture(t, []string{"member"})
+		f.addEvent(t, models.EventTypeMemberJoined, 0)
+		f.engine.Sinks = func(models.ConnectionType) (auditstream.Sink, bool) { return nil, false }
+
+		require.NoError(t, f.engine.Run(t.Context(), f.stream.UID))
+		require.Zero(t, f.reload(t).ConsecutiveFailures)
+	})
+
+	t.Run("a disabled or unknown stream is a no-op", func(t *testing.T) {
+		t.Parallel()
+
+		f := newFixture(t, []string{"member"})
+		f.addEvent(t, models.EventTypeMemberJoined, 0)
+
+		require.NoError(t, f.engine.Run(t.Context(), "00000000-0000-0000-0000-000000000000"))
+
+		off := false
+		require.NoError(t, f.db.UpdateAuditStreamConfig(t.Context(), f.stream.UID,
+			&models.AuditStreamConfigUpdate{Enabled: &off}))
+		require.NoError(t, f.engine.Run(t.Context(), f.stream.UID))
+		require.Empty(t, f.sink.got)
+	})
+
+	t.Run("a deleted integration outside a stop removes the stream", func(t *testing.T) {
+		t.Parallel()
+
+		f := newFixture(t, []string{"member"})
+		require.NoError(t, f.db.DeleteChannel(t.Context(), f.conn.UID))
+		require.NoError(t, f.engine.Run(t.Context(), f.stream.UID))
+		require.Nil(t, f.reload(t))
+	})
+
+	t.Run("a failed sign-in without a count folds from one", func(t *testing.T) {
+		t.Parallel()
+
+		f := newFixture(t, []string{"auth"})
+		evt := f.addEvent(t, models.EventTypeAuthLoginFailed, 0)
+
+		require.NoError(t, f.engine.Run(t.Context(), f.stream.UID))
+		require.Equal(t, 1, f.reload(t).FoldState[evt.UID].Count)
+	})
+}

@@ -289,6 +289,18 @@ func TestAuditStreamLifecycle(t *testing.T) {
 	rec = env.do(t, "admin", http.MethodGet, "/"+uid, nil)
 	must.Nil(decode(t, rec)["auditStream"].(map[string]any)["status"], "no status while disabled")
 
+	// A stream that stays off keeps a new selection, silently.
+	rec = env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{
+		"auditStream": map[string]any{"enabled": false, "categories": []string{"check", "auth", "member"}},
+	})
+	must.Equal(http.StatusOK, rec.Code, rec.Body.String())
+	must.Equal([]string{"auth", "check", "member"}, env.stream(t, uid).Categories)
+	must.False(env.stream(t, uid).Enabled)
+	must.Len(env.events(t, models.EventTypeIntegrationAuditStreamUpdated), 1, "no event while off")
+	env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{
+		"auditStream": map[string]any{"enabled": false, "categories": []string{"auth", "check"}},
+	})
+
 	env.do(t, "admin", http.MethodPatch, "/"+uid, map[string]any{"auditStream": map[string]any{"enabled": true}})
 	restarted := env.stream(t, uid)
 	must.True(restarted.Enabled)
