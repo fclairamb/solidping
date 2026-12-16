@@ -521,6 +521,22 @@ func TestEvidenceAPIContent(t *testing.T) {
 	}}
 	r.NoError(env.server.dbService.CreateCheck(ctx, acme))
 
+	// Probes and an objective, so the availability tables carry figures.
+	for i := range 4 {
+		status := models.ResultStatusUp
+		if i == 0 {
+			status = models.ResultStatusDown
+		}
+
+		result := models.NewResult(env.orgUID, acme.UID, status, 12)
+		result.PeriodStart = time.Now().Add(-time.Duration(i+1) * time.Hour)
+		r.NoError(env.server.dbService.CreateResult(ctx, result))
+	}
+
+	objective := models.NewSLO(env.orgUID, "Acme API", "acme-api", 99.9)
+	objective.CheckUID = &acme.UID
+	r.NoError(env.server.dbService.CreateSLO(ctx, objective))
+
 	token := env.evidenceToken()
 	base := "/api/v1/orgs/" + env.orgSlug + "/evidence"
 	query := "?" + url.Values{
@@ -572,18 +588,41 @@ func TestEvidenceAPIContent(t *testing.T) {
 	// Availability: both checks, the period.
 	var availability struct {
 		Data []struct {
-			UID     string `json:"uid"`
-			Name    string `json:"name"`
-			HasData bool   `json:"hasData"`
+			UID                 string   `json:"uid"`
+			Name                string   `json:"name"`
+			HasData             bool     `json:"hasData"`
+			AvailabilityPercent *float64 `json:"availabilityPercent"`
 		} `json:"data"`
-		SLOs []any `json:"slos"`
+		SLOs []struct {
+			UID           string  `json:"uid"`
+			Name          string  `json:"name"`
+			TargetPercent float64 `json:"targetPercent"`
+		} `json:"slos"`
 	}
 
 	status, _, raw = env.getJSON(base+"/availability"+query, token, &availability)
 	r.Equal(http.StatusOK, status, raw)
 	r.NotEmpty(availability.Data)
-	r.NotEmpty(availability.Data[0].UID)
-	r.NotNil(availability.SLOs)
+
+	measured := false
+
+	for _, row := range availability.Data {
+		r.NotEmpty(row.UID)
+
+		if row.UID == acme.UID {
+			r.True(row.HasData, raw)
+			r.NotNil(row.AvailabilityPercent)
+			r.InDelta(75.0, *row.AvailabilityPercent, 0.01)
+
+			measured = true
+		}
+	}
+
+	r.True(measured, raw)
+	r.Len(availability.SLOs, 1)
+	r.Equal("Acme API", availability.SLOs[0].Name)
+	r.InDelta(99.9, availability.SLOs[0].TargetPercent, 0.001)
+	r.NotEmpty(availability.SLOs[0].UID)
 
 	// No response of any evidence route carries a secret or the configuration.
 	for _, path := range []string{"", "/inventory", "/incidents" + query, "/changes" + query, "/availability" + query} {
