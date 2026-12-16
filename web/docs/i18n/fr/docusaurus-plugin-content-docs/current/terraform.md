@@ -6,8 +6,9 @@ title: Terraform / OpenTofu
 # Provider Terraform et OpenTofu
 
 Le provider `fclairamb/solidping` gère la surveillance SolidPing en code, depuis
-Terraform ou OpenTofu : contrôles, canaux de notification, pages de statut et
-leurs sections, et fenêtres de maintenance. Il parle à la même API REST que le
+Terraform ou OpenTofu : contrôles et groupes de contrôles, canaux de notification
+et routage, pages de statut, réponse aux incidents (sévérités, politiques
+d'escalade, plannings d'astreinte, équipes), SLO et réglages de l'organisation. Il parle à la même API REST que le
 tableau de bord et la [CLI](/cli).
 
 - Source et tickets : [github.com/fclairamb/terraform-provider-solidping](https://github.com/fclairamb/terraform-provider-solidping)
@@ -53,15 +54,38 @@ installe et vérifie tout aussi bien.
 | Ressource | Remarques |
 |---|---|
 | `solidping_check` | Tout [type de contrôle](/features/check-types). Réglages propres au type dans `config` (JSON), secrets dans `config_sensitive`. |
+| `solidping_check_group` | Un groupe de contrôles, pour les organiser et leur donner une politique d'escalade commune. |
 | `solidping_channel` | Tout [canal de notification](/configuration/notifications) sauf Slack, qui se connecte en installant l'app Slack. |
 | `solidping_status_page` | Une [page de statut](/features/status-pages). |
 | `solidping_status_page_section` | Une section et ses composants : une liste de contrôles choisie à la main, ou un sélecteur. |
 | `solidping_maintenance_window` | Une [fenêtre de maintenance](/features/maintenance-windows) ponctuelle ou récurrente, avec ses contrôles et groupes de contrôles. |
 
-Les data sources `solidping_check`, `solidping_channel` et
-`solidping_status_page` recherchent des objets existants par UID, slug ou nom.
+Depuis la version 0.3.0 du provider :
 
-Les politiques d'escalade et les astreintes ne sont pas encore couvertes.
+| Ressource | Remarques |
+|---|---|
+| `solidping_check` `channels` | Les canaux de notification vers lesquels un contrôle envoie ses alertes, déclarés sur le contrôle. |
+| `solidping_status_update` | Une publication sur une page de statut, éventuellement limitée à une section, un contrôle ou un incident. |
+| `solidping_severity` | Une sévérité d'incident, avec ses canaux de notification. |
+| `solidping_escalation_policy` | Les étapes successives d'une alerte : utilisateurs, plannings, connexions, tous les administrateurs. |
+| `solidping_on_call_schedule` | Une rotation quotidienne ou hebdomadaire sur une liste ordonnée d'utilisateurs. |
+| `solidping_on_call_schedule_override` | Un utilisateur prend l'astreinte pendant une période donnée. |
+| `solidping_team` | Les membres de l'organisation et leur accès aux groupes de contrôles. |
+| `solidping_slo` | Un objectif de niveau de service sur un contrôle ou un groupe de contrôles, avec ses alertes de burn rate. |
+| `solidping_report_schedule` | Un rapport de disponibilité récurrent envoyé par e-mail à une liste de destinataires. |
+| `solidping_event_feed` | Un flux Atom d'événements. |
+| `solidping_org_parameter` | Une valeur `${param:KEY}` ; les valeurs secrètes sont en écriture seule. |
+| `solidping_private_region` | Un emplacement privé depuis lequel des agents exécutent les contrôles. |
+
+Les data sources `solidping_check`, `solidping_check_group`, `solidping_channel` et
+`solidping_status_page` recherchent des objets existants par UID, slug ou nom.
+Depuis la version 0.3.0 du provider, `solidping_severity`, `solidping_team`,
+`solidping_escalation_policy` et `solidping_on_call_schedule` aussi (les
+politiques d'escalade et les plannings n'ont pas de slug : on les recherche par
+UID).
+
+Les utilisateurs sont référencés par UID : leur invitation se fait dans le
+tableau de bord.
 
 ## Exemple {#example}
 
