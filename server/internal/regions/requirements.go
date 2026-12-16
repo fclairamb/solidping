@@ -25,16 +25,19 @@ func RequiredCapabilities(checkType string, config map[string]any) []string {
 		required = append(required, CapabilityICMP)
 	}
 
-	if err := checkerdef.ValidateIPVersionConfig(checkType, config); err != nil {
+	// ValidateIPVersionConfig rejects every config IPVersionFromConfig fails
+	// on, plus the pins this check type would not accept.
+	version, err := checkerdef.IPVersionFromConfig(config)
+	if err != nil || checkerdef.ValidateIPVersionConfig(checkType, config) != nil {
 		return required
 	}
 
-	switch version, err := checkerdef.IPVersionFromConfig(config); {
-	case err != nil:
-	case version == checkerdef.IPVersionIPv6:
+	switch version {
+	case checkerdef.IPVersionIPv6:
 		required = append(required, CapabilityIPv6)
-	case version == checkerdef.IPVersionIPv4:
+	case checkerdef.IPVersionIPv4:
 		required = append(required, CapabilityIPv4)
+	case checkerdef.IPVersionAuto:
 	}
 
 	return required
