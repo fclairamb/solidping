@@ -226,7 +226,7 @@ func sendOTLPRequest(client *http.Client, req *http.Request, url string, total i
 	}
 
 	if partial.GetErrorMessage() != "" && logger != nil {
-		logger.Debug("OTLP receiver accepted the audit records with a message",
+		logger.DebugContext(req.Context(), "OTLP receiver accepted the audit records with a message",
 			"message", partial.GetErrorMessage())
 	}
 

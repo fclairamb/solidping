@@ -11,15 +11,14 @@ import (
 	"strings"
 	"time"
 
-	collogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
-	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
-	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
-	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
-
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	// The pinned semantic conventions (v1.26.0) have no user.* group yet: it
 	// arrived in v1.27.0, with the names used here.
 	semconvuser "go.opentelemetry.io/otel/semconv/v1.27.0"
+	collogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
+	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
+	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
+	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 
 	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/db/models"
@@ -200,7 +199,7 @@ func unixNano(at time.Time) uint64 {
 		return 0
 	}
 
-	return uint64(at.UnixNano()) //nolint:gosec // audit events are after 1970.
+	return uint64(at.UnixNano())
 }
 
 func deref(value *string) string {

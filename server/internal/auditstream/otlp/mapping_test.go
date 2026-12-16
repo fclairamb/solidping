@@ -13,10 +13,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	collogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
-
-	collogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 
 	"github.com/fclairamb/solidping/server/internal/auditstream"
 	"github.com/fclairamb/solidping/server/internal/handlers/events"
@@ -27,6 +26,7 @@ var update = flag.Bool("update", false, "rewrite the golden files")
 
 func ptr(s string) *string { return &s }
 
+//nolint:gochecknoglobals // fixed test values
 var (
 	createdAt = time.Date(2026, 12, 16, 9, 30, 0, 123456789, time.UTC)
 	observed  = time.Date(2026, 12, 16, 9, 30, 5, 0, time.UTC)
@@ -125,7 +125,7 @@ func TestBuildRequestGolden(t *testing.T) {
 				require.NoError(t, os.WriteFile(path, got, 0o600))
 			}
 
-			want, err := os.ReadFile(path) //nolint:gosec // fixed test path
+			want, err := os.ReadFile(path)
 			require.NoError(t, err)
 			require.Equal(t, string(want), string(got))
 		})

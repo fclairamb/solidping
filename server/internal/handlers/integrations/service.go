@@ -598,30 +598,13 @@ func (s *Service) CreateIntegration(
 		conn.IsDefault = *req.IsDefault
 	}
 
-	// Webhook channels always get a signing secret on creation so the first
-	// delivery is signed without an auto-generation round-trip.
-	if connType == models.ConnectionTypeWebhook {
-		settings, secErr := prepareWebhookCreateSettings(req.Settings)
-		if secErr != nil {
-			return nil, secErr
-		}
-
-		req.Settings = settings
+	settings, prepErr := prepareCreateSettings(connType, req.Settings)
+	if prepErr != nil {
+		return nil, prepErr
 	}
 
-	if connType == models.ConnectionTypeOTLPLogs {
-		settings, secErr := prepareOTLPCreateSettings(req.Settings)
-		if secErr != nil {
-			return nil, secErr
-		}
-
-		req.Settings = settings
-	}
-
+	req.Settings = settings
 	req.AuditStream = defaultAuditStream(connType, req.AuditStream)
-
-	// A legacy ntfy accessToken is stored under the canonical auth_token key.
-	req.Settings = canonicalizeNtfyToken(connType, req.Settings)
 
 	if err := s.applySettingsEncryption(ctx, conn, req.Settings); err != nil {
 		return nil, err
@@ -663,6 +646,29 @@ func (s *Service) CreateIntegration(
 	}
 
 	return resp, nil
+}
+
+// prepareCreateSettings readies the settings of a new integration: a webhook
+// always gets a signing secret, so the first delivery is signed without an
+// auto-generation round-trip; webhook and otlp-logs secret headers are
+// checked; a legacy ntfy accessToken is stored under the canonical
+// auth_token key.
+func prepareCreateSettings(connType models.ConnectionType, settings models.JSONMap) (models.JSONMap, error) {
+	var err error
+
+	switch connType { //nolint:exhaustive // only these types prepare their settings.
+	case models.ConnectionTypeWebhook:
+		settings, err = prepareWebhookCreateSettings(settings)
+	case models.ConnectionTypeOTLPLogs:
+		settings, err = prepareOTLPCreateSettings(settings)
+	default:
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return canonicalizeNtfyToken(connType, settings), nil
 }
 
 // validateCreate checks the connection type, its per-type settings, the
