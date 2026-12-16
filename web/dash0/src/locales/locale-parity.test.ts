@@ -195,6 +195,21 @@ describe("locale parity — every namespace carries the same key set in every lo
           }
         }
 
+        // No plural leaf in a category the language never selects (zh has
+        // only `other`): i18next never reads it, and the Crowdin export drops
+        // it, so it would come back as a removal in every download PR.
+        const usedCategories = new Set(new Intl.PluralRules(lang).resolvedOptions().pluralCategories);
+        const unusedLeaves = [...leaves.keys()]
+          .filter((k) => {
+            const split = splitPluralSuffix(k);
+            return split && !usedCategories.has(split[1]);
+          })
+          .sort();
+        expect(
+          unusedLeaves,
+          `${lang}/${ns}.json has plural forms Intl.PluralRules("${lang}") never uses (remove them, or run node scripts/i18n-normalize.mjs): ${unusedLeaves.join(", ")}`,
+        ).toEqual([]);
+
         // Placeholder parity on plural leaves: a leaf that exists in en keeps
         // that leaf's exact {{placeholders}}; an extra category (_few/_many,
         // or _one on a plain+_other base) keeps the placeholders of its base's
