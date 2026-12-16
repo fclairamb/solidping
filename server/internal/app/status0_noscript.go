@@ -449,7 +449,7 @@ var noScriptTemplateSource string
 
 // noScriptLocalesSource holds the snapshot's labels, keyed by language. They
 // come from the status0 locales (web/status0/src/locales/*/status.json) so both
-// renderings use the same words. Only the five dashboard languages exist;
+// renderings use the same words. Only the dashboard languages exist;
 // anything else gets English.
 //
 //go:embed status0_noscript_locales.json
