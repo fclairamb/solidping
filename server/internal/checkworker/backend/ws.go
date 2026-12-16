@@ -175,6 +175,10 @@ type WSBackend struct {
 	// lastInbound is when the agent last heard from the server (unix nanos):
 	// any frame, ping or pong. The idle-aware ping loop reads it.
 	lastInbound atomic.Int64
+	// lastOutbound is when the agent last wrote a frame (or a ping the server
+	// answered) to the server (unix nanos). With lastInbound, it is logged on
+	// a connection loss, so the operator sees how long the link was silent.
+	lastOutbound atomic.Int64
 
 	// upgradeRequested is closed (once, upgradeOnce) when the server sends an
 	// upgrade frame (spec 2026-11-22-04, ws_upgrade.go).
@@ -698,6 +702,8 @@ func (b *WSBackend) request(ctx context.Context, frame *agents.ClientFrame) (*ag
 		return nil, fmt.Errorf("agent ws write: %w", err)
 	}
 
+	b.noteOutbound()
+
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -865,7 +871,11 @@ func (b *WSBackend) reconnectUntilConnected(ctx context.Context) {
 		}
 
 		delay = nextReconnectDelay(delay)
-		b.logger.WarnContext(ctx, "agent reconnect attempt failed", "error", err, "retry_in", delay)
+		b.logger.WarnContext(ctx, "agent reconnect attempt failed",
+			"error", err,
+			"retry_in", delay,
+			"last_received", formatActivity(b.lastInbound.Load()),
+			"last_sent", formatActivity(b.lastOutbound.Load()))
 	}
 }
 
@@ -971,6 +981,8 @@ func (b *WSBackend) dialEnroll(ctx context.Context) error {
 
 		return fmt.Errorf("write enroll: %w", err)
 	}
+
+	b.noteOutbound()
 
 	var enrolled agents.ServerFrame
 	if err := wsjson.Read(ctx, conn, &enrolled); err != nil || enrolled.Type != agents.MsgTypeEnrolled {
@@ -1306,6 +1318,8 @@ func (b *WSBackend) pingLoop(ctx context.Context, conn *websocket.Conn) {
 			return
 		}
 
+		b.noteOutbound()
+
 		b.mu.Lock()
 		current := b.conn == conn
 		b.mu.Unlock()
@@ -1330,6 +1344,24 @@ func (b *WSBackend) pingCadence() (time.Duration, time.Duration, bool) {
 // noteInbound records that the server was just heard from.
 func (b *WSBackend) noteInbound() {
 	b.lastInbound.Store(time.Now().UnixNano())
+}
+
+// noteOutbound records that a frame was just sent to the server.
+func (b *WSBackend) noteOutbound() {
+	b.lastOutbound.Store(time.Now().UnixNano())
+}
+
+// formatActivity renders a lastInbound/lastOutbound value for the logs: a UTC
+// timestamp with the time elapsed since, or "never".
+func formatActivity(unixNanos int64) string {
+	if unixNanos == 0 {
+		return "never"
+	}
+
+	at := time.Unix(0, unixNanos)
+
+	return at.UTC().Format("2006-01-02T15:04:05.000Z") +
+		" (" + time.Since(at).Round(time.Millisecond).String() + " ago)"
 }
 
 // lastInboundAt is when the server was last heard from.
@@ -1397,7 +1429,9 @@ func (b *WSBackend) retire(ctx context.Context, conn *websocket.Conn, reason str
 	b.logger.WarnContext(ctx, "agent connection lost",
 		"reason", reason,
 		"error", cause,
-		"uptime", uptime.Round(time.Millisecond).String())
+		"uptime", uptime.Round(time.Millisecond).String(),
+		"last_received", formatActivity(b.lastInbound.Load()),
+		"last_sent", formatActivity(b.lastOutbound.Load()))
 
 	for _, waiter := range waiters {
 		select {
