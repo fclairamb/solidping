@@ -22,7 +22,6 @@
     "label": "状态"
   },
   "thread": {
-    "unread_one": "{{count}} 条未读",
     "unread_other": "{{count}} 条未读",
     "lastMessage": "最后一条消息",
     "attribution": "归属于",

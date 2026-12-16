@@ -179,10 +179,10 @@
     "failedRevoke": "Failed to revoke session",
     "signOutOthers": "Sign out other sessions",
     "signOutOthersTitle": "Sign out other sessions?",
-    "signOutOthersDescription": "This will sign out {{count}} other session, but keep your session on this device active.",
+    "signOutOthersDescription_one": "This will sign out {{count}} other session, but keep your session on this device active.",
     "signOutOthersDescription_other": "This will sign out {{count}} other sessions, but keep your session on this device active.",
     "signOutOthersConfirm": "Sign out others",
-    "signOutOthersSuccess": "Signed out {{count}} other session",
+    "signOutOthersSuccess_one": "Signed out {{count}} other session",
     "signOutOthersSuccess_other": "Signed out {{count}} other sessions",
     "failedSignOutOthers": "Failed to sign out other sessions"
   },

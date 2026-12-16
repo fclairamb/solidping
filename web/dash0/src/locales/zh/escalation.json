@@ -17,13 +17,10 @@
       "steps": "步骤",
       "usedBy": "使用者"
     },
-    "usedChecks_one": "{{count}} 个监控项",
     "usedChecks_other": "{{count}} 个监控项",
-    "usedGroups_one": "{{count}} 个分组",
     "usedGroups_other": "{{count}} 个分组",
     "unused": "未使用",
     "emptyTitle": "还没有告警升级策略",
-    "stepsLabel_one": "步",
     "stepsLabel_other": "步",
     "silentBadgeTooltip": "零步策略：不会通知任何人"
   },
