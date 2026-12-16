@@ -242,6 +242,10 @@
       "sourceHash": "sha256:38c6ecd2480e9839389a3c3860d070a590297c976a017e0eb8be4907ba0d490f",
       "translatedHash": "sha256:7e9b2b611069438080631bceae82fdf5867088ca9a5e60cb4f259900890dc2fa"
     },
+    "features/sample-checks.md": {
+      "sourceHash": "sha256:1e06dddb6c10c8caae328709e5f5c26c4510735ff534ddc48df3ff0ba4fce6df",
+      "translatedHash": "sha256:592d7c866603af9f56cc87f68490020a5e4234304742f322c896fc9f04cc477b"
+    },
     "features/slos.md": {
       "sourceHash": "sha256:ff5ff8de510894711c10850ba8bd40f120555bed509ddfb29d64775ea0565434",
       "translatedHash": "sha256:459a723e5b6c4d1d18997e31fc9688cb748046caa6633f557dbbba9c2c30f4f4"
