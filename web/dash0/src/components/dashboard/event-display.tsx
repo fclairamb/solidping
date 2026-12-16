@@ -119,8 +119,8 @@ export const EVENT_TYPE_REGISTRY: Record<string, { emoji: string; tone: string }
   "region.recovered": { emoji: "📶", tone: TONE_EMERALD },
   // An audit stream down for an hour, and back (spec 2026-12-16-04): the
   // org's SIEM is blind, so the row reads as a failure, not a config change.
-  "integration.audit_stream.failing": { emoji: "🔌", tone: TONE_DESTRUCTIVE },
-  "integration.audit_stream.recovered": { emoji: "🔌", tone: TONE_EMERALD },
+  "integration.audit_stream.failing": { emoji: "📭", tone: TONE_DESTRUCTIVE },
+  "integration.audit_stream.recovered": { emoji: "📬", tone: TONE_EMERALD },
   // An automatically placed check moved off a region that went dark (spec
   // 2026-09-25-06). Emerald: the platform routed around its own outage and the
   // check kept running — nothing for the org to fix. 🔀 reads as "rerouted".

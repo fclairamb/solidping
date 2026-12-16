@@ -242,6 +242,11 @@ describe("EVENT_TYPE_REGISTRY pins the binding emoji per event type", () => {
     // dash0 owns the pairing outright.
     ["region.offline", "📴"],
     ["region.recovered", "📶"],
+    // Audit stream failing / recovered notices (spec 2026-12-16-04): an audit
+    // event plus an email to owners/admins, never a chat message, so dash0
+    // owns the pairing. The SIEM's mailbox stays empty, then fills again.
+    ["integration.audit_stream.failing", "📭"],
+    ["integration.audit_stream.recovered", "📬"],
     // Automatic re-placement (spec 2026-09-25-06): an audit/timeline event
     // only, never sent through a chat integration, so dash0 owns the pairing.
     ["check.placement_changed", "🔀"],
@@ -463,6 +468,8 @@ describe("agent identity getters read the payload, and nothing else", () => {
     // Plug/Unplug itself (spec 2026-09-28-02 proposal step 2).
     expect(getEventLucideIcon("agent.connected")).toBe(Plug);
     expect(getEventLucideIcon("agent.disconnected")).toBe(Unplug);
+    expect(getEventLucideIcon("integration.audit_stream.failing")).toBe(Unplug);
+    expect(getEventLucideIcon("integration.audit_stream.recovered")).toBe(Plug);
   });
 });
 
