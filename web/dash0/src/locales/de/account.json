@@ -300,7 +300,8 @@
       "methodsSubtitle": "Konfigurieren Sie, wie Sie Vorfallswarnungen erhalten. Alle aktivierten Methoden werden ausgelöst, wenn eine Eskalationsrichtlinie Sie anspricht.",
       "noMethods": "Keine Benachrichtigungsmethode konfiguriert. Fügen Sie unten eine hinzu.",
       "addMethodButton": "+ Methode hinzufügen",
-      "loading": "Benachrichtigungseinstellungen werden geladen…"
+      "loading": "Benachrichtigungseinstellungen werden geladen…",
+      "historyHint": "Um vergangene Alarme zu sehen, öffnen Sie <alerts>Meine Alarme</alerts>."
     },
     "discord": {
       "title": "Discord-Direktnachrichten",

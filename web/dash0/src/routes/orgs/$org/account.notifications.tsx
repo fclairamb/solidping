@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -1394,6 +1394,24 @@ function NotificationsPage() {
           <CardDescription>
             {t("notifications.page.methodsSubtitle")}
           </CardDescription>
+          <p
+            className="text-sm text-muted-foreground"
+            data-testid="notifications-history-hint"
+          >
+            <Trans
+              t={t}
+              i18nKey="notifications.page.historyHint"
+              components={{
+                alerts: (
+                  <Link
+                    to="/orgs/$org/me/notifications"
+                    params={{ org }}
+                    className="underline"
+                  />
+                ),
+              }}
+            />
+          </p>
         </CardHeader>
         <CardContent>
           {routes.length === 0 ? (

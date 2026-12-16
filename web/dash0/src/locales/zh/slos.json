@@ -1,11 +1,11 @@
 {
   "layout": {
     "title": "服务级别目标",
-    "subtitle": "设定可用性目标，并跟踪错误预算"
+    "subtitle": "设定某个检查或分组必须达到的可用性（例如每月 99.9 %），并查看还能承受多少停机时间。"
   },
   "list": {
     "empty": "还没有目标",
-    "emptyHint": "目标把“它正常吗？”变成“它够正常吗？”。设定目标值，盯住错误预算。",
+    "emptyHint": "示例：API 本月可用性 99.9 %，约允许 43 分钟停机。SolidPing 会为你跟踪错误预算。",
     "new": "新建目标",
     "searchPlaceholder": "搜索目标…",
     "columns": {
@@ -124,7 +124,13 @@
     "cancel": "取消",
     "created": "目标已创建",
     "updated": "目标已更新",
-    "saveFailed": "保存目标失败"
+    "saveFailed": "保存目标失败",
+    "advanced": "高级",
+    "targetSentenceCheck": "此检查本月必须保持可用 {{target}} %：约允许 {{downtime}} 停机。",
+    "targetSentenceGroup": "此分组内所有检查合计本月必须保持可用 {{target}} %：约允许 {{downtime}} 停机。",
+    "downtimeSeconds": "{{n}} 秒",
+    "downtimeMinutes": "{{n}} 分钟",
+    "downtimeHours": "{{n}} 小时"
   },
   "delete": {
     "action": "删除",
