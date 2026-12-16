@@ -351,7 +351,7 @@
       "translatedHash": "sha256:ff4439cccba17df04971847c9fa4c9f59b385c61cc3d09730962fae5f755b021"
     },
     "intro.md": {
-      "sourceHash": "sha256:b24974fab498bbce8b48b5ffcc4444a734895ee19ce410d8826faa18f20c06fd",
+      "sourceHash": "sha256:ba41681f5c4fe5cc161dd495eb2443fec6dd5b9cc2383689fe40e50673658824",
       "translatedHash": "sha256:08d376bf23f679ce8bba2af7624221d137b8721549f41b092eaafa9ae5ab70b7"
     },
     "pricing.md": {
@@ -383,8 +383,8 @@
       "translatedHash": "sha256:1093793fc2f374476fad86297c5a5e80067d1103628d57d1b4b0e947f8f3cc21"
     },
     "tour.mdx": {
-      "sourceHash": "sha256:581552231ab7f4dba43599ae8b9af34e76e9c8c6150c4a56b69cc26041fefd54",
-      "translatedHash": "sha256:be3467350726d78e1c0a65581b73107ec5406555ae82c88b9449c1bee6181464"
+      "sourceHash": "sha256:0b5526ce0fd31ceed7733e4b4f720cc06e63d86b31f59812ea2ba8d7b5c1ef72",
+      "translatedHash": "sha256:b147c50af95c747231b083d6b04d7bf7f520bb3afc89da0f93c02009c5def597"
     }
   }
 }
