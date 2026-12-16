@@ -362,7 +362,7 @@ function RowList<T>({ rows, render }: { rows: T[]; render: (row: T) => ReactNode
   const [showAll, setShowAll] = useState(false);
   return (
     <div className="space-y-2">
-      <ul className="divide-y rounded-md border">{visibleRows(rows, showAll).map(render)}</ul>
+      <ul className="divide-y rounded-md border text-sm">{visibleRows(rows, showAll).map(render)}</ul>
       {!showAll && rows.length > ROW_LIMIT && (
         <Button
           variant="ghost"
