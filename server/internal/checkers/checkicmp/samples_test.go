@@ -13,13 +13,13 @@ import (
 func TestGetSampleConfigsSeedsOwnHost(t *testing.T) {
 	t.Parallel()
 
-	seeded := map[string]string{}
+	seeded := map[string]any{}
 
 	for _, spec := range (&ICMPChecker{}).GetSampleConfigs(&checkerdef.ListSampleOptions{Type: checkerdef.Default}) {
 		if spec.SeedOnInstall {
-			seeded[spec.Slug] = spec.Config["host"].(string)
+			seeded[spec.Slug] = spec.Config["host"]
 		}
 	}
 
-	require.Equal(t, map[string]string{"icmp-solidping": demoHost}, seeded)
+	require.Equal(t, map[string]any{"icmp-solidping": demoHost}, seeded)
 }
