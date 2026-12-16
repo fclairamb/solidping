@@ -7,6 +7,8 @@ package coveragereport
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -30,6 +32,12 @@ const (
 	SectionPolicies       = "policies"
 	SectionMembers        = "members"
 	SectionDisabledChecks = "disabledChecks"
+)
+
+// Formats that ?format= can select.
+const (
+	FormatJSON = "json"
+	FormatCSV  = "csv"
 )
 
 // Service builds the report of an organization.
@@ -68,7 +76,8 @@ func NewHandler(service *Service, cfg *config.Config) *Handler {
 
 // Get returns the report as JSON. from, to and timezone follow the evidence
 // pack (366 days at most, to clamped to now) and default to the last 90 days.
-// ?section= returns the period, the summary and that one list.
+// ?section= returns the period, the summary and that one list. ?format=csv
+// returns the whole report as the coverage.csv of the evidence pack instead.
 //
 // Route: GET /api/v1/orgs/:org/monitoring-coverage (admin).
 func (h *Handler) Get(writer http.ResponseWriter, req *http.Request) error {
@@ -80,6 +89,12 @@ func (h *Handler) Get(writer http.ResponseWriter, req *http.Request) error {
 	default:
 		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError,
 			"section must be checks, policies, members or disabledChecks")
+	}
+
+	format := query.Get("format")
+	if format != "" && format != FormatJSON && format != FormatCSV {
+		return h.WriteError(writer, http.StatusBadRequest, base.ErrorCodeValidationError,
+			"format must be json or csv")
 	}
 
 	params, err := evidencepack.ParseParamsWithDefault(
@@ -96,6 +111,12 @@ func (h *Handler) Get(writer http.ResponseWriter, req *http.Request) error {
 		}
 
 		return h.WriteInternalError(writer, req, err)
+	}
+
+	if format == FormatCSV {
+		h.writeCSV(writer, req, params, report)
+
+		return nil
 	}
 
 	if section == "" {
@@ -118,4 +139,23 @@ func (h *Handler) Get(writer http.ResponseWriter, req *http.Request) error {
 	}
 
 	return h.WriteJSON(writer, http.StatusOK, body)
+}
+
+// writeCSV streams the report as coverage.csv, byte for byte the file of the
+// evidence pack for the same period.
+func (h *Handler) writeCSV(
+	writer http.ResponseWriter, req *http.Request, params *evidencepack.Params, report *monitoringcoverage.Report,
+) {
+	orgSlug := httpx.Param(req, "org")
+
+	writer.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	writer.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="solidping-coverage-%s-%s-%s.csv"`,
+		orgSlug, params.From.In(params.Location).Format(time.DateOnly),
+		params.To.In(params.Location).Format(time.DateOnly)))
+	writer.WriteHeader(http.StatusOK)
+
+	if err := evidencepack.WriteCoverageCSV(writer, report); err != nil {
+		// The headers are on the wire: the client sees a cut file.
+		slog.ErrorContext(req.Context(), "Coverage CSV aborted", "org", orgSlug, "error", err)
+	}
 }

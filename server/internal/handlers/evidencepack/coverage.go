@@ -2,6 +2,7 @@ package evidencepack
 
 import (
 	"encoding/csv"
+	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -30,22 +31,27 @@ const (
 // full list.
 func (s *Service) writeCoverage(archive *packWriter, pack *Pack) error {
 	return archive.add(fileCoverage, func(out io.Writer) error {
-		writer := csv.NewWriter(out)
-
-		if err := writer.Write(coverageHeader); err != nil {
-			return err //nolint:wrapcheck // wrapped by add
-		}
-
-		for _, record := range coverageRecords(pack.coverage) {
-			if err := writer.Write(safeRecord(record)); err != nil {
-				return err //nolint:wrapcheck // wrapped by add
-			}
-		}
-
-		writer.Flush()
-
-		return writer.Error() //nolint:wrapcheck // wrapped by add
+		return WriteCoverageCSV(out, pack.coverage)
 	})
+}
+
+// WriteCoverageCSV writes report as coverage.csv: the file of the evidence
+// pack, also served by GET /orgs/:org/monitoring-coverage?format=csv so both
+// are identical for the same period.
+func WriteCoverageCSV(out io.Writer, report *monitoringcoverage.Report) error {
+	rows := coverageRecords(report)
+	records := make([][]string, 0, len(rows)+1)
+	records = append(records, coverageHeader)
+
+	for _, record := range rows {
+		records = append(records, safeRecord(record))
+	}
+
+	if err := csv.NewWriter(out).WriteAll(records); err != nil {
+		return fmt.Errorf("write coverage csv: %w", err)
+	}
+
+	return nil
 }
 
 func coverageRecords(report *monitoringcoverage.Report) [][]string {

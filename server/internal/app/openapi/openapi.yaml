@@ -7253,8 +7253,9 @@ paths:
         counted; a check deleted during the period is not listed). `from`,
         `to` and `timezone` follow the evidence pack (366 days at most, `to`
         clamped to now) and default to the last 90 days. `section` returns
-        the period, the summary and that one list. Reading the report is not
-        an audit event. Admin only.
+        the period, the summary and that one list. `format=csv` returns the
+        whole report as the `coverage.csv` file of the evidence pack, byte for
+        byte. Reading the report is not an audit event. Admin only.
       operationId: getMonitoringCoverage
       security:
         - bearerAuth: []
@@ -7281,6 +7282,12 @@ paths:
           schema:
             type: string
             enum: [checks, policies, members, disabledChecks]
+        - name: format
+          in: query
+          description: "`json` (default) or `csv`: the `coverage.csv` of the evidence pack (`section` is ignored)"
+          schema:
+            type: string
+            enum: [json, csv]
       responses:
         "200":
           description: The report
@@ -7288,8 +7295,11 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MonitoringCoverageReport"
+            text/csv:
+              schema:
+                type: string
         "400":
-          description: Invalid `from`, `to`, `timezone` or `section`, `from` not before `to`, or a period over 366 days
+          description: Invalid `from`, `to`, `timezone`, `section` or `format`, `from` not before `to`, or a period over 366 days
           content:
             application/json:
               schema:
