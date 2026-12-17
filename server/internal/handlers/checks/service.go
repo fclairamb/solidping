@@ -2342,8 +2342,6 @@ type checkUpdatePlan struct {
 	// configBefore is the stored config before this PATCH, to spot a dns
 	// baseline reset once the write landed.
 	configBefore models.JSONMap
-	// isTemplate is set when the check is a template (spec 2026-12-17-30).
-	isTemplate bool
 }
 
 // prepareCheckUpdate runs every validation of a PATCH on check and builds the
@@ -2616,7 +2614,6 @@ func (s *Service) prepareCheckUpdate(
 	return &checkUpdatePlan{
 		check: check, update: update, placement: placement,
 		regionsChanged: regionsChanged, configBefore: configBefore,
-		isTemplate: isTemplateLabels(storedLabels),
 	}, nil
 }
 
@@ -2710,10 +2707,6 @@ func (s *Service) writeCheckUpdate(
 	if labelErr := s.attachResponseLabels(ctx, &response, updatedCheck); labelErr != nil {
 		return CheckResponse{}, labelErr
 	}
-
-	// A renamed template takes the checks made from it along (spec
-	// 2026-12-17-30).
-	s.followTemplateRename(ctx, plan)
 
 	// Labels are replaced wholesale by UpdateCheck (SetCheckLabels), so this is
 	// also the label attach/detach trigger: adding `public=true` must put the

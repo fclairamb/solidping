@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"sort"
 	"strings"
@@ -632,20 +631,6 @@ func (s *Service) attachResponseLabels(ctx context.Context, response *CheckRespo
 	return nil
 }
 
-// followTemplateRename takes the checks made from a template along when the
-// template's slug changes (spec 2026-12-17-30). Best-effort: the rename is
-// already written.
-func (s *Service) followTemplateRename(ctx context.Context, plan *checkUpdatePlan) {
-	check, newSlug := plan.check, plan.update.Slug
-	if !plan.isTemplate || newSlug == nil || check.Slug == nil || *newSlug == *check.Slug {
-		return
-	}
-
-	if err := s.rewriteTemplateRefs(ctx, check.OrganizationUID, *check.Slug, *newSlug); err != nil {
-		slog.WarnContext(ctx, "failed to rewrite template references", "check_uid", check.UID, "error", err)
-	}
-}
-
 // planTemplateLabels validates a document's labels for an update: the
 // canonical label rule, then the template rules against the stored labels.
 func (s *Service) planTemplateLabels(ctx context.Context, existing *models.Check, req *UpsertCheckRequest) error {
@@ -718,21 +703,6 @@ func deepMergeConfig(base, over map[string]any) map[string]any {
 	}
 
 	return out
-}
-
-// rewriteTemplateRefs follows a template's slug change on the checks made
-// from it.
-func (s *Service) rewriteTemplateRefs(ctx context.Context, orgUID, oldSlug, newSlug string) error {
-	org, err := s.db.GetOrganization(ctx, orgUID)
-	if err != nil || org == nil {
-		return fmt.Errorf("load organization: %w", err)
-	}
-
-	if _, err := s.db.RewriteTemplateRefLabels(ctx, org.Slug+"/"+oldSlug, org.Slug+"/"+newSlug, false); err != nil {
-		return fmt.Errorf("rewrite template references: %w", err)
-	}
-
-	return nil
 }
 
 func derefOr(value *string, fallback string) string {

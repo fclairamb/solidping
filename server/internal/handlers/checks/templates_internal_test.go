@@ -111,8 +111,6 @@ func TestAssertTemplateSource(t *testing.T) {
 	bad := "Not A Slug"
 	_, err = svc.SaveAsTemplate(ctx, "acme", source.UID, &SaveAsTemplateRequest{Slug: &bad})
 	r.Error(err)
-
-	r.Error(svc.rewriteTemplateRefs(ctx, "missing-org-uid", "a", "b"))
 }
 
 var errUnrelatedForTest = errors.New("unrelated")

@@ -542,7 +542,32 @@ func (s *Service) ListOrganizations(ctx context.Context) ([]*models.Organization
 }
 
 func (s *Service) UpdateOrganization(ctx context.Context, uid string, update models.OrganizationUpdate) error {
-	query := s.db.NewUpdate().
+	if update.Slug == nil {
+		return s.updateOrganization(ctx, s.db, uid, update)
+	}
+
+	// A slug change takes the references to the organization's templates
+	// along, in the same transaction (spec 2026-12-17-30).
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := db.FollowOrganizationRename(ctx, tx, uid, *update.Slug); err != nil {
+			return err
+		}
+
+		return s.updateOrganization(ctx, tx, uid, update)
+	})
+	if err != nil {
+		return err
+	}
+
+	// Same rule as CreateOrganization: an organization now living on this slug
+	// outranks any alias that still held it.
+	return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
+}
+
+func (s *Service) updateOrganization(
+	ctx context.Context, idb bun.IDB, uid string, update models.OrganizationUpdate,
+) error {
+	query := idb.NewUpdate().
 		Model((*models.Organization)(nil)).
 		Where("uid = ?", uid).
 		Where("deleted_at IS NULL").
@@ -577,17 +602,9 @@ func (s *Service) UpdateOrganization(ctx context.Context, uid string, update mod
 		query = query.Set("logo_file_uid = ?", *update.LogoFileUID)
 	}
 
-	if _, err := query.Exec(ctx); err != nil {
-		return err
-	}
+	_, err := query.Exec(ctx)
 
-	// Same rule as CreateOrganization: an organization now living on this slug
-	// outranks any alias that still held it.
-	if update.Slug != nil {
-		return s.ReleaseOrganizationPreviousSlug(ctx, *update.Slug)
-	}
-
-	return nil
+	return err
 }
 
 func (s *Service) DeleteOrganization(ctx context.Context, uid string) error {
@@ -2512,6 +2529,14 @@ func (s *Service) UpdateCheck(ctx context.Context, uid string, update *models.Ch
 			return err
 		}
 
+		// A renamed template takes the checks made from it along, in the
+		// same transaction (spec 2026-12-17-30).
+		if update.Slug != nil {
+			if err := db.FollowTemplateRename(ctx, tx, uid, *update.Slug); err != nil {
+				return err
+			}
+		}
+
 		if err := s.updateCheck(ctx, tx, uid, update); err != nil {
 			return err
 		}
@@ -3009,79 +3034,17 @@ func (s *Service) GetOrCreateLabel(ctx context.Context, orgUID, key, value strin
 	return label, nil
 }
 
-// RewriteTemplateRefLabels rewrites the template reference held by the
-// `solidping-template-linked` and `solidping-template-source` labels of every
-// organization (spec 2026-12-17-30): a value equal to oldRef becomes newRef,
-// or, when prefix is set, a value starting with oldRef gets newRef as its new
-// prefix (an organization slug change). When the organization already has a
-// label with the new value, its checks are moved onto it and the old label is
-// soft-deleted. Returns how many labels changed.
+// RewriteTemplateRefLabels rewrites the template references of every
+// organization in a transaction (see db.RewriteTemplateRefLabels).
 func (s *Service) RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error) {
 	changed := 0
 
 	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		var labels []*models.Label
-		if err := tx.NewSelect().
-			Model(&labels).
-			Where("key IN (?)", bun.List([]string{models.TemplateLinkedLabelKey, models.TemplateSourceLabelKey})).
-			Where("deleted_at IS NULL").
-			Scan(ctx); err != nil {
-			return fmt.Errorf("list template reference labels: %w", err)
-		}
+		var err error
 
-		for _, label := range labels {
-			matches := label.Value == oldRef || (prefix && strings.HasPrefix(label.Value, oldRef))
-			if !matches {
-				continue
-			}
+		changed, err = db.RewriteTemplateRefLabels(ctx, tx, oldRef, newRef, prefix)
 
-			newValue := newRef + strings.TrimPrefix(label.Value, oldRef)
-			if newValue == label.Value {
-				continue
-			}
-
-			existing := new(models.Label)
-			findErr := tx.NewSelect().
-				Model(existing).
-				Where("organization_uid = ?", label.OrganizationUID).
-				Where("key = ?", label.Key).
-				Where("value = ?", newValue).
-				Where("deleted_at IS NULL").
-				Scan(ctx)
-
-			switch {
-			case findErr == nil:
-				if _, err := tx.NewUpdate().
-					Table("check_labels").
-					Set("label_uid = ?", existing.UID).
-					Where("label_uid = ?", label.UID).
-					Exec(ctx); err != nil {
-					return fmt.Errorf("move template reference label: %w", err)
-				}
-
-				if _, err := tx.NewUpdate().
-					Model((*models.Label)(nil)).
-					Set("deleted_at = ?", time.Now()).
-					Where("uid = ?", label.UID).
-					Exec(ctx); err != nil {
-					return fmt.Errorf("retire template reference label: %w", err)
-				}
-			case errors.Is(findErr, sql.ErrNoRows):
-				if _, err := tx.NewUpdate().
-					Model((*models.Label)(nil)).
-					Set("value = ?", newValue).
-					Where("uid = ?", label.UID).
-					Exec(ctx); err != nil {
-					return fmt.Errorf("rewrite template reference label: %w", err)
-				}
-			default:
-				return fmt.Errorf("find template reference label: %w", findErr)
-			}
-
-			changed++
-		}
-
-		return nil
+		return err
 	})
 
 	return changed, err

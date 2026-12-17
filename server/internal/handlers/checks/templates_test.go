@@ -114,6 +114,7 @@ func runTemplateSuite(t *testing.T, dbSvc db.Service) {
 	t.Run("reserved label guard", func(t *testing.T) { testReservedLabelGuard(t, f) })
 	t.Run("create from template", func(t *testing.T) { testCreateFromTemplate(t, f) })
 	t.Run("rename rewrites references", func(t *testing.T) { testRenameRewritesRefs(t, f) })
+	t.Run("rename and its references share a transaction", func(t *testing.T) { testRenameSameTransaction(t, f) })
 }
 
 func testSaveAsTemplate(t *testing.T, f *templateFixture) {
@@ -589,6 +590,57 @@ func testRenameRewritesRefs(t *testing.T, f *templateFixture) {
 	got, err = f.svc.GetCheck(f.ctx, f.org.Slug, created.UID, checks.GetCheckOptions{})
 	r.NoError(err)
 	r.Equal("acme-back/"+newSlug, got.Labels[models.TemplateLinkedLabelKey])
+}
+
+// testRenameSameTransaction pins that a template or organization slug change
+// and the rewrite of the references to it land together or not at all.
+func testRenameSameTransaction(t *testing.T, f *templateFixture) {
+	t.Helper()
+
+	r := require.New(t)
+
+	tmpl := f.template(t, "tx-js")
+	created, err := f.svc.CreateCheckFromTemplate(f.ctx, f.org.Slug, &checks.CreateFromTemplateRequest{
+		Template: f.org.Slug + "/" + *tmpl.Slug,
+	})
+	r.NoError(err)
+
+	refOf := func() string {
+		got, getErr := f.svc.GetCheck(f.ctx, f.org.Slug, created.UID, checks.GetCheckOptions{})
+		r.NoError(getErr)
+
+		return got.Labels[models.TemplateLinkedLabelKey]
+	}
+
+	original := f.org.Slug + "/" + *tmpl.Slug
+	r.Equal(original, refOf())
+
+	// A template rename the database refuses (the slug is taken) rewrites
+	// nothing.
+	taken := f.createJS(t, "tx-js-taken")
+	r.Error(f.db.UpdateCheck(f.ctx, tmpl.UID, &models.CheckUpdate{Slug: taken.Slug}))
+	r.Equal(original, refOf())
+
+	// A rename of a check that is not a template leaves the references alone.
+	plainSlug := "tx-js-plain-renamed"
+	r.NoError(f.db.UpdateCheck(f.ctx, taken.UID, &models.CheckUpdate{Slug: &plainSlug}))
+	r.Equal(original, refOf())
+
+	// Same for an organization slug change refused by the database.
+	takenOrg := f.other.Slug
+	r.Error(f.db.UpdateOrganization(f.ctx, f.org.UID, models.OrganizationUpdate{Slug: &takenOrg}))
+	r.Equal(original, refOf())
+
+	// An accepted organization slug change moves the references with it.
+	moved := f.org.Slug + "-moved"
+	r.NoError(f.db.UpdateOrganization(f.ctx, f.org.UID, models.OrganizationUpdate{Slug: &moved}))
+	got, err := f.svc.GetCheck(f.ctx, moved, created.UID, checks.GetCheckOptions{})
+	r.NoError(err)
+	r.Equal(moved+"/"+*tmpl.Slug, got.Labels[models.TemplateLinkedLabelKey])
+
+	back := f.org.Slug
+	r.NoError(f.db.UpdateOrganization(f.ctx, f.org.UID, models.OrganizationUpdate{Slug: &back}))
+	r.Equal(original, refOf())
 }
 
 func mustJSON(t *testing.T, value any) string {
