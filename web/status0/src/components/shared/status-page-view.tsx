@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { withoutActiveIncidentUpdates } from "@/lib/recent-updates";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -578,6 +579,12 @@ export function StatusPageView({
   // are all derived here so a resource can never be badged as affected by an
   // incident the page is not also showing.
   const activeIncidents = page.activeIncidents ?? [];
+  // An open incident's thread updates are shown in its card: keep them out of
+  // the timeline so the same text does not appear twice.
+  const timelineUpdates = useMemo(
+    () => withoutActiveIncidentUpdates(page.recentUpdates, page.activeIncidents),
+    [page.recentUpdates, page.activeIncidents],
+  );
   // Memoized on the incidents themselves: it is a prop of every memoized row,
   // and a fresh Map per render would re-render all of them on each refresh.
   const affectedSeverities = useMemo(() => {
@@ -899,15 +906,15 @@ export function StatusPageView({
         </DetailsLoadingContext.Provider>
 
         {/* Recent updates timeline */}
-        {((page.recentUpdates && page.recentUpdates.length > 0) ||
+        {(timelineUpdates.length > 0 ||
           stages?.updatesLoading ||
           stages?.canShowOlder) && (
           <section aria-label={t("status.recentUpdates")} className="mt-8">
             <h2 className="text-lg font-semibold mb-4">
               {t("status.recentUpdates")}
             </h2>
-            {page.recentUpdates && page.recentUpdates.length > 0 ? (
-              <MemoStatusUpdatesTimeline updates={page.recentUpdates} />
+            {timelineUpdates.length > 0 ? (
+              <MemoStatusUpdatesTimeline updates={timelineUpdates} />
             ) : stages?.updatesLoading ? (
               <div
                 className="h-24 animate-pulse rounded bg-muted"

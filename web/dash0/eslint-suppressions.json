@@ -451,7 +451,7 @@
   },
   "src/routes/orgs/$org/incidents.$incidentUid.tsx": {
     "testid-local/require-testid-on-interactive": {
-      "count": 19
+      "count": 4
     }
   },
   "src/routes/orgs/$org/incidents.index.tsx": {
