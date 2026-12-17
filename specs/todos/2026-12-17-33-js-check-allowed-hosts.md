@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Fourth of four specs for #1592 (`pr: check-templates`). It stands on its own for any
+Fourth of five specs for #1592 (`pr: check-templates`). It stands on its own for any
 JavaScript check, and it is what makes a JavaScript **template** safe to accept from someone
 else (`2026-12-17-32`, the review step).
 
@@ -108,6 +108,26 @@ the check is held to that host.
   with the version that introduces it, the `env:KEY` form and the Keycloak example.
   `features/check-templates.md` links to it from the sharing section.
 - Screenshots in the PR: the field in the form, a result refused for a host outside the list.
+
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The allowed hosts show as a row of the definition (first), as a chip on the shared link (second), and as
+a warning when a template declares none (third).
+
+The template page: address, definition, linked checks:
+
+![The template page: address, definition, linked checks](/specs/assets/2026-12-17-check-templates/03-template-page.png)
+
+The shared link (`/d/add`) on a desktop:
+
+![The shared link (/d/add) on a desktop](/specs/assets/2026-12-17-check-templates/07-shared-link-add.png)
+
+The review of a template that comes from a URL:
+
+![The review of a template that comes from a URL](/specs/assets/2026-12-17-check-templates/09-review-template-from-url.png)
 
 ## Tests
 

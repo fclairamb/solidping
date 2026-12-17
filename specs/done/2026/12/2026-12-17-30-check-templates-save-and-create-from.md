@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-First of four specs for #1592, delivered in one PR (`pr: check-templates`). This one is the
+First of five specs for #1592, delivered in one PR (`pr: check-templates`). This one is the
 base the three others build on: what a template is, how one is made from a check, and how a
 check is created from one inside the same instance. `2026-12-17-31` updates the checks made from
 a template, `2026-12-17-32` shares a template by link and imports one from a URL,
@@ -228,6 +228,27 @@ Read the design reference first (`/d/orgs/default/design-reference`), reuse its 
   (what apply and import do with the reserved labels).
 - Screenshots in the PR: the row menu, the save-as-template page, the template page, the
   prefilled form, on desktop and on a phone.
+
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The checks list, with "Save as template…" in the row menu:
+
+![The checks list, with Save as template… in the row menu](/specs/assets/2026-12-17-check-templates/01-checks-list-save-as-template.png)
+
+The "Save as template" form:
+
+![The Save as template form](/specs/assets/2026-12-17-check-templates/02-save-as-template.png)
+
+The template page: address, definition, linked checks:
+
+![The template page: address, definition, linked checks](/specs/assets/2026-12-17-check-templates/03-template-page.png)
+
+A new check from a template, with its inputs to fill in:
+
+![A new check from a template, with its inputs to fill in](/specs/assets/2026-12-17-check-templates/04-new-check-from-template.png)
 
 ## Tests
 

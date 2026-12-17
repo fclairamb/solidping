@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Second of four specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (what a template
+Second of five specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (what a template
 is, `from-template`, the reserved labels, `TemplateHash`). Internal use only: the checks that
 carry `solidping-template-linked`. A copy (`solidping-template-source`) is never updated by
 anything in this spec.
@@ -147,6 +147,19 @@ Nothing is propagated automatically when a template is saved.
 - Docs: a "Keep checks in sync" section in `features/check-templates.md`, with the merge table
   in plain words and the agency example (`acme` as the agency, `acmetech` as a customer).
 - Screenshots in the PR: the linked checks section, the plan with a conflict, the result.
+
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The template page: address, definition, linked checks:
+
+![The template page: address, definition, linked checks](/specs/assets/2026-12-17-check-templates/03-template-page.png)
+
+Update linked checks: the plan, before anything is applied:
+
+![Update linked checks: the plan, before anything is applied](/specs/assets/2026-12-17-check-templates/05-update-linked-checks.png)
 
 ## Tests
 

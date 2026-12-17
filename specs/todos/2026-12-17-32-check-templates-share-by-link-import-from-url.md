@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Third of four specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (templates,
+Third of five specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (templates,
 `from-template`, reserved labels, `TemplateHash`) and `2026-12-17-31` (linked updates). This
 one is the sharing half: a template readable by people outside its organization, always **by
 copy**. Nothing here resyncs a check.
@@ -101,6 +101,20 @@ Extend `from-template` (spec `-30`) to accept a template of this instance the ca
 member of when it is `link` or `listed`. `linked: true` stays refused there: a template of an
 organization the caller does not belong to is copied, never followed.
 
+### 2b. Download a template as a file
+
+`GET /api/v1/orgs/:org/checks/:checkUid/template/document`, for any member of the template's
+organization, whatever the visibility (a `private` template included). It returns the same
+document as the public read of §2, with
+`Content-Disposition: attachment; filename="<slug>.template.json"`.
+
+The template page gets "Download JSON" next to the address. This is the path that needs no
+public instance at all: download the file, put it anywhere that serves it over `https` (a git
+repository, a gist, an internal web server), and the address of that file is a template
+address for "From a URL" (§5) on any instance. Today's `/checks/export` cannot do it: it is
+admin-only and exports a whole organization (`ExportChecks`,
+`server/internal/handlers/checks/handler.go`).
+
 ### 3. The share action
 
 On the template page, an admin sees "Share":
@@ -148,7 +162,7 @@ description, expectedSecrets}}` and creates nothing.
 - A local `<org>/<slug>`: read from the database with the visibility rule.
 - A URL: fetched **by the server**. `https` only; the host is checked by `egress.Guard` before
   the request and on every redirect (at most 3); 10 s timeout; 256 KiB body cap; the response
-  is parsed with the import parser (JSON, and YAML if `/checks/import` accepts it). It must
+  is parsed with the import parser, which takes JSON or YAML (`ImportChecks`). It must
   hold **exactly one check**, else `400` saying how many it holds. `hash` is `TemplateHash`
   computed here from the parsed check, never read from the document.
 - The fetch errors are told apart in the message: host refused by the egress policy, not
@@ -203,12 +217,35 @@ a link to add it again as a new check), or "not reachable". No automatic poll, n
 - Screenshots in the PR: the share page with the preview, `/d/add` with its two choices on
   desktop and phone, the review step of a JavaScript template.
 
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The share page: visibility, link, button snippet, download:
+
+![The share page: visibility, link, button snippet, download](/specs/assets/2026-12-17-check-templates/06-share-a-template.png)
+
+The shared link (`/d/add`) on a desktop:
+
+![The shared link (/d/add) on a desktop](/specs/assets/2026-12-17-check-templates/07-shared-link-add.png)
+
+The shared link (`/d/add`) on a phone:
+
+![The shared link (/d/add) on a phone](/specs/assets/2026-12-17-check-templates/08-shared-link-add-phone.png)
+
+The review of a template that comes from a URL:
+
+![The review of a template that comes from a URL](/specs/assets/2026-12-17-check-templates/09-review-template-from-url.png)
+
 ## Tests
 
 - Go: the public read returns a `link` template and answers `404` for a private one, a normal
   check, a check carrying a hand-written `solidping-template` attempt (refused upstream by the
   guard of `-30`), and for everything when the switch is off. The document holds no label, no
   secret, no group, no region.
+- Go: the downloaded document of a private template, served back by an `httptest` server,
+  resolves to the same hash as the template (the round trip file → URL → check).
 - Go: visibility needs an admin, `listed` a super admin, each change is audited.
 - Go: `resolve` on a URL, against an `httptest` server: one check accepted; two refused; a
   redirect to a private address refused; an oversized body refused; a plain HTTP URL refused.
