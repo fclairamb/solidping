@@ -31,8 +31,8 @@
       "translatedHash": "sha256:5b2ecc9c26d7d5d715d69b3f09c149e86d4ed5905e2eb3d21b854a12269c9473"
     },
     "configuration/file-storage.md": {
-      "sourceHash": "sha256:042947738c6d95ef4cbb9c4f3fce7135993e167d393b5676ce7d8a2ab364ff8f",
-      "translatedHash": "sha256:b8158fbfec78593189bdd23fdf32c84e5fc7854fa69bae969f80a7c5234f4938"
+      "sourceHash": "sha256:1a3eaf77b68d132fb776471b3d88ab34be6b6b9c247c7eb8ae8dabaabdab37ed",
+      "translatedHash": "sha256:e0955521a4b2f217caab2d600c6d310dc48904a9688d3d9f340b73be300a254f"
     },
     "configuration/index.md": {
       "sourceHash": "sha256:36bf8c1cab19c2970f33a32728ff68bcfae0a515d31c7cba6dda9c8b68a85ed7",
@@ -63,7 +63,7 @@
       "translatedHash": "sha256:6b585eb9398e834440748206a49b0ed4b5fb895222a8681999db964ae9fa195d"
     },
     "configuration/sms.md": {
-      "sourceHash": "sha256:bcb8983a7f746403e8239667c83fc578d1a1bee307ae0d5a81257af2a898b5ef",
+      "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
       "translatedHash": "sha256:d8d4f7fd0c478ba8401e3d6d15a30796a6177899e04cadf283766733b931af2c"
     },
     "configuration/telegram.md": {
@@ -87,7 +87,7 @@
       "translatedHash": "sha256:c5aa9dfc05dcfee7b5bb5d9ca4955a022c7bcd7e628636899221b591b79a8345"
     },
     "features/account-data.md": {
-      "sourceHash": "sha256:15c59ce243fa31018ee032c2d2b5a93a1aa63eec0fad36a9ee7bc53c075842a1",
+      "sourceHash": "sha256:53821db0b25ed91c0bb43cb48ddea3421f3a40de9af6085e33ba92791b5eb24a",
       "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
     },
     "features/ai-agent-a2a.md": {
@@ -123,7 +123,7 @@
       "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
     },
     "features/check-types.md": {
-      "sourceHash": "sha256:5d27a82499eb9a41d8808c013091242cce6a703bf88e7237fa1a0d324397e4af",
+      "sourceHash": "sha256:a710635a3127224e8adc42bd5ad5366273f8576ac8131e289ecd0272146efe36",
       "translatedHash": "sha256:d30351ba49851b45df5ffc109fa1866ec952e41b53cdb88a5be62fbf5c36785f"
     },
     "features/config-as-code.md": {
