@@ -128,10 +128,13 @@ test.describe("Incident notifications", () => {
   }) => {
     const page = authenticatedPage;
 
-    await page
-      .getByTestId("app-sidebar")
-      .getByRole("link", { name: /my alerts/i })
-      .click();
+    const sidebar = page.getByTestId("app-sidebar");
+    // Alerting starts collapsed (spec 2026-12-17-02).
+    const alertingToggle = sidebar.getByTestId("sidebar-group-alerting-toggle");
+    if ((await alertingToggle.getAttribute("aria-expanded")) === "false") {
+      await alertingToggle.click();
+    }
+    await sidebar.getByRole("link", { name: /my alerts/i }).click();
 
     await page.waitForURL(/\/me\/notifications/);
 
