@@ -7,12 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, KeyRound, Loader2 } from "lucide-react";
+import { AlertCircle, Info, KeyRound, Loader2 } from "lucide-react";
 import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { changePassword } from "@/api/password";
 import { ApiError, getToken } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { validateForcedChange, type ForcedChangeError } from "@/lib/forced-password-change";
+import { isReauthRequired } from "@/components/security/reauth-errors";
 
 export const Route = createFileRoute("/change-password")({
   component: ForcedPasswordChangePage,
@@ -48,6 +49,12 @@ const ERROR_KEYS: Record<ForcedChangeError, string> = {
  * (`mustChangeEmail`), the screen also offers an email and its confirmation
  * (spec 2026-10-13-02). Both are optional: left empty, no email is sent and
  * the screen behaves as before.
+ *
+ * The current password is not asked by default (spec 2026-12-17-01): the user
+ * typed it seconds ago to sign in, and the server accepts a forced rotation
+ * without it from a sign-in less than 10 minutes old. When the sign-in is
+ * older (a tab restored later), the server answers REAUTHENTICATION_REQUIRED
+ * and the field appears, with a line saying why.
  */
 function ForcedPasswordChangePage() {
   const { t } = useTranslation(["auth", "account", "common"]);
@@ -59,6 +66,7 @@ function ForcedPasswordChangePage() {
   const [emailConfirm, setEmailConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [askCurrent, setAskCurrent] = useState(false);
   const askEmail = Boolean(user?.mustChangeEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,7 +81,7 @@ function ForcedPasswordChangePage() {
 
     setSaving(true);
     try {
-      await changePassword(next, current, checked.email);
+      await changePassword(next, askCurrent ? current : undefined, checked.email);
       // Full reload rather than a router navigation: the rotation revoked the
       // other sessions and cleared the server-side flag, and a hard load is
       // the simplest way to guarantee every cached query and the auth context
@@ -81,7 +89,9 @@ function ForcedPasswordChangePage() {
       const basepath = import.meta.env.VITE_BASE_URL || "";
       window.location.href = `${basepath}/`;
     } catch (err) {
-      if (err instanceof ApiError && err.code === "INVALID_CURRENT_PASSWORD") {
+      if (isReauthRequired(err) && !askCurrent) {
+        setAskCurrent(true);
+      } else if (err instanceof ApiError && err.code === "INVALID_CURRENT_PASSWORD") {
         setError(t("account:security.password.invalidCurrent"));
       } else {
         setError(err instanceof Error ? err.message : t("auth:unexpectedError"));
@@ -158,19 +168,25 @@ function ForcedPasswordChangePage() {
               </>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="forced-current">
-                {t("account:security.password.current")}
-              </Label>
-              <PasswordInput
-                id="forced-current"
-                data-testid="forced-password-current"
-                autoComplete="current-password"
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-                disabled={saving}
-              />
-            </div>
+            {askCurrent && (
+              <div className="space-y-2">
+                <Alert data-testid="forced-password-current-needed">
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>{t("auth:mustChangePasswordCurrentNeeded")}</AlertDescription>
+                </Alert>
+                <Label htmlFor="forced-current">
+                  {t("account:security.password.current")}
+                </Label>
+                <PasswordInput
+                  id="forced-current"
+                  data-testid="forced-password-current"
+                  autoComplete="current-password"
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                  disabled={saving}
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="forced-new">{t("account:security.password.new")}</Label>

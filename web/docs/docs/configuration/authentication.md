@@ -204,6 +204,8 @@ Find it with the log command of your platform:
 | Fly.io | `fly logs \| grep "First login"` |
 | systemd | `journalctl -u solidping \| grep "First login"` |
 
+You type that password once, to sign in. The next screen asks only for the new password: a password change forced at sign-in does not ask for the current password again while the sign-in is less than 10 minutes old. Past that (a tab left open), it asks for it.
+
 The password is stored hashed only, so this line is never printed again. Later boots print a `First login` line with the email only, as long as the password has not been changed.
 
 To choose the first password yourself, set `SP_ADMIN_PASSWORD` before the first start. Use it on platforms where you cannot read the logs, or from a deployment template. It is never written to the log. The first login still asks for a new password.
