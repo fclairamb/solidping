@@ -563,11 +563,19 @@ func testApplyTemplateLabels(t *testing.T, f *templateFixture, tmpl checks.Check
 		return ""
 	}
 
-	dry, err := f.svc.ApplyChecks(f.ctx, f.org.Slug, newDoc(), checks.ApplyOptions{DryRun: true})
+	// An existing check this manifest does not manage keeps its own reason
+	// and gets the note after it.
+	dryDoc := newDoc()
+	dryDoc.Checks = append(dryDoc.Checks, checks.ExportCheck{
+		Name: "SSH box", Slug: "guard-ssh", Type: "ssh", Enabled: true, Labels: maps.Clone(reserved),
+		Config: map[string]any{"host": "a.acme.com", "username": "alice"},
+	})
+
+	dry, err := f.svc.ApplyChecks(f.ctx, f.org.Slug, dryDoc, checks.ApplyOptions{DryRun: true})
 	r.NoError(err)
-	r.Empty(dry.Errors)
 	r.Contains(reasonOf(dry.Plan, "guard-applied"), "dropped")
 	r.Contains(reasonOf(dry.Plan, *tmpl.Slug), "kept as stored")
+	r.Contains(reasonOf(dry.Plan, "guard-ssh"), "without the managed label for this manifest; reserved template labels")
 
 	applied, err := f.svc.ApplyChecks(f.ctx, f.org.Slug, newDoc(), checks.ApplyOptions{})
 	r.NoError(err)

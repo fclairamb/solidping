@@ -249,7 +249,12 @@ func (s *Service) computeApplyPlan(
 		plan[index].Reason = joinPlanReason(plan[index].Reason, note)
 	}
 
-	// Delete-by-absence: managed checks no longer present in the file.
+	return appendAbsentDeletes(plan, managedSlugs, fileSlugs)
+}
+
+// appendAbsentDeletes adds the delete-by-absence entries: managed checks no
+// longer present in the file.
+func appendAbsentDeletes(plan []ApplyPlanEntry, managedSlugs, fileSlugs map[string]bool) []ApplyPlanEntry {
 	absent := make([]string, 0)
 	for slug := range managedSlugs {
 		if !fileSlugs[slug] {
