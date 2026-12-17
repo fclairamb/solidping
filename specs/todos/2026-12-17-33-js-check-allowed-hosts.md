@@ -133,3 +133,9 @@ the check is held to that host.
    often redirect through a sibling host. Drop it if the review finds it too easy to abuse.
 3. **DNS rebinding and private addresses** stay the job of `egress.Guard`: this list is checked
    on names, in addition to it.
+
+## Resolved open questions
+
+1. Declaring hosts is not required for existing and hand-written checks with secrets; it is required for `listed` templates, and a warning is shown for the others. (autopilot: recommended answer)
+2. Keep the single-suffix `*.acme.com` wildcard form. (autopilot: recommended answer)
+3. DNS rebinding and private addresses stay the job of `egress.Guard`; the allowed-hosts list is checked on names, in addition to it. (autopilot: recommended answer)

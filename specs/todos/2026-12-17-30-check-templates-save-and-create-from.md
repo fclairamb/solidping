@@ -259,3 +259,9 @@ Read the design reference first (`/d/orgs/default/design-reference`), reuse its 
    map as the inputs of a template. A template cannot say "this other field must be changed"
    or attach a help text to one. Recommended: ship without, and add a placeholder syntax only
    when a real template needs it; the description field carries the instructions meanwhile.
+
+## Resolved open questions
+
+1. Hide templates with the reserved label, plus a `template` list filter; do not reuse the `internal` flag. (autopilot: recommended answer)
+2. Leave the reserved template label keys out of the label suggestions and the label facets; show them read-only on the check page. (autopilot: recommended answer)
+3. Ship without explicit inputs or a placeholder syntax; the description field carries the instructions. (autopilot: recommended answer)

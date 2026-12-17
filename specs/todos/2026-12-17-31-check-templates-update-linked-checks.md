@@ -174,3 +174,9 @@ Nothing is propagated automatically when a template is saved.
    template, because `Snapshot` does not carry them and they are often tuned per check.
    Recommended: keep them per check; a check created from a template sets them like any
    new check.
+
+## Resolved open questions
+
+1. Reuse the `apply` origin with the reason text; no new `template` origin. (autopilot: recommended answer)
+2. No per-check approval: an update applies directly once the plan is reviewed. (autopilot: recommended answer)
+3. Thresholds (confirmation/recovery periods, degraded detection) stay per check, not owned by the template. (autopilot: recommended answer)

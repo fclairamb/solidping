@@ -232,3 +232,9 @@ a link to add it again as a new check), or "not reachable". No automatic poll, n
 3. **The gallery pages on www.solidping.io** (one indexable page per listed template, built
    from `GET /api/v1/check-templates`) belong to `solidping-website` and get their own spec
    there once this endpoint is released.
+
+## Resolved open questions
+
+1. The operator switch defaults to on. (autopilot: recommended answer)
+2. No push endpoint from self-hosted to solidping.io now; users import there with "From a URL" or the paste area. (autopilot: recommended answer)
+3. The gallery pages are out of scope here; they belong to `solidping-website`. (autopilot: recommended answer)
