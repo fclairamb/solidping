@@ -129,6 +129,11 @@ real duplicate on the public page.
    the check is still failing? *Recommended: on in both cases; the operator resolving by hand
    has decided the incident is over, and the dialog says the dot keeps following the check.*
 
+## Resolved open questions
+
+1. Remove the standalone "Add update" entry from the incident page. Standalone updates stay possible from **Updates & notices**; existing standalone updates tagged with this incident stay listed read-only under the block with an "Edit in Updates & notices" link. (autopilot: recommended answer)
+2. "Also resolve the publication" is checked by default when resolving the incident, whether or not the check is still failing; the dialog says the status dot keeps following the check. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1512. The implementing PR body **must** carry a `Closes #1512` line so the
