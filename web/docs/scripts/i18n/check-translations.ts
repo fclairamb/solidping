@@ -9,8 +9,12 @@
  *   - a translation file is missing from / not registered in the manifest,
  *   - a translation file changed after its manifest entry was recorded,
  *   - a manifest entry refers to a file that does not exist,
- *   - a translated page dropped/changed a link target or modified a fenced
- *     code block compared to its English source.
+ *   - an up-to-date translated page dropped/changed a link target, modified a
+ *     fenced code block or changed its headings compared to its English source.
+ *     A stale page is not compared: its English source moved on (a Renovate
+ *     tag bump in a code block, a reworded link), so it would always differ,
+ *     and the stale warning already covers it. The comparison comes back once
+ *     the page is re-translated.
  *
  * Warnings (non-blocking today):
  *   - the English source changed after the page was translated (stale),
@@ -59,10 +63,12 @@ async function main(): Promise<void> {
     }
 
     const errors = [...result.errors];
-    // Static safety checks per translated page (links + fenced code blocks).
+    // Static safety checks per up-to-date translated page (links, fenced code
+    // blocks, headings). Stale pages are skipped: see the header comment.
     const translationPaths = new Set(translations.map((file) => file.path));
+    const stalePaths = new Set(result.stale);
     for (const source of sources) {
-      if (!translationPaths.has(source.path)) continue;
+      if (!translationPaths.has(source.path) || stalePaths.has(source.path)) continue;
       const [sourceContent, translationContent] = await Promise.all([
         readSourceContent(source.path),
         readTranslationContent(locale, source.path),
