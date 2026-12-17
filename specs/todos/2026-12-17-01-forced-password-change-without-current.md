@@ -103,6 +103,11 @@ docs: the first sign-in asks for the logged password once, then only for the new
    has just proved the password at sign-in; restricting to the seed would leave the same double
    prompt for every other forced user.
 
+## Resolved open questions
+
+1. Reuse `reauthSignInWindow` (10 min) for the forced-rotation freshness check; no new constant. (autopilot: recommended answer)
+2. Apply it to every forced rotation (`MustChangePassword`), not only the seeded admin. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1518. The implementing PR body **must** carry a `Closes #1518` line so the
