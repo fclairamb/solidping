@@ -167,6 +167,17 @@ status-page domain (`isCustomHostForbidden`). One repository, `solidping`:
   `DefaultKeepVersions` (3) versions are kept, the current one always among
   them; what only dropped versions referenced is deleted. Layer downloads are
   deduplicated per digest and outlive the request that started them.
+- Disk safety (issue #1573: the cache filled a 1 GB volume and SQLite failed
+  with `database or disk is full`). The cache is "in use" only within
+  `inUseTTL` (30 days) of the last pull, persisted as `index.json`
+  `lastPulledAt` (an older index without it gets one period of grace from the
+  first load); past it, `warm` empties the cache and downloads nothing. A store
+  implementing `SpaceReporter` (the local directory) refuses a download that
+  would leave less than max(512 MiB, volume/10) free: one WARN per version,
+  agents get the 307. A `Lister` store is swept at `Run` start and after
+  emptying: `blobs/` files no indexed version references, and temp files older
+  than twice the download timeout, are deleted. localfs writes every file to a
+  temp file then renames it, so a full disk never leaves a truncated index.
 - So with ghcr.io completely down, even a server that just restarted, on the
   same file storage, serves `current`, the manifests and every layer of a
   cached version: a new agent installs and a restarted pod re-pulls. Only a
