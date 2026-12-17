@@ -22,16 +22,18 @@ import (
 //
 //nolint:gochecknoglobals // Effectively a constant table; Go has no const maps.
 var viewerTeamRightRoutes = map[string]bool{
-	"POST /api/v1/orgs/{org}/checks":                       true,
-	"PATCH /api/v1/orgs/{org}/checks/{checkUid}":           true,
-	"DELETE /api/v1/orgs/{org}/checks/{checkUid}":          true,
-	"POST /api/v1/orgs/{org}/checks/{checkUid}/clone":      true,
-	"POST /api/v1/orgs/{org}/checks/from-template":         true,
-	"POST /api/v1/orgs/{org}/checks/{checkUid}/template":   true,
-	"POST /api/v1/orgs/{org}/check-groups":                 true,
-	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion": true,
-	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":          true,
-	"DELETE /api/v1/orgs/{org}/check-groups/{uid}":         true,
+	"POST /api/v1/orgs/{org}/checks":                               true,
+	"PATCH /api/v1/orgs/{org}/checks/{checkUid}":                   true,
+	"DELETE /api/v1/orgs/{org}/checks/{checkUid}":                  true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/clone":              true,
+	"POST /api/v1/orgs/{org}/checks/from-template":                 true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/template":           true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/template/propagate": true,
+	"DELETE /api/v1/orgs/{org}/checks/{checkUid}/template-link":    true,
+	"POST /api/v1/orgs/{org}/check-groups":                         true,
+	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion":         true,
+	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":                  true,
+	"DELETE /api/v1/orgs/{org}/check-groups/{uid}":                 true,
 }
 
 // teamEnv is a viewerEnv where the viewer is in a team with the edit right on

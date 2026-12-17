@@ -69,6 +69,9 @@ type TemplateSourceInfo struct {
 	Kind string `json:"kind"`
 	Ref  string `json:"ref"`
 	Hash string `json:"hash,omitempty"`
+	// State is, on a linked check read alone, `upToDate`, `behind` or
+	// `orphan` (the template is gone) (spec 2026-12-17-31).
+	State string `json:"state,omitempty"`
 }
 
 // Template source kinds.

@@ -60,6 +60,55 @@ func (h *Handler) CreateCheckFromTemplate(writer http.ResponseWriter, req *http.
 	return h.WriteJSON(writer, http.StatusCreated, check)
 }
 
+// ListTemplateLinkedChecks handles GET
+// /api/v1/orgs/:org/checks/:checkUid/template/linked (spec 2026-12-17-31).
+func (h *Handler) ListTemplateLinkedChecks(writer http.ResponseWriter, req *http.Request) error {
+	linked, err := h.svc.ListTemplateLinkedChecks(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "checkUid"))
+	if err != nil {
+		return h.handleCloneError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, linked)
+}
+
+// PropagateTemplate handles POST
+// /api/v1/orgs/:org/checks/:checkUid/template/propagate (spec 2026-12-17-31):
+// the plan with ?dryRun=true, the update otherwise.
+func (h *Handler) PropagateTemplate(writer http.ResponseWriter, req *http.Request) error {
+	dryRun, err := parseOptionalBoolFilter(req.URL.Query().Get("dryRun"))
+	if err != nil {
+		return h.writeTemplateValidation(writer, "Invalid dryRun", "dryRun", err.Error())
+	}
+
+	var body PropagateTemplateRequest
+	if decodeErr := json.NewDecoder(req.Body).Decode(&body); decodeErr != nil && !errors.Is(decodeErr, io.EOF) {
+		return h.WriteValidationError(writer, "Invalid JSON", []base.ValidationErrorField{
+			{Name: fieldBody, Message: msgInvalidJSON},
+		})
+	}
+
+	result, err := h.svc.PropagateTemplate(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "checkUid"),
+		&body, dryRun != nil && *dryRun)
+	if err != nil {
+		return h.handleCloneError(writer, req, err)
+	}
+
+	return h.WriteJSON(writer, http.StatusOK, result)
+}
+
+// DetachTemplateLink handles DELETE
+// /api/v1/orgs/:org/checks/:checkUid/template-link (spec 2026-12-17-31).
+func (h *Handler) DetachTemplateLink(writer http.ResponseWriter, req *http.Request) error {
+	check, err := h.svc.DetachTemplateLink(req.Context(), httpx.Param(req, "org"), httpx.Param(req, "checkUid"))
+	if err != nil {
+		return h.handleCloneError(writer, req, err)
+	}
+
+	setCanEdit(req.Context(), &check)
+
+	return h.WriteJSON(writer, http.StatusOK, check)
+}
+
 // writeTemplateError answers the refusals of the template rules. It reports
 // whether err was one of them.
 func (h *Handler) writeTemplateError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
@@ -75,6 +124,11 @@ func (h *Handler) writeTemplateError(writer http.ResponseWriter, request *http.R
 		return true, h.writeTemplateValidation(writer, "A template holds no secret", "config", err.Error())
 	case errors.Is(err, ErrTemplateNotAllowed):
 		return true, h.writeTemplateValidation(writer, "Cannot save as a template", "checkUid", err.Error())
+	case errors.Is(err, ErrTemplateHasLinkedChecks):
+		return true, h.WriteErrorErr(
+			writer, request, http.StatusConflict, base.ErrorCodeTemplateHasLinkedChecks, err.Error(), err)
+	case errors.Is(err, ErrNotTemplateLinked):
+		return true, h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrTemplateNotFound):
 		return true, h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, err.Error(), err)
 	case errors.Is(err, ErrTemplateRefInvalid):

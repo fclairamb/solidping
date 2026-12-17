@@ -2036,6 +2036,12 @@ func (s *Service) GetCheck(
 		}
 		response.Labels = labelMap
 		applyTemplateProjection(&response, check)
+
+		// Detail-only: the state of a linked check against its template
+		// (spec 2026-12-17-31).
+		if source := response.TemplateSource; source != nil && source.Kind == TemplateSourceKindLinked {
+			source.State = s.templateLinkState(ctx, source.Ref, source.Hash)
+		}
 	}
 
 	// Fetch last result if requested
@@ -2787,6 +2793,11 @@ func (s *Service) UpsertCheck(
 	// which enforce ownership and the payload rules themselves. Repeating them
 	// here would be a second copy to keep in step.
 	if existingCheck != nil {
+		// A template's type stays once checks follow it (spec 2026-12-17-31).
+		if typeErr := s.assertTemplateTypeKept(ctx, org, existingCheck, req.Type); typeErr != nil {
+			return CheckResponse{}, false, typeErr
+		}
+
 		// Check exists - update it
 		updateReq := UpdateCheckRequest{
 			Name:          &req.Name,

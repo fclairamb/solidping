@@ -1339,6 +1339,11 @@ func (s *Server) SetupRoutes(ctx context.Context) {
 	// Check templates (spec 2026-12-17-30): save a check as a template, and
 	// create a check from one.
 	orgTeamChecks.POST("/:checkUid/template", checksHandler.SaveAsTemplate)
+	// Keep linked checks in sync with their template (spec 2026-12-17-31):
+	// list them, plan and apply an update, detach one.
+	orgChecks.GET("/:checkUid/template/linked", checksHandler.ListTemplateLinkedChecks)
+	orgTeamChecks.POST("/:checkUid/template/propagate", checksHandler.PropagateTemplate)
+	orgTeamChecks.DELETE("/:checkUid/template-link", checksHandler.DetachTemplateLink)
 	// Heartbeat-only: mints a fresh ping token, invalidating every existing
 	// ping URL immediately (400 for non-heartbeat checks).
 	orgChecks.POST("/:checkUid/rotate-token", checksHandler.RotateHeartbeatToken)

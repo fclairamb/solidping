@@ -589,6 +589,10 @@ type Service interface {
 	// rewrites the template reference labels that point to oldRef (or, with
 	// prefix, start with it) to newRef (spec 2026-12-17-30).
 	RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef string, prefix bool) (int, error)
+	// ListChecksWithLabel returns the live checks of every organization that
+	// carry the label key=value (spec 2026-12-17-31: the checks linked to a
+	// template).
+	ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error)
 
 	// Check version history (spec 2026-10-03-06). Versions are recorded by
 	// CreateCheck, UpdateCheck and SetCheckLabels themselves.

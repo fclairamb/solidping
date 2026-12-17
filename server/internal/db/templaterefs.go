@@ -185,3 +185,29 @@ func FollowOrganizationRename(ctx context.Context, idb bun.IDB, orgUID, newSlug 
 
 	return nil
 }
+
+// ListChecksWithLabel returns the live checks of every organization that carry
+// the live label key=value, ordered by organization then slug. The template
+// endpoints use it to find the checks linked to a template, wherever they are
+// (spec 2026-12-17-31).
+func ListChecksWithLabel(ctx context.Context, idb bun.IDB, key, value string) ([]*models.Check, error) {
+	labelled := idb.NewSelect().
+		Table("check_labels").
+		Column("check_labels.check_uid").
+		Join("JOIN labels AS label ON label.uid = check_labels.label_uid").
+		Where("label.key = ?", key).
+		Where("label.value = ?", value).
+		Where("label.deleted_at IS NULL")
+
+	var checks []*models.Check
+	if err := idb.NewSelect().
+		Model(&checks).
+		Where("uid IN (?)", labelled).
+		Where("deleted_at IS NULL").
+		Order("organization_uid ASC", "slug ASC").
+		Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list checks with label %s: %w", key, err)
+	}
+
+	return checks, nil
+}

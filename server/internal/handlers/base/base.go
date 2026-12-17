@@ -27,7 +27,10 @@ const (
 	ErrorCodeConflict         ErrorCode = "CONFLICT"
 	// ErrorCodeTemplateCannotRun refuses enabling or running a check template
 	// (spec 2026-12-17-30).
-	ErrorCodeTemplateCannotRun    ErrorCode = "TEMPLATE_CANNOT_RUN"
+	ErrorCodeTemplateCannotRun ErrorCode = "TEMPLATE_CANNOT_RUN"
+	// ErrorCodeTemplateHasLinkedChecks refuses changing the type of a
+	// template that has linked checks (spec 2026-12-17-31).
+	ErrorCodeTemplateHasLinkedChecks ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
 	ErrorCodeOrganizationNotFound ErrorCode = "ORGANIZATION_NOT_FOUND"
 	ErrorCodeUserNotFound         ErrorCode = "USER_NOT_FOUND"
 	ErrorCodeCheckNotFound        ErrorCode = "CHECK_NOT_FOUND"

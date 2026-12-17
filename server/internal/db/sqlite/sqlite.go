@@ -3032,6 +3032,12 @@ func (s *Service) RewriteTemplateRefLabels(ctx context.Context, oldRef, newRef s
 	return changed, err
 }
 
+// ListChecksWithLabel returns the live checks of every organization carrying
+// the label key=value (see db.ListChecksWithLabel).
+func (s *Service) ListChecksWithLabel(ctx context.Context, key, value string) ([]*models.Check, error) {
+	return db.ListChecksWithLabel(ctx, s.db, key, value)
+}
+
 func (s *Service) SetCheckLabels(ctx context.Context, checkUID string, labelUIDs []string) error {
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Labels are part of the check's versioned definition (spec
