@@ -158,7 +158,9 @@ test.describe("Super-admin Jobs page", () => {
     await page.goto(`${DASH_BASE}/orgs/${orgSlug}`);
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar).toBeVisible();
-    // Organization IS there — they are an admin (spec 2026-09-16-07 §B) …
+    // Organization IS there — they are an admin (spec 2026-09-16-07 §B); its
+    // group starts collapsed (spec 2026-12-17-02), so open it first …
+    await sidebar.getByTestId("sidebar-group-administration-toggle").click();
     await expect(
       sidebar.getByRole("link", { name: "Organization", exact: true }),
     ).toBeVisible();

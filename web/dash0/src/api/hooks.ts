@@ -10984,6 +10984,9 @@ export function useDeleteUiState(key: string) {
 /** User-global ui-state key of the one-time GitHub star prompt. */
 export const GITHUB_STAR_UI_STATE_KEY = "github-star";
 
+/** Per-user map `group -> expanded` of the sidebar navigation groups. */
+export const SIDEBAR_GROUPS_UI_STATE_KEY = "sidebar.groups";
+
 /** The ui-state key holding a user's getting-started checklist dismissal. */
 export function onboardingUiStateKey(org: string) {
   return `onboarding.${org}`;

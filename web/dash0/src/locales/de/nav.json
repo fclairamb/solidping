@@ -177,6 +177,8 @@
     "publicStatus": "Öffentlicher Status",
     "administration": "Administration"
   },
+  "groupExpand": "{{group}} ausklappen",
+  "groupCollapse": "{{group}} einklappen",
   "history": "Verlauf",
   "notifications": "Benachrichtigungsmethoden",
   "notification": "Benachrichtigung",
