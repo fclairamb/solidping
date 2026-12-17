@@ -17,6 +17,11 @@ test.describe("Super-admin Jobs page", () => {
     // The fixture lands on the org home: the Jobs sidebar link is there.
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar).toBeVisible();
+    // Administration starts collapsed (spec 2026-12-17-02).
+    const adminToggle = sidebar.getByTestId("sidebar-group-administration-toggle");
+    if ((await adminToggle.getAttribute("aria-expanded")) === "false") {
+      await adminToggle.click();
+    }
     await expect(
       sidebar.getByRole("link", { name: /^jobs$/i }),
     ).toBeVisible();

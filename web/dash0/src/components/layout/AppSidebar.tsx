@@ -279,7 +279,6 @@ export function AppSidebar() {
                 {/* SidebarGroupLabel already collapses itself away on the icon
                     rail; the per-item `tooltip` below is what labels items there. */}
                 <SidebarGroupLabel
-                  asChild
                   data-testid={`sidebar-group-${testId}`}
                 >
                   <CollapsibleTrigger
@@ -287,7 +286,7 @@ export function AppSidebar() {
                       group: tNav(group.labelKey),
                     })}
                     data-testid={`sidebar-group-${testId}-toggle`}
-                    className="w-full cursor-pointer justify-between"
+                    className="flex h-full w-full cursor-pointer items-center justify-between outline-none"
                   >
                     {tNav(group.labelKey)}
                     <ChevronRight
