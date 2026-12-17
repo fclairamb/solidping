@@ -805,7 +805,10 @@ func TestScreenshotSurvivesAnInterrupt(t *testing.T) {
 	session := &fakeSession{waitBlock: true, shot: []byte("RIFF\x00\x00\x00\x00WEBPhung-login")}
 	installFakeBrowser(t, session)
 
-	const checkTimeout = 300 * time.Millisecond
+	// Wide enough for page.screenshot() to run before the interrupt under the
+	// race detector on a CI runner: at 300ms the Nightly race job hit the
+	// interrupt first (2026-12-17) and the test saw no capture at all.
+	const checkTimeout = 3 * time.Second
 
 	result := runBrowserScript(t, `
 var page = browser.open();
