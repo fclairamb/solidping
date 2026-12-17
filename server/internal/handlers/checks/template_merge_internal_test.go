@@ -63,7 +63,7 @@ func TestMergeTemplate(t *testing.T) {
 			conflicts: []TemplateConflict{{Path: "config.c", Ours: `"o"`, Theirs: `"t"`}},
 		},
 		{
-			name: "nested objects are walked",
+			name:   "nested objects are walked",
 			base:   obj{"env": obj{"BASE_URL": "https://example", "REALM": "main"}},
 			theirs: obj{"env": obj{"BASE_URL": "https://example", "REALM": "master", "NEW": "x"}},
 			ours:   obj{"env": obj{"BASE_URL": "https://sso.acme.com", "REALM": "main"}},

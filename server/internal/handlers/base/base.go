@@ -31,10 +31,10 @@ const (
 	// ErrorCodeTemplateHasLinkedChecks refuses changing the type of a
 	// template that has linked checks (spec 2026-12-17-31).
 	ErrorCodeTemplateHasLinkedChecks ErrorCode = "TEMPLATE_HAS_LINKED_CHECKS"
-	ErrorCodeOrganizationNotFound ErrorCode = "ORGANIZATION_NOT_FOUND"
-	ErrorCodeUserNotFound         ErrorCode = "USER_NOT_FOUND"
-	ErrorCodeCheckNotFound        ErrorCode = "CHECK_NOT_FOUND"
-	ErrorCodeIntegrationNotFound  ErrorCode = "INTEGRATION_NOT_FOUND"
+	ErrorCodeOrganizationNotFound    ErrorCode = "ORGANIZATION_NOT_FOUND"
+	ErrorCodeUserNotFound            ErrorCode = "USER_NOT_FOUND"
+	ErrorCodeCheckNotFound           ErrorCode = "CHECK_NOT_FOUND"
+	ErrorCodeIntegrationNotFound     ErrorCode = "INTEGRATION_NOT_FOUND"
 	// ErrorCodeChannelNotFound is the prior name of ErrorCodeIntegrationNotFound,
 	// kept as a deprecated alias for one release cycle. PR-E removes it.
 	ErrorCodeChannelNotFound     ErrorCode = ErrorCodeIntegrationNotFound

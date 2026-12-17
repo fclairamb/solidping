@@ -291,21 +291,14 @@ func (s *Service) loadTemplateBases(ctx context.Context, templateUID string) (*t
 	bases := &templateBases{byHash: map[string]*checkversion.Snapshot{}}
 
 	for _, version := range versions {
-		if version.Status != models.CheckVersionStatusApplied {
-			continue
+		snap, err := checkversion.FromJSONMap(version.Snapshot)
+
+		hash := ""
+		if err == nil {
+			hash, err = checkversion.TemplateHash(snap)
 		}
 
-		snap, snapErr := checkversion.FromJSONMap(version.Snapshot)
-		if snapErr != nil {
-			continue
-		}
-
-		hash, hashErr := checkversion.TemplateHash(snap)
-		if hashErr != nil {
-			continue
-		}
-
-		if _, seen := bases.byHash[hash]; !seen {
+		if _, seen := bases.byHash[hash]; !seen && err == nil && version.Status == models.CheckVersionStatusApplied {
 			bases.byHash[hash] = snap
 		}
 	}
