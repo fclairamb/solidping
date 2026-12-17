@@ -83,6 +83,12 @@ Out of scope unless the open question below says otherwise: hiding or dimming em
 3. **Jobs for the super-admin.** Recommended: leave it in Administration (collapsed by default). The
    issue's idea of a separate server-admin area is a larger navigation change for one item.
 
+## Resolved open questions
+
+1. Empty sections: leave them as they are and rely on the collapsed groups; no count queries, no hiding or dimming. (autopilot: recommended answer)
+2. Store the collapsed state in the server ui-state (`useUiState`), so it follows the user across devices. (autopilot: recommended answer)
+3. Keep Jobs in Administration, collapsed by default; no separate server-admin area. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes #1515. The implementing PR body **must** carry a `Closes #1515` line so the
