@@ -25,6 +25,7 @@ func TestCapabilitiesFor(t *testing.T) {
 		{name: "msteams-bot", connType: ConnectionTypeMSTeamsBot, canNotify: true, canSource: false},
 		{name: "slack-webhook", connType: ConnectionTypeSlackWebhook, canNotify: true, canSource: false},
 		{name: "ntfy", connType: ConnectionTypeNtfy, canNotify: true, canSource: false},
+		{name: "waha", connType: ConnectionTypeWaha, canNotify: true, canSource: false},
 		{name: "pagerduty", connType: ConnectionTypePagerduty, canNotify: true, canSource: false},
 		{name: "pushover", connType: ConnectionTypePushover, canNotify: true, canSource: false},
 		{name: "matrix", connType: ConnectionTypeMatrix, canNotify: true, canSource: false},

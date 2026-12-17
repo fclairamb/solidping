@@ -7243,6 +7243,7 @@ export type ConnectionType =
   | "telegram-bot"
   | "ntfy"
   | "gotify"
+  | "waha"
   | "mqtt"
   | "matrix"
   | "zulip"
@@ -7285,6 +7286,7 @@ export const CAPABILITIES: Record<ConnectionType, IntegrationCapabilities> = {
   "telegram-bot": NOTIFY,
   ntfy: NOTIFY,
   gotify: NOTIFY,
+  waha: NOTIFY,
   mqtt: NOTIFY,
   matrix: NOTIFY,
   zulip: NOTIFY,

@@ -147,6 +147,7 @@ export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
   "common:channels.mattermost": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Mattermost"
   "common:channels.ntfy": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "ntfy"
   "common:channels.gotify": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Gotify"
+  "common:channels.waha": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "WAHA"
   "common:channels.mqtt": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "MQTT"
   "integrations:form.mqttQos": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "QoS"
   "common:channels.matrix": ["fr", "de", "es", "zh", "pt-BR", "pt-PT", "ru"], // "Matrix"

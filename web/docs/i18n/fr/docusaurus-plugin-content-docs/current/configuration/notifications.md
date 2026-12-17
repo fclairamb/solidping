@@ -23,6 +23,7 @@ quand des incidents surviennent.
 | [Mattermost](#mattermost) | Disponible | Webhook |
 | [ntfy](#ntfy) | Disponible | Push HTTP |
 | [Gotify](#gotify) | Disponible | Push HTTP |
+| [WAHA (WhatsApp auto-hébergé)](#waha) | Disponible | API HTTP WhatsApp auto-hébergée (non officiel — risque de bannissement) |
 | [MQTT](#mqtt) | Disponible | Broker MQTT (Home Assistant, Node-RED, n8n) |
 | [Matrix](#matrix) | Disponible | API Client-Server |
 | [Zulip](#zulip) | Disponible | API Bot |
@@ -955,6 +956,53 @@ SolidPing publie des alertes vers une application Gotify via son API HTTP.
 Les notifications portent un lien cliquable vers l'incident quand l'URL de base
 de SolidPing est configurée, de sorte qu'appuyer sur la notification push ouvre
 l'incident directement.
+
+## WAHA {#waha}
+
+[WAHA](https://waha.devlike.pro/) (WhatsApp HTTP API) est un service auto-hébergé qui pilote
+un compte WhatsApp via un client WhatsApp Web non officiel et l'expose sous forme d'API REST.
+Il est distribué sous licence Apache-2.0. SolidPing publie des alertes vers le point de
+terminaison `/api/sendText` de WAHA.
+
+:::warning
+WAHA utilise un client WhatsApp non officiel. WhatsApp peut bannir le numéro utilisé :
+utilisez un numéro dédié et gardez un autre canal dans votre politique d'escalade.
+:::
+
+### Configuration {#configuration-waha}
+
+Exécutez WAHA sur un hôte joignable par SolidPing :
+
+```bash
+docker run -d --name waha -p 3000:3000 devlikeapro/waha
+```
+
+Ensuite :
+
+1. Ouvrez le tableau de bord WAHA, créez une session (le nom par défaut est `default`) et
+   scannez le code QR avec WhatsApp jusqu'à ce que le statut de la session soit `WORKING`.
+2. Définissez une clé API sur le serveur WAHA (recommandé) et configurez-la dans SolidPing
+   afin que seul SolidPing puisse envoyer via la session.
+3. Trouvez l'identifiant de destination : une personne est `<phone>@c.us` et un groupe est
+   `<id>@g.us`. Listez les groupes du numéro avec `GET /api/{session}/groups` (envoyez
+   `X-Api-Key` lorsqu'une clé API est définie).
+4. Ajoutez une connexion WAHA dans SolidPing avec :
+   - **URL du serveur** : l'URL de base de WAHA (p. ex. `https://waha.acme.com`). Les cibles
+     privées et locales sont refusées sous une politique d'egress stricte.
+   - **Clé API** (facultative, recommandée) : envoyée via l'en-tête `X-Api-Key` et stockée chiffrée.
+   - **Nom de la session** : le nom de la session WAHA, `default` s'il est laissé vide.
+   - **Identifiant de discussion ou de groupe** : un identifiant de groupe (`120363…@g.us`), de personne
+     (`33612345678@c.us`), ou un numéro international seul comme `+33 6 12 34 56 78`
+     (normalisé en `<number>@c.us`).
+
+Utilisez **Envoyer un test** sur la connexion pour vérifier que la session est connectée et que la
+clé API est acceptée. Une session déconnectée, une mauvaise clé API ou un échec de livraison
+apparaît dans le résultat du test et dans l'historique des livraisons.
+
+Sur un déploiement SaaS, le serveur WAHA doit être joignable depuis SolidPing via l'Internet
+public ; les adresses privées sont refusées sauf si l'opérateur autorise les cibles privées.
+Pour une intégration de production officielle à base de modèles sur solidping.io, préférez le
+[canal WhatsApp officiel](./whatsapp.md).
 
 ## MQTT {#mqtt}
 

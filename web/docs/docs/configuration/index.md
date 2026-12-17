@@ -277,7 +277,7 @@ examples) and every `SP_AGENT_*` variable are in
 | `SP_INTEGRATIONS_DISABLED` | - | Comma-separated integration type ids: a blocklist, applied after `SP_INTEGRATIONS_ENABLED`. Also the `integrations.disabled` system parameter. YAML key `integrations.disabled` |
 
 The type ids are `slack`, `slack-webhook`, `discord`, `webhook`, `email`, `googlechat`, `mattermost`,
-`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `matrix`, `zulip`, `pagerduty`, `a2a`,
+`msteams`, `msteams-bot`, `telegram-bot`, `ntfy`, `gotify`, `waha`, `matrix`, `zulip`, `pagerduty`, `a2a`,
 `pushover`, `twilio`, `smsfactor`, `freebox`, `webpush`, `kubernetes`, `otlp-logs` and `syslog`. Creating, updating or testing a connection
 of a forbidden type returns `VALIDATION_ERROR`; existing connections stay listed (marked
 `disabledReason: "server"`, shown as "Disabled on this server" in the dashboard) and can be deleted, but

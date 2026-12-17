@@ -22,6 +22,7 @@ SolidPing supports multiple notification channels to alert you when incidents oc
 | [Mattermost](#mattermost) | Available | Webhook |
 | [ntfy](#ntfy) | Available | HTTP push |
 | [Gotify](#gotify) | Available | HTTP push |
+| [WAHA (self-hosted WhatsApp)](#waha) | Available | Self-hosted WhatsApp HTTP API (unofficial — ban risk) |
 | [MQTT](#mqtt) | Available | MQTT broker (Home Assistant, Node-RED, n8n) |
 | [Matrix](#matrix) | Available | Client-Server API |
 | [Zulip](#zulip) | Available | Bot API |
@@ -891,6 +892,51 @@ application via its HTTP API.
 
 Notifications carry a click-through link to the incident when SolidPing's base URL is
 configured, so tapping the push notification opens the incident directly.
+
+## WAHA
+
+[WAHA](https://waha.devlike.pro/) (WhatsApp HTTP API) is a self-hosted service that drives a
+WhatsApp account through an unofficial WhatsApp Web client and exposes it as a REST API. It is
+open source under Apache-2.0. SolidPing posts alerts to WAHA's `/api/sendText` endpoint.
+
+:::warning
+WAHA uses an unofficial WhatsApp client. WhatsApp may ban the number it runs on: use a
+dedicated number, and keep another channel in your escalation policy.
+:::
+
+### Configuration
+
+Run WAHA on a host SolidPing can reach:
+
+```bash
+docker run -d --name waha -p 3000:3000 devlikeapro/waha
+```
+
+Then:
+
+1. Open the WAHA dashboard, create a session (the default name is `default`) and scan the QR
+   code with WhatsApp until the session status is `WORKING`.
+2. Set an API key on the WAHA server (recommended) and configure it in SolidPing so only
+   SolidPing can send through the session.
+3. Find the destination chat id: a person is `<phone>@c.us` and a group is `<id>@g.us`. List
+   the groups the number belongs to with `GET /api/{session}/groups` (send `X-Api-Key` when an
+   API key is set).
+4. Add a WAHA connection in SolidPing with:
+   - **Server URL**: the WAHA base URL (e.g. `https://waha.acme.com`). Private and loopback
+     targets are refused under an enforcing egress policy.
+   - **API key** (optional, recommended): sent as the `X-Api-Key` header and stored encrypted.
+   - **Session**: the WAHA session name, `default` when left empty.
+   - **Chat or group id**: a group id (`120363…@g.us`), a person id (`33612345678@c.us`), or a
+     bare international number such as `+33 6 12 34 56 78` (normalized to `<number>@c.us`).
+
+Use **Send test** on the connection to verify the session is connected and the API key is
+accepted. A disconnected session, a bad API key or a failed delivery is shown in the test result
+and in the delivery history.
+
+On a SaaS deployment the WAHA server must be reachable from SolidPing over the public internet;
+private addresses are refused unless the operator allows private targets. For an official,
+template-based production integration on solidping.io, prefer the
+[official WhatsApp channel](./whatsapp.md).
 
 ## MQTT
 

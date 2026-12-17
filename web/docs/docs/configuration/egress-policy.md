@@ -124,6 +124,7 @@ there instead.
 |---|---|
 | webhook | `url` |
 | gotify | `server_url` |
+| waha | `server_url` |
 | mqtt | `broker_url` |
 | ntfy | `serverUrl` |
 | matrix | `homeserverUrl` |

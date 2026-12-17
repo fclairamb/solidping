@@ -26,6 +26,11 @@ const (
 	// X-Gotify-Key header, alongside ntfy/Matrix/Mattermost/Pushover in the
 	// self-hosted/homelab notification lineup.
 	ConnectionTypeGotify ConnectionType = "gotify"
+	// ConnectionTypeWaha is a self-hosted WAHA (WhatsApp HTTP API) server:
+	// a stateless HTTP POST to {server_url}/api/sendText with the session,
+	// chat id and text. The unofficial WhatsApp client carries a number-ban
+	// risk the dashboard and docs warn about (issue #1445).
+	ConnectionTypeWaha ConnectionType = "waha"
 	// ConnectionTypeMQTT publishes incident events and the state of the
 	// check they are about to an MQTT broker (issue #1403), for home
 	// automation: Home Assistant, Node-RED, n8n.
@@ -96,6 +101,7 @@ func AllConnectionTypes() []ConnectionType {
 	return []ConnectionType{
 		ConnectionTypeSlack, ConnectionTypeDiscord, ConnectionTypeWebhook, ConnectionTypeEmail,
 		ConnectionTypeGoogleChat, ConnectionTypeMattermost, ConnectionTypeNtfy, ConnectionTypeGotify,
+		ConnectionTypeWaha,
 		ConnectionTypePagerduty, ConnectionTypePushover, ConnectionTypeFreebox, ConnectionTypeWebPush,
 		ConnectionTypeKubernetes, ConnectionTypeTwilio, ConnectionTypeMSTeams, ConnectionTypeSlackWebhook,
 		ConnectionTypeMSTeamsBot, ConnectionTypeSMSFactor, ConnectionTypeMatrix, ConnectionTypeZulip,

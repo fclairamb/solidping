@@ -661,6 +661,13 @@ func prepareCreateSettings(connType models.ConnectionType, settings models.JSONM
 		settings, err = prepareWebhookCreateSettings(settings)
 	case models.ConnectionTypeOTLPLogs:
 		settings, err = prepareOTLPCreateSettings(settings)
+	case models.ConnectionTypeWaha:
+		normalized, wErr := notifications.NormalizeWahaSettings(settings)
+		if wErr != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidSettings, wErr)
+		}
+
+		settings = normalized
 	default:
 	}
 
@@ -759,6 +766,7 @@ var validConnectionTypes = map[models.ConnectionType]bool{
 	models.ConnectionTypeSlackWebhook: true,
 	models.ConnectionTypeNtfy:         true,
 	models.ConnectionTypeGotify:       true,
+	models.ConnectionTypeWaha:         true,
 	models.ConnectionTypeMQTT:         true,
 	models.ConnectionTypeMatrix:       true,
 	models.ConnectionTypeZulip:        true,
@@ -798,6 +806,10 @@ func validateConnectionType(connType models.ConnectionType, settings models.JSON
 
 	if connType == models.ConnectionTypeMattermost {
 		return validateMattermostSettings(settings)
+	}
+
+	if connType == models.ConnectionTypeWaha {
+		return validateWahaSettings(settings)
 	}
 
 	if connType == models.ConnectionTypeTelegramBot {
@@ -925,6 +937,7 @@ var senderURLSettingsKey = map[models.ConnectionType]string{
 	models.ConnectionTypeWebhook:      "url",
 	models.ConnectionTypeOTLPLogs:     "url",
 	models.ConnectionTypeGotify:       "server_url",
+	models.ConnectionTypeWaha:         "server_url",
 	models.ConnectionTypeNtfy:         notifications.NtfySettingServerURL,
 	models.ConnectionTypeMatrix:       "homeserverUrl",
 	models.ConnectionTypeGoogleChat:   senderKeyWebhookURL,
@@ -1052,6 +1065,18 @@ func (s *Service) egressGuard() *egress.Guard {
 	}
 
 	return s.registry.EgressGuard
+}
+
+// validateWahaSettings rejects a WAHA connection whose chat_id or session is
+// invalid (the same normalization the sender applies defensively); an empty
+// server_url is rejected here too, and its egress policy is checked by
+// validateSenderURLSettings.
+func validateWahaSettings(settings models.JSONMap) error {
+	if _, err := notifications.NormalizeWahaSettings(settings); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+	}
+
+	return nil
 }
 
 // validateMattermostSettings rejects a message_format the sender does not
@@ -1739,20 +1764,13 @@ func (s *Service) applyUpdateSettings(
 		return vErr
 	}
 
-	if vErr := s.verifyPhoneOnUpdate(ctx, conn.Type, existing, merged); vErr != nil {
+	merged, vErr := validateMergedConnectionSettings(conn.Type, merged)
+	if vErr != nil {
 		return vErr
 	}
 
-	if conn.Type == models.ConnectionTypeEmail {
-		if vErr := validateEmailSettings(models.JSONMap(merged)); vErr != nil {
-			return vErr
-		}
-	}
-
-	if conn.Type == models.ConnectionTypeMattermost {
-		if vErr := validateMattermostSettings(models.JSONMap(merged)); vErr != nil {
-			return vErr
-		}
+	if vErr := s.verifyPhoneOnUpdate(ctx, conn.Type, existing, merged); vErr != nil {
+		return vErr
 	}
 
 	// Same rule as creation: a PATCH that leaves (or newly sets) a non-public
@@ -1790,6 +1808,36 @@ func (s *Service) applyUpdateSettings(
 	update.ClearSettingsPrivate = conn.SettingsPrivate == nil
 
 	return nil
+}
+
+// validateMergedConnectionSettings applies the per-type validation (and the
+// WAHA normalization) that must run on the merged PATCH settings. Returns the
+// possibly normalized map.
+func validateMergedConnectionSettings(
+	connType models.ConnectionType, merged map[string]any,
+) (map[string]any, error) {
+	switch connType { //nolint:exhaustive // only these types add merged-settings rules.
+	case models.ConnectionTypeEmail:
+		if err := validateEmailSettings(models.JSONMap(merged)); err != nil {
+			return nil, err
+		}
+	case models.ConnectionTypeMattermost:
+		if err := validateMattermostSettings(models.JSONMap(merged)); err != nil {
+			return nil, err
+		}
+	case models.ConnectionTypeWaha:
+		// Same rule as creation, on the merged settings: a WAHA chat_id or
+		// session is normalized and validated before the row is written.
+		normalized, err := notifications.NormalizeWahaSettings(models.JSONMap(merged))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrInvalidSettings, err)
+		}
+
+		return normalized, nil
+	default:
+	}
+
+	return merged, nil
 }
 
 // msTeamsBotServerOwnedKeys are the msteams-bot settings keys that only the

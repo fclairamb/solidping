@@ -124,6 +124,7 @@ func senderFactories() map[models.ConnectionType]func() Sender {
 		models.ConnectionTypeMSTeamsBot:   func() Sender { return &MSTeamsBotSender{} },
 		models.ConnectionTypeNtfy:         func() Sender { return &NtfySender{} },
 		models.ConnectionTypeGotify:       func() Sender { return &GotifySender{} },
+		models.ConnectionTypeWaha:         func() Sender { return &WahaSender{} },
 		models.ConnectionTypeMQTT:         func() Sender { return &MQTTSender{} },
 		models.ConnectionTypeMatrix:       func() Sender { return &MatrixSender{} },
 		models.ConnectionTypeZulip:        func() Sender { return &ZulipSender{} },

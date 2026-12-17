@@ -3,15 +3,17 @@ package notifications
 import "errors"
 
 // ErrIntegrationMisconfigured matches (errors.Is) every error a sender returns
-// because the integration's own settings are incomplete: a missing token, user
-// key, URL or topic. It is not a delivery failure: nothing was sent, and
+// because the integration's own settings are incomplete or invalid: a missing
+// token, user key, URL or topic, a rejected API key, or a session that needs
+// operator action. It is not a delivery failure: nothing was sent, and
 // retrying cannot help until the settings are fixed. The test endpoint reports
 // it with its own code so the dashboard can say what is missing (spec
 // 2026-10-08-03).
 var ErrIntegrationMisconfigured = errors.New("integration misconfigured")
 
-// ConfigError is a sender error caused by a missing integration setting.
-// Setting is the human name of what is missing ("API token").
+// ConfigError is a sender error caused by a missing or invalid integration
+// setting. Setting is the human name of what is missing or needs fixing
+// ("API token").
 type ConfigError struct {
 	msg     string
 	Setting string
