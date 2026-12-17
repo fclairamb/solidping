@@ -306,6 +306,18 @@ describe("isSafeReturnTo", () => {
     expect(isSafeReturnTo("/\\evil.com", BASE)).toBe(false);
   });
 
+  // The browser strips tabs and newlines before parsing, so "/<tab>/host"
+  // would leave for "//host" (spec 2026-12-17-01).
+  it.each([
+    ["a tab", `/\t/evil.com${BASE}/orgs/x`],
+    ["a newline", `/\n/evil.com${BASE}/orgs/x`],
+    ["a carriage return", `${BASE}/orgs/x\r`],
+    ["DEL", `${BASE}/orgs/x\u007f`],
+    ["a control character inside an org path", `${BASE}/orgs/te\tst/checks`],
+  ])("rejects a value carrying %s", (_label, value) => {
+    expect(isSafeReturnTo(value, BASE)).toBe(false);
+  });
+
   it("rejects an in-app path outside /orgs/", () => {
     expect(isSafeReturnTo(`${BASE}/no-org`, BASE)).toBe(false);
   });
