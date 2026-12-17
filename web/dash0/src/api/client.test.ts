@@ -8,6 +8,8 @@ import {
   getSessionEpoch,
   getToken,
   handleResponse,
+  redirectToTwoFactorEnrollment,
+  safeReturnTo,
   NetworkError,
   setLoggingOut,
   setSession,
@@ -592,5 +594,68 @@ describe("session epoch and stale-token 401s", () => {
 
     expect(getToken()).toBe("new-slug-token");
     expect(hrefSetter).not.toHaveBeenCalled();
+  });
+});
+
+// Spec 2026-12-17-01: the two-factor enrolment page sends the browser to
+// safeReturnTo(returnTo) as soon as it loads. The old guard only refused "//",
+// so "/\\host" and "/<tab>/host" (which the browser turns into "//host")
+// went through: an open redirect off a trusted SolidPing page.
+describe("safeReturnTo", () => {
+  const basepath = import.meta.env.VITE_BASE_URL || "";
+
+  it.each([
+    ["a backslash host", "/\\evil.example"],
+    ["a tab after the slash", "/\t/evil.example"],
+    ["a newline after the slash", "/\n/evil.example"],
+    ["a protocol-relative URL", "//evil.example"],
+    ["an absolute URL", "https://evil.example/x"],
+    ["a javascript: URL", "javascript:alert(1)"],
+    ["an empty string", ""],
+    ["null", null],
+    ["undefined", undefined],
+    ["an in-app path outside /orgs/", `${basepath}/login`],
+  ])("rejects %s", (_label, value) => {
+    expect(safeReturnTo(value)).toBeUndefined();
+  });
+
+  it("keeps an org path under the base path (positive control)", () => {
+    const value = `${basepath}/orgs/acme/checks?q=1`;
+    expect(safeReturnTo(value)).toBe(value);
+  });
+});
+
+describe("redirectToTwoFactorEnrollment", () => {
+  const basepath = import.meta.env.VITE_BASE_URL || "";
+
+  const stubWindow = (pathname: string, search = "") => {
+    const location = { pathname, search, href: "" };
+    (globalThis as { window?: unknown }).window = { location };
+
+    return location;
+  };
+
+  afterEach(() => {
+    delete (globalThis as { window?: unknown }).window;
+  });
+
+  it("drops a backslash returnTo carried by the login page", () => {
+    const location = stubWindow(`${basepath}/orgs/acme/login`, "?returnTo=%2F%5Cevil.example");
+
+    redirectToTwoFactorEnrollment("acme");
+
+    const url = new URL(location.href, "http://app.invalid");
+    expect(url.pathname).toBe(`${basepath}/orgs/acme/account/security`);
+    expect(url.searchParams.get("enroll")).toBe("required");
+    expect(url.searchParams.get("returnTo")).toBeNull();
+  });
+
+  it("keeps the page the member was on (positive control)", () => {
+    const location = stubWindow(`${basepath}/orgs/acme/checks`, "?q=1");
+
+    redirectToTwoFactorEnrollment("acme");
+
+    const url = new URL(location.href, "http://app.invalid");
+    expect(url.searchParams.get("returnTo")).toBe(`${basepath}/orgs/acme/checks?q=1`);
   });
 });
