@@ -76,6 +76,7 @@
     "type": "Тип",
     "target": "Цель",
     "status": "Статус",
+    "interval": "Интервал",
     "response": "Отклик"
   },
   "menu": {

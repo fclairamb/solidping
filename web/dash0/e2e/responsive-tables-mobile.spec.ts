@@ -74,6 +74,7 @@ test.describe("Checks list (mobile)", () => {
               enabled: true,
               checkGroupUid: null,
               status: "up",
+              period: "00:05:00",
               lastResult: { status: "up", durationMs: 42 },
               config: { url: `https://${LONG_CHECK_NAME}/` },
             },
@@ -105,9 +106,14 @@ test.describe("Checks list (mobile)", () => {
     const actionsButton = row.getByRole("button").last();
     await expect(actionsButton).toBeVisible();
 
+    // The interval is visible under the name (not as a column) on phones.
+    await expect(row.getByTestId("check-period-mobile")).toHaveText("· 5 minutes");
+    await expect(row.getByTestId("check-period")).toBeHidden();
+
     // Secondary columns are hidden below their breakpoint.
     await expect(page.getByRole("columnheader", { name: "Type", exact: true })).toBeHidden();
     await expect(page.getByRole("columnheader", { name: "Target", exact: true })).toBeHidden();
+    await expect(page.getByRole("columnheader", { name: "Interval", exact: true })).toBeHidden();
   });
 });
 
