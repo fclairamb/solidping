@@ -1336,7 +1336,7 @@ type ListChecksOptions struct {
 	// 2026-12-17-30); nil or false leaves them out.
 	Template *bool
 	Cursor   string
-	Limit  int
+	Limit    int
 	// Sort opts into an alternate ordering. "group" = group sort_order asc,
 	// ungrouped last, then created_at DESC / uid DESC within a bucket.
 	// "targetHost" = targetHost ascending, none-of-host/url/target last, then

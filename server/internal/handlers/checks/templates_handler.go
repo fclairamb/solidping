@@ -46,9 +46,7 @@ func (h *Handler) CreateCheckFromTemplate(writer http.ResponseWriter, req *http.
 	}
 
 	if body.Template == "" {
-		return h.WriteValidationError(writer, "Validation error", []base.ValidationErrorField{
-			{Name: fieldTemplate, Message: "Template is required, as <org>/<slug>"},
-		})
+		return h.writeTemplateValidation(writer, "Validation error", fieldTemplate, "Template is required, as <org>/<slug>")
 	}
 
 	check, err := h.svc.CreateCheckFromTemplate(req.Context(), orgSlug, &body)
@@ -67,33 +65,33 @@ func (h *Handler) CreateCheckFromTemplate(writer http.ResponseWriter, req *http.
 func (h *Handler) writeTemplateError(writer http.ResponseWriter, request *http.Request, err error) (bool, error) {
 	switch {
 	case errors.Is(err, ErrReservedTemplateLabel):
-		return true, h.WriteValidationError(writer, "Reserved label", []base.ValidationErrorField{
-			{Name: "labels." + reservedTemplateLabelOf(err), Message: err.Error()},
-		})
+		return true, h.writeTemplateValidation(writer, "Reserved label", "labels."+reservedTemplateLabelOf(err), err.Error())
 	case errors.Is(err, ErrTemplateCannotRun):
 		return true, h.WriteErrorErr(
 			writer, request, http.StatusConflict, base.ErrorCodeTemplateCannotRun, err.Error(), err)
 	case errors.Is(err, ErrAlreadyTemplate):
 		return true, h.WriteErrorErr(writer, request, http.StatusConflict, base.ErrorCodeConflict, err.Error(), err)
 	case errors.Is(err, ErrTemplateSecret):
-		return true, h.WriteValidationError(writer, "A template holds no secret", []base.ValidationErrorField{
-			{Name: "config", Message: err.Error()},
-		})
+		return true, h.writeTemplateValidation(writer, "A template holds no secret", "config", err.Error())
 	case errors.Is(err, ErrTemplateNotAllowed):
-		return true, h.WriteValidationError(writer, "Cannot save as a template", []base.ValidationErrorField{
-			{Name: "checkUid", Message: err.Error()},
-		})
+		return true, h.writeTemplateValidation(writer, "Cannot save as a template", "checkUid", err.Error())
 	case errors.Is(err, ErrTemplateNotFound):
 		return true, h.WriteErrorErr(writer, request, http.StatusNotFound, base.ErrorCodeNotFound, err.Error(), err)
 	case errors.Is(err, ErrTemplateRefInvalid):
-		return true, h.WriteValidationError(writer, "Invalid template", []base.ValidationErrorField{
-			{Name: fieldTemplate, Message: err.Error()},
-		})
+		return true, h.writeTemplateValidation(writer, "Invalid template", fieldTemplate, err.Error())
 	case errors.Is(err, ErrTemplateLinkNotAllowed):
-		return true, h.WriteValidationError(writer, "Invalid linked", []base.ValidationErrorField{
-			{Name: fieldLinked, Message: err.Error()},
-		})
+		return true, h.writeTemplateValidation(writer, "Invalid linked", fieldLinked, err.Error())
 	default:
 		return false, nil
 	}
+}
+
+// writeTemplateValidation answers a template rule's refusal: a 400
+// VALIDATION_ERROR naming the field (spec 2026-12-17-30).
+func (h *Handler) writeTemplateValidation(writer http.ResponseWriter, title, field, message string) error {
+	return h.WriteJSON(writer, http.StatusBadRequest, base.ValidationError{
+		Title:  title,
+		Code:   string(base.ErrorCodeValidationError),
+		Fields: []base.ValidationErrorField{{Name: field, Message: message}},
+	})
 }
