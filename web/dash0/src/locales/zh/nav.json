@@ -177,6 +177,8 @@
     "publicStatus": "公开状态",
     "administration": "管理"
   },
+  "groupExpand": "展开 {{group}}",
+  "groupCollapse": "折叠 {{group}}",
   "history": "历史",
   "notifications": "通知",
   "notification": "通知",

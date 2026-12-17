@@ -47,6 +47,10 @@ const KeyGitHubStar = "github-star"
 // (`{source, other, at}` or `{dismissed: true, at}`).
 const KeyAcquisition = "acquisition"
 
+// KeySidebarGroups is the user-global key keeping which sidebar groups the
+// user expanded or collapsed (`{<group>: <expanded>}`).
+const KeySidebarGroups = "sidebar.groups"
+
 // maxOrgRefLength bounds the organization reference in a key. An org slug is
 // at most 20 characters and a UID is 36; 64 leaves room without letting an
 // arbitrary string through.
@@ -98,7 +102,7 @@ func isOrgRefShape(s string) bool {
 
 // ResolveKey validates a client-supplied key and returns the storage key.
 //
-// v1 accepts `github-star` and `acquisition` (exact matches) and
+// v1 accepts `github-star`, `acquisition` and `sidebar.groups` (exact matches) and
 // `onboarding.<org>`, where `<org>` is an organization slug or UID. The
 // organization is resolved here and the stored key always names its UID, so
 // a later org rename does not orphan the preference while the dashboard keeps
@@ -113,7 +117,7 @@ func isOrgRefShape(s string) bool {
 // information. A key naming a foreign org only writes the caller's own
 // user-scoped row, which is capped and one-per-org.
 func (s *Service) ResolveKey(ctx context.Context, key string) (string, error) {
-	if key == KeyGitHubStar || key == KeyAcquisition {
+	if key == KeyGitHubStar || key == KeyAcquisition || key == KeySidebarGroups {
 		return key, nil
 	}
 

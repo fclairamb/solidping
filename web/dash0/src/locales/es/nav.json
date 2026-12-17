@@ -177,6 +177,8 @@
     "publicStatus": "Estado público",
     "administration": "Administración"
   },
+  "groupExpand": "Expandir {{group}}",
+  "groupCollapse": "Contraer {{group}}",
   "history": "Historial",
   "notifications": "Notificaciones",
   "notification": "Notificación",

@@ -95,6 +95,21 @@ func TestResolveKeyAcquisition(t *testing.T) {
 	}
 }
 
+func TestResolveKeyAcceptsSidebarGroups(t *testing.T) {
+	t.Parallel()
+
+	svc := NewService(nil)
+
+	got, err := svc.ResolveKey(t.Context(), "sidebar.groups")
+	require.NoError(t, err)
+	require.Equal(t, KeySidebarGroups, got)
+
+	for _, key := range []string{"sidebar.groups.x", "sidebar", "Sidebar.groups", "sidebar.group"} {
+		_, err := svc.ResolveKey(t.Context(), key)
+		require.ErrorIs(t, err, ErrInvalidKey, "key %q must be rejected", key)
+	}
+}
+
 // The size cap is a constant the handler enforces; pin it so a future edit
 // that loosens it is a deliberate, visible change rather than a typo.
 func TestMaxValueBytesStaysSmall(t *testing.T) {

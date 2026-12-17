@@ -177,6 +177,8 @@
     "publicStatus": "Публичный статус",
     "administration": "Администрирование"
   },
+  "groupExpand": "Развернуть {{group}}",
+  "groupCollapse": "Свернуть {{group}}",
   "history": "История",
   "notifications": "Уведомления",
   "notification": "Уведомление",
