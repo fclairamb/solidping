@@ -83,6 +83,7 @@ func Run(t *testing.T, svc db.Service) {
 		{"audit_retention", runAuditRetention},
 		{"bulk_results", runBulkResults},
 		{"label_counts_scoped_to_selection", runLabelCountsScopedToSelection},
+		{"status_filter_disabled", runStatusFilterDisabled},
 		{"access_review_batch_reads", runAccessReviewBatchReads},
 		{"agents", runAgents},
 		{"user_contacts", runUserContacts},

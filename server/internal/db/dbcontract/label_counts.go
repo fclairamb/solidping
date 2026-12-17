@@ -101,3 +101,55 @@ func runLabelCountsScopedToSelection(t *testing.T, fix *fixture) {
 	must.Empty(keys(&models.ListChecksFilter{Types: []string{"tcp"}}))
 	must.Equal(map[string]int{lblEnv: 1, lblTeam: 1}, keys(&models.ListChecksFilter{Query: "chk-a"}))
 }
+
+// runStatusFilterDisabled checks that the live status tokens only match
+// enabled checks, and that StatusDisabled matches paused checks whatever their
+// stored status.
+func runStatusFilterDisabled(t *testing.T, fix *fixture) {
+	t.Helper()
+
+	must := require.New(t)
+	ctx := t.Context()
+	svc := fix.svc
+
+	add := func(slug string, enabled bool) *models.Check {
+		check := models.NewCheck(fix.org.UID, slug, "http")
+		check.Status = models.CheckStatusDown
+		check.Enabled = enabled
+		must.NoError(svc.CreateCheck(ctx, check))
+
+		return check
+	}
+
+	live := add("sf-live", true)
+	paused := add("sf-paused", false)
+
+	has := func(filter *models.ListChecksFilter, uid string) bool {
+		filter.Internal = ptr("all")
+		items, _, err := svc.ListChecks(ctx, fix.org.UID, filter)
+		must.NoError(err)
+
+		for _, item := range items {
+			if item.UID == uid {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	down := []models.CheckStatus{models.CheckStatusDown}
+
+	must.True(has(&models.ListChecksFilter{Statuses: down}, live.UID))
+	must.False(has(&models.ListChecksFilter{Statuses: down}, paused.UID))
+
+	must.False(has(&models.ListChecksFilter{StatusDisabled: true}, live.UID))
+	must.True(has(&models.ListChecksFilter{StatusDisabled: true}, paused.UID))
+
+	both := &models.ListChecksFilter{Statuses: down, StatusDisabled: true}
+	must.True(has(both, live.UID))
+	must.True(has(&models.ListChecksFilter{Statuses: down, StatusDisabled: true}, paused.UID))
+
+	must.True(has(&models.ListChecksFilter{}, live.UID))
+	must.True(has(&models.ListChecksFilter{}, paused.UID))
+}

@@ -2318,8 +2318,10 @@ paths:
           in: query
           description: >-
             Filter by derived check status. Comma-separated tokens from
-            created, up, down, validating, degraded, warning and stale
-            (e.g. "down,stale"). `stale` ("No data") is a check whose newest
+            created, up, down, validating, degraded, warning, stale and
+            disabled (e.g. "down,stale"). The live tokens only match enabled
+            checks; `disabled` matches paused checks (`enabled = false`)
+            whatever their last status. Tokens are OR-ed. `stale` ("No data") is a check whose newest
             real result is older than max(3 × period, 5 min). An unknown token
             is a 400 validation error.
           schema:
