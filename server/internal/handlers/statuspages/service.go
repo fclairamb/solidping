@@ -298,6 +298,14 @@ func resolveSettingsUpdate(
 		next.Subscriptions = req.Settings.Subscriptions
 	}
 
+	if req.Settings != nil && req.Settings.RecentUpdatesSet {
+		next.RecentUpdates = req.Settings.RecentUpdates
+	}
+
+	if req.Settings != nil && req.Settings.PastIncidentsSet {
+		next.PastIncidents = req.Settings.PastIncidents
+	}
+
 	if err := validateAvailabilitySettings(next.Availability); err != nil {
 		return nil, err
 	}
@@ -837,6 +845,10 @@ type SettingsResponse struct {
 	// Subscriptions is on public payloads too: status0 reads it to decide
 	// whether to render the subscription widget.
 	Subscriptions *models.SubscriptionsSettings `json:"subscriptions,omitempty"`
+	// RecentUpdates and PastIncidents are on public payloads too: status0
+	// reads them to decide whether to render those blocks.
+	RecentUpdates *models.RecentUpdatesSettings `json:"recentUpdates,omitempty"`
+	PastIncidents *models.PastIncidentsSettings `json:"pastIncidents,omitempty"`
 }
 
 // AvailabilityThresholdsResponse carries the resolved (never-nil) effective
@@ -1130,6 +1142,12 @@ type SettingsInput struct {
 	// SubscriptionsSet has the same present/absent/null meaning.
 	Subscriptions    *models.SubscriptionsSettings `json:"subscriptions,omitempty"`
 	SubscriptionsSet bool                          `json:"-"`
+	// RecentUpdates and PastIncidents mirror those sections (issue #1593),
+	// with the same present/absent/null meaning.
+	RecentUpdates    *models.RecentUpdatesSettings `json:"recentUpdates,omitempty"`
+	RecentUpdatesSet bool                          `json:"-"`
+	PastIncidents    *models.PastIncidentsSettings `json:"pastIncidents,omitempty"`
+	PastIncidentsSet bool                          `json:"-"`
 }
 
 // CreateStatusPageRequest represents a request to create a status page.
@@ -1462,6 +1480,14 @@ func applyCreateSettings(page *models.StatusPage, req *CreateStatusPageRequest) 
 
 	if req.Settings.Subscriptions != nil {
 		page.Settings.Subscriptions = req.Settings.Subscriptions
+	}
+
+	if req.Settings.RecentUpdates != nil {
+		page.Settings.RecentUpdates = req.Settings.RecentUpdates
+	}
+
+	if req.Settings.PastIncidents != nil {
+		page.Settings.PastIncidents = req.Settings.PastIncidents
 	}
 }
 
@@ -3217,8 +3243,10 @@ func (s *Service) computeStatusPageView(
 
 	// The timeline is the slowest optional section after availability: only
 	// computed when asked for (absent `include` asks for it, with the full
-	// historyDays window; see ParseViewOptions).
-	if opts.Updates {
+	// historyDays window; see ParseViewOptions). The page's own
+	// recentUpdates.hidden setting is a hard ceiling: an explicit include cannot
+	// widen it, matching showAvailability/showResponseTime.
+	if opts.Updates && !page.Settings.HideRecentUpdates() {
 		response.RecentUpdates = s.loadRecentUpdates(ctx, org.UID, page, opts.UpdatesDays)
 	}
 
@@ -5418,7 +5446,12 @@ func convertPageToResponse(page *models.StatusPage) StatusPageResponse {
 // (nil) round-trips as nil, not as zero-valued numbers, so the admin UI can
 // tell "no override" from "override set to 0".
 func convertSettingsToResponse(settings models.StatusPageSettings) *SettingsResponse {
-	resp := &SettingsResponse{Theme: settings.Theme, Subscriptions: settings.Subscriptions}
+	resp := &SettingsResponse{
+		Theme:         settings.Theme,
+		Subscriptions: settings.Subscriptions,
+		RecentUpdates: settings.RecentUpdates,
+		PastIncidents: settings.PastIncidents,
+	}
 
 	if settings.Availability != nil {
 		resp.Availability = &AvailabilitySettingsResponse{

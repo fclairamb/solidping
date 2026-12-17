@@ -411,6 +411,46 @@ func TestStatusPageToolsHideSubscriptions(t *testing.T) {
 	r.ErrorContains(err, "invalid theme")
 }
 
+func TestStatusPageToolsHideHistorySections(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+	env := newCoverEnv(t)
+	ctx := t.Context()
+	h := env.handler
+	org := env.org.Slug
+
+	hiddenOf := func(page map[string]any, section string) any {
+		settings, ok := page["settings"].(map[string]any)
+		r.True(ok)
+		part, ok := settings[section].(map[string]any)
+		r.True(ok, "expected settings.%s", section)
+
+		return part["hidden"]
+	}
+
+	created := decodeResult(t, h.toolCreateStatusPage(ctx, org, map[string]any{
+		"name": "Quiet II", "slug": "quiet-ii",
+		propHideRecentUpdates: true,
+		propHidePastIncidents: true,
+	}))
+	r.Equal(true, hiddenOf(created, "recentUpdates"))
+	r.Equal(true, hiddenOf(created, "pastIncidents"))
+
+	upd := decodeResult(t, h.toolUpdateStatusPage(ctx, org, map[string]any{
+		propIdentifier:        "quiet-ii",
+		propHideRecentUpdates: false,
+		propHidePastIncidents: true,
+	}))
+	r.Nil(hiddenOf(upd, "recentUpdates"), "hidden=false is omitted on the wire")
+	r.Equal(true, hiddenOf(upd, "pastIncidents"))
+
+	input, err := applySettingsArgs(map[string]any{propHidePastIncidents: true})
+	r.NoError(err)
+	r.True(input.PastIncidentsSet)
+	r.True(input.PastIncidents.Hidden)
+	r.False(input.RecentUpdatesSet)
+}
+
 func TestStatusPageToolsThemeRoundTrip(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
