@@ -477,5 +477,66 @@
     "addedPart": "hat {{names}} hinzugefügt",
     "removedPart": "hat {{names}} entfernt",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Kommunizieren",
+    "description": "Die Prüfung, der Vorfall und seine Veröffentlichung auf der Statusseite sind drei getrennte Dinge. Jedes ändert sich für sich.",
+    "docsLink": "Wie Prüfungen, Vorfälle und Statusseiten zusammenhängen",
+    "check": {
+      "label": "Prüfung",
+      "hint": "Der Live-Status der Sonde. Er folgt der Prüfung, nicht den Personen.",
+      "up": "Erreichbar",
+      "down": "Ausgefallen",
+      "degraded": "Eingeschränkt",
+      "unknown": "Unbekannt"
+    },
+    "incident": {
+      "label": "Vorfall",
+      "hint": "Interne Verfolgung: wer Bescheid weiß und wer sich kümmert. Bestätigen ändert öffentlich nichts.",
+      "active": "Aktiv",
+      "acknowledged": "Bestätigt",
+      "snoozed": "Pausiert",
+      "resolved": "Gelöst"
+    },
+    "page": {
+      "label": "Statusseite",
+      "hint": "Was Ihre Kunden lesen, je Seite.",
+      "notPublished": "Nicht veröffentlicht"
+    },
+    "refreshEvery": "Die öffentliche Seite aktualisiert sich alle {{seconds}} s.",
+    "refreshOff": "Die öffentliche Seite aktualisiert sich nicht von selbst.",
+    "next": {
+      "publish": "Noch nicht öffentlich: veröffentlichen Sie ihn auf einer Statusseite.",
+      "postUpdate": "Posten Sie ein Update für Ihre Kunden.",
+      "resolvePublication": "Die Prüfung ist wieder erreichbar: lösen Sie die Veröffentlichung.",
+      "resolveIncident": "Die Veröffentlichung ist gelöst, der Vorfall aber noch aktiv: lösen Sie den Vorfall.",
+      "none": "Nichts mehr zu tun."
+    },
+    "postUpdate": "Update posten",
+    "openPublication": "Veröffentlichung öffnen",
+    "publishFirst": "Veröffentlichen Sie diesen Vorfall zuerst, um ein Update zu posten.",
+    "dialog": {
+      "title": "Update posten",
+      "description": "Wird im Verlauf der Veröffentlichung auf {{page}} unter dem Vorfall gepostet.",
+      "kind": "Status",
+      "body": "Nachricht (Markdown)",
+      "submit": "Update posten",
+      "failed": "Das Update konnte nicht gepostet werden."
+    },
+    "standalone": {
+      "title": "Eigenständige Hinweise",
+      "description": "Hinweise zu diesem Vorfall, die nicht Teil einer Veröffentlichung sind. Hier nur lesbar.",
+      "edit": "In Updates & Hinweise bearbeiten"
+    },
+    "resolve": {
+      "title": "Diesen Vorfall lösen?",
+      "alsoPublication": "Auch die Veröffentlichung auf {{page}} lösen",
+      "keepsDown": "Die Statusseite zeigt die Komponente weiter als ausgefallen, bis die Prüfung besteht; schlägt sie erneut fehl, wird dieser Vorfall wieder geöffnet.",
+      "confirm": "Lösen",
+      "publicationFailed": "Der Vorfall ist gelöst, aber das Lösen der Veröffentlichung auf {{page}} ist fehlgeschlagen."
+    },
+    "ackInternal": "Bestätigen ist intern: Ihre Statusseite bleibt unverändert.",
+    "alsoResolveIncident": "Auch Vorfall #{{number}} lösen",
+    "resolveIncidentFailed": "Die Veröffentlichung ist gelöst, aber das Lösen des Vorfalls ist fehlgeschlagen."
   }
 }

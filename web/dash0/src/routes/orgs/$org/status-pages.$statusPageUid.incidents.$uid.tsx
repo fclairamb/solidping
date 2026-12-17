@@ -8,10 +8,14 @@ import {
   useStatusPage,
   useUpdateIncidentPublication,
   useAppendPublicationUpdate,
+  useIncident,
+  useCheck,
+  useResolveIncident,
   type PublicationSeverity,
 } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -113,6 +117,22 @@ function PublicationEditorPage() {
   );
   const [updateImpacts, setUpdateImpacts] = useState<ImpactDraft>({});
   const pageComponents = usePageComponents(org, statusPageUid);
+  // The linked internal incident: resolving the publication offers to resolve
+  // it too, but never does it on its own.
+  const { data: linkedIncident } = useIncident(
+    org,
+    publication?.incidentUid ?? "",
+  );
+  const { data: linkedCheck } = useCheck(org, linkedIncident?.checkUid ?? "");
+  const resolveIncident = useResolveIncident(org);
+  // null = untouched: on when the check is up again, off while it still fails.
+  const [alsoResolveIncident, setAlsoResolveIncident] = useState<
+    boolean | null
+  >(null);
+  const checkIsUp = linkedCheck?.lastResult?.status === "up";
+  const offerResolveIncident =
+    updateKind === "resolved" && linkedIncident?.state === "active";
+  const alsoResolveIncidentChecked = alsoResolveIncident ?? checkIsUp;
 
   if (isLoading) {
     return (
@@ -420,6 +440,32 @@ function PublicationEditorPage() {
             </div>
           )}
 
+          {offerResolveIncident && (
+            <div
+              className="space-y-1 rounded-md border border-border p-3"
+              data-testid="publication-also-resolve-incident"
+            >
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="alsoResolveIncident"
+                  checked={alsoResolveIncidentChecked}
+                  onCheckedChange={(value) =>
+                    setAlsoResolveIncident(value === true)
+                  }
+                  data-testid="publication-also-resolve-incident-checkbox"
+                />
+                <Label htmlFor="alsoResolveIncident">
+                  {t("communicate.alsoResolveIncident", {
+                    number: linkedIncident?.number ?? "",
+                  })}
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("communicate.resolve.keepsDown")}
+              </p>
+            </div>
+          )}
+
           <Button
             type="button"
             disabled={
@@ -436,6 +482,16 @@ function PublicationEditorPage() {
                   : {}),
               });
               toast.success(t("publications.updatePosted"));
+              if (offerResolveIncident && alsoResolveIncidentChecked) {
+                try {
+                  await resolveIncident.mutateAsync({
+                    uid: linkedIncident!.uid ?? "",
+                  });
+                  toast.success(t("actions.resolved"));
+                } catch {
+                  toast.error(t("communicate.resolveIncidentFailed"));
+                }
+              }
               setUpdateBody("");
               setUpdateImpacts({});
             }}

@@ -477,5 +477,66 @@
     "addedPart": "adicionou {{names}}",
     "removedPart": "removeu {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Comunicar",
+    "description": "A verificação, o incidente e a sua publicação na página de estado são três coisas separadas. Cada uma muda por si.",
+    "docsLink": "Como se relacionam verificações, incidentes e páginas de estado",
+    "check": {
+      "label": "Verificação",
+      "hint": "O estado em direto da sonda. Segue a verificação, não as pessoas.",
+      "up": "Operacional",
+      "down": "Em baixo",
+      "degraded": "Degradado",
+      "unknown": "Desconhecido"
+    },
+    "incident": {
+      "label": "Incidente",
+      "hint": "Acompanhamento interno: quem sabe e quem está a tratar. Reconhecer não altera nada em público.",
+      "active": "Ativo",
+      "acknowledged": "Reconhecido",
+      "snoozed": "Adiado",
+      "resolved": "Resolvido"
+    },
+    "page": {
+      "label": "Página de estado",
+      "hint": "O que os seus clientes leem, por página.",
+      "notPublished": "Não publicado"
+    },
+    "refreshEvery": "A página pública é atualizada a cada {{seconds}} s.",
+    "refreshOff": "A página pública não se atualiza sozinha.",
+    "next": {
+      "publish": "Ainda não é público: publique-o numa página de estado.",
+      "postUpdate": "Publique uma atualização para os seus clientes.",
+      "resolvePublication": "A verificação voltou: resolva a publicação.",
+      "resolveIncident": "A publicação está resolvida, mas o incidente continua ativo: resolva o incidente.",
+      "none": "Nada mais a fazer."
+    },
+    "postUpdate": "Publicar uma atualização",
+    "openPublication": "Abrir a publicação",
+    "publishFirst": "Publique primeiro este incidente para publicar uma atualização.",
+    "dialog": {
+      "title": "Publicar uma atualização",
+      "description": "Publicada no histórico da publicação em {{page}}, sob o incidente.",
+      "kind": "Estado",
+      "body": "Mensagem (Markdown)",
+      "submit": "Publicar atualização",
+      "failed": "Não foi possível publicar a atualização."
+    },
+    "standalone": {
+      "title": "Avisos independentes",
+      "description": "Avisos associados a este incidente que não fazem parte de uma publicação. Só de leitura aqui.",
+      "edit": "Editar em Atualizações e avisos"
+    },
+    "resolve": {
+      "title": "Resolver este incidente?",
+      "alsoPublication": "Resolver também a publicação em {{page}}",
+      "keepsDown": "A página de estado continua a mostrar o componente como em baixo até a verificação passar; se voltar a falhar, este incidente é reaberto.",
+      "confirm": "Resolver",
+      "publicationFailed": "O incidente foi resolvido, mas a resolução da publicação em {{page}} falhou."
+    },
+    "ackInternal": "Reconhecer é interno: a sua página de estado não muda.",
+    "alsoResolveIncident": "Resolver também o incidente n.º {{number}}",
+    "resolveIncidentFailed": "A publicação foi resolvida, mas a resolução do incidente falhou."
   }
 }

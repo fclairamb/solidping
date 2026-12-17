@@ -60,10 +60,8 @@ function stateBadgeVariant(state: string) {
  * "Published on …" — which status pages this incident is visible on, and the
  * controls to publish it somewhere else or take it down.
  *
- * This is deliberately separate from the Status updates panel above it. A
- * status update is a loose note pinned to a page; a PUBLICATION is the public
- * incident object itself, with its own title, state and severity. Conflating
- * the two is what made automatic incidents invisible in the first place.
+ * Rendered under the Communicate block. A PUBLICATION is the public incident
+ * object itself, with its own title, state and severity — not a loose note.
  */
 export function IncidentPublicationsPanel({
   org,
