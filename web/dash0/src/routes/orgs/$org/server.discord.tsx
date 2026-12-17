@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { ApiError } from "@/api/client";
 import { DiscordSetupPanel } from "@/components/server/discord-setup-panel";
 import {
@@ -146,14 +147,17 @@ function DiscordSettingsPage() {
       <DiscordSetupPanel />
 
       <Card>
-        <CardHeader>
-          <CardTitle>{t("server:discord.bot.title", "Discord bot")}</CardTitle>
-          <CardDescription>
-            {t(
-              "server:discord.bot.description",
-              "The public key verifies Discord's signed interaction requests. The Gateway is a separate outgoing WebSocket that carries everything a human types at the bot.",
-            )}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("server:discord.bot.title", "Discord bot")}</CardTitle>
+            <CardDescription>
+              {t(
+                "server:discord.bot.description",
+                "The public key verifies Discord's signed interaction requests. The Gateway is a separate outgoing WebSocket that carries everything a human types at the bot.",
+              )}
+            </CardDescription>
+          </div>
+          <DocsLink href="/docs/configuration/notifications#discord" className="shrink-0" testId="server-discord-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">
