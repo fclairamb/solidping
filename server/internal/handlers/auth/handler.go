@@ -874,7 +874,7 @@ func (h *Handler) handleChangePasswordError(writer http.ResponseWriter, request 
 	switch {
 	case errors.Is(err, ErrReauthenticationRequired):
 		return h.WriteErrorErr(writer, request, http.StatusForbidden, base.ErrorCodeReauthenticationRequired,
-			"Sign in again to set a password", err)
+			"Sign in again to change your password", err)
 	case errors.Is(err, ErrInvalidCurrentPassword):
 		return h.WriteErrorErr(writer, request, http.StatusUnauthorized, base.ErrorCodeInvalidCurrentPassword,
 			"Current password is incorrect", err)

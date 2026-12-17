@@ -3563,6 +3563,8 @@ func (s *Service) resetChangePasswordCounter(ctx context.Context, userUID string
 //     A first password is a new sign-in factor, so the session must come
 //     from a sign-in within the last 10 minutes (ErrReauthenticationRequired
 //     otherwise, spec 2026-10-31-02).
+//   - A forced rotation (MustChangePassword) accepts an empty currentPassword
+//     from a sign-in within the same 10 minutes (spec 2026-12-17-01).
 //   - currentRefreshUID (the caller's own Claims.RefreshUID) is spared by the
 //     revocation sweep. Changing your password from the settings page must not
 //     bounce you to the login screen; every *other* session still dies.
@@ -3631,8 +3633,9 @@ func (s *Service) ChangePassword(
 }
 
 // checkPasswordChange applies the password rules of ChangePassword: the
-// current password (when the account has one), the minimum length, and "must
-// differ".
+// current password (when the account has one, see checkCurrentPassword), the
+// minimum length, and "must differ" (checked against the stored hash, so it
+// holds even when a forced rotation skipped the current password).
 func checkPasswordChange(ctx context.Context, user *models.User, req ChangePasswordRequest) error {
 	hasPassword := userHasPassword(user)
 
@@ -3645,10 +3648,8 @@ func checkPasswordChange(ctx context.Context, user *models.User, req ChangePassw
 	}
 
 	if hasPassword {
-		// Always run the verify — even for an empty currentPassword — so the
-		// "field missing" and "field wrong" cases cost the same time.
-		if !passwords.Verify(req.CurrentPassword, *user.PasswordHash) {
-			return ErrInvalidCurrentPassword
+		if err := checkCurrentPassword(ctx, user, req.CurrentPassword); err != nil {
+			return err
 		}
 	}
 
@@ -3662,6 +3663,27 @@ func checkPasswordChange(ctx context.Context, user *models.User, req ChangePassw
 	if hasPassword && passwords.Verify(req.NewPassword, *user.PasswordHash) {
 		return fmt.Errorf("%w: new password must be different from the current one",
 			ErrInvalidCredentials)
+	}
+
+	return nil
+}
+
+// checkCurrentPassword verifies the current password of an account that has
+// one. A forced rotation (MustChangePassword) may leave it empty when the
+// session comes from a primary sign-in within reauthSignInWindow: the user
+// proved the password seconds ago (spec 2026-12-17-01). A stale or unknown
+// sign-in answers ErrReauthenticationRequired so the screen can ask for it.
+// An impersonation session never qualifies: the admin behind it never proved
+// the target's password.
+func checkCurrentPassword(ctx context.Context, user *models.User, currentPassword string) error {
+	if currentPassword == "" && user.MustChangePassword && !callerIsImpersonation(ctx) {
+		return requireRecentSignIn(ctx)
+	}
+
+	// Always run the verify — even for an empty currentPassword — so the
+	// "field missing" and "field wrong" cases cost the same time.
+	if !passwords.Verify(currentPassword, *user.PasswordHash) {
+		return ErrInvalidCurrentPassword
 	}
 
 	return nil
