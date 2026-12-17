@@ -15,8 +15,8 @@
       "translatedHash": "sha256:56c67542fbf10372bc477590ef646cabee840e783a3a6d03b28edd64d41e77a0"
     },
     "configuration/authentication.md": {
-      "sourceHash": "sha256:b2a7036eab4754f8e4072410b88e253a07cc9b3634cc81904be561c4f036d30a",
-      "translatedHash": "sha256:05d35f3546284e048f4bdb443510bcd620c04f1dcb301cd1ad3e3e533190a3e1"
+      "sourceHash": "sha256:aceb8ce9fefadf6150e10b3f9d8cfda8432782aee59eeab26a6228589c4060aa",
+      "translatedHash": "sha256:f5932b73fcf8512a26fdc10de6b96f5eca91c78f31e19aa86c7e5dabc9a14f38"
     },
     "configuration/data-retention.md": {
       "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
@@ -35,8 +35,8 @@
       "translatedHash": "sha256:b8158fbfec78593189bdd23fdf32c84e5fc7854fa69bae969f80a7c5234f4938"
     },
     "configuration/index.md": {
-      "sourceHash": "sha256:36bf8c1cab19c2970f33a32728ff68bcfae0a515d31c7cba6dda9c8b68a85ed7",
-      "translatedHash": "sha256:a8dda5f8412193d66da4ce3e0e318b111fd3474cd92ff3af1570a01833726caa"
+      "sourceHash": "sha256:28ca5ec3f34f09716ff2eda0f6e0609213dab7146272a57ba9e4a9f192d602c3",
+      "translatedHash": "sha256:ec7570aac5e7ccd2cdc95530f3a7eef4b295765b0a63fbfe4e4f01d857c10616"
     },
     "configuration/notifications.md": {
       "sourceHash": "sha256:bc9700216d6ee75b5f4a081c53bbb394d2973a040168e491d15b95dec36347fe",
@@ -63,7 +63,7 @@
       "translatedHash": "sha256:6b585eb9398e834440748206a49b0ed4b5fb895222a8681999db964ae9fa195d"
     },
     "configuration/sms.md": {
-      "sourceHash": "sha256:bcb8983a7f746403e8239667c83fc578d1a1bee307ae0d5a81257af2a898b5ef",
+      "sourceHash": "sha256:f0d3a7dd68cb1df61f9cd41b862a95d111a9e073adb3385f0af82c376fd80a42",
       "translatedHash": "sha256:d8d4f7fd0c478ba8401e3d6d15a30796a6177899e04cadf283766733b931af2c"
     },
     "configuration/telegram.md": {
@@ -87,7 +87,7 @@
       "translatedHash": "sha256:c5aa9dfc05dcfee7b5bb5d9ca4955a022c7bcd7e628636899221b591b79a8345"
     },
     "features/account-data.md": {
-      "sourceHash": "sha256:15c59ce243fa31018ee032c2d2b5a93a1aa63eec0fad36a9ee7bc53c075842a1",
+      "sourceHash": "sha256:53821db0b25ed91c0bb43cb48ddea3421f3a40de9af6085e33ba92791b5eb24a",
       "translatedHash": "sha256:11b2a627d036d2ec20f1ba8c9596630c7df837079c1d2a783e4382ece0ae592e"
     },
     "features/ai-agent-a2a.md": {
@@ -123,7 +123,7 @@
       "translatedHash": "sha256:be16bacf6e7ee6a4f8e7dfc00c47c8ebb324c7495e1a04d92dc23e1a63019e97"
     },
     "features/check-types.md": {
-      "sourceHash": "sha256:5d27a82499eb9a41d8808c013091242cce6a703bf88e7237fa1a0d324397e4af",
+      "sourceHash": "sha256:a710635a3127224e8adc42bd5ad5366273f8576ac8131e289ecd0272146efe36",
       "translatedHash": "sha256:d30351ba49851b45df5ffc109fa1866ec952e41b53cdb88a5be62fbf5c36785f"
     },
     "features/config-as-code.md": {
