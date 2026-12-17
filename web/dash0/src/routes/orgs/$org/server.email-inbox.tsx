@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { secretInputVisible, shouldSendSecret } from "@/lib/secret-input";
 import { ApiError } from "@/api/client";
 import {
@@ -162,9 +163,12 @@ function EmailInboxPage() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle>{t("server:emailInbox.title")}</CardTitle>
-          <CardDescription>{t("server:emailInbox.description")}</CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div className="space-y-1.5">
+            <CardTitle>{t("server:emailInbox.title")}</CardTitle>
+            <CardDescription>{t("server:emailInbox.description")}</CardDescription>
+          </div>
+          <DocsLink href="/docs/features/check-types#email-reception-passive-inbox" className="shrink-0" testId="server-email-inbox-docs-link" />
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="space-y-4">

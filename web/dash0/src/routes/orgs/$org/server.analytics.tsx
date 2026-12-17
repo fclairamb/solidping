@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { ApiError } from "@/api/client";
 import {
   useSetSystemParameter,
@@ -156,9 +157,12 @@ function AnalyticsSettingsPage() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("server:analytics.title")}</CardTitle>
-        <CardDescription>{t("server:analytics.description")}</CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>{t("server:analytics.title")}</CardTitle>
+          <CardDescription>{t("server:analytics.description")}</CardDescription>
+        </div>
+        <DocsLink href="/docs/configuration/analytics" className="shrink-0" testId="server-analytics-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">

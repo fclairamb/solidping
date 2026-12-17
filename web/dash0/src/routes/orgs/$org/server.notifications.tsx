@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DocsLink } from "@/components/shared/docs-link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -146,11 +147,14 @@ function OperatorNotificationsPage() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("server:notifications.title")}</CardTitle>
-        <CardDescription>
-          {t("server:notifications.description")}
-        </CardDescription>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>{t("server:notifications.title")}</CardTitle>
+          <CardDescription>
+            {t("server:notifications.description")}
+          </CardDescription>
+        </div>
+        <DocsLink href="/docs/configuration/operator-notifications" className="shrink-0" testId="server-notifications-docs-link" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSave} className="space-y-6">
