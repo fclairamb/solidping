@@ -109,16 +109,17 @@ func parseSelectionFilter(query url.Values) (*models.ListChecksFilter, error) {
 	}
 
 	if statusParam := query.Get("status"); statusParam != "" {
-		statuses, err := checks.ParseStatusFilter(statusParam)
+		statuses, disabled, err := checks.ParseStatusFilter(statusParam)
 		if err != nil {
 			return nil, err
 		}
 
 		filter.Statuses = statuses
+		filter.StatusDisabled = disabled
 	}
 
 	if len(filter.Labels) == 0 && len(filter.Types) == 0 && filter.Query == "" &&
-		filter.CheckGroupUID == nil && filter.Internal == nil && len(filter.Statuses) == 0 {
+		filter.CheckGroupUID == nil && filter.Internal == nil && len(filter.Statuses) == 0 && !filter.StatusDisabled {
 		return nil, nil //nolint:nilnil // nil filter means "no selection"
 	}
 

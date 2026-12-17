@@ -43,6 +43,7 @@
     "down": "故障",
     "warning": "警告",
     "stale": "无数据",
+    "disabled": "已禁用",
     "created": "待运行",
     "degraded": "降级",
     "abandoned": "已放弃",
