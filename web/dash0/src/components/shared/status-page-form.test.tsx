@@ -74,3 +74,86 @@ describe("StatusPageForm submit errors", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 });
+
+describe("StatusPageForm visibility switches (issue #1593)", () => {
+  type Submitted = {
+    settings?: {
+      subscriptions?: { hidden?: boolean };
+      recentUpdates?: { hidden?: boolean };
+      pastIncidents?: { hidden?: boolean };
+    };
+  };
+
+  it("defaults both switches to shown and sends nothing on create", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StatusPageForm
+        mode="create"
+        isPending={false}
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+
+    expect(screen.getByTestId("show-recent-updates-switch").getAttribute("data-state")).toBe("checked");
+    expect(screen.getByTestId("show-past-incidents-switch").getAttribute("data-state")).toBe("checked");
+
+    fireEvent.submit(screen.getByTestId("status-page-slug-input").closest("form")!);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect((onSubmit.mock.calls[0]?.[0] as Submitted).settings).toBeUndefined();
+  });
+
+  it("sends only the hidden sections on create", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StatusPageForm
+        mode="create"
+        isPending={false}
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("show-past-incidents-switch"));
+    fireEvent.submit(screen.getByTestId("status-page-slug-input").closest("form")!);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const settings = (onSubmit.mock.calls[0]?.[0] as Submitted).settings;
+    expect(settings).toEqual({ pastIncidents: { hidden: true } });
+  });
+
+  it("initializes hidden sections from the page and round-trips them on edit", async () => {
+    const hiddenPage = {
+      ...page,
+      settings: {
+        recentUpdates: { hidden: true },
+        pastIncidents: { hidden: true },
+      },
+    } as unknown as StatusPage;
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <StatusPageForm
+        mode="edit"
+        initialData={hiddenPage}
+        isPending={false}
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+
+    const recent = screen.getByTestId("show-recent-updates-switch");
+    const past = screen.getByTestId("show-past-incidents-switch");
+    expect(recent.getAttribute("data-state")).toBe("unchecked");
+    expect(past.getAttribute("data-state")).toBe("unchecked");
+
+    // Show recent updates again; keep past incidents hidden.
+    fireEvent.click(recent);
+    fireEvent.submit(screen.getByTestId("status-page-slug-input").closest("form")!);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const settings = (onSubmit.mock.calls[0]?.[0] as Submitted).settings;
+    expect(settings?.recentUpdates).toEqual({ hidden: false });
+    expect(settings?.pastIncidents).toEqual({ hidden: true });
+    expect(settings?.subscriptions).toEqual({ hidden: false });
+  });
+});

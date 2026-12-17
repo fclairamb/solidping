@@ -43,6 +43,45 @@ type StatusPageSettings struct {
 	// (email double opt-in + RSS/Atom link, spec 2026-12-05-01). Read only
 	// while rendering, like Theme.
 	Subscriptions *SubscriptionsSettings `json:"subscriptions,omitempty"`
+	// RecentUpdates controls the public page's Recent updates timeline
+	// (including its "Show older updates" control, issue #1593). Read only
+	// while rendering, like Subscriptions.
+	RecentUpdates *RecentUpdatesSettings `json:"recentUpdates,omitempty"`
+	// PastIncidents controls the public page's collapsed "Show past
+	// incidents" history section (issue #1593). Read only while rendering.
+	PastIncidents *PastIncidentsSettings `json:"pastIncidents,omitempty"`
+}
+
+// RecentUpdatesSettings is the recent-updates timeline section of a status
+// page. A nil section, like a false Hidden, keeps the timeline on: every page
+// shows it unless its owner opts out.
+type RecentUpdatesSettings struct {
+	// Hidden removes the Recent updates timeline (and its "Show older
+	// updates" button) from the public page and stops it being fetched for the
+	// public payload. It only hides the on-page timeline: RSS/Atom feeds and
+	// subscriber digests keep delivering updates.
+	Hidden bool `json:"hidden,omitempty"`
+}
+
+// PastIncidentsSettings is the past-incidents history section of a status
+// page. A nil section, like a false Hidden, keeps it on.
+type PastIncidentsSettings struct {
+	// Hidden removes the collapsed "Show past incidents" section from the
+	// public page. It only hides that section: the public incidents endpoint,
+	// feeds and TV-mode resolved tiles keep answering.
+	Hidden bool `json:"hidden,omitempty"`
+}
+
+// HideRecentUpdates reports whether the page hides its Recent updates
+// timeline (false when the section is absent or Hidden is false).
+func (s StatusPageSettings) HideRecentUpdates() bool {
+	return s.RecentUpdates != nil && s.RecentUpdates.Hidden
+}
+
+// HidePastIncidents reports whether the page hides its past-incidents history
+// section (false when the section is absent or Hidden is false).
+func (s StatusPageSettings) HidePastIncidents() bool {
+	return s.PastIncidents != nil && s.PastIncidents.Hidden
 }
 
 // SubscriptionsSettings is the subscription section of a status page. A nil

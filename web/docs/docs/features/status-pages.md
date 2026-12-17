@@ -368,6 +368,8 @@ Status pages are managed per organization from the dashboard (**Settings → Sta
 | Default | Mark one page as the org's default |
 | Show Availability | Display overall and per-day uptime percentages |
 | Show Response Time | Display per-check response-time history |
+| Show Recent Updates | Display the Recent updates timeline (and its Show older updates control) on the public page |
+| Show Past Incidents | Let visitors expand the past-incident history on the public page |
 | History Days | Size of the lookback window (default 90 days) |
 | Exclude planned maintenance | Leave probes run during an active maintenance window out of the bars and the uptime percentages (on by default, see below) |
 | Language | Locale used for date formatting on the public page |
@@ -1157,6 +1159,24 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/js
 
 This only hides the widget: existing subscribers keep receiving updates and the
 feeds keep answering. `"subscriptions": null` shows it again.
+
+The **Show Recent Updates** and **Show Past Incidents** display switches hide two
+other blocks on the public page. Through the API they live in the same `settings`
+object:
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"settings":{"recentUpdates":{"hidden":true},"pastIncidents":{"hidden":true}}}' \
+  http://localhost:4000/api/v1/orgs/default/status-pages/public
+```
+
+`recentUpdates.hidden` hides the on-page timeline (and its **Show older updates**
+control; the timeline is also omitted from the public payload even when `updates`
+is included). RSS/Atom feeds and subscriber digests keep delivering updates.
+`pastIncidents.hidden` hides only the collapsed **Show past incidents** section:
+the public incidents endpoint, feeds and TV mode's resolved tiles keep answering.
+Active incidents and scheduled maintenance are unaffected. `null` resets either
+section to the default (shown).
 
 ### Webhook and Slack — you set these up
 

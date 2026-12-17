@@ -391,6 +391,29 @@ test.describe("TV mode — the recently-resolved strip", () => {
     await expect(card).toContainText("lasted 8m");
   });
 
+  test("keeps resolved tiles when the page hides pastIncidents", async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    await mock(
+      page,
+      {
+        overallStatus: "operational",
+        settings: { pastIncidents: { hidden: true }, recentUpdates: { hidden: true } },
+      },
+      [
+        {
+          uid: "r1",
+          title: "Hidden history incident",
+          state: "resolved",
+          startedAt: "2026-08-30T09:00:00Z",
+          resolvedAt: "2026-08-30T09:08:00Z",
+        },
+      ],
+    );
+
+    await page.goto(`${BASE}${STATUS_BASE}/${ORG}/${SLUG}/tv`);
+    await expect(page.getByTestId("tv-resolved-incident")).toHaveCount(1);
+  });
+
   test("a multi-day-old incident still reads in days", async ({ page }) => {
     await page.clock.install({ time: NOW });
     await mock(page, { overallStatus: "operational" }, [

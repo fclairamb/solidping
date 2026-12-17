@@ -29,7 +29,9 @@ import {
 import type {
   AvailabilitySettings,
   StatusPage,
+  StatusPagePastIncidentsSettings,
   StatusPagePeriod,
+  StatusPageRecentUpdatesSettings,
   StatusPageSubscriptionsSettings,
   StatusPageVisibility,
 } from "@/api/hooks";
@@ -65,6 +67,8 @@ interface StatusPageFormData {
   settings?: {
     availability?: AvailabilitySettings | null;
     subscriptions?: StatusPageSubscriptionsSettings;
+    recentUpdates?: StatusPageRecentUpdatesSettings;
+    pastIncidents?: StatusPagePastIncidentsSettings;
   };
   // Checks attached to the page's default section, in submit order. Only
   // ever populated (and only ever sent) in create mode — editing a page's
@@ -147,6 +151,12 @@ export function StatusPageForm({
   const [showSubscriptions, setShowSubscriptions] = useState(
     !initialData?.settings?.subscriptions?.hidden
   );
+  const [showRecentUpdates, setShowRecentUpdates] = useState(
+    !initialData?.settings?.recentUpdates?.hidden
+  );
+  const [showPastIncidents, setShowPastIncidents] = useState(
+    !initialData?.settings?.pastIncidents?.hidden
+  );
   const [historyPeriod, setHistoryPeriod] = useState<StatusPagePeriod>(
     initialData?.historyPeriod ?? "90d"
   );
@@ -218,10 +228,16 @@ export function StatusPageForm({
     e.preventDefault();
 
     const subscriptions = { hidden: !showSubscriptions };
+    const recentUpdates = { hidden: !showRecentUpdates };
+    const pastIncidents = { hidden: !showPastIncidents };
+    const anyVisibilityHidden =
+      !showSubscriptions || !showRecentUpdates || !showPastIncidents;
     const settings =
       mode === "edit"
         ? {
             subscriptions,
+            recentUpdates,
+            pastIncidents,
             availability:
               thresholdUpInput.trim() === "" &&
               thresholdDegradedInput.trim() === "" &&
@@ -237,9 +253,13 @@ export function StatusPageForm({
                     excludeMaintenance: excludeMaintenance ? undefined : false,
                   },
           }
-        : showSubscriptions
-          ? undefined
-          : { subscriptions };
+        : anyVisibilityHidden
+          ? {
+              ...(showSubscriptions ? {} : { subscriptions }),
+              ...(showRecentUpdates ? {} : { recentUpdates }),
+              ...(showPastIncidents ? {} : { pastIncidents }),
+            }
+          : undefined;
 
     setSlugError(undefined);
     try {
@@ -621,6 +641,36 @@ export function StatusPageForm({
               data-testid="show-subscriptions-switch"
               checked={showSubscriptions}
               onCheckedChange={setShowSubscriptions}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="show-recent-updates">{t("form.showRecentUpdates")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("form.showRecentUpdatesHint")}
+              </p>
+            </div>
+            <Switch
+              id="show-recent-updates"
+              data-testid="show-recent-updates-switch"
+              checked={showRecentUpdates}
+              onCheckedChange={setShowRecentUpdates}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="show-past-incidents">{t("form.showPastIncidents")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("form.showPastIncidentsHint")}
+              </p>
+            </div>
+            <Switch
+              id="show-past-incidents"
+              data-testid="show-past-incidents-switch"
+              checked={showPastIncidents}
+              onCheckedChange={setShowPastIncidents}
             />
           </div>
 
