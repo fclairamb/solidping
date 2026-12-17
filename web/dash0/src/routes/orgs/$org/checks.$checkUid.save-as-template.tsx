@@ -135,11 +135,11 @@ function SaveAsTemplatePage() {
               </p>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" asChild data-testid="save-as-template-cancel">
+              <Button variant="outline" asChild>
                 <Link
                   to="/orgs/$org/checks/$checkUid"
                   params={{ org, checkUid }}
-                  data-testid="save-as-template-cancel-link"
+                  data-testid="save-as-template-cancel"
                 >
                   {t("common:cancel")}
                 </Link>

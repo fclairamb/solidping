@@ -101,12 +101,12 @@ export function CheckTemplatePanel({ org, check }: { org: string; check: Check }
             </p>
           )}
         </div>
-        <Button asChild className="shrink-0" data-testid="check-template-create-from">
+        <Button asChild className="shrink-0">
           <Link
             to="/orgs/$org/checks/new"
             params={{ org }}
             search={newCheckFromTemplateSearch(address)}
-            data-testid="check-template-create-from-link"
+            data-testid="check-template-create-from"
           >
             <Plus className="mr-2 h-4 w-4" />
             {t("templates.createFrom")}

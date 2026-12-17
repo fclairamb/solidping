@@ -87,6 +87,7 @@ import { SloCoverageChip } from "@/components/slos/slo-coverage-chip";
 import { ResetHistoryDialog } from "@/components/checks/reset-history-dialog";
 import { PublishOnStatusPageDialog } from "@/components/checks/publish-on-status-page-dialog";
 import { RunNowButton } from "@/components/checks/run-now-button";
+import { TemplateBadge } from "@/components/checks/templates";
 
 /**
  * The check detail page's header: name, status and type badges, the meta line
@@ -325,7 +326,9 @@ export function CheckDetailHeader({
             >
               {checkDisplayName}
             </h1>
-            {isPausedSample(check) ? (
+            {isTemplate ? (
+              <TemplateBadge className="shrink-0" />
+            ) : isPausedSample(check) ? (
               <CouldNotRunBadge />
             ) : check.enabled === false ? (
               <Badge
@@ -341,7 +344,7 @@ export function CheckDetailHeader({
             <CheckTypeBadge type={check.type} withIcon className="shrink-0" />
             {check.sample && <SampleBadge />}
             {check.uid && <SloCoverageChip org={org} checkUid={check.uid} />}
-            {isPendingFirstRun && (
+            {isPendingFirstRun && !isTemplate && (
               <Badge
                 variant="outline"
                 className="hidden shrink-0 gap-1 text-muted-foreground sm:inline-flex"
