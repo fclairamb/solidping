@@ -209,3 +209,42 @@ func deref(value *string) string {
 
 	return *value
 }
+
+// templateHashInput is what a template owns (spec 2026-12-17-30): its type,
+// its secret-free config and its period. Name, slug, description, labels,
+// regions, group and enabled belong to each check made from it.
+type templateHashInput struct {
+	Type   string         `json:"type"`
+	Config map[string]any `json:"config"`
+	Period string         `json:"period"`
+}
+
+// TemplateHash returns the hex SHA-256 of the canonical JSON of the
+// snapshot's {type, config, period}. The config is normalized through a JSON
+// round trip, so the same template parsed from JSON or YAML, or reformatted,
+// hashes the same.
+func TemplateHash(snap *Snapshot) (string, error) {
+	config := snap.Config
+	if config == nil {
+		config = map[string]any{}
+	}
+
+	encodedConfig, err := json.Marshal(config)
+	if err != nil {
+		return "", fmt.Errorf("encoding template config: %w", err)
+	}
+
+	normalized := map[string]any{}
+	if err := json.Unmarshal(encodedConfig, &normalized); err != nil {
+		return "", fmt.Errorf("decoding template config: %w", err)
+	}
+
+	encoded, err := json.Marshal(templateHashInput{Type: snap.Type, Config: normalized, Period: snap.Period})
+	if err != nil {
+		return "", fmt.Errorf("encoding template: %w", err)
+	}
+
+	sum := sha256.Sum256(encoded)
+
+	return hex.EncodeToString(sum[:]), nil
+}

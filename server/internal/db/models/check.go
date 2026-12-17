@@ -940,8 +940,11 @@ type ListChecksFilter struct {
 	Statuses      []CheckStatus     // optional filter by current status (up/down/etc.)
 	// StatusDisabled adds disabled checks (enabled = FALSE, whatever their stored
 	// status) to the status filter; the live statuses only match enabled checks.
-	StatusDisabled  bool
-	Sample          *bool      // optional: true = samples only (sample_state set), false = no sample
+	StatusDisabled bool
+	Sample         *bool // optional: true = samples only (sample_state set), false = no sample
+	// Template: true = templates only, false = no template. nil leaves
+	// templates out too, unless Internal is "all" (spec 2026-12-17-30).
+	Template        *bool
 	Limit           int        // max results to return (0 = no limit)
 	CursorCreatedAt *time.Time // cursor: created_at of last item from previous page
 	CursorUID       *string    // cursor: uid of last item from previous page

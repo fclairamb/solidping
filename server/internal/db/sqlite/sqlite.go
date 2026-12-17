@@ -2407,6 +2407,15 @@ func applyChecksFilter(
 		}
 	}
 
+	// Templates (spec 2026-12-17-30): left out unless asked for. Internal
+	// "all" is the "every row" sentinel of system callers, which keep them.
+	switch {
+	case filter.Template != nil && *filter.Template:
+		query = query.Where("uid IN (" + db.TemplateCheckUIDsSQL + ")")
+	case filter.Template != nil || internalVal != "all":
+		query = query.Where(db.NotTemplateCheckSQL("uid"))
+	}
+
 	return query
 }
 
@@ -7528,6 +7537,7 @@ func (s *Service) GetCheckStatusCounts(
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
 		Where("internal = ?", false).
+		Where(db.NotTemplateCheckSQL("uid")).
 		GroupExpr("status, enabled").
 		Scan(ctx, &rows)
 	if err != nil {
@@ -8565,6 +8575,7 @@ func (s *Service) ListOrgCheckRates(ctx context.Context, orgUID string) ([]model
 		Where("organization_uid = ?", orgUID).
 		Where("deleted_at IS NULL").
 		Where("internal = ?", false).
+		Where(db.NotTemplateCheckSQL("uid")).
 		Scan(ctx, &rates)
 	if err != nil {
 		return nil, fmt.Errorf("list org check rates: %w", err)

@@ -104,3 +104,39 @@ func ValidateLabels(labels map[string]string) error {
 func IsLabelValidationError(err error) bool {
 	return errors.Is(err, ErrLabelKeyInvalid) || errors.Is(err, ErrLabelValueInvalid)
 }
+
+// Reserved label keys of check templates (spec 2026-12-17-30). Only the
+// template endpoints write them, through one internal helper: every other
+// path that takes labels from a caller refuses a change to one of them.
+const (
+	// TemplateLabelKey marks a check as a template. Its value is the
+	// template's visibility.
+	TemplateLabelKey = "solidping-template"
+	// TemplateLinkedLabelKey is set on a check kept in sync with a template;
+	// its value is the template reference `<org>/<slug>`.
+	TemplateLinkedLabelKey = "solidping-template-linked"
+	// TemplateSourceLabelKey is set on a copy of a template (never resynced).
+	TemplateSourceLabelKey = "solidping-template-source"
+	// TemplateHashLabelKey holds the TemplateHash of the template a check was
+	// created from.
+	TemplateHashLabelKey = "solidping-template-hash"
+	// TemplateVisibilityPrivate is the visibility of a template readable by
+	// the members of its organization only.
+	TemplateVisibilityPrivate = "private"
+)
+
+// ReservedTemplateLabelKeys lists the reserved template label keys.
+func ReservedTemplateLabelKeys() []string {
+	return []string{TemplateLabelKey, TemplateLinkedLabelKey, TemplateSourceLabelKey, TemplateHashLabelKey}
+}
+
+// IsReservedTemplateLabelKey reports whether key is one of the reserved
+// template label keys.
+func IsReservedTemplateLabelKey(key string) bool {
+	switch key {
+	case TemplateLabelKey, TemplateLinkedLabelKey, TemplateSourceLabelKey, TemplateHashLabelKey:
+		return true
+	default:
+		return false
+	}
+}
