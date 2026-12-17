@@ -10382,6 +10382,34 @@ export function useUpdateIncidentPublication(
   });
 }
 
+/**
+ * Resolves publications by hand, whatever their page — the incident page's
+ * "Also resolve the publication" option. A plain state change: no update text.
+ */
+export function useResolveIncidentPublication(org: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      statusPageUid,
+      uid,
+    }: {
+      statusPageUid: string;
+      uid: string;
+    }) =>
+      apiFetch<IncidentPublication>(
+        `/api/v1/orgs/${org}/status-pages/${statusPageUid}/incidents/${uid}`,
+        { method: "PATCH", body: JSON.stringify({ state: "resolved" }) },
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["incidentPublications", org] });
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublicationsForIncident", org],
+      });
+    },
+  });
+}
+
 export interface AppendPublicationUpdateRequest {
   kind: string;
   title?: string;
@@ -10414,6 +10442,9 @@ export function useAppendPublicationUpdate(
       });
       queryClient.invalidateQueries({
         queryKey: ["incidentPublications", org, statusPageUid],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["incidentPublicationsForIncident", org],
       });
     },
   });

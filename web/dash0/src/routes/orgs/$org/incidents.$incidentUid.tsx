@@ -13,11 +13,8 @@ import {
   ExternalLink,
   Loader2,
   MessageSquare,
-  Pencil,
-  Plus,
   RefreshCw,
   Terminal,
-  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PostmortemPanel } from "@/components/incidents/postmortem-panel";
@@ -33,11 +30,9 @@ import {
   useResolveIncident,
   useEvents,
   useIncidentNotifications,
-  useStatusUpdates,
   useStatusPages,
-  useCreateStatusUpdate,
-  useUpdateStatusUpdate,
-  useDeleteStatusUpdate,
+  useIncidentPublicationsForIncident,
+  useResolveIncidentPublication,
   useMembers,
   useAddComment,
   type Event,
@@ -45,8 +40,6 @@ import {
   type IncidentResultSnapshot,
   type IncidentAttachment,
   type IncidentFailureResponse,
-  type StatusUpdate,
-  type CreateStatusUpdateRequest,
 } from "@/api/hooks";
 import {
   EventTypeBadge,
@@ -60,37 +53,13 @@ import { useLiveSubscription } from "@/contexts/LiveEventsContext";
 import { SnoozeDialog } from "@/components/incidents/snooze-dialog";
 import { IncidentCovers } from "@/components/incidents/incident-covers";
 import { useAuth } from "@/contexts/AuthContext";
-import { IncidentPublicationsPanel } from "@/components/incidents/incident-publications-panel";
+import { isInFuture } from "@/lib/incident-communication";
+import { ResolveIncidentDialog } from "@/components/incidents/resolve-incident-dialog";
+import { IncidentCommunicateBlock } from "@/components/incidents/incident-communicate-block";
 import { IncidentTracerouteCard } from "@/components/incidents/traceroute-card";
 import { ScreenshotImageLink } from "@/components/shared/screenshot-image";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Trans } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -119,10 +88,7 @@ import { CommentBody } from "@/components/shared/comment-body";
 import { QueryErrorView } from "@/components/shared/error-views";
 import { notificationStatusVariant, sourceLabel } from "@/lib/notifications";
 import { channelTypeLabel } from "@/lib/channel-labels";
-import { cn } from "@/lib/utils";
-import { statusUpdateKindTone } from "@/lib/status-update-kind";
 import { localizeGenerated } from "@/lib/localized-text";
-import { toDatetimeLocalValue } from "@/lib/datetime-local-input";
 
 export const Route = createFileRoute("/orgs/$org/incidents/$incidentUid")({
   component: IncidentDetailPage,
@@ -271,379 +237,6 @@ function TimelineItem({
         ) : null}
       </div>
     </div>
-  );
-}
-
-// --- Status Updates Panel ---
-
-// Labels come from statusUpdates:kinds.<value>, as in the status-update form.
-const STATUS_UPDATE_KINDS = [
-  "investigating",
-  "identified",
-  "monitoring",
-  "resolved",
-  "maintenance",
-  "info",
-];
-
-function KindBadgeInline({ kind }: { kind: string }) {
-  const { t } = useTranslation("statusUpdates");
-  return (
-    <Badge
-      variant="outline"
-      className={cn("font-medium capitalize", statusUpdateKindTone(kind))}
-    >
-      {t(`kinds.${kind}`, { defaultValue: kind })}
-    </Badge>
-  );
-}
-
-interface IncidentStatusUpdateDialogProps {
-  org: string;
-  open: boolean;
-  onClose: () => void;
-  incidentUid: string;
-  editTarget?: StatusUpdate;
-}
-
-function IncidentStatusUpdateDialog({
-  org,
-  open,
-  onClose,
-  incidentUid,
-  editTarget,
-}: IncidentStatusUpdateDialogProps) {
-  const { t } = useTranslation("incidents");
-  const { data: pages } = useStatusPages(org);
-  const createMutation = useCreateStatusUpdate(org);
-  const updateMutation = useUpdateStatusUpdate(org, editTarget?.uid ?? "");
-
-  const defaultPageUid =
-    pages?.find((p) => p.isDefault)?.uid ?? pages?.[0]?.uid ?? "";
-
-  const [form, setForm] = useState<{
-    statusPageUid: string;
-    kind: string;
-    title: string;
-    bodyMarkdown: string;
-    linkUrl: string;
-    publishedAt: string;
-  }>({
-    statusPageUid: editTarget?.statusPageUid ?? defaultPageUid,
-    kind: editTarget?.kind ?? "investigating",
-    title: editTarget?.title ?? "",
-    bodyMarkdown: editTarget?.bodyMarkdown ?? "",
-    linkUrl: editTarget?.linkUrl ?? "",
-    publishedAt: editTarget
-      ? toDatetimeLocalValue(editTarget.publishedAt)
-      : toDatetimeLocalValue(),
-  });
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      if (editTarget) {
-        await updateMutation.mutateAsync({
-          kind: form.kind,
-          title: form.title,
-          bodyMarkdown: form.bodyMarkdown,
-          linkUrl: form.linkUrl || undefined,
-          publishedAt: form.publishedAt
-            ? new Date(form.publishedAt).toISOString()
-            : undefined,
-        });
-        toast.success(t("statusUpdatesCard.dialog.saved"));
-      } else {
-        const req: CreateStatusUpdateRequest = {
-          statusPageUid: form.statusPageUid,
-          incidentUid,
-          kind: form.kind,
-          title: form.title,
-          bodyMarkdown: form.bodyMarkdown,
-          linkUrl: form.linkUrl || undefined,
-          publishedAt: form.publishedAt
-            ? new Date(form.publishedAt).toISOString()
-            : undefined,
-        };
-        await createMutation.mutateAsync(req);
-        toast.success(t("statusUpdatesCard.dialog.added"));
-      }
-      onClose();
-    } catch {
-      toast.error(t("statusUpdatesCard.dialog.saveFailed"));
-    }
-  };
-
-  const isLoading = createMutation.isPending || updateMutation.isPending;
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {editTarget
-              ? t("statusUpdatesCard.dialog.editTitle")
-              : t("statusUpdatesCard.dialog.addTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("statusUpdatesCard.dialog.linkedDescription")}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!editTarget && (
-            <div className="space-y-1">
-              <Label htmlFor="su-page">{t("statusUpdatesCard.dialog.statusPageLabel")}</Label>
-              <Select
-                value={form.statusPageUid}
-                onValueChange={(v) =>
-                  setForm((f) => ({ ...f, statusPageUid: v }))
-                }
-              >
-                <SelectTrigger id="su-page">
-                  <SelectValue placeholder={t("statusUpdatesCard.selectStatusPage")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {(pages ?? []).map((p) => (
-                    <SelectItem key={p.uid} value={p.uid}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <div className="space-y-1">
-            <Label htmlFor="su-kind">{t("statusUpdatesCard.dialog.kindLabel")}</Label>
-            <Select
-              value={form.kind}
-              onValueChange={(v) => setForm((f) => ({ ...f, kind: v }))}
-            >
-              <SelectTrigger id="su-kind">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_UPDATE_KINDS.map((kind) => (
-                  <SelectItem key={kind} value={kind}>
-                    {t(`kinds.${kind}`, { ns: "statusUpdates" })}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="su-title">{t("statusUpdatesCard.dialog.titleLabel")}</Label>
-            <Input
-              id="su-title"
-              value={form.title}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, title: e.target.value }))
-              }
-              maxLength={200}
-              required
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="su-body">{t("statusUpdatesCard.dialog.bodyLabel")}</Label>
-            <Textarea
-              id="su-body"
-              value={form.bodyMarkdown}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, bodyMarkdown: e.target.value }))
-              }
-              required
-              rows={3}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="su-link">{t("statusUpdatesCard.dialog.linkUrlLabel")}</Label>
-            <Input
-              id="su-link"
-              type="url"
-              value={form.linkUrl}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, linkUrl: e.target.value }))
-              }
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="su-pub">{t("statusUpdatesCard.dialog.publishedAtLabel")}</Label>
-            <Input
-              id="su-pub"
-              type="datetime-local"
-              value={form.publishedAt}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, publishedAt: e.target.value }))
-              }
-            />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t("statusUpdatesCard.dialog.cancel")}
-            </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading
-                ? t("statusUpdatesCard.saving")
-                : editTarget
-                  ? t("statusUpdatesCard.saveChanges")
-                  : t("statusUpdatesCard.addUpdate")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function StatusUpdatesPanel({
-  org,
-  incidentUid,
-}: {
-  org: string;
-  incidentUid: string;
-}) {
-  const { t } = useTranslation("incidents");
-  const { data: updates, isLoading } = useStatusUpdates(org, {
-    incident: incidentUid,
-    limit: 50,
-  });
-  const deleteMutation = useDeleteStatusUpdate(org);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<StatusUpdate | undefined>();
-  const [deleteUid, setDeleteUid] = useState<string | null>(null);
-
-  const handleDelete = async () => {
-    if (!deleteUid) return;
-    try {
-      await deleteMutation.mutateAsync(deleteUid);
-      toast.success(t("statusUpdatesCard.dialog.deleted"));
-    } catch {
-      toast.error(t("statusUpdatesCard.dialog.deleteFailed"));
-    } finally {
-      setDeleteUid(null);
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-            <CardTitle>{t("statusUpdatesCard.title")}</CardTitle>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setEditTarget(undefined);
-              setDialogOpen(true);
-            }}
-          >
-            <Plus className="h-3 w-3 mr-1" />
-            {t("statusUpdatesCard.addUpdate")}
-          </Button>
-        </div>
-        <CardDescription>
-          {t("statusUpdatesCard.description")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-full" />
-          </div>
-        ) : !updates || updates.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">
-            {t("statusUpdatesCard.empty")}
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {updates.map((u) => (
-              <div
-                key={u.uid}
-                className="flex items-start justify-between gap-3 pb-3 border-b last:border-0 last:pb-0"
-              >
-                <div className="flex items-start gap-2 min-w-0">
-                  <KindBadgeInline kind={u.kind} />
-                  <div className="min-w-0">
-                    <div className="font-medium text-sm truncate">
-                      {localizeGenerated(t, u.titleI18n, u.title)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      <TimeAgo
-                        date={u.publishedAt}
-                        variant="inline"
-                        data-testid="status-update-time"
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7"
-                    onClick={() => {
-                      setEditTarget(u);
-                      setDialogOpen(true);
-                    }}
-                    aria-label={t("statusUpdatesCard.dialog.editAria")}
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive"
-                    onClick={() => setDeleteUid(u.uid)}
-                    aria-label={t("statusUpdatesCard.dialog.deleteAria")}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-
-      {dialogOpen && (
-        <IncidentStatusUpdateDialog
-          org={org}
-          open={dialogOpen}
-          onClose={() => {
-            setDialogOpen(false);
-            setEditTarget(undefined);
-          }}
-          incidentUid={incidentUid}
-          editTarget={editTarget}
-        />
-      )}
-
-      <AlertDialog
-        open={!!deleteUid}
-        onOpenChange={(o) => !o && setDeleteUid(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("statusUpdatesCard.dialog.deleteConfirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("statusUpdatesCard.dialog.deleteConfirmDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("statusUpdatesCard.dialog.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              variant="destructive"
-            >
-              {t("statusUpdatesCard.dialog.deleteConfirmAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
   );
 }
 
@@ -821,6 +414,19 @@ function IncidentDetailPage() {
   const snoozeIncident = useSnoozeIncident(org);
   const unsnoozeIncident = useUnsnoozeIncident(org);
   const resolveIncident = useResolveIncident(org);
+  const resolvePublication = useResolveIncidentPublication(org);
+  const { data: publications } = useIncidentPublicationsForIncident(
+    org,
+    incidentUid,
+  );
+  const { data: allStatusPages } = useStatusPages(org);
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const openPublications = (publications ?? []).filter(
+    (publication) => publication.state !== "resolved",
+  );
+  const pageName = (statusPageUid: string) =>
+    allStatusPages?.find((page) => page.uid === statusPageUid)?.name ??
+    statusPageUid;
   const [snoozeOpen, setSnoozeOpen] = useState(false);
   // `?tab=postmortem` is the link `/solidping postmortem` posts in Slack.
   const [tab, setTab] = useState(() =>
@@ -832,7 +438,16 @@ function IncidentDetailPage() {
   const handleAcknowledge = async () => {
     try {
       await acknowledgeIncident.mutateAsync({ uid: incidentUid });
-      toast.success(t("actions.acknowledged"));
+      // Acknowledging never touches the public side: say so when a page is
+      // showing, or would show, this incident.
+      const publicSide =
+        openPublications.length > 0 ||
+        (allStatusPages ?? []).some((page) => page.autoPublish);
+      toast.success(
+        publicSide
+          ? `${t("actions.acknowledged")} ${t("communicate.ackInternal")}`
+          : t("actions.acknowledged"),
+      );
       refetch();
     } catch {
       toast.error(t("actions.acknowledgeFailed"));
@@ -874,14 +489,39 @@ function IncidentDetailPage() {
     }
   };
 
-  const handleResolve = async () => {
+  const doResolve = async (alsoResolvePublications: boolean) => {
     try {
       await resolveIncident.mutateAsync({ uid: incidentUid });
       toast.success(t("actions.resolved"));
       refetch();
     } catch {
       toast.error(t("actions.resolveFailed"));
+      return;
     }
+    if (!alsoResolvePublications) return;
+    // Second call, reported on its own: the incident stays resolved.
+    for (const publication of openPublications) {
+      try {
+        await resolvePublication.mutateAsync({
+          statusPageUid: publication.statusPageUid,
+          uid: publication.uid,
+        });
+      } catch {
+        toast.error(
+          t("communicate.resolve.publicationFailed", {
+            page: pageName(publication.statusPageUid),
+          }),
+        );
+      }
+    }
+  };
+
+  const handleResolve = () => {
+    if (openPublications.length > 0) {
+      setResolveOpen(true);
+      return;
+    }
+    void doResolve(false);
   };
 
   if (isLoading) {
@@ -925,9 +565,7 @@ function IncidentDetailPage() {
   }
 
   const isActive = incident.state === "active";
-  const isSnoozed =
-    !!incident.snoozedUntil &&
-    new Date(incident.snoozedUntil).getTime() > Date.now();
+  const isSnoozed = isInFuture(incident.snoozedUntil);
   const relapseCount = incident.relapseCount ?? 0;
 
   return (
@@ -1351,9 +989,24 @@ function IncidentDetailPage() {
       <IncidentScreenshotCard incident={incident} />
       <IncidentTracerouteCard incident={incident} />
 
-      <StatusUpdatesPanel org={org} incidentUid={incidentUid} />
 
-      <IncidentPublicationsPanel org={org} incidentUid={incidentUid} />
+      {resolveOpen && (
+      <ResolveIncidentDialog
+        open
+        pageNames={openPublications.map((p) => pageName(p.statusPageUid))}
+        onCancel={() => setResolveOpen(false)}
+        onConfirm={(also) => {
+          setResolveOpen(false);
+          void doResolve(also);
+        }}
+      />
+      )}
+
+      <IncidentCommunicateBlock
+        org={org}
+        incidentUid={incidentUid}
+        incident={incident}
+      />
 
       <CommentsCard org={org} incidentUid={incidentUid} />
 

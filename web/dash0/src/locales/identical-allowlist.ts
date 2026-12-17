@@ -28,6 +28,9 @@ export type AllowlistLang = "fr" | "de" | "es" | "zh" | "ru" | "pt-BR" | "pt-PT"
 export type IdenticalAllowlist = Readonly<Record<string, readonly AllowlistLang[]>>;
 
 export const DASH0_IDENTICAL_ALLOWLIST: IdenticalAllowlist = {
+  // Incident page Communicate block: same word / same format name in French.
+  "incidents:communicate.incident.label": ["fr"], // "Incident"
+  "incidents:communicate.dialog.body": ["fr"], // "Message (Markdown)"
   // Server → Regions and the org default regions (spec 2026-12-14-01): the
   // same word in these languages, or a technical term kept as-is.
   "server:regions.workers": ["fr", "es", "pt-BR", "pt-PT"], // "Workers"
