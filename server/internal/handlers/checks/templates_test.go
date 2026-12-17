@@ -1,8 +1,10 @@
 package checks_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -24,7 +26,10 @@ import (
 	"github.com/fclairamb/solidping/server/internal/handlers/base"
 	"github.com/fclairamb/solidping/server/internal/handlers/checkrunnow"
 	"github.com/fclairamb/solidping/server/internal/handlers/checks"
+	"github.com/fclairamb/solidping/server/internal/handlers/labels"
+	"github.com/fclairamb/solidping/server/internal/handlers/manifestapply"
 	"github.com/fclairamb/solidping/server/internal/httpx"
+	"github.com/fclairamb/solidping/server/internal/mcp"
 	"github.com/fclairamb/solidping/server/internal/notifier"
 	"github.com/fclairamb/solidping/server/internal/testsupport"
 	"github.com/fclairamb/solidping/server/internal/utils/clock"
@@ -42,6 +47,7 @@ type templateFixture struct {
 	ctx   context.Context //nolint:containedctx // the caller's identity, for the whole suite
 	user  *models.User
 	ent   *entcore.Service
+	creds credentials.Service
 }
 
 func newTemplateFixture(t *testing.T, dbSvc db.Service) *templateFixture {
@@ -70,7 +76,7 @@ func newTemplateFixture(t *testing.T, dbSvc db.Service) *templateFixture {
 
 	return &templateFixture{
 		svc: checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), creds, ent),
-		db:  dbSvc, org: org, other: other, ctx: callerCtx, user: user, ent: ent,
+		db:  dbSvc, org: org, other: other, ctx: callerCtx, user: user, ent: ent, creds: creds,
 	}
 }
 
@@ -423,11 +429,163 @@ func testReservedLabelGuard(t *testing.T, f *templateFixture) {
 		r.Contains(dry.Errors[0].Error, "never runs")
 	})
 
-	t.Run("label suggestions leave the reserved keys out", func(t *testing.T) {
-		got, err := f.svc.ListChecks(f.ctx, f.org.Slug, checks.ListChecksOptions{})
-		require.NoError(t, err)
-		require.NotEmpty(t, got.Data)
+	t.Run("apply keeps and drops reserved labels and says so in the plan", func(t *testing.T) {
+		testApplyTemplateLabels(t, f, tmpl, reserved)
 	})
+
+	t.Run("mcp tools refuse a reserved label", func(t *testing.T) {
+		r := require.New(t)
+
+		isErr, text := f.mcpCall(t, "create_check", map[string]any{
+			"name": "Guard MCP", "slug": "guard-mcp", "type": "http",
+			"config": map[string]any{"url": "https://acme.com"}, "labels": reserved,
+		})
+		r.True(isErr, "create_check with a reserved label must fail: %s", text)
+		r.Contains(text, models.TemplateLabelKey)
+
+		_, err := f.db.GetCheckByUidOrSlug(f.ctx, f.org.UID, "guard-mcp")
+		r.Error(err, "the refused check is not created")
+
+		isErr, text = f.mcpCall(t, "update_check", map[string]any{
+			"identifier": plain.UID, "labels": linkedLabel,
+		})
+		r.True(isErr, "update_check adding a reserved label must fail: %s", text)
+		r.Contains(text, models.TemplateLinkedLabelKey)
+		r.False(db.IsTemplateCheck(f.ctx, f.db, plain.UID))
+
+		isErr, text = f.mcpCall(t, "update_check", map[string]any{
+			"identifier": tmpl.UID, "labels": map[string]any{},
+		})
+		r.True(isErr, "update_check removing a reserved label must fail: %s", text)
+		r.True(db.IsTemplateCheck(f.ctx, f.db, tmpl.UID))
+	})
+
+	t.Run("label suggestions leave the reserved keys out", func(t *testing.T) {
+		r := require.New(t)
+
+		// The database does hold them: the filter is what hides them.
+		raw, err := f.db.ListDistinctLabelKeys(f.ctx, f.org.UID, "", 100, nil)
+		r.NoError(err)
+		r.Contains(suggestionValues(raw), models.TemplateLabelKey)
+
+		svc := labels.NewService(f.db)
+
+		keys, err := svc.ListLabels(f.ctx, f.org.Slug, "", "", 100, nil)
+		r.NoError(err)
+
+		values := make([]string, 0, len(keys))
+		for _, key := range keys {
+			values = append(values, key.Value)
+		}
+
+		r.Contains(values, "team")
+
+		for _, value := range values {
+			r.False(models.IsReservedTemplateLabelKey(value), "reserved key %q suggested", value)
+		}
+
+		templateValues, err := svc.ListLabels(f.ctx, f.org.Slug, models.TemplateLabelKey, "", 100, nil)
+		r.NoError(err)
+		r.Empty(templateValues)
+	})
+}
+
+func suggestionValues(raw []models.LabelSuggestion) []string {
+	out := make([]string, 0, len(raw))
+	for _, suggestion := range raw {
+		out = append(out, suggestion.Value)
+	}
+
+	return out
+}
+
+// mcpCall runs one MCP tool as the fixture's caller, over the stdio
+// transport, and returns whether it failed and its text.
+func (f *templateFixture) mcpCall(t *testing.T, tool string, args map[string]any) (bool, string) {
+	t.Helper()
+
+	r := require.New(t)
+
+	request, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+		"params": map[string]any{"name": tool, "arguments": args},
+	})
+	r.NoError(err)
+
+	handler := mcp.NewHandler(f.db, notifier.NewLocalEventNotifier(), nil, nil, f.creds, f.ent, nil, nil)
+	principal := &mcp.StdioPrincipal{User: f.user, Org: f.org, Role: models.MemberRoleAdmin}
+
+	var out bytes.Buffer
+	r.NoError(handler.ServeStdio(t.Context(), bytes.NewReader(append(request, '\n')), &out, principal, ""))
+
+	var reply struct {
+		Result mcp.ToolCallResult `json:"result"`
+	}
+	r.NoError(json.Unmarshal(out.Bytes(), &reply), out.String())
+
+	texts := make([]string, 0, len(reply.Result.Content))
+	for _, block := range reply.Result.Content {
+		texts = append(texts, block.Text)
+	}
+
+	return reply.Result.IsError, strings.Join(texts, "\n")
+}
+
+// testApplyTemplateLabels pins /checks/apply and the manifest apply: a
+// document never writes a reserved label, never fails for one either, and the
+// plan entry says what happened to it.
+func testApplyTemplateLabels(t *testing.T, f *templateFixture, tmpl checks.CheckResponse, reserved map[string]string) {
+	t.Helper()
+
+	r := require.New(t)
+
+	script := "const r = http.get(env.BASE_URL); return { status: 'up' };"
+	newDoc := func() *checks.ExportDocument {
+		return &checks.ExportDocument{Version: checks.ExportVersionV1, Checks: []checks.ExportCheck{
+			{
+				Name: "Applied", Slug: "guard-applied", Type: "ssh", Enabled: true, Labels: maps.Clone(reserved),
+				Config: map[string]any{"host": "a.acme.com", "username": "alice", "password": "x"},
+			},
+			{
+				Name: "Template", Slug: *tmpl.Slug, Type: "js", Enabled: false,
+				Labels: map[string]string{"team": "sso"}, Config: map[string]any{"script": script},
+			},
+		}}
+	}
+
+	reasonOf := func(plan []checks.ApplyPlanEntry, slug string) string {
+		for _, entry := range plan {
+			if entry.Slug == slug {
+				return entry.Reason
+			}
+		}
+
+		return ""
+	}
+
+	dry, err := f.svc.ApplyChecks(f.ctx, f.org.Slug, newDoc(), checks.ApplyOptions{DryRun: true})
+	r.NoError(err)
+	r.Empty(dry.Errors)
+	r.Contains(reasonOf(dry.Plan, "guard-applied"), "dropped")
+	r.Contains(reasonOf(dry.Plan, *tmpl.Slug), "kept as stored")
+
+	applied, err := f.svc.ApplyChecks(f.ctx, f.org.Slug, newDoc(), checks.ApplyOptions{})
+	r.NoError(err)
+	r.Empty(applied.Errors)
+	r.Contains(reasonOf(applied.Plan, "guard-applied"), "dropped")
+
+	created, err := f.db.GetCheckByUidOrSlug(f.ctx, f.org.UID, "guard-applied")
+	r.NoError(err)
+	r.False(db.IsTemplateCheck(f.ctx, f.db, created.UID), "apply never makes a template")
+	r.True(db.IsTemplateCheck(f.ctx, f.db, tmpl.UID), "apply keeps the stored reserved labels")
+
+	// The manifest apply (POST /manifest/apply) runs the same checks path.
+	manifest := manifestapply.NewService(f.db, f.svc, nil, nil, nil)
+	manifestRes, err := manifest.Apply(f.ctx, f.org.Slug, newDoc(), checks.ApplyOptions{DryRun: true})
+	r.NoError(err)
+	r.Contains(reasonOf(manifestRes.Plan, *tmpl.Slug), "kept as stored")
+	r.Contains(reasonOf(manifestRes.Plan, "guard-applied"), "dropped",
+		"the check apply created carries no reserved label, so the document's are dropped again")
 }
 
 func testCreateFromTemplate(t *testing.T, f *templateFixture) {

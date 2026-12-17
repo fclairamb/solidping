@@ -713,6 +713,13 @@ func derefOr(value *string, fallback string) string {
 	return *value
 }
 
+// The plan notes of an apply or import entry whose reserved template labels
+// differ from the stored ones (spec 2026-12-17-30).
+const (
+	templateLabelsKeptNote    = "reserved template labels kept as stored"
+	templateLabelsDroppedNote = "reserved template labels are not written by an apply or import; dropped"
+)
+
 // reconcileImportTemplateLabels makes a document entry carry the stored
 // reserved template labels of the check it updates, and none on a check it
 // creates: apply and import never write them, and never fail a document for
@@ -741,8 +748,8 @@ func (s *Service) reconcileImportTemplateLabels(ctx context.Context, orgUID stri
 	entry.Labels = labels
 
 	if len(reservedStored) > 0 {
-		return fmt.Sprintf("check %q: its reserved template labels are kept as stored", entry.Slug)
+		return templateLabelsKeptNote
 	}
 
-	return fmt.Sprintf("check %q: reserved template labels are not written by an import; dropped", entry.Slug)
+	return templateLabelsDroppedNote
 }

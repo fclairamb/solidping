@@ -5166,7 +5166,7 @@ func (s *Service) importSingleCheck(
 	}
 
 	if note := s.reconcileImportTemplateLabels(ctx, org.UID, exportedCheck); note != "" && item.notes != nil {
-		*item.notes = append(*item.notes, note)
+		*item.notes = append(*item.notes, fmt.Sprintf("check %q: %s", exportedCheck.Slug, note))
 	}
 
 	upsertReq := buildImportUpsertRequest(exportedCheck, checkGroupUID)
