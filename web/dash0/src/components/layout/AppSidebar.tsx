@@ -13,6 +13,7 @@ import {
   LogOut,
   Palette,
   ChevronUp,
+  ChevronRight,
   User2,
   Building,
   Server,
@@ -42,6 +43,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { SIDEBAR_GROUPS_UI_STATE_KEY, useSetUiState, useUiState } from "@/api/hooks";
 import { useAuth, useOrganizationIdentity } from "@/contexts/AuthContext";
 import { useRunMode } from "@/api/public-config";
 import { useTranslation } from "react-i18next";
@@ -88,6 +95,8 @@ interface NavItem {
 interface NavGroup {
   labelKey: string;
   gate?: NavGate;
+  /** Starts collapsed until the user toggles it (spec 2026-12-17-02). */
+  defaultCollapsed?: boolean;
   items: NavItem[];
 }
 
@@ -105,6 +114,7 @@ const navGroups: NavGroup[] = [
   },
   {
     labelKey: "groups.alerting",
+    defaultCollapsed: true,
     items: [
       { titleKey: "integrations", path: "/orgs/$org/integrations", icon: Bell },
       { titleKey: "onCall", path: "/orgs/$org/on-call", icon: CalendarClock },
@@ -126,6 +136,7 @@ const navGroups: NavGroup[] = [
   },
   {
     labelKey: "groups.administration",
+    defaultCollapsed: true,
     items: [
       // Organization had exactly one entry point before this spec — an item in
       // the avatar dropdown, which stays. Two doors to an admin-only page is
@@ -163,6 +174,15 @@ const testNavItems = [
 ];
 
 
+/** Short group name ("publicStatus") used in the saved state map. */
+const groupName = (group: NavGroup) => group.labelKey.replace(/^groups\./, "");
+
+/** Whether `pathname` is on the page of `itemPath` (the dashboard only exactly). */
+function isOnItem(pathname: string, itemPath: string, org: string) {
+  if (itemPath === `/orgs/${org}`) return pathname === itemPath;
+  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+}
+
 export function AppSidebar() {
   const { t } = useTranslation();
   const { t: tNav } = useTranslation("nav");
@@ -177,6 +197,12 @@ export function AppSidebar() {
     if (!gate) return true;
     return gate === "isSuperAdmin" ? !!user?.isSuperAdmin : !!user?.isAdmin;
   };
+
+  // Saved expanded/collapsed state; until the user toggles a group (or while
+  // it loads) the group's default applies, so there is no all-open flicker.
+  const groupsState = useUiState<Record<string, boolean>>(SIDEBAR_GROUPS_UI_STATE_KEY);
+  const setGroupsState = useSetUiState<Record<string, boolean>>(SIDEBAR_GROUPS_UI_STATE_KEY);
+  const savedGroups = groupsState.data ?? {};
 
   const currentOrg = useOrganizationIdentity(org);
   const currentOrgName = currentOrg?.name;
@@ -233,41 +259,71 @@ export function AppSidebar() {
           if (!passes(group.gate) || items.length === 0) {
             return null;
           }
+          const name = groupName(group);
+          const testId = name.replace(/([A-Z])/g, "-$1").toLowerCase();
+          const hasActive = items.some((item) =>
+            isOnItem(location.pathname, item.path.replace("$org", org), org),
+          );
+          // Never hide the current page: its group is open whatever was saved.
+          const open = hasActive || (savedGroups[name] ?? !group.defaultCollapsed);
           return (
-            <SidebarGroup key={group.labelKey}>
-              {/* SidebarGroupLabel already collapses itself away on the icon
-                  rail; the per-item `tooltip` below is what labels items there. */}
-              <SidebarGroupLabel
-                data-testid={`sidebar-group-${group.labelKey
-                  .replace(/^groups\./, "")
-                  .replace(/([A-Z])/g, "-$1")
-                  .toLowerCase()}`}
-              >
-                {tNav(group.labelKey)}
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {items.map((item) => {
-                    const itemPath = item.path.replace("$org", org);
-                    const title = tNav(item.titleKey);
-                    return (
-                      <SidebarMenuItem key={item.titleKey}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={location.pathname === itemPath}
-                          tooltip={title}
-                        >
-                          <Link to={item.path} params={{ org }} search={item.search}>
-                            <item.icon />
-                            <span>{title}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            <Collapsible
+              asChild
+              key={group.labelKey}
+              open={open}
+              onOpenChange={() =>
+                setGroupsState.mutate({ ...savedGroups, [name]: !open })
+              }
+            >
+              <SidebarGroup>
+                {/* SidebarGroupLabel already collapses itself away on the icon
+                    rail; the per-item `tooltip` below is what labels items there. */}
+                <SidebarGroupLabel
+                  data-testid={`sidebar-group-${testId}`}
+                >
+                  <CollapsibleTrigger
+                    aria-label={tNav(open ? "groupCollapse" : "groupExpand", {
+                      group: tNav(group.labelKey),
+                    })}
+                    data-testid={`sidebar-group-${testId}-toggle`}
+                    className="flex h-full w-full cursor-pointer items-center justify-between outline-none"
+                  >
+                    {tNav(group.labelKey)}
+                    <ChevronRight
+                      className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+                    />
+                  </CollapsibleTrigger>
+                </SidebarGroupLabel>
+                {/* forceMount + CSS so the icon rail keeps every icon visible. */}
+                <CollapsibleContent
+                  forceMount
+                  className="data-[state=closed]:hidden group-data-[collapsible=icon]:!block"
+                >
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {items.map((item) => {
+                        const itemPath = item.path.replace("$org", org);
+                        const title = tNav(item.titleKey);
+                        return (
+                          <SidebarMenuItem key={item.titleKey}>
+                            <SidebarMenuButton
+                              asChild
+                              isActive={location.pathname === itemPath}
+                              tooltip={title}
+                            >
+                              <Link to={item.path} params={{ org }} search={item.search}>
+                                <item.icon />
+                                <span>{title}</span>
+                              </Link>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        );
+                      })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </CollapsibleContent>
+              </SidebarGroup>
+            </Collapsible>
           );
         })}
         {isTestMode && (

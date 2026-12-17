@@ -214,6 +214,47 @@ test.describe("Sidebar navigation groups", () => {
     }
   });
 
+  test("Alerting is collapsed for a fresh user, expands on click and stays expanded after a reload", async ({
+    page,
+  }) => {
+    const orgSlug = await loginAsPlainMember(page);
+    await page.goto(`${DASH_BASE}/orgs/${orgSlug}`);
+
+    const sidebar = page.getByTestId("app-sidebar");
+    const toggle = sidebar.getByTestId("sidebar-group-alerting-toggle");
+    const onCall = sidebar.getByRole("link", { name: "On-call", exact: true });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(onCall).toBeHidden();
+    await expect(
+      sidebar.getByTestId("sidebar-group-monitoring-toggle"),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(onCall).toBeVisible();
+
+    await page.reload();
+    await expect(sidebar.getByTestId("sidebar-group-alerting-toggle")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(onCall).toBeVisible();
+  });
+
+  test("the group of the current page is expanded even when collapsed before", async ({
+    page,
+  }) => {
+    const orgSlug = await loginAsPlainMember(page);
+    await page.goto(`${DASH_BASE}/orgs/${orgSlug}/on-call`);
+
+    const sidebar = page.getByTestId("app-sidebar");
+    await expect(sidebar.getByTestId("sidebar-group-alerting-toggle")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(sidebar.getByRole("link", { name: "On-call", exact: true })).toBeVisible();
+  });
+
   test("every grouped item is reachable, and the dropped entries are gone", async ({
     authenticatedPage,
   }) => {
@@ -221,6 +262,11 @@ test.describe("Sidebar navigation groups", () => {
     await page.waitForLoadState("networkidle");
 
     const sidebar = page.getByTestId("app-sidebar");
+    // Alerting starts collapsed (spec 2026-12-17-02).
+    const alertingToggle = sidebar.getByTestId("sidebar-group-alerting-toggle");
+    if ((await alertingToggle.getAttribute("aria-expanded")) === "false") {
+      await alertingToggle.click();
+    }
     for (const item of MEMBER_ITEMS) {
       await expect(sidebar.getByRole("link", { name: item, exact: true })).toBeVisible();
     }
@@ -236,6 +282,11 @@ test.describe("Sidebar navigation groups", () => {
 
   test("Organization is in the sidebar for an admin", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
+
+    const adminToggle = page.getByTestId("sidebar-group-administration-toggle");
+    if ((await adminToggle.getAttribute("aria-expanded")) === "false") {
+      await adminToggle.click();
+    }
 
     await expect(
       page.getByTestId("app-sidebar").getByRole("link", { name: "Organization", exact: true }),
