@@ -895,7 +895,6 @@ export async function uiFirstLogin(page: Page): Promise<void> {
   await page.waitForTimeout(1100);
 
   const fast = { minDelayMs: 24, maxDelayMs: 40 };
-  await typeHuman(page, page.getByTestId("forced-password-current"), SEEDED_PASSWORD, fast);
   await typeHuman(page, page.getByTestId("forced-password-new"), ROTATED_PASSWORD, fast);
   await typeHuman(page, page.getByTestId("forced-password-confirm"), ROTATED_PASSWORD, fast);
   await page.waitForTimeout(420);

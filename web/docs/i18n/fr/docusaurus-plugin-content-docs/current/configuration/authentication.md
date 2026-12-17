@@ -205,6 +205,8 @@ Trouvez-le avec la commande de journal de votre plateforme :
 | Fly.io | `fly logs \| grep "First login"` |
 | systemd | `journalctl -u solidping \| grep "First login"` |
 
+Vous saisissez ce mot de passe une seule fois, pour vous connecter. L'écran suivant ne demande que le nouveau mot de passe : un changement de mot de passe imposé à la connexion ne redemande pas le mot de passe actuel tant que la connexion a moins de 10 minutes. Au-delà (un onglet resté ouvert), il le redemande.
+
 Le mot de passe n'est stocké que haché, donc cette ligne n'est plus jamais affichée. Les démarrages suivants affichent une ligne `First login` avec l'email seulement, tant que le mot de passe n'a pas été changé.
 
 Pour choisir vous-même le premier mot de passe, définissez `SP_ADMIN_PASSWORD` avant le premier démarrage. Utilisez-le sur les plateformes où vous ne pouvez pas lire les journaux, ou depuis un modèle de déploiement. Il n'est jamais écrit dans le journal. La première connexion demande quand même un nouveau mot de passe.

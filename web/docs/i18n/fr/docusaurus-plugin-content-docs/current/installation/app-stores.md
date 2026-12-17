@@ -15,7 +15,8 @@ navigateur s'applique à tous.
 La première connexion est `admin@solidping.io`. Sauf si le référencement vous demande un mot de
 passe administrateur, il est aléatoire et affiché une seule fois dans le journal du conteneur, sur
 la ligne `First login` : ouvrez les logs de l'application dans votre plateforme pour le lire. Il
-vous sera demandé de le changer.
+vous sera demandé de le changer : vous le saisissez une seule fois, pour vous connecter, et l'écran
+suivant ne demande plus que le nouveau mot de passe.
 
 | Plateforme | Où le trouver |
 |---|---|

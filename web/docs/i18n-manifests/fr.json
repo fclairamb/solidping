@@ -15,8 +15,8 @@
       "translatedHash": "sha256:56c67542fbf10372bc477590ef646cabee840e783a3a6d03b28edd64d41e77a0"
     },
     "configuration/authentication.md": {
-      "sourceHash": "sha256:83c81699ffe377d7625e567498c1820e6dc0b7b28368883120d96e3f9b490b00",
-      "translatedHash": "sha256:fd8795d99fe2dce3a13e5c9b99a75e66ec958a316d7bae628dc3d32cdba4868f"
+      "sourceHash": "sha256:b2a7036eab4754f8e4072410b88e253a07cc9b3634cc81904be561c4f036d30a",
+      "translatedHash": "sha256:05d35f3546284e048f4bdb443510bcd620c04f1dcb301cd1ad3e3e533190a3e1"
     },
     "configuration/data-retention.md": {
       "sourceHash": "sha256:4c9df75aac3eec0b9c586f3376c65b474bc647471516e59f5bb6d90c99fdae56",
@@ -307,8 +307,8 @@
       "translatedHash": "sha256:6950755eb681b9f93611e70d26a28035d2c65ff9c39c4165c85693abe4d05792"
     },
     "installation/app-stores.md": {
-      "sourceHash": "sha256:6e07cfeaeda25e50f6a1d3595bf03962a24928b4819b05129d6b579b6f5b1a95",
-      "translatedHash": "sha256:c2bc4e5138281f08a21b52c482335760ff2a9000e932e51b94a41802e8966a97"
+      "sourceHash": "sha256:3aa93f98885a17c0024dbf6921fd29363bde1eac4ce9435802eb35c7fc14acb1",
+      "translatedHash": "sha256:290ef5debaac644b61860609c9cf1415de487403707fe7835b501bfc5cf1166e"
     },
     "installation/casaos.md": {
       "sourceHash": "sha256:34ff25204f8ff8aa66ffa368fbbc2287d2d83b28c23ad7a1dce287a9628c7336",

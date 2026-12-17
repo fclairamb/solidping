@@ -1616,7 +1616,12 @@ paths:
         for an SSO-only account (`hasPassword: false` on `/api/v1/auth/me`) it is
         ignored and this call sets the initial password, provided the session
         comes from a sign-in within the last 10 minutes (otherwise 403
-        `REAUTHENTICATION_REQUIRED`: sign in again first). All of the caller's
+        `REAUTHENTICATION_REQUIRED`: sign in again first). During a forced
+        rotation (`mustChangePassword: true` on `/api/v1/auth/me`),
+        `currentPassword` may be omitted when the session comes from a sign-in
+        within the last 10 minutes (otherwise 403 `REAUTHENTICATION_REQUIRED`:
+        send it); a `currentPassword` that is sent is still checked, and
+        impersonation sessions must always send it. All of the caller's
         *other* sessions are revoked; the calling session and any personal access
         tokens keep working. A confirmation email is sent.
         While `mustChangeEmail` is true on `/api/v1/auth/me`, the optional
@@ -1651,8 +1656,9 @@ paths:
                 $ref: "#/components/schemas/Error"
         "403":
           description: >
-            The account has no password and the session's sign-in is more than
-            10 minutes old (error code `REAUTHENTICATION_REQUIRED`), or local
+            The account has no password, or is in a forced rotation and sent no
+            `currentPassword`, and the session's sign-in is more than 10
+            minutes old (error code `REAUTHENTICATION_REQUIRED`), or local
             password login is switched off (`auth.local_login.enabled`, error
             code `LOCAL_LOGIN_DISABLED`).
           content:
@@ -15291,7 +15297,10 @@ components:
           type: string
           description: >
             The password currently on the account. Required unless the account
-            has no password yet (SSO-only sign-up), in which case it is ignored.
+            has no password yet (SSO-only sign-up), in which case it is ignored,
+            or the account is in a forced rotation (`mustChangePassword`) and
+            the session signed in within the last 10 minutes, in which case it
+            may be omitted (if sent, it is still checked).
         newPassword:
           type: string
           minLength: 8
