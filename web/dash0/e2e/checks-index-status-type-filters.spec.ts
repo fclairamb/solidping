@@ -303,19 +303,36 @@ test.describe("Checks list — disabled checks against the real backend", () => 
     authenticatedPage,
   }) => {
     const page = authenticatedPage;
-    await page.goto("orgs/test");
-    const kpi = page.getByTestId("kpi-tile-down");
-    await expect(kpi).toBeVisible();
-    const kpiCount = Number.parseInt(
-      ((await kpi.locator('[data-slot="kpi-tile-value"]').textContent()) ?? "").trim(),
-      10,
-    );
-    expect(Number.isNaN(kpiCount)).toBe(false);
+    // The Down KPI comes from the stats endpoint, cached server-side for up to
+    // a minute and not invalidated by status flips, while E2E shards share one
+    // backend and other specs flip checks. A single read can therefore lag the
+    // list, so compare both until the cache has refreshed: a real disagreement
+    // (a paused check counted on one side only) never converges and still fails.
+    const readCounts = async () => {
+      await page.goto("orgs/test");
+      const kpi = page.getByTestId("kpi-tile-down");
+      await expect(kpi).toBeVisible();
+      const kpiCount = Number.parseInt(
+        ((await kpi.locator('[data-slot="kpi-tile-value"]').textContent()) ?? "").trim(),
+        10,
+      );
+      await page.goto("orgs/test/checks?status=down");
+      await page.waitForLoadState("networkidle");
+      await expect(checkNameLocator(page, "Screenshot Check")).not.toBeVisible();
+      return { kpiCount, rows: await page.getByTestId("check-row").count() };
+    };
 
-    await page.goto("orgs/test/checks?status=down");
-    await page.waitForLoadState("networkidle");
-    await expect(checkNameLocator(page, "Screenshot Check")).not.toBeVisible();
-    await expect(page.getByTestId("check-row")).toHaveCount(kpiCount);
+    test.setTimeout(120_000);
+    await expect
+      .poll(
+        async () => {
+          const { kpiCount, rows } = await readCounts();
+          if (Number.isNaN(kpiCount)) return "KPI is not a number";
+          return kpiCount === rows ? "equal" : `KPI ${kpiCount} vs ${rows} rows`;
+        },
+        { timeout: 90_000, intervals: [2_000, 5_000, 10_000] },
+      )
+      .toBe("equal");
   });
 });
 
