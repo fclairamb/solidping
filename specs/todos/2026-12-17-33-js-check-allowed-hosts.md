@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Fourth of four specs for #1592 (`pr: check-templates`). It stands on its own for any
+Fourth of five specs for #1592 (`pr: check-templates`). It stands on its own for any
 JavaScript check, and it is what makes a JavaScript **template** safe to accept from someone
 else (`2026-12-17-32`, the review step).
 

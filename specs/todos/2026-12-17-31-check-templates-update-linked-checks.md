@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Second of four specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (what a template
+Second of five specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (what a template
 is, `from-template`, the reserved labels, `TemplateHash`). Internal use only: the checks that
 carry `solidping-template-linked`. A copy (`solidping-template-source`) is never updated by
 anything in this spec.

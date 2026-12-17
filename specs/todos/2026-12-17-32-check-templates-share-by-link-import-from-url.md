@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-Third of four specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (templates,
+Third of five specs for #1592 (`pr: check-templates`), after `2026-12-17-30` (templates,
 `from-template`, reserved labels, `TemplateHash`) and `2026-12-17-31` (linked updates). This
 one is the sharing half: a template readable by people outside its organization, always **by
 copy**. Nothing here resyncs a check.

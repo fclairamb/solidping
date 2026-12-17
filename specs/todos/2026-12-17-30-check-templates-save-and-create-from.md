@@ -8,7 +8,7 @@ pr: check-templates
 
 GitHub Issue: https://github.com/fclairamb/solidping/issues/1592
 
-First of four specs for #1592, delivered in one PR (`pr: check-templates`). This one is the
+First of five specs for #1592, delivered in one PR (`pr: check-templates`). This one is the
 base the three others build on: what a template is, how one is made from a check, and how a
 check is created from one inside the same instance. `2026-12-17-31` updates the checks made from
 a template, `2026-12-17-32` shares a template by link and imports one from a URL,
