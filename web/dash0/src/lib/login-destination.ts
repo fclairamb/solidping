@@ -279,9 +279,13 @@ export function oauthErrorFromReturnTo(returnTo: string | undefined): string | u
  * True when `returnTo` is a same-origin relative path pointing at an in-app
  * org route under the app base path. Rejects absolute URLs (`https://…`),
  * protocol-relative (`//host`) and backslash-obfuscated (`/\host`) forms so
- * the value can never drive an open redirect.
+ * the value can never drive an open redirect. ASCII control characters are
+ * refused too: the browser strips tabs and newlines before it parses a URL,
+ * so `/<tab>/host` would otherwise leave for `//host`.
  */
 export function isSafeReturnTo(returnTo: string, basepath: string): boolean {
+  // eslint-disable-next-line no-control-regex -- matching them is the point.
+  if (/[\u0000-\u001f\u007f]/.test(returnTo)) return false;
   // Protocol-relative ("//evil.com") or backslash-obfuscated ("/\evil.com").
   if (returnTo.startsWith("//") || returnTo.startsWith("/\\")) return false;
   // Absolute URL carrying a scheme ("https:", "javascript:", "data:"…).

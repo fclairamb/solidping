@@ -155,4 +155,51 @@ test.describe("Organization > require two-factor authentication", () => {
 
     await context.close();
   });
+
+  // Spec 2026-12-17-01: the enrolment page leaves for its returnTo as soon as
+  // /auth/me says no enrolment is needed. A "/\\host" value used to pass the
+  // guard and the browser turned it into "//host": an open redirect.
+  test("the enrolment page never leaves the app for a crafted returnTo", async ({
+    page,
+    baseURL,
+  }) => {
+    const stamp = uniqueStamp();
+    const slug = `o2fr-${stamp}`;
+
+    const userToken = await seedUser(page, `org2fa-ret-${stamp}@unknown.example`);
+    const createOrg = await page.request.post(`${API_BASE}/api/v1/orgs`, {
+      headers: { Authorization: `Bearer ${userToken}` },
+      data: { name: `Org 2FA Ret ${stamp}`, slug },
+    });
+    expect(createOrg.status()).toBe(201);
+    const orgSession = (await createOrg.json()) as {
+      accessToken: string;
+      refreshToken?: string;
+      expiresIn?: number;
+    };
+    await enrolTotpByApi(page, orgSession.accessToken);
+    await seedBrowserSession(page, orgSession, slug);
+
+    const appOrigin = new URL(baseURL ?? "http://localhost").origin;
+    const security = `orgs/${slug}/account/security?enroll=required&returnTo=`;
+    const leftForOrgHome = (url: URL) =>
+      url.origin === appOrigin &&
+      url.pathname.includes(`/orgs/${slug}`) &&
+      !url.pathname.endsWith("/account/security");
+
+    // A backslash host: dropped, the page lands on the org home instead.
+    await page.goto(security + encodeURIComponent("/\\evil.example/x"));
+    await page.waitForURL(leftForOrgHome);
+    expect(new URL(page.url()).origin).toBe(appOrigin);
+
+    // A tab after the slash, which the browser would strip into "//host".
+    await page.goto(security + encodeURIComponent("/\t/evil.example/x"));
+    await page.waitForURL(leftForOrgHome);
+    expect(new URL(page.url()).origin).toBe(appOrigin);
+
+    // Positive control: an in-app org path is followed.
+    const checksPath = new URL(`orgs/${slug}/checks`, baseURL).pathname;
+    await page.goto(security + encodeURIComponent(checksPath));
+    await page.waitForURL((url) => url.origin === appOrigin && url.pathname === checksPath);
+  });
 });

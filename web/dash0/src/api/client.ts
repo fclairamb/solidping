@@ -6,6 +6,7 @@
 // behavior synchronous-enough to unit test without extra await hops.
 import { refreshWithOutcome } from "@/lib/token-refresh";
 import { isOrgPublicRoute } from "@/lib/org-public-routes";
+import { isSafeReturnTo } from "@/lib/login-destination";
 import { clearImpersonation, getImpersonationToken } from "@/lib/impersonation";
 // A refused demo write is announced, not navigated away from (see
 // announceDemoReadOnly). Static, because sonner is already in every page's
@@ -449,10 +450,13 @@ export const TWO_FACTOR_ENROLL_REQUIRED = "required";
 
 /**
  * Where a member blocked by the org's two-factor requirement goes back to
- * once enrolled: a same-origin absolute path, anything else is dropped.
+ * once enrolled: an in-app org path under the app base path, anything else
+ * (`//host`, `/\host`, a scheme, a control character) is dropped. It shares
+ * isSafeReturnTo with the login flow so the two guards cannot drift apart.
  */
 export function safeReturnTo(value: string | null | undefined): string | undefined {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return undefined;
+  const basepath = import.meta.env.VITE_BASE_URL || "";
+  if (!value || !isSafeReturnTo(value, basepath)) return undefined;
   return value;
 }
 
