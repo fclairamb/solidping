@@ -229,6 +229,27 @@ Read the design reference first (`/d/orgs/default/design-reference`), reuse its 
 - Screenshots in the PR: the row menu, the save-as-template page, the template page, the
   prefilled form, on desktop and on a phone.
 
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The checks list, with "Save as template…" in the row menu:
+
+![The checks list, with Save as template… in the row menu](/specs/assets/2026-12-17-check-templates/01-checks-list-save-as-template.png)
+
+The "Save as template" form:
+
+![The Save as template form](/specs/assets/2026-12-17-check-templates/02-save-as-template.png)
+
+The template page: address, definition, linked checks:
+
+![The template page: address, definition, linked checks](/specs/assets/2026-12-17-check-templates/03-template-page.png)
+
+A new check from a template, with its inputs to fill in:
+
+![A new check from a template, with its inputs to fill in](/specs/assets/2026-12-17-check-templates/04-new-check-from-template.png)
+
 ## Tests
 
 - Go, both engines: the reserved-label guard, one row per write path (must fail before the

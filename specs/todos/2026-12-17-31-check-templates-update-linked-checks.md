@@ -148,6 +148,19 @@ Nothing is propagated automatically when a template is saved.
   in plain words and the agency example (`acme` as the agency, `acmetech` as a customer).
 - Screenshots in the PR: the linked checks section, the plan with a conflict, the result.
 
+## Mockups
+
+Drawings of the screens this spec describes. They illustrate the proposal: layout, wording and sample
+data are not binding, and the text of the spec wins where they differ.
+
+The template page: address, definition, linked checks:
+
+![The template page: address, definition, linked checks](/specs/assets/2026-12-17-check-templates/03-template-page.png)
+
+Update linked checks: the plan, before anything is applied:
+
+![Update linked checks: the plan, before anything is applied](/specs/assets/2026-12-17-check-templates/05-update-linked-checks.png)
+
 ## Tests
 
 - Go, table-driven, on the merge function alone: each row of the table above, a removed path,
