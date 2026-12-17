@@ -37,7 +37,7 @@ d'incidents). Aucun service de base de données séparé à gérer — voir
 
    services:
      solidping:
-       image: ghcr.io/fclairamb/solidping:0.69
+       image: ghcr.io/fclairamb/solidping:0.70
        environment:
          - SERVICE_URL_SOLIDPING_4000
        volumes:
