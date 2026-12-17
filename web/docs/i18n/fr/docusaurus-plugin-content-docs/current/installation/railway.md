@@ -22,7 +22,7 @@ pour utiliser le Postgres géré de Railway à la place.
 ## Déployer depuis le tableau de bord {#deploy-from-the-dashboard}
 
 1. Créez un nouveau projet, puis **Deploy a Docker Image** avec
-   `ghcr.io/fclairamb/solidping:0.69`.
+   `ghcr.io/fclairamb/solidping:0.70`.
 2. Cliquez droit sur le service, **Attach volume**, et montez-le à `/data`.
 3. Dans **Variables**, ajoutez :
 
