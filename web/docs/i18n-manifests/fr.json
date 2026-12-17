@@ -315,12 +315,12 @@
       "translatedHash": "sha256:44f79d27d08f7a59a4b43e182c6550a33e1be2f4a97ae992e368c47017370d50"
     },
     "installation/coolify.md": {
-      "sourceHash": "sha256:0e08e16f2c0cc9001e758a32cdbfb489b9d6de0e2053a406bfd2de71e9d01ffd",
-      "translatedHash": "sha256:3e0623ac3f43b2756bd7af75cc381057045a579971b9e411e9a183d0e48720ca"
+      "sourceHash": "sha256:d0458f287d360fe69f988d0047aaf39ae549f662f302dd294f9d1f43e9440a39",
+      "translatedHash": "sha256:0c3fedfb659a13e8489777f69ab594a8da32f34b0faade492c0093fbbe1bdcb0"
     },
     "installation/digitalocean.md": {
-      "sourceHash": "sha256:603119dce4d7bf6128347302af5f6b9317d3795aa6af514cb5c9cbdeaea40979",
-      "translatedHash": "sha256:1e309d6da53b2343a023f8b76ea565bb84e0bae5c897c1364e54305d9a2d550a"
+      "sourceHash": "sha256:55358d2fd03ac0839fe9620da0edadc45d71868ce4edde5adf77108fd241650f",
+      "translatedHash": "sha256:a92457ed92b4b2f0be1c04a25e4ee56133b3602d4267b3d7a90fdddf5d550810"
     },
     "installation/docker-compose.md": {
       "sourceHash": "sha256:80868fd4b0b285ab2f9021cff8a57dd138d004d1c68bfb229ee7131478d1420d",
@@ -351,8 +351,8 @@
       "translatedHash": "sha256:34dc58366c4a5d2d6eaa9fa995874c2ef12e80e4a217cf686a8432c818e50b5f"
     },
     "installation/railway.md": {
-      "sourceHash": "sha256:3d6ea68b3864bb59327949fd6e9222705af91a81bd4570153e3c4ab364f197d9",
-      "translatedHash": "sha256:e10bdf5a493e725801d0e521ff34d15ac16daf479fe5240108b8105b041166f2"
+      "sourceHash": "sha256:7805a1cc2883a8788d59b5c5ccbc6df24c07ca385423179bcfe807b54db79b90",
+      "translatedHash": "sha256:e13eb32e59f16ac030a51baadb6145ed4fabd9b1101e3304858e401c10b2bc1c"
     },
     "installation/resource-usage.md": {
       "sourceHash": "sha256:0fd8495c61219aa99c707f3d3f71334b02e38976b380d09f9d4860d394ed6ae0",
