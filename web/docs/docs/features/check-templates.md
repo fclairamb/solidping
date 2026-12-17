@@ -93,6 +93,108 @@ page, and carries three labels written by SolidPing:
 
 Renaming the template, or the organization, updates these labels.
 
+## Keep checks in sync
+
+A check created with **Keep in sync with the template** is a **linked** check.
+When you change the template, you can bring every linked check up to date in
+one action, without losing what each check set for itself.
+
+A template owns its **type**, **config** and **period**. Everything else
+belongs to each check and is never touched by an update: name, slug,
+description, labels, group, regions, enabled, thresholds, notification
+channels, dependencies and every secret.
+
+### Linked checks
+
+The template's page has a **Linked checks** section: how many checks follow
+the template, how many are **behind** (the template changed since they were
+last updated from it), and the list. A linked check in an organization you
+are not a member of is only counted ("and 4 in organizations you cannot see").
+
+A linked check shows **Linked to template acme/keycloak-login** on its page,
+with its state: up to date, behind, or template deleted.
+
+### Update linked checks
+
+**Update linked checks** on the template's page shows the plan first: per
+check, the changes it would get and its conflicts. Tick the checks to update,
+then click **Update**. Each check is updated like an edit of its own
+(validation, version history with the reason `updated from template
+acme/keycloak-login`); a check whose new config is invalid is reported and the
+others still apply. Running it again is safe: a check already up to date is
+left alone. Nothing is updated automatically when you save a template.
+
+For each config field, SolidPing compares three versions: the template as it
+was when the check was last updated from it, the template now, and the check
+now.
+
+- The template did not change the field: the check keeps its value.
+- The template changed it and the check did not: the check takes the
+  template's new value. A field the template removed is removed, a field it
+  added is added.
+- Both changed it to the same value: nothing to do.
+- Both changed it to different values: the check keeps its own value, and the
+  plan reports a **conflict** on that field.
+
+Objects (the `env` of a JavaScript check, headers) are compared field by
+field; lists are compared as a whole. Secrets are never part of it. This is
+what keeps each check's own target and `env` values: you changed them from the
+template's example values, so they are yours.
+
+When the template version a check was last updated from cannot be found any
+more (the history keeps the last 100 versions), the check **needs review**:
+the plan shows the plain difference, and the check is only updated when you
+tick it. It then takes the template's value on every field except its target
+(`url`, `host`, `target`), its secrets and, for a JavaScript check, the `env`
+entries it already has.
+
+You need the right to edit the template, and the right to edit each check in
+its own organization: the others are skipped.
+
+The type of a template cannot change once checks are linked to it
+(`409 TEMPLATE_HAS_LINKED_CHECKS`).
+
+### An agency example
+
+The agency `acme` keeps its templates in its own organization and one
+organization per customer. It writes a Keycloak login check for `acmetech`,
+saves it as the template `acme/keycloak-login`, and creates the same check,
+linked, for every customer, each with its own `BASE_URL` and password. When
+Keycloak changes its login page, `acme` fixes the script in the template,
+reviews the plan and updates every customer's check at once: the script
+changes everywhere, each `BASE_URL` stays.
+
+### Detach a check
+
+**Detach** on a linked check's page turns it into a plain copy: it stops
+following the template, and no update reaches it any more. Its label
+`solidping-template-linked` becomes `solidping-template-source`. To link it
+again, create a new check from the template.
+
+### With the API
+
+```bash
+# The linked checks and their state
+curl https://solidping.io/api/v1/orgs/acme/checks/keycloak-login/template/linked \
+  -H "Authorization: Bearer $TOKEN"
+
+# The plan, without writing anything
+curl -X POST "https://solidping.io/api/v1/orgs/acme/checks/keycloak-login/template/propagate?dryRun=true" \
+  -H "Authorization: Bearer $TOKEN"
+
+# Update every check whose action is "update" (or list them in checkUids)
+curl -X POST https://solidping.io/api/v1/orgs/acme/checks/keycloak-login/template/propagate \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}'
+
+# Detach a linked check
+curl -X DELETE https://solidping.io/api/v1/orgs/acmetech/checks/keycloak-login-prod/template-link \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Each check of the plan has an `action`: `update`, `none` (up to date),
+`needsReview`, or `skipped` with a `reason` (`noAccess`, `notSelected`). After
+an update it is `updated` or `failed` (with the validation `error`).
+
 ## Reserved labels
 
 `solidping-template`, `solidping-template-linked`, `solidping-template-source`

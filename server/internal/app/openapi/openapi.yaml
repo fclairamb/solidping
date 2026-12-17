@@ -2659,6 +2659,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Check"
+        "409":
+          description: >-
+            `TEMPLATE_HAS_LINKED_CHECKS`: the request changes the type of a
+            check template that has linked checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -3085,6 +3093,123 @@ paths:
                 $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/linked:
+    get:
+      tags: [Checks]
+      summary: List the checks linked to a template
+      description: >-
+        The checks that carry `solidping-template-linked` pointing at this
+        template, in the organizations the caller is a member of, each with
+        its state: `upToDate` when its `solidping-template-hash` equals the
+        template's current hash, `behind` otherwise. `hiddenCount` counts the
+        linked checks in organizations the caller is not a member of; nothing
+        else is said about them. 404 when the check is not a template.
+      operationId: listTemplateLinkedChecks
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      responses:
+        "200":
+          description: The linked checks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkedChecksResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template/propagate:
+    post:
+      tags: [Checks]
+      summary: Update the checks linked to a template
+      description: >-
+        Plans (`?dryRun=true`) or applies the update of the checks linked to
+        the template. A template owns its type, config and period; everything
+        else belongs to each check. Each check gets a three-way merge per
+        config path: what the template changed since the check was last
+        updated from it is taken, unless the check changed the same path to
+        another value (a conflict: the check keeps its value). Secrets are
+        never touched. A check whose base version cannot be found is
+        `needsReview`: it is updated only when listed in `checkUids`, taking
+        the template's value everywhere but its target fields and, for a
+        JavaScript check, the `env` entries it already has. A check is updated
+        only when the caller may edit it in its own organization (`skipped`,
+        reason `noAccess`, otherwise). Each update goes through the normal
+        update path and records a version with origin `apply` and reason
+        `updated from template <org>/<slug>`; a check whose merged config is
+        invalid comes back `failed` and the others still apply. Safe to
+        repeat: an up to date check is `none`.
+      operationId: propagateTemplate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+        - name: dryRun
+          in: query
+          description: '"true" returns the plan and writes nothing.'
+          schema:
+            type: string
+            enum: ["true", "false"]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropagateTemplateRequest"
+      responses:
+        "200":
+          description: The plan, or what was done per check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplatePropagationResult"
+        "400":
+          description: "`VALIDATION_ERROR`: `dryRun` is neither true nor false"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/orgs/{org}/checks/{checkUid}/template-link:
+    delete:
+      tags: [Checks]
+      summary: Detach a check from its template
+      description: >-
+        Turns `solidping-template-linked` into `solidping-template-source` with
+        the same value: the check is a copy from then on and no update of the
+        template reaches it. The hash label stays. 409 when the check is not
+        linked to a template.
+      operationId: detachTemplateLink
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrgPath"
+        - $ref: "#/components/parameters/CheckUidPath"
+      responses:
+        "200":
+          description: The detached check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Check"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The check is not linked to a template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/orgs/{org}/checks/from-template:
     post:
@@ -13885,6 +14010,7 @@ components:
             - FORBIDDEN
             - CONFLICT
             - TEMPLATE_CANNOT_RUN
+            - TEMPLATE_HAS_LINKED_CHECKS
             - ORGANIZATION_NOT_FOUND
             - USER_NOT_FOUND
             - CHECK_NOT_FOUND
@@ -17307,6 +17433,130 @@ components:
         hash:
           type: string
           description: The template hash at creation (64 hex characters).
+        state:
+          type: string
+          enum: [upToDate, behind, orphan]
+          description: >-
+            On a linked check read alone: `upToDate`, `behind` the template,
+            or `orphan` when the template no longer exists.
+    LinkedCheck:
+      type: object
+      properties:
+        uid:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        organization:
+          type: string
+          description: The slug of the check's organization.
+        state:
+          type: string
+          enum: [upToDate, behind]
+    LinkedChecksResponse:
+      type: object
+      properties:
+        template:
+          type: string
+          example: acme/keycloak-login
+        hash:
+          type: string
+          description: The template's current hash.
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkedCheck"
+        hiddenCount:
+          type: integer
+          description: Linked checks in organizations the caller is not a member of.
+    PropagateTemplateRequest:
+      type: object
+      properties:
+        checkUids:
+          type: array
+          description: >-
+            The checks to update. Default: every check whose action is
+            `update`. A `needsReview` check is updated only when listed.
+          items:
+            type: string
+    TemplateChange:
+      type: object
+      properties:
+        path:
+          type: string
+          example: config.env.REALM
+        from:
+          type: string
+          description: JSON of the check's value, "" when absent; secret references masked.
+        to:
+          type: string
+    TemplateConflict:
+      type: object
+      properties:
+        path:
+          type: string
+        ours:
+          type: string
+          description: The check's value, kept.
+        theirs:
+          type: string
+          description: The template's value.
+    TemplatePropagationEntry:
+      type: object
+      properties:
+        uid:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        organization:
+          type: string
+        state:
+          type: string
+          enum: [upToDate, behind]
+        action:
+          type: string
+          enum: [update, none, needsReview, skipped, updated, failed]
+          description: >-
+            Plan: `update`, `none` (up to date), `needsReview`, `skipped`.
+            After an apply: `updated`, `failed`, or the plan's action for a
+            check left alone.
+        reason:
+          type: string
+          enum: [noAccess, notSelected, baseNotFound]
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateChange"
+        conflicts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateConflict"
+        error:
+          type: string
+          description: The validation message of a `failed` check.
+    TemplatePropagationResult:
+      type: object
+      properties:
+        template:
+          type: string
+        hash:
+          type: string
+        dryRun:
+          type: boolean
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplatePropagationEntry"
+        hiddenCount:
+          type: integer
+          description: Linked checks in organizations the caller is not a member of, skipped.
+        updated:
+          type: integer
+        failed:
+          type: integer
     CloneCheckRequest:
       type: object
       description: Optional overrides applied to the cloned check.
