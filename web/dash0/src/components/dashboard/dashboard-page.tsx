@@ -437,7 +437,9 @@ export function OrgDashboardPage({ org }: OrgDashboardPageProps) {
               hardDownCount={hardDownCount}
               timeoutOnlyCount={timeoutOnlyCount}
               incidentsCount={incidentsCount}
-              checksCount={totalChecksCount}
+              // Same figure as the "Monitored checks" tile: disabled checks
+              // are not monitored (fclairamb/solidping-business#182).
+              checksCount={enabledCount}
               availabilityPct={availabilityPct}
               availabilityPending={availabilityPending}
               availabilityWindow={availabilityWindow}
