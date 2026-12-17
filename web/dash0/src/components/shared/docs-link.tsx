@@ -14,6 +14,11 @@ type DocsLinkProps = {
   /** Same-origin relative path into the embedded docs site, e.g. "/docs/features/check-types". */
   href: string;
   className?: string;
+  /**
+   * data-testid of the link. Defaults to "docs-link"; give a distinct one when
+   * a page renders several links, so tests can tell them apart.
+   */
+  testId?: string;
 };
 
 /**
@@ -21,7 +26,7 @@ type DocsLinkProps = {
  * `/docs` on every host). Intended for header-level placement via
  * `PageHeader`'s `docsHref` prop — non-intrusive, icon-only, opt-in per page.
  */
-export function DocsLink({ href, className }: DocsLinkProps) {
+export function DocsLink({ href, className, testId = "docs-link" }: DocsLinkProps) {
   const { t } = useTranslation();
   const label = t("docsLink.label", "Documentation");
 
@@ -40,7 +45,7 @@ export function DocsLink({ href, className }: DocsLinkProps) {
               target="_blank"
               rel="noopener"
               aria-label={label}
-              data-testid="docs-link"
+              data-testid={testId}
             >
               <BookOpen className="h-4 w-4" />
             </a>
