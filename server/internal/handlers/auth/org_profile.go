@@ -105,6 +105,20 @@ type OrgProfileResponse struct {
 	TokenType    string `json:"tokenType,omitempty"`
 }
 
+// followTemplateRefs rewrites the template references of the checks made from
+// a template of org when its slug changes: they carry the address
+// `<org>/<slug>` in a label (spec 2026-12-17-30). Best-effort.
+func (s *Service) followTemplateRefs(ctx context.Context, org *models.Organization, newSlug string) {
+	if newSlug == "" || newSlug == org.Slug {
+		return
+	}
+
+	if _, err := s.db.RewriteTemplateRefLabels(ctx, org.Slug+"/", newSlug+"/", true); err != nil {
+		slog.WarnContext(ctx, "failed to rewrite template references after an organization rename",
+			"error", err, "orgUID", org.UID)
+	}
+}
+
 // UpdateOrgProfile changes an organization's name, slug and/or logo URL.
 // Owner-only — the route is guarded by middleware.RequireOrgOwner; this
 // function assumes that check already ran.
@@ -143,14 +157,7 @@ func (s *Service) UpdateOrgProfile(
 		return nil, fmt.Errorf("failed to update organization: %w", updErr)
 	}
 
-	// Checks made from a template of this organization carry its address
-	// `<org>/<slug>` in a label: follow the move (spec 2026-12-17-30).
-	if newSlug != "" && newSlug != org.Slug {
-		if _, rewriteErr := s.db.RewriteTemplateRefLabels(ctx, org.Slug+"/", newSlug+"/", true); rewriteErr != nil {
-			slog.WarnContext(ctx, "failed to rewrite template references after an organization rename",
-				"error", rewriteErr, "orgUID", org.UID)
-		}
-	}
+	s.followTemplateRefs(ctx, org, newSlug)
 
 	// Replacing or clearing an uploaded logo retires its file row, which is
 	// also what stops /pub/assets/:uid from serving it — that route reads LIVE

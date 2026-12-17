@@ -438,27 +438,17 @@ func (h *Handler) ListChecks(writer http.ResponseWriter, req *http.Request) erro
 		opts.Internal = &internalParam
 	}
 
-	// Parse the first-boot sample filter (spec 2026-12-16-21).
-	if sampleParam := query.Get("sample"); sampleParam != "" {
-		sample, sampleErr := parseSampleFilter(sampleParam)
-		if sampleErr != nil {
-			return h.WriteErrorErr(
-				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, sampleErr.Error(), sampleErr)
-		}
+	// The first-boot sample filter (spec 2026-12-16-21) and the template
+	// filter (spec 2026-12-17-30).
+	sample, sampleErr := parseOptionalBoolFilter(query.Get("sample"))
+	template, templateErr := parseOptionalBoolFilter(query.Get("template"))
 
-		opts.Sample = &sample
+	if filterErr := errors.Join(sampleErr, templateErr); filterErr != nil {
+		return h.WriteErrorErr(
+			writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, filterErr.Error(), filterErr)
 	}
 
-	// Parse the template filter (spec 2026-12-17-30).
-	if templateParam := query.Get("template"); templateParam != "" {
-		template, templateErr := parseSampleFilter(templateParam)
-		if templateErr != nil {
-			return h.WriteErrorErr(
-				writer, req, http.StatusBadRequest, base.ErrorCodeValidationError, templateErr.Error(), templateErr)
-		}
-
-		opts.Template = &template
-	}
+	opts.Sample, opts.Template = sample, template
 
 	// Parse status filter (comma-separated: up,down,created,validating,degraded,warning)
 	if statusParam := query.Get("status"); statusParam != "" {

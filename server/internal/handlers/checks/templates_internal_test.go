@@ -33,7 +33,7 @@ func TestTemplateConfigHelpers(t *testing.T) {
 	r.Equal("secrets.A", templateSecretSet("js", map[string]any{"secrets": map[string]any{"A": "1", "B": ""}}))
 	r.Empty(templateSecretSet("js", map[string]any{"secrets": map[string]any{"A": ""}}))
 
-	r.Empty(reservedTemplateLabelOf(errors.New("unrelated")))
+	r.Empty(reservedTemplateLabelOf(errUnrelatedForTest))
 	r.Equal(models.TemplateHashLabelKey, reservedTemplateLabelOf(
 		guardTemplateLabels(context.Background(), nil, map[string]string{models.TemplateHashLabelKey: "x"})))
 
@@ -114,3 +114,5 @@ func TestAssertTemplateSource(t *testing.T) {
 
 	r.Error(svc.rewriteTemplateRefs(ctx, "missing-org-uid", "a", "b"))
 }
+
+var errUnrelatedForTest = errors.New("unrelated")

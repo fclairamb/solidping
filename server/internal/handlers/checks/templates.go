@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"sort"
 	"strings"
@@ -367,7 +368,7 @@ func (s *Service) assertTemplateSource(ctx context.Context, source *models.Check
 }
 
 // SaveAsTemplate creates a template from a check: a copy with no secret,
-// disabled, labelled `solidping-template: private`. The source check is not
+// disabled, labeled `solidping-template: private`. The source check is not
 // touched.
 //
 //nolint:cyclop,funlen // one linear gate per rule
@@ -403,7 +404,7 @@ func (s *Service) SaveAsTemplate(
 		req = &SaveAsTemplateRequest{}
 	}
 
-	baseSlug, userProvidedSlug := "", false
+	baseSlug, userProvidedSlug := stripCopySuffix(derefOr(source.Slug, source.Type))+"-template", false
 
 	if req.Slug != nil && *req.Slug != "" {
 		if slugErr := validateSlug(*req.Slug); slugErr != nil {
@@ -411,8 +412,6 @@ func (s *Service) SaveAsTemplate(
 		}
 
 		baseSlug, userProvidedSlug = *req.Slug, true
-	} else {
-		baseSlug = stripCopySuffix(derefOr(source.Slug, source.Type)) + "-template"
 	}
 
 	finalSlug, err := s.ensureUniqueSlug(ctx, org.UID, baseSlug, userProvidedSlug)
@@ -425,7 +424,8 @@ func (s *Service) SaveAsTemplate(
 		name = derefOr(source.Name, finalSlug) + " (template)"
 	}
 
-	template := s.cloneBuildCheck(org.UID, source, &CloneCheckRequest{Name: &name, Description: req.Description}, finalSlug)
+	cloneReq := &CloneCheckRequest{Name: &name, Description: req.Description}
+	template := s.cloneBuildCheck(org.UID, source, cloneReq, finalSlug)
 	template.CreatedBy = createdByForCaller(ctx)
 	template.Enabled = false
 
@@ -585,19 +585,7 @@ func (s *Service) CreateCheckFromTemplate(
 	create.Period = &period
 	create.Config = deepMergeConfig(baseConfigFromTemplate(template), req.Config)
 
-	labels := maps.Clone(req.Labels)
-	if labels == nil {
-		labels = map[string]string{}
-	}
-
-	if linked {
-		labels[models.TemplateLinkedLabelKey] = ref
-	} else {
-		labels[models.TemplateSourceLabelKey] = ref
-	}
-
-	labels[models.TemplateHashLabelKey] = hash
-	create.Labels = labels
+	create.Labels = templateRefLabels(req.Labels, linked, ref, hash)
 
 	if source := dbctx.ChangeSourceFromContext(ctx); source != nil {
 		source.Reason = "created from template " + ref
@@ -609,6 +597,85 @@ func (s *Service) CreateCheckFromTemplate(
 	}
 
 	return response, nil
+}
+
+// templateRefLabels is the caller's labels plus the reserved labels of a
+// check made from the template ref.
+func templateRefLabels(labels map[string]string, linked bool, ref, hash string) map[string]string {
+	out := make(map[string]string, len(labels)+2)
+	maps.Copy(out, labels)
+
+	refKey := models.TemplateSourceLabelKey
+	if linked {
+		refKey = models.TemplateLinkedLabelKey
+	}
+
+	out[refKey] = ref
+	out[models.TemplateHashLabelKey] = hash
+
+	return out
+}
+
+// attachResponseLabels fills a response's labels, and the template
+// projections, from the stored labels of the check.
+func (s *Service) attachResponseLabels(ctx context.Context, response *CheckResponse, check *models.Check) error {
+	labels, err := s.storedLabelMap(ctx, check.UID)
+	if err != nil {
+		return err
+	}
+
+	if len(labels) > 0 {
+		response.Labels = labels
+		applyTemplateProjection(response, check)
+	}
+
+	return nil
+}
+
+// followTemplateRename takes the checks made from a template along when the
+// template's slug changes (spec 2026-12-17-30). Best-effort: the rename is
+// already written.
+func (s *Service) followTemplateRename(ctx context.Context, plan *checkUpdatePlan) {
+	check, newSlug := plan.check, plan.update.Slug
+	if !plan.isTemplate || newSlug == nil || check.Slug == nil || *newSlug == *check.Slug {
+		return
+	}
+
+	if err := s.rewriteTemplateRefs(ctx, check.OrganizationUID, *check.Slug, *newSlug); err != nil {
+		slog.WarnContext(ctx, "failed to rewrite template references", "check_uid", check.UID, "error", err)
+	}
+}
+
+// planTemplateLabels validates a document's labels for an update: the
+// canonical label rule, then the template rules against the stored labels.
+func (s *Service) planTemplateLabels(ctx context.Context, existing *models.Check, req *UpsertCheckRequest) error {
+	if labelErr := models.ValidateLabels(req.Labels); labelErr != nil {
+		return labelErr
+	}
+
+	storedLabels, err := s.storedLabelMap(ctx, existing.UID)
+	if err != nil {
+		return err
+	}
+
+	return templateRules(ctx, existing, storedLabels, &UpdateCheckRequest{
+		Labels: &req.Labels, Enabled: req.Enabled, Config: &req.Config,
+	})
+}
+
+// cloneTemplateRule keeps the clone of a template a template: never enabled.
+func (s *Service) cloneTemplateRule(ctx context.Context, source, clone *models.Check, req *CloneCheckRequest) error {
+	if !isTemplateLabelsOf(ctx, s, source.UID) {
+		return nil
+	}
+
+	if req != nil && req.Enabled != nil && *req.Enabled {
+		return ErrTemplateCannotRun
+	}
+
+	clone.Enabled = false
+
+	return nil
 }
 
 // baseConfigFromTemplate is the template's config without its empty scalar
@@ -695,7 +762,7 @@ func (s *Service) reconcileImportTemplateLabels(ctx context.Context, orgUID stri
 		}
 	}
 
-	if guardTemplateLabels(context.Background(), reservedStored, entry.Labels) == nil {
+	if guardTemplateLabels(ctx, reservedStored, entry.Labels) == nil {
 		return ""
 	}
 

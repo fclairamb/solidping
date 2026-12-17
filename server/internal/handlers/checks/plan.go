@@ -431,19 +431,9 @@ func (s *Service) planUpdateCheck(
 		return nameErr
 	}
 
-	if labelErr := models.ValidateLabels(req.Labels); labelErr != nil {
+	// The label rule, and the template rules (spec 2026-12-17-30).
+	if labelErr := s.planTemplateLabels(ctx, existing, req); labelErr != nil {
 		return labelErr
-	}
-
-	storedLabels, storedErr := s.storedLabelMap(ctx, existing.UID)
-	if storedErr != nil {
-		return storedErr
-	}
-
-	if templateErr := templateRules(ctx, existing, storedLabels, &UpdateCheckRequest{
-		Labels: &req.Labels, Enabled: req.Enabled, Config: &req.Config,
-	}); templateErr != nil {
-		return templateErr
 	}
 
 	period, periodErr := s.plannedUpdatePeriod(ctx, existing, req)

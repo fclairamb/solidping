@@ -2707,26 +2707,13 @@ func (s *Service) writeCheckUpdate(
 	}
 
 	// Fetch and attach labels
-	labels, err := s.db.GetLabelsForCheck(ctx, check.UID)
-	if err != nil {
-		return CheckResponse{}, fmt.Errorf("failed to get labels: %w", err)
-	}
-	if len(labels) > 0 {
-		labelMap := make(map[string]string)
-		for _, label := range labels {
-			labelMap[label.Key] = label.Value
-		}
-		response.Labels = labelMap
-		applyTemplateProjection(&response, updatedCheck)
+	if labelErr := s.attachResponseLabels(ctx, &response, updatedCheck); labelErr != nil {
+		return CheckResponse{}, labelErr
 	}
 
 	// A renamed template takes the checks made from it along (spec
 	// 2026-12-17-30).
-	if plan.isTemplate && update.Slug != nil && check.Slug != nil && *update.Slug != *check.Slug {
-		if rewriteErr := s.rewriteTemplateRefs(ctx, check.OrganizationUID, *check.Slug, *update.Slug); rewriteErr != nil {
-			slog.WarnContext(ctx, "failed to rewrite template references", "check_uid", check.UID, "error", rewriteErr)
-		}
-	}
+	s.followTemplateRename(ctx, plan)
 
 	// Labels are replaced wholesale by UpdateCheck (SetCheckLabels), so this is
 	// also the label attach/detach trigger: adding `public=true` must put the
@@ -5517,6 +5504,8 @@ func (s *Service) remintServerManagedFields(ctx context.Context, orgUID string, 
 // copied; status-page and maintenance-window references are not copied
 // either. Labels and check_connections (with their per-check setting
 // overrides) are re-linked to the new check.
+//
+//nolint:cyclop // one branch per refusal, plus the template rule
 func (s *Service) CloneCheck(
 	ctx context.Context, orgSlug, sourceIdentifier string, req *CloneCheckRequest,
 ) (CheckResponse, error) {
@@ -5542,12 +5531,8 @@ func (s *Service) CloneCheck(
 
 	// The clone of a template is a template (it copies the label): it never
 	// runs (spec 2026-12-17-30).
-	if isTemplateLabelsOf(ctx, s, source.UID) {
-		if req != nil && req.Enabled != nil && *req.Enabled {
-			return CheckResponse{}, ErrTemplateCannotRun
-		}
-
-		clone.Enabled = false
+	if templateErr := s.cloneTemplateRule(ctx, source, clone, req); templateErr != nil {
+		return CheckResponse{}, templateErr
 	}
 
 	// Cloning is deliberately NOT ownership-gated, unlike PATCH and DELETE: it

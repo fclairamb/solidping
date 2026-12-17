@@ -235,8 +235,8 @@ func TemplateHash(snap *Snapshot) (string, error) {
 	}
 
 	normalized := map[string]any{}
-	if err := json.Unmarshal(encodedConfig, &normalized); err != nil {
-		return "", fmt.Errorf("decoding template config: %w", err)
+	if decodeErr := json.Unmarshal(encodedConfig, &normalized); decodeErr != nil {
+		return "", fmt.Errorf("decoding template config: %w", decodeErr)
 	}
 
 	encoded, err := json.Marshal(templateHashInput{Type: snap.Type, Config: normalized, Period: snap.Period})

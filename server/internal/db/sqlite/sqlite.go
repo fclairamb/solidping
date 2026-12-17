@@ -2407,16 +2407,21 @@ func applyChecksFilter(
 		}
 	}
 
-	// Templates (spec 2026-12-17-30): left out unless asked for. Internal
-	// "all" is the "every row" sentinel of system callers, which keep them.
-	switch {
-	case filter.Template != nil && *filter.Template:
-		query = query.Where("uid IN (" + db.TemplateCheckUIDsSQL + ")")
-	case filter.Template != nil || internalVal != "all":
-		query = query.Where(db.NotTemplateCheckSQL("uid"))
-	}
+	return applyTemplateFilter(query, filter.Template, internalVal)
+}
 
-	return query
+// applyTemplateFilter keeps the check templates out unless asked for (spec
+// 2026-12-17-30). Internal "all" is the "every row" sentinel of system
+// callers, which keep them.
+func applyTemplateFilter(query *bun.SelectQuery, template *bool, internalVal string) *bun.SelectQuery {
+	switch {
+	case template != nil && *template:
+		return query.Where("uid IN (" + db.TemplateCheckUIDsSQL + ")")
+	case template != nil || internalVal != "all":
+		return query.Where(db.NotTemplateCheckSQL("uid"))
+	default:
+		return query
+	}
 }
 
 // restrictToMatchingChecks limits a check_labels query (alias cl) to the live

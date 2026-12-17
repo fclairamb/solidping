@@ -26,6 +26,8 @@ var viewerTeamRightRoutes = map[string]bool{
 	"PATCH /api/v1/orgs/{org}/checks/{checkUid}":           true,
 	"DELETE /api/v1/orgs/{org}/checks/{checkUid}":          true,
 	"POST /api/v1/orgs/{org}/checks/{checkUid}/clone":      true,
+	"POST /api/v1/orgs/{org}/checks/from-template":         true,
+	"POST /api/v1/orgs/{org}/checks/{checkUid}/template":   true,
 	"POST /api/v1/orgs/{org}/check-groups":                 true,
 	"POST /api/v1/orgs/{org}/check-groups/slug-suggestion": true,
 	"PATCH /api/v1/orgs/{org}/check-groups/{uid}":          true,

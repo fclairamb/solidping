@@ -117,6 +117,8 @@ func runTemplateSuite(t *testing.T, dbSvc db.Service) {
 }
 
 func testSaveAsTemplate(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	r := require.New(t)
 
 	js := f.createJS(t, "save-js")
@@ -134,7 +136,7 @@ func testSaveAsTemplate(t *testing.T, f *templateFixture) {
 	r.NoError(err)
 	r.False(stored.Enabled)
 	r.Nil(stored.ConfigPrivate)
-	r.Equal(map[string]any{"PASSWORD": ""}, map[string]any(stored.Config["secrets"].(map[string]any)))
+	r.Equal(map[string]any{"PASSWORD": ""}, stored.Config["secrets"])
 	r.NotContains(mustJSON(t, stored.Config), "js-secret")
 
 	jobs, err := f.db.ListCheckJobsByCheckUID(f.ctx, tmpl.UID)
@@ -178,6 +180,8 @@ func testSaveAsTemplate(t *testing.T, f *templateFixture) {
 }
 
 func testTemplateCannotRun(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	r := require.New(t)
 
 	tmpl := f.template(t, "run-js")
@@ -234,12 +238,15 @@ func (f *templateFixture) template(t *testing.T, slug string) checks.CheckRespon
 }
 
 func testTemplatesLeftOut(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	r := require.New(t)
 
 	// A fresh org so the counts are exact.
 	org := models.NewOrganization("acme-counts", "Acme Counts")
 	r.NoError(f.db.CreateOrganization(f.ctx, org))
-	r.NoError(f.db.CreateOrganizationMember(f.ctx, models.NewOrganizationMember(org.UID, f.user.UID, models.MemberRoleAdmin)))
+	member := models.NewOrganizationMember(org.UID, f.user.UID, models.MemberRoleAdmin)
+	r.NoError(f.db.CreateOrganizationMember(f.ctx, member))
 
 	source, err := f.svc.CreateCheck(f.ctx, org.Slug, checks.CreateCheckRequest{
 		Slug: "count-ssh", Type: "ssh",
@@ -297,6 +304,8 @@ func uidsOf(list []checks.CheckResponse) []string {
 }
 
 func testReservedLabelGuard(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	tmpl := f.template(t, "guard-js")
 	plain := f.createSSH(t, "guard-ssh")
 
@@ -421,6 +430,8 @@ func testReservedLabelGuard(t *testing.T, f *templateFixture) {
 }
 
 func testCreateFromTemplate(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	r := require.New(t)
 
 	tmpl := f.template(t, "from-js")
@@ -541,6 +552,8 @@ func testCreateFromTemplate(t *testing.T, f *templateFixture) {
 }
 
 func testRenameRewritesRefs(t *testing.T, f *templateFixture) {
+	t.Helper()
+
 	r := require.New(t)
 
 	tmpl := f.template(t, "rename-js")
@@ -587,6 +600,7 @@ func mustJSON(t *testing.T, value any) string {
 	return string(encoded)
 }
 
+//nolint:tparallel // the subtests share one fixture and run in order
 func TestCheckTemplates_SQLite(t *testing.T) {
 	t.Parallel()
 
@@ -599,6 +613,7 @@ func TestCheckTemplates_SQLite(t *testing.T) {
 	runTemplateSuite(t, dbSvc)
 }
 
+//nolint:tparallel // the subtests share one fixture and run in order
 func TestCheckTemplates_Postgres(t *testing.T) {
 	t.Parallel()
 
@@ -721,5 +736,4 @@ func TestCheckTemplatesHTTP(t *testing.T) {
 
 	rec = do(http.MethodPost, "/from-template", `{`)
 	r.Equal(http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
-
 }
