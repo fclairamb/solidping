@@ -46,6 +46,7 @@
     "down": "En panne",
     "warning": "Avertissement",
     "stale": "Aucune donnée",
+    "disabled": "Désactivé",
     "created": "En attente",
     "degraded": "Dégradé",
     "abandoned": "Abandonné",

@@ -2390,8 +2390,13 @@ func applyChecksFilter(
 		query = query.Where("internal = FALSE")
 	}
 
-	if len(filter.Statuses) > 0 {
-		query = query.Where("status IN (?)", bun.List(filter.Statuses))
+	switch {
+	case len(filter.Statuses) > 0 && filter.StatusDisabled:
+		query = query.Where("(enabled = TRUE AND status IN (?)) OR enabled = FALSE", bun.List(filter.Statuses))
+	case len(filter.Statuses) > 0:
+		query = query.Where("enabled = TRUE AND status IN (?)", bun.List(filter.Statuses))
+	case filter.StatusDisabled:
+		query = query.Where("enabled = FALSE")
 	}
 
 	if filter.Sample != nil {
