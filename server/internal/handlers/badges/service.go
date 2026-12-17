@@ -152,7 +152,8 @@ func (s *Service) GenerateBadge(
 
 	// 3. Resolve check by UID or slug (auto-detected).
 	check, err := s.dbSvc.GetCheckByUidOrSlug(ctx, org.UID, checkIdentifier)
-	if err != nil || check == nil {
+	// A template never runs, so it has no status to show (spec 2026-12-17-30).
+	if err != nil || check == nil || db.IsTemplateCheck(ctx, s.dbSvc, check.UID) {
 		return "", ErrCheckNotFound
 	}
 

@@ -196,6 +196,12 @@ func (s *Service) resolveCheck(ctx context.Context, orgUID, identifier string) (
 		return nil, fmt.Errorf("get check: %w", err)
 	}
 
+	// A template never runs: it cannot be part of a dependency (spec
+	// 2026-12-17-30).
+	if db.IsTemplateCheck(ctx, s.db, check.UID) {
+		return nil, ErrCheckNotFound
+	}
+
 	return check, nil
 }
 
@@ -459,6 +465,10 @@ func (s *Service) Create(
 		}
 
 		return DependencyResponse{}, fmt.Errorf("get parent: %w", err)
+	}
+
+	if db.IsTemplateCheck(ctx, s.db, parent.UID) {
+		return DependencyResponse{}, ErrCheckNotFound
 	}
 
 	if parent.OrganizationUID != orgUID {

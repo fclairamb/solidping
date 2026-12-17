@@ -18,13 +18,16 @@ type ErrorCode string
 
 // Standard error codes.
 const (
-	ErrorCodeInternalError        ErrorCode = "INTERNAL_ERROR"
-	ErrorCodeValidationError      ErrorCode = "VALIDATION_ERROR"
-	ErrorCodeNotFound             ErrorCode = "NOT_FOUND"
-	ErrorCodeMethodNotAllowed     ErrorCode = "METHOD_NOT_ALLOWED"
-	ErrorCodeUnauthorized         ErrorCode = "UNAUTHORIZED"
-	ErrorCodeForbidden            ErrorCode = "FORBIDDEN"
-	ErrorCodeConflict             ErrorCode = "CONFLICT"
+	ErrorCodeInternalError    ErrorCode = "INTERNAL_ERROR"
+	ErrorCodeValidationError  ErrorCode = "VALIDATION_ERROR"
+	ErrorCodeNotFound         ErrorCode = "NOT_FOUND"
+	ErrorCodeMethodNotAllowed ErrorCode = "METHOD_NOT_ALLOWED"
+	ErrorCodeUnauthorized     ErrorCode = "UNAUTHORIZED"
+	ErrorCodeForbidden        ErrorCode = "FORBIDDEN"
+	ErrorCodeConflict         ErrorCode = "CONFLICT"
+	// ErrorCodeTemplateCannotRun refuses enabling or running a check template
+	// (spec 2026-12-17-30).
+	ErrorCodeTemplateCannotRun    ErrorCode = "TEMPLATE_CANNOT_RUN"
 	ErrorCodeOrganizationNotFound ErrorCode = "ORGANIZATION_NOT_FOUND"
 	ErrorCodeUserNotFound         ErrorCode = "USER_NOT_FOUND"
 	ErrorCodeCheckNotFound        ErrorCode = "CHECK_NOT_FOUND"
