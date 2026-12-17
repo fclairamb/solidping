@@ -278,19 +278,22 @@ test.describe("Checks list — type faceted filter", () => {
   });
 });
 
-test.describe("Checks list — validating status against the real backend", () => {
-  test("a validating check appears under ?status=validating", async ({ authenticatedPage }) => {
+test.describe("Checks list — disabled checks against the real backend", () => {
+  // Seeded by server/test/testdata/testdata.go's createTestValidatingCheck
+  // fixture: a disabled check whose stored status is validating. A paused check
+  // keeps its last status, but it must not show under that live status.
+  test("a paused check is out of the validating facet and under Disabled", async ({ authenticatedPage }) => {
     const page = authenticatedPage;
-    // Seeded by server/test/testdata/testdata.go's createTestValidatingCheck
-    // fixture: a disabled check whose stored status is
-    // models.CheckStatusValidating, deterministic without racing the real
-    // confirmation-period timer. Proves the backend token end to end (the
-    // handler test in server/internal/handlers/checks covers the negative
-    // control and the union/unknown-token cases at the API layer).
     await page.goto("orgs/test/checks?status=validating");
-
-    await expect(checkNameLocator(page, "Validating Check")).toBeVisible();
+    await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("status-filter")).toContainText("Validating");
+    await expect(checkNameLocator(page, "Validating Check")).not.toBeVisible();
+
+    await page.goto("orgs/test/checks?status=disabled");
+    await expect(checkNameLocator(page, "Validating Check")).toBeVisible();
+    await expect(page.getByTestId("status-filter")).toContainText("Disabled");
+    await page.getByTestId("status-filter").click();
+    await expect(page.getByTestId("status-filter-option-disabled").getByRole("checkbox")).toBeChecked();
   });
 });
 
