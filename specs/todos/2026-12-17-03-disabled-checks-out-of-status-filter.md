@@ -88,6 +88,11 @@ the dashboard KPI that links to it (see below).
    badge already combine them; rewriting `status` would lose the last known state and change
    the API payload for every client.
 
+## Resolved open questions
+
+1. Add a `disabled` token to the existing status facet (filters on `enabled = false`); no separate `?enabled=` filter. (autopilot: recommended answer)
+2. Keep the check payload's `status` as the last known status; do not rewrite it to `disabled`. (autopilot: recommended answer)
+
 ## Closing the issue
 
 This spec closes fclairamb/solidping-business#185. The implementing PR body **must** carry a
