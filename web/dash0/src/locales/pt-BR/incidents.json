@@ -477,5 +477,66 @@
     "addedPart": "adicionou {{names}}",
     "removedPart": "removeu {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Comunicar",
+    "description": "A verificação, o incidente e sua publicação na página de status são três coisas separadas. Cada uma muda por conta própria.",
+    "docsLink": "Como verificações, incidentes e páginas de status se relacionam",
+    "check": {
+      "label": "Verificação",
+      "hint": "O estado ao vivo da sonda. Ele segue a verificação, não as pessoas.",
+      "up": "Operacional",
+      "down": "Fora do ar",
+      "degraded": "Degradado",
+      "unknown": "Desconhecido"
+    },
+    "incident": {
+      "label": "Incidente",
+      "hint": "Acompanhamento interno: quem sabe e quem está cuidando. Reconhecer não muda nada em público.",
+      "active": "Ativo",
+      "acknowledged": "Reconhecido",
+      "snoozed": "Adiado",
+      "resolved": "Resolvido"
+    },
+    "page": {
+      "label": "Página de status",
+      "hint": "O que seus clientes leem, por página.",
+      "notPublished": "Não publicado"
+    },
+    "refreshEvery": "A página pública é atualizada a cada {{seconds}} s.",
+    "refreshOff": "A página pública não é atualizada sozinha.",
+    "next": {
+      "publish": "Ainda não é público: publique-o em uma página de status.",
+      "postUpdate": "Publique uma atualização para seus clientes.",
+      "resolvePublication": "A verificação voltou: resolva a publicação.",
+      "resolveIncident": "A publicação está resolvida, mas o incidente continua ativo: resolva o incidente.",
+      "none": "Nada mais a fazer."
+    },
+    "postUpdate": "Publicar uma atualização",
+    "openPublication": "Abrir a publicação",
+    "publishFirst": "Publique este incidente primeiro para postar uma atualização.",
+    "dialog": {
+      "title": "Publicar uma atualização",
+      "description": "Publicada no histórico da publicação em {{page}}, sob o incidente.",
+      "kind": "Estado",
+      "body": "Mensagem (Markdown)",
+      "submit": "Publicar atualização",
+      "failed": "Não foi possível publicar a atualização."
+    },
+    "standalone": {
+      "title": "Avisos independentes",
+      "description": "Avisos ligados a este incidente que não fazem parte de uma publicação. Somente leitura aqui.",
+      "edit": "Editar em Atualizações e avisos"
+    },
+    "resolve": {
+      "title": "Resolver este incidente?",
+      "alsoPublication": "Resolver também a publicação em {{page}}",
+      "keepsDown": "A página de status continua mostrando o componente como fora do ar até a verificação passar; se ela falhar de novo, este incidente é reaberto.",
+      "confirm": "Resolver",
+      "publicationFailed": "O incidente foi resolvido, mas a resolução da publicação em {{page}} falhou."
+    },
+    "ackInternal": "Reconhecer é interno: sua página de status não muda.",
+    "alsoResolveIncident": "Resolver também o incidente nº {{number}}",
+    "resolveIncidentFailed": "A publicação foi resolvida, mas a resolução do incidente falhou."
   }
 }

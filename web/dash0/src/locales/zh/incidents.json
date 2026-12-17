@@ -477,5 +477,66 @@
     "addedPart": "添加了 {{names}}",
     "removedPart": "移除了 {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "沟通",
+    "description": "检查、事件及其在状态页上的发布是三件独立的事，各自单独变化。",
+    "docsLink": "检查、事件与状态页如何关联",
+    "check": {
+      "label": "检查",
+      "hint": "探测的实时状态。它跟随检查，而不是人。",
+      "up": "正常",
+      "down": "故障",
+      "degraded": "降级",
+      "unknown": "未知"
+    },
+    "incident": {
+      "label": "事件",
+      "hint": "内部跟踪：谁知道、谁在处理。确认不会改变任何公开内容。",
+      "active": "活动",
+      "acknowledged": "已确认",
+      "snoozed": "已暂停",
+      "resolved": "已解决"
+    },
+    "page": {
+      "label": "状态页",
+      "hint": "客户看到的内容，按页面区分。",
+      "notPublished": "未发布"
+    },
+    "refreshEvery": "公开页面每 {{seconds}} 秒刷新一次。",
+    "refreshOff": "公开页面不会自动刷新。",
+    "next": {
+      "publish": "尚未公开：请将其发布到状态页。",
+      "postUpdate": "为客户发布一条更新。",
+      "resolvePublication": "检查已恢复：请解决该发布。",
+      "resolveIncident": "发布已解决但事件仍处于活动状态：请解决事件。",
+      "none": "无需再做任何操作。"
+    },
+    "postUpdate": "发布更新",
+    "openPublication": "打开发布",
+    "publishFirst": "请先发布此事件，才能发布更新。",
+    "dialog": {
+      "title": "发布更新",
+      "description": "将发布到 {{page}} 上该发布的更新线程中，显示在事件下方。",
+      "kind": "状态",
+      "body": "消息（Markdown）",
+      "submit": "发布更新",
+      "failed": "无法发布更新。"
+    },
+    "standalone": {
+      "title": "独立通知",
+      "description": "与此事件关联、但不属于任何发布的通知。此处只读。",
+      "edit": "在“更新与通知”中编辑"
+    },
+    "resolve": {
+      "title": "解决此事件？",
+      "alsoPublication": "同时解决 {{page}} 上的发布",
+      "keepsDown": "在检查通过之前，状态页仍会将该组件显示为故障；如果检查再次失败，此事件将重新打开。",
+      "confirm": "解决",
+      "publicationFailed": "事件已解决，但解决 {{page}} 上的发布失败。"
+    },
+    "ackInternal": "确认仅限内部：您的状态页不会改变。",
+    "alsoResolveIncident": "同时解决事件 #{{number}}",
+    "resolveIncidentFailed": "发布已解决，但解决事件失败。"
   }
 }
