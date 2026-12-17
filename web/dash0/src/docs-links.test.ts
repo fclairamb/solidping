@@ -75,6 +75,67 @@ describe("docs links per page", () => {
   });
 });
 
+describe("inline docs links on settings screens (#1519)", () => {
+  // A settings card or check-form section that a viewer could not explain on
+  // the spot links to the docs page that does: [source file, href, testid].
+  const cards: [string, string, string][] = [
+    ["components/shared/check-form.tsx", "/docs/features/incidents#thresholds", "incident-tracking-docs-link"],
+    ["components/shared/check-form.tsx", "/docs/features/incidents#degraded", "degraded-docs-link"],
+    ["routes/orgs/$org/organization.settings.tsx", "/docs/features/traceroute-diagnostics", "org-traceroute-docs-link"],
+    ["routes/orgs/$org/organization.settings.tsx", "/docs/features/maintenance-windows#dashboard-availability", "org-availability-maintenance-docs-link"],
+    ["routes/orgs/$org/organization.settings.tsx", "/docs/features/incidents#reminders", "org-reminders-docs-link"],
+    ["routes/orgs/$org/server.mail.tsx", "/docs/configuration/notifications#email-smtp", "server-mail-docs-link"],
+    ["routes/orgs/$org/server.email-inbox.tsx", "/docs/features/check-types#email-reception-passive-inbox", "server-email-inbox-docs-link"],
+    ["routes/orgs/$org/server.notifications.tsx", "/docs/configuration/operator-notifications", "server-notifications-docs-link"],
+    ["routes/orgs/$org/server.analytics.tsx", "/docs/configuration/analytics", "server-analytics-docs-link"],
+    ["routes/orgs/$org/server.aggregation.tsx", "/docs/configuration/data-retention", "server-aggregation-docs-link"],
+    ["routes/orgs/$org/server.performance.tsx", "/docs/configuration/worker-sizing", "server-performance-docs-link"],
+    ["routes/orgs/$org/server.slack.tsx", "/docs/configuration/notifications#slack", "server-slack-docs-link"],
+    ["routes/orgs/$org/server.discord.tsx", "/docs/configuration/notifications#discord", "server-discord-docs-link"],
+    ["routes/orgs/$org/server.hashing.tsx", "/docs/configuration/authentication#password-hashing", "server-hashing-docs-link"],
+  ];
+
+  // Docusaurus heading ids: an explicit `{#id}`, else the slugged title.
+  function headingIds(markdown: string): Set<string> {
+    const ids = new Set<string>();
+    for (const match of markdown.matchAll(/^#{1,6}\s+(.*)$/gm)) {
+      const explicit = /\{#([\w-]+)\}\s*$/.exec(match[1]);
+      if (explicit) {
+        ids.add(explicit[1]);
+        continue;
+      }
+      ids.add(
+        match[1]
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s-]/gu, "")
+          .trim()
+          .replace(/\s+/g, "-"),
+      );
+    }
+    return ids;
+  }
+
+  for (const [file, href, testId] of cards) {
+    it(`${file} links ${testId} to ${href}`, () => {
+      const source = readFileSync(join(SRC, file), "utf8");
+      expect(source).toMatch(
+        new RegExp(`<DocsLink\\s+href="${href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*testId="${testId}"`),
+      );
+    });
+
+    it(`${href} resolves to a docs page and heading`, () => {
+      const [path, anchor] = href.replace(/^\/docs\//, "").split("#");
+      const page = [".md", ".mdx", "/index.md", "/index.mdx"]
+        .map((ext) => join(DOCS, path + ext))
+        .find((candidate) => existsSync(candidate));
+      expect(page, `${href} has no markdown under web/docs/docs`).toBeDefined();
+      if (anchor) {
+        expect(headingIds(readFileSync(page!, "utf8"))).toContain(anchor);
+      }
+    });
+  }
+});
+
 describe("docs link targets", () => {
   // Generated at docs build time rather than written as markdown (see the
   // root AGENTS.md "Docs site" section).

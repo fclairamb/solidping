@@ -2836,6 +2836,12 @@ const showSlugFromNameOffer =
             customized={incidentCustomized}
             defaultOpen={sectionOpen("incident-tracking", incidentCustomized)}
           >
+            <div className="flex justify-end -mb-2">
+              <DocsLink
+                href="/docs/features/incidents#thresholds"
+                testId="incident-tracking-docs-link"
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label htmlFor="confirmationPeriodSeconds" className="text-sm">{t("form.confirmationPeriod")}</Label>
@@ -2973,9 +2979,16 @@ const showSlugFromNameOffer =
             customized={degradedCustomized}
             defaultOpen={sectionOpen("degraded", degradedCustomized)}
           >
-            <p className="text-xs text-muted-foreground">
-              {t("form.degraded.help")}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs text-muted-foreground">
+                {t("form.degraded.help")}
+              </p>
+              <DocsLink
+                href="/docs/features/incidents#degraded"
+                className="shrink-0"
+                testId="degraded-docs-link"
+              />
+            </div>
             <label
               htmlFor="degradedEnabled"
               className="flex items-center justify-between gap-4 py-1 text-sm font-medium"
