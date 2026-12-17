@@ -382,6 +382,36 @@ Un contrôle épinglé à une région, avec une période d'une minute et les ré
 Un résultat en échec à 10:21 aurait réinitialisé la période de rétablissement. Un résultat
 passant à 10:01 aurait réinitialisé la confirmation.
 
+## Vérifications, incidents, publications et mises à jour {#communicate}
+
+La page d'un incident a un bloc **Communiquer** parce que quatre notions aux
+noms proches évoluent séparément, volontairement. Lire la page de statut ne dit
+pas laquelle toucher.
+
+| État | Ce que c'est | Qui le fait évoluer | Ce que voient les clients |
+|---|---|---|---|
+| **Vérification** | L'état en direct de la sonde : en ligne, hors service ou dégradé. | Les sondes, à chaque exécution. | Le point du composant sur la page de statut suit la vérification, jamais l'incident. |
+| **Incident** | Votre suivi interne : actif, pris en charge, en pause, résolu. | La vérification (ouvre, récupère, rouvre) et votre équipe (prise en charge, pause, résolution). | Rien. La prise en charge est interne. |
+| **Publication** | L'entrée publique de l'incident sur une page de statut : investigation, identifié, surveillance, résolu. | Vous (ou la publication automatique), par des mises à jour sur son fil. | La carte d'incident actif, avec son fil de mises à jour. |
+| **Mise à jour** | Un message ajouté à un fil de publication, sans modification possible. | Vous, avec **Poster une mise à jour**. | Le texte, dans la carte d'incident tant que la publication est ouverte, puis dans « Mises à jour récentes » une fois résolue. |
+
+Le bloc montre les trois états côte à côte, suggère la prochaine action
+(publier, poster une mise à jour, résoudre la publication, résoudre l'incident)
+et n'a qu'un seul bouton **Poster une mise à jour**, qui écrit dans le fil de la
+publication. Les avis indépendants restent disponibles dans **Mises à jour et
+avis**.
+
+- Résoudre l'incident alors qu'une publication est ouverte propose de résoudre
+  aussi la publication (coché par défaut). La page de statut continue
+  d'afficher le composant en panne tant que la vérification n'est pas repassée,
+  et si elle échoue de nouveau, le même incident se rouvre.
+- Résoudre une publication propose de résoudre aussi l'incident lié.
+- La page publique s'actualise seule, à l'intervalle réglé sur la page (30 s par
+  défaut) : inutile de la recharger à la main.
+
+Voir [Page, publication, mise à jour](status-pages.md#page-publication-update) et
+[Résolution](status-pages.md#resolving) côté page de statut.
+
 ## Détails d'un incident {#incident-details}
 
 Chaque incident inclut :

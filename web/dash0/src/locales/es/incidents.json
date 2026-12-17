@@ -477,5 +477,66 @@
     "addedPart": "añadió {{names}}",
     "removedPart": "quitó {{names}}",
     "changedBy": "{{actor}} {{changes}}"
+  },
+  "communicate": {
+    "title": "Comunicar",
+    "description": "La comprobación, la incidencia y su publicación en la página de estado son tres cosas distintas. Cada una evoluciona por separado.",
+    "docsLink": "Cómo se relacionan comprobaciones, incidencias y páginas de estado",
+    "check": {
+      "label": "Comprobación",
+      "hint": "El estado en vivo de la sonda. Sigue a la comprobación, no a las personas.",
+      "up": "Operativo",
+      "down": "Caído",
+      "degraded": "Degradado",
+      "unknown": "Desconocido"
+    },
+    "incident": {
+      "label": "Incidencia",
+      "hint": "Seguimiento interno: quién lo sabe y quién se ocupa. Reconocer no cambia nada en público.",
+      "active": "Activa",
+      "acknowledged": "Reconocida",
+      "snoozed": "Pospuesta",
+      "resolved": "Resuelta"
+    },
+    "page": {
+      "label": "Página de estado",
+      "hint": "Lo que leen sus clientes, página por página.",
+      "notPublished": "No publicada"
+    },
+    "refreshEvery": "La página pública se actualiza cada {{seconds}} s.",
+    "refreshOff": "La página pública no se actualiza sola.",
+    "next": {
+      "publish": "Aún no es público: publíquelo en una página de estado.",
+      "postUpdate": "Publique una actualización para sus clientes.",
+      "resolvePublication": "La comprobación vuelve a funcionar: resuelva la publicación.",
+      "resolveIncident": "La publicación está resuelta pero la incidencia sigue activa: resuelva la incidencia.",
+      "none": "Nada más que hacer."
+    },
+    "postUpdate": "Publicar una actualización",
+    "openPublication": "Abrir la publicación",
+    "publishFirst": "Publique primero esta incidencia para poder publicar una actualización.",
+    "dialog": {
+      "title": "Publicar una actualización",
+      "description": "Se publica en el hilo de la publicación en {{page}}, bajo la incidencia.",
+      "kind": "Estado",
+      "body": "Mensaje (Markdown)",
+      "submit": "Publicar actualización",
+      "failed": "No se pudo publicar la actualización."
+    },
+    "standalone": {
+      "title": "Avisos independientes",
+      "description": "Avisos ligados a esta incidencia que no forman parte de una publicación. Solo lectura aquí.",
+      "edit": "Editar en Actualizaciones y avisos"
+    },
+    "resolve": {
+      "title": "¿Resolver esta incidencia?",
+      "alsoPublication": "Resolver también la publicación en {{page}}",
+      "keepsDown": "La página de estado sigue mostrando el componente como caído hasta que la comprobación pase; si vuelve a fallar, esta incidencia se reabre.",
+      "confirm": "Resolver",
+      "publicationFailed": "La incidencia está resuelta, pero falló la resolución de la publicación en {{page}}."
+    },
+    "ackInternal": "Reconocer es interno: su página de estado no cambia.",
+    "alsoResolveIncident": "Resolver también la incidencia n.º {{number}}",
+    "resolveIncidentFailed": "La publicación está resuelta, pero falló la resolución de la incidencia."
   }
 }
