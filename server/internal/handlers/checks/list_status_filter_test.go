@@ -46,6 +46,11 @@ func TestListChecksStatusFilterValidating(t *testing.T) {
 	mkCheck("sf-validating", models.CheckStatusValidating)
 	mkCheck("sf-created", models.CheckStatusCreated)
 
+	paused := models.NewCheck(org.UID, "sf-paused-down", "http")
+	paused.Status = models.CheckStatusDown
+	paused.Enabled = false
+	r.NoError(dbSvc.CreateCheck(ctx, paused))
+
 	entSvc := entcore.NewService(dbSvc, entcore.DefaultsFor(config.DeploymentModeSelfHosted), 0)
 	svc := checks.NewService(dbSvc, notifier.NewLocalEventNotifier(), disabledCreds(t), entSvc)
 	handler := checks.NewHandler(svc, &config.Config{})
@@ -91,6 +96,24 @@ func TestListChecksStatusFilterValidating(t *testing.T) {
 	code, slugs, _ = listSlugs("?status=down,validating")
 	r.Equal(http.StatusOK, code)
 	r.ElementsMatch([]string{"sf-down", "sf-validating"}, slugs)
+
+	// A paused check that was down is not "down": only enabled checks match the
+	// live tokens, and `disabled` brings the paused ones.
+	code, slugs, _ = listSlugs("?status=down")
+	r.Equal(http.StatusOK, code)
+	r.Equal([]string{"sf-down"}, slugs)
+
+	code, slugs, _ = listSlugs("?status=disabled")
+	r.Equal(http.StatusOK, code)
+	r.Equal([]string{"sf-paused-down"}, slugs)
+
+	code, slugs, _ = listSlugs("?status=down,disabled")
+	r.Equal(http.StatusOK, code)
+	r.ElementsMatch([]string{"sf-down", "sf-paused-down"}, slugs)
+
+	code, slugs, _ = listSlugs("")
+	r.Equal(http.StatusOK, code)
+	r.Len(slugs, 5)
 
 	// Unknown token → 400 VALIDATION_ERROR, not silently ignored.
 	code, _, errBody := listSlugs("?status=bogus")

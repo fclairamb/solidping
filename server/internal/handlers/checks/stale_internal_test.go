@@ -17,8 +17,9 @@ func TestStaleStatusFilterAndStats(t *testing.T) {
 	t.Parallel()
 	r := require.New(t)
 
-	statuses, err := parseStatusFilter("up,stale")
+	statuses, disabled, err := parseStatusFilter("up,stale")
 	r.NoError(err)
+	r.False(disabled)
 	r.Equal([]models.CheckStatus{models.CheckStatusUp, models.CheckStatusStale}, statuses)
 
 	got := foldCheckStatusCounts([]models.CheckStatusCount{
@@ -138,4 +139,22 @@ func TestBuildRegionFreshnessNoConfiguredRegionsNoFiltering(t *testing.T) {
 	r.Len(got, 2)
 	r.Equal("paris", got[0].Region)
 	r.Equal("tokyo", got[1].Region)
+}
+
+func TestParseStatusFilterDisabled(t *testing.T) {
+	t.Parallel()
+	r := require.New(t)
+
+	statuses, disabled, err := parseStatusFilter("down, disabled")
+	r.NoError(err)
+	r.True(disabled)
+	r.Equal([]models.CheckStatus{models.CheckStatusDown}, statuses)
+
+	statuses, disabled, err = ParseStatusFilter("disabled")
+	r.NoError(err)
+	r.True(disabled)
+	r.Empty(statuses)
+
+	_, _, err = parseStatusFilter("bogus")
+	r.ErrorIs(err, errInvalidStatus)
 }

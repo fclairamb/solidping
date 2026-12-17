@@ -214,7 +214,7 @@ interface ChecksIndexSearch {
 // `stale` ("No data", spec 2026-09-25-02) sits right after the failure
 // states: a check nobody is measuring is the next thing an operator hunts for
 // when a region goes dark.
-const STATUS_FILTER_VALUES = ["up", "down", "validating", "warning", "stale", "created"] as const;
+const STATUS_FILTER_VALUES = ["up", "down", "validating", "warning", "stale", "created", "disabled"] as const;
 
 // Group slugs are 3-100 chars: a lowercase letter followed by 2-99 lowercase
 // letters/digits/hyphens. This mirrors slugRegex in
@@ -1345,7 +1345,13 @@ function ChecksIndexPage() {
   const typeValues = useMemo(() => parseFacetedFilterParam(typeParam), [typeParam]);
 
   const statusOptions = useMemo(
-    () => STATUS_FILTER_VALUES.map((value) => ({ value, label: t(`status.${value}`) })),
+    () =>
+      STATUS_FILTER_VALUES.map((value) => ({
+        value,
+        label: t(`status.${value}`),
+        // `disabled` filters on enabled=false: same grey dot as a paused row.
+        icon: value === "disabled" ? <StatusDot enabled={false} /> : undefined,
+      })),
     [t],
   );
   const setStatusValues = (next: string[]) => {
